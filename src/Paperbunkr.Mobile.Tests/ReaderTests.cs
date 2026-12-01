@@ -34,7 +34,7 @@ public class PageGestureModelTests
     public void Zoom_keeps_the_point_under_the_fingers_and_clamps()
     {
         var m = Fitted();
-        m.ZoomAround(2, new Point(200, 400)); // centre of the page
+        m.ZoomAround(2, new Point(200, 400));
         Assert.Equal(new Size(800, 1200), m.DisplaySize);
         Assert.Equal(new Point(-200, -200), m.Offset);
         m.ZoomAround(50, new Point(200, 400));
@@ -51,7 +51,7 @@ public class PageGestureModelTests
         m.ZoomAround(2, new Point(0, 0));
         Assert.True(m.AtEdge(PhysicalSide.Left));
         Assert.False(m.AtEdge(PhysicalSide.Right));
-        var leftover = m.Pan(new Vector(-1000, 0)); // finger left: page moves left until its right edge shows
+        var leftover = m.Pan(new Vector(-1000, 0));
         Assert.True(m.AtEdge(PhysicalSide.Right));
         Assert.Equal(-600, leftover.X);
     }
@@ -80,16 +80,15 @@ public class PageGestureModelTests
     [Fact]
     public void Swipes_turn_by_side_and_respect_zoom_edges()
     {
-        Assert.Equal(PhysicalSide.Right, PageGestureModel.SwipeTurn(new Vector(-120, 10), false, true, true)); // finger left
+        Assert.Equal(PhysicalSide.Right, PageGestureModel.SwipeTurn(new Vector(-120, 10), false, true, true));
         Assert.Equal(PhysicalSide.Left, PageGestureModel.SwipeTurn(new Vector(120, -10), false, true, true));
-        Assert.Null(PageGestureModel.SwipeTurn(new Vector(-30, 0), false, true, true));   // too short
-        Assert.Null(PageGestureModel.SwipeTurn(new Vector(-100, 90), false, true, true)); // too diagonal
-        Assert.Null(PageGestureModel.SwipeTurn(new Vector(-120, 0), true, true, false));  // zoomed, right edge not showing: a pan
+        Assert.Null(PageGestureModel.SwipeTurn(new Vector(-30, 0), false, true, true));
+        Assert.Null(PageGestureModel.SwipeTurn(new Vector(-100, 90), false, true, true));
+        Assert.Null(PageGestureModel.SwipeTurn(new Vector(-120, 0), true, true, false));
         Assert.Equal(PhysicalSide.Right, PageGestureModel.SwipeTurn(new Vector(-120, 0), true, false, true));
     }
 }
 
-/// <summary>Makes tiny real bitmaps, counts the ones still alive, and fails pages that start with the marker byte.</summary>
 internal sealed class CountingDecoder : IPageDecoder
 {
     public const byte UnsupportedMarker = 0xEE;
@@ -185,11 +184,11 @@ public class ReaderViewModelTests
         var r = await rig.OpenAsync();
         Assert.Equal(ReadingDirection.LeftToRight, r.Direction);
         Assert.Equal("1 / 3", r.PageLabel);
-        Assert.False(r.Turn(PhysicalSide.Left)); // already at the first page
+        Assert.False(r.Turn(PhysicalSide.Left));
         Assert.True(r.Turn(PhysicalSide.Right));
         Assert.True(r.Turn(PhysicalSide.Right));
         Assert.Equal(2, r.CurrentIndex);
-        Assert.False(r.Turn(PhysicalSide.Right)); // last page
+        Assert.False(r.Turn(PhysicalSide.Right));
         Assert.True(r.Turn(PhysicalSide.Left));
         Assert.Equal("2 / 3", r.PageLabel);
         r.OnLeaving();
@@ -201,8 +200,8 @@ public class ReaderViewModelTests
         using var rig = await Rig.CreateAsync(3, manga: "YesAndRightToLeft");
         var r = await rig.OpenAsync();
         Assert.Equal(ReadingDirection.RightToLeft, r.Direction);
-        Assert.False(r.Turn(PhysicalSide.Right)); // "previous" at page 1
-        Assert.True(r.Turn(PhysicalSide.Left));   // next
+        Assert.False(r.Turn(PhysicalSide.Right));
+        Assert.True(r.Turn(PhysicalSide.Left));
         Assert.Equal(1, r.CurrentIndex);
         Assert.True(r.Turn(PhysicalSide.Right));
         Assert.Equal(0, r.CurrentIndex);
@@ -217,7 +216,7 @@ public class ReaderViewModelTests
         r.ToggleDirectionCommand.Execute(null);
         Assert.Equal(ReadingDirection.RightToLeft, r.Direction);
         Assert.Equal("Right to left", r.DirectionLabel);
-        Assert.True(r.Turn(PhysicalSide.Left)); // now left means next
+        Assert.True(r.Turn(PhysicalSide.Left));
         Assert.Equal(1, r.CurrentIndex);
         r.OnLeaving();
 
@@ -235,13 +234,13 @@ public class ReaderViewModelTests
         r.GoNext();
         r.GoNext();
         rig.Clock.Advance(TimeSpan.FromMilliseconds(400));
-        Assert.Equal(ReadingProgress.Start, rig.Restarted().Find(rig.Entry.Id)!.Progress); // nothing written yet
+        Assert.Equal(ReadingProgress.Start, rig.Restarted().Find(rig.Entry.Id)!.Progress);
         rig.Clock.Advance(TimeSpan.FromMilliseconds(100));
         Assert.Equal(new ReadingProgress(3, 3), rig.Restarted().Find(rig.Entry.Id)!.Progress);
 
         r.GoPrevious();
         rig.Clock.Advance(ReaderViewModel.ProgressDebounce);
-        Assert.Equal(new ReadingProgress(2, 3), rig.Restarted().Find(rig.Entry.Id)!.Progress); // never lowers LastPageRead
+        Assert.Equal(new ReadingProgress(2, 3), rig.Restarted().Find(rig.Entry.Id)!.Progress);
         r.OnLeaving();
     });
 
@@ -278,11 +277,9 @@ public class ReaderViewModelTests
             r.GoNext();
         }
         for (int i = 0; i < 6; i++)
-            r.GoPrevious(); // fast turns, no waiting
+            r.GoPrevious();
         await WaitUntil(() => r.PageImage is not null && rig.Decoder.Live <= 3);
         Dispatcher.UIThread.RunJobs();
-        // The window holds at most 3 (asserted above on every page). A page can leave the window while its decode is already running
-        // (a Skia decode can't be interrupted); that bitmap is disposed the moment it finishes, so at most one extra exists, briefly.
         Assert.InRange(rig.Decoder.MaxLive, 1, 4);
         Assert.True(rig.Decoder.Decoded >= 12);
         r.OnLeaving();
@@ -313,13 +310,13 @@ public class ReaderViewModelTests
         var r = await rig.OpenAsync();
         r.GoNext();
         r.GoNext();
-        r.BackCommand.Execute(null); // the chrome's back button; the Android back button goes through the same GoBack
+        r.BackCommand.Execute(null);
 
         Assert.IsNotType<ReaderViewModel>(rig.Navigation.Current);
         Assert.Equal(new ReadingProgress(2, 2), rig.Restarted().Find(rig.Entry.Id)!.Progress);
-        Assert.False(r.GoNext()); // closed
+        Assert.False(r.GoNext());
 
-        var again = await rig.OpenAsync(); // reopening resumes where reading stopped
+        var again = await rig.OpenAsync();
         Assert.Equal(2, again.CurrentIndex);
         again.OnLeaving();
     });
@@ -345,7 +342,7 @@ public class ReaderViewModelTests
         reader.GoNext();
         reader.GoNext();
 
-        Assert.True(navigation.GoBack()); // Android back button path
+        Assert.True(navigation.GoBack());
         Assert.Same(vm, navigation.Current);
         Assert.True(shell.ShowAppHeader);
         Assert.Equal("Page 3 of 6", tile.Meta);
@@ -362,16 +359,16 @@ public class ReaderViewModelTests
         r.GoNext();
 
         lifecycle.OnBackground();
-        lifecycle.OnBackground(); // Avalonia and the activity can both report it
+        lifecycle.OnBackground();
 
         Assert.True(lifecycle.IsInBackground);
-        Assert.Equal(new ReadingProgress(2, 2), rig.Restarted().Find(rig.Entry.Id)!.Progress); // no 500 ms wait needed
+        Assert.Equal(new ReadingProgress(2, 2), rig.Restarted().Find(rig.Entry.Id)!.Progress);
         Assert.Equal(0, r.DecodedPageCount);
 
         lifecycle.OnForeground();
         await WaitUntil(() => r.PageImage is not null);
         Assert.Equal(2, r.CurrentIndex);
-        lifecycle.OnForeground(); // already in the foreground: nothing happens
+        lifecycle.OnForeground();
         r.OnLeaving();
     });
 
@@ -383,15 +380,15 @@ public class ReaderViewModelTests
         var lifecycle = new AppLifecycle(() => rig.Navigation.Current);
         await WaitUntil(() => r.PageImage is not null && r.DecodedPageCount == 2);
 
-        lifecycle.OnTrimMemory(uiHiddenOrWorse: false, critical: false); // moderate/low while reading: keep the page
+        lifecycle.OnTrimMemory(uiHiddenOrWorse: false, critical: false);
         Assert.Equal(2, r.DecodedPageCount);
 
-        lifecycle.OnTrimMemory(uiHiddenOrWorse: false, critical: true);  // critical while visible: free, then just the window again
+        lifecycle.OnTrimMemory(uiHiddenOrWorse: false, critical: true);
         Assert.Equal(0, r.DecodedPageCount);
         await WaitUntil(() => r.PageImage is not null);
 
         lifecycle.OnBackground();
-        lifecycle.OnTrimMemory(uiHiddenOrWorse: true, critical: false);  // hidden: stays freed
+        lifecycle.OnTrimMemory(uiHiddenOrWorse: true, critical: false);
         Assert.Equal(0, r.DecodedPageCount);
         r.OnLeaving();
     });
@@ -417,12 +414,10 @@ public class ReaderViewModelTests
         window.UpdateLayout();
         try
         {
-            // The strip is drawn ~53 px wide in the middle; the outer thirds are empty and must still be the page view's.
             Assert.Same(view, window.InputHitTest(new Point(380, 400)));
             Assert.Same(view, window.InputHitTest(new Point(20, 400)));
             Assert.Same(view, window.InputHitTest(new Point(200, 400)));
 
-            // A page that couldn't be decoded has no image at all; its message says "tap the sides", so the sides must work.
             view.Source = null;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -459,7 +454,6 @@ public class ReaderViewModelTests
         Assert.Equal(new[] { PhysicalSide.Left, PhysicalSide.Right, PhysicalSide.Right, PhysicalSide.Left }, turns);
         Assert.Equal(1, chrome);
 
-        // Zoomed: edge taps don't turn (the centre still opens the chrome).
         view.Model.ZoomAround(2, new Point(150, 300));
         view.HandleSingleTap(new Point(20, 300));
         view.HandleSingleTap(new Point(150, 300));
@@ -497,10 +491,10 @@ public class PageDecodingTests
     });
 
     [Theory]
-    [InlineData(2000, 3000, 1080, 2200, 1080, 1620)] // ordinary page: fitted by width
-    [InlineData(800, 12000, 1080, 2200, 146, 2200)]  // webtoon strip: fitted by height, not 1080 wide x 16200 tall
-    [InlineData(4000, 2000, 1080, 2200, 1080, 540)]  // double-page spread
-    [InlineData(600, 900, 1080, 2200, 600, 900)]     // small page: never enlarged
+    [InlineData(2000, 3000, 1080, 2200, 1080, 1620)]
+    [InlineData(800, 12000, 1080, 2200, 146, 2200)]
+    [InlineData(4000, 2000, 1080, 2200, 1080, 540)]
+    [InlineData(600, 900, 1080, 2200, 600, 900)]
     public Task Fit_size_keeps_the_page_inside_the_screen(int pw, int ph, int sw, int sh, int ew, int eh) => HeadlessSession.RunAsync(() =>
     {
         var fit = AvaloniaPageDecoder.FitSize(Png(pw, ph), new PixelSize(sw, sh));

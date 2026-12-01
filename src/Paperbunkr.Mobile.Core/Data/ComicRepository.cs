@@ -5,21 +5,18 @@ using Paperbunkr.Mobile.Core.Library;
 
 namespace Paperbunkr.Mobile.Core.Data;
 
-/// <summary>Parameterised persistence for mobile comic catalog entries.</summary>
 public sealed class ComicRepository(Database database)
 {
     private SqliteConnection connection => database.Connection;
 
     private const string Columns = "Id, SourceReference, SourceDisplayName, SourceSize, SourceModifiedUtc, FingerprintSize, FingerprintSha256, PageCount, Manga, Series, Number, Title, CurrentPage, LastPageRead, DirectionOverride, InaccessibleReason, InaccessibleSinceUtc, AddedTimeUtc, SeriesId, FolderId, Volume, Year, Publisher, Format, FitOverride, LastReadTimeUtc";
 
-    /// <summary>Inserts or replaces one comic. Pass the transaction when called inside one (the importer).</summary>
     public void Save(CatalogEntry entry, SqliteTransaction? transaction = null)
     {
         lock (database.SyncRoot)
             SaveCore(entry, transaction);
     }
 
-    /// <summary>Saves several comics in one transaction (one fsync instead of one per row).</summary>
     public void SaveAll(IEnumerable<CatalogEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);

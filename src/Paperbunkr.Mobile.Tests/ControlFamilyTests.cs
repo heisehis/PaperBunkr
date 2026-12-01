@@ -10,8 +10,6 @@ using Paperbunkr.Mobile.Services;
 
 namespace Paperbunkr.Mobile.Tests;
 
-/// <summary>Plan step 1.4: desktop-sized visuals inside 48 dp hit areas, Acknowledge/Reveal motion, reduced motion, and the
-/// modal surfaces' back/close behaviour.</summary>
 public class ControlFamilyTests
 {
     private static (Window Window, Panel Root) Host(params Control[] children)
@@ -45,7 +43,7 @@ public class ControlFamilyTests
         {
             Assert.True(button.Bounds.Height >= 48, $"{family} hit area is {button.Bounds.Height} high");
             Assert.Equal(visual, Chrome(button).Bounds.Height);
-            Assert.Equal(13, button.FontSize); // pbTextBody via the family
+            Assert.Equal(13, button.FontSize);
         }
         finally
         {
@@ -99,7 +97,6 @@ public class ControlFamilyTests
             Press(reduced, true);
             window.UpdateLayout();
 
-            // The styled (target) values; the Acknowledge transition animates towards them.
             var scaled = Chrome(normal).GetBaseValue(Visual.RenderTransformProperty).GetValueOrDefault();
             Assert.Equal(0.97, scaled!.Value.M11, 3);
             var still = Chrome(reduced).GetBaseValue(Visual.RenderTransformProperty).GetValueOrDefault();
@@ -143,13 +140,13 @@ public class ControlFamilyTests
         {
             var surface = sheet.GetVisualDescendants().OfType<Border>().First(b => b.Name == "PART_Surface");
             var reducedSurface = reducedSheet.GetVisualDescendants().OfType<Border>().First(b => b.Name == "PART_Surface");
-            Assert.Equal(20, (surface.GetBaseValue(Visual.RenderTransformProperty).GetValueOrDefault())!.Value.M32, 3); // closed: 20 dp down
+            Assert.Equal(20, (surface.GetBaseValue(Visual.RenderTransformProperty).GetValueOrDefault())!.Value.M32, 3);
             var reducedStart = reducedSurface.GetBaseValue(Visual.RenderTransformProperty).GetValueOrDefault();
             Assert.True(reducedStart is null || reducedStart.Value.IsIdentity);
 
             sheet.IsOpen = true;
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains(":open", sheet.Classes);   // one tick after it became visible, so the Reveal has a start state
+            Assert.Contains(":open", sheet.Classes);
             sheet.IsOpen = false;
             Assert.DoesNotContain(":open", sheet.Classes);
         }
@@ -172,8 +169,8 @@ public class ControlFamilyTests
             Assert.True(sheet.HasBackRegistration);
             Assert.True(nav.CanGoBack);
 
-            Assert.True(nav.GoBack());              // back claims it...
-            Assert.True(sheet.IsOpen);              // ...and closes one tick later (detach rule)
+            Assert.True(nav.GoBack());
+            Assert.True(sheet.IsOpen);
             Dispatcher.UIThread.RunJobs();
             Assert.False(sheet.IsOpen);
             Assert.False(sheet.HasBackRegistration);
@@ -181,9 +178,9 @@ public class ControlFamilyTests
 
             sheet.IsOpen = true;
             Assert.True(sheet.HasBackRegistration);
-            window.Content = null;                  // detached while still open
+            window.Content = null;
             Assert.False(sheet.HasBackRegistration);
-            Assert.False(nav.CanGoBack);            // the next back press doesn't go to a dead control
+            Assert.False(nav.CanGoBack);
         }
         finally
         {
@@ -206,13 +203,13 @@ public class ControlFamilyTests
             opener.Focus();
             card.IsOpen = true;
             Dispatcher.UIThread.RunJobs();
-            Assert.True(cancel.IsFocused);          // focus moved into the card
+            Assert.True(cancel.IsFocused);
 
             cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.True(card.IsOpen);               // not inside the click
+            Assert.True(card.IsOpen);
             Dispatcher.UIThread.RunJobs();
             Assert.False(card.IsOpen);
-            Assert.True(opener.IsFocused);          // and back to what had it
+            Assert.True(opener.IsFocused);
         }
         finally
         {

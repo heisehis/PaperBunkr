@@ -2,13 +2,6 @@ using Microsoft.Data.Sqlite;
 
 namespace Paperbunkr.Mobile.Core.Data;
 
-/// <summary>
-/// Owns the mobile library database (<c>library.db</c>, WAL, schema version in <c>PRAGMA user_version</c>) and applies the
-/// forward-only migrations in <see cref="Migrations"/>. One connection for the process; every repository call takes
-/// <see cref="SyncRoot"/>, because a <see cref="SqliteConnection"/> is not thread-safe and the library service, the reader's
-/// progress writes and the settings screen reach it from different threads. A file that won't open, or that reports a newer
-/// <c>user_version</c>, is renamed <c>library.corrupt-&lt;timestamp&gt;.db</c> and reported (design §7), never overwritten.
-/// </summary>
 public sealed class Database : IDisposable
 {
     private readonly SqliteConnection connection;
@@ -19,15 +12,12 @@ public sealed class Database : IDisposable
         RecoveryMessage = recoveryMessage;
     }
 
-    /// <summary>Explains any preserved database that was recovered from.</summary>
     public string? RecoveryMessage { get; }
 
     public SqliteConnection Connection => connection;
 
-    /// <summary>Held around every statement (and around a whole transaction). Re-entrant on the owning thread.</summary>
     public object SyncRoot { get; } = new();
 
-    /// <summary>Where a preserved file was moved to, when <see cref="RecoveryMessage"/> is set.</summary>
     public string? PreservedPath { get; private init; }
 
     public static Database Open(string path)

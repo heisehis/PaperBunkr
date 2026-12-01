@@ -5,7 +5,6 @@ using System.Text;
 
 namespace Paperbunkr.Mobile.Core.Tests.Archive;
 
-/// <summary>A fresh temp directory per test, removed afterwards. No fixture binaries are checked in.</summary>
 public sealed class TempDir : IDisposable
 {
     public TempDir()
@@ -30,7 +29,6 @@ public sealed class TempDir : IDisposable
     }
 }
 
-/// <summary>Records a source file's bytes and timestamp and asserts on dispose that neither changed.</summary>
 public sealed class SourceGuard : IDisposable
 {
     private readonly string path;
@@ -55,7 +53,6 @@ public static class Fixtures
 {
     public static readonly byte[] PngSignature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
 
-    /// <summary>Recognisable fake page bytes: a PNG signature plus the name, so reads can be checked.</summary>
     public static byte[] PageBytes(string name, int padding = 64)
     {
         var bytes = new List<byte>(PngSignature);
@@ -64,7 +61,6 @@ public static class Fixtures
         return bytes.ToArray();
     }
 
-    /// <summary>Incompressible bytes (seeded), for fixtures whose layout must not shrink under deflate.</summary>
     public static byte[] RandomBytes(int length, int seed)
     {
         var data = new byte[length];
@@ -105,8 +101,6 @@ public static class Fixtures
         return path;
     }
 
-    /// <summary>Rewrites one entry's compression method in both its local header and its central-directory header,
-    /// the way a zip written by another tool with e.g. LZMA (14) or BZip2 (12) would look.</summary>
     public static void PatchCompressionMethod(string path, string entryName, ushort method)
     {
         var bytes = File.ReadAllBytes(path);
@@ -134,7 +128,6 @@ public static class Fixtures
         length == name.Length && offset + length <= bytes.Length && bytes.AsSpan(offset, length).SequenceEqual(name);
 }
 
-/// <summary>A read-only, forward-only wrapper: what some cloud document providers hand back.</summary>
 public sealed class NonSeekableStream : Stream
 {
     private readonly Stream inner;

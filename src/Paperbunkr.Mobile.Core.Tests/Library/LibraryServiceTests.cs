@@ -33,7 +33,6 @@ public sealed class LibraryServiceTests : IDisposable
         dir.Dispose();
     }
 
-    /// <summary>A fresh service over the same directories and database file: what a process restart looks like.</summary>
     private LibraryService NewService()
     {
         var paths = new LibraryPaths(files, cache);
@@ -94,7 +93,7 @@ public sealed class LibraryServiceTests : IDisposable
         Assert.Single(library.Entries);
         Assert.Equal("renamed by provider.cbz", first.Source.DisplayName);
         Assert.Equal(2, first.Progress.CurrentPage);
-        Assert.Empty(grants.Released); // the grant is the entry's own; releasing it would cut the entry off
+        Assert.Empty(grants.Released);
         Assert.Contains(first.Source.Reference, grants.Held);
     }
 
@@ -111,7 +110,7 @@ public sealed class LibraryServiceTests : IDisposable
         library.SetDirectionOverride(id, ReadingDirection.RightToLeft);
 
         var newPath = Path.Combine(comics, "moved.cbz");
-        File.Move(oldPath, newPath); // the user moved it; the old reference now fails
+        File.Move(oldPath, newPath);
         var result = await library.AddAsync(grants.Pick(newPath));
 
         Assert.Equal(AddOutcome.Reassociated, result.Outcome);
@@ -215,7 +214,6 @@ public sealed class LibraryServiceTests : IDisposable
         Assert.Equal(RelinkOutcome.Declined, result.Outcome);
         Assert.Equal(before, (entry.Source, entry.Fingerprint, entry.PageCount, entry.Progress, entry.Inaccessible));
         Assert.Contains(grants.Pick(other).Uri, grants.Released);
-        // Saved state unchanged too.
         var reloaded = NewService().Find(entry.Id)!;
         Assert.Equal(before.Source, reloaded.Source);
         Assert.Equal(new ReadingProgress(15, 15), reloaded.Progress);
@@ -342,8 +340,8 @@ public sealed class LibraryServiceTests : IDisposable
         using (var comic = open.Comic!)
         {
             Assert.Equal(OpenOutcome.Opened, open.Outcome);
-            Assert.Equal(Fixtures.RandomBytes(2000, 1001), comic.Archive.ReadPage(0)); // Comic() seeds page i with seed*1000+i
-            Assert.Single(Directory.EnumerateFiles(library.Paths.TempDirectory)); // the live copy
+            Assert.Equal(Fixtures.RandomBytes(2000, 1001), comic.Archive.ReadPage(0));
+            Assert.Single(Directory.EnumerateFiles(library.Paths.TempDirectory));
         }
         Assert.Empty(Directory.EnumerateFiles(library.Paths.TempDirectory));
     }
@@ -376,7 +374,7 @@ public sealed class LibraryServiceTests : IDisposable
         using var comic = open.Comic!;
 
         Assert.Equal(new ReadingProgress(17, 25), comic.Entry.Progress);
-        Assert.Equal(ReadingDirection.RightToLeft, comic.Direction); // override beats Manga=No
+        Assert.Equal(ReadingDirection.RightToLeft, comic.Direction);
         Assert.Equal(ReadingDirection.RightToLeft, restarted.GetEffectiveDirection(entry.Id));
     }
 
@@ -392,21 +390,20 @@ public sealed class LibraryServiceTests : IDisposable
         var w = (await library.AddAsync(grants.Pick(western))).Entry!;
 
         Assert.Null(library.LastUsedDirection);
-        Assert.Equal(ReadingDirection.LeftToRight, library.GetEffectiveDirection(p.Id)); // nothing known yet: CE starts LTR
+        Assert.Equal(ReadingDirection.LeftToRight, library.GetEffectiveDirection(p.Id));
 
         (await library.OpenAsync(m.Id)).Comic!.Dispose();
         Assert.Equal(ReadingDirection.RightToLeft, library.LastUsedDirection);
         using (var c = (await library.OpenAsync(p.Id)).Comic!)
-            Assert.Equal(ReadingDirection.RightToLeft, c.Direction); // Unknown keeps the current direction, as CE's display does
+            Assert.Equal(ReadingDirection.RightToLeft, c.Direction);
 
         (await library.OpenAsync(w.Id)).Comic!.Dispose();
         Assert.Equal(ReadingDirection.LeftToRight, library.GetEffectiveDirection(p.Id));
 
-        // A manual choice is stored per comic and becomes the last-used direction (deviation from CE: see DirectionResolver).
         library.SetDirectionOverride(w.Id, ReadingDirection.RightToLeft);
         Assert.Equal(ReadingDirection.RightToLeft, library.LastUsedDirection);
         Assert.Equal(ReadingDirection.RightToLeft, library.GetEffectiveDirection(p.Id));
-        Assert.Equal(ReadingDirection.RightToLeft, NewService().GetEffectiveDirection(p.Id)); // persisted
+        Assert.Equal(ReadingDirection.RightToLeft, NewService().GetEffectiveDirection(p.Id));
     }
 
     [Fact]
@@ -420,8 +417,8 @@ public sealed class LibraryServiceTests : IDisposable
         var cover = await library.ReadCoverAsync(entry.Id);
 
         Assert.Equal(OpenOutcome.Opened, cover.Outcome);
-        Assert.Equal(Fixtures.RandomBytes(900, 1), cover.Bytes); // "1.jpg", not "10.jpg" (archive order)
-        Assert.Null(library.LastUsedDirection);                   // reading a cover isn't opening the comic
+        Assert.Equal(Fixtures.RandomBytes(900, 1), cover.Bytes);
+        Assert.Null(library.LastUsedDirection);
         Assert.Equal(ReadingProgress.Start, entry.Progress);
     }
 
@@ -446,14 +443,13 @@ public sealed class LibraryServiceTests : IDisposable
         var kept = Comic("kept.cbz", seed: 1);
         var library = NewService();
         var entry = (await library.AddAsync(grants.Pick(kept))).Entry!;
-        // A grant taken but never recorded: the process died between TakeAsync and the catalog save.
         string leaked = await grants.TakeAsync(grants.Pick(Comic("leaked.cbz", seed: 2)));
 
-        var released = await NewService().ReconcileGrantsAsync(); // runs at startup
+        var released = await NewService().ReconcileGrantsAsync();
 
         Assert.Equal(new[] { leaked }, released);
         Assert.Equal(new[] { entry.Source.Reference }, grants.Held);
-        Assert.Empty(await NewService().ReconcileGrantsAsync()); // nothing left to do
+        Assert.Empty(await NewService().ReconcileGrantsAsync());
     }
 
     [Fact]

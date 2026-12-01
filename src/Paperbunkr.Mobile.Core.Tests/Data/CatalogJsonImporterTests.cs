@@ -28,7 +28,6 @@ public sealed class CatalogJsonImporterTests : IDisposable
         return db;
     }
 
-    /// <summary>A v1 file written by the foundation's own store, exactly as the phone has it.</summary>
     private Catalog WriteV1(int count, ReadingDirection? lastUsed = ReadingDirection.RightToLeft)
     {
         var catalog = new Catalog { LastUsedDirection = lastUsed, Entries = Enumerable.Range(0, count).Select(DataFixtures.Foundation).ToList() };
@@ -53,7 +52,7 @@ public sealed class CatalogJsonImporterTests : IDisposable
         var stored = new ComicRepository(db).GetAll().ToDictionary(e => e.Id);
         Assert.Equal(7, stored.Count);
         foreach (var entry in catalog.Entries)
-            DataFixtures.AssertSame(entry, stored[entry.Id]); // progress, overrides and lost-access flags included
+            DataFixtures.AssertSame(entry, stored[entry.Id]);
         var settings = new SettingsRepository(db);
         Assert.Equal("RightToLeft", settings.Get(SettingKeys.LastUsedDirection));
         Assert.Equal("true", settings.Get(SettingKeys.HasEverAdded));
@@ -147,7 +146,6 @@ public sealed class CatalogJsonImporterTests : IDisposable
         Assert.Null(new SettingsRepository(db).Get(SettingKeys.CatalogV1Imported));
         Assert.Equal(before, File.ReadAllBytes(CatalogPath));
 
-        // Next start (a new process: a new connection to the same file).
         var next = OpenDb();
         var result = new CatalogJsonImporter(next).ImportIfNeeded(Files);
         Assert.Equal(CatalogImportOutcome.Imported, result.Outcome);
@@ -160,13 +158,12 @@ public sealed class CatalogJsonImporterTests : IDisposable
         WriteV1(4);
         var db = OpenDb();
         new CatalogJsonImporter(db).ImportIfNeeded(Files);
-        // Put the file back as if the rename never happened.
         File.Move(ImportedPath, CatalogPath);
 
         var result = new CatalogJsonImporter(db).ImportIfNeeded(Files);
 
         Assert.Equal(CatalogImportOutcome.AlreadyImported, result.Outcome);
-        Assert.Equal(4, new ComicRepository(db).Count()); // no duplicates
+        Assert.Equal(4, new ComicRepository(db).Count());
         Assert.False(File.Exists(CatalogPath));
         Assert.True(File.Exists(ImportedPath));
     }

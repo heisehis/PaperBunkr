@@ -23,7 +23,7 @@ public class ReadingProgressTests
     {
         Assert.Equal(new ReadingProgress(0, 0), ReadingProgress.Start.WithCurrentPage(-3, 20));
         Assert.Equal(new ReadingProgress(19, 19), ReadingProgress.Start.WithCurrentPage(50, 20));
-        Assert.Equal(new ReadingProgress(50, 50), ReadingProgress.Start.WithCurrentPage(50, 0)); // unknown page count: no upper clamp
+        Assert.Equal(new ReadingProgress(50, 50), ReadingProgress.Start.WithCurrentPage(50, 0));
     }
 
     [Fact]
@@ -45,7 +45,6 @@ public class DirectionResolverTests
     public void Each_known_Manga_value_maps_like_CE(MangaYesNo manga, ReadingDirection expected)
     {
         Assert.Equal(expected, DirectionResolver.FromMetadata(manga));
-        // Metadata beats the last-used direction either way.
         Assert.Equal(expected, DirectionResolver.Resolve(null, manga, ReadingDirection.RightToLeft));
         Assert.Equal(expected, DirectionResolver.Resolve(null, manga, ReadingDirection.LeftToRight));
     }

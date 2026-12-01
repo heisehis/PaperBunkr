@@ -2,8 +2,6 @@ using System.Security.Cryptography;
 
 namespace Paperbunkr.Mobile.Core.Library;
 
-/// <summary>Content identity that survives moves and renames: the size plus SHA-256 of the first 1 MiB and the last 64 KiB
-/// (the zip central directory is at the end). For files smaller than that the two ranges overlap; that is deterministic.</summary>
 public sealed record FileFingerprint(long Size, string Sha256);
 
 public static class Fingerprint
@@ -11,7 +9,6 @@ public static class Fingerprint
     public const int HeadBytes = 1024 * 1024;
     public const int TailBytes = 64 * 1024;
 
-    /// <summary>Reads only the two ranges, from a seekable stream, and restores its position.</summary>
     public static async Task<FileFingerprint> ComputeAsync(Stream seekable, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(seekable);

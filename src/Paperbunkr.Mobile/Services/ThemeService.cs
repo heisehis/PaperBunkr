@@ -11,12 +11,6 @@ public enum ThemePreference
     Dark,
 }
 
-/// <summary>
-/// Appearance (design §4): follows the system's dark/light setting unless Settings overrides it. Selects the matching token
-/// dictionary (<c>MobileTokens.axaml</c> Dark = the desktop default, Light = Daylight) through Avalonia's
-/// <see cref="Application.RequestedThemeVariant"/>; <see cref="ThemeVariant.Default"/> tracks the platform, which Avalonia's Android
-/// backend updates on a UI-mode configuration change (the activity handles <c>UiMode</c> itself, so it isn't recreated).
-/// </summary>
 public sealed class ThemeService(Application application, SettingsRepository settings)
 {
     public ThemePreference Current { get; private set; } = ThemePreference.System;

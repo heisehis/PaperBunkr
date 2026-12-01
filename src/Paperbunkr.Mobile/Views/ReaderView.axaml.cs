@@ -4,7 +4,6 @@ using Paperbunkr.Mobile.ViewModels;
 
 namespace Paperbunkr.Mobile.Views;
 
-/// <summary>Connects the page control's gestures to the reader and reports the screen size in device pixels.</summary>
 public partial class ReaderView : UserControl
 {
     public ReaderView()

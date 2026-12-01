@@ -32,7 +32,7 @@ public sealed class RepositoryTests : IDisposable
     public void Null_and_empty_columns_round_trip()
     {
         var comics = new ComicRepository(db);
-        var entry = DataFixtures.Foundation(0); // null size and modified time, empty strings, no override
+        var entry = DataFixtures.Foundation(0);
 
         comics.Save(entry);
 

@@ -3,7 +3,6 @@ using Paperbunkr.Mobile.Core.Source;
 
 namespace Paperbunkr.Mobile.Core.Tests.Archive;
 
-/// <summary>The non-seekable temp-copy path. Class name contains "Archive" so the Step 2 filter picks it up.</summary>
 public class ArchiveSeekableStreamTests
 {
     [Fact]

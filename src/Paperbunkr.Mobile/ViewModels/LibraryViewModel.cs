@@ -9,17 +9,10 @@ using Paperbunkr.Mobile.Services;
 
 namespace Paperbunkr.Mobile.ViewModels;
 
-/// <summary>
-/// The library page (plan Step 6): a grid of covers whose column count follows the available width, an Add button, an empty
-/// state, and per-tile states (thumbnail loading / ready / failed, file unreachable with "Find file again"). Thumbnails are made
-/// one at a time off the UI thread. Opening a comic reports a summary until the reader arrives in Step 7.
-/// </summary>
 public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
 {
-    /// <summary>Smallest cover width before a column is dropped; phone portrait (≈380 dp usable) gets 3 columns.</summary>
     public const double MinTileWidth = 112;
 
-    /// <summary>Space between covers, on the 4 px grid.</summary>
     public const double TileGap = 12;
 
     private readonly LibraryService library;
@@ -64,11 +57,8 @@ public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
             QueueThumbnail(tile);
     }
 
-    /// <summary>Set by the app once navigation exists; opening a comic pushes the reader onto it. Without it (tests of the library
-    /// alone) opening reports a summary instead.</summary>
     public INavigationService? Navigation { get; set; }
 
-    /// <summary>Page decoder and clock for the reader (tests substitute fakes).</summary>
     internal IPageDecoder? PageDecoder { get; set; }
 
     internal TimeProvider? ReaderTime { get; set; }
@@ -81,16 +71,12 @@ public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
 
     public string CountText => Tiles.Count == 1 ? "1 comic" : $"{Tiles.Count} comics";
 
-    /// <summary>Startup work that runs after construction: giving back file grants no entry uses.</summary>
     public Task Initialization { get; }
 
-    /// <summary>The thumbnail worker (runs for the life of the page).</summary>
     internal Task ThumbnailWork { get; }
 
-    /// <summary>References released by the startup reconciliation (for diagnostics and tests).</summary>
     public IReadOnlyList<string> ReleasedOnStartup { get; private set; } = Array.Empty<string>();
 
-    /// <summary>Called by the view with the width the grid can use; picks the column count.</summary>
     public void SetAvailableWidth(double width)
     {
         if (!double.IsFinite(width) || width <= 0)
@@ -115,8 +101,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
         }
     }
 
-    // Every message the reader sees also goes to stdout, which Android routes to logcat (tag DOTNET): on-device checks
-    // can then be read from the PC instead of from screenshots.
     partial void OnStatusMessageChanged(string? value)
     {
         if (!string.IsNullOrEmpty(value))
@@ -132,7 +116,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
         }
         catch (Exception)
         {
-            // Not worth bothering the reader with; the next start tries again.
         }
     }
 
@@ -157,8 +140,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
         }
     }
 
-    /// <summary>A new action while the "different file?" question is open counts as "no": otherwise the pending relink would
-    /// keep the library locked and the question would be answered for the wrong action.</summary>
     private void DeclinePendingQuestion() => Question?.Answer(false);
 
     private bool CanAdd() => !IsBusy;
@@ -209,7 +190,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
             case OpenOutcome.Opened:
                 using (var comic = result.Comic!)
                 {
-                    // No navigation (library tested on its own): prove the first page can be read.
                     string firstPage;
                     try
                     {
@@ -265,13 +245,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
         if (!await library.RemoveAsync(tile.Entry.Id))
             return;
         StatusMessage = $"Removed “{name}” from your library. The file itself wasn't touched.";
-        // The tapped menu item belongs to this tile: detach it after the tap has finished routing (CLAUDE.md).
         Dispatcher.UIThread.Post(() => Tiles.Remove(tile));
     }
 
     private Task<bool> AskDifferentFileAsync(CatalogEntry entry)
     {
-        // LibraryService calls this from its own (thread-pool) continuation: the bound property must be set on the UI thread.
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         string text = $"This looks like a different file from “{Name(entry)}”. Use it anyway?";
         Dispatcher.UIThread.Post(() => Question = new PendingQuestion(text, yes =>
@@ -336,7 +314,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IThumbnailStore
     };
 }
 
-/// <summary>A yes/no question shown inline (the relink "different file" confirmation).</summary>
 public sealed class PendingQuestion
 {
     private Action<bool>? answer;
@@ -355,7 +332,6 @@ public sealed class PendingQuestion
 
     public IRelayCommand NoCommand { get; }
 
-    /// <summary>Answers once; later answers are ignored.</summary>
     public void Answer(bool yes)
     {
         var callback = answer;

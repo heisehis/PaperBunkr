@@ -8,12 +8,6 @@ using Paperbunkr.Mobile.Services;
 
 namespace Paperbunkr.Mobile.ViewModels;
 
-/// <summary>
-/// The reader (plan Step 7): one page at a time, fit to screen. Taps on the outer thirds and horizontal swipes turn pages, with their
-/// meaning flipped for right-to-left comics; a centre tap shows the chrome (title, page n / N, direction toggle, back). Progress is
-/// saved 500 ms after the last page change and at once when the app goes to the background or the reader closes. Direction never
-/// changes page order, only which side means "next".
-/// </summary>
 public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigationOverlay
 {
     public static readonly TimeSpan ProgressDebounce = TimeSpan.FromMilliseconds(500);
@@ -45,7 +39,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
     [NotifyPropertyChangedFor(nameof(IsLoading), nameof(HasError), nameof(PageImage))]
     private PageSlot? currentSlot;
 
-    /// <summary>Bumped whenever the current slot's image or state changes, so the view re-reads it.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLoading), nameof(HasError), nameof(PageImage), nameof(ErrorMessage))]
     private int slotVersion;
@@ -53,7 +46,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
     public ReaderViewModel(OpenedComic comic, LibraryService library, INavigationService navigation, IPageDecoder? decoder = null,
         TimeProvider? time = null, Action<Guid>? onClosed = null, long? openRequestedAt = null)
     {
-        // Measurement (plan Step 10): when the comic was asked for (the tap), and when each page turn started.
         this.openRequestedAt = openRequestedAt ?? System.Diagnostics.Stopwatch.GetTimestamp();
         this.comic = comic ?? throw new ArgumentNullException(nameof(comic));
         this.library = library ?? throw new ArgumentNullException(nameof(library));
@@ -83,7 +75,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
     private bool firstPageReported;
     private long? turnStartedAt;
 
-    /// <summary>Logs time-to-first-page once, and each page turn's wait until its bitmap is ready (0 when it was prefetched).</summary>
     private void ReportTiming(PageSlot? slot)
     {
         if (slot is null || slot.Index != CurrentIndex || slot.State == PageState.Loading)
@@ -113,7 +104,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
 
     public bool IsRightToLeft => Direction == ReadingDirection.RightToLeft;
 
-    /// <summary>The direction toggle's label: says which way the comic reads now.</summary>
     public string DirectionLabel => IsRightToLeft ? "Right to left" : "Left to right";
 
     public Bitmap? PageImage => CurrentSlot?.Image?.Bitmap;
@@ -129,12 +119,10 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
         _ => null,
     };
 
-    /// <summary>Decoded pages held right now (for tests: never more than three).</summary>
     internal int DecodedPageCount => pages.DecodedCount;
 
     internal PageImageCache Pages => pages;
 
-    /// <summary>The view reports its size in device pixels; pages are decoded to fit it.</summary>
     public void SetScreenPixels(PixelSize size)
     {
         if (size == screenPixels || size.Width <= 0 || size.Height <= 0)
@@ -144,7 +132,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
             CurrentSlot = pages.Show(CurrentIndex, screenPixels);
     }
 
-    /// <summary>Zoomed past 1:1: ask for a sharper decode of the current page.</summary>
     public void RequestDetail(double zoom)
     {
         if (closed || zoom <= 1.05 || screenPixels.Width <= 0)
@@ -157,7 +144,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
 
     public bool GoPrevious() => GoTo(CurrentIndex - 1);
 
-    /// <summary>A tap on, or swipe towards, a side of the screen. Right means "next" left-to-right and "previous" right-to-left.</summary>
     public bool Turn(PhysicalSide side)
     {
         bool towardsNext = (side == PhysicalSide.Right) != IsRightToLeft;
@@ -180,7 +166,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
     [RelayCommand]
     private void ToggleChrome() => IsChromeVisible = !IsChromeVisible;
 
-    /// <summary>The reader's manual choice: stored for this comic and becomes the last-used direction (Step 3 rules).</summary>
     [RelayCommand]
     private void ToggleDirection()
     {
@@ -200,7 +185,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
         progressTimer.Change(ProgressDebounce, Timeout.InfiniteTimeSpan);
     }
 
-    /// <summary>Saves any pending page change now. Safe from any thread.</summary>
     public void FlushProgress()
     {
         int? page;
@@ -217,7 +201,6 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
         }
     }
 
-    /// <summary>App going to the background: save progress and free every bitmap.</summary>
     public void OnBackgrounded()
     {
         FlushProgress();
@@ -225,14 +208,12 @@ public sealed partial class ReaderViewModel : ObservableObject, IGlobalNavigatio
         CurrentSlot = null;
     }
 
-    /// <summary>Back in the foreground: decode the window again.</summary>
     public void OnForegrounded()
     {
         if (!closed)
             CurrentSlot = pages.Show(CurrentIndex, screenPixels);
     }
 
-    /// <summary>Popped from navigation (back button or chrome): save, release, close the archive.</summary>
     public void OnLeaving()
     {
         if (closed)

@@ -4,11 +4,6 @@ using System.Xml.Linq;
 
 namespace Paperbunkr.Mobile.Tests;
 
-/// <summary>
-/// Design-language lint for the mobile shell (foundation step 4, extended in UI plan step 1.3): colours only through tokens,
-/// radii only through DynamicResource tokens, both palettes complete, type only through the pbText* classes, no text glyphs as
-/// icons, a name on every icon-only button, one icon system. The desktop's XamlConsistencyLintTests can't see these files.
-/// </summary>
 public partial class MobileTokenLintTests
 {
     private static string MobileProjectDirectory([CallerFilePath] string thisFile = "") =>
@@ -19,7 +14,6 @@ public partial class MobileTokenLintTests
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
-    // #RGB, #ARGB, #RRGGBB, #AARRGGBB inside an attribute value or element text.
     [GeneratedRegex(@"[""'>]\s*#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b")]
     private static partial Regex HexColour();
 
@@ -108,8 +102,6 @@ public partial class MobileTokenLintTests
         Assert.True(unclassed.Count == 0, "TextBlocks without a pbText* class:\n" + string.Join("\n", unclassed));
     }
 
-    // Arrows, technical symbols, geometric shapes, dingbats, misc symbols, the private-use area (icon fonts), fullwidth plus,
-    // multiplication sign.
     [GeneratedRegex(@"[←-⇿⌀-⏿■-➿⬀-⯿-＋×]")]
     private static partial Regex GlyphIcon();
 
@@ -163,6 +155,6 @@ public partial class MobileTokenLintTests
             .ToList();
         Assert.True(missing.Count == 0, "Icon keys not in MobileIcons.axaml:\n" + string.Join("\n", missing));
         foreach (var tabIcon in new[] { "PbIconHome", "PbIconLibrary", "PbIconList", "PbIconInsights" })
-            Assert.Contains(tabIcon + "Filled", defined); // the selected tab's variant
+            Assert.Contains(tabIcon + "Filled", defined);
     }
 }

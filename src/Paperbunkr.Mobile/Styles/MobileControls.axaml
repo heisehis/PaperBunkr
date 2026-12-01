@@ -1,21 +1,7 @@
-<!--
-  The mobile shell's control families (plan step 1.4). The desktop's shared families (src/Paperbunkr.App/Styles/Controls.axaml) live
-  in the desktop app and can't be referenced, so these mirror their names and rules from the same tokens: type classes, tokens only,
-  DynamicResource radii, the 4 px grid, motion by role. Views use these classes and never restyle them locally.
-
-  Hit area vs. visual (design §4): a family button's template is a transparent, hit-tested Panel of at least PbTouchTarget (48 dp)
-  holding the visible chrome (Border#PART_Chrome) at the desktop size: PbControlHeight 28, PbPrimaryHeight 40 for the primary and
-  danger (main) actions, a 28 dp square for icon buttons. State styles target the chrome, never the hit area.
-
-  Motion: press = Acknowledge (colour on PbMotionAcknowledge, scale(0.97) on PbMotionAcknowledgeMove; rows and tab items colour only,
-  like the desktop's compact families). Sheets and confirm cards = Reveal (fade + rise on open; close is instant). Android's "Remove
-  animations" puts .motionReduced on the shell (MainView), which removes every movement below so surfaces only fade.
--->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Paperbunkr.Mobile.Controls">
 
-  <!-- ================================================================ type: the desktop's pbText* classes -->
   <Style Selector="TextBlock.pbTextHeading">
     <Setter Property="FontSize" Value="{DynamicResource PbFontSizeHeading}" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -48,12 +34,10 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
   </Style>
-  <!-- Text inside a family button takes the button's size from here, not from a local FontSize. -->
   <Style Selector="Button.primary, Button.secondary, Button.ghost, Button.danger, Button.filterChip, CheckBox">
     <Setter Property="FontSize" Value="{DynamicResource PbFontSizeBody}" />
   </Style>
 
-  <!-- ================================================================ icons -->
   <Style Selector="controls|PbIcon">
     <Setter Property="Size" Value="{StaticResource PbIconSizeLg}" />
   </Style>
@@ -64,7 +48,6 @@
     <Setter Property="Size" Value="{StaticResource PbIconSizeXl}" />
   </Style>
 
-  <!-- ================================================================ buttons: one template, chrome inside a 48 dp hit area -->
   <Style Selector="Button.primary, Button.secondary, Button.ghost, Button.danger, Button.iconButton, Button.filterChip">
     <Setter Property="MinHeight" Value="{StaticResource PbTouchTarget}" />
     <Setter Property="Background" Value="Transparent" />
@@ -156,7 +139,6 @@
     <Setter Property="Opacity" Value="0.45" />
   </Style>
 
-  <!-- ================================================================ list row: full-width, 48 dp minimum, colour-only press -->
   <Style Selector="Button.listRow">
     <Setter Property="MinHeight" Value="{StaticResource PbTouchTarget}" />
     <Setter Property="Background" Value="Transparent" />
@@ -188,7 +170,6 @@
     <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
   </Style>
 
-  <!-- ================================================================ tab bar item: icon over caption, colour-only selection -->
   <Style Selector="Button.tabBarItem">
     <Setter Property="MinHeight" Value="{StaticResource PbTabBarHeight}" />
     <Setter Property="MinWidth" Value="{StaticResource PbTouchTarget}" />
@@ -214,7 +195,6 @@
     <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
   </Style>
 
-  <!-- ================================================================ cover tile: the whole cover is the target -->
   <Style Selector="Button.coverTile">
     <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="Transparent" />
@@ -243,7 +223,6 @@
     <Setter Property="Background" Value="{DynamicResource PbCoverScrimBrush}" />
   </Style>
 
-  <!-- ================================================================ card -->
   <Style Selector="Border.card">
     <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -252,13 +231,11 @@
     <Setter Property="Padding" Value="16" />
   </Style>
 
-  <!-- ================================================================ check box (settings rows) -->
   <Style Selector="CheckBox">
     <Setter Property="MinHeight" Value="{StaticResource PbTouchTarget}" />
     <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
   </Style>
 
-  <!-- ================================================================ bottom sheet (Reveal: rises 20 dp and fades in) -->
   <Style Selector="controls|BottomSheet">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -286,7 +263,6 @@
     </Setter>
   </Style>
 
-  <!-- ================================================================ confirm card (Reveal: rises 4 dp and fades in) -->
   <Style Selector="controls|ConfirmCard">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -328,7 +304,6 @@
     <Setter Property="RenderTransform" Value="none" />
   </Style>
 
-  <!-- ================================================================ reduced motion: no movement anywhere, fades stay -->
   <Style Selector=".motionReduced Button:pressed /template/ Border#PART_Chrome">
     <Setter Property="RenderTransform" Value="none" />
   </Style>

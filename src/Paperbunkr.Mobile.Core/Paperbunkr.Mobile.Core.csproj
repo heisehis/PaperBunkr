@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Android reader foundation (docs/superpowers/specs/2026-11-17-android-reader-foundation-plan.md).
-       Packages: only SQLite (Android UI slice 1, step 1.1). No reference to Paperbunkr.Common/Engine/Data (they pull in
-       Windows-only natives). Must stay trim- and AOT-safe because the Android head trims. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -14,30 +11,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Surveyed on nuget.org 2026-11-18 (docs/android/ui-evidence.md, step 1.1). 10.0.15 is the newest .NET 10 servicing
-         release (same line as the desktop's EF Core 10.0.11); 11.0.0 (published 2026-11-10) needs Microsoft.Data.Sqlite.Core 11.
-         The bundle is pinned to 2.1.13, the exact version 10.0.15's nuspec declares, rather than the 3.x major line that
-         Microsoft.Data.Sqlite 10 was not built against. -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- CE page-order comparator, compiled from the desktop's own copy so the two can never drift.
-         Its single outside dependency (StringUtility.IndexAfterArticle) is shimmed in Shared/StringUtilityShim.cs. -->
     <Compile Include="..\Paperbunkr.Common\Text\ExtendedStringComparer.cs" Link="Shared\ExtendedStringComparer.cs" />
     <Compile Include="..\Paperbunkr.Common\Text\ExtendedStringComparison.cs" Link="Shared\ExtendedStringComparison.cs" />
   </ItemGroup>
 
-  <!-- The linked CE file predates nullable annotations (Paperbunkr.Common builds with Nullable=disable). Silence its
-       nullable warnings for that file only, via a generated global analyzer config (sections need absolute paths),
-       instead of disabling nullable for the whole project. -->
   <PropertyGroup>
     <LinkedCeSourceConfig>$(BaseIntermediateOutputPath)LinkedCeSource.globalconfig</LinkedCeSourceConfig>
     <LinkedCeComparerPath>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\Paperbunkr.Common\Text\ExtendedStringComparer.cs').Replace('\','/'))</LinkedCeComparerPath>
   </PropertyGroup>
-  <!-- Added to EditorConfigFiles (what Csc receives) inside the target, after the file exists: a static
-       GlobalAnalyzerConfigFiles item for a not-yet-written file is silently dropped on a clean build. -->
   <Target Name="WriteLinkedCeSourceConfig" BeforeTargets="PrepareForBuild">
     <MakeDir Directories="$(BaseIntermediateOutputPath)" />
     <WriteLinesToFile File="$(LinkedCeSourceConfig)" Overwrite="true" WriteOnlyWhenDifferent="true"

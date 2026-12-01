@@ -14,7 +14,6 @@ namespace Paperbunkr.Mobile.Tests;
 
 public class LibraryViewModelTests
 {
-    /// <summary>A fake "decoder": any page becomes a tiny payload that depends on the page, so a regenerated thumbnail differs.</summary>
     private static byte[]? FakeEncode(byte[] page) => new byte[] { 1, 2, 3, page[0], page[1] };
 
     private static (LibraryViewModel Vm, FakePlatformStorage Storage, LibraryService Library) Create(
@@ -29,7 +28,7 @@ public class LibraryViewModelTests
     private static async Task WaitUntil(Func<bool> condition)
     {
         for (int i = 0; !condition() && i < 500; i++)
-            await Task.Delay(10); // the dispatcher keeps running while we wait
+            await Task.Delay(10);
         Assert.True(condition(), "condition not reached in 5 s");
     }
 
@@ -115,7 +114,7 @@ public class LibraryViewModelTests
         storage.NextPicks.Enqueue(moved);
         await tile.RelinkCommand.ExecuteAsync(null);
         Assert.False(tile.IsInaccessible);
-        Assert.Equal("Found “moved.cbz” again.", vm.StatusMessage); // the tile now shows the file's current name
+        Assert.Equal("Found “moved.cbz” again.", vm.StatusMessage);
     });
 
     [Theory]
@@ -145,7 +144,7 @@ public class LibraryViewModelTests
             Assert.False(tile.IsInaccessible);
             Assert.Equal("4 pages", tile.Meta);
             await WaitUntil(() => tile.ThumbnailState == TileThumbnailState.Ready && File.Exists(tile.ThumbnailPath));
-            Assert.NotEqual(oldThumb, File.ReadAllBytes(tile.ThumbnailPath!)); // regenerated from the new file
+            Assert.NotEqual(oldThumb, File.ReadAllBytes(tile.ThumbnailPath!));
         }
         else
         {
@@ -165,7 +164,7 @@ public class LibraryViewModelTests
         string thumb = tile.ThumbnailPath!;
 
         await tile.RemoveCommand.ExecuteAsync(null);
-        Assert.Single(vm.Tiles); // deferred one dispatcher tick (detach-during-routed-event rule)
+        Assert.Single(vm.Tiles);
         Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.Tiles);
@@ -205,7 +204,6 @@ public class LibraryViewModelTests
         var relink = tile.RelinkCommand.ExecuteAsync(null);
         await WaitUntil(() => vm.Question is not null);
 
-        // The reader taps Add instead of answering: the question goes away as a "no", the relink finishes, the add proceeds.
         storage.NextPicks.Enqueue(storage.MakeComic("c.cbz", 3, 3));
         await vm.AddCommand.ExecuteAsync(null);
         await relink;
@@ -218,10 +216,10 @@ public class LibraryViewModelTests
     });
 
     [Theory]
-    [InlineData(379, 3)]  // phone portrait, 16 dp gutters
-    [InlineData(300, 2)]  // narrow phone: never fewer than 2
-    [InlineData(760, 6)]  // phone landscape
-    [InlineData(1200, 9)] // tablet landscape
+    [InlineData(379, 3)]
+    [InlineData(300, 2)]
+    [InlineData(760, 6)]
+    [InlineData(1200, 9)]
     public Task Columns_follow_the_available_width(double width, int expected) => HeadlessSession.RunAsync(() =>
     {
         var (vm, storage, _) = Create();
@@ -326,7 +324,7 @@ public class LibraryViewModelTests
         {
             int realisedCovers = window.GetVisualDescendants().OfType<CoverImage>().Count();
             Assert.Equal(20, vm.Rows.Count);
-            Assert.InRange(realisedCovers, 3, 30); // a phone screen shows ~4 rows of 3; never all 60
+            Assert.InRange(realisedCovers, 3, 30);
         }
         finally
         {
@@ -349,7 +347,7 @@ public class LibraryViewModelTests
             window.Show();
             await WaitUntil(() => cover.HasBitmap);
 
-            window.Content = null; // detached, as virtualisation does to an off-screen row
+            window.Content = null;
             Assert.False(cover.HasBitmap);
             window.Close();
         }
@@ -373,17 +371,16 @@ public class LibraryViewModelTests
         byte[]? jpeg = ThumbnailCache.EncodeWithAvalonia(page, ThumbnailCache.ThumbnailWidth);
 
         Assert.NotNull(jpeg);
-        Assert.Equal(new byte[] { 0xFF, 0xD8 }, jpeg!.Take(2)); // JPEG start-of-image marker
+        Assert.Equal(new byte[] { 0xFF, 0xD8 }, jpeg!.Take(2));
         using var back = new Bitmap(new MemoryStream(jpeg));
         Assert.Equal(ThumbnailCache.ThumbnailWidth, back.PixelSize.Width);
         Assert.Equal(540, back.PixelSize.Height);
-        Assert.Null(ThumbnailCache.EncodeWithAvalonia(new byte[] { 1, 2, 3, 4 }, 360)); // not an image: fails cleanly
+        Assert.Null(ThumbnailCache.EncodeWithAvalonia(new byte[] { 1, 2, 3, 4 }, 360));
     });
 
     [Fact]
     public Task Thumbnail_folder_stays_under_its_budget_dropping_the_least_recently_used() => HeadlessSession.RunAsync(async () =>
     {
-        // Each fake thumbnail is 1000 bytes; a 2500-byte budget keeps two.
         var (vm, storage, library) = Create(_ => new byte[1000], budget: 2500);
         using var _s = storage;
         var a = await AddAsync(vm, storage, storage.MakeComic("a.cbz", 1, 1));
@@ -393,7 +390,7 @@ public class LibraryViewModelTests
         await WaitUntil(() => b.ThumbnailState == TileThumbnailState.Ready);
         await Task.Delay(30);
         var cache = new ThumbnailCache(library, storage.Paths, 2500, _ => new byte[1000]);
-        await cache.EnsureAsync(a.Entry.Id); // a is used again, so b is now the least recently used
+        await cache.EnsureAsync(a.Entry.Id);
         await Task.Delay(30);
         var c = await AddAsync(vm, storage, storage.MakeComic("c.cbz", 1, 3));
         await WaitUntil(() => c.ThumbnailState == TileThumbnailState.Ready);

@@ -14,22 +14,8 @@ public enum MobileTab
     Insights,
 }
 
-/// <summary>
-/// The shell's navigation (design §3, plan step 1.5), and the ONE place the Android back button is handled (plan §0 input rule:
-/// no per-screen key handlers). Pages are view models; views are chosen by data templates.
-/// <list type="bullet">
-/// <item>Each tab keeps its own stack; switching tabs keeps them.</item>
-/// <item>The modal layer sits above every tab: the reader (<see cref="IGlobalNavigationOverlay"/>) and the open sheets and confirm
-/// cards (<see cref="RegisterBackHandler"/>).</item>
-/// <item>Back order: the top open sheet/confirm card → the reader → the current page's own claim (an active search or selection,
-/// <see cref="IBackHandler"/> on the page) → the tab's stack → unhandled, so Android leaves the app.</item>
-/// <item>Re-tapping the current tab: the page may scroll to its top (<see cref="ITabReselectHandler"/>); when it doesn't (it is
-/// already at the top), the tab pops to its main screen.</item>
-/// </list>
-/// </summary>
 public interface INavigationService : INotifyPropertyChanged
 {
-    /// <summary>The page on top of the stack.</summary>
     object Current { get; }
 
     MobileTab CurrentTab { get; }
@@ -38,7 +24,6 @@ public interface INavigationService : INotifyPropertyChanged
 
     bool CanGoBack { get; }
 
-    /// <summary>True while the reader (an <see cref="IGlobalNavigationOverlay"/>) is above the tabs.</summary>
     bool HasOverlay { get; }
 
     void NavigateTo(object page);
@@ -49,45 +34,34 @@ public interface INavigationService : INotifyPropertyChanged
 
     void ReplaceTabRoot(MobileTab tab, object root);
 
-    /// <summary>Pops one page. Returns false at the root (nothing to go back to).</summary>
     bool GoBack();
 
-    /// <summary>Registers the top modal surface as the first back target. Dispose when it closes.</summary>
     IDisposable RegisterBackHandler(IBackHandler handler);
 
-    /// <summary>Routes <see cref="TopLevel.BackRequested"/> (Android back button / back gesture) to <see cref="GoBack"/>. At the
-    /// root the request is left unhandled, so Android does its default (leave the app). Dispose to detach.</summary>
     IDisposable AttachBackButton(TopLevel topLevel);
 }
 
-/// <summary>Something that can claim Android back before the page stack: an open sheet or confirm card (registered), or the
-/// current page itself while it has an active search or selection to clear.</summary>
 public interface IBackHandler
 {
-    /// <returns>True when it consumed the back press.</returns>
     bool HandleBack();
 }
 
-/// <summary>A data context that exposes the shell's navigation (the shell's view model), so controls can find it.</summary>
 public interface INavigationHost
 {
     INavigationService Navigation { get; }
 }
 
-/// <summary>A page that must clean up when it is popped (the reader: save progress, release bitmaps, close the archive).</summary>
 public interface INavigationLeaving
 {
     void OnLeaving();
 }
 
-/// <summary>A view model that is displayed above every tab, such as the reader.</summary>
 public interface IGlobalNavigationOverlay : INavigationLeaving
 {
 }
 
 public interface ITabReselectHandler
 {
-    /// <returns>True when the current page handled the re-tap, such as by scrolling to the top.</returns>
     bool OnTabReselected();
 }
 
@@ -118,7 +92,6 @@ public sealed partial class NavigationService : ObservableObject, INavigationSer
 
     public bool CanGoBack => backHandlers.Count != 0 || globalOverlay is not null || CurrentStack.Count > 1;
 
-    /// <summary>True while the reader (or another overlay) is on top of the tabs: the shell hides its tab bar.</summary>
     public bool HasOverlay => globalOverlay is not null;
 
     public void NavigateTo(object page)
@@ -126,8 +99,6 @@ public sealed partial class NavigationService : ObservableObject, INavigationSer
         ArgumentNullException.ThrowIfNull(page);
         if (page is IGlobalNavigationOverlay)
         {
-            // A second overlay replaces the first (slice 3's "Next issue" opens a reader over a reader): the replaced one must
-            // still flush its progress and release its archive and bitmaps.
             var replaced = globalOverlay;
             globalOverlay = page;
             Current = page;
@@ -162,7 +133,6 @@ public sealed partial class NavigationService : ObservableObject, INavigationSer
             return;
         if (currentTab == tab)
         {
-            // First tap scrolls the page to its top (when it can); a tap at the top returns to the tab's main screen.
             if (Current is ITabReselectHandler handler && handler.OnTabReselected())
                 return;
             PopToRoot(nextStack);

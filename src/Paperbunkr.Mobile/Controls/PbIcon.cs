@@ -7,12 +7,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.Mobile.Controls;
 
-/// <summary>
-/// Draws one of the copied Fluent icon paths (<c>Styles/MobileIcons.axaml</c>). The paths are in the icons' 24×24 design box, so
-/// they're scaled by <c>Size / 24</c> rather than stretched to their own bounds the way <see cref="PathIcon"/> does (that would
-/// blow a small glyph such as "more" up to the full size). Foreground is inherited like text. Decorative to screen readers: the
-/// control that holds an icon carries the accessible name.
-/// </summary>
 public sealed class PbIcon : Control
 {
     private const double DesignSize = 24;

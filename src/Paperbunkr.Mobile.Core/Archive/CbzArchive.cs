@@ -2,18 +2,10 @@ using System.IO.Compression;
 
 namespace Paperbunkr.Mobile.Core.Archive;
 
-/// <summary>
-/// A CBZ opened read-only over a seekable <see cref="Stream"/> with <see cref="ZipArchive"/> (no added package; see the
-/// evidence log, Step 2, for the comparison with SharpCompress). Not thread-safe for reads from several threads at once;
-/// reads are serialised internally.
-/// </summary>
 public sealed class CbzArchive : IDisposable
 {
-    /// <summary>ZipArchive's supported methods: Stored, Deflate, Deflate64.</summary>
     private static readonly ushort[] SupportedMethods = { 0, 8, 9 };
 
-    /// <summary>Upper bound on one page's uncompressed size. A bigger "page" is treated as unreadable rather than
-    /// allocated; real comic pages are a few MB.</summary>
     internal const long MaxEntryBytes = 256L * 1024 * 1024;
 
     private readonly ZipArchive zip;
@@ -32,13 +24,8 @@ public sealed class CbzArchive : IDisposable
 
     public IReadOnlyList<ArchiveEntryInfo> Entries { get; }
 
-    /// <summary>Pages in CE order (<see cref="PageList.Build"/>). Never empty.</summary>
     public IReadOnlyList<PageEntry> Pages { get; }
 
-    /// <summary>Opens an archive. The stream must be readable and seekable (use <see cref="Source.SeekableStreamAdapter"/>
-    /// for anything else: <see cref="ZipArchive"/> buffers a non-seekable stream entirely in memory).</summary>
-    /// <exception cref="ArchiveException"><see cref="ArchiveError.NotAnArchive"/>, <see cref="ArchiveError.Corrupt"/> or
-    /// <see cref="ArchiveError.Empty"/>.</exception>
     public static CbzArchive Open(Stream stream, bool leaveOpen = false)
     {
         ArgumentNullException.ThrowIfNull(stream);
@@ -80,7 +67,6 @@ public sealed class CbzArchive : IDisposable
                 throw new ArchiveException(ArchiveError.Corrupt, "This archive is damaged or incomplete.", ex);
             }
 
-            // Only trust the side-parsed methods if they line up with ZipArchive's own entry list.
             if (methods is not null && methods.Length != entries.Count)
                 methods = null;
 
@@ -103,8 +89,6 @@ public sealed class CbzArchive : IDisposable
         }
     }
 
-    /// <summary>Reads one page's bytes.</summary>
-    /// <exception cref="ArchiveException"><see cref="ArchiveError.UnsupportedCompression"/> or <see cref="ArchiveError.EntryUnreadable"/>.</exception>
     public byte[] ReadPage(int pageIndex)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(pageIndex);
@@ -112,7 +96,6 @@ public sealed class CbzArchive : IDisposable
         return ReadEntry(Pages[pageIndex].EntryOrdinal);
     }
 
-    /// <summary>Reads one entry's bytes by its ordinal (<see cref="ArchiveEntryInfo.Ordinal"/>).</summary>
     public byte[] ReadEntry(int ordinal)
     {
         lock (readLock)
@@ -143,12 +126,6 @@ public sealed class CbzArchive : IDisposable
         }
     }
 
-    /// <summary>
-    /// The archive's <c>ComicInfo.xml</c>, or null if there is none or it doesn't parse. Located like CE's
-    /// <c>SevenZipEngine.GetFileData(source, "ComicInfo.xml")</c> (_reference/ComicRackCE/ComicRack.Engine/IO/Provider/Readers/
-    /// Archive/SevenZipEngine.cs:140-158): the full entry path must equal "ComicInfo.xml" ignoring case, so only the archive
-    /// root counts and the first match wins.
-    /// </summary>
     public ComicInfoData? ReadComicInfo()
     {
         foreach (var e in Entries)
@@ -162,7 +139,7 @@ public sealed class CbzArchive : IDisposable
             }
             catch (ArchiveException)
             {
-                return null; // CE: Read<T> swallows every failure and returns null.
+                return null;
             }
             return ComicInfoReader.Read(bytes);
         }
@@ -189,7 +166,6 @@ public sealed class CbzArchive : IDisposable
         stream.Position = 0;
         stream.ReadExactly(sig);
         stream.Position = 0;
-        // Local file header, empty-archive EOCD, or the spanned/split marker some tools write first.
         return sig[0] == (byte)'P' && sig[1] == (byte)'K'
             && ((sig[2] == 3 && sig[3] == 4) || (sig[2] == 5 && sig[3] == 6) || (sig[2] == 7 && sig[3] == 8));
     }

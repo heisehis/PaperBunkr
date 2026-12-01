@@ -26,21 +26,22 @@ git log -L <start>,<end>:<path>   # or blame the pre-strip revision
   strip's neighbours must make room.
 - **Python, PowerShell and Inno Setup scripts** (`tools/`, `installer/`) were not touched.
 
-## Files skipped because another session had uncommitted work in them
+## Files skipped in the first strip (done later the same day)
 
-Strip these once that work is committed (same tools; see "Re-running the strip" below):
+The first strip skipped files another session had uncommitted work in: `Paperbunkr.App.csproj`,
+`ReaderScreenViewModel.cs`, `PageCanvas.cs` and their tests, and the then-untracked `Paperbunkr.Mobile*` projects. Once
+that work was committed they were stripped with the same tools: 88 C# files (2,671 comment lines) and 14 XAML/project
+files.
 
-- `src/Paperbunkr.App/Paperbunkr.App.csproj` (its comments are summarised under "Build and dependency notes")
-- `src/Paperbunkr.App/ViewModels/ReaderScreenViewModel.cs`
-- `src/Paperbunkr.App/Views/PageCanvas.cs`
-- `src/Paperbunkr.App.Tests/ReaderScreenViewModelTests.cs`
-- `src/Paperbunkr.App.Tests/PageCanvasBitmapLifetimeTests.cs` (untracked)
-- `src/Paperbunkr.Mobile*` (untracked, new Android work)
+What is left on purpose:
+- The three `<!-- motion: reflow -->` markers.
+- Text inside string literals, which is runtime content rather than code comments: the JavaScript embedded in
+  `BookReaderScreen.axaml.cs` (`HighlightScript` and the other script constants, injected into the reader's WebView)
+  and the starter-code templates in `PluginScaffolder.cs` that are written out for plugin authors.
 
 ## Still to solve
 
-Nothing from the audit is open. The only loose end is stripping comments from the files skipped above once that
-session's work is committed.
+Nothing from the audit is open.
 
 ## Already solved (comments removed with nothing left to do)
 
@@ -155,12 +156,40 @@ Earlier:
 - **UI tests:** `Paperbunkr.App.UiTests` needs `-windows` plus `UseWindowsForms=true` (FlaUI.UIA3 needs
   `Accessibility.dll`) and must run without parallelisation (windows steal each other's focus). It references the App
   only to build it first, and it does link Paperbunkr.Data, to seed the database.
-- **Retarget exclusions** (Common/Engine): WinForms-coupled display/list-view code, the WCF single-instance host and
-  the WCF remote library, and the whole `Sync/` subsystem are excluded (see `docs/retarget_spike_report.md` and
-  onboarding §15). `Sync/ExtraSyncInformation.cs` stays because `ComicBook` stores it.
+- **Retarget exclusions** (Common/Engine): the WinForms-coupled display code, the WCF single-instance host and remote
+  library, and the `Sync/` subsystem were excluded from compilation in the retarget spike, then deleted outright in the
+  2026-12-01 dead-code pass (`docs/refactor/2026-12-01-dead-code-survey.md`). `Sync/ExtraSyncInformation.cs` stays,
+  because `ComicBook` stores it.
 - **Dev harnesses** (`Paperbunkr.ScrollHarness`, `tools/Paperbunkr.PanelHarness`, `tools/Paperbunkr.GcdExtract`) are
   not in the solution, CI or the installer. Run them by hand with `dotnet run --project`.
 - **Benchmarks** build Release by default so `dotnet run` gives honest numbers.
+
+### Android / mobile (`Paperbunkr.Mobile.sln`)
+
+- **Layering:** `Paperbunkr.Mobile.Core` is BCL-only plus SQLite and must stay trim- and AOT-safe, because the Android
+  head trims. Neither it nor `Paperbunkr.Mobile` (the platform-free Avalonia shell, net10.0, testable headless) may
+  reference Paperbunkr.App/Common/Engine/Data; those pull in Windows-only natives. `Paperbunkr.Mobile.Android` is the
+  head and supplies the platform parts.
+- **Permissions:** the Android head follows the Avalonia 12.1.1 template minus its splash package and its INTERNET
+  permission. The app requests no permissions (the document picker needs none, and there's no network).
+- **Package id `com.paperbunkr.mobile` is provisional.** Confirm it before any store upload; it can't change afterwards.
+- **ABIs:** arm64-v8a for devices; x86_64 only for the emulator, so only in Debug. Release builds an AAB for
+  distribution and an APK for sideloading.
+- **Launcher icon** `Resources/drawable/icon.png` is a byte copy of `src/Paperbunkr.App/Assets/paperbunkr-logo-splash.png`
+  (512 px). It can't be a link: aapt validates the source file name, and Android resource names allow only
+  `[a-z0-9_.]`.
+- **SQLite pin:** Microsoft.Data.Sqlite 10.0.15 (newest .NET 10 servicing; 11.0.0 needs Data.Sqlite.Core 11), with
+  the SQLitePCLRaw bundle pinned to 2.1.13, the version 10.0.15's nuspec declares, not the 3.x line.
+- **Linked CE page-order comparator:** `ExtendedStringComparer.cs` is compiled from the desktop's own copy so the two
+  can't drift. Its one outside dependency is shimmed in `Shared/StringUtilityShim.cs`. That file predates nullable
+  annotations, so its nullable warnings are silenced for that file only, through a global analyzer config generated
+  inside a target (sections need absolute paths). It is added to `EditorConfigFiles` after the file exists, because
+  a static `GlobalAnalyzerConfigFiles` item for a not-yet-written file is silently dropped on a clean build.
+- **Tests:** `Paperbunkr.Mobile.Core.Tests` references the desktop Common/Engine for differential tests only (Windows
+  host; aliased, since Mobile.Core compiles the same comparer from linked source) and SharpCompress for a ZipArchive
+  comparison. The desktop CBZ engine there needs `7z.dll` in `<bin>\x64\`. `Paperbunkr.Mobile.Tests` uses real Skia
+  rendering. Avalonia.Headless.XUnit 12.1.1 needs xunit v3, so the headless tests run through Avalonia.Headless's
+  `HeadlessUnitTestSession` instead (`HeadlessSession.cs`).
 
 ## Re-running the strip
 

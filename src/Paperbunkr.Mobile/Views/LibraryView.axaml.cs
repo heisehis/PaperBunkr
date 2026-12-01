@@ -3,7 +3,6 @@ using Paperbunkr.Mobile.ViewModels;
 
 namespace Paperbunkr.Mobile.Views;
 
-/// <summary>The library grid. Its only code: tell the view model how wide the grid is, so it can choose the column count.</summary>
 public partial class LibraryView : UserControl
 {
     public LibraryView()

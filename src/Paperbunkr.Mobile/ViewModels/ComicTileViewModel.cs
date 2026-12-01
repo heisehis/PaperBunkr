@@ -12,7 +12,6 @@ public enum TileThumbnailState
     Failed,
 }
 
-/// <summary>One cover in the library grid.</summary>
 public sealed partial class ComicTileViewModel : ObservableObject
 {
     private readonly LibraryViewModel owner;
@@ -42,10 +41,8 @@ public sealed partial class ComicTileViewModel : ObservableObject
 
     public bool IsInaccessible => Entry.Inaccessible is not null;
 
-    /// <summary>The title shows on the cover while there's no thumbnail (loading, or the page can't be decoded here).</summary>
     public bool ShowPlaceholder => ThumbnailState != TileThumbnailState.Ready;
 
-    /// <summary>What a screen reader announces for the cover button.</summary>
     public string AccessibleName => $"{Title}, {Meta}";
 
     [RelayCommand]
@@ -57,7 +54,6 @@ public sealed partial class ComicTileViewModel : ObservableObject
     [RelayCommand]
     private Task RemoveAsync() => owner.RemoveAsync(this);
 
-    /// <summary>The thumbnail file was deleted (Settings > Storage); show the placeholder until it is made again.</summary>
     internal void ClearThumbnail()
     {
         ThumbnailPath = null;
@@ -70,7 +66,6 @@ public sealed partial class ComicTileViewModel : ObservableObject
         switch (result.Outcome)
         {
             case ThumbnailOutcome.Ready:
-                // Null first so a regenerated file at the same path is reloaded by the cover control.
                 ThumbnailPath = null;
                 ThumbnailPath = result.Path;
                 ThumbnailState = TileThumbnailState.Ready;
@@ -95,13 +90,11 @@ public sealed partial class ComicTileViewModel : ObservableObject
     }
 }
 
-/// <summary>An empty cell that pads the last row so every cover keeps the same width.</summary>
 public sealed class TileFillerViewModel
 {
     public static readonly TileFillerViewModel Instance = new();
 }
 
-/// <summary>One row of the grid. The grid is a virtualised list of rows, rebuilt when the column count changes.</summary>
 public sealed class TileRowViewModel
 {
     public TileRowViewModel(IReadOnlyList<object> cells)
@@ -109,6 +102,5 @@ public sealed class TileRowViewModel
         Cells = cells;
     }
 
-    /// <summary><see cref="ComicTileViewModel"/>s, padded with <see cref="TileFillerViewModel"/> to the column count.</summary>
     public IReadOnlyList<object> Cells { get; }
 }

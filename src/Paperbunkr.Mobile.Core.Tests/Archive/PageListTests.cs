@@ -42,7 +42,6 @@ public class PageListTests
     [Fact]
     public void Ignore_check_is_case_sensitive_like_CE()
     {
-        // ComicProvider.IsImageThumbnailFolder uses string.Contains (ordinal): "__macosx\" is not ignored.
         Assert.Equal(new[] { @"__macosx\001.jpg" }, Order(@"__macosx\001.jpg"));
     }
 

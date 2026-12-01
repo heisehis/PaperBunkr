@@ -18,10 +18,6 @@ using KnownFileFormats = Desktop::cYo.Projects.ComicRack.Engine.IO.Provider.Know
 
 namespace Paperbunkr.Mobile.Core.Tests.Differential;
 
-/// <summary>
-/// Mobile's ZipArchive reader against the desktop's default CBZ engine (7z.dll, library mode, via CbzComicProvider) on the
-/// same fixture files, plus the ZipArchive-vs-SharpCompress comparison the plan's Step 2 asks for. Windows host only.
-/// </summary>
 [SupportedOSPlatform("windows")]
 public class ArchiveDifferentialTests
 {
@@ -183,8 +179,6 @@ public class ArchiveDifferentialTests
         Assert.Equal(ArchiveError.EntryUnreadable, Assert.Throws<ArchiveException>(() => archive.ReadPage(0)).Error);
     }
 
-    // ---- ZipArchive vs SharpCompress (plan Step 2) ----
-
     private static string CreateWithSharpCompress(string path, CompressionType compression, params string[] names)
     {
         using var fs = File.Create(path);
@@ -234,13 +228,12 @@ public class ArchiveDifferentialTests
         var pages = Enumerable.Range(1, 200).Select(i =>
         {
             var data = new byte[300_000];
-            rng.NextBytes(data.AsSpan(0, 150_000)); // half random, half compressible, like a JPEG-ish mix
+            rng.NextBytes(data.AsSpan(0, 150_000));
             return ($"{i:000}.jpg", data);
         }).ToList();
         var path = Fixtures.CreateCbz(dir.File("timing.cbz"), pages, CompressionLevel.Optimal);
         long size = new FileInfo(path).Length;
 
-        // Warm both code paths once.
         RunZipArchive(path);
         RunSharpCompress(path);
 

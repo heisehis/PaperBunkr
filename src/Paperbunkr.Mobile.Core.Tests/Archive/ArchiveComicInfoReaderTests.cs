@@ -43,9 +43,9 @@ public class ArchiveComicInfoReaderTests
     }
 
     [Theory]
-    [InlineData("<ComicInfo><Manga>yes</Manga></ComicInfo>")]            // enum names are case-sensitive
-    [InlineData("<ComicInfo><Manga>2</Manga></ComicInfo>")]              // numbers aren't enum names
-    [InlineData("<ComicInfo><Manga> Yes </Manga></ComicInfo>")]          // no trimming for enums
+    [InlineData("<ComicInfo><Manga>yes</Manga></ComicInfo>")]
+    [InlineData("<ComicInfo><Manga>2</Manga></ComicInfo>")]
+    [InlineData("<ComicInfo><Manga> Yes </Manga></ComicInfo>")]
     [InlineData("<ComicInfo><Series>X</Series><Year>abc</Year></ComicInfo>")]
     [InlineData("<ComicInfo><Year></Year></ComicInfo>")]
     [InlineData("<ComicInfo><BlackAndWhite>maybe</BlackAndWhite></ComicInfo>")]

@@ -116,6 +116,23 @@ strips and letterboxed thumbnails by aspect ratio and row/column variance.
   turns, theme toggle → circle reveal from the click point, rail → Insights).
 - Render one video at a time: two parallel renders made a frame screenshot stall. `render.js` now retries a frame up to 3 times.
 
+## Release ("what's new") videos (2026-11-13)
+
+- The user wants the **motion** style for these ("use paperbunkr-motion"), built from real data. Don't reuse plain footage cuts.
+- Template: `brag-output-v084-2026-11-13/motion/`.
+  - `extract.py` (PowerShell, read-only DB) pulls the scene data and copies pictures:
+    - entities: SHA-256 of `ImageUrl`, upper-case hex, `.jpg`, in `%APPDATA%\Paperbunkr\entity-images`
+    - covers: `thumbnails/<issueId>.jpg`
+    - collection icons: `Models/HeroGlyphs.cs` paths and `Assets/Icons/Publishers`
+  - `motion084.html` is the compositor.
+- Choose a click path whose data is true, for example a Detail screen whose chips really open the page shown. Absolute Batman's chips are the Earth Alpha versions, so Justice League (Snyder's run) was used instead.
+- New clips from 2026-11-13 have a clock widget at the top centre and the taskbar at the bottom:
+  - 1366×720: crop `1331:680:17:40` and scale to 1366×698
+  - 1092×614: crop `1076:550:8:24`
+- Theme reveals use real frames from the user's theme recording, each revealed from the tile the user clicked.
+- Add a camera (`camAt` keyframes) that pushes in on whatever the cursor acts on. The app UI is too small to read at rest, and the caption covers the bottom ~200 px of the window.
+- No exact counts in captions. Counts inside the rebuilt UI are fine.
+
 ## Past outputs
 
 - `brag-output/`: the 20 s first cut (old landing-site screenshots, synthesized score).

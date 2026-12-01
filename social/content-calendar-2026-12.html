@@ -1,0 +1,616 @@
+<title>Midnight to Wrapped Calendar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,700;75,800;100,500;100,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a print-shop job sheet. One ink per pillar codes every slot; a mix bar per week shows the balance; four week sections of seven day cards. */
+:root{
+  --paper:#f3f4f7; --sheet:#ffffff; --ink:#16181d; --ink-2:#4a4f5b; --rule:#d9dce3;
+  --cyan:#0a7ea8; --cyan-bg:#e2f2f8;
+  --orange:#b54a0c; --orange-bg:#fbe8dc;
+  --violet:#5b3fa6; --violet-bg:#ebe6f7;
+  --green:#137a46; --green-bg:#dff3e7;
+  --yellow:#8a6400; --yellow-bg:#fbf1d3;
+  --magenta:#b8236b; --magenta-bg:#f8e4ee;
+  --accent:#d1253a;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#101217; --sheet:#181b22; --ink:#eceef3; --ink-2:#a3a9b6; --rule:#2c313b;
+  --cyan:#56c3ea; --cyan-bg:#12303c; --orange:#ff9a5c; --orange-bg:#3a2112;
+  --violet:#b4a0f0; --violet-bg:#271f42; --green:#5fd394; --green-bg:#12301f;
+  --yellow:#f0c54f; --yellow-bg:#352a0b; --magenta:#f07ab0; --magenta-bg:#3a1828; --accent:#ff5a6c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#101217; --sheet:#181b22; --ink:#eceef3; --ink-2:#a3a9b6; --rule:#2c313b;
+  --cyan:#56c3ea; --cyan-bg:#12303c; --orange:#ff9a5c; --orange-bg:#3a2112;
+  --violet:#b4a0f0; --violet-bg:#271f42; --green:#5fd394; --green-bg:#12301f;
+  --yellow:#f0c54f; --yellow-bg:#352a0b; --magenta:#f07ab0; --magenta-bg:#3a1828; --accent:#ff5a6c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
+h1{font-size:clamp(34px,6vw,60px);font-weight:800;font-stretch:75%;letter-spacing:-.01em;text-transform:uppercase}
+h2{font-size:clamp(24px,3.4vw,34px);font-weight:800;font-stretch:75%;text-transform:uppercase}
+h3{font-size:18px;font-weight:600;font-stretch:100%}
+p{margin:0;max-width:68ch}
+code{font-family:var(--mono);font-size:.9em}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+header{display:flex;flex-direction:column;gap:14px;border-bottom:3px solid var(--ink);padding-bottom:28px}
+header .lede{font-size:17px;color:var(--ink-2)}
+.inks{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;font-weight:500;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.fmt{font-family:var(--mono);font-size:11px;color:var(--ink-2);border:1px solid var(--rule);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.p-comics{background:var(--cyan-bg);color:var(--cyan)}
+.p-manga{background:var(--orange-bg);color:var(--orange)}
+.p-manhwa{background:var(--violet-bg);color:var(--violet)}
+.p-naija{background:var(--green-bg);color:var(--green)}
+.p-pb{background:var(--yellow-bg);color:var(--yellow)}
+.p-mix{background:var(--paper);color:var(--ink);border:1px solid var(--rule)}
+.t-hub{background:var(--magenta-bg);color:var(--magenta)}
+.t-pb{background:var(--yellow-bg);color:var(--yellow)}
+section{display:flex;flex-direction:column;gap:20px}
+.sec-head{display:flex;flex-direction:column;gap:8px}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.stat b{font-family:var(--display);font-size:34px;font-weight:800;font-stretch:75%;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--ink-2)}
+.callout{border-left:4px solid var(--accent);padding:4px 0 4px 16px;font-size:16px;max-width:75ch}
+
+.tbl{overflow-x:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:6px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);font-weight:500}
+tr:last-child td{border-bottom:0}
+td.t{font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.pitches{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pitch{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pitch .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.pitch p{font-size:14px;color:var(--ink-2)}
+.sample{font-family:var(--mono);font-size:12.5px;background:var(--paper);border-radius:4px;padding:10px 12px;white-space:pre-wrap;color:var(--ink);overflow-wrap:anywhere}
+.new{font-family:var(--mono);font-size:10.5px;color:var(--accent);letter-spacing:.08em;text-transform:uppercase}
+.subhead{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-top:8px}
+
+.formats{display:flex;flex-wrap:wrap;gap:10px}
+.format{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;flex:1 1 220px;min-width:0}
+.format b{font-size:14px}
+.format span{font-size:13px;color:var(--ink-2)}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);background:var(--paper);padding-block:10px;z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.tabs button{font-family:var(--mono);font-size:12.5px;padding:7px 12px;border-radius:5px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tabs button:focus-visible,.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#weeks{display:flex;flex-direction:column;gap:40px}
+.week{display:flex;flex-direction:column;gap:14px}
+.week-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.week-head p{color:var(--ink-2);font-size:14.5px}
+.mix{display:flex;flex-direction:column;gap:6px}
+.mixbar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--rule)}
+.mixbar i{display:block;height:100%}
+.mixkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--mono);font-size:11.5px;color:var(--ink-2)}
+.mixkey span{display:inline-flex;align-items:center;gap:6px}
+.mixkey span::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--sw)}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.day{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;display:flex;flex-direction:column;min-width:0}
+.day.key{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.day-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 14px 8px;border-bottom:1px solid var(--rule)}
+.day-top .date{font-family:var(--display);font-weight:800;font-stretch:75%;font-size:20px;text-transform:uppercase}
+.day-top .tag{font-family:var(--mono);font-size:11px;color:var(--accent);text-align:right}
+.slots{display:flex;flex-direction:column}
+.slot{display:grid;grid-template-columns:52px 1fr;gap:4px 10px;padding:9px 14px;border-bottom:1px dashed var(--rule)}
+.slot:last-child{border-bottom:0}
+.slot .tm{font-family:var(--mono);font-size:12px;color:var(--ink-2);padding-top:2px;font-variant-numeric:tabular-nums}
+.slot .what{display:flex;flex-direction:column;gap:5px;min-width:0}
+.slot .tags{display:flex;flex-wrap:wrap;gap:5px}
+.slot .line{font-size:13.5px}
+.group-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);padding:8px 14px 2px;background:var(--paper)}
+.live .line{color:var(--ink-2)}
+
+.bank{columns:2 300px;column-gap:24px}
+.bank div{break-inside:avoid;display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.bank .chip{flex:none}
+
+.asks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.ask{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.ask ul,.list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.copy{align-self:flex-start;font-family:var(--mono);font-size:12px;padding:6px 10px;border-radius:5px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.two > div{display:flex;flex-direction:column;gap:12px;min-width:0}
+footer{font-size:13px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:18px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--cyan)}
+@media (prefers-reduced-motion:no-preference){.day{transition:border-color .15s}.day:hover{border-color:var(--ink-2)}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">@Ehis_II on X · @nerd9ja_hub + @Paperbunkr Updates on Telegram · Mon 30 Nov to Sun 27 Dec 2026</span>
+  <h1>Midnight to Wrapped</h1>
+  <p class="lede">A four-week posting plan for a month away from the code. Comics, manga, manhwa, your own reading data and Paperbunkr each get their own day of the week. On top of that run three threads: your Ultimate Spider-Man read-through, Midnight #3 week, and Jump Festa weekend. The post format changes from day to day too.</p>
+  <div class="inks">
+    <span class="chip p-comics">Comics</span>
+    <span class="chip p-manga">Manga</span>
+    <span class="chip p-manhwa">Manhwa / webtoon</span>
+    <span class="chip p-pb">Paperbunkr</span>
+    <span class="chip p-mix">Mixed</span>
+    <span class="chip t-hub">Telegram · @nerd9ja_hub</span>
+  </div>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">What the numbers say</span>
+    <h2>Reach is the problem, not volume</h2>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>5</b><span>posts sent from @Ehis_II since 1 Nov (Buffer)</span></div>
+    <div class="stat"><b>6–22</b><span>impressions per post</span></div>
+    <div class="stat"><b>22</b><span>best: the How Far video (3 likes)</span></div>
+    <div class="stat"><b>1</b><span>reply, on the 0.8.2 release post</span></div>
+  </div>
+  <p class="callout">Each post is seen by about ten people right now, so posting ten times a day to the same ten people won't grow the account. Variety helps here: each pillar reaches a different crowd (Marvel readers, DC readers, Jump fans, webtoon readers), and each crowd has its own big accounts you can reply to. The plan is two planned posts a day plus three to eight live ones, which gets you to 5–10.</p>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">From your Insights · reading log since 30 Aug 2026</span>
+    <h2>Your reading is the content</h2>
+    <p>These numbers come straight from Paperbunkr's reading log (read-only, as of 26 Nov). Every number below is a post, and the screenshot comes from the Insights screen, so Paperbunkr gets seen too.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>127</b><span>different comics finished in 69 reading days (142 counting re-reads), about 4,300 pages</span></div>
+    <div class="stat"><b>34 → 41 → 67</b><span>finished in Sep, Oct and Nov so far. Your pace keeps going up</span></div>
+    <div class="stat"><b>82 vs 24</b><span>DC vs Marvel finishes. You're a DC reader who's posting about Marvel</span></div>
+    <div class="stat"><b>21</b><span>Superman-family issues in one day (15 Nov)</span></div>
+    <div class="stat"><b>64 min</b><span>on Midnight Fantastic Four #1, 28 pages. Your longest session</span></div>
+    <div class="stat"><b>12 days</b><span>longest reading streak (ending 12 Sep)</span></div>
+  </div>
+  <div class="pitches">
+    <div class="pitch">
+      <div class="top"><h3>Three Imprints</h3><span class="chip p-comics">Comics</span><span class="new">From your data</span></div>
+      <p>You've finished 32 DC Absolute issues across eight titles. Green Lantern leads with 9, then Flash 7, Catwoman and Green Arrow 4 each, Batman 3, Superman and Wonder Woman 2 each, and Cassandra Cain 1. You're also reading the original Ultimate line and all three Midnight books. Few people read all three reimagined universes in the same month, so rankings, cover battles and "which imprint wins 2026" are posts only you can make.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Binge Receipts</h3><span class="chip p-mix">Mixed</span><span class="new">From your data</span></div>
+      <p>Your log is full of one-day marathons. 21 Superman books on 15 Nov. All of Dark Nights: Metal, with the Dark Days and Batman Who Laughs one-shots, on 1 Oct. Ultimate Spider-Man #1–10 in a single day. Post the screenshot and ask "worth it?" People like a receipt, and they argue about whether the event holds up.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>USM in December?</h3><span class="chip p-pb">Paperbunkr</span><span class="new">Optional race</span></div>
+      <p>You read #1–10 in one sitting, so one issue a day undersells you. The run is about 160 issues, from #1 to Death of Spider-Man (#160). Set a Paperbunkr reading goal for the run and post its progress bar every Sunday. That's a public race with a built-in ending, and every check-in shows a feature. Skip it if a target would make the break feel like work.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Reader Quirks</h3><span class="chip p-mix">Mixed</span><span class="new">From your data</span></div>
+      <p>Small, true, relatable facts: Thursday is your biggest reading day (41 finishes) and Tuesday your smallest (4). You read at 3 am more often than at 9 am. You average about 2.4 comic pages a minute. Each one works as a one-line post with a question: "when do you read?"</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">The week's rhythm</span>
+    <h2>A pillar for every day</h2>
+    <p>Anchor A at 13:00 WAT follows the day's pillar. Anchor B at 20:00 WAT (2 pm in New York) carries the running stories: the Reading Log, Midnight and Jump Festa. The live posts fill in around both.</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Day</th><th>Anchor A · 13:00</th><th>Anchor B · 20:00</th><th>Telegram · 10:00 / 15:00 / 20:30</th></tr></thead>
+    <tbody>
+      <tr><td class="t">Mon</td><td><span class="chip p-manhwa">Manhwa Monday</span> recs, tropes, scroll vs page</td><td>Reading Log or Midnight</td><td>Manhwa recs with where to read · A as a post · poll</td></tr>
+      <tr><td class="t">Tue</td><td><span class="chip p-mix">Hot Take</span> rotates comics → manga → manhwa → open</td><td>A game: describe it badly, emoji quiz, pitch a book</td><td>Reading-log note · take · agree/disagree poll</td></tr>
+      <tr><td class="t">Wed</td><td><span class="chip p-pb">Paperbunkr</span> one feature, one clip</td><td><span class="chip p-comics">Comic Day</span> pull list, Reading Log</td><td>Reading-log note · Updates topic tip · poll</td></tr>
+      <tr><td class="t">Thu</td><td><span class="chip p-mix">Binge Thursday</span> your biggest reading day: binge receipts and reader quirks from Insights</td><td>Rate the Cover, rotating pillar</td><td>Binge post · cover · rating poll</td></tr>
+      <tr><td class="t">Fri</td><td><span class="chip p-manga">Anime → Page</span> the manga behind the show</td><td>This or That (real X poll)</td><td>Manga picks · A as a post · poll</td></tr>
+      <tr><td class="t">Sat</td><td>The week's big post: ranking, thread or event</td><td><span class="chip p-pb">Paperbunkr</span> tip</td><td>Reading-log note · Updates topic tip · poll</td></tr>
+      <tr><td class="t">Sun</td><td><span class="chip p-mix">Reader's Desk</span> all formats</td><td>Your Desk (quote-post reads) or the Sunday Space</td><td>Week roundup · Reader's Desk · next-week poll</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">The pitch</span>
+    <h2>Series for this month</h2>
+    <p>These sit on top of the ten series in <code>social/content-niches.md</code>.</p>
+  </div>
+
+  <span class="subhead">Running stories</span>
+  <div class="pitches">
+    <div class="pitch">
+      <div class="top"><h3>The Reading Log</h3><span class="chip p-comics">Comics</span></div>
+      <p>One pinned thread: "Reading Ultimate Spider-Man (2000), every issue". Each issue gets a reply with a score, one line and the best moment. Every reply brings the thread back to followers. On Telegram the same note becomes the 10:00 post.</p>
+      <div class="sample">USM #11 · 7/10
+Peter keeps losing and keeps showing up.
+Best moment: [yours]
+No spoilers past #11 please 🙏</div>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Midnight Hour</h3><span class="chip p-comics">Comics</span></div>
+      <p>All three Midnight books ship #3 on Wed 16 Dec. Week 2 builds up to it (a primer, rankings, the #3 covers Marvel showed on 24 Nov), and week 3 is release week.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Jump Festa Weekend</h3><span class="chip p-manga">Manga</span><span class="new">New</span></div>
+      <p>Shueisha's Jump Festa 2027 runs Sat 19 and Sun 20 Dec at Makuhari Messe, with One Piece, Kagurabachi, Jujutsu Kaisen, Naruto and Black Clover on the stages. Post a wishlist on Friday, live quote posts with one-line reactions on Saturday, and "the one announcement that mattered" on Sunday. That's the manga crowd's biggest weekend of the month.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Format Swap December</h3><span class="chip p-mix">Mixed</span><span class="new">Challenge</span></div>
+      <p>This is your signature angle as a challenge. Comics readers try one manhwa, manga readers try one comic, and webtoon readers try one manga. You launch it on 7 Dec, people quote-post their pick, you check in mid-month, and the results go up on 27 Dec. It brings followers back for a month and gives you replies to share.</p>
+      <div class="sample">December challenge: read ONE thing outside your format.
+Comics → a manhwa
+Manga → a comic
+Webtoon → a manga
+Quote this with your pick. I'm doing it too: [ ]</div>
+    </div>
+  </div>
+
+  <span class="subhead">Pillar series</span>
+  <div class="pitches">
+    <div class="pitch">
+      <div class="top"><h3>Manhwa Monday</h3><span class="chip p-manhwa">Manhwa</span><span class="new">New</span></div>
+      <p>A start to the week that isn't Marvel. Recs that aren't system stories (Sweet Home for horror, Lookism for school fights), trope tier lists, scroll pacing vs page turns, and "which webtoon deserves an anime". Use official art from Webtoon or the publisher, credited.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Binge Thursday</h3><span class="chip p-mix">Mixed</span><span class="new">From your data</span></div>
+      <p>Thursday is your biggest reading day, with 41 finishes since August, so it hosts the posts built from your Insights: a Binge Receipt (Superman, Dark Nights: Metal) or a Reader Quirk. Each one has an Insights screenshot and a question back to readers.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Anime → Page</h3><span class="chip p-manga">Manga</span><span class="new">New</span></div>
+      <p>The manga behind what people are watching. December hooks: the Steel Ball Run anime finale on Netflix (listed for 4 Dec, so check that date), The Apothecary Diaries film opening in Japan on 11 Dec, and Black Clover season 2 still airing. Ask "anime first or manga first?" rather than reporting the news.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Three Peter Parkers</h3><span class="chip p-comics">Comics</span></div>
+      <p>One thread on three versions of Peter: the 2000 teen (Bendis and Bagley), the 2024 Ultimate dad (Hickman and Checchetto), and the Midnight body horror (Johnson and ScieTronc). It ends with one question: which Peter is yours?</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Creator Spotlight</h3><span class="chip p-mix">Mixed</span><span class="new">New</span></div>
+      <p>One creator per week, from a different pillar each time: Mark Bagley (Ultimate), Nick Dragotta (Absolute Batman), Junji Ito (manga) and a manhwa artist you pick. Write three lines on why their work hits, with one official cover. Crediting creators also gets shared by their fans.</p>
+    </div>
+    <div class="pitch">
+      <div class="top"><h3>Reading Wrapped</h3><span class="chip p-pb">Paperbunkr</span></div>
+      <p>When Spotify Wrapped lands in early December, post your Insights screenshot (issues, pages, top series) and ask people for their number. The full "my 2026 in comics" post runs on 23 Dec. It shows the app without being a pitch.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Mix the format too</span>
+    <h2>Ten post shapes</h2>
+    <p>Every day card is tagged with one of these, so the week doesn't turn into seven text posts in a row.</p>
+  </div>
+  <div class="formats">
+    <div class="format"><b>Text</b><span>A question or a take. It's the cheapest post and good for replies.</span></div>
+    <div class="format"><b>Card</b><span>A branded card from <code>social/templates/</code> with one official image.</span></div>
+    <div class="format"><b>Cover grid</b><span>Four official covers in one post: "pick one", "rank these".</span></div>
+    <div class="format"><b>Clip</b><span>A GIF or short video of Paperbunkr in use, from your clips folder.</span></div>
+    <div class="format"><b>Thread</b><span>3–6 posts. One a week at most, saved for the big topic.</span></div>
+    <div class="format"><b>Poll</b><span>A real X poll from the app. Buffer can't post polls.</span></div>
+    <div class="format"><b>Game</b><span>Describe it badly, guess it from three emojis, pitch a book in one line.</span></div>
+    <div class="format"><b>Quote-post</b><span>Your one-line reaction to news or to someone else's list.</span></div>
+    <div class="format"><b>Your Desk</b><span>Followers quote-post their reads, and you share the best ones.</span></div>
+    <div class="format"><b>Space</b><span>Optional: a 30-minute "Reading Room" Space on X on Sundays. Live voice gets pushed to followers.</span></div>
+  </div>
+</section>
+
+<section id="calendar">
+  <div class="sec-head">
+    <span class="eyebrow">Day by day</span>
+    <h2>The four weeks</h2>
+    <p>Each card has the planned posts with their pillar and format, then the live suggestions and the three Telegram posts. Lines in [brackets] need your take. Cards with a red edge are key days. The bar at the top of each week shows how its planned X posts split across the pillars.</p>
+  </div>
+  <div class="tabs" role="toolbar" aria-label="Show week">
+    <button id="tab-all" data-w="all" aria-pressed="true">All four</button>
+    <button id="tab-1" data-w="1" aria-pressed="false">Wk 1 · Back to 2000</button>
+    <button id="tab-2" data-w="2" aria-pressed="false">Wk 2 · Countdown + swap</button>
+    <button id="tab-3" data-w="3" aria-pressed="false">Wk 3 · #3 + Jump Festa</button>
+    <button id="tab-4" data-w="4" aria-pressed="false">Wk 4 · Wrapped</button>
+  </div>
+  <div id="weeks"></div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">For a slow day</span>
+    <h2>Ideas bank</h2>
+    <p>Spare posts for any slot that falls through, or for the live stream. None of them depend on news.</p>
+  </div>
+  <div class="bank" id="bank"></div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Before week 1 can be drafted</span>
+    <h2>What I need from you</h2>
+  </div>
+  <div class="asks">
+    <div class="ask">
+      <h3>Ultimate Spider-Man #1–10</h3>
+      <p>Your take on each issue, or each arc. Messy is fine. Talk it out and I'll turn it into posts.</p>
+      <div class="sample" id="tpl">#  · score /10
+One line:
+Best moment:
+Aged well / aged badly:
+First time reading it? (y/n)</div>
+      <button class="copy" id="copy-tpl" type="button">Copy note template</button>
+    </div>
+    <div class="ask">
+      <h3>Midnight</h3>
+      <ul>
+        <li>Which issues you read (#1 only, or #1 and #2)</li>
+        <li>Your ranking of the three books, with a reason for each</li>
+        <li>One scene that got you, spoiler-free</li>
+      </ul>
+    </div>
+    <div class="ask">
+      <h3>Manga, manhwa and the rest</h3>
+      <ul>
+        <li>Any manga or manhwa you're reading now, even a few chapters</li>
+        <li>Your pick for the Format Swap challenge</li>
+        <li>Your top five reads of 2026, and a cover of the year</li>
+        <li>Your DC Absolute ranking, and whether you want the USM-in-December race</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="two">
+  <div>
+    <span class="eyebrow">More reach</span>
+    <h2>Engagement levers</h2>
+    <ol class="list">
+      <li><b>Reply first, post second.</b> Spend 15 minutes a day on bigger accounts, matching the day's pillar: comic accounts on Wednesday, manga accounts on Friday and Jump Festa weekend, webtoon accounts on Monday.</li>
+      <li><b>Build a reply list for each pillar.</b> X shut down Communities in May 2026, so replies are how you reach each crowd now. Keep a private X List for each pillar: 10–15 active fan accounts with 1k–20k followers, which are big enough to be seen and small enough to reply back. Each day, spend your reply time on the list that matches that day's pillar.</li>
+      <li><b>Pin the Reading Log thread</b> and keep adding to it.</li>
+      <li><b>Use real polls from the X app</b> for This or That.</li>
+      <li><b>Answer every reply in the first hour.</b></li>
+      <li><b>Quote, don't just repost.</b> One line of your own keeps you a reader with opinions rather than a news account.</li>
+      <li><b>Share replies back.</b> Format Swap and Your Desk give you followers' posts to quote. People who get quoted usually reply again.</li>
+      <li><b>Say you're reading blind</b> if this is your first time through USM.</li>
+    </ol>
+  </div>
+  <div>
+    <span class="eyebrow">Less work</span>
+    <h2>Production levers</h2>
+    <ol class="list">
+      <li><b>One note makes three posts.</b> A rough note after each issue or chapter becomes the X reply, the Telegram morning post and part of the Sunday roundup.</li>
+      <li><b>Approve on Sunday.</b> I draft the week's planned posts into <code>social/drafts/</code> and you approve them in one sitting. Live posts and replies are yours and need no draft.</li>
+      <li><b>Work within Buffer's 10-slot limit.</b> Buffer holds anchor A for the week (7 slots). Anchor B goes on X's own schedule button on x.com.</li>
+      <li><b>Run Telegram three times a day.</b> The scheduled task posts at 15:00. Two more slots (10:00 and 20:30) cover the rest.</li>
+      <li><b>Telegram quiz polls</b> (a right answer, then a reveal) suit the emoji and "guess the series" games. The bot script only sends regular polls now. A quiz option is a small change.</li>
+      <li><b>Reuse the card templates.</b> The cover, trio and versus layouts cover most image posts. A tier-list layout would be the one new template.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <span>Rules carried over: you approve every post · official covers and promo art only, credited, never interior pages · no spoilers in a main post for anything under a week old · no pirate or scanlation links · never mention ComicRack · Paperbunkr posts use only shipped features (0.8.4-beta).</span>
+  <span>Facts: Midnight from <a href="https://www.thepopverse.com/comics-marvel-midnight-checklist-reading-order">Popverse</a>, <a href="https://bleedingcool.com/comics/marvel-comics-official-december-2026-solicits-for-midnight/">Bleeding Cool</a>, <a href="https://aiptcomics.com/2026/11/24/marvel-midnight-spider-man-x-men-fantastic-four-3/">AIPT</a> · Jump Festa from <a href="https://animehunch.com/jump-festa-2027-reveals-34-series-across-3-stages-featuring-one-piece-kagurabachi-naruto-black-clover/">Anime Hunch</a> and <a href="https://www.haveagood-holiday.com/zh-TW/articles/jump-festa-2027-adk-emotions-booth">Have a Good Holiday</a> · December anime from <a href="https://www.whats-on-netflix.com/news/anime/every-anime-coming-to-netflix-december-2026/">What's on Netflix</a> and <a href="https://www.legit.ng/entertainment/tv-shows/1739173-anime-release-schedule-december-2026-whats-watch-it/">Legit.ng</a>. Check every dated item on the day. X numbers are from Buffer, as of 26 Nov.</span>
+</footer>
+</div>
+
+<script>
+// slot: [time, pillar, series, format, text]
+const W = [
+ {n:1, name:"Back to 2000", blurb:"Start the Reading Log and catch it up through #1–10 from your notes, while the other days open up the manhwa, manga and Binge Thursday pillars.", days:[
+  {d:"Mon 30 Nov", tag:"Pin the thread", key:true, x:[
+    ["13:00","manhwa","Manhwa Monday","Cover grid","What you actually read: \"30 Years Since the Prologue: 17 chapters in six days. Also Reincarnation of a Veteran Soldier and The Rebirth of an 8th-Circled Mage. Which one should I pick back up?\""],
+    ["20:00","comics","Reading Log","Thread","Opener: \"Read Ultimate Spider-Man #1–10 in one sitting. Now I'm doing all of it, #1 to Death of Spider-Man. One reply per issue 🧵\". Pin it."]],
+   live:"Reply to 5 Spider-Man fan accounts and 5 webtoon accounts", tg:[
+    ["10:00","hub","Manhwa recs with official apps to read them on"],
+    ["15:00","hub","Why I'm reading the original USM, as one long post"],
+    ["20:30","hub","Poll: have you read the 2000 USM? All / some / only the 2024 one / no"]]},
+  {d:"Tue 1 Dec", tag:"", x:[
+    ["13:00","comics","Hot Take","Text","Origin Math: \"Amazing Fantasy did Spider-Man's origin in 11 pages. USM took seven issues. [your verdict]\""],
+    ["20:00","manga","Game","Text","\"Describe a manga badly. I'll go first: a boy wants to be king of the sea but he can't swim.\""]],
+   live:"Log replies for anything you read · reply to the best bad descriptions", tg:[
+    ["10:00","hub","USM #1–3 note"],["15:00","hub","Origin Math take"],["20:30","hub","Poll: decompression, depth or depends"]]},
+  {d:"Wed 2 Dec", tag:"New comic day", x:[
+    ["13:00","pb","Paperbunkr Tip","Clip","Reader queue + \"Previously on\" card: \"All of USM in one reading queue. When I come back after a break, it tells me what happened last.\""],
+    ["20:00","comics","Comic Day","Text","\"Pull list check: what are you picking up today? Mine: [ ].\" Then the #4 log reply (the Uncle Ben issue)"]],
+   live:"Quote two pull-list replies · log", tg:[
+    ["10:00","hub","USM #4 note"],["15:00","pb","Updates topic: reader queue tip as steps"],["20:30","hub","Poll: did USM's Uncle Ben hit harder than the films?"]]},
+  {d:"Thu 3 Dec", tag:"Wrapped watch", x:[
+    ["13:00","mix","Binge Thursday","Card","Reader Quirk: \"Thursday is my biggest reading day: 41 finishes since August. Tuesday? 4. When do you read?\" Insights screenshot"],
+    ["20:00","comics","Rate the Cover","Card","USM #1 (2000), Bagley cover, credited. \"Rate it 1–10, 26 years later.\""]],
+   live:"The day Spotify Wrapped drops: Reading Wrapped screenshot from Insights (move it here from wherever it falls)", tg:[
+    ["10:00","hub","Reader Quirk: when I read, with the Insights screenshot"],["15:00","hub","Cover post"],["20:30","hub","Poll: when do you read? Morning / afternoon / night / 3 am"]]},
+  {d:"Fri 4 Dec", tag:"", x:[
+    ["13:00","manga","Anime → Page","Text","Steel Ball Run's anime finale (listed for 4 Dec on Netflix, so check): \"Part 7 manga readers, did the anime do it justice?\""],
+    ["20:00","comics","This or That","Poll","\"Ultimate Peter, pick one: 15 and broke (2000), or grown-up with a family (2024).\""]],
+   live:"Reply to JoJo accounts · USM arc 1 wrap (#1–7) in the thread", tg:[
+    ["10:00","hub","Where the JoJo manga parts are officially available"],["15:00","hub","This or That"],["20:30","hub","Poll: 2000 Peter / 2024 Peter"]]},
+  {d:"Sat 5 Dec", tag:"Midnight ranking", key:true, x:[
+    ["13:00","comics","Midnight Hour","Card","\"Midnight Fantastic Four #1 took me 64 minutes for 28 pages, my longest read this year. All six Midnight issues so far, ranked: 1. [ ] 2. [ ] 3. [ ]. #3 lands 16 Dec.\" Trio card with the three covers"],
+    ["20:00","pb","Paperbunkr Tip","Card","Character pages: \"Every name in Paperbunkr opens its own page. Here's Peter Parker's, built from my USM issues.\""]],
+   live:"Reply to Marvel fan accounts' Midnight posts with your ranking", tg:[
+    ["10:00","hub","USM #8–10 note (Learning Curve so far)"],["15:00","pb","Updates topic: character pages tip"],["20:30","hub","Poll: which Midnight book is best?"]]},
+  {d:"Sun 6 Dec", tag:"", x:[
+    ["13:00","mix","Reader's Desk","Cover grid","What I read this week, one cover per format: USM, Midnight, [manga], [manhwa]. \"Best panel goes to [ ].\""],
+    ["20:00","mix","Your Desk","Quote-post","\"Quote this with what you read this week. I'll share my favourites tomorrow.\""]],
+   live:"Reply to every Your Desk quote", tg:[
+    ["10:00","hub","Week 1 roundup"],["15:00","hub","Reader's Desk with where-to-read links"],["20:30","hub","Poll: what should next week cover more of? Comics / manga / manhwa / Paperbunkr"]]}
+ ]},
+ {n:2, name:"Countdown + swap", blurb:"Format Swap December starts Monday. Midnight builds toward 16 Dec, and the Reading Log closes the Learning Curve arc at #13.", days:[
+  {d:"Mon 7 Dec", tag:"Challenge launch", key:true, x:[
+    ["13:00","mix","Format Swap December","Text","\"December challenge: read ONE thing outside your format. Comics → a manhwa, manga → a comic, webtoon → a manga. Quote this with your pick. Mine: [ ]\""],
+    ["20:00","comics","Midnight primer","Cover grid","\"New to Midnight? Catch up before #3 on 16 Dec.\" Cyclops, the last X-Man, against the vampire Empyres · Peter hunted by Oscorp as an urban legend · Reed taking the Four into the unknown"]],
+   live:"Quote early picks · reply to manga and webtoon accounts with the challenge", tg:[
+    ["10:00","hub","Format Swap rules, with a starter pick for each format"],["15:00","hub","Midnight primer with creative teams"],["20:30","hub","Poll: which swap are you doing?"]]},
+  {d:"Tue 8 Dec", tag:"", x:[
+    ["13:00","manga","Hot Take","Text","Manga week: \"[your manga hot take]\". For example: the best manga endings are the quiet ones. Only post one you believe"],
+    ["20:00","comics","Game","Text","Pitch a Midnight Book: \"Marvel's horror line has X-Men, Spider-Man and FF. Pitch the fourth book in one line.\""]],
+   live:"Reply to every pitch · log", tg:[
+    ["10:00","hub","Reading-log note"],["15:00","hub","Manga hot take"],["20:30","hub","Poll: agree / disagree / depends"]]},
+  {d:"Wed 9 Dec", tag:"New comic day", x:[
+    ["13:00","pb","Paperbunkr Tip","Clip","Theme gallery: \"Horror month gets a horror theme.\" A dark theme over the Midnight covers"],
+    ["20:00","comics","Three Imprints","Cover grid","\"I've read 32 DC Absolute issues this year. Ranked: Green Lantern, Flash, Green Arrow, Catwoman, Superman, Batman, Wonder Woman in [your order].\" Four covers, credited"]],
+   live:"Quote pull lists · log", tg:[
+    ["10:00","hub","Reading-log note"],["15:00","pb","Updates topic: themes tip"],["20:30","hub","Poll: best pitches from yesterday's replies"]]},
+  {d:"Thu 10 Dec", tag:"", x:[
+    ["13:00","comics","Binge Thursday","Card","Binge Receipt: \"21 Superman books in one day: Superman, Action, Supergirl, Superman Unlimited and the Kingdom of Zod Special.\" Insights screenshot. \"Worth it? [your verdict]\""],
+    ["20:00","comics","Rate the Cover","Card","Midnight Spider-Man #3, from Marvel's 24 Nov reveal, credited"]],
+   live:"Reply to Superman accounts", tg:[
+    ["10:00","hub","Superman binge, longer"],["15:00","hub","Cover post"],["20:30","hub","Poll: your longest one-day binge? 1–5 / 6–10 / 11–20 / 20+"]]},
+  {d:"Fri 11 Dec", tag:"Arc close", x:[
+    ["13:00","manga","Anime → Page","Text","The Apothecary Diaries film opens in Japan today: \"Anime-only or manga reader? Where should someone start the manga?\""],
+    ["20:00","comics","This or That","Poll","\"Midnight Spider-Man or Midnight X-Men. You can only keep one.\""]],
+   live:"Arc wrap in the Reading Log thread whenever you finish one (Learning Curve ends at #13)", tg:[
+    ["10:00","hub","Latest arc note"],["15:00","hub","Apothecary Diaries question"],["20:30","hub","Poll: Spider-Man / X-Men"]]},
+  {d:"Sat 12 Dec", tag:"Thread day", key:true, x:[
+    ["13:00","comics","Three Peter Parkers","Thread","Teen (2000) → dad (2024) → horror (Midnight). One post each, then \"which Peter is yours?\""],
+    ["20:00","pb","Paperbunkr Tip","Card","Reading goal: \"[N] of 160, #1 to Death of Spider-Man. Paperbunkr keeps the count so I don't have to.\" Goal progress screenshot"]],
+   live:"Reply to Spider-Man accounts · keep the Reading Log pinned", tg:[
+    ["10:00","hub","Format Swap check-in: what people picked"],["15:00","pb","Updates topic: progress tip"],["20:30","hub","Poll: 2000 / 2024 / Midnight Peter"]]},
+  {d:"Sun 13 Dec", tag:"", x:[
+    ["13:00","mix","Creator Spotlight","Card","Mark Bagley: three lines on why his USM Peter still looks right, with one official cover"],
+    ["20:00","mix","Reader's Desk","Cover grid","The week across formats, including your Format Swap progress"]],
+   live:"Optional first Sunday Space: 30 min on Midnight before #3", tg:[
+    ["10:00","hub","Week 2 roundup"],["15:00","hub","Reader's Desk"],["20:30","hub","Poll: which #3 are you reading first?"]]}
+ ]},
+ {n:3, name:"#3 + Jump Festa", blurb:"Midnight #3 on Wednesday, Jump Festa on the weekend. It's the busiest week of the month, with comics in the middle and manga at the end.", days:[
+  {d:"Mon 14 Dec", tag:"", x:[
+    ["13:00","manhwa","Manhwa Monday","Text","Horror across formats: \"Junji Ito on a page, Sweet Home on a scroll, Midnight in colour. Which scares you most?\""],
+    ["20:00","comics","Reading Log","Text","Quote the latest log reply"]],
+   live:"Reply to horror accounts · log", tg:[
+    ["10:00","hub","Horror webtoons to start with"],["15:00","hub","Format horror question"],["20:30","hub","Poll: manga / webtoon / comics horror"]]},
+  {d:"Tue 15 Dec", tag:"", x:[
+    ["13:00","manhwa","Hot Take","Card","Manhwa week: \"Rank these system-manhwa tropes\" as a tier card: the blue window, the hidden S-rank, regression, the guild that underestimates him"],
+    ["20:00","comics","Predictions","Text","\"Midnight #3 tomorrow. Doc Ock is building a second synthetic mutant. My guess: [ ]\""]],
+   live:"Log", tg:[
+    ["10:00","hub","Reading-log note"],["15:00","hub","Trope tier list"],["20:30","hub","Poll: the most overused trope"]]},
+  {d:"Wed 16 Dec", tag:"Midnight #3 drops", key:true, x:[
+    ["13:00","comics","Drop Day 🔥","Cover grid","\"Midnight X-Men, Spider-Man and Fantastic Four #3 are OUT.\" Official covers and an official place to buy. Check the date that morning"],
+    ["20:00","comics","First reactions","Text","Spoiler-free scores for all three. Spoilers only in replies under \"spoilers below 👇\""]],
+   live:"Live reactions as you read (3–5 posts, spoiler-free) · pull-list quotes", tg:[
+    ["10:00","hub","Drop Day with an official link"],["15:00","hub","First reactions"],["20:30","hub","Poll: best #3"]]},
+  {d:"Thu 17 Dec", tag:"", x:[
+    ["13:00","comics","Binge Thursday","Card","Binge Receipt: \"All of Dark Nights: Metal in one day, Dark Days and every Batman Who Laughs one-shot included.\" Insights screenshot. \"Does it hold up? [ ]\""],
+    ["20:00","comics","Rate the Cover","Card","Midnight Fantastic Four #3, credited. Then \"after #3, my ranking: [ ]\""]],
+   live:"Reply to Batman accounts · #3 talk", tg:[
+    ["10:00","hub","Dark Nights: Metal binge, longer"],["15:00","hub","Cover + new ranking"],["20:30","hub","Poll: did #3 change your ranking?"]]},
+  {d:"Fri 18 Dec", tag:"Jump Festa eve", x:[
+    ["13:00","manga","Jump Festa wishlist","Text","\"Jump Festa this weekend: One Piece, Kagurabachi, JJK, Black Clover on stage. I've only started Kagurabachi. Should I catch up before Saturday?\""],
+    ["20:00","mix","This or That","Poll","\"Holiday reading: one huge run, or ten short series?\""]],
+   live:"Reply to manga news accounts with your wishlist", tg:[
+    ["10:00","hub","Jump Festa: what it is and when (19–20 Dec)"],["15:00","hub","Wishlist"],["20:30","hub","Poll: which series' stage are you watching for?"]]},
+  {d:"Sat 19 Dec", tag:"Jump Festa day 1", key:true, x:[
+    ["13:00","manga","Jump Festa live","Quote-post","Quote the day's biggest announcements with one line each (3–5 live posts). Planned post: \"Day 1 so far: [ ]\""],
+    ["20:00","pb","Paperbunkr Tip","Card","Insights teaser: \"Checking my reading year before I post it Wednesday.\""]],
+   live:"Mostly Jump Festa quote posts today", tg:[
+    ["10:00","hub","Format Swap mid-month check-in"],["15:00","hub","Jump Festa day 1 roundup"],["20:30","hub","Poll: best announcement so far"]]},
+  {d:"Sun 20 Dec", tag:"Jump Festa day 2", x:[
+    ["13:00","manga","Jump Festa wrap","Text","\"The one Jump Festa announcement that mattered: [ ]\""],
+    ["20:00","mix","Creator Spotlight","Card","Junji Ito: three lines and one official cover, to round off horror month"]],
+   live:"Reader's Desk can be short today", tg:[
+    ["10:00","hub","Week 3 roundup"],["15:00","hub","Jump Festa wrap"],["20:30","hub","Poll: what you're most hyped for in 2027"]]}
+ ]},
+ {n:4, name:"Wrapped", blurb:"Year-end lists, one per pillar, then Christmas. Post less on 24 and 25 Dec and more on 23 and 27 Dec.", days:[
+  {d:"Mon 21 Dec", tag:"", x:[
+    ["13:00","manhwa","Manhwa Monday","Card","\"Best manhwa I read in 2026: [30 Years Since the Prologue?]. Which webtoon deserves an anime next?\""],
+    ["20:00","mix","Top 5 of 2026","Thread","\"My five best reads of 2026: [ ]\", one post each, across formats"]],
+   live:"Quote other people's year-end lists with your pick", tg:[
+    ["10:00","hub","Best manhwa of the year"],["15:00","hub","Top 5 as one post"],["20:30","hub","Poll: your format of 2026"]]},
+  {d:"Tue 22 Dec", tag:"", x:[
+    ["13:00","mix","Hot Take","Text","\"Most underrated book of 2026: [ ]. Nobody talks about it.\""],
+    ["20:00","mix","Game","Text","\"Describe your 2026 in reading with three emojis.\""]],
+   live:"Log", tg:[
+    ["10:00","hub","Reading-log note"],["15:00","hub","Underrated pick"],["20:30","hub","Poll"]]},
+  {d:"Wed 23 Dec", tag:"Reading Wrapped", key:true, x:[
+    ["13:00","pb","Reading Wrapped","Card","\"Since I started tracking on 30 Aug: [127+] comics, [69+] reading days, about [4,300+] pages. DC [82] to Marvel [24]. A 12-day best streak.\" Refresh the numbers that day, post the Insights screenshot, then \"Reply with your number.\""],
+    ["20:00","comics","Comic Day","Text","\"Last comic day before Christmas: what are you picking up?\""]],
+   live:"Reply to every number people share", tg:[
+    ["10:00","hub","Reading-log note"],["15:00","pb","Updates topic: Wrapped, how to see your own"],["20:30","hub","Poll: how many did you read? Under 50 / 50–200 / 200+"]]},
+  {d:"Thu 24 Dec", tag:"Light day", x:[
+    ["13:00","mix","Binge Thursday","Text","\"Christmas Eve question: what are you binging over the holidays? Mine: [ ].\""],
+    ["20:00","mix","Rate the Cover","Cover grid","Cover of the year: four nominees, one per format, credited"]],
+   live:"One or two posts, no more", tg:[
+    ["15:00","hub","Holiday binge question"],["20:30","hub","Poll: cover of the year"]]},
+  {d:"Fri 25 Dec", tag:"Christmas", x:[
+    ["13:00","mix","Season post","Cover grid","\"Merry Christmas. Santa brings one: [comic], [manga], [manhwa] or [Absolute book]?\""]],
+   live:"Rest", tg:[
+    ["15:00","hub","Christmas post"]]},
+  {d:"Sat 26 Dec", tag:"", x:[
+    ["13:00","comics","Three Imprints","Poll","\"2026's best reimagined universe: Absolute, Ultimate or Midnight?\""],
+    ["20:00","pb","Paperbunkr year","Thread","\"What Paperbunkr learned to do in 2026\": shipped releases only, one line each, link last"]],
+   live:"Log", tg:[
+    ["10:00","hub","Reading-log note"],["15:00","pb","Updates topic: the year in releases"],["20:30","hub","Poll: Absolute / Ultimate / Midnight"]]},
+  {d:"Sun 27 Dec", tag:"Month wrap", key:true, x:[
+    ["13:00","mix","Format Swap results","Quote-post","\"December challenge results: here's what you swapped to.\" Quote the best picks, and say how your own went"],
+    ["20:00","comics","Reading Log, month 1","Text","\"A month into USM: #1–[ ], best arc [ ], best issue [ ].\" Quote the pinned thread"]],
+   live:"Optional last Space of the year · plan January from what got replies", tg:[
+    ["10:00","hub","Month roundup"],["15:00","hub","Format Swap results"],["20:30","hub","Poll: January read-along: comics / manga / manhwa / all three?"]]}
+ ]}
+];
+const BANK = [
+ ["manga","\"Which manga would you delete from memory just to read it again?\""],
+ ["manhwa","\"Which webtoon should get an anime next?\""],
+ ["comics","\"First comic you ever owned. Go.\""],
+ ["mix","\"Guess the series: 🏴‍☠️🍖👒\" (then do your own)"],
+ ["mix","\"How many unread books are in your pile right now? Be honest.\""],
+ ["manga","\"Best opening chapter in manga?\""],
+ ["comics","\"Underrated artist everyone should know?\""],
+ ["manhwa","\"Scroll or page: which reads faster for you?\""],
+ ["mix","\"Colour or black and white?\""],
+ ["mix","\"The panel that made you put the book down for a minute. Describe it, no image.\""],
+ ["pb","Setup Saturday: your reading desk, laptop and library screenshot"],
+ ["pb","\"Ask me anything about building a comic reader\" (a light post for a break week)"],
+ ["mix","\"One series to hand someone who's never read anything. Format doesn't matter.\""],
+ ["manga","\"The worst anime adaptation of a great manga?\""],
+ ["mix","Reader Quirks: \"Thursday is my biggest reading day and Tuesday my smallest. When do you read?\""],
+ ["mix","Reader Quirks: \"I read at 3 am more than at 9 am, apparently. Night readers, where you at?\""],
+ ["comics","\"Yes, there are Ben 10 comics, and yes, I'm reading them.\" Ask for childhood cartoons that should get comics"],
+ ["comics","Image corner: Invincible Universe: Battle Beast, Tech Jacket, King Spawn. \"Best thing outside the big two right now?\""],
+ ["comics","\"What If? Spider-Man vs. Wolverine: which What If deserves a full series?\""],
+ ["comics","Warhammer 40,000 comics (Fire & Honour): \"40k fans, which comic should I read next?\" for a niche crowd"],
+ ["pb","Reader Quirks: \"I average about 2.4 comic pages a minute. Paperbunkr tracks it, and now I can't stop checking.\""]
+];
+const PILLAR = {
+  comics:["p-comics","Comics","--cyan"], manga:["p-manga","Manga","--orange"], manhwa:["p-manhwa","Manhwa","--violet"],
+  naija:["p-naija","Naija","--green"], pb:["p-pb","Paperbunkr","--yellow"], mix:["p-mix","Mixed","--ink-2"]
+};
+const TG = {hub:["t-hub","@nerd9ja_hub"], pb:["t-pb","Updates topic"]};
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function mixBar(week){
+  const c = {}; let total = 0;
+  week.days.forEach(d => d.x.forEach(s => { c[s[1]] = (c[s[1]]||0)+1; total++; }));
+  const order = ["comics","manga","manhwa","naija","pb","mix"].filter(k => c[k]);
+  return `<div class="mix"><div class="mixbar" role="img" aria-label="${order.map(k=>`${PILLAR[k][1]} ${c[k]}`).join(", ")} of ${total} planned X posts">${
+    order.map(k => `<i style="width:${(c[k]/total*100).toFixed(2)}%;background:var(${PILLAR[k][2]})"></i>`).join("")}</div>
+    <div class="mixkey">${order.map(k => `<span style="--sw:var(${PILLAR[k][2]})">${PILLAR[k][1]} ${c[k]}</span>`).join("")}<span style="--sw:transparent">of ${total} planned X posts</span></div></div>`;
+}
+document.getElementById("weeks").innerHTML = W.map(w => `
+  <div class="week" data-week="${w.n}">
+    <div class="week-head"><span class="eyebrow">Week ${w.n}</span><h2>${esc(w.name)}</h2><p>${esc(w.blurb)}</p></div>
+    ${mixBar(w)}
+    <div class="days">${w.days.map(d => `
+      <article class="day${d.key?" key":""}">
+        <div class="day-top"><span class="date">${esc(d.d)}</span><span class="tag">${esc(d.tag)}</span></div>
+        <div class="group-label">X · planned</div>
+        <div class="slots">${d.x.map(s => `
+          <div class="slot"><span class="tm">${s[0]}</span><div class="what"><div class="tags"><span class="chip ${PILLAR[s[1]][0]}">${esc(s[2])}</span><span class="fmt">${esc(s[3])}</span></div><span class="line">${esc(s[4])}</span></div></div>`).join("")}
+        </div>
+        <div class="group-label">X · live</div>
+        <div class="slots live"><div class="slot"><span class="tm">any</span><div class="what"><span class="line">${esc(d.live)}</span></div></div></div>
+        <div class="group-label">Telegram</div>
+        <div class="slots">${d.tg.map(s => `
+          <div class="slot"><span class="tm">${s[0]}</span><div class="what"><div class="tags"><span class="chip ${TG[s[1]][0]}">${TG[s[1]][1]}</span></div><span class="line">${esc(s[2])}</span></div></div>`).join("")}
+        </div>
+      </article>`).join("")}
+    </div>
+  </div>`).join("");
+document.getElementById("bank").innerHTML = BANK.map(b => `<div><span class="chip ${PILLAR[b[0]][0]}">${PILLAR[b[0]][1]}</span><span>${esc(b[1])}</span></div>`).join("");
+const btns = document.querySelectorAll(".tabs button");
+function show(w){
+  btns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.w===w)));
+  document.querySelectorAll(".week").forEach(el => el.hidden = !(w==="all" || el.dataset.week===w));
+  try{ localStorage.setItem("cal-week", w); }catch(e){}
+}
+btns.forEach(b => b.addEventListener("click", () => show(b.dataset.w)));
+try{ const s = localStorage.getItem("cal-week"); if(s) show(s); }catch(e){}
+document.getElementById("copy-tpl").addEventListener("click", async (e) => {
+  try{ await navigator.clipboard.writeText(document.getElementById("tpl").textContent); e.target.textContent = "Copied"; }
+  catch(err){ const r = document.createRange(); r.selectNodeContents(document.getElementById("tpl")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); e.target.textContent = "Selected, press Ctrl+C"; }
+});
+</script>

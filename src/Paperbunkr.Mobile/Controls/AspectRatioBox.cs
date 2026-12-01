@@ -3,7 +3,6 @@ using Avalonia.Controls;
 
 namespace Paperbunkr.Mobile.Controls;
 
-/// <summary>Gives its child a height of <see cref="Ratio"/> times its available width (comic covers are 2:3, so 1.5).</summary>
 public sealed class AspectRatioBox : Decorator
 {
     public static readonly StyledProperty<double> RatioProperty =

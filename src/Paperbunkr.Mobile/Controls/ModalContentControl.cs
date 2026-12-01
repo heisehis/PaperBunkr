@@ -11,19 +11,6 @@ using Paperbunkr.Mobile.Services;
 
 namespace Paperbunkr.Mobile.Controls;
 
-/// <summary>
-/// Shared behaviour of the modal surfaces (<see cref="BottomSheet"/>, <see cref="ConfirmCard"/>; plan step 1.4):
-/// <list type="bullet">
-/// <item>Android back closes the top open surface. It goes through the shell's navigation service (the one back handler), never a
-/// key handler of its own: while open, the surface registers as the first back target, and the registration is dropped when it
-/// closes or leaves the visual tree.</item>
-/// <item>Focus moves into the surface on open, cycles inside it (the template sets <c>TabNavigation="Cycle"</c>), and goes back to
-/// what had it on close.</item>
-/// <item>Closing from a button inside the surface is deferred one dispatcher tick (CLAUDE.md: never detach a control from inside
-/// the routed event it is raising).</item>
-/// <item><c>:open</c> is set one tick after the surface becomes visible, so its Reveal transition has a start state to run from.</item>
-/// </list>
-/// </summary>
 [PseudoClasses(":open")]
 public abstract class ModalContentControl : ContentControl, IBackHandler
 {
@@ -50,8 +37,6 @@ public abstract class ModalContentControl : ContentControl, IBackHandler
         set => SetValue(TitleProperty, value);
     }
 
-    /// <summary>The shell's navigation service. Found from the nearest <see cref="INavigationHost"/> data context when not set
-    /// (the shell's <c>MainViewModel</c>), so views don't wire it by hand.</summary>
     public INavigationService? NavigationService
     {
         get => navigationService;
@@ -63,10 +48,8 @@ public abstract class ModalContentControl : ContentControl, IBackHandler
         }
     }
 
-    /// <summary>Test seam: true while this surface is registered as a back target.</summary>
     internal bool HasBackRegistration => backRegistration is not null;
 
-    /// <summary>Closes after the current input event has finished routing.</summary>
     public void CloseDeferred() => Dispatcher.UIThread.Post(() => SetCurrentValue(IsOpenProperty, false));
 
     public bool HandleBack()
@@ -154,7 +137,6 @@ public abstract class ModalContentControl : ContentControl, IBackHandler
     {
         var first = this.GetVisualDescendants().OfType<Control>()
             .FirstOrDefault(control => control.IsEffectivelyVisible && control.Focusable && control.IsTabStop && control is not ScrollViewer);
-        // Unspecified, not Tab: opened by a tap, the surface shouldn't light up a keyboard focus ring (TalkBack has its own).
         first?.Focus(NavigationMethod.Unspecified);
     }
 

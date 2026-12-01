@@ -2,15 +2,6 @@ using Microsoft.Data.Sqlite;
 
 namespace Paperbunkr.Mobile.Core.Data;
 
-/// <summary>
-/// Hand-written, forward-only schema migrations (design §6). Each version runs in its own transaction together with the
-/// <c>PRAGMA user_version</c> bump, so a failed migration leaves the previous version intact.
-/// <para>v1 tables. <c>Comics</c>: every foundation <c>CatalogEntry</c> field plus the slice-1 columns; indexed for the identity
-/// rules (same reference, same fingerprint) and for Home's recent queries. <c>ReadingEvents</c>: the desktop
-/// <c>ReadingEvent</c> shape (<c>src/Paperbunkr.Data/Entities/ReadingEvent.cs</c>): <c>ItemType</c> is the desktop's int enum
-/// (Comic = 0, Novel = 1); <c>PagesRead</c>/<c>ActiveSeconds</c> are nullable because the desktop recorder finds "the latest
-/// Opened row with no PagesRead yet" by that null. Deviation: <c>ItemId</c> is the mobile comic's GUID, not the desktop's int.</para>
-/// </summary>
 public static class Migrations
 {
     public const int CurrentVersion = 1;

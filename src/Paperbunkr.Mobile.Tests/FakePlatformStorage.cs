@@ -6,7 +6,6 @@ using Paperbunkr.Mobile.Services;
 
 namespace Paperbunkr.Mobile.Tests;
 
-/// <summary>A fake device: files in a temp folder, a picker that returns whatever the test queues, grants tracked.</summary>
 internal sealed class FakePlatformStorage : IPlatformStorage, IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), "pb-mobile-shell-tests", Guid.NewGuid().ToString("N"));
@@ -26,7 +25,6 @@ internal sealed class FakePlatformStorage : IPlatformStorage, IDisposable
 
     public List<string> Released { get; } = new();
 
-    /// <summary>A CBZ of random "pages" (not decodable images; the tests' fake encoder doesn't care).</summary>
     public string MakeComic(string name, int pages, int seed)
     {
         string path = Path.Combine(Downloads, name);
@@ -72,13 +70,10 @@ internal sealed class FakePlatformStorage : IPlatformStorage, IDisposable
     public Task<IReadOnlyCollection<string>> ListHeldAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyCollection<string>>(held.ToList());
 
-    /// <summary>Simulates a grant taken and never recorded (the process died before the catalog was saved).</summary>
     public void LeakGrant(string reference) => held.Add(reference);
 
     private readonly List<Database> databases = new();
 
-    /// <summary>A library over a fresh SQLite database in this fake device's files folder (closed on dispose). Calling it again
-    /// opens the same file: what a process restart looks like.</summary>
     public LibraryService OpenLibrary(TimeProvider? clock = null)
     {
         var database = Database.Open(Paths.DatabasePath);

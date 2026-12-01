@@ -2,7 +2,6 @@ using Microsoft.Data.Sqlite;
 
 namespace Paperbunkr.Mobile.Core.Data;
 
-/// <summary>String key/value settings stored in the mobile library database (<c>Settings</c> table).</summary>
 public sealed class SettingsRepository(Database database)
 {
     public string? Get(string key)

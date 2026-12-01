@@ -12,7 +12,6 @@ using Paperbunkr.Mobile.Views;
 
 namespace Paperbunkr.Mobile.Tests;
 
-/// <summary>Plan step 1.6: each setting persists (a fresh view model over a reopened database sees it) and takes effect.</summary>
 public class SettingsViewModelTests
 {
     private sealed class FakeThumbnails : IThumbnailStore
@@ -34,7 +33,7 @@ public class SettingsViewModelTests
     private static SettingsViewModel Create(LibraryService library, IThumbnailStore? thumbnails = null)
     {
         var theme = new ThemeService(Application.Current!, library.Settings);
-        theme.Initialize(); // as the app does at start
+        theme.Initialize();
         return new(theme, new ReaderPreferences(library.Settings), thumbnails ?? new FakeThumbnails(), "0.1 (1)");
     }
 
@@ -43,7 +42,7 @@ public class SettingsViewModelTests
         Assert.True(vm.IsSheetOpen);
         vm.Sheet!.Options.Single(o => o.Label == label).ChooseCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.False(vm.IsSheetOpen); // closes after the tap, one tick later
+        Assert.False(vm.IsSheetOpen);
     }
 
     [Fact]
@@ -53,10 +52,10 @@ public class SettingsViewModelTests
         using var storage = new FakePlatformStorage();
         var vm = Create(storage.OpenLibrary());
         Assert.Equal("Follow system", vm.ThemeText);
-        Assert.Equal("Left to right", vm.DirectionText);   // CE DisplayWorkspace.RightToLeftReading = false
-        Assert.Equal("Fit width", vm.FitText);             // CE BookPageLayout PageDisplayMode = FitWidth
-        Assert.Equal("Slide", vm.PageTurnText);            // design §4 (CE: Fade)
-        Assert.True(vm.KeepScreenOn);                      // design §5 Reader
+        Assert.Equal("Left to right", vm.DirectionText);
+        Assert.Equal("Fit width", vm.FitText);
+        Assert.Equal("Slide", vm.PageTurnText);
+        Assert.True(vm.KeepScreenOn);
         Assert.Equal("0.1 (1)", vm.AppVersion);
     });
 
@@ -75,10 +74,10 @@ public class SettingsViewModelTests
 
             Assert.Equal(ThemeVariant.Light, app.RequestedThemeVariant);
             Assert.True(app.TryGetResource("PbSurface1Color", app.ActualThemeVariant, out var surface));
-            Assert.Equal(Avalonia.Media.Color.Parse("#F7F3EC"), surface);   // Daylight canvas
+            Assert.Equal(Avalonia.Media.Color.Parse("#F7F3EC"), surface);
             Assert.Equal("Light", vm.ThemeText);
 
-            var reopened = Create(storage.OpenLibrary());                // a restart reads it back
+            var reopened = Create(storage.OpenLibrary());
             Assert.Equal("Light", reopened.ThemeText);
             new ThemeService(app, storage.OpenLibrary().Settings).Initialize();
             Assert.Equal(ThemeVariant.Light, app.RequestedThemeVariant);
@@ -86,7 +85,7 @@ public class SettingsViewModelTests
             reopened.ChooseThemeCommand.Execute(null);
             Choose(reopened, "Dark");
             Assert.True(app.TryGetResource("PbSurface1Color", app.ActualThemeVariant, out surface));
-            Assert.Equal(Avalonia.Media.Color.Parse("#0A0B0D"), surface);   // desktop default dark
+            Assert.Equal(Avalonia.Media.Color.Parse("#0A0B0D"), surface);
 
             reopened.ChooseThemeCommand.Execute(null);
             Choose(reopened, "Follow system");
@@ -113,7 +112,7 @@ public class SettingsViewModelTests
         Choose(vm, "Crossfade");
         vm.KeepScreenOn = false;
 
-        var settings = storage.OpenLibrary().Settings;                   // straight from the reopened database
+        var settings = storage.OpenLibrary().Settings;
         Assert.Equal("RightToLeft", settings.Get(SettingKeys.DefaultDirection));
         Assert.Equal("FitPage", settings.Get(SettingKeys.DefaultFit));
         Assert.Equal("Crossfade", settings.Get(SettingKeys.PageTurnAnimation));
@@ -186,7 +185,7 @@ public class SettingsViewModelTests
         Assert.Equal("Public domain", licences["SQLite"]);
         Assert.Equal("MIT", licences["Microsoft.Data.Sqlite"]);
         Assert.Equal("MIT", licences["Fluent"]);
-        Assert.DoesNotContain(vm.Licences, l => l.Name.Contains("FluentIcons", StringComparison.Ordinal)); // not shipped
+        Assert.DoesNotContain(vm.Licences, l => l.Name.Contains("FluentIcons", StringComparison.Ordinal));
     });
 
     [Fact]
@@ -207,17 +206,17 @@ public class SettingsViewModelTests
             var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
             foreach (var section in new[] { "Settings", "Appearance", "Reader", "Storage", "About" })
                 Assert.Contains(section, texts);
-            Assert.False(shell.ShowAppHeader); // Settings has its own back header
+            Assert.False(shell.ShowAppHeader);
 
             vm.ChooseThemeCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             var sheet = window.GetVisualDescendants().OfType<Controls.BottomSheet>().Single();
             Assert.True(sheet.IsOpen);
             Assert.True(nav.CanGoBack);
-            Assert.True(nav.GoBack());         // Android back closes the sheet first...
+            Assert.True(nav.GoBack());
             Dispatcher.UIThread.RunJobs();
             Assert.False(vm.IsSheetOpen);
-            Assert.Same(vm, nav.Current);      // ...and only the next back leaves Settings
+            Assert.Same(vm, nav.Current);
             Assert.True(nav.GoBack());
             Assert.NotSame(vm, nav.Current);
         }

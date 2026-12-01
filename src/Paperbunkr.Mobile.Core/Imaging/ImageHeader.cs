@@ -2,11 +2,6 @@ using System.Buffers.Binary;
 
 namespace Paperbunkr.Mobile.Core.Imaging;
 
-/// <summary>
-/// Reads an image's pixel size from its header without decoding it (PNG, JPEG, GIF, BMP, WebP). The reader uses it to decode a page
-/// just large enough to fit the screen: without the real aspect, a very tall page (a webtoon strip) decoded "to the screen's width"
-/// would come out many screens tall and take tens of megabytes (Step 9). Formats it doesn't know return false, and the caller falls back.
-/// </summary>
 public static class ImageHeader
 {
     public static bool TryGetSize(ReadOnlySpan<byte> data, out int width, out int height)
@@ -23,7 +18,7 @@ public static class ImageHeader
         catch (ArgumentOutOfRangeException)
         {
             width = height = 0;
-            return false; // truncated header
+            return false;
         }
     }
 
@@ -78,16 +73,15 @@ public static class ImageHeader
             byte marker = d[i + 1];
             if (marker == 0xFF)
             {
-                i++; // fill byte
+                i++;
                 continue;
             }
             if (marker is 0xD8 or 0x01 || marker is >= 0xD0 and <= 0xD7)
             {
-                i += 2; // markers without a length
+                i += 2;
                 continue;
             }
             int length = BinaryPrimitives.ReadUInt16BigEndian(d[(i + 2)..]);
-            // SOF0-SOF15 carry the frame size, except DHT (C4), JPG (C8) and DAC (CC).
             if (marker is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC)
                 return Valid(ref w, ref h, BinaryPrimitives.ReadUInt16BigEndian(d[(i + 7)..]), BinaryPrimitives.ReadUInt16BigEndian(d[(i + 5)..]));
             if (length < 2)

@@ -9,11 +9,6 @@ using Paperbunkr.Mobile.Views;
 
 namespace Paperbunkr.Mobile.Tests;
 
-/// <summary>
-/// Plan step 1.3/1.4 visual check: renders the library, Settings, a sheet and a confirm card in both palettes with real Skia, at a
-/// phone's 412×915 dp. Always checks the render isn't blank; writes PNGs only when <c>PB_RENDER_OUT</c> names a folder (look at
-/// them, don't commit them).
-/// </summary>
 public class RenderTests
 {
     private static string? OutDir => Environment.GetEnvironmentVariable("PB_RENDER_OUT");
@@ -21,7 +16,7 @@ public class RenderTests
     private static void Render(Window window, string name)
     {
         Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick(40); // let the Reveal/Acknowledge transitions finish (~0.67 s at 60 Hz)
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(40);
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
         using var frame = window.CaptureRenderedFrame();
@@ -83,7 +78,7 @@ public class RenderTests
         var app = Application.Current!;
         try
         {
-            FontScale.Apply(app, 2.0); // Android's largest "Font size" on the S20 FE is checked on the phone; 2.0 bounds it here
+            FontScale.Apply(app, 2.0);
             Assert.True(app.TryGetResource("PbFontSizeBody", null, out var body));
             Assert.Equal(26d, body);
             var text = new TextBlock { Classes = { "pbTextHeading" }, Text = "Library" };

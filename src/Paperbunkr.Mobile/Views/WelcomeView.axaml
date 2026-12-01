@@ -4,8 +4,6 @@
              xmlns:controls="using:Paperbunkr.Mobile.Controls"
              x:Class="Paperbunkr.Mobile.Views.WelcomeView"
              x:DataType="vm:WelcomeViewModel">
-  <!-- First launch only (design §5). Slice 1 offers single files; "Add a folder of comics" becomes the primary action when
-       library folders land in slice 2. -->
   <Grid Background="{DynamicResource PbSurface1Brush}">
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" Margin="16" Spacing="12">
       <controls:PbIcon Classes="hero" Data="{StaticResource PbIconLibrary}" Foreground="{DynamicResource PbAccentBrush}"

@@ -59,11 +59,9 @@ public sealed class DatabaseTests : IDisposable
         foreach (var index in new[] { "IX_Comics_SourceReference", "IX_Comics_Fingerprint", "IX_Comics_SeriesId", "IX_Comics_LastReadTimeUtc" })
             Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='{index}';"));
 
-        // Rule 1 (same reference) and rule 2 (same fingerprint) lookups use their index, not a scan of 5,000 rows.
         Assert.Contains("IX_Comics_SourceReference", Plan(db, "SELECT Id FROM Comics WHERE SourceReference='x';"));
         Assert.Contains("IX_Comics_Fingerprint", Plan(db, "SELECT Id FROM Comics WHERE FingerprintSize=1 AND FingerprintSha256='x';"));
 
-        // Desktop ReadingEvent: ItemType is an int enum; PagesRead/ActiveSeconds are int? (null = session not closed yet).
         Assert.Equal("INTEGER", Text(db, "SELECT type FROM pragma_table_info('ReadingEvents') WHERE name='ItemType';"));
         Assert.Equal(0, Scalar(db, "SELECT \"notnull\" FROM pragma_table_info('ReadingEvents') WHERE name='PagesRead';"));
         Assert.Equal(0, Scalar(db, "SELECT \"notnull\" FROM pragma_table_info('ReadingEvents') WHERE name='ActiveSeconds';"));
@@ -103,7 +101,6 @@ public sealed class DatabaseTests : IDisposable
         Assert.Null(new SettingsRepository(reopened).Get("k"));
         Assert.Equal(1, Scalar(reopened, "PRAGMA user_version;"));
 
-        // The preserved file still holds the newer data, untouched.
         using var old = new SqliteConnection($"Data Source={preserved};Mode=ReadOnly;Pooling=False");
         old.Open();
         using var read = old.CreateCommand();

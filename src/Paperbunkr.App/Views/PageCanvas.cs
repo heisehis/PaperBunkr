@@ -16,33 +16,9 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The Reader screen's page canvas (docs/superpowers/specs/2026-08-06-reader-canvas-alpha-design.md
-/// §4/§6). Renders <see cref="Page"/> via <see cref="ReaderPageVisualHandler"/>, a
-/// <see cref="CompositionCustomVisualHandler"/> attached in <see cref="OnAttachedToVisualTree"/> -
-/// unified onto the same composition-visual pipeline continuous mode needs (docs/superpowers/specs/
-/// 2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md §1/§4), replacing the
-/// original <c>ICustomDrawOperation</c>-based renderer. Clicking the left/right half or pressing
-/// the Left/Right action keys (remappable via Preferences, default the physical
-/// Left/Right arrows) invokes <see cref="LeftCommand"/>/<see cref="RightCommand"/> - bound from
-/// XAML like every other command in this codebase, rather than a code-behind event the ViewModel
-/// would need to subscribe to. Named spatially, not semantically ("Previous"/"Next"), per
-/// docs/superpowers/specs/2026-08-07-reader-rtl-navigation-design.md §3 - which physical side means
-/// "forward" depends on reading direction, and PageCanvas itself has no opinion on that.
-///
-/// Also handles zoom/pan gestures (mouse wheel, drag, double-click, touch tap-zones/flick) per
-/// docs/superpowers/specs/2026-08-09-reader-gestures-and-grid-navigation-design.md - input handling
-/// stays exactly where it was; only the drawing mechanism moved (spec §4's explicit "input handling
-/// stays on PageCanvas itself" note). <see cref="ZoomLevel"/>/<see cref="PanOffsetX"/>/
-/// <see cref="PanOffsetY"/> are two-way bound - <see cref="ViewModels.ReaderScreenViewModel.ZoomLevel"/>
-/// is the clamp authority, not this control; this control writes proposed values and trusts the
-/// TwoWay round-trip to reflect the clamped result back, the same mechanism a TwoWay-bound
-/// <c>Slider.Value</c> relies on.
-/// </summary>
 public partial class PageCanvas : Control
 {
     private const double KeyPanStep = 40;
-    /// <summary>Exponent per wheel notch (about 22% per notch): zoom is multiplicative, so nothing snaps to a step.</summary>
     private const double WheelZoomStep = 0.2;
     private const double MinFlickDistance = 60;
     private const double MaxFlickDurationMs = 400;
@@ -52,7 +28,6 @@ public partial class PageCanvas : Control
     public static readonly StyledProperty<Bitmap?> PageProperty =
         AvaloniaProperty.Register<PageCanvas, Bitmap?>(nameof(Page));
 
-    /// <summary>The second page of a double-page spread (docs/superpowers/specs/2026-08-15-reader-double-page-spread-design.md §4), null for solo display - always changes alongside <see cref="Page"/>, never independently.</summary>
     public static readonly StyledProperty<Bitmap?> SecondaryPageProperty =
         AvaloniaProperty.Register<PageCanvas, Bitmap?>(nameof(SecondaryPage));
 
@@ -62,22 +37,12 @@ public partial class PageCanvas : Control
     public static readonly StyledProperty<ICommand?> RightCommandProperty =
         AvaloniaProperty.Register<PageCanvas, ICommand?>(nameof(RightCommand));
 
-    /// <summary>F/F11 fullscreen toggle (docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md §7) - handled here alongside every other Reader key, unlike <see cref="LeftCommand"/>/<see cref="RightCommand"/> this fires regardless of paged/continuous mode, resolved through the input service (<see cref="OnInputAction"/>).</summary>
     public static readonly StyledProperty<ICommand?> FullscreenToggleCommandProperty =
         AvaloniaProperty.Register<PageCanvas, ICommand?>(nameof(FullscreenToggleCommand));
 
-    /// <summary>Touch center-zone tap (docs/superpowers/specs/2026-09-05-reader-polish-backlog-finish-design.md §3) - invoked by <see cref="RunTapAction"/> when the tap zone resolves to the menu area (the middle column under the default layout).</summary>
     public static readonly StyledProperty<ICommand?> ToggleChromeCommandProperty =
         AvaloniaProperty.Register<PageCanvas, ICommand?>(nameof(ToggleChromeCommand));
 
-    /// <summary>
-    /// Always-context commands (docs/superpowers/specs/2026-08-16-remappable-reader-shortcuts-
-    /// design.md §2/§3) - resolved first by <see cref="OnInputAction"/>, ahead of every mode branch,
-    /// same precedence <see cref="FullscreenToggleCommand"/> already had. <see cref="SetFitModeCommand"/>
-    /// is one command taking an <see cref="ImageFitMode"/> parameter, not five separate bound
-    /// commands - <see cref="OnInputAction"/> maps each fit action onto
-    /// property and executes this with the corresponding mode.
-    /// </summary>
     public static readonly StyledProperty<ICommand?> SetFitModeCommandProperty =
         AvaloniaProperty.Register<PageCanvas, ICommand?>(nameof(SetFitModeCommand));
 
@@ -108,15 +73,12 @@ public partial class PageCanvas : Control
     public static readonly StyledProperty<bool> HighQualityDisplayProperty =
         AvaloniaProperty.Register<PageCanvas, bool>(nameof(HighQualityDisplay), defaultValue: true);
 
-    /// <summary>Item 1 §1.5 of docs/superpowers/specs/2026-09-10-reader-backlog-batch-b-design.md - a soft drop-shadow behind the paged-mode page/spread, set by the VM only when the background is a Texture and the mode is paged.</summary>
     public static readonly StyledProperty<bool> ShowPageShadowProperty =
         AvaloniaProperty.Register<PageCanvas, bool>(nameof(ShowPageShadow), defaultValue: false);
 
-    /// <summary>Book look on spreads (Motion v2 reader §7): spine/edge bows, outline and page-stack edges.</summary>
     public static readonly StyledProperty<bool> BookLookProperty =
         AvaloniaProperty.Register<PageCanvas, bool>(nameof(BookLook));
 
-    /// <summary>0..1 through the issue - sizes the page-stack edges.</summary>
     public static readonly StyledProperty<double> BookProgressProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(BookProgress));
 
@@ -132,7 +94,6 @@ public partial class PageCanvas : Control
         set => SetValue(BookProgressProperty, value);
     }
 
-    /// <summary>Curl and Book need time to read as a page turning: they never run shorter than this, however quick the saved speed.</summary>
     internal const int PhysicalTurnMinimumMs = 420;
 
     internal static TimeSpan EffectiveTurnDuration(PageTransitionStyle style, int savedMs) =>
@@ -147,12 +108,6 @@ public partial class PageCanvas : Control
     public static readonly StyledProperty<ICommand?> ToggleAutoScrollCommandProperty =
         AvaloniaProperty.Register<PageCanvas, ICommand?>(nameof(ToggleAutoScrollCommand));
 
-    /// <summary>
-    /// Fired once accumulated wheel-scroll pull past the continuous-mode scroll clamp crosses
-    /// <see cref="OverscrollThresholdPixels"/> (docs/superpowers/specs/2026-08-23-reader-chapter-
-    /// transition-design.md) - a bool parameter (true = pulled past the end, false = past the
-    /// start). Meaningless outside continuous mode, same as <see cref="ToggleAutoScrollCommand"/>.
-    /// </summary>
     public static readonly StyledProperty<ICommand?> ChapterBoundaryOverscrollCommandProperty =
         AvaloniaProperty.Register<PageCanvas, ICommand?>(nameof(ChapterBoundaryOverscrollCommand));
 
@@ -174,15 +129,12 @@ public partial class PageCanvas : Control
     public static readonly StyledProperty<ICommand?> GoToPageCommandProperty =
         AvaloniaProperty.Register<PageCanvas, ICommand?>(nameof(GoToPageCommand));
 
-    /// <summary>True when the spatial Left/Right page turns are swapped (right-to-left reading with the reversal setting on), so a reading-order turn can be expressed spatially and still get its part-stepping and animation.</summary>
     public static readonly StyledProperty<bool> SpatialTurnsFlippedProperty =
         AvaloniaProperty.Register<PageCanvas, bool>(nameof(SpatialTurnsFlipped));
 
-    /// <summary>Mouse side buttons (XButton1 = back, XButton2 = forward) turn pages; off by default so the PDF reader is unaffected.</summary>
     public static readonly StyledProperty<bool> ExtraMouseButtonsTurnPagesProperty =
         AvaloniaProperty.Register<PageCanvas, bool>(nameof(ExtraMouseButtonsTurnPages));
 
-    /// <summary>Tap/click zone settings (design 2026-09-25 F1 section 4). The defaults reproduce the pre-existing behaviour, so the Novels PDF reader (which binds none of these) is unchanged.</summary>
     public static readonly StyledProperty<TapZoneLayout> PagedTapZoneLayoutProperty =
         AvaloniaProperty.Register<PageCanvas, TapZoneLayout>(nameof(PagedTapZoneLayout), defaultValue: TapZoneLayout.Default);
 
@@ -202,10 +154,6 @@ public partial class PageCanvas : Control
         AvaloniaProperty.Register<PageCanvas, double>(nameof(ZoomLevel), defaultValue: ZoomPanMath.FitZoom,
             defaultBindingMode: BindingMode.TwoWay);
 
-    /// <summary>
-    /// The smallest zoom this canvas allows (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md section 1). Defaults to 100% (<see cref="ZoomPanMath.FitZoom"/>) so the Novels PDF reader,
-    /// which shares this control and clamps its own zoom, is unchanged; the comic reader binds 25%.
-    /// </summary>
     public static readonly StyledProperty<double> MinZoomLevelProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(MinZoomLevel), defaultValue: ZoomPanMath.FitZoom);
 
@@ -215,130 +163,48 @@ public partial class PageCanvas : Control
     public static readonly StyledProperty<double> PanOffsetYProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(PanOffsetY), defaultBindingMode: BindingMode.TwoWay);
 
-    /// <summary>
-    /// Fit-mode/rotation controls (docs/superpowers/specs/2026-08-10-reader-polish-core-viewing-
-    /// controls-design.md). Default values (<see cref="ImageFitMode.Fit"/>/<c>false</c>/<c>0</c>)
-    /// exactly reproduce this control's pre-existing behavior, so the Novels PDF reader (which
-    /// shares this exact control but has no fit-mode/rotation concept of its own) needs zero
-    /// changes - it simply never binds these.
-    /// </summary>
     public static readonly StyledProperty<ImageFitMode> FitModeProperty =
         AvaloniaProperty.Register<PageCanvas, ImageFitMode>(nameof(FitMode), defaultValue: ImageFitMode.Fit);
 
     public static readonly StyledProperty<bool> FitOnlyIfOversizedProperty =
         AvaloniaProperty.Register<PageCanvas, bool>(nameof(FitOnlyIfOversized));
 
-    /// <summary>
-    /// Plain-wheel scroll/pan speed multiplier, backing <c>AppSettings.MouseWheelSpeed</c>
-    /// (docs/superpowers/specs/2026-08-10-preferences-reader-tab-design.md - CE:
-    /// <c>Settings.MouseWheelSpeed</c>, governs plain-wheel pan, not Ctrl+wheel zoom). Default 1.0
-    /// reproduces the fixed constant this replaces, so the Novels PDF reader (shares this control,
-    /// never binds this) is unaffected.
-    /// </summary>
     public static readonly StyledProperty<double> WheelPanStepProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(WheelPanStep), defaultValue: 1.0);
 
-    /// <summary>0/90/180/270 only - not validated here, the ViewModel owns wrapping the value (same division of responsibility as <see cref="ZoomLevel"/>'s clamp authority).</summary>
     public static readonly StyledProperty<int> ManualRotationDegreesProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(ManualRotationDegrees));
 
-    /// <summary>
-    /// Composed with <see cref="ManualRotationDegrees"/> here, not by the ViewModel, since the
-    /// landscape-vs-portrait check needs <see cref="Page"/>'s actual decoded pixel size, which this
-    /// control already has - the ViewModel only knows a bitmap exists, not its dimensions.
-    /// </summary>
     public static readonly StyledProperty<bool> AutoRotateProperty =
         AvaloniaProperty.Register<PageCanvas, bool>(nameof(AutoRotate));
 
-    /// <summary>
-    /// Per-page persisted rotation override (docs/ce-feature-inventory.md §A) - 0/90/180/270, same
-    /// non-validation convention as <see cref="ManualRotationDegrees"/>. Composed additively with the
-    /// session-only rotation in <see cref="EffectiveRotationDegrees"/> rather than replacing it, so
-    /// the two rotation sources (persisted per-page, and this session's manual/auto rotate) stack
-    /// instead of one silently overriding the other. Deliberately scoped to paged reading mode only -
-    /// continuous mode renders several visible pages at once from its own layout-window path (not
-    /// <see cref="EffectiveRotationDegrees"/>), and giving each visible page its own rotation there is
-    /// a larger, separate piece of work; not consulted there yet.
-    /// </summary>
     public static readonly StyledProperty<int> PageRotationOverrideDegreesProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(PageRotationOverrideDegrees));
 
-    /// <summary>
-    /// Continuous-mode support (docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-
-    /// chrome-overlays-design.md §4/§5). Default <see cref="ReadingMode.LeftToRight"/> reproduces
-    /// today's paged behavior exactly, so the Novels PDF reader (never binds this) is unaffected.
-    /// </summary>
     public static readonly StyledProperty<ReadingMode> ReadingModeProperty =
         AvaloniaProperty.Register<PageCanvas, ReadingMode>(nameof(ReadingMode));
 
-    /// <summary>
-    /// Continuous mode's page source - unlike paged mode's single <see cref="Page"/> bitmap, this
-    /// control pulls whichever pages its layout window needs directly, since which pages are needed
-    /// changes continuously with <see cref="ScrollOffset"/> rather than on discrete page-turns.
-    /// Never bound/read when <see cref="ReadingMode"/> is a paged mode.
-    /// </summary>
     public static readonly StyledProperty<IPageImageDecoder?> DecoderProperty =
         AvaloniaProperty.Register<PageCanvas, IPageImageDecoder?>(nameof(Decoder));
 
     public static readonly StyledProperty<int> PageCountProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(PageCount));
 
-    /// <summary>
-    /// Split-page part navigation (docs/superpowers/specs/2026-09-05-reader-polish-backlog-finish-
-    /// design.md §1) - 0-based index of the current viewport-sized "part" within the current page
-    /// (or double-page spread) when it's zoomed past what the viewport shows. No external writer -
-    /// recomputed by <see cref="UpdatePartLabel"/> whenever page/zoom/pan/fit changes, so plain
-    /// OneWay is enough (unlike <see cref="PageCountProperty"/>'s TwoWay-bound siblings elsewhere in
-    /// this file, which the ViewModel itself sets).
-    /// </summary>
     public static readonly StyledProperty<int> CurrentPartProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(CurrentPart));
 
-    /// <summary>Total part count for the current page/spread at the current zoom/fit - <c>1</c> when it fits the viewport (no parts to step through). See <see cref="CurrentPartProperty"/>.</summary>
     public static readonly StyledProperty<int> PartCountProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(PartCount), defaultValue: 1);
 
-    /// <summary>
-    /// "Part 2/4"-style display text for ReaderScreen.axaml's Navigate cluster, empty when
-    /// <see cref="PartCount"/> is <c>1</c> (no parts to show) - a computed string rather than making
-    /// the XAML compose <see cref="CurrentPart"/>/<see cref="PartCount"/> itself via a MultiBinding,
-    /// since the only consumer is this one label and <c>StringConverters.IsNotNullOrEmpty</c>
-    /// already gives the empty-string case a free <c>IsVisible</c> binding with no new converter.
-    /// </summary>
     public static readonly StyledProperty<string> PartLabelProperty =
         AvaloniaProperty.Register<PageCanvas, string>(nameof(PartLabel), defaultValue: "");
 
-    /// <summary>Continuous mode's scroll position, in stack space - the main-axis analog of <see cref="PanOffsetX"/>/<see cref="PanOffsetY"/> (which continuous mode reuses for cross-axis pan when zoomed, per <see cref="ReaderLayoutModel.ComputeContinuousLayout"/>'s <c>crossAxisPanOffset</c>).</summary>
     public static readonly StyledProperty<double> ScrollOffsetProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(ScrollOffset), defaultBindingMode: BindingMode.TwoWay);
 
-    /// <summary>
-    /// "Current page" for continuous mode (docs/superpowers/specs/2026-08-10-reader-polish-
-    /// continuous-scroll-chrome-overlays-design.md §6) - whichever page's midpoint is nearest the
-    /// viewport center, recomputed every <see cref="PushContinuousVisualData"/> pass via
-    /// <see cref="ReaderLayoutModel.NearestPageToViewportCenter"/> and written out TwoWay so
-    /// <see cref="ViewModels.ReaderScreenViewModel"/> can drive <c>PageLabel</c>/<c>LastPageRead</c>
-    /// off it without this control needing to know anything about persistence. Deliberately not in
-    /// <see cref="RenderAffectingProperties"/> - it's an output of a render pass, not an input to
-    /// one; including it would just be a harmless no-op given the property-changed filter below, but
-    /// leaving it out documents the direction of data flow. Default -1 (no page determined yet,
-    /// matches <see cref="ReaderLayoutModel.NearestPageToViewportCenter"/>'s own empty-list sentinel).
-    /// </summary>
     public static readonly StyledProperty<int> CurrentContinuousPageIndexProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(CurrentContinuousPageIndex), defaultValue: -1, defaultBindingMode: BindingMode.TwoWay);
 
-    /// <summary>
-    /// Live brightness/contrast/saturation/gamma (docs/superpowers/specs/2026-08-10-reader-polish-
-    /// continuous-scroll-chrome-overlays-design.md §9) - already the *effective* value
-    /// (<c>ViewModels.ReaderScreenViewModel</c>'s global-default-plus-per-issue-override sum, additive
-    /// like CE's own <c>BitmapAdjustment.Add</c>), this control has no override concept of its own.
-    /// Each is -100..100, the raw Preferences/toolbar slider range (spec §9) - see
-    /// <see cref="Services.ImageAdjustmentMath.CreateColorMatrix"/>'s own doc comment for where that
-    /// gets normalized. Applies identically to paged and continuous mode
-    /// (orthogonal to <see cref="ReadingMode"/>, unlike fit-mode/rotation), so unlike most other
-    /// styled properties here these are pushed via their own <see cref="AdjustmentVisualData"/>
-    /// message rather than folded into <see cref="PushPagedVisualData"/>/<see cref="PushContinuousVisualData"/>.
-    /// </summary>
     public static readonly StyledProperty<double> BrightnessProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(Brightness));
 
@@ -351,58 +217,28 @@ public partial class PageCanvas : Control
     public static readonly StyledProperty<double> GammaProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(Gamma));
 
-    /// <summary>Warm shift tint, 0 (none) to 1 (full): scales the green and blue output channels (docs/superpowers/specs/2026-09-25-comic-reader-comfort-design.md section 4). Pushed with the other adjustments.</summary>
     public static readonly StyledProperty<double> WarmthProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(Warmth));
 
-    /// <summary>
-    /// Bumped by the view model when the pipeline's processing (auto-levels, auto-crop, a page's crop override) changes, so continuous mode pushes again and asks the pipeline for the pages it now decodes differently.
-    /// </summary>
     public static readonly StyledProperty<int> ProcessingVersionProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(ProcessingVersion));
 
-    /// <summary>Sharpening 0-3 (CE's range; docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md #2). Pushed with the other adjustments and applied as a paint-level convolution.</summary>
     public static readonly StyledProperty<int> SharpenProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(Sharpen));
 
-    /// <summary>
-    /// Page margin (docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-chrome-
-    /// overlays-design.md §10) - a separate multiplier applied on top of <see cref="ZoomLevel"/> at
-    /// render time only (see <see cref="ViewModels.ReaderScreenViewModel.PageMarginMultiplier"/>'s
-    /// own doc comment for why it's not folded into <see cref="ZoomLevel"/> itself). Default 1.0
-    /// reproduces today's behavior exactly, so the Novels PDF reader (never binds this) is unaffected.
-    /// </summary>
     public static readonly StyledProperty<double> PageMarginMultiplierProperty =
         AvaloniaProperty.Register<PageCanvas, double>(nameof(PageMarginMultiplier), defaultValue: 1.0);
 
-    /// <summary>
-    /// Page-turn transition style/duration (docs/superpowers/specs/2026-08-13-reader-page-transition-
-    /// animations-design.md §4), backing <c>AppSettings.PageTransitionStyle</c>/
-    /// <c>PageTransitionDurationMs</c>. Read directly by <c>FlushPagedPush</c> at
-    /// turn-time rather than added to <see cref="RenderAffectingProperties"/> - same non-reactive-read
-    /// precedent as <see cref="WheelPanStep"/>, changing the setting mid-session only needs to affect
-    /// the *next* turn, not force an immediate rerender.
-    /// </summary>
     public static readonly StyledProperty<PageTransitionStyle> PageTransitionStyleProperty =
         AvaloniaProperty.Register<PageCanvas, PageTransitionStyle>(nameof(PageTransitionStyle), defaultValue: PageTransitionStyle.None);
 
     public static readonly StyledProperty<int> PageTransitionDurationMsProperty =
         AvaloniaProperty.Register<PageCanvas, int>(nameof(PageTransitionDurationMs), defaultValue: 250);
 
-    /// <summary>
-    /// Placeholder aspect ratio for a page the layout model needs positioned but that hasn't been
-    /// decoded yet (spec §4's progressive-estimate simplification, named explicitly - there's no
-    /// cheap "dimensions only" read in this codebase's engine layer, and decoding every page in a
-    /// book just to learn its aspect ratio up front would defeat the entire point of virtualization).
-    /// A common comic-page ratio (~1:1.53); corrected to the page's real size the moment it's
-    /// actually decoded (<see cref="_knownPageSizes"/>), so the stack "settles" into place as the
-    /// user scrolls rather than staying wrong.
-    /// </summary>
     private static readonly Size DefaultEstimatedPageSize = new(660, 1010);
 
     private bool _isDragging;
 
-    /// <summary>When the current continuous-mode press started, for tap detection (<see cref="PointerButtonPolicy.IsTap"/>).</summary>
     private long _continuousPressTimestamp;
 
     private Point _dragStartPointer;
@@ -413,77 +249,27 @@ public partial class PageCanvas : Control
     private DateTime _touchPressTime;
     private CompositionCustomVisual? _visual;
 
-    /// <summary>Set while a coalesced continuous-mode render push is already queued for the next animation frame (see <see cref="RequestContinuousPush"/>).</summary>
     private bool _continuousPushQueued;
 
-    /// <summary>
-    /// Paged-mode render pushes are coalesced to one per animation frame too (see
-    /// <see cref="RequestPagedPush"/>) - fast flipping used to fire one
-    /// <see cref="CompositionCustomVisual.SendHandlerMessage"/> per turn, which queue on the
-    /// compositor thread; the pipeline's UI-thread window eviction then races ahead of the
-    /// compositor draining that backlog and frees a bitmap a queued frame still references
-    /// (AccessViolation in <see cref="ReaderPageVisualHandler.OnRender"/>). Coalescing keeps the
-    /// compositor at most one frame behind, so what it renders is always what's on screen now.
-    /// </summary>
     private bool _pagedPushQueued;
     private PageTransitionDirection? _pagedTurnPending;
 
-    /// <summary>
-    /// Count of <see cref="PageProperty"/> changes seen since the last <see cref="FlushPagedPush"/>.
-    /// A coalesced flush that swallowed more than one page change is a fast-flip <em>burst</em>: the
-    /// transition it would build animates from <see cref="_lastRenderedPage"/>, which by then points
-    /// at a page several turns back that the pipeline's virtualization window has already scrolled
-    /// past and is recycling - converting it on the compositor thread mid-recycle is the fast-flip
-    /// AccessViolation. A burst can't show a legible animation anyway, so such a flush does an
-    /// instant swap instead. Reset to 0 at the end of every flush.
-    /// </summary>
     private int _pagedChangesSinceFlush;
 
-    /// <summary>Reused across <see cref="PushContinuousVisualData"/> calls so a drag scroll doesn't allocate a fresh <c>PageCount</c>-sized array on every pointer-move event - regrown only when <see cref="PageCount"/> changes.</summary>
     private Size[] _estimatedSizesBuffer = Array.Empty<Size>();
 
-    /// <summary>
-    /// Accumulated wheel-scroll pull past the continuous-mode scroll clamp, signed (positive =
-    /// pulled past the end wanting to go forward, negative = past the start wanting to go
-    /// backward) - docs/superpowers/specs/2026-08-23-reader-chapter-transition-design.md. Reset to
-    /// 0 the moment a scroll actually moves <see cref="ScrollOffset"/> away from whichever boundary
-    /// it's currently pinned at, or once <see cref="ChapterBoundaryOverscrollCommand"/> fires.
-    /// Mouse-wheel input only this pass - drag/touch overscroll isn't wired to this yet, a known,
-    /// named gap rather than an oversight (see the design doc's own scope note).
-    /// </summary>
     private double _overscrollPull;
 
-    /// <summary>Wheel-pull distance (see <see cref="_overscrollPull"/>) that triggers <see cref="ChapterBoundaryOverscrollCommand"/> - an arbitrary but generous threshold so a couple of stray wheel notches at the boundary (easy to do while just reading) doesn't accidentally jump a chapter.</summary>
     private const double OverscrollThresholdPixels = 220;
 
-    /// <summary>Visual rubber-band cap (see <see cref="ReaderLayoutModel.ComputeOverscrollBump"/>) - how far the content can visually budge past the clamp regardless of how hard the pull grows.</summary>
     private const double OverscrollMaxBumpPixels = 36;
 
-    /// <summary>Set by <see cref="ExecuteDirectional"/> immediately before invoking <see cref="LeftCommand"/>/<see cref="RightCommand"/> - the only paths adjacent paged-mode navigation takes (spec §3.1), so a pending direction here means the next <see cref="PageProperty"/> change is a turn, not a jump. Cleared after being read, and whenever <see cref="DecoderProperty"/> changes (a different issue was opened).</summary>
     private PageTransitionDirection? _pendingTransitionDirection;
 
-    /// <summary>Wall-clock start of the most recently *animated* transition (spec §3.3) - a new turn only animates if this is far enough in the past, otherwise it falls back to an instant swap, same principle as CE's own rapid-paging throttle.</summary>
     private DateTime? _lastTransitionStartUtc;
 
-    /// <summary>Debounces plain-wheel page turns so one precision-touchpad two-finger swipe turns
-    /// roughly one page instead of a dozen (see the class doc). Only consulted on the paged-mode
-    /// page-turn branch of <see cref="OnPointerWheelChanged"/>; continuous mode scrolls proportionally
-    /// and needs no debounce.</summary>
     private readonly WheelPageTurnAccumulator _wheelPageTurns = new();
 
-    /// <summary>
-    /// What was last actually pushed to the visual via <see cref="PushPagedVisualData"/> (docs/
-    /// superpowers/specs/2026-08-15-reader-double-page-spread-design.md's implementation-level
-    /// decision, Context section) - the "old" side of a transition, replacing the previous
-    /// <c>change.OldValue</c>-based approach. Adding <see cref="SecondaryPage"/> broke that: Avalonia
-    /// fires <see cref="OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"/> once per changed
-    /// property, so there's no single event carrying "old primary + old secondary" together, and
-    /// relying on the two events firing in a guaranteed order would be fragile. These two fields sidestep
-    /// the ordering question entirely - <c>FlushPagedPush</c> reads them as "old" and
-    /// the current <see cref="Page"/>/<see cref="SecondaryPage"/> values as "new," with no dependency
-    /// on which property's change notification happens to fire first. Cleared alongside
-    /// <see cref="_pendingTransitionDirection"/> whenever <see cref="DecoderProperty"/> changes.
-    /// </summary>
     private Bitmap? _lastRenderedPage;
     private Bitmap? _lastRenderedSecondaryPage;
 
@@ -494,24 +280,10 @@ public partial class PageCanvas : Control
     private DateTime _pinchStartTime;
     private double _pinchStartZoom;
 
-    /// <summary>Continuous mode's pinch anchor identity (docs/superpowers/specs/2026-09-12-
-    /// continuous-mode-cursor-anchored-zoom-design.md §4) - found once, from <see cref="_pinchStartOrigin"/>,
-    /// when the gesture starts, then reused for every frame of that same gesture. Only meaningful
-    /// while <see cref="_pinchActive"/> is true and <see cref="IsContinuous"/>.</summary>
     private ReaderLayoutModel.ContinuousZoomAnchorIdentity _pinchAnchorIdentity;
 
-    /// <summary>Progressive-refinement cache for continuous mode's layout (see <see cref="DefaultEstimatedPageSize"/>) - every page this control has actually decoded/rendered at least once, so re-layout after the first pass uses real sizes instead of the estimate. Cleared whenever <see cref="Decoder"/> changes (a new issue was opened).</summary>
     private readonly Dictionary<int, Size> _knownPageSizes = new();
 
-    /// <summary>
-    /// Detail tier (docs/superpowers/specs/2026-09-08-reader-decode-cache-prefetch-pipeline-
-    /// design.md §6.2): when a solo paged page is zoomed past what its downsampled display-tier
-    /// bitmap can show sharply, a higher-resolution decode is fetched (from the pipeline's
-    /// compressed-bytes tier, no archive I/O) once the zoom/pan gesture has settled, and drawn in
-    /// its place. Strictly additive - if the fetch fails or the trigger math is off, the display
-    /// bitmap is just drawn upscaled, exactly as before. Dropped the moment zoom falls back below
-    /// the trigger, the page changes, or a spread/transition/continuous render happens.
-    /// </summary>
     private Bitmap? _detailBitmap;
     private int _detailBitmapForPage = -1;
     private Avalonia.Threading.DispatcherTimer? _detailSettleTimer;
@@ -520,13 +292,6 @@ public partial class PageCanvas : Control
     private const int DetailTierMaxWidth = 4096;
     private static readonly TimeSpan DetailSettleDelay = TimeSpan.FromMilliseconds(150);
 
-    /// <summary>
-    /// Every styled property that used to be registered with <c>AffectsRender&lt;PageCanvas&gt;</c>
-    /// under the old <c>ICustomDrawOperation</c> renderer - now checked directly in
-    /// <see cref="OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"/> to decide whether a
-    /// property change needs to push fresh data to <see cref="ReaderPageVisualHandler"/>, since
-    /// composition visuals have no equivalent automatic "this property affects rendering" hookup.
-    /// </summary>
     private static readonly AvaloniaProperty[] RenderAffectingProperties =
     [
         PageProperty, SecondaryPageProperty, HighQualityDisplayProperty, ShowPageShadowProperty, BookLookProperty, BookProgressProperty, PageFrameStyleProperty, PageFrameColorProperty, ZoomLevelProperty, PanOffsetXProperty, PanOffsetYProperty, ProcessingVersionProperty,
@@ -534,12 +299,6 @@ public partial class PageCanvas : Control
         ReadingModeProperty, DecoderProperty, PageCountProperty, ScrollOffsetProperty, PageMarginMultiplierProperty
     ];
 
-    /// <summary>
-    /// Pushed via their own <see cref="AdjustmentVisualData"/> message (see <see cref="Brightness"/>'s
-    /// own doc comment) rather than through <see cref="RenderAffectingProperties"/>/<see cref="PushRenderData"/>
-    /// - orthogonal to paged-vs-continuous mode, so there's no reason to rebuild/resend the whole page
-    /// list just because a slider moved.
-    /// </summary>
     private static readonly AvaloniaProperty[] AdjustmentProperties =
     [
         BrightnessProperty, ContrastProperty, SaturationProperty, GammaProperty, WarmthProperty, SharpenProperty
@@ -550,27 +309,9 @@ public partial class PageCanvas : Control
         FocusableProperty.OverrideDefaultValue<PageCanvas>(true);
         RegisterInputProperties();
 
-        // Real bug, found via manual testing: Avalonia's ClipToBounds defaults to false, and
-        // nothing else here was clipping the page draw calls to this control's own Bounds - a page
-        // bigger than the canvas (Original/FitWidth/FitHeight/BestFit, or any fit mode once zoomed
-        // in) painted straight through into whatever's visually adjacent (the toolbar, thumbnail
-        // rail) instead of being cropped to the reader viewport. Panning alone (the CanPan/
-        // HasOverflow fix above) only moves *where* the oversized content sits - without this, it
-        // still bleeds out regardless of pan offset. Pre-existing gap, not introduced by fit modes -
-        // zoom alone could already trigger it, just less commonly hit in practice. Kept when the
-        // renderer moved onto CompositionCustomVisualHandler (spec §4) - also set explicitly on the
-        // composition visual itself in OnAttachedToVisualTree, since composition child-visual
-        // clipping isn't guaranteed to inherit this Control-level property automatically.
         ClipToBoundsProperty.OverrideDefaultValue<PageCanvas>(true);
     }
 
-    /// <summary>
-    /// Two-finger touch gestures (user direction): pinch scales zoom, and the pinch origin's own
-    /// movement (present even when the user isn't actively changing scale) drives two-finger-drag
-    /// navigation - page-turn in paged mode, scroll in continuous/webtoon mode. Uses Avalonia's
-    /// built-in <see cref="PinchGestureRecognizer"/>/<see cref="InputElement.PinchEvent"/> rather than
-    /// hand-tracking individual touch-point IDs.
-    /// </summary>
     public PageCanvas()
     {
         GestureRecognizers.Add(new PinchGestureRecognizer());
@@ -953,37 +694,16 @@ public partial class PageCanvas : Control
 
     private bool IsContinuous => ReadingMode is ReadingMode.VerticalContinuous or ReadingMode.HorizontalContinuous or ReadingMode.HorizontalContinuousRightToLeft or ReadingMode.Webtoon;
 
-    /// <summary>
-    /// Paged top-to-bottom mode (docs/superpowers/specs/2026-08-27-vertical-paged-reading-mode-
-    /// design.md) - the paged render path (not <see cref="IsContinuous"/>), but page-turn gestures
-    /// run along Y: Up/Down keys, the wheel (already vertical), top/bottom click-and-tap zones, and
-    /// vertical flick. Turn animations use <see cref="PageTransitionDirection.Up"/>/
-    /// <see cref="PageTransitionDirection.Down"/>.
-    /// </summary>
     private bool IsPagedVertical => ReadingMode == ReadingMode.TopToBottom;
 
-    /// <summary>The (command, animation direction) pair for a forward turn, respecting <see cref="IsPagedVertical"/>.</summary>
     private (ICommand? Command, PageTransitionDirection Direction) ForwardTurn =>
         IsPagedVertical ? (RightCommand, PageTransitionDirection.Down) : (RightCommand, PageTransitionDirection.Right);
 
-    /// <summary>The (command, animation direction) pair for a backward turn, respecting <see cref="IsPagedVertical"/>.</summary>
     private (ICommand? Command, PageTransitionDirection Direction) BackwardTurn =>
         IsPagedVertical ? (LeftCommand, PageTransitionDirection.Up) : (LeftCommand, PageTransitionDirection.Left);
 
-    /// <summary>
-    /// A turn in reading order (next/previous page whichever way the book reads), expressed spatially so it shares <see cref="ExecuteTurn"/>'s part stepping and
-    /// transition animation: with the spatial commands swapped (<see cref="SpatialTurnsFlipped"/>) reading-forward is spatial-back.
-    /// </summary>
     private bool ExecuteReadingOrderTurn(bool forward) => ExecuteTurn(SpatialTurnsFlipped ? !forward : forward);
 
-    /// <summary>
-    /// Runs a resolved zone/flick turn intent (<c>true</c> = forward, <c>false</c> = back).
-    /// Split-page part navigation (docs/superpowers/specs/2026-09-05-reader-polish-backlog-finish-
-    /// design.md §1) intercepts this first: when the current page (or spread) is zoomed past what
-    /// the viewport shows, this steps through its viewport-sized "parts" before actually turning the
-    /// page - matching ComicRackCE's own <c>DisplayNextPageOrPart</c>, which only falls through to a
-    /// real page turn once <c>DisplayPart</c> reports no more parts in that direction.
-    /// </summary>
     private bool ExecuteTurn(bool forward)
     {
         if (!IsContinuous && TryStepPart(forward))
@@ -1002,15 +722,6 @@ public partial class PageCanvas : Control
         return executed;
     }
 
-    /// <summary>
-    /// The content the part grid is computed against: the current page's own (rotation-adjusted)
-    /// pixel size, or - when a double-page spread is active - the combined virtual spread size
-    /// (<see cref="SpreadLayoutMath.ComputeCombinedSize"/>), matching how <see cref="ReaderPageVisualHandler.RenderSpread"/>
-    /// already feeds that same combined size through the shared fit/zoom/pan math. Rotation is inert
-    /// for spreads (that render path's own documented simplification), so this uses the raw
-    /// <see cref="Page"/>/<see cref="SecondaryPage"/> pixel sizes rather than <see cref="EffectivePixelSize"/>
-    /// whenever a spread is active.
-    /// </summary>
     private PixelSize EffectivePartContentSize() =>
         SecondaryPage is { } secondary && Page is { } primary
             ? SpreadLayoutMath.ComputeCombinedSize(primary.PixelSize, secondary.PixelSize).Combined
@@ -1019,14 +730,6 @@ public partial class PageCanvas : Control
     private (int Cols, int Rows) ComputeCurrentPartGrid() =>
         PagePartMath.ComputePartGrid(Bounds.Size, EffectivePartContentSize(), ZoomLevel, FitMode, FitOnlyIfOversized);
 
-    /// <summary>
-    /// Recomputes <see cref="CurrentPart"/>/<see cref="PartCount"/> from the current page/zoom/pan/
-    /// fit state - called on every relevant property change (see <see cref="OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"/>)
-    /// so the "Part X/Y" label (ReaderScreen.axaml's Navigate cluster) stays live even when pan
-    /// changes via a free mouse-drag, not just via <see cref="TryStepPart"/>. No-ops (leaves both at
-    /// their current values) in continuous mode or with no page loaded - parts are a paged-mode-only
-    /// concept.
-    /// </summary>
     private void UpdatePartLabel()
     {
         if (IsContinuous || Page is null)
@@ -1037,7 +740,6 @@ public partial class PageCanvas : Control
             return;
         }
 
-        // Guided panel view (design 2026-09-25 panels-and-zoom section 3): "Panel 3/7" while a panel of a confidently detected page is framed.
         if (GuidedPartLabel(out int panelCount, out int panelCurrent) is { } panelLabel)
         {
             PartCount = panelCount;
@@ -1057,7 +759,6 @@ public partial class PageCanvas : Control
         PartLabel = count > 1 ? $"Part {CurrentPart + 1}/{count}" : "";
     }
 
-    /// <summary>Attempts to step to the next/previous grid part of the current page/spread. Returns <c>false</c> (no-op) when there's only one part, or the current part is already the last one in the requested direction - the caller then falls through to a real page turn.</summary>
     private bool TryStepPart(bool forward)
     {
         if (Page is null)
@@ -1065,7 +766,6 @@ public partial class PageCanvas : Control
             return false;
         }
 
-        // Guided panel view replaces the uniform part grid with the detected panels (falling through to a real page turn after the last one).
         if (GuidedActive)
         {
             return TryStepPanel(forward);
@@ -1094,20 +794,11 @@ public partial class PageCanvas : Control
         return true;
     }
 
-    /// <summary>
-    /// Sets the just-landed-on page's pan to its first part (forward turn) or last part (backward
-    /// turn), matching CE's own landing convention (<c>NavigationOverlay</c>'s
-    /// <c>part = (oldPage &gt;= newPage) ? (PartCount - 1) : 0</c>) - a stale pan value carried over
-    /// from the previous page could otherwise clamp to a nonsensical spot once the new page's
-    /// (possibly differently-shaped) dimensions are known. Only meaningful when the just-completed
-    /// turn was <see cref="ExecuteTurn"/>'s own real-page-turn fallback, not <see cref="TryStepPart"/>'s
-    /// same-page part step (which already leaves pan exactly where it should be).
-    /// </summary>
     private void LandOnPartAfterPageTurn(bool forward)
     {
         if (Page is null || GuidedActive)
         {
-            return;   // guided view lands on the new page's first or last panel itself, once the page's panels are known
+            return;
         }
 
         var grid = ComputeCurrentPartGrid();
@@ -1126,48 +817,23 @@ public partial class PageCanvas : Control
 
     private bool IsContinuousReversed => ReadingMode == ReadingMode.HorizontalContinuousRightToLeft;
 
-    /// <summary>User direction (not the original spec): <see cref="ReadingMode.Webtoon"/> merges pages edge-to-edge (0 gap, the real webtoon/manhwa reading-app convention); <see cref="ReadingMode.VerticalContinuous"/>/<see cref="ReadingMode.HorizontalContinuousRightToLeft"/>/<see cref="ReadingMode.HorizontalContinuous"/> show a visible gap between pages.</summary>
     private double ContinuousMainAxisGap => ReadingMode == ReadingMode.Webtoon ? 0.0 : ContinuousModeGapPixels;
 
     private const double ContinuousModeGapPixels = 16;
 
-    /// <summary>
-    /// User direction: continuous-family zoom is a bounded 0.5x-4x range (matching the toolbar
-    /// slider, ReaderScreen.axaml), not paged mode's fixed 1x-4x - supersedes the original spec's
-    /// "unclamped upward" language with an explicit finite range once the user gave a concrete
-    /// slider range to match.
-    /// </summary>
     private const double ContinuousMaxZoom = ZoomPanMath.MaxZoom;
 
-    /// <summary>Double-tap zoom target for continuous/webtoon modes (user direction) - a second double-tap at this zoom level returns to 100%, matching <see cref="ZoomPanMath.DoubleClickZoom"/>'s paged-mode toggle shape but a different target level.</summary>
     private const double ContinuousDoubleTapZoom = 2.5;
 
     private int EffectiveRotationDegrees() =>
         (ZoomPanMath.ComposeRotationDegrees(ManualRotationDegrees, AutoRotate, Page?.PixelSize ?? default) + PageRotationOverrideDegrees) % 360;
 
-    /// <summary>
-    /// <see cref="Page"/>'s pixel size, swapped width/height for a 90/270 rotation - the shape
-    /// gesture math (pan clamping, zoom-anchor, double-click centering) needs to reason about,
-    /// since that's what's actually displayed on screen. See <see cref="ReaderPageVisualHandler"/>
-    /// for the matching render-time logic.
-    /// </summary>
     private PixelSize EffectivePixelSize()
     {
         var pixelSize = Page?.PixelSize ?? default;
         return EffectiveRotationDegrees() is 90 or 270 ? new PixelSize(pixelSize.Height, pixelSize.Width) : pixelSize;
     }
 
-    /// <summary>
-    /// The currently-rendered <see cref="Page"/>'s on-screen bounds, in this control's own
-    /// coordinate space - added for the PDF area-capture tool (docs/superpowers/specs/2026-09-01-
-    /// books-reader-ergonomics-and-annotations-design.md §"PDF area capture"). A read-only accessor
-    /// only, deliberately not touching any existing rendering/gesture code in this large, shared
-    /// (also used by the comic reader) control - the underlying fit/pan formula is byte-for-byte the
-    /// same one <see cref="ReaderPageVisualHandler"/>'s own <c>ComputeDrawPlan</c> already uses to
-    /// actually draw the page (verified against that method's source, not re-derived from scratch),
-    /// duplicated here rather than shared via a new cross-file dependency to keep this addition to a
-    /// single new method with no risk to the existing render path.
-    /// </summary>
     public Rect GetCurrentImageBounds()
     {
         var effectivePixelSize = EffectivePixelSize();
@@ -1182,26 +848,8 @@ public partial class PageCanvas : Control
         return new Rect(centerX - (width / 2), centerY - (height / 2), width, height);
     }
 
-    /// <summary>
-    /// Real pan-enable gate (docs/superpowers/specs/2026-08-10-reader-polish-core-viewing-controls-
-    /// design.md follow-up fix) - <c>ZoomLevel &gt; MinZoom</c> alone used to be sufficient before
-    /// fit modes existed (the only base scale was always contain-within-bounds), but
-    /// <see cref="ImageFitMode.Original"/>/<see cref="ImageFitMode.FitWidth"/>/
-    /// <see cref="ImageFitMode.FitHeight"/>/<see cref="ImageFitMode.BestFit"/> can all overflow the
-    /// canvas at <c>ZoomLevel == MinZoom</c> too - without checking actual overflow, that content
-    /// is unreachable, stuck cut off with no way to pan to it (real bug, found via manual testing).
-    /// </summary>
     private bool CanPan() => ZoomLevel > ZoomPanMath.FitZoom || ZoomPanMath.HasOverflow(Bounds.Size, EffectivePixelSize(), ZoomLevel, FitMode, FitOnlyIfOversized);
 
-    /// <summary>
-    /// Known-or-estimated size of every page - shared by continuous-mode layout
-    /// (<see cref="PushContinuousVisualData"/>) and scroll-input clamping so both reason about the
-    /// same numbers. Returns a reused buffer (<see cref="_estimatedSizesBuffer"/>), not a fresh
-    /// array: a drag scroll calls this several times per pointer-move (via
-    /// <see cref="ClampScrollOffset"/> and friends) and every caller consumes it synchronously
-    /// through a pure <see cref="ReaderLayoutModel"/> function before the next rebuild, so there's
-    /// no aliasing hazard and no reason to allocate a <see cref="PageCount"/>-sized array each time.
-    /// </summary>
     private Size[] EstimatedPageSizes()
     {
         if (_estimatedSizesBuffer.Length != PageCount)
@@ -1217,15 +865,6 @@ public partial class PageCanvas : Control
         return _estimatedSizesBuffer;
     }
 
-    /// <summary>
-    /// Scrolls <paramref name="pageIndex"/>'s top/leading edge into view (spec §6: "in continuous
-    /// mode they instead scroll the target page's top edge into view") - the continuous-mode
-    /// counterpart to paged mode's index jump, driven by <see cref="ViewModels.ReaderScreenViewModel.ScrollToPageRequested"/>
-    /// via <see cref="ReaderScreen"/>'s code-behind (the ViewModel itself has no page-size
-    /// knowledge, that's this control's <see cref="_knownPageSizes"/>/estimate). No-op outside
-    /// continuous mode or before layout has real bounds - matches every other scroll-input path's
-    /// bounds guard.
-    /// </summary>
     public void ScrollToPage(int pageIndex)
     {
         if (!IsContinuous || Bounds.Width <= 0 || Bounds.Height <= 0)
@@ -1235,7 +874,6 @@ public partial class PageCanvas : Control
 
         double target = ReaderLayoutModel.ComputeStackOffsetOfPage(EstimatedPageSizes(), pageIndex, Bounds.Size, ContinuousAxis, ZoomLevel, ContinuousMainAxisGap);
 
-        // A jump the reader asked for glides or fades (Motion v2 E, Q36); the position restore when an issue opens lands at once.
         if (System.Diagnostics.Stopwatch.GetElapsedTime(_documentShownTimestamp).TotalSeconds > 0.5)
         {
             GlideOrJumpTo(target);
@@ -1248,17 +886,8 @@ public partial class PageCanvas : Control
 
     private long _documentShownTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
 
-    /// <summary>
-    /// Applies a continuous-mode wheel-scroll delta, tracking chapter-boundary overscroll pull
-    /// (docs/superpowers/specs/2026-08-23-reader-chapter-transition-design.md) alongside the
-    /// ordinary clamped scroll. Pinned at a boundary and still pushing further past it accumulates
-    /// <see cref="_overscrollPull"/> (and bumps the visual render via <see cref="PushContinuousVisualData"/>,
-    /// since setting <see cref="ScrollOffset"/> to the same already-clamped value wouldn't itself
-    /// raise a property-changed re-render); scrolling back away from a boundary resets the pull.
-    /// </summary>
     private void HandleContinuousWheelScroll(double wheelDeltaY)
     {
-        // Notches accumulate on the glide's goal, so a run of them is one glide (Motion v2 E, Q35).
         double from = ScrollGoal ?? ScrollOffset;
         double proposed = from - (wheelDeltaY * WheelPanStep * WheelScrollStepPixels);
         double clamped = ClampScrollOffset(proposed);
@@ -1301,7 +930,6 @@ public partial class PageCanvas : Control
         PushContinuousVisualData();
     }
 
-    /// <summary>Clamps scroll position to <c>[0, total stack size - viewport main-axis size]</c>, so dragging/scrolling past either end just stops rather than running away into empty space.</summary>
     private double ClampScrollOffset(double proposed)
     {
         if (PageCount <= 0 || Bounds.Width <= 0 || Bounds.Height <= 0)
@@ -1315,7 +943,6 @@ public partial class PageCanvas : Control
         return Math.Clamp(proposed, 0, maxScroll);
     }
 
-    /// <summary>Same shape as <see cref="ZoomPanMath.ClampPan"/>'s single-axis overflow clamp, for continuous mode's cross-axis pan (only relevant once <see cref="ZoomLevel"/> makes the zoomed cross-axis size exceed the viewport).</summary>
     private double ClampContinuousCrossAxisPan(double proposed)
     {
         double viewportCrossSize = ContinuousAxis == ReaderLayoutModel.Axis.Vertical ? Bounds.Width : Bounds.Height;
@@ -1324,35 +951,12 @@ public partial class PageCanvas : Control
         return Math.Clamp(proposed, -maxPan, maxPan);
     }
 
-    /// <summary>
-    /// Real bug, found via manual testing after the composition-visual rewrite (spec §4): a
-    /// composition child visual attached via <c>ElementComposition.SetElementChildVisual</c>
-    /// renders pixels but does NOT by itself make this control hit-testable - Avalonia's pointer
-    /// hit-testing for a plain <see cref="Control"/> needs actual classic-rendered content
-    /// (<see cref="DrawingContext"/> draw calls) to establish a hit-test region, and this control no
-    /// longer has any once all drawing moved to <see cref="ReaderPageVisualHandler"/>. Without this,
-    /// <see cref="OnPointerPressed"/>/<see cref="OnPointerWheelChanged"/>/<see cref="OnInputAction"/>
-    /// never fire at all - confirmed via temporary diagnostic logging, not guessed at. A fully
-    /// transparent fill is enough to establish the region; the actual page content is still drawn
-    /// entirely by the composition visual, this draws nothing visible.
-    /// </summary>
     public override void Render(DrawingContext context)
     {
         base.Render(context);
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
     }
 
-    /// <summary>
-    /// Creates and attaches the <see cref="ReaderPageVisualHandler"/>-backed composition visual as
-    /// this control's child visual (the standard Avalonia composition attachment pattern - confirmed
-    /// via reflection against the actual Avalonia 12.1.1 assembly this project targets, not
-    /// assumed: <c>ElementComposition.GetElementVisual</c> → <c>Compositor.CreateCustomVisual</c> →
-    /// <c>ElementComposition.SetElementChildVisual</c>). <see cref="OnAttachedToVisualTree"/> can
-    /// fire more than once if this control leaves and re-enters the visual tree (the rail-nav screen
-    /// switcher toggles visibility rather than destroying screens - docs/superpowers/specs/
-    /// 2026-08-06-reader-canvas-alpha-design.md's precedent), so this re-creates the visual fresh
-    /// each time rather than assuming it only ever runs once.
-    /// </summary>
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -1368,9 +972,6 @@ public partial class PageCanvas : Control
         _visual.Size = new Vector(Bounds.Width, Bounds.Height);
         _visual.ClipToBounds = true;
 
-        // Re-arm the background-decode subscription: the screen switcher toggles visibility (detach/
-        // re-attach) without a DecoderProperty change, so OnPropertyChanged wouldn't re-subscribe
-        // after OnDetachedFromVisualTree dropped it. Idempotent (-= then +=).
         if (Decoder is Paperbunkr.App.Services.Reader.IReaderPageSource decodeService)
         {
             decodeService.BackgroundDecodeCompleted -= OnBackgroundDecodeCompleted;
@@ -1399,10 +1000,6 @@ public partial class PageCanvas : Control
         ClearDetail();
     }
 
-    /// <summary>
-    /// A background page decode landed (fires on the decode thread). Hop to the UI thread and fold
-    /// it into the next frame's coalesced push - a burst of completions collapses to one re-push.
-    /// </summary>
     private void OnBackgroundDecodeCompleted(int pageIndex)
     {
         Dispatcher.UIThread.Post(() =>
@@ -1414,14 +1011,6 @@ public partial class PageCanvas : Control
         });
     }
 
-    /// <summary>
-    /// A requested header-only page-size peek landed (design §4.3, fires off the UI thread - same
-    /// shape as <see cref="OnBackgroundDecodeCompleted"/>). Updates <see cref="_knownPageSizes"/>
-    /// (the same dictionary a real decode already populates, so <see cref="EstimatedPageSizes"/>/
-    /// <see cref="PushContinuousVisualData"/> don't need to know which source a size came from) and
-    /// re-pushes so a strip's scroll extent is correct as soon as its true size is known, without
-    /// waiting for its first band to decode.
-    /// </summary>
     private void OnPageSizeAvailable(int pageIndex, PixelSize size)
     {
         Dispatcher.UIThread.Post(() =>
@@ -1434,20 +1023,10 @@ public partial class PageCanvas : Control
         });
     }
 
-    /// <summary>
-    /// Composition visuals have no equivalent of <c>AffectsRender</c>'s automatic "this property
-    /// changing means redraw" wiring, so every property in <see cref="RenderAffectingProperties"/> -
-    /// plus <see cref="BoundsProperty"/>, which isn't itself a render-affecting *content* property
-    /// but does need the visual's <see cref="CompositionVisual.Size"/> kept in sync on resize -
-    /// pushes a fresh visual-data message here.
-    /// </summary>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
 
-        // Pointer-over and other unrelated properties can change while this screen is being
-        // removed, after its decoder has released the page. Only inspect page geometry when a
-        // property that actually affects the part label changes.
         OnPanelPropertyChanged(change);
         if (change.Property == PageProperty || change.Property == SecondaryPageProperty
             || change.Property == BoundsProperty || change.Property == ZoomLevelProperty
@@ -1462,9 +1041,6 @@ public partial class PageCanvas : Control
 
         if (change.Property == DecoderProperty)
         {
-            // Move the background-decode-completed subscription to the new decoder. Continuous mode
-            // draws not-yet-decoded pages as gaps (see PushContinuousVisualData) and relies on this
-            // to re-push once the background loop fills one in.
             if (change.OldValue is Paperbunkr.App.Services.Reader.IReaderPageSource oldDecodeService)
             {
                 oldDecodeService.BackgroundDecodeCompleted -= OnBackgroundDecodeCompleted;
@@ -1477,45 +1053,25 @@ public partial class PageCanvas : Control
                 newDecodeService.PageSizeAvailable += OnPageSizeAvailable;
             }
 
-            // A new issue was opened (or continuous mode's decoder was swapped) - yesterday's page
-            // sizes don't apply to today's book.
             _knownPageSizes.Clear();
             _detailSettleTimer?.Stop();
             ClearDetail();
 
-            // A pending direction here would mean crossing an issue boundary via
-            // NavigateToAdjacentIssue set one right before this decoder swap - clearing it means that
-            // transition never animates as if it were a same-book turn (spec §3.1).
             _pendingTransitionDirection = null;
 
-            // Same rationale, for the double-page-spread trigger mechanism (2026-08-15 spec) - a new
-            // issue's first page shouldn't transition from the previous issue's last-shown page/pair.
             _lastRenderedPage = null;
             _lastRenderedSecondaryPage = null;
 
-            // A new issue just loaded (e.g. via the chapter-boundary overscroll this pull itself
-            // triggered) - yesterday's pull has no meaning against today's book's own boundaries.
             _overscrollPull = 0;
 
-            // Likewise a half-completed touchpad swipe from the previous book shouldn't finish
-            // against the new one.
             _wheelPageTurns.Reset();
         }
 
-        // Real page-turn animation trigger (spec §3.1/§3.3): only PageProperty changes in paged mode
-        // are candidates - continuous mode never touches Page at all. A transition is only built when
-        // ExecuteDirectional left a pending direction (adjacent nav, not a thumbnail-click jump), the
-        // style isn't None, and the rapid-paging throttle allows it; otherwise this falls through to
-        // the ordinary instant-swap push below, same as every other RenderAffectingProperties change.
         if (change.Property == PageProperty && !IsContinuous)
         {
-            // The page changed - any detail bitmap was for the old page.
             _detailSettleTimer?.Stop();
             ClearDetail();
 
-            // Carry the turn direction (if this was adjacent nav) into the coalesced flush, which
-            // decides transition-vs-instant-swap from the state as of the next frame. Last write
-            // wins across a fast-flip burst - they're the same direction in practice.
             if (_pendingTransitionDirection is { } dir)
             {
                 _pagedTurnPending = dir;
@@ -1527,18 +1083,6 @@ public partial class PageCanvas : Control
             return;
         }
 
-        // Real bug, found via manual testing: OnPointerWheelChanged's Ctrl+wheel zoom handler
-        // explicitly re-clamps ScrollOffset/cross-axis pan against the new zoom level after changing
-        // it (so a smaller zoom can't leave them pointing past the now-shrunk stack) - but that's the
-        // only path that did. ZoomLevel is TwoWay-bound directly to the toolbar's zoom slider
-        // (ReaderScreen.axaml), which sets it via the property system with no re-clamp at all; a
-        // stale ScrollOffset/PanOffsetX/Y left over from a higher zoom level (or just never touched
-        // since Load) can end up pointing entirely past the shrunk-down content once zoom drops
-        // enough - PushContinuousVisualData's viewport-intersection test then finds no pages at all,
-        // and the page appears to vanish, leaving only the canvas background. Centralizing the
-        // re-clamp here (rather than duplicating it in every gesture handler that can change
-        // ZoomLevel: wheel, pinch, double-tap, and now the slider) closes the gap for all of them at
-        // once, not just whichever one happened to remember to call it.
         if (change.Property == ZoomLevelProperty && IsContinuous)
         {
             ScrollOffset = ClampScrollOffset(ScrollOffset);
@@ -1546,27 +1090,6 @@ public partial class PageCanvas : Control
             PanOffsetY = ClampContinuousCrossAxisPan(PanOffsetY);
         }
 
-        // Reclamp on ScrollOffset itself too (docs/superpowers/specs/2026-08-16-reader-auto-scroll-
-        // design.md) - lets ReaderScreenViewModel's auto-scroll timer propose an optimistic
-        // (possibly-past-max) increment each tick without duplicating this control's page-size math;
-        // the clamped result round-trips back through the TwoWay binding synchronously, so the
-        // ViewModel can tell whether it actually moved by comparing before/after. Safe for every
-        // existing ScrollOffset writer too (drag/wheel/pinch/Home/End/ScrollToPage all already
-        // pre-clamp before assigning) - reclamping an already-clamped value is a no-op (the `!=`
-        // guard below skips the reassignment entirely, unlike the ZoomLevel-triggered reclamp above
-        // which unconditionally reassigns). Real bug, found via manual testing: an earlier version
-        // of this block reassigned unconditionally with no early return - when the clamp *did*
-        // correct something (routine during mode entry, when ScrollOffset is still settling against
-        // just-swapped Decoder/PageCount), the nested SetValue recursion already pushes fresh visual
-        // data with the corrected value, but execution then fell through to this same method's
-        // generic RenderAffectingProperties push at the bottom *again* for the stale outer change -
-        // a double PushContinuousVisualData call in immediate succession, landing squarely in this
-        // control's own documented fragile spot (see OnInputAction's continuous-mode comment on stale
-        // disposed bitmaps from PageDecodeService's virtualization window) and crashing continuous
-        // mode on entry. The early return below - only taken when a correction actually happened -
-        // matches the explicit-return shape <see cref="BoundsProperty"/>'s block already uses just
-        // below, and leaves the common (already-clamped) case falling through unchanged, exactly as
-        // it did before this block existed.
         if (change.Property == ScrollOffsetProperty)
         {
             CancelScrollGlideUnlessOwn();
@@ -1598,10 +1121,6 @@ public partial class PageCanvas : Control
 
         if (Array.IndexOf(RenderAffectingProperties, change.Property) >= 0)
         {
-            // Scroll/pan change on every pointer-move during a drag - coalesce those to one push
-            // per frame (see RequestContinuousPush). Every other render-affecting property (page,
-            // zoom, fit mode, reading mode, decoder swap...) is low-frequency and pushes
-            // synchronously, so mode entry / page load paints on the same frame with no blank gap.
             bool isContinuousScrollOrPan = IsContinuous && (change.Property == ScrollOffsetProperty
                 || change.Property == PanOffsetXProperty
                 || change.Property == PanOffsetYProperty);
@@ -1612,8 +1131,6 @@ public partial class PageCanvas : Control
             }
             else if (!IsContinuous)
             {
-                // Paged: coalesce every render-affecting change (page, zoom, pan, fit, rotation)
-                // to one frame so the compositor message queue never backs up behind the pipeline.
                 RequestPagedPush();
             }
             else
@@ -1640,18 +1157,6 @@ public partial class PageCanvas : Control
         }
     }
 
-    /// <summary>
-    /// Coalesces continuous-mode scroll/pan render pushes to at most one per animation frame. A
-    /// trackpad or click-drag scroll writes <see cref="ScrollOffset"/> (and usually
-    /// <see cref="PanOffsetX"/>/<see cref="PanOffsetY"/> as well, for any cross-axis wobble) on every
-    /// pointer-move event - 60-125+ a second - and each write used to run a full
-    /// <see cref="PushContinuousVisualData"/> synchronously: a <see cref="PageCount"/>-sized layout
-    /// sweep and a decoder pass, often twice per event. Most of those rebuilds landed between two
-    /// compose passes and were never shown. Deferring to <see cref="TopLevel.RequestAnimationFrame"/>
-    /// collapses them to one push per frame with no added latency - the content still updates every
-    /// frame, it just stops rebuilding two or three times per frame. Only scroll/pan goes through
-    /// here; every other render-affecting change still pushes synchronously.
-    /// </summary>
     private void RequestContinuousPush()
     {
         if (_continuousPushQueued)
@@ -1662,8 +1167,6 @@ public partial class PageCanvas : Control
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is null)
         {
-            // Not in a window yet (or already detached) - nothing is compositing this visual, so
-            // there's no frame to defer to; push directly.
             PushContinuousVisualData();
             return;
         }
@@ -1679,11 +1182,6 @@ public partial class PageCanvas : Control
         });
     }
 
-    /// <summary>
-    /// Coalesced paged-mode push - see <see cref="_pagedPushQueued"/>. On the next animation frame,
-    /// sends exactly one message reflecting the current state: a page-turn transition when a turn
-    /// happened and the style/throttle allow it, otherwise a plain <see cref="PushPagedVisualData"/>.
-    /// </summary>
     private void RequestPagedPush()
     {
         if (_pagedPushQueued)
@@ -1718,8 +1216,6 @@ public partial class PageCanvas : Control
         var turn = _pagedTurnPending;
         _pagedTurnPending = null;
 
-        // A flush that coalesced more than one page change is a fast-flip burst - animate nothing
-        // (see _pagedChangesSinceFlush), the "old" bitmap is already being recycled underneath us.
         bool burst = _pagedChangesSinceFlush > 1;
         _pagedChangesSinceFlush = 0;
 
@@ -1746,9 +1242,6 @@ public partial class PageCanvas : Control
             _lastRenderedSecondaryPage = SecondaryPage;
             _visual?.SendHandlerMessage(transition);
 
-            // Hold the low-priority prefetch fringe for the duration of the slide/fade - its
-            // CreateScaledBitmap churn on the decode workers otherwise competes with the compositor
-            // and makes the animation choppy. The visible window keeps decoding at high priority.
             (Decoder as Services.Reader.IReaderPageSource)?.SuppressFringePrefetch(PageTransitionDurationMs + 40);
             return;
         }
@@ -1759,26 +1252,6 @@ public partial class PageCanvas : Control
     private void PushAdjustmentData() =>
         _visual?.SendHandlerMessage(new AdjustmentVisualData(Brightness, Contrast, Saturation, Gamma, Warmth, Sharpen));
 
-    /// <summary>
-    /// Synthesizes a Crossfade transition for a double-page layout-mode or reading-direction change
-    /// (docs/superpowers/specs/2026-08-15-reader-double-page-spread-design.md §6), reusing the exact
-    /// same <see cref="ReaderPageTransitionData"/> pipeline a page-turn uses - built here rather than
-    /// in <see cref="ReaderScreenViewModel"/>, which has no <see cref="Bounds"/>/geometry knowledge of
-    /// its own. Always Crossfade regardless of <see cref="PageTransitionStyle"/> (a layout/direction
-    /// change has no natural slide edge) - still snaps instantly when the user's style is
-    /// <see cref="Paperbunkr.Data.Entities.PageTransitionStyle.None"/>, same as every other transition.
-    /// <paramref name="oldPrimary"/>/<paramref name="oldSecondary"/>/<paramref name="oldIsRightToLeft"/>
-    /// are supplied by the caller rather than read from <see cref="_lastRenderedPage"/>/
-    /// <see cref="_lastRenderedSecondaryPage"/> - by the time this runs, the ViewModel's own property
-    /// changes (<see cref="Page"/>/<see cref="SecondaryPage"/>) have already fired and pushed an
-    /// ordinary instant re-render through <see cref="OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"/>'s
-    /// normal <see cref="PageProperty"/> path (no pending direction, so <c>FlushPagedPush</c>
-    /// itself declines), clobbering that bookkeeping to the *new* values already. Named simplification:
-    /// this means one already-composited instant frame briefly shows the new state before the
-    /// crossfade sent here starts it back from the old one - a single-frame flash, not chased further
-    /// given the added cross-layer plumbing (an ordinary-push-suppression signal reaching PageCanvas
-    /// before the ViewModel mutation even happens) it'd take to fully avoid.
-    /// </summary>
     public void PlayReflowTransition(Bitmap? oldPrimary, Bitmap? oldSecondary, bool oldIsRightToLeft)
     {
         if (PageTransitionStyle == PageTransitionStyle.None || !MotionPolicy.AllowsMotion(MotionRole.Travel) || oldPrimary is null || Page is null)
@@ -1818,12 +1291,6 @@ public partial class PageCanvas : Control
         _lastRenderedSecondaryPage = SecondaryPage;
     }
 
-    /// <summary>
-    /// The bitmap to draw for the current solo paged page - the higher-res detail bitmap when one
-    /// is ready for this page and the page is still zoomed past the trigger, otherwise the
-    /// display-tier <see cref="Page"/> (drawn upscaled). Also (re)arms the settle timer that
-    /// fetches a detail bitmap when the view is zoomed in and idle. See <see cref="_detailBitmap"/>.
-    /// </summary>
     private Bitmap? ResolvePagedPrimaryBitmap()
     {
         if (Page is null || SecondaryPage is not null || Decoder is not Services.Reader.IReaderPageSource src)
@@ -1832,8 +1299,6 @@ public partial class PageCanvas : Control
             return Page;
         }
 
-        // Only when the user has actually zoomed in past fit - a fit mode that upscales a smallish
-        // scan to fill the viewport is not "zoomed in" and shouldn't trigger a detail decode.
         double onScreenWidth = PagedOnScreenWidth();
         bool wantsDetail = ZoomLevel >= DetailTierZoomTrigger
                            && onScreenWidth > Page.PixelSize.Width * DetailTierScaleTrigger;
@@ -1891,7 +1356,7 @@ public partial class PageCanvas : Control
         double onScreenWidth = PagedOnScreenWidth();
         if (ZoomLevel < DetailTierZoomTrigger || onScreenWidth <= Page.PixelSize.Width * DetailTierScaleTrigger)
         {
-            return; // zoomed back out while the timer was pending
+            return;
         }
 
         int targetWidth = Math.Min(DetailTierMaxWidth, Math.Max(1, (int)Math.Ceiling(onScreenWidth)));
@@ -1900,42 +1365,26 @@ public partial class PageCanvas : Control
         try
         {
             var fresh = src.GetDetailPage(src.ActivePageIndex, new PixelSize(targetWidth, targetHeight));
-            // Never Dispose() the old one - a ReaderPageVisualData still in flight on the compositor
-            // thread may reference it (same rule the pipeline follows for its own bitmaps; disposing
-            // one the render thread still holds is a hard native crash). Drop the reference; GC
-            // reclaims once the compositor's last message referencing it is replaced.
             _detailBitmap = fresh;
             _detailBitmapForPage = src.ActivePageIndex;
             PushRenderData();
         }
         catch
         {
-            // best-effort - the display bitmap stays on screen
         }
     }
 
     private void ClearDetail()
     {
-        // Reference-drop only, never Dispose - see OnDetailSettleTick.
         _detailBitmap = null;
         _detailBitmapForPage = -1;
 
-        // Hand back the pipeline's byte-budget reservation for the detail bitmap (design §15 #3) -
-        // the display cache returns to its full capacity. No-op when nothing was reserved.
         if (Decoder is Services.Reader.IReaderPageSource src)
         {
             src.ReleaseDetail();
         }
     }
 
-    /// <summary>
-    /// Builds the layout window (<see cref="ReaderLayoutModel.ComputeContinuousLayout"/>), decodes
-    /// whatever's newly needed (<see cref="IPageImageDecoder.GetPage"/> - synchronous, correctness-
-    /// guaranteed on a cache miss per <see cref="PageDecodeService"/>'s contract regardless of
-    /// whether its background prefetch has caught up), and pushes the resulting page list to the
-    /// handler. Also drives <see cref="PageDecodeService.SetVirtualizationWindow"/> when the active
-    /// decoder is one (paged-mode's <see cref="PageImageDecoder"/> has no such concept).
-    /// </summary>
     private void PushContinuousVisualData()
     {
         if (_visual is null || Decoder is null || PageCount <= 0 || Bounds.Width <= 0 || Bounds.Height <= 0)
@@ -1948,10 +1397,6 @@ public partial class PageCanvas : Control
 
         double crossAxisPan = ContinuousAxis == ReaderLayoutModel.Axis.Vertical ? PanOffsetX : PanOffsetY;
 
-        // Chapter-boundary overscroll bump (docs/superpowers/specs/2026-08-23-reader-chapter-
-        // transition-design.md) - a purely visual offset layered on top of the real (already-clamped)
-        // ScrollOffset, never written back to it, so the rubber-band effect can't itself push the
-        // reader's actual position past a real page.
         double bumpMagnitude = ReaderLayoutModel.ComputeOverscrollBump(Math.Abs(_overscrollPull), OverscrollMaxBumpPixels);
         double effectiveScrollOffset = ScrollOffset + (Math.Sign(_overscrollPull) * bumpMagnitude);
 
@@ -1964,8 +1409,6 @@ public partial class PageCanvas : Control
             return;
         }
 
-        // Position tracking (spec §6) - recomputed every pass off the same rects just built, not a
-        // separate pass over the decoder/layout model.
         int nearest = ReaderLayoutModel.NearestPageToViewportCenter(layout, Bounds.Size, ContinuousAxis);
         if (nearest >= 0)
         {
@@ -1979,11 +1422,6 @@ public partial class PageCanvas : Control
             decodeService.SetViewportWidth(Math.Max(1, viewportCrossSize));
             decodeService.SetVirtualizationWindow(layout[0].Index, layout[^1].Index, BuildScrollWindowHint(layout));
 
-            // A strip's true size (design §4.3) - requested for every page entering the window
-            // whose size isn't known yet, so a webtoon strip's scroll extent is correct from the
-            // moment it scrolls near, not only after its first band decodes. RequestPageSize is a
-            // no-op if already known/already enqueued (its own dedup), so calling it every push is
-            // cheap and simple rather than tracking "did I already ask" here too.
             for (int i = layout[0].Index; i <= layout[^1].Index; i++)
             {
                 if (!_knownPageSizes.ContainsKey(i))
@@ -1993,28 +1431,11 @@ public partial class PageCanvas : Control
             }
         }
 
-        // PageDecodeService decodes on a background loop; peek its cache without blocking rather than
-        // calling GetPage, which does a full synchronous decode on a cache miss - on the UI thread,
-        // inside this per-frame push. That synchronous decode right as a fresh page scrolled into
-        // view was the "choppy going page to page" hitch. A page the loop hasn't reached yet is
-        // drawn as a gap for a frame or two; BackgroundDecodeCompleted (wired in OnPropertyChanged)
-        // re-pushes the moment it lands. SetVirtualizationWindow above already enqueued the whole
-        // visible range at high priority, so the decode is already in flight.
-        //
-        // Exception: on the first push for a freshly-opened decoder the cache is empty and every
-        // page would draw as a gap, so decode just the centre page synchronously - the reader opens
-        // on content, not a blank frame. Every later push (cache non-empty) is pure non-blocking;
-        // mid-scroll the cache is never empty, so this never brings the per-boundary hitch back.
         bool primeCentrePage = decodeService is not null && decodeService.DecodedPageCount == 0;
 
         var entries = new List<ContinuousPageEntry>(layout.Count);
         foreach (var page in layout)
         {
-            // A page already known to be a bandable strip (design §4.2) is built as a list of band
-            // slots instead of one whole bitmap - a page not yet classified (or known-and-not-a-
-            // strip, or known-strip-but-unbandable, e.g. a PNG strip per §4.1's rev 5 finding) still
-            // goes through the ordinary whole-page path below, same non-blocking-peek philosophy the
-            // whole-page path already had.
             if (decodeService is not null && decodeService.IsKnownBandableStrip(page.Index) && _knownPageSizes.TryGetValue(page.Index, out var nativeSize))
             {
                 entries.Add(BuildStripBandEntry(decodeService, page, nativeSize));
@@ -2033,7 +1454,7 @@ public partial class PageCanvas : Control
             }
             catch
             {
-                bitmap = null; // one bad page doesn't break the rest - matches IPageImageDecoder's existing contract
+                bitmap = null;
             }
 
             entries.Add(new ContinuousPageEntry(page.Rect, bitmap));
@@ -2043,20 +1464,12 @@ public partial class PageCanvas : Control
         _visual.SendHandlerMessage(new ReaderContinuousVisualData(Bounds.Size, entries, HighQualityDisplay, PageFrameStyle, PageFrameColor));
     }
 
-    // ---- Scroll anchoring and scroll-direction hint (docs/superpowers/specs/2026-09-25-comic-reader-performance-design.md B3/B4) ----
-
-    /// <summary>How long a scroll direction is held after the offset last changed, so one still frame between two wheel ticks does not read as "stopped".</summary>
     private const long ScrollDirectionHoldMs = 250;
 
     private double _lastPushedScrollOffset;
     private int _scrollDirection;
     private long _scrollDirectionUntilTick;
 
-    /// <summary>
-    /// Records a page's size. If the page is above the first visible page and its on-screen size changes, the scroll offset moves by the
-    /// same amount so the visible content does not jump (<see cref="ScrollAnchor"/>). A same-aspect-ratio update (a decoded bitmap
-    /// replacing a peeked native size: different pixels, identical layout) only stores the value.
-    /// </summary>
     private void SetKnownPageSize(int pageIndex, Size size)
     {
         double delta = 0;
@@ -2077,7 +1490,7 @@ public partial class PageCanvas : Control
         if (delta != 0)
         {
             Paperbunkr.App.Services.Reader.ReaderPerfStats.Current.RecordLayoutShift(delta);
-            _lastPushedScrollOffset += delta; // a correction is not the reader scrolling: keep it out of the direction estimate
+            _lastPushedScrollOffset += delta;
             ScrollOffset += delta;
         }
     }
@@ -2092,7 +1505,6 @@ public partial class PageCanvas : Control
         return Math.Abs((a.Height / a.Width) - (b.Height / b.Width)) < 0.001;
     }
 
-    /// <summary>On-screen main-axis size of a page of native size <paramref name="native"/> - the same scaling <see cref="ReaderLayoutModel.ComputeContinuousLayout"/> applies (cross axis fits the viewport times zoom).</summary>
     private double MainAxisSizeOf(Size native)
     {
         bool vertical = ContinuousAxis == ReaderLayoutModel.Axis.Vertical;
@@ -2114,10 +1526,6 @@ public partial class PageCanvas : Control
         return result;
     }
 
-    /// <summary>
-    /// Which pages actually intersect the viewport, and which way the reader is scrolling (from the change in <see cref="ScrollOffset"/>
-    /// since the last push, held for <see cref="ScrollDirectionHoldMs"/>), for <see cref="Paperbunkr.App.Services.Reader.IReaderPageSource.SetVirtualizationWindow(int,int,Paperbunkr.App.Services.Reader.ScrollWindowHint)"/>.
-    /// </summary>
     private Paperbunkr.App.Services.Reader.ScrollWindowHint BuildScrollWindowHint(IReadOnlyList<ReaderLayoutModel.LayoutPage> layout)
     {
         bool vertical = ContinuousAxis == ReaderLayoutModel.Axis.Vertical;
@@ -2145,7 +1553,6 @@ public partial class PageCanvas : Control
         double moved = ScrollOffset - _lastPushedScrollOffset;
         if (Math.Abs(moved) > 0.5)
         {
-            // The reversed horizontal stack (right-to-left) grows towards lower offsets on screen but page indices still rise with the offset.
             _scrollDirection = Math.Sign(moved);
             _scrollDirectionUntilTick = now + ScrollDirectionHoldMs;
         }
@@ -2158,11 +1565,6 @@ public partial class PageCanvas : Control
         return new Paperbunkr.App.Services.Reader.ScrollWindowHint(visibleMin, visibleMax, _scrollDirection, SustainedScroll: _scrollDirection != 0);
     }
 
-    /// <summary>
-    /// Perf metric (docs/superpowers/specs/2026-09-25-comic-reader-performance-design.md B5): how many pages actually on screen
-    /// (not the ±2 layout radius) are drawn as a gap this frame because their decode has not landed. Whole pages only - a strip's
-    /// band slots are not counted.
-    /// </summary>
     private void RecordBlankVisiblePages(List<ContinuousPageEntry> entries)
     {
         double viewMain = ContinuousAxis == ReaderLayoutModel.Axis.Vertical ? Bounds.Height : Bounds.Width;
@@ -2185,16 +1587,6 @@ public partial class PageCanvas : Control
         Paperbunkr.App.Services.Reader.ReaderPerfStats.Current.RecordBlankPages(blank);
     }
 
-    /// <summary>
-    /// Builds one strip page's <see cref="ContinuousPageEntry"/> (design §4.2/§4.3): figures out
-    /// which bands of the strip actually overlap the viewport from <paramref name="page"/>'s own
-    /// already-placed whole-strip <see cref="ReaderLayoutModel.LayoutPage.Rect"/>, tells the
-    /// pipeline via <see cref="Paperbunkr.App.Services.Reader.IReaderPageSource.SetStripBandWindow"/>,
-    /// and returns a band-slot list covering that range plus one band's margin either side (so a
-    /// band decoded just ahead of the strict visible range shows up without an extra frame's lag) -
-    /// a non-cached band's slot carries a <see langword="null"/> bitmap, drawn as a gap by
-    /// <see cref="ReaderPageVisualHandler.RenderContinuous"/>, same as an undecoded whole page.
-    /// </summary>
     private ContinuousPageEntry BuildStripBandEntry(Paperbunkr.App.Services.Reader.IReaderPageSource decodeService, ReaderLayoutModel.LayoutPage page, Size nativeSize)
     {
         int bandHeight = decodeService.BandHeight;
@@ -2207,14 +1599,9 @@ public partial class PageCanvas : Control
         double viewportStart = ContinuousAxis == ReaderLayoutModel.Axis.Vertical ? viewport.Top : viewport.Left;
         double viewportEnd = ContinuousAxis == ReaderLayoutModel.Axis.Vertical ? viewport.Bottom : viewport.Right;
 
-        // Which bands this page needs depends on where it is against the viewport (2026-10-10). This used to ask for the whole
-        // strip whenever the page was NOT on screen (the visible range was only narrowed when there was one), so every
-        // off-screen strip in the layout wanted all its bands at once: more than the band cache holds, so it evicted and
-        // re-decoded them continuously (measured: 40 bands a second on a chapter of about 30).
         var view = Paperbunkr.App.Services.Reader.StripBandPlan.BandsInView(stripStart, displayMain, nativeMain, viewportStart, viewportEnd, bandHeight);
         if (view.Reach == Paperbunkr.App.Services.Reader.StripReach.Far)
         {
-            // Nowhere near the screen: ask for nothing. Whatever it has cached stays until the cache needs the room.
             return new ContinuousPageEntry(page.Rect, null, Array.Empty<StripBandSlot>());
         }
 
@@ -2240,10 +1627,6 @@ public partial class PageCanvas : Control
         base.OnPointerPressed(e);
         Focus();
 
-        // Only a primary press (left button, touch, pen tip) may drag, hit a zone or double-click zoom
-        // (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md §1). A right press only opens the
-        // context menu (ContextMenuHost, unhandled here); middle does nothing; the side buttons are input-service actions (previous/next page, or back/forward
-        // navigation) and arrive as OnInputAction, not here.
         var role = PointerButtonPolicy.Classify(e.GetCurrentPoint(this).Properties.PointerUpdateKind);
         if (!PointerButtonPolicy.MayAct(role))
         {
@@ -2252,8 +1635,6 @@ public partial class PageCanvas : Control
 
         if (IsContinuous)
         {
-            // Drag always scrolls in continuous mode - there's no "CanPan" gate the way paged mode
-            // has, since there's always more stack to reveal (spec §5).
             _isDragging = true;
             _continuousPressTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
             _dragStartPointer = e.GetPosition(this);
@@ -2267,10 +1648,8 @@ public partial class PageCanvas : Control
 
         if (e.ClickCount == 2)
         {
-            // The first click of this double-click already landed on a tap zone and stepped or turned: put that back before zooming.
             UndoTapTurnForDoubleClick(e.GetPosition(this));
 
-            // Smart double-click (design section 4): the panel under the pointer, or guided view's panel/whole-page toggle; the plain 200% otherwise.
             if (!TrySmartDoubleClick(e.GetPosition(this)))
             {
                 _smartRestore = null;
@@ -2319,8 +1698,6 @@ public partial class PageCanvas : Control
             double mainDelta = ContinuousAxis == ReaderLayoutModel.Axis.Vertical ? p.Y - _dragStartPointer.Y : p.X - _dragStartPointer.X;
             double crossDelta = ContinuousAxis == ReaderLayoutModel.Axis.Vertical ? p.X - _dragStartPointer.X : p.Y - _dragStartPointer.Y;
 
-            // Content follows the cursor (touch-scroll feel) - dragging down/right reveals earlier
-            // content, so scroll offset decreases as the drag delta increases.
             ScrollOffset = ClampScrollOffset(_dragStartScrollOffset - mainDelta);
 
             if (ContinuousAxis == ReaderLayoutModel.Axis.Vertical)
@@ -2347,8 +1724,6 @@ public partial class PageCanvas : Control
     {
         base.OnPointerReleased(e);
 
-        // A release of the right/middle/side button is not the end of a primary gesture (the left button may still be
-        // down): ignore it so it cannot end a drag or resolve a flick. Touch reports no mouse button, so it stays primary.
         if (e.InitialPressMouseButton is MouseButton.Right or MouseButton.Middle or MouseButton.XButton1 or MouseButton.XButton2)
         {
             return;
@@ -2362,8 +1737,6 @@ public partial class PageCanvas : Control
 
         _isDragging = false;
 
-        // A press on a page that can pan starts a drag, so a plain tap never reached the tap zones there: no step in guided view, and (worst) no way for touch or a pen to toggle the chrome, so no way
-        // to reach the back button. A press that stayed put is a tap after all.
         if (wasDragging && !IsContinuous)
         {
             double pressMs = System.Diagnostics.Stopwatch.GetElapsedTime(_panPressTimestamp).TotalMilliseconds;
@@ -2409,23 +1782,13 @@ public partial class PageCanvas : Control
     {
         base.OnPointerWheelChanged(e);
 
-        // Ctrl+wheel zoom is no longer decided here: it is the input service's ZoomIn/ZoomOut action (default Ctrl+WheelUp/Down, remappable), which reaches this control as
-        // OnInputAction with the wheel delta and the cursor position, and glides the same cursor-anchored zoom (docs/superpowers/specs/2026-09-12-continuous-mode-cursor-
-        // anchored-zoom-design.md section 4). Only the unmodified wheel is handled below.
         if (IsContinuous)
         {
-            // Plain wheel/touch = document scroll (spec §5), not page-turn - there's no page-turn
-            // concept in continuous mode. Scrolling "down" (negative Delta.Y) moves further into the
-            // stack, matching typical scroll-reader convention. WheelPanStep is the same
-            // AppSettings.MouseWheelSpeed-driven multiplier paged mode's plain-wheel pan already
-            // uses; WheelScrollStepPixels gives it the same base-magnitude role KeyPanStep plays for
-            // arrow keys below.
             HandleContinuousWheelScroll(e.Delta.Y);
             e.Handled = true;
             return;
         }
 
-        // A zoomed page pans; a page that guided view has framed for you steps panels instead (falling to the turn below).
         if (CanPan() && !GuidedSteps)
         {
             bool quiet = NoteInput(ref _lastWheelTimestamp, WheelEdgeQuietMs);
@@ -2435,7 +1798,6 @@ public partial class PageCanvas : Control
             }
             else if (quiet)
             {
-                // Already at the edge in the direction of the scroll: a fresh scroll (nothing arrived just before it) turns the page, so a zoomed page is not a dead end.
                 int edgeTurn = _wheelPageTurns.Accumulate(WheelPageTurnAccumulator.ForwardScalar(e.Delta.X, e.Delta.Y));
                 if (edgeTurn > 0)
                 {
@@ -2449,9 +1811,6 @@ public partial class PageCanvas : Control
         }
         else
         {
-            // Debounced so one precision-touchpad swipe (a stream of sub-detent deltas) turns ~one
-            // page, not a dozen - a real mouse-wheel detent still passes straight through. See
-            // WheelPageTurnAccumulator.
             int turn = _wheelPageTurns.Accumulate(WheelPageTurnAccumulator.ForwardScalar(e.Delta.X, e.Delta.Y));
             if (turn > 0)
             {
@@ -2466,15 +1825,6 @@ public partial class PageCanvas : Control
         e.Handled = true;
     }
 
-    /// <summary>
-    /// Fires continuously through a two-finger touch gesture. <see cref="PinchEventArgs.Scale"/>
-    /// drives zoom (relative to the zoom level when the gesture started, not an absolute value -
-    /// <c>Scale</c> is itself relative to gesture-start). <see cref="PinchEventArgs.ScaleOrigin"/>'s
-    /// own movement (present even during a nearly-1.0-scale gesture, i.e. a two-finger drag rather
-    /// than a pinch) drives continuous mode's scroll/cross-pan - the same two-finger-drag-for-
-    /// navigation gesture paged mode resolves in <see cref="OnPinchEnded"/> instead, since a page
-    /// turn is a discrete action taken once the gesture ends, not something to animate mid-gesture.
-    /// </summary>
     private void OnPinch(object? sender, PinchEventArgs e)
     {
         if (!_pinchActive)
@@ -2486,21 +1836,12 @@ public partial class PageCanvas : Control
 
             if (IsContinuous)
             {
-                // Cursor-anchored zoom (design §4): lock the pinch anchor's stack-space identity
-                // once, here at gesture start, rather than re-deriving "which page/gap is under the
-                // origin" every frame - re-deriving fresh risks a visible jump if the origin sits
-                // near a page/gap boundary and a sub-pixel touch-sampling difference flips which
-                // page/gap is found between two adjacent frames (design rev 2).
                 double crossAxisPan = ContinuousAxis == ReaderLayoutModel.Axis.Vertical ? PanOffsetX : PanOffsetY;
                 _pinchAnchorIdentity = ReaderLayoutModel.FindContinuousZoomAnchorIdentity(
                     EstimatedPageSizes(), ScrollOffset, ZoomLevel, crossAxisPan, Bounds.Size, ContinuousAxis,
                     _pinchStartOrigin, ContinuousMainAxisGap, IsContinuousReversed);
             }
 
-            // A second finger joining mid-drag would otherwise leave the one-finger drag handling
-            // in OnPointerMoved (started by the first finger's OnPointerPressed) still active
-            // alongside this gesture, both writing ScrollOffset/PanOffsetX/Y at once - stop it so
-            // the pinch gesture takes over exclusively for the rest of this touch interaction.
             _isDragging = false;
         }
 
@@ -2514,14 +1855,6 @@ public partial class PageCanvas : Control
 
         if (IsContinuous)
         {
-            // Every subsequent frame reuses the gesture-start-locked identity, feeding just this
-            // frame's live origin/zoom into steps 2-4 - so the anchored content still tracks the
-            // live origin position (stays under your fingers as they move) without ever re-deciding
-            // *which* page/gap it's anchored to mid-gesture. This replaces the old origin-delta pan/
-            // scroll adjustment entirely (design §4): solving "keep this content point under
-            // wherever the origin currently is" already produces the correct pan shift for a
-            // near-1.0-scale two-finger drag, so the two mechanisms would otherwise double-count
-            // movement.
             var (newScrollOffset, newCrossAxisPan) = ReaderLayoutModel.ResolveContinuousZoomAnchor(
                 _pinchAnchorIdentity, EstimatedPageSizes(), Bounds.Size, ContinuousAxis,
                 e.ScaleOrigin, newZoom, ContinuousMainAxisGap, IsContinuousReversed);
@@ -2540,13 +1873,6 @@ public partial class PageCanvas : Control
         e.Handled = true;
     }
 
-    /// <summary>
-    /// Paged mode's two-finger-drag page-turn (user direction): resolved here, once the gesture
-    /// ends, rather than mid-gesture - if the two fingers moved together (scale stayed close to 1,
-    /// so this wasn't really a pinch) far and fast enough, same threshold shape as the existing
-    /// single-finger flick (<see cref="OnPointerReleased"/>'s <see cref="MinFlickDistance"/>/
-    /// <see cref="MaxFlickDurationMs"/>).
-    /// </summary>
     private void OnPinchEnded(object? sender, PinchEndedEventArgs e)
     {
         if (!_pinchActive)
@@ -2570,12 +1896,6 @@ public partial class PageCanvas : Control
         e.Handled = true;
     }
 
-    /// <summary>
-    /// Continuous/webtoon mode's double-tap zoom (user direction): 250% on the way in, back to 100%
-    /// on a second double-tap - a different target than paged mode's existing mouse-double-click
-    /// toggle (<see cref="ZoomPanMath.DoubleClickZoom"/>, 200%, handled in <see cref="OnPointerPressed"/>'s
-    /// <c>ClickCount == 2</c> branch), which this doesn't touch - paged mode returns immediately here.
-    /// </summary>
     protected override void OnDoubleTapped(TappedEventArgs e)
     {
         base.OnDoubleTapped(e);
@@ -2598,7 +1918,7 @@ public partial class PageCanvas : Control
     {
         if (!ZoomPanMath.IsFit(ZoomLevel))
         {
-            ZoomLevel = ZoomPanMath.FitZoom; // cascade (VM setter) zeroes pan
+            ZoomLevel = ZoomPanMath.FitZoom;
             return;
         }
 
@@ -2608,15 +1928,10 @@ public partial class PageCanvas : Control
         PanOffsetY = y;
     }
 
-    // ===================== Gamepad (design 2026-09-25 F1 section 3): the input service delivers the controller as actions =====================
-
-    /// <summary>Full-deflection speed of the analogue pan/scroll, in pixels per second.</summary>
     private const double GamepadPanPixelsPerSecond = 900;
 
-    /// <summary>Full-deflection zoom rate: the zoom level is multiplied by e^(1.5 x amount x seconds).</summary>
     private const double GamepadZoomRate = 1.5;
 
-    /// <summary>Right-stick pan/scroll, <paramref name="x"/> and <paramref name="y"/> in -1..1 (right and down positive) scaled by the frame time.</summary>
     private void GamepadAnalog(double x, double y, TimeSpan elapsed)
     {
         double pixels = GamepadPanPixelsPerSecond * elapsed.TotalSeconds;
@@ -2630,7 +1945,6 @@ public partial class PageCanvas : Control
         }
     }
 
-    /// <summary>Trigger zoom, <paramref name="amount"/> in -1..1 (in positive), anchored on the middle of the canvas.</summary>
     private void GamepadZoom(double amount, TimeSpan elapsed)
     {
         double factor = Math.Exp(amount * GamepadZoomRate * elapsed.TotalSeconds);
@@ -2668,7 +1982,6 @@ public partial class PageCanvas : Control
         PanOffsetY = y;
     }
 
-    /// <summary>Moves the view right and down by (<paramref name="x"/>, <paramref name="y"/>) times the given step sizes in continuous mode: the scroll axis by <paramref name="mainStep"/>, the other axis as a pan by <paramref name="crossStep"/>.</summary>
     private void ApplyContinuousMove(double x, double y, double mainStep, double crossStep)
     {
         bool vertical = ContinuousAxis == ReaderLayoutModel.Axis.Vertical;
@@ -2692,7 +2005,6 @@ public partial class PageCanvas : Control
         }
     }
 
-    /// <summary>Pans the zoomed page so the view moves right and down by (<paramref name="dx"/>, <paramref name="dy"/>) pixels (content moves the other way), clamped like the keyboard pan.</summary>
     private void ApplyPagedPan(double dx, double dy)
     {
         var (x, y) = ZoomPanMath.ClampPan(Bounds.Size, EffectivePixelSize(), ZoomLevel, PanOffsetX - dx, PanOffsetY - dy, FitMode, FitOnlyIfOversized);
@@ -2700,14 +2012,8 @@ public partial class PageCanvas : Control
         PanOffsetY = y;
     }
 
-    /// <summary>A continuous-mode press that stayed put and was short enough to be a click/tap (tap zones use it; see the reach design §4).</summary>
     private void HandleContinuousTap(Point point, PointerType pointerType) => InvokeTapZone(point, pointerType);
 
-    /// <summary>
-    /// A tap or click on the page area, resolved through the configured tap zone layout (design 2026-09-25 F1 section 4). With the default layout this is exactly the old
-    /// behaviour: touch = left third back / right third forward / middle third toggles the chrome (docs/superpowers/specs/2026-09-05-reader-polish-backlog-finish-design.md
-    /// section 3), mouse = the two halves, continuous mode = nothing. Pen counts as touch.
-    /// </summary>
     private void InvokeTapZone(Point point, PointerType pointerType)
     {
         _tapPoint = point;
@@ -2726,10 +2032,6 @@ public partial class PageCanvas : Control
     private long _panPressTimestamp;
     private bool _panPressWasGuided;
 
-    /// <summary>
-    /// A tap on a page that can pan. In guided view every tap zone acts (the tap steps to the next or previous panel, like the keys). Otherwise only the chrome toggle does: turning or stepping parts on a
-    /// tap would change how a zoomed page has always worked, but the chrome must stay reachable for a touch screen, which has no hover to reveal it.
-    /// </summary>
     private bool HandleTapFromPan(Point point, PointerType pointerType, bool guided)
     {
         var action = ResolveTapAction(point, pointerType);
@@ -2770,7 +2072,6 @@ public partial class PageCanvas : Control
         }
     }
 
-    /// <summary>How far a previous/next tap zone scrolls in continuous mode, as a fraction of the viewport along the scroll axis (a little under a screen so the last lines stay in view).</summary>
     private const double ContinuousTapScrollFraction = 0.9;
 
     private static bool TryExecute(ICommand? command)
@@ -2795,13 +2096,6 @@ public partial class PageCanvas : Control
         return true;
     }
 
-    /// <summary>
-    /// Every adjacent paged-mode navigation path funnels through here instead of calling
-    /// <see cref="TryExecute"/> directly (spec §3.1) - records <paramref name="direction"/> so the
-    /// <see cref="PageProperty"/> change this command is about to cause (via <see cref="LeftCommand"/>/
-    /// <see cref="RightCommand"/> → <c>ReaderScreenViewModel.GoToPage</c>) is recognized as a turn, not
-    /// a jump, in <see cref="OnPropertyChanged"/>.
-    /// </summary>
     private bool ExecuteDirectional(ICommand? command, PageTransitionDirection direction)
     {
         _pendingTransitionDirection = direction;

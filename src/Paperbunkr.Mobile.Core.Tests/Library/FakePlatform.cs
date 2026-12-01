@@ -4,7 +4,6 @@ using Paperbunkr.Mobile.Core.Tests.Archive;
 
 namespace Paperbunkr.Mobile.Core.Tests.Library;
 
-/// <summary>A picked file: a temp-dir file reached by a fake <c>content://</c> URI, optionally served non-seekable.</summary>
 public sealed class FakeSource : IComicSource
 {
     public FakeSource(string path, string uri, bool seekable = true)
@@ -39,7 +38,6 @@ public sealed class FakeSource : IComicSource
     }
 }
 
-/// <summary>Fake persisted grants: tracks what was taken and released, and can refuse (the Android grant cap).</summary>
 public sealed class FakeGrants : IAccessGrants
 {
     private readonly Dictionary<string, FakeSource> held = new(StringComparer.Ordinal);
@@ -52,7 +50,6 @@ public sealed class FakeGrants : IAccessGrants
 
     public IReadOnlyCollection<string> Held => held.Keys;
 
-    /// <summary>What the document picker returns for a file. The same path always gets the same URI.</summary>
     public FakeSource Pick(string path, bool seekable = true) =>
         new(path, "content://fake.provider/document/" + System.IO.Path.GetFileName(path), seekable) { DisplayName = System.IO.Path.GetFileName(path) };
 
@@ -83,6 +80,5 @@ public sealed class FakeGrants : IAccessGrants
     public Task<IReadOnlyCollection<string>> ListHeldAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyCollection<string>>(held.Keys.ToList());
 
-    /// <summary>Simulates the platform dropping a grant (e.g. the provider's data was cleared).</summary>
     public void Revoke(string reference) => held.Remove(reference);
 }

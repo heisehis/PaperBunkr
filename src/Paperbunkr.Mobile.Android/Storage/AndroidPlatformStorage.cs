@@ -7,27 +7,11 @@ using AndroidUri = Android.Net.Uri;
 
 namespace Paperbunkr.Mobile.Android.Storage;
 
-/// <summary>
-/// Android storage for the library (plan Step 5).
-/// <list type="bullet">
-/// <item>Picking: Avalonia's <see cref="IStorageProvider.OpenFilePickerAsync"/>, which on Android is <c>ACTION_OPEN_DOCUMENT</c>
-/// (no storage permission needed).</item>
-/// <item>Keeping access: <c>TakePersistableUriPermission(uri, FLAG_GRANT_READ_URI_PERMISSION)</c>, taken here rather than through
-/// Avalonia's <c>SaveBookmarkAsync</c>, which asks for read <b>and write</b> (Avalonia 12.1.1 <c>AndroidStorageItem.cs</c>): this
-/// app never writes to a comic, and a provider that only grants read would make that call fail. The stored reference is the
-/// URI string.</item>
-/// <item>Reopening: the URI must still be among <see cref="ContentResolver.PersistedUriPermissions"/>; otherwise it is reported as
-/// lost access (rule 4) instead of failing obscurely later.</item>
-/// </list>
-/// Android caps persisted grants per app (128 before Android 11, 512 from it); the library releases them on remove and on duplicates.
-/// </summary>
 public sealed class AndroidPlatformStorage : IPlatformStorage
 {
     private static readonly FilePickerFileType ComicArchives = new("Comic archives (CBZ)")
     {
         Patterns = new[] { "*.cbz", "*.zip" },
-        // Android filters by MIME type only. Many providers report a .cbz as application/octet-stream, so that is included;
-        // whatever is picked is validated by content anyway.
         MimeTypes = new[] { "application/vnd.comicbook+zip", "application/x-cbz", "application/zip", "application/x-zip-compressed", "application/octet-stream" },
     };
 
@@ -98,7 +82,6 @@ public sealed class AndroidPlatformStorage : IPlatformStorage
             }
             catch (Java.Lang.SecurityException)
             {
-                // Already gone: nothing to give back.
             }
         }
         return Task.CompletedTask;

@@ -5,10 +5,6 @@ using Avalonia.Threading;
 
 namespace Paperbunkr.Mobile.Controls;
 
-/// <summary>
-/// Shows a thumbnail file. It owns its bitmap: decoded off the UI thread when the control is on screen, disposed when the control
-/// leaves the visual tree or shows another file. With a virtualised list that bounds decoded thumbnails to the tiles on screen.
-/// </summary>
 public sealed class CoverImage : Image
 {
     public static readonly StyledProperty<string?> FilePathProperty =
@@ -61,7 +57,6 @@ public sealed class CoverImage : Image
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException)
             {
-                // A thumbnail evicted or replaced between listing and loading: show the placeholder.
             }
             Dispatcher.UIThread.Post(() =>
             {
@@ -84,6 +79,5 @@ public sealed class CoverImage : Image
         old?.Dispose();
     }
 
-    /// <summary>Test seam: whether a bitmap is currently held.</summary>
     internal bool HasBitmap => Source is not null;
 }

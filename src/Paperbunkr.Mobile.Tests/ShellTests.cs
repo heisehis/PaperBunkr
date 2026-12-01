@@ -60,7 +60,7 @@ public class ShellHeadlessTests
             Assert.Same(root, nav.Current);
 
             var second = RaiseBack(window);
-            Assert.False(second.Handled); // root: Android does its default (leave the app)
+            Assert.False(second.Handled);
             Assert.Same(root, nav.Current);
         }
         finally
@@ -77,7 +77,7 @@ public class ShellHeadlessTests
         var window = new Window { Content = view };
         window.Show();
         nav.NavigateTo(new object());
-        window.Content = null; // view detached: its back subscription must go with it
+        window.Content = null;
 
         var args = RaiseBack(window);
         Assert.False(args.Handled);
@@ -89,19 +89,17 @@ public class ShellHeadlessTests
     public Task Main_view_loads_with_tokens_and_shows_the_empty_library() => HeadlessSession.RunAsync(() =>
     {
         var view = new MainView { DataContext = new MainViewModel(new NavigationService(new LibraryPlaceholderViewModel())) };
-        var window = new Window { Content = view, Width = 412, Height = 915 }; // a typical phone in dp
+        var window = new Window { Content = view, Width = 412, Height = 915 };
         window.Show();
         try
         {
             var texts = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-            Assert.Contains("Library", texts); // the tab's header title
+            Assert.Contains("Library", texts);
             Assert.Contains("Your library is empty", texts);
 
-            // Token-driven: the background is the PbSurface1 token, not a default.
             Assert.True(view.TryFindResource("PbSurface1Brush", view.ActualThemeVariant, out var surface));
             Assert.Equal(((ISolidColorBrush)surface!).Color, ((ISolidColorBrush)view.Background!).Color);
 
-            // The type class applied: the header title is pbTextHeading, the desktop's 22 px.
             var title = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Library");
             Assert.Equal(22, title.FontSize);
         }
@@ -131,7 +129,6 @@ public class ShellHeadlessTests
     });
 }
 
-/// <summary>Plan step 1.5: per-tab stacks, re-tap, the back order, the modal layer and the tab bar's visibility.</summary>
 public class TabShellTests
 {
     private sealed class Page(string name) : ITabReselectHandler, IBackHandler, INavigationLeaving
@@ -145,7 +142,7 @@ public class TabShellTests
         {
             if (AtTop)
                 return false;
-            AtTop = true; // scrolled to the top
+            AtTop = true;
             return true;
         }
 
@@ -191,11 +188,11 @@ public class TabShellTests
         var nav = new NavigationService(library);
         nav.AddTab(MobileTab.Home, home);
 
-        nav.NavigateTo(series);                 // Library: library > series
+        nav.NavigateTo(series);
         nav.SelectTab(MobileTab.Home);
         Assert.Same(home, nav.Current);
         nav.SelectTab(MobileTab.Library);
-        Assert.Same(series, nav.Current);       // still on the series page
+        Assert.Same(series, nav.Current);
         Assert.Equal(0, series.Left);
         Assert.True(nav.GoBack());
         Assert.Same(library, nav.Current);
@@ -210,11 +207,11 @@ public class TabShellTests
         var nav = new NavigationService(library);
         nav.NavigateTo(series);
 
-        nav.SelectTab(MobileTab.Library);       // first tap: scroll to the top
+        nav.SelectTab(MobileTab.Library);
         Assert.Same(series, nav.Current);
         Assert.True(series.AtTop);
 
-        nav.SelectTab(MobileTab.Library);       // at the top: back to the tab's main screen
+        nav.SelectTab(MobileTab.Library);
         Assert.Same(library, nav.Current);
         Assert.Equal(1, series.Left);
     }
@@ -231,23 +228,23 @@ public class TabShellTests
         var sheet = new Sheet();
         var registration = nav.RegisterBackHandler(sheet);
 
-        Assert.True(nav.GoBack());              // 1: the open sheet
+        Assert.True(nav.GoBack());
         Assert.False(sheet.Open);
         Assert.Same(reader, nav.Current);
         registration.Dispose();
 
-        Assert.True(nav.GoBack());              // 2: the reader
+        Assert.True(nav.GoBack());
         Assert.Same(series, nav.Current);
         Assert.Equal(1, reader.Left);
 
-        Assert.True(nav.GoBack());              // 3: the page's active search
+        Assert.True(nav.GoBack());
         Assert.False(series.HasSearch);
         Assert.Same(series, nav.Current);
 
-        Assert.True(nav.GoBack());              // 4: the tab's stack
+        Assert.True(nav.GoBack());
         Assert.Same(library, nav.Current);
 
-        Assert.False(nav.GoBack());             // 5: root, unhandled: Android leaves the app
+        Assert.False(nav.GoBack());
     }
 
     [Fact]
@@ -258,9 +255,9 @@ public class TabShellTests
         var second = new Reader();
         nav.NavigateTo(first);
 
-        nav.NavigateTo(second);                 // slice 3's "Next issue"
+        nav.NavigateTo(second);
 
-        Assert.Equal(1, first.Left);            // progress flushed, archive and bitmaps released
+        Assert.Equal(1, first.Left);
         Assert.Same(second, nav.Current);
         Assert.True(nav.GoBack());
         Assert.Equal(1, second.Left);
@@ -273,7 +270,7 @@ public class TabShellTests
         var library = new Page("library");
         var nav = new NavigationService(library);
         var shell = new MainViewModel(nav);
-        Assert.False(shell.ShowTabBar);         // slice 1: Library only
+        Assert.False(shell.ShowTabBar);
 
         nav.AddTab(MobileTab.Home, new Page("home"));
         Assert.True(shell.ShowTabBar);

@@ -7,7 +7,6 @@
              Background="{DynamicResource PbSurface1Brush}">
   <Grid>
     <Grid RowDefinitions="Auto,*">
-      <!-- Header: back + title. Android back does the same (navigation service). -->
       <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4">
         <Button Classes="iconButton" Command="{Binding CloseCommand}" AutomationProperties.Name="Back">
           <controls:PbIcon Data="{StaticResource PbIconBack}" />
@@ -22,7 +21,6 @@
           <TextBlock Classes="pbTextMeta" Text="{Binding StatusMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                      IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-          <!-- Appearance -->
           <StackPanel Spacing="4">
             <TextBlock Classes="pbTextSection" Text="Appearance" Margin="16,0" AutomationProperties.HeadingLevel="2" />
             <Border Classes="card" Padding="4">
@@ -40,7 +38,6 @@
             </Border>
           </StackPanel>
 
-          <!-- Reader defaults -->
           <StackPanel Spacing="4">
             <TextBlock Classes="pbTextSection" Text="Reader" Margin="16,0" AutomationProperties.HeadingLevel="2" />
             <Border Classes="card" Padding="4">
@@ -85,7 +82,6 @@
             </Border>
           </StackPanel>
 
-          <!-- Storage -->
           <StackPanel Spacing="4">
             <TextBlock Classes="pbTextSection" Text="Storage" Margin="16,0" AutomationProperties.HeadingLevel="2" />
             <Border Classes="card">
@@ -97,7 +93,6 @@
             </Border>
           </StackPanel>
 
-          <!-- About -->
           <StackPanel Spacing="4">
             <TextBlock Classes="pbTextSection" Text="About" Margin="16,0" AutomationProperties.HeadingLevel="2" />
             <Border Classes="card">
@@ -121,7 +116,6 @@
       </ScrollViewer>
     </Grid>
 
-    <!-- Choice sheet (theme, direction, fit, page turn). -->
     <controls:BottomSheet x:Name="ChoiceSheet" IsOpen="{Binding IsSheetOpen}" Title="{Binding Sheet.Title, FallbackValue=''}">
       <ItemsControl ItemsSource="{Binding Sheet.Options, FallbackValue={x:Null}}">
         <ItemsControl.ItemTemplate>
@@ -138,7 +132,6 @@
       </ItemsControl>
     </controls:BottomSheet>
 
-    <!-- Confirm before clearing thumbnails (they take time to make again). -->
     <controls:ConfirmCard x:Name="ClearConfirm" IsOpen="{Binding IsClearConfirmOpen}" Title="Clear thumbnails?">
       <StackPanel Spacing="8">
         <TextBlock Classes="pbTextMeta" TextWrapping="Wrap"

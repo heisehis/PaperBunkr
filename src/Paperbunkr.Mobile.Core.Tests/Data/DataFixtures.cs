@@ -5,7 +5,6 @@ namespace Paperbunkr.Mobile.Core.Tests.Data;
 
 public static class DataFixtures
 {
-    /// <summary>An entry with every field set (including the slice-1 columns), so a round trip checks each column.</summary>
     public static CatalogEntry Full(int i) => new()
     {
         Id = Guid.NewGuid(),
@@ -31,7 +30,6 @@ public static class DataFixtures
         LastReadTime = new DateTimeOffset(2026, 11, 18, 8, 15, 0, TimeSpan.Zero),
     };
 
-    /// <summary>What a foundation-era (v1) entry looks like: none of the slice-1 fields, no override, reachable.</summary>
     public static CatalogEntry Foundation(int i) => new()
     {
         Id = Guid.NewGuid(),
@@ -46,7 +44,6 @@ public static class DataFixtures
         AddedTime = new DateTimeOffset(2026, 11, 17, 12, 0, 0, TimeSpan.Zero).AddMinutes(i),
     };
 
-    /// <summary>Inserts the Series and Folders rows a <see cref="Full"/> entry points at (the foreign keys are enforced).</summary>
     public static CatalogEntry WithParents(this CatalogEntry entry, Paperbunkr.Mobile.Core.Data.Database db)
     {
         using var command = db.Connection.CreateCommand();
@@ -67,7 +64,7 @@ public static class DataFixtures
         Assert.Equal(expected.Source.Reference, actual.Source.Reference);
         Assert.Equal(expected.Source.DisplayName, actual.Source.DisplayName);
         Assert.Equal(expected.Source.Size, actual.Source.Size);
-        Assert.Equal(expected.Source.LastModified, actual.Source.LastModified); // DateTimeOffset equality = same instant
+        Assert.Equal(expected.Source.LastModified, actual.Source.LastModified);
         Assert.Equal(expected.Fingerprint, actual.Fingerprint);
         Assert.Equal(expected.PageCount, actual.PageCount);
         Assert.Equal(expected.Manga, actual.Manga);

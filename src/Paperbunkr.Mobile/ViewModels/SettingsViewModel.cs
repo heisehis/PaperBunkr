@@ -7,7 +7,6 @@ using Paperbunkr.Mobile.Services;
 
 namespace Paperbunkr.Mobile.ViewModels;
 
-/// <summary>One option in a Settings choice sheet.</summary>
 public sealed partial class ChoiceOptionViewModel : ObservableObject
 {
     public ChoiceOptionViewModel(string label, object value, Action<ChoiceOptionViewModel> choose)
@@ -27,7 +26,6 @@ public sealed partial class ChoiceOptionViewModel : ObservableObject
     private bool isSelected;
 }
 
-/// <summary>A titled list of options shown in the bottom sheet; choosing one applies it and closes the sheet.</summary>
 public sealed class ChoiceSheetViewModel
 {
     public ChoiceSheetViewModel(string title, IEnumerable<(string Label, object Value)> options, object selected, Action<object> apply)
@@ -43,7 +41,6 @@ public sealed class ChoiceSheetViewModel
             }) { IsSelected = Equals(value, selected) });
     }
 
-    /// <summary>Raised after any option is chosen, including the one already selected.</summary>
     public event EventHandler? Chosen;
 
     public string Title { get; }
@@ -51,15 +48,8 @@ public sealed class ChoiceSheetViewModel
     public ObservableCollection<ChoiceOptionViewModel> Options { get; } = new();
 }
 
-/// <summary>One third-party notice in About.</summary>
 public sealed record LicenceNotice(string Name, string Licence);
 
-/// <summary>
-/// Settings (design §5, plan step 1.6): Appearance (theme), Reader defaults, Storage (thumbnail cache), About. Library folders
-/// arrive with slice 2. Every value is stored in the database's <c>Settings</c> table straight away. Choices open in a bottom
-/// sheet; clearing thumbnails asks first in a confirm card. Both close one dispatcher tick after the tap that closes them
-/// (CLAUDE.md detach rule).
-/// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly ThemeService theme;
@@ -80,7 +70,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string AppVersion { get; }
 
-    /// <summary>What the Android APK ships, each with the licence from its package (checked in the NuGet cache, ui-evidence 1.6).</summary>
     public IReadOnlyList<LicenceNotice> Licences { get; } = new LicenceNotice[]
     {
         new("Avalonia (with Avalonia.Android and the Fluent theme)", "MIT"),
@@ -93,8 +82,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         new(".NET runtime and libraries", "MIT"),
         new("Fluent UI System Icons", "MIT"),
     };
-
-    // ------------------------------------------------------------------ values shown on the rows
 
     public string ThemeText => Label(theme.Current);
 
@@ -114,8 +101,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private string? statusMessage;
-
-    // ------------------------------------------------------------------ the choice sheet
 
     [ObservableProperty]
     private ChoiceSheetViewModel? sheet;
@@ -161,13 +146,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private void OpenSheet(ChoiceSheetViewModel choices)
     {
-        // Choosing also closes the sheet, deferred one tick: the tap is still routing through the sheet's row.
         Sheet = choices;
         choices.Chosen += (_, _) => Dispatcher.UIThread.Post(() => IsSheetOpen = false);
         IsSheetOpen = true;
     }
-
-    // ------------------------------------------------------------------ storage
 
     [ObservableProperty]
     private bool isClearConfirmOpen;
@@ -202,8 +184,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     private void Close() => Navigation?.GoBack();
-
-    // ------------------------------------------------------------------ labels
 
     private static string Megabytes(long bytes) => (bytes / (1024.0 * 1024.0)).ToString(bytes < 10 * 1024 * 1024 ? "0.0" : "0",
         System.Globalization.CultureInfo.CurrentCulture) + " MB";

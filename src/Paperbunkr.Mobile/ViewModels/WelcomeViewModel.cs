@@ -5,7 +5,6 @@ using Paperbunkr.Mobile.Services;
 
 namespace Paperbunkr.Mobile.ViewModels;
 
-/// <summary>First-launch setup shown until the user has added a comic at least once.</summary>
 public sealed partial class WelcomeViewModel : ObservableObject
 {
     private readonly IPlatformStorage storage;

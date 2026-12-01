@@ -14,12 +14,6 @@ using Paperbunkr.Mobile.Views;
 
 namespace Paperbunkr.Mobile;
 
-/// <summary>
-/// The mobile shell's application. Single-view only: Android hosts it through <see cref="IActivityApplicationLifetime"/>
-/// (Avalonia 12's activity lifetime, which may ask for a new view when the activity is recreated), anything else through
-/// <see cref="ISingleViewApplicationLifetime"/>. The view model is created once and reused, so a recreated view keeps the
-/// navigation state; everything durable lives in the Core library service.
-/// </summary>
 public partial class App : Application
 {
     private MainViewModel? mainViewModel;
@@ -29,12 +23,8 @@ public partial class App : Application
 
     public ThemeService? Theme => themeService;
 
-    /// <summary>Set by the platform head before the app starts: builds its storage, given a way to reach the current
-    /// <see cref="IStorageProvider"/> (for the picker). Null in headless tests and on platforms without a head yet, in which
-    /// case the library shows its placeholder.</summary>
     public static Func<Func<IStorageProvider?>, IPlatformStorage>? PlatformStorageFactory { get; set; }
 
-    /// <summary>The installed version (the Android head sets it from the package); Settings > About shows it.</summary>
     public static string? DisplayVersion { get; set; }
 
     public override void Initialize()
@@ -43,8 +33,6 @@ public partial class App : Application
         ApplyAccentToFluent();
     }
 
-    /// <summary>Fluent's own controls (the check box) take their accent from its palettes, not from our token keys: give each
-    /// palette the token's accent so they match (Dark = the desktop accent, Light = Daylight's).</summary>
     private void ApplyAccentToFluent()
     {
         if (Styles.OfType<FluentTheme>().FirstOrDefault() is not { } fluent)
@@ -61,7 +49,6 @@ public partial class App : Application
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
             singleView.MainView = CreateMainView();
 
-        // Background / foreground (plan Step 8): AppLifecycle is also fed by the Android activity (OnStop, OnTrimMemory).
         AppLifecycle.Current = new AppLifecycle(() => mainViewModel?.Navigation.Current);
         if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
         {
@@ -107,8 +94,6 @@ public partial class App : Application
             return new LibraryPlaceholderViewModel();
         }
         var storage = PlatformStorageFactory(() => currentView is null ? null : TopLevel.GetTopLevel(currentView)?.StorageProvider);
-        // Opening the database and the one-time catalog.json import run off the UI thread (design §6), but before the first
-        // view: the root page depends on what the library holds.
         var library = Task.Run(() => new LibraryService(Database.Open(storage.Paths.DatabasePath), storage, storage.Paths))
             .GetAwaiter().GetResult();
         library.Log = message => Console.WriteLine("[Paperbunkr] library: " + message);
@@ -124,7 +109,6 @@ public partial class App : Application
             : new WelcomeViewModel(storage, library, libraryViewModel);
     }
 
-    /// <summary>Logcat evidence for the import (plan step 1.2): counts and progress checksums, never titles or file names.</summary>
     private static void LogStartup(LibraryService library)
     {
         var import = library.ImportResult;

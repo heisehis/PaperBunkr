@@ -1,6 +1,3 @@
-<!-- Mobile design tokens: the desktop's Pb* names and values. Colours live in ThemeDictionaries: Dark = the desktop's default
-     tokens (src/Paperbunkr.App/Styles/AppTokens.axaml), Light = the desktop's Daylight skin
-     (src/Paperbunkr.App/Assets/Skins/daylight/theme.json). Both dictionaries must define the same keys (lint). -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ResourceDictionary.ThemeDictionaries>
@@ -14,11 +11,8 @@
       <Color x:Key="PbBadgeTextColor">#241505</Color><Color x:Key="PbSuccessColor">#5FA889</Color>
       <Color x:Key="PbDangerColor">#D96C6C</Color><Color x:Key="PbDangerSoftColor">#2ED96C6C</Color>
       <Color x:Key="PbSuccessSoftColor">#2E5FA889</Color><Color x:Key="PbCoverScrimColor">#D90A0B0D</Color>
-      <!-- Text on accent/danger fills: the desktop's PbButtonPrimaryForeground (= badge text), 5.61:1 on the accent. -->
       <Color x:Key="PbPrimaryTextColor">#241505</Color>
       <Color x:Key="PbModalScrimColor">#B3000000</Color>
-      <!-- Text on PbCoverScrim, which stays dark on every theme because it sits on cover art (like the desktop's
-           PbCoverShadeColor): the dark palette's text colour in both dictionaries, 15.9:1 on the scrim over black. -->
       <Color x:Key="PbOnScrimTextColor">#ECE7DB</Color>
       <SolidColorBrush x:Key="PbSurface0Brush" Color="{StaticResource PbSurface0Color}" />
       <SolidColorBrush x:Key="PbSurface1Brush" Color="{StaticResource PbSurface1Color}" />
@@ -50,15 +44,10 @@
       <Color x:Key="PbAccentColor">#985A27</Color><Color x:Key="PbAccentTextColor">#8A5322</Color>
       <Color x:Key="PbAccentSoftColor">#29985A27</Color><Color x:Key="PbBadgeColor">#D19A3D</Color>
       <Color x:Key="PbBadgeTextColor">#241505</Color><Color x:Key="PbSuccessColor">#3E7A56</Color>
-      <!-- Daylight authors no danger colour; this is what the desktop derives for it (ThemeVocabulary.DeriveDanger:
-           #D96C6C darkened by ThemeColorMath.AdjustForContrast to 4.5:1 on #F7F3EC = #9D4E4E, 5.23:1). Soft = alpha 0x2E. -->
       <Color x:Key="PbDangerColor">#9D4E4E</Color><Color x:Key="PbDangerSoftColor">#2E9D4E4E</Color>
       <Color x:Key="PbSuccessSoftColor">#2E3E7A56</Color>
-      <!-- Deviation: the desktop uses Daylight's badge text #241505 here, 3.23:1 on #985A27 (below AA); white is 5.49:1 on the
-           accent and 5.78:1 on danger. -->
       <Color x:Key="PbPrimaryTextColor">#FFFFFF</Color>
       <Color x:Key="PbModalScrimColor">#B3000000</Color>
-      <!-- The scrim overlays cover art and remains a deep neutral in both themes. -->
       <Color x:Key="PbCoverScrimColor">#D90A0B0D</Color>
       <Color x:Key="PbOnScrimTextColor">#ECE7DB</Color>
       <SolidColorBrush x:Key="PbSurface0Brush" Color="{StaticResource PbSurface0Color}" />
@@ -85,33 +74,25 @@
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
-  <!-- Type: the desktop scale, unchanged (design §4; AppTokens.axaml). The type classes read these with DynamicResource so
-       FontScale.Apply can multiply them by Android's font-size setting (Avalonia doesn't apply it itself: ui-evidence step 1.3). -->
   <x:Double x:Key="PbFontSizeOverline">10</x:Double><x:Double x:Key="PbFontSizeCaption">11</x:Double>
   <x:Double x:Key="PbFontSizeMeta">12</x:Double><x:Double x:Key="PbFontSizeBody">13</x:Double>
   <x:Double x:Key="PbFontSizeSection">15</x:Double><x:Double x:Key="PbFontSizeTitle">18</x:Double>
   <x:Double x:Key="PbFontSizeHeading">22</x:Double>
 
-  <!-- Icons: the desktop sizes, plus Inline 20 for icons beside text on the phone (design §4: 24 in headers and tabs, 20 inline). -->
   <x:Double x:Key="PbIconSizeXs">14</x:Double><x:Double x:Key="PbIconSizeSm">16</x:Double>
   <x:Double x:Key="PbIconSizeMd">18</x:Double><x:Double x:Key="PbIconSizeInline">20</x:Double>
   <x:Double x:Key="PbIconSizeLg">24</x:Double><x:Double x:Key="PbIconSizeXl">40</x:Double>
 
-  <!-- Radii: the desktop's (CornerRadius-typed so a Setter's DynamicResource needs no converter). -->
   <CornerRadius x:Key="PbRadiusSm">5</CornerRadius><CornerRadius x:Key="PbRadius">7</CornerRadius>
   <CornerRadius x:Key="PbRadiusLg">14</CornerRadius><CornerRadius x:Key="PbRadiusChip">9</CornerRadius>
   <CornerRadius x:Key="PbRadiusSheet">14,14,0,0</CornerRadius>
 
-  <!-- Sizes. Controls LOOK desktop-sized (PbControlHeight 28, primary 40) and every tappable control has a hit area of at least
-       PbTouchTarget 48 (Android's minimum) around that visual (design §4; deviation from the desktop logged in ui-evidence). -->
   <x:Double x:Key="PbControlHeight">28</x:Double><x:Double x:Key="PbControlHeightSm">22</x:Double>
   <x:Double x:Key="PbPrimaryHeight">40</x:Double>
   <x:Double x:Key="PbTouchTarget">48</x:Double>
   <x:Double x:Key="PbTabBarHeight">56</x:Double>
   <Thickness x:Key="PbPagePadding">16</Thickness>
 
-  <!-- Motion v2 tokens, the desktop's values (AppTokens.axaml, roles in the design language). Android's "Remove animations"
-       zeroes movement: MotionPolicy sets the *Move tokens to zero, so surfaces only fade. -->
   <x:TimeSpan x:Key="PbMotionAcknowledge">0:0:0.09</x:TimeSpan>
   <x:TimeSpan x:Key="PbMotionAcknowledgeMove">0:0:0.09</x:TimeSpan>
   <x:TimeSpan x:Key="PbMotionRevealFade">0:0:0.18</x:TimeSpan>

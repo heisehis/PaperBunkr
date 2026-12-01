@@ -3,19 +3,10 @@ using System.Text.Json;
 
 namespace Paperbunkr.Mobile.Core.Library;
 
-/// <summary>A catalog file that couldn't be used: where it was moved to, and why.</summary>
 public sealed record CatalogLoadProblem(string PreservedPath, string Reason);
 
 public sealed record CatalogLoadResult(Catalog Catalog, CatalogLoadProblem? Problem);
 
-/// <summary>
-/// <c>catalog.json</c> in the app's private files directory. Writes are atomic (write <c>catalog.json.tmp</c>, flush to disk,
-/// <c>File.Move(..., overwrite: true)</c>), so a failed or interrupted save leaves the previous file intact. A file that
-/// won't parse, or was written by a newer schema, is renamed to <c>catalog.corrupt-&lt;timestamp&gt;.json</c> and reported;
-/// it is never silently replaced.
-/// <para>Since Android UI slice 1 the library lives in SQLite (<see cref="Data.Database"/>); this class is kept only so
-/// <see cref="Data.CatalogJsonImporter"/> can read a foundation-era file (and so tests can write one).</para>
-/// </summary>
 public sealed class CatalogStore
 {
     public const string FileName = "catalog.json";
@@ -35,12 +26,10 @@ public sealed class CatalogStore
 
     private string TempPath => FilePath + ".tmp";
 
-    /// <summary>Test seam: runs after the temp file is fully written and flushed, just before it replaces the real file.</summary>
     internal Action<string>? BeforeCommit { get; set; }
 
     public CatalogLoadResult Load()
     {
-        // A leftover temp file is an interrupted save; the real file is still the last good state.
         if (File.Exists(TempPath))
             File.Delete(TempPath);
         if (!File.Exists(FilePath))
@@ -54,11 +43,6 @@ public sealed class CatalogStore
         return new CatalogLoadResult(new Catalog(), new CatalogLoadProblem(preserved, reason));
     }
 
-    /// <summary>
-    /// Reads <c>catalog.json</c> without changing anything on disk: no temp-file cleanup and no preservation of a bad file.
-    /// The SQLite importer uses this so that a failed import leaves the file exactly as it was for the next attempt.
-    /// </summary>
-    /// <returns>The catalog, or null and the reason it can't be used. Null and null when there is no file.</returns>
     public (Catalog? Catalog, string? Problem) Read()
     {
         if (!File.Exists(FilePath))

@@ -8,20 +8,6 @@ using Avalonia.Threading;
 
 namespace Paperbunkr.Mobile.Controls;
 
-/// <summary>
-/// Draws one page fitted to the control and owns the reading gestures (they are the control's own mechanics, which the input rule
-/// allows; nothing here is a hotkey):
-/// <list type="bullet">
-/// <item>tap on the left/right third → <see cref="TurnRequested"/>; centre third → <see cref="ChromeToggleRequested"/>. A single tap
-/// waits <see cref="SingleTapDelay"/> so it doesn't also fire on the first tap of a double tap;</item>
-/// <item>double tap → fit ↔ 2x around the tap;</item>
-/// <item>pinch → zoom around the fingers (1x-5x);</item>
-/// <item>one-finger drag → pan while zoomed; a mostly horizontal swipe turns the page (while zoomed, only past an edge that was
-/// already showing).</item>
-/// </list>
-/// The geometry lives in <see cref="PageGestureModel"/>. A new <see cref="Source"/> keeps the zoom only if it's a sharper copy of the
-/// same page (<see cref="PageKey"/> unchanged).
-/// </summary>
 public sealed class PageView : Control
 {
     public static readonly TimeSpan SingleTapDelay = TimeSpan.FromMilliseconds(250);
@@ -29,7 +15,6 @@ public sealed class PageView : Control
     public static readonly StyledProperty<Bitmap?> SourceProperty =
         AvaloniaProperty.Register<PageView, Bitmap?>(nameof(Source));
 
-    /// <summary>Identifies the page shown; when it changes the view goes back to fit.</summary>
     public static readonly StyledProperty<int> PageKeyProperty =
         AvaloniaProperty.Register<PageView, int>(nameof(PageKey));
 
@@ -67,7 +52,6 @@ public sealed class PageView : Control
 
     public event Action? ChromeToggleRequested;
 
-    /// <summary>Raised when a zoom gesture ends, with the new zoom (1 = fit), so a sharper decode can be requested.</summary>
     public event Action<double>? ZoomSettled;
 
     public Bitmap? Source
@@ -82,7 +66,6 @@ public sealed class PageView : Control
         set => SetValue(PageKeyProperty, value);
     }
 
-    /// <summary>For tests and the view: the current geometry.</summary>
     internal PageGestureModel Model => model;
 
     public bool IsZoomed => model.IsZoomed;
@@ -110,9 +93,6 @@ public sealed class PageView : Control
 
     public override void Render(DrawingContext context)
     {
-        // Paint the whole control, transparent: Avalonia hit-tests only what a control draws, so without this a tap beside a narrow
-        // page (a webtoon strip, a single page in landscape) hit nothing and the reader couldn't turn or open its chrome (found in
-        // the Step 9 sweep on the phone).
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
         if (Source is not { } bitmap)
             return;
@@ -126,8 +106,6 @@ public sealed class PageView : Control
         using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
             context.DrawImage(bitmap, new Rect(bitmap.Size), model.DisplayRect);
     }
-
-    // ---- taps
 
     private void OnTapped(object? sender, TappedEventArgs e)
     {
@@ -155,7 +133,6 @@ public sealed class PageView : Control
         HandleSingleTap(at);
     }
 
-    /// <summary>The single-tap decision (also called directly by tests).</summary>
     internal void HandleSingleTap(Point at)
     {
         switch (model.ClassifyTap(at))
@@ -172,8 +149,6 @@ public sealed class PageView : Control
         }
     }
 
-    // ---- one-finger drag: pan and swipe
-
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -187,7 +162,7 @@ public sealed class PageView : Control
         }
         else
         {
-            dragging = false; // a second finger: this is a pinch, not a drag
+            dragging = false;
         }
     }
 
@@ -225,7 +200,6 @@ public sealed class PageView : Control
         dragging = false;
     }
 
-    /// <summary>The end-of-drag decision (also called directly by tests).</summary>
     internal void FinishDrag(Vector total)
     {
         var side = PageGestureModel.SwipeTurn(total, model.IsZoomed, leftEdgeAtStart, rightEdgeAtStart);
@@ -236,8 +210,6 @@ public sealed class PageView : Control
             TurnRequested?.Invoke(s);
         }
     }
-
-    // ---- pinch
 
     private void OnPinch(object? sender, PinchEventArgs e)
     {

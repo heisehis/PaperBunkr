@@ -9,11 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Same versions the repo pins. Avalonia.Headless.XUnit 12.1.1 needs xunit v3, so headless tests run through
-         Avalonia.Headless's HeadlessUnitTestSession instead (HeadlessSession.cs). -->
     <PackageReference Include="Avalonia.Headless" Version="12.1.1" />
-    <!-- Real Skia rendering in headless tests, so thumbnail decode/encode is exercised for real (the default headless
-         drawing stubs it out). -->
     <PackageReference Include="Avalonia.Skia" Version="12.1.1" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.10.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

@@ -3,13 +3,6 @@ using Avalonia.Controls;
 
 namespace Paperbunkr.Mobile.Services;
 
-/// <summary>
-/// Android's "Remove animations" (animator duration scale 0) for the shell (design §4 Motion): movement is removed, surfaces only
-/// fade. The Android head reads the system setting at start and on resume and sets <see cref="Reduced"/>; the shell puts
-/// <c>.motionReduced</c> on its root, which the overrides at the end of <c>MobileControls.axaml</c> key on (the desktop's
-/// <c>Window.motionReduced</c> idea, not its code). Code-driven motion (the reader's page turns, slice 3) asks
-/// <see cref="AllowsMovement"/>.
-/// </summary>
 public static class MotionPolicy
 {
     private static bool reduced;
@@ -30,7 +23,6 @@ public static class MotionPolicy
 
     public static bool AllowsMovement => !reduced;
 
-    /// <summary>Keeps <c>.motionReduced</c> on <paramref name="root"/> in step with <see cref="Reduced"/>.</summary>
     public static IDisposable Track(Control root)
     {
         void Sync(object? sender, EventArgs e) => root.Classes.Set("motionReduced", reduced);

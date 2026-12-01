@@ -2,13 +2,6 @@ using System.Buffers.Binary;
 
 namespace Paperbunkr.Mobile.Core.Archive;
 
-/// <summary>
-/// Reads each entry's compression method straight from the zip central directory, in central-directory order (the same
-/// order <see cref="System.IO.Compression.ZipArchive.Entries"/> uses). <c>ZipArchiveEntry</c> doesn't expose the method
-/// in .NET 10, and an unsupported method only surfaces as a generic <see cref="InvalidDataException"/> on open, which
-/// can't be told apart from a damaged entry. Returns null when the directory can't be parsed; callers then fall back to
-/// reporting <see cref="ArchiveError.EntryUnreadable"/>.
-/// </summary>
 internal static class ZipCentralDirectory
 {
     private const uint EocdSignature = 0x06054b50;

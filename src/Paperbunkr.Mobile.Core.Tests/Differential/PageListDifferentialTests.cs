@@ -10,7 +10,6 @@ using DesktopImageInfo = Desktop::cYo.Projects.ComicRack.Engine.IO.Provider.Prov
 
 namespace Paperbunkr.Mobile.Core.Tests.Differential;
 
-/// <summary>Page-list rules checked against the desktop assemblies (the CE port) on the same inputs. Windows host only.</summary>
 [SupportedOSPlatform("windows")]
 public class PageListDifferentialTests
 {
@@ -86,7 +85,6 @@ public class PageListDifferentialTests
         }
     }
 
-    /// <summary>Exposes the desktop's protected <c>ComicProvider.IsSupportedImage</c> (the real CE rule).</summary>
     private sealed class DesktopFilterProbe : DesktopCbzProvider
     {
         public bool Check(string name) => IsSupportedImage(new DesktopImageInfo(0, name, 1000));

@@ -13,15 +13,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReaderScreenViewModel"/>'s <c>OpenLastPage</c>/<c>AutoNavigateComics</c>
-/// behavior (docs/superpowers/specs/2026-08-07-preferences-behavior-tab-design.md §3). Redirects
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite file for the whole test
-/// - unlike <see cref="ThemeService"/>/<c>CoverThumbnailService</c>, none of the App-side
-/// ViewModels have an injected context-factory seam, so this is the smallest way to keep
-/// <c>PaperbunkrDb.CreateContext()</c> off the real per-user database. Runs under
-/// <see cref="AvaloniaTestCollection"/> since page decode needs a real Skia platform.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderScreenViewModelTests : IDisposable
 {
@@ -50,11 +41,8 @@ public class ReaderScreenViewModelTests : IDisposable
         _issue4Path = Path.Combine(Path.GetTempPath(), $"paperbunkr_reader_vm_issue4_{Guid.NewGuid():N}.cbz");
         CbzFixture.Create(_issue1Path, pageCount: 3);
         CbzFixture.Create(_issue2Path, pageCount: 2);
-        CbzFixture.Create(_issue4Path, pageCount: 1); // a different series (docs/superpowers/specs/2026-08-23-cbl-manager-manual-editing-and-list-aware-reading-design.md §3) - proves list-order navigation actually crosses series, not just re-derives series order
+        CbzFixture.Create(_issue4Path, pageCount: 1);
 
-        // Double-page spread fixture (docs/superpowers/specs/2026-08-15-reader-double-page-spread-
-        // design.md §7): index 0 cover (type irrelevant, always solo), 1+2 both portrait (pairs), 3
-        // landscape (breaks pairing on both sides), 4+5 both portrait (pairs again).
         CbzFixture.Create(_issue3Path, pageCount: 6, pageSize: i => i == 3 ? new System.Drawing.Size(96, 64) : new System.Drawing.Size(64, 96));
 
         var options = new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options;
@@ -68,8 +56,6 @@ public class ReaderScreenViewModelTests : IDisposable
 
         var issue1 = new Issue { SeriesId = series.Id, Number = "1", FilePath = _issue1Path };
         var issue2 = new Issue { SeriesId = series.Id, Number = "2", FilePath = _issue2Path };
-        // Number "0" - sorts before issue1/issue2 (OrderByNumber), so existing series-boundary tests
-        // that depend on issue2 being the *last* issue (e.g. NextPage_AtEndOfSeries_NoOps) still hold.
         var issue3 = new Issue { SeriesId = series.Id, Number = "0", FilePath = _issue3Path };
         context.Issues.AddRange(issue1, issue2, issue3);
         context.SaveChanges();
@@ -249,11 +235,8 @@ public class ReaderScreenViewModelTests : IDisposable
         context.SaveChanges();
     }
 
-    // ===== Jump-back chip (docs/superpowers/specs/2026-09-21-comic-reader-flow-and-defaults-design.md 4, pitch #10) =====
-
     private string? _longIssuePath;
 
-    /// <summary>Best-effort: the reader may still hold the archive open (same reason <see cref="Dispose"/> swallows IOException).</summary>
     private void TryDeleteLongIssue()
     {
         try
@@ -265,7 +248,6 @@ public class ReaderScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>A 12-page issue in the test series - the shared fixtures top out at 6 pages, too short for a jump of more than 5.</summary>
     private int CreateLongIssue()
     {
         _longIssuePath = Path.Combine(Path.GetTempPath(), $"paperbunkr_reader_vm_long_{Guid.NewGuid():N}.cbz");
@@ -277,7 +259,6 @@ public class ReaderScreenViewModelTests : IDisposable
         return issue.Id;
     }
 
-    /// <summary>Marks the long issue read (and optionally sets its series' reading status), so the read-state tests start from a finished book.</summary>
     private int CreateReadLongIssue(ReadingStatus seriesStatus)
     {
         int issueId = CreateLongIssue();
@@ -360,7 +341,7 @@ public class ReaderScreenViewModelTests : IDisposable
     }
 
     [Theory]
-    [InlineData(5, false)] // exactly the threshold is not "a big jump"
+    [InlineData(5, false)]
     [InlineData(6, true)]
     public void JumpBack_OnlyAppearsForJumpsBeyondTheThreshold(int targetPage, bool expectChip)
     {
@@ -410,8 +391,8 @@ public class ReaderScreenViewModelTests : IDisposable
             var vm = new ReaderScreenViewModel(goBack: () => { });
             vm.LoadIssue(CreateLongIssue());
 
-            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[8]); // from page 1
-            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[0]); // from page 9
+            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[8]);
+            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[0]);
 
             Assert.Equal("Back to page 9", vm.JumpBackLabel);
         }
@@ -426,8 +407,6 @@ public class ReaderScreenViewModelTests : IDisposable
     {
         Assert.Contains(InputActions.Core, i => i.Id == InputActionIds.JumpBack);
     }
-
-    // ===== Panels & zoom (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md) =====
 
     private static readonly Paperbunkr.App.Services.Reader.Panels.PagePanels TwoPanels = new(
         [new Paperbunkr.App.Services.Reader.Panels.PanelRect(0.05, 0.05, 0.9, 0.42), new Paperbunkr.App.Services.Reader.Panels.PanelRect(0.05, 0.53, 0.9, 0.42)], true);
@@ -529,11 +508,11 @@ public class ReaderScreenViewModelTests : IDisposable
             Assert.Equal(1, calls);
 
             vm.GoToPage(1);
-            Assert.Null(vm.CurrentPagePanels);                       // the old page's panels never sit on the new page
+            Assert.Null(vm.CurrentPagePanels);
             WaitFor(() => vm.CurrentPagePanels is not null);
             Assert.Equal(2, calls);
 
-            vm.GoToPage(0);                                          // seen before: straight from the cache, no new analysis
+            vm.GoToPage(0);
             Assert.NotNull(vm.CurrentPagePanels);
             Assert.Equal(2, calls);
         }
@@ -557,7 +536,7 @@ public class ReaderScreenViewModelTests : IDisposable
                 {
                     if (Interlocked.Increment(ref call) == 1)
                     {
-                        release.Wait(TimeSpan.FromSeconds(20));   // page 1's analysis is slow
+                        release.Wait(TimeSpan.FromSeconds(20));
                         return slow;
                     }
 
@@ -594,7 +573,7 @@ public class ReaderScreenViewModelTests : IDisposable
             var vm = new ReaderScreenViewModel(goBack: () => { }) { PanelAnalyzer = (_, _) => { calls++; return TwoPanels; } };
             vm.LoadIssue(CreateLongIssue());
             Assert.Null(vm.CurrentPagePanels);
-            Assert.Equal(0, calls);                                  // nothing is analysed just for turning pages
+            Assert.Equal(0, calls);
 
             vm.EnsurePanelsCommand.Execute(null);
             vm.EnsurePanelsCommand.Execute(null);
@@ -678,7 +657,7 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.ToggleGuidedViewCommand.Execute(null);
             Assert.True(vm.IsGuidedView);
 
-            vm.RefreshDisplaySettings();                             // an unrelated Preferences change
+            vm.RefreshDisplaySettings();
 
             Assert.True(vm.IsGuidedView);
         }
@@ -713,8 +692,6 @@ public class ReaderScreenViewModelTests : IDisposable
         }
     }
 
-    // ===== Comfort (docs/superpowers/specs/2026-09-25-comic-reader-comfort-design.md) =====
-
     private static void SetComfortSettings(Action<AppSettings> apply)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -733,12 +710,12 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.LoadIssue(CreateLongIssue());
             Assert.True(vm.IsSessionHudVisible);
             vm.SetUserPresent(true);
-            vm.OnSessionTick(null, EventArgs.Empty);   // the first tick only sets the clock going
+            vm.OnSessionTick(null, EventArgs.Empty);
 
             vm.GoToPage(1);
             vm.GoToPage(2);
             vm.GoToPage(3);
-            for (int i = 0; i < 14; i++)               // a little over two active minutes
+            for (int i = 0; i < 14; i++)
             {
                 now = now.AddSeconds(10);
                 vm.NoteReaderInput();
@@ -804,7 +781,7 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.SetUserPresent(true);
             vm.OnSessionTick(null, EventArgs.Empty);
 
-            for (int i = 0; i < 61; i++)                // 10 minutes and 10 seconds of steady reading
+            for (int i = 0; i < 61; i++)
             {
                 now = now.AddSeconds(10);
                 vm.NoteReaderInput();
@@ -836,7 +813,7 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.ToastRequested += shown.Add;
             vm.LoadIssue(CreateLongIssue());
             vm.SetUserPresent(true);
-            for (int i = 0; i < 200; i++)               // long past any interval, but the nudges are off
+            for (int i = 0; i < 200; i++)
             {
                 now = now.AddSeconds(10);
                 vm.NoteReaderInput();
@@ -909,7 +886,7 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.OnSessionTick(null, EventArgs.Empty);
             Assert.Equal(0, vm.Warmth);
 
-            vm.ToggleWarmShiftCommand.Execute(null);      // noon, forced on
+            vm.ToggleWarmShiftCommand.Execute(null);
             Assert.Equal(0.5, vm.Warmth, 6);
             Assert.Equal("Warm tint on", toasts[^1].Title);
 
@@ -918,7 +895,7 @@ public class ReaderScreenViewModelTests : IDisposable
             Assert.Equal("Warm tint off", toasts[^1].Title);
 
             vm.ToggleWarmShiftCommand.Execute(null);
-            vm.GoBackCommand.Execute(null);               // leaving drops the override
+            vm.GoBackCommand.Execute(null);
             Assert.Equal(0, vm.Warmth);
         }
         finally
@@ -1030,11 +1007,11 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.ToastRequested += t => titles.Add(t.Title);
         vm.LoadIssue(_issue3Id);
 
-        await vm.CopyWhatYouSeeCommand.ExecuteAsync(null);      // the cover is alone
+        await vm.CopyWhatYouSeeCommand.ExecuteAsync(null);
         vm.SelectThumbnailCommand.Execute(vm.Thumbnails[1]);
         Assert.True(vm.IsSpreadShowing);
-        await vm.CopyWhatYouSeeCommand.ExecuteAsync(null);      // pages 2+3 as a pair
-        await vm.CopyPageCommand.ExecuteAsync(null);            // explicitly just page 2
+        await vm.CopyWhatYouSeeCommand.ExecuteAsync(null);
+        await vm.CopyPageCommand.ExecuteAsync(null);
 
         Assert.Equal(new Avalonia.PixelSize(64, 96), sizes[0]);
         Assert.Equal(new Avalonia.PixelSize(128, 96), sizes[1]);
@@ -1084,8 +1061,6 @@ public class ReaderScreenViewModelTests : IDisposable
         }
     }
 
-    // ===== Profiles (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md) =====
-
     private static int CreateProfile(string name, ReaderProfileState state) =>
         new WorkspaceService().Create(WorkspaceScreen.Reader, name, ReaderProfileStateJson.Serialize(state)).Id;
 
@@ -1112,7 +1087,6 @@ public class ReaderScreenViewModelTests : IDisposable
             Assert.Equal(10, vm.Brightness);
             Assert.Equal(0.8, vm.PageMarginMultiplier, 3);
 
-            // The series' own fit override still beats a pointer profile.
             using (var context = PaperbunkrDb.CreateContext())
             {
                 context.Series.Find(_seriesId)!.PageFitModeOverride = ImageFitMode.FitWidth;
@@ -1304,7 +1278,6 @@ public class ReaderScreenViewModelTests : IDisposable
             Assert.NotNull(state.ImageBackgroundMode);
             Assert.NotNull(state.PagedTapZoneLayout);
 
-            // Saving under the same name updates rather than duplicating.
             vm.Brightness = 9;
             vm.SaveCurrentAsProfileNamed("mine");
             Assert.Single(new WorkspaceService().List(WorkspaceScreen.Reader), r => r.Name == "Mine");
@@ -1324,7 +1297,7 @@ public class ReaderScreenViewModelTests : IDisposable
             new WorkspaceService().EnsureBuiltInsSeeded();
             var vm = new ReaderScreenViewModel(goBack: () => { });
             vm.LoadIssue(CreateLongIssue());
-            vm.NextProfileCommand.Execute(null);      // a built-in
+            vm.NextProfileCommand.Execute(null);
             Assert.False(vm.CanUpdateActiveProfile);
 
             vm.Brightness = 33;
@@ -1445,8 +1418,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal([InputBinding.ForKey(Key.P)], command.Defaults);
     }
 
-    // ===== Reach (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md) =====
-
     [Fact]
     public void Palette_GoToPage_JumpsThroughTheJumpPath_AndShowsTheBackChip()
     {
@@ -1458,7 +1429,7 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.Palette.OpenGoToPage();
             vm.Palette.Query = "page 11";
             vm.Palette.ExecuteSelectedCommand.Execute(null);
-            TestDispatcher.Drain(); // the entry runs one dispatcher tick after the palette closes
+            TestDispatcher.Drain();
 
             Assert.False(vm.Palette.IsOpen);
             Assert.Equal("PAGE 11 / 12", vm.PageLabel);
@@ -1596,8 +1567,6 @@ public class ReaderScreenViewModelTests : IDisposable
             TryDeleteLongIssue();
         }
     }
-
-    // ===== Page skipping (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md 2) =====
 
     private static void TagPages(int issueId, PageType type, params int[] pages)
     {
@@ -1840,8 +1809,6 @@ public class ReaderScreenViewModelTests : IDisposable
         }
     }
 
-    // ===== Continuous-scroll boundary cost (docs/superpowers/specs/2026-09-25-comic-reader-performance-design.md B1/B2) =====
-
     private static int CountCollectionChanges(ReaderScreenViewModel vm, Action action)
     {
         int changes = 0;
@@ -1989,7 +1956,7 @@ public class ReaderScreenViewModelTests : IDisposable
             Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
 
             vm.CurrentContinuousPageIndex = 3;
-            vm.FlushPendingPositionSaveInBackground(); // in flight: nothing new starts
+            vm.FlushPendingPositionSaveInBackground();
             vm.CurrentContinuousPageIndex = 5;
             vm.FlushPendingPositionSaveInBackground();
             Assert.Single(values);
@@ -2018,7 +1985,7 @@ public class ReaderScreenViewModelTests : IDisposable
             var values = new System.Collections.Concurrent.ConcurrentQueue<int>();
             vm.PositionWriter = (_, value) => values.Enqueue(value);
 
-            vm.CurrentContinuousPageIndex = 9; // the story end: pages 10 and 11 are ads
+            vm.CurrentContinuousPageIndex = 9;
             vm.FlushPendingPositionSaveInBackground();
             PumpUntil(() => !vm.PositionSaveInFlight && !values.IsEmpty);
 
@@ -2051,9 +2018,6 @@ public class ReaderScreenViewModelTests : IDisposable
         }
     }
 
-    // ===== Next-issue pre-open (docs/superpowers/specs/2026-09-25-comic-reader-performance-design.md A) =====
-
-    /// <summary>A 12-page issue numbered 1.5, so series order is 0, 1, 1.5, 2: its next issue is the 2-page issue 2.</summary>
     private int CreateLongIssueBeforeIssue2()
     {
         _longIssuePath = Path.Combine(Path.GetTempPath(), $"paperbunkr_reader_vm_long_{Guid.NewGuid():N}.cbz");
@@ -2082,7 +2046,7 @@ public class ReaderScreenViewModelTests : IDisposable
         using var stager = NewStager();
         var vm = new ReaderScreenViewModel(goBack: () => { }) { NextIssueStager = stager };
 
-        vm.LoadIssue(_issue1Id); // 3 pages: position 0 is already within the last 3
+        vm.LoadIssue(_issue1Id);
         await stager.PendingWork.WaitAsync(TimeSpan.FromSeconds(60));
 
         Assert.Equal(_issue2Id, stager.StagedIssueId);
@@ -2098,17 +2062,17 @@ public class ReaderScreenViewModelTests : IDisposable
 
             vm.LoadIssue(CreateLongIssueBeforeIssue2());
             await stager.PendingWork.WaitAsync(TimeSpan.FromSeconds(60));
-            Assert.False(stager.HasStaged); // page 1 of 12: far from the end
+            Assert.False(stager.HasStaged);
 
-            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[8]); // 3 pages remain after page 9: hysteresis band, still nothing
+            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[8]);
             await stager.PendingWork.WaitAsync(TimeSpan.FromSeconds(60));
             Assert.False(stager.HasStaged);
 
-            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[9]); // 2 remain: the last 3 pages
+            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[9]);
             await stager.PendingWork.WaitAsync(TimeSpan.FromSeconds(60));
             Assert.Equal(_issue2Id, stager.StagedIssueId);
 
-            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[2]); // back out of the end zone
+            vm.SelectThumbnailCommand.Execute(vm.Thumbnails[2]);
             Assert.False(stager.HasStaged);
         }
         finally
@@ -2220,7 +2184,7 @@ public class ReaderScreenViewModelTests : IDisposable
         using var stager = NewStager();
         var vm = new ReaderScreenViewModel(goBack: () => { }) { NextIssueStager = stager };
 
-        vm.LoadIssue(_issue2Id); // issue 2 is the last in series order
+        vm.LoadIssue(_issue2Id);
         await stager.PendingWork.WaitAsync(TimeSpan.FromSeconds(60));
 
         Assert.False(stager.HasStaged);
@@ -2236,8 +2200,6 @@ public class ReaderScreenViewModelTests : IDisposable
 
         Assert.Null(vm.NextIssueStager);
     }
-
-    // ===== Bad-page report (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md 4) =====
 
     private static System.Collections.Generic.List<PageReport> Reports()
     {
@@ -2377,8 +2339,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal([InputBinding.ForKey(Key.X)], command.Defaults);
     }
 
-    // ===== Story-end finish (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md 3) =====
-
     private static int? PersistedLastPageRead(int issueId)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -2408,7 +2368,7 @@ public class ReaderScreenViewModelTests : IDisposable
 
             Assert.Equal(11, PersistedLastPageRead(issueId));
             Assert.Single(recorder.Calls, c => c.Kind == "Finished" && c.ItemId == issueId);
-            Assert.Equal("PAGE 10 / 12", vm.PageLabel); // the reader itself stays where the user is
+            Assert.Equal("PAGE 10 / 12", vm.PageLabel);
         }
         finally
         {
@@ -2462,7 +2422,7 @@ public class ReaderScreenViewModelTests : IDisposable
             var recorder = new RecordingReadingEventRecorder();
             var vm = OpenLongIssueForFinishTests(recorder, PageType.Advertisement, [10, 11], out int issueId);
 
-            vm.SetPageTypeAdvertisementCommand.Execute(vm.Thumbnails[9]); // story end is now page index 8
+            vm.SetPageTypeAdvertisementCommand.Execute(vm.Thumbnails[9]);
             vm.SelectThumbnailCommand.Execute(vm.Thumbnails[8]);
 
             Assert.Equal(11, PersistedLastPageRead(issueId));
@@ -2496,7 +2456,7 @@ public class ReaderScreenViewModelTests : IDisposable
     {
         var recorder = new RecordingReadingEventRecorder();
         var vm = new ReaderScreenViewModel(() => { }, (IInputService?)null, recorder);
-        vm.LoadIssue(_issue1Id); // 3 pages: 2/3 = 66% under the old 0-based formula, 100% under CE's
+        vm.LoadIssue(_issue1Id);
 
         vm.NextPageCommand.Execute(null);
         Assert.DoesNotContain(recorder.Calls, c => c.Kind == "Finished");
@@ -2504,8 +2464,6 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.NextPageCommand.Execute(null);
         Assert.Contains(recorder.Calls, c => c.Kind == "Finished" && c.ItemId == _issue1Id);
     }
-
-    // ===== Context strip (docs/superpowers/specs/2026-09-21-comic-reader-flow-and-defaults-design.md 4) =====
 
     [Fact]
     public void ContextStrip_OpenedFromAReadingList_ShowsLabelPositionAndNeighbours()
@@ -2562,7 +2520,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.LoadIssue(_issue1Id, listId);
         Assert.False(vm.ShowChrome);
         Assert.True(vm.IsContextStripFlashing);
-        Assert.True(vm.IsContextStripVisible); // flash forces it visible even with the chrome hidden
+        Assert.True(vm.IsContextStripVisible);
 
         vm.OnContextStripFlashTick(null, EventArgs.Empty);
         Assert.False(vm.IsContextStripVisible);
@@ -2574,7 +2532,6 @@ public class ReaderScreenViewModelTests : IDisposable
     [Fact]
     public void ContextStrip_NextCommand_LoadsTheStripsNeighbour_KeepingTheListAnchor()
     {
-        // List order deliberately differs from series order: issue1 -> issue4 (other series) -> issue2.
         int listId = CreateReadingList(_issue1Id, _issue4Id, _issue2Id);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue1Id, listId);
@@ -2584,8 +2541,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Contains("Other Series", vm.BreadcrumbSeries);
         Assert.Equal("Test List \u00b7 2 of 3", vm.ContextStripLabel);
     }
-
-    // ===== Series-level fit / auto-rotate defaults (docs/superpowers/specs/2026-09-21-comic-reader-flow-and-defaults-design.md §2) =====
 
     [Fact]
     public void LoadIssue_NoOverrides_UsesSeriesFitDefault_OverGlobal()
@@ -2674,10 +2629,9 @@ public class ReaderScreenViewModelTests : IDisposable
         var recorder = new RecordingReadingEventRecorder();
         var vm = new ReaderScreenViewModel(() => { }, (IInputService?)null, recorder);
 
-        vm.LoadIssue(_issue4Id); // 1-page issue, last in its own series
+        vm.LoadIssue(_issue4Id);
         Assert.Contains(recorder.Calls, c => c.Kind == "Opened" && c.ItemId == _issue4Id);
 
-        // Paging past the last page of the last issue in the series is the end-of-book signal.
         vm.NextPageCommand.Execute(null);
         Assert.Contains(recorder.Calls, c => c.Kind == "Finished" && c.ItemId == _issue4Id);
     }
@@ -2755,7 +2709,7 @@ public class ReaderScreenViewModelTests : IDisposable
 
         vm.NextPageCommand.Execute(null);
         Assert.Equal(ChapterTransitionState.EndCard, vm.ChapterTransitionState);
-        vm.NextPageCommand.Execute(null); // paging forward again while the end card is up means Continue (2026-09-21 design 3)
+        vm.NextPageCommand.Execute(null);
 
         Assert.Equal("PAGE 1 / 2", vm.PageLabel);
         Assert.Contains("#2", vm.IssueTitle);
@@ -2791,9 +2745,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Contains("#1", vm.IssueTitle);
     }
 
-    // ===================== "Ask me to rate a comic when I finish it" (docs/superpowers/specs/
-    // 2026-09-04-behavior-settings-batch2-design.md §3.3, CE AutoShowQuickReview) =====================
-
     private static void SetPromptReviewOnFinish(bool value)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -2808,7 +2759,7 @@ public class ReaderScreenViewModelTests : IDisposable
         var prompted = new List<int>();
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.ReviewPromptRequested += prompted.Add;
-        vm.LoadIssue(_issue2Id); // last issue in the series (issue3 is "0", sorts first)
+        vm.LoadIssue(_issue2Id);
         vm.NextPageCommand.Execute(null);
         Assert.Equal("PAGE 2 / 2", vm.PageLabel);
 
@@ -2820,7 +2771,6 @@ public class ReaderScreenViewModelTests : IDisposable
     [Fact]
     public void FinishPrompt_DoesNotFire_WhenDisabled()
     {
-        // PromptReviewOnFinish defaults false.
         var prompted = new List<int>();
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.ReviewPromptRequested += prompted.Add;
@@ -2838,11 +2788,11 @@ public class ReaderScreenViewModelTests : IDisposable
         var prompted = new List<int>();
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.ReviewPromptRequested += prompted.Add;
-        vm.LoadIssue(_issue1Id); // has a next issue - AutoNavigateComics is on by default
+        vm.LoadIssue(_issue1Id);
         vm.NextPageCommand.Execute(null);
         vm.NextPageCommand.Execute(null);
 
-        vm.NextPageCommand.Execute(null); // shows the chapter card, does not "finish"
+        vm.NextPageCommand.Execute(null);
 
         Assert.Empty(prompted);
     }
@@ -2854,10 +2804,10 @@ public class ReaderScreenViewModelTests : IDisposable
         var prompted = new List<int>();
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.ReviewPromptRequested += prompted.Add;
-        vm.LoadIssue(_issue3Id); // Number "0" - the first issue in the series
+        vm.LoadIssue(_issue3Id);
         Assert.Equal("PAGE 1 / 6", vm.PageLabel);
 
-        vm.PreviousPageCommand.Execute(null); // backward past the first page - not "finishing"
+        vm.PreviousPageCommand.Execute(null);
 
         Assert.Empty(prompted);
     }
@@ -2879,9 +2829,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(new[] { _issue2Id }, prompted);
     }
 
-    // ===================== Chapter transition (docs/superpowers/specs/2026-08-23-reader-chapter-
-    // transition-design.md) =====================
-
     [Fact]
     public void NextPage_PastLastPage_ShowsEndCard_AndDefersTheActualNavigate()
     {
@@ -2898,7 +2845,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal("#2", vm.EndCardNextLabel);
         Assert.Equal("Series: Test Series \u00b7 3 of 3", vm.EndCardSourceLabel);
         Assert.Equal("Auto in 5s \u00b7 any key cancels", vm.EndCardCountdownText);
-        // Navigation waits for Continue or the countdown - still on issue 1.
         Assert.Equal("PAGE 3 / 3", vm.PageLabel);
         Assert.Contains("#1", vm.IssueTitle);
     }
@@ -2920,7 +2866,7 @@ public class ReaderScreenViewModelTests : IDisposable
         }
 
         Assert.Equal(ChapterTransitionState.EndCard, vm.ChapterTransitionState);
-        vm.OnEndCardCountdownTick(null, EventArgs.Empty); // 5th tick reaches zero
+        vm.OnEndCardCountdownTick(null, EventArgs.Empty);
 
         Assert.Equal(ChapterTransitionState.Hidden, vm.ChapterTransitionState);
         Assert.Contains("#2", vm.IssueTitle);
@@ -2981,7 +2927,7 @@ public class ReaderScreenViewModelTests : IDisposable
     public void EndCard_OnTheLastIssue_SaysSo_AndHasNothingToContinueTo()
     {
         var vm = new ReaderScreenViewModel(goBack: () => { });
-        vm.LoadIssue(_issue2Id); // last issue in the series
+        vm.LoadIssue(_issue2Id);
         vm.NextPageCommand.Execute(null);
 
         vm.NextPageCommand.Execute(null);
@@ -2991,7 +2937,7 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal("That's the last issue", vm.EndCardNextLabel);
         Assert.Null(vm.EndCardSourceLabel);
         Assert.Null(vm.EndCardCountdownText);
-        vm.EndCardContinueCommand.Execute(null); // no-op
+        vm.EndCardContinueCommand.Execute(null);
         Assert.Contains("#2", vm.IssueTitle);
     }
 
@@ -3073,12 +3019,11 @@ public class ReaderScreenViewModelTests : IDisposable
     {
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue2Id);
-        vm.PreviousPageCommand.Execute(null); // shows the backward card, defers navigate
-
-        vm.PreviousPageCommand.Execute(null); // re-entrant press while still showing
         vm.PreviousPageCommand.Execute(null);
 
-        // Still just one pending transition - the hold tick lands on issue 1, not further.
+        vm.PreviousPageCommand.Execute(null);
+        vm.PreviousPageCommand.Execute(null);
+
         vm.OnChapterTransitionHoldTick(null, EventArgs.Empty);
         Assert.Contains("#1", vm.IssueTitle);
     }
@@ -3098,8 +3043,6 @@ public class ReaderScreenViewModelTests : IDisposable
     [Fact]
     public void ChapterJumps_KeepLoadedIssueOnTheIssueBeingRead()
     {
-        // Regression: LoadedIssue was set only by LoadIssue, so after a chapter jump Save Page As / Copy Page (which decode
-        // LoadedIssue.FilePath) kept exporting pages of the issue the reader was first opened with.
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue1Id);
 
@@ -3107,7 +3050,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(_issue2Id, vm.LoadedIssue?.Id);
         Assert.Equal($"issue-cover:{_issue2Id}", vm.SharedElementKey);
 
-        // A fresh reader for the backward jump: a second jump is ignored while the first one's transition card is showing.
         var back = new ReaderScreenViewModel(goBack: () => { });
         back.LoadIssue(_issue2Id);
         back.PreviousChapterCommand.Execute(null);
@@ -3149,7 +3091,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.OnChapterTransitionLoadDeferTick(null, EventArgs.Empty);
 
         Assert.Equal(ChapterTransitionState.Card, vm.ChapterTransitionState);
-        Assert.Contains("#2", vm.IssueTitle); // navigate already happened, behind the Loading state
+        Assert.Contains("#2", vm.IssueTitle);
     }
 
     [Fact]
@@ -3159,7 +3101,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.LoadIssue(_issue2Id);
 
         vm.PreviousPageCommand.Execute(null);
-        vm.OnChapterTransitionHoldTick(null, EventArgs.Empty); // see NextPage_PastLastPage_LoadsNextIssue_WhenAutoNavigateEnabled
+        vm.OnChapterTransitionHoldTick(null, EventArgs.Empty);
 
         Assert.Equal("PAGE 3 / 3", vm.PageLabel);
         Assert.Contains("#1", vm.IssueTitle);
@@ -3253,7 +3195,6 @@ public class ReaderScreenViewModelTests : IDisposable
 
     private static InputService NewInput() => new(InputActionCatalog.CreateWithCoreActions(), new MemoryKeymapStore());
 
-    /// <summary>The toolbar tooltips ("(Z)") are read fresh from the input service, so a remap in Preferences shows without reopening the reader.</summary>
     [Fact]
     public void ShortcutHints_DefaultToTheShippedKeys_AndFollowRemapping()
     {
@@ -3268,7 +3209,7 @@ public class ReaderScreenViewModelTests : IDisposable
         input.SetBindings(InputActionIds.ZoomIn, [InputBinding.ForKey(Key.OemComma)]);
 
         Assert.Equal("(J)", vm.PageTurnLeftHint);
-        Assert.Equal("(Right)", vm.PageTurnRightHint);   // untouched
+        Assert.Equal("(Right)", vm.PageTurnRightHint);
         Assert.Equal("(,)", vm.ZoomInHint);
     }
 
@@ -3278,7 +3219,6 @@ public class ReaderScreenViewModelTests : IDisposable
         var input = NewInput();
         var vm = new ReaderScreenViewModel(goBack: () => { }, input);
 
-        // Zoom in ships with Z and Ctrl+Wheel Up: the tooltip shows the key, not the wheel.
         Assert.Equal("(Z)", vm.ZoomInHint);
         input.SetBindings(InputActionIds.ZoomIn, [InputBinding.ForWheel(WheelDirection.Up, KeyModifiers.Control), InputBinding.ForKey(Key.K)]);
         Assert.Equal("(K)", vm.ZoomInHint);
@@ -3323,7 +3263,7 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal("PAGE 3 / 3", vm.PageLabel);
 
         vm.GoLeftCommand.Execute(null);
-        vm.EndCardContinueCommand.Execute(null); // forward crossing now goes through the end card (2026-09-21 design 3)
+        vm.EndCardContinueCommand.Execute(null);
 
         Assert.Equal("PAGE 1 / 2", vm.PageLabel);
         Assert.Contains("#2", vm.IssueTitle);
@@ -3349,11 +3289,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(4.0, vm.ZoomLevel);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md
-    /// §5 - "zoom is free and unclamped upward" in continuous mode, unlike paged mode's fixed 4.0
-    /// ceiling above.
-    /// </summary>
     [Fact]
     public void ZoomLevel_InContinuousMode_ClampsAt4_SameCeilingAsPagedMode()
     {
@@ -3366,7 +3301,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(4.0, vm.ZoomLevel);
     }
 
-    /// <summary>User direction after initial testing: continuous/webtoon zoom is a bounded 0.5x-4x range (matching the toolbar slider), not paged mode's 1x-4x - supersedes the design spec's originally-scoped "unclamped upward."</summary>
     [Fact]
     public void ZoomLevel_InContinuousMode_AllowsZoomingOutBelowPagedFloor()
     {
@@ -3403,7 +3337,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.SetReadingModeCommand.Execute(ReadingMode.LeftToRight);
         vm.ZoomLevel = 0.5;
 
-        Assert.Equal(0.5, vm.ZoomLevel);   // one range for both modes (design 2026-09-25 panels-and-zoom section 1)
+        Assert.Equal(0.5, vm.ZoomLevel);
     }
 
     [Fact]
@@ -3539,7 +3473,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.PanOffsetY = -10;
 
         vm.NextPageCommand.Execute(null);
-        vm.EndCardContinueCommand.Execute(null); // forward crossing now goes through the end card (2026-09-21 design 3)
+        vm.EndCardContinueCommand.Execute(null);
 
         Assert.Contains("#2", vm.IssueTitle);
         Assert.Equal(1.0, vm.ZoomLevel);
@@ -3566,11 +3500,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal("Left to Right", vm.ReadingModeLabel);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md
-    /// §4 - continuous mode needs a real way in, since <see cref="ReaderScreenViewModel.ToggleReadingModeCommand"/>
-    /// only ever flips between LeftToRight/RightToLeft.
-    /// </summary>
     [Fact]
     public void SetReadingModeCommand_VerticalContinuous_UpdatesLabelAndIsContinuousMode()
     {
@@ -3588,11 +3517,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(ReadingMode.VerticalContinuous, context.Series.First(s => s.Id == _seriesId).ReadingMode);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-08-27-vertical-paged-reading-mode-design.md - TopToBottom is a
-    /// paged mode (page-turns run along Y), so unlike the *Continuous modes it must stay
-    /// IsContinuousMode == false and keep the paged decoder.
-    /// </summary>
     [Fact]
     public void SetReadingModeCommand_TopToBottom_IsPagedAndLabelledVertical()
     {
@@ -3634,7 +3558,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.True(vm.IsContinuousMode);
     }
 
-    /// <summary>User direction added after initial testing - a real horizontal RTL mode, not just LTR.</summary>
     [Fact]
     public void SetReadingModeCommand_HorizontalContinuousRightToLeft_UpdatesLabelAndIsContinuousMode()
     {
@@ -3648,7 +3571,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(ReadingMode.HorizontalContinuousRightToLeft, vm.EffectiveReadingMode);
     }
 
-    /// <summary>User direction added after initial testing - Webtoon (merged, no gap) as a mode distinct from VerticalContinuous (gapped).</summary>
     [Fact]
     public void SetReadingModeCommand_Webtoon_UpdatesLabelAndIsContinuousMode()
     {
@@ -3659,15 +3581,9 @@ public class ReaderScreenViewModelTests : IDisposable
 
         Assert.Equal("Long Strip", vm.ReadingModeLabel);
         Assert.True(vm.IsContinuousMode);
-        Assert.NotNull(vm.Decoder); // opens the continuous-aware decoder same as the other continuous modes
+        Assert.NotNull(vm.Decoder);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md
-    /// §6 - <see cref="Views.PageCanvas"/> writes <see cref="ReaderScreenViewModel.CurrentContinuousPageIndex"/>
-    /// TwoWay every scroll pass; this exercises the VM-side effect directly (as PageCanvas itself
-    /// would set it) without needing a live composition visual.
-    /// </summary>
     [Fact]
     public void CurrentContinuousPageIndex_InContinuousMode_UpdatesPageLabelAndProgress()
     {
@@ -3690,7 +3606,7 @@ public class ReaderScreenViewModelTests : IDisposable
 
         vm.CurrentContinuousPageIndex = 2;
 
-        Assert.Equal("PAGE 1 / 3", vm.PageLabel); // paged mode drives PageLabel through GoToPage, not this
+        Assert.Equal("PAGE 1 / 3", vm.PageLabel);
     }
 
     [Fact]
@@ -3706,11 +3622,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(-1, vm.CurrentContinuousPageIndex);
     }
 
-    /// <summary>
-    /// Spec §6's "throttled to avoid a SaveChanges per scroll-frame" - <see cref="ReaderScreenViewModel.FlushPendingPositionSave"/>
-    /// is the internal seam tests use instead of waiting on a real <c>DispatcherTimer</c> tick (see
-    /// its own doc comment for why - headless tests don't reliably drive a real dispatcher timer).
-    /// </summary>
     [Fact]
     public void CurrentContinuousPageIndex_Change_PersistsLastPageRead_OnceFlushed()
     {
@@ -3721,7 +3632,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.CurrentContinuousPageIndex = 1;
         using (var context = PaperbunkrDb.CreateContext())
         {
-            Assert.Null(context.Issues.First(i => i.Id == _issue1Id).LastPageRead); // not written yet - still debounced
+            Assert.Null(context.Issues.First(i => i.Id == _issue1Id).LastPageRead);
         }
 
         vm.FlushPendingPositionSave();
@@ -3732,12 +3643,6 @@ public class ReaderScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// Real-world scenario spec §6 calls for: the user scrolls, then immediately navigates away
-    /// before the debounce window elapses - <see cref="ReaderScreenViewModel.Load"/> flushes the
-    /// *previous* issue's pending save itself, so this shouldn't need an explicit
-    /// <see cref="ReaderScreenViewModel.FlushPendingPositionSave"/> call to avoid losing progress.
-    /// </summary>
     [Fact]
     public void CurrentContinuousPageIndex_PendingSave_IsFlushed_WhenLoadingADifferentIssue()
     {
@@ -3752,11 +3657,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(1, context.Issues.First(i => i.Id == _issue1Id).LastPageRead);
     }
 
-    /// <summary>
-    /// Spec §6 - "in continuous mode they [bookmarks/search hits/thumbnail-rail clicks] instead
-    /// scroll the target page's top edge into view" rather than a paged-mode index jump, since the
-    /// ViewModel has no page-size knowledge to compute a scroll offset itself.
-    /// </summary>
     [Fact]
     public void SelectThumbnailCommand_InContinuousMode_RaisesScrollToPageRequested_InsteadOfJumping()
     {
@@ -3769,16 +3669,9 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.SelectThumbnailCommand.Execute(vm.Thumbnails[2]);
 
         Assert.Equal(2, requestedIndex);
-        Assert.Equal("PAGE 1 / 3", vm.PageLabel); // unchanged - no paged-mode GoToPage jump happened
+        Assert.Equal("PAGE 1 / 3", vm.PageLabel);
     }
 
-    /// <summary>
-    /// Real bug, found via manual testing: reopening an issue with a saved <c>LastPageRead</c> in
-    /// continuous mode showed the correct page NUMBER in the label but the canvas itself always
-    /// started scrolled to page 1 - <c>_currentPageIndex</c> was computed correctly but nothing told
-    /// the canvas to actually scroll there. Fixed via the same <see cref="ReaderScreenViewModel.ScrollToPageRequested"/>
-    /// path the thumbnail rail already uses.
-    /// </summary>
     [Fact]
     public void LoadIssue_InContinuousMode_WithSavedLastPageRead_RaisesScrollToPageRequested_ForResumedPage()
     {
@@ -3799,12 +3692,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(2, requestedIndex);
     }
 
-    /// <summary>
-    /// Deliberately unconditional, not gated on <c>_currentPageIndex &gt; 0</c>: the same code path
-    /// also covers <see cref="ReaderScreenViewModel.NavigateToAdjacentIssue"/>'s backward crossing
-    /// (<c>forcedStartPage = int.MaxValue</c>, landing on the *last* page), which would otherwise hit
-    /// the identical bug this fix addresses. Firing at index 0 too is a harmless no-op scroll.
-    /// </summary>
     [Fact]
     public void LoadIssue_InContinuousMode_AlwaysRaisesScrollToPageRequested_EvenAtPageZero()
     {
@@ -3835,11 +3722,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.False(raised);
     }
 
-    /// <summary>
-    /// User direction: the thumbnail rail should keep the current page's thumbnail scrolled into
-    /// view as the current page changes (paged navigation, continuous scroll, or a fresh
-    /// <see cref="ReaderScreenViewModel.Load"/>) - "follows along, but it's not really bound to it."
-    /// </summary>
     [Fact]
     public void CurrentPageIndexChanged_Fires_OnLoadAndOnPagedNavigation()
     {
@@ -3854,13 +3736,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(new[] { 0, 1 }, seen);
     }
 
-    /// <summary>
-    /// Same underlying bug/fix as <see cref="LoadIssue_InContinuousMode_WithSavedLastPageRead_RaisesScrollToPageRequested_ForResumedPage"/>,
-    /// via a different <c>_currentPageIndex</c> source: <see cref="ReaderScreenViewModel.PreviousPage"/>
-    /// crossing backward into a previous issue lands on that issue's *last* page
-    /// (<c>forcedStartPage = int.MaxValue</c>) - continuous mode needs the canvas scrolled there too,
-    /// not just the label showing it.
-    /// </summary>
     [Fact]
     public void PreviousPage_CrossingIssueBoundaryBackward_InContinuousMode_ScrollsToLastPageOfPreviousIssue()
     {
@@ -3876,11 +3751,11 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.ScrollToPageRequested += index => requestedIndex = index;
 
         vm.PreviousPageCommand.Execute(null);
-        vm.OnChapterTransitionHoldTick(null, EventArgs.Empty); // see NextPage_PastLastPage_LoadsNextIssue_WhenAutoNavigateEnabled
+        vm.OnChapterTransitionHoldTick(null, EventArgs.Empty);
 
         Assert.Equal("PAGE 3 / 3", vm.PageLabel);
         Assert.Contains("#1", vm.IssueTitle);
-        Assert.Equal(2, requestedIndex); // issue1 has 3 pages - last index is 2
+        Assert.Equal(2, requestedIndex);
     }
 
     [Fact]
@@ -3897,7 +3772,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(new[] { 2 }, seen);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md §7 - one combined toggle, entering fullscreen also shows the overlay layer immediately.</summary>
     [Fact]
     public void ToggleFullscreenCommand_TurnsOn_AndShowsOverlaysImmediately()
     {
@@ -3910,9 +3784,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.True(vm.ShowChrome);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-25-reader-chrome-design.md - ShowChrome (renamed from
-    /// ShowFullscreenOverlays) now applies in windowed mode too, so leaving fullscreen no longer
-    /// hides it - the toggle itself counts as activity, same as any other cursor movement.</summary>
     [Fact]
     public void ToggleFullscreenCommand_TurnsOff_ChromeStaysVisible()
     {
@@ -3926,7 +3797,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.True(vm.ShowChrome);
     }
 
-    /// <summary>Fullscreen is a window-chrome session preference, not per-book view state (unlike ZoomLevel/ManualRotationDegrees/ScrollOffset, all of which reset every Load) - switching books mid-fullscreen-session should stay fullscreen.</summary>
     [Fact]
     public void IsFullscreen_PersistsAcrossLoad_UnlikeZoomOrRotation()
     {
@@ -3955,9 +3825,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.True(wentBack);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-25-reader-chrome-design.md - idle-fade now applies in
-    /// windowed mode too (previously this asserted the opposite: cursor activity was a no-op outside
-    /// fullscreen). NotifyCursorActivity no longer gates on IsFullscreen at all.</summary>
     [Fact]
     public void NotifyCursorActivity_InWindowedMode_ShowsChromeToo()
     {
@@ -3970,7 +3837,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.True(vm.ShowChrome);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-25-reader-chrome-design.md - the drawer's open state is independent of chrome idle-fade, it doesn't hide on its own.</summary>
     [Fact]
     public void ToggleDrawerCommand_FlipsIsDrawerOpen_WithoutTouchingShowChrome()
     {
@@ -3986,7 +3852,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.False(vm.IsDrawerOpen);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-25-reader-chrome-design.md - the real bug this phase fixes: a hint bound at construction time would go stale after a remap. GetShortcutHint reads the input service fresh on every call instead.</summary>
     [Fact]
     public void GetShortcutHint_ReflectsARemapMadeAfterConstruction()
     {
@@ -4001,7 +3866,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Contains("J", after);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md §9 - effective value with no override/default set is just 0 (CE's own BitmapAdjustment.Empty).</summary>
     [Fact]
     public void Adjustment_DefaultsToZero_ForAnIssueWithNoOverrideOrGlobalDefault()
     {
@@ -4032,7 +3896,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(-10, vm.Contrast);
     }
 
-    /// <summary>Setting the bound (effective) value persists just the delta as the per-issue override - additive like CE's own BitmapAdjustment.Add, mirroring SetFitModeCommand's per-issue-override shape but for a continuous slider instead of a discrete enum.</summary>
     [Fact]
     public void Adjustment_SettingEffectiveValue_PersistsOverrideDelta_ReadBackOnNextLoad()
     {
@@ -4045,7 +3908,7 @@ public class ReaderScreenViewModelTests : IDisposable
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue1Id);
 
-        vm.Brightness = 35; // effective 35 with a global default of 20 -> override should be +15
+        vm.Brightness = 35;
 
         using (var context = PaperbunkrDb.CreateContext())
         {
@@ -4066,7 +3929,7 @@ public class ReaderScreenViewModelTests : IDisposable
 
         vm.LoadIssue(_issue2Id);
 
-        Assert.Equal(0, vm.Saturation); // issue2's own default, untouched
+        Assert.Equal(0, vm.Saturation);
     }
 
     [Fact]
@@ -4086,7 +3949,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.ResetAdjustmentCommand.Execute(null);
 
         Assert.Equal(0, vm.Brightness);
-        Assert.Equal(5, vm.Gamma); // back to the global default, not zero
+        Assert.Equal(5, vm.Gamma);
         using var context2 = PaperbunkrDb.CreateContext();
         var issue = context2.Issues.First(i => i.Id == _issue1Id);
         Assert.Null(issue.BrightnessOverride);
@@ -4106,7 +3969,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.False(vm.IsContinuousMode);
     }
 
-    /// <summary>Reopening the issue picks the continuous decoder path in <see cref="ReaderScreenViewModel.LoadIssue"/> - confirms <see cref="ReaderScreenViewModel.Decoder"/> is non-null and page-count-correct via that path too, not just PageImageDecoder's.</summary>
     [Fact]
     public void LoadIssue_InContinuousMode_OpensDecoderSuccessfully_AndPopulatesPageCount()
     {
@@ -4131,10 +3993,10 @@ public class ReaderScreenViewModelTests : IDisposable
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue1Id);
 
-        vm.ToggleReadingModeCommand.Execute(null); // now Right to Left
+        vm.ToggleReadingModeCommand.Execute(null);
 
         vm.GoLeftCommand.Execute(null);
-        Assert.Equal("PAGE 2 / 3", vm.PageLabel); // spatial Left now advances, matching GoLeftGoRight_RightToLeft_AreFlipped
+        Assert.Equal("PAGE 2 / 3", vm.PageLabel);
     }
 
     [Fact]
@@ -4161,25 +4023,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal("PAGE 1 / 3", vm.PageLabel);
     }
 
-    /// <summary>
-    /// Regression test for a real bug: StartThumbnailGeneration's background loop declared its
-    /// page index in the `for` header, and every Dispatcher.UIThread.Post closure captured that
-    /// SAME shared variable by reference instead of a per-iteration snapshot. The background loop
-    /// races far ahead of the UI thread draining its dispatcher queue (decoding a tiny thumbnail
-    /// takes microseconds), so by the time a queued closure actually ran, the shared index had
-    /// already advanced past whatever page it was meant to write - leaving early pages (page 0
-    /// especially, since every later iteration raced past it before its own Post got a turn)
-    /// permanently null.
-    ///
-    /// Verifying this needs Dispatcher.UIThread.RunJobs() to drain the queued closures (headless
-    /// tests have no running dispatcher loop), which only works from the thread that bootstrapped
-    /// Avalonia. PinnedThreadTestFramework guarantees that, so this used to silently skip itself
-    /// when off-thread and no longer does (a skipped pump here would make the test vacuous).
-    /// </summary>
-    // Fit mode / auto-rotate persistence (docs/superpowers/specs/2026-08-10-reader-polish-core-
-    // viewing-controls-design.md §3) - global default + per-Issue override, mirroring
-    // Issue.ReadingModeOverride's shape but written from the reader toolbar itself.
-    // Preferences Reader tab additions (docs/superpowers/specs/2026-08-10-preferences-reader-tab-design.md)
     [Fact]
     public void GoToPage_ResetZoomOnPageChangeEnabled_ResetsZoomToOne()
     {
@@ -4196,7 +4039,6 @@ public class ReaderScreenViewModelTests : IDisposable
     [Fact]
     public void GoToPage_ResetZoomOnPageChangeDisabled_LeavesZoomAlone()
     {
-        // Default (false) - matches Paperbunkr's pre-existing behavior, unchanged by this setting's addition.
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue1Id);
         vm.ZoomLevel = 2.5;
@@ -4219,7 +4061,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(4.5, vm.MouseWheelSpeed);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-13-reader-page-transition-animations-design.md §5.</summary>
     [Fact]
     public void PageTransitionSettings_DefaultToNoneAnd250_AndReflectAppSettingsOnLoad()
     {
@@ -4235,12 +4076,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(400, vm.PageTransitionDurationMs);
     }
 
-    /// <summary>
-    /// Unlike SetFitModeCommand (per-Issue override), this has no per-Issue column - it's a Reader-
-    /// toolbar shortcut to the same global AppSettings.PageTransitionStyle value Preferences edits, so
-    /// it should be visible both to a freshly reopened issue and to a *different* issue's own
-    /// ViewModel instance, not scoped to the issue it was set from.
-    /// </summary>
     [Fact]
     public void SetPageTransitionStyleCommand_PersistsGlobally_VisibleToAnyIssue()
     {
@@ -4259,10 +4094,6 @@ public class ReaderScreenViewModelTests : IDisposable
         otherVm.LoadIssue(_issue2Id);
         Assert.Equal(PageTransitionStyle.Crossfade, otherVm.PageTransitionStyle);
     }
-
-    // Double-page spread (docs/superpowers/specs/2026-08-15-reader-double-page-spread-design.md) -
-    // _issue3Id's fixture: index 0 cover, 1+2 portrait (pairs), 3 landscape (breaks pairing), 4+5
-    // portrait (pairs again). See its own setup comment in the constructor for the full layout.
 
     [Fact]
     public void CurrentPageSecondary_Null_InSingleMode()
@@ -4301,7 +4132,7 @@ public class ReaderScreenViewModelTests : IDisposable
         SetSeriesPageLayoutMode(PageLayoutMode.Double);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue3Id);
-        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[2]); // page 3 (landscape) would be its partner
+        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[2]);
 
         Assert.Null(vm.CurrentPageSecondary);
     }
@@ -4312,7 +4143,7 @@ public class ReaderScreenViewModelTests : IDisposable
         SetSeriesPageLayoutMode(PageLayoutMode.Double);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue3Id);
-        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[3]); // landscape itself
+        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[3]);
 
         Assert.Null(vm.CurrentPageSecondary);
     }
@@ -4322,7 +4153,7 @@ public class ReaderScreenViewModelTests : IDisposable
     {
         SetSeriesPageLayoutMode(PageLayoutMode.Double);
         var vm = new ReaderScreenViewModel(goBack: () => { });
-        vm.LoadIssue(_issue2Id); // 2 portrait pages
+        vm.LoadIssue(_issue2Id);
         vm.SelectThumbnailCommand.Execute(vm.Thumbnails[1]);
 
         Assert.Null(vm.CurrentPageSecondary);
@@ -4334,11 +4165,11 @@ public class ReaderScreenViewModelTests : IDisposable
         SetSeriesPageLayoutMode(PageLayoutMode.Double);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue3Id);
-        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[1]); // paired with page 2
+        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[1]);
 
         vm.NextPageCommand.Execute(null);
 
-        Assert.Equal("PAGE 4 / 6", vm.PageLabel); // lands on index 3 (landscape, solo)
+        Assert.Equal("PAGE 4 / 6", vm.PageLabel);
     }
 
     [Fact]
@@ -4347,11 +4178,11 @@ public class ReaderScreenViewModelTests : IDisposable
         SetSeriesPageLayoutMode(PageLayoutMode.Double);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue3Id);
-        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[3]); // landscape, solo
+        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[3]);
 
         vm.NextPageCommand.Execute(null);
 
-        Assert.Equal("PAGE 5 / 6", vm.PageLabel); // lands on index 4, first of the (4,5) pair
+        Assert.Equal("PAGE 5 / 6", vm.PageLabel);
     }
 
     [Fact]
@@ -4360,11 +4191,11 @@ public class ReaderScreenViewModelTests : IDisposable
         SetSeriesPageLayoutMode(PageLayoutMode.Double);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue3Id);
-        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[3]); // landscape, solo, at index 3
+        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[3]);
 
         vm.PreviousPageCommand.Execute(null);
 
-        Assert.Equal("PAGE 2 / 6", vm.PageLabel); // (1,2) eligible behind index 3, steps back to index 1
+        Assert.Equal("PAGE 2 / 6", vm.PageLabel);
     }
 
     [Fact]
@@ -4373,11 +4204,11 @@ public class ReaderScreenViewModelTests : IDisposable
         SetSeriesPageLayoutMode(PageLayoutMode.Double);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue3Id);
-        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[4]); // paired with index 5, at index 4
+        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[4]);
 
         vm.PreviousPageCommand.Execute(null);
 
-        Assert.Equal("PAGE 4 / 6", vm.PageLabel); // (2,3) not eligible (page 3 landscape), steps back to index 3 only
+        Assert.Equal("PAGE 4 / 6", vm.PageLabel);
     }
 
     [Fact]
@@ -4419,12 +4250,12 @@ public class ReaderScreenViewModelTests : IDisposable
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue3Id);
         vm.SelectThumbnailCommand.Execute(vm.Thumbnails[1]);
-        Assert.Null(vm.CurrentPageSecondary); // Single mode by default
+        Assert.Null(vm.CurrentPageSecondary);
 
         vm.ToggleDoublePageModeCommand.Execute(null);
 
         Assert.Equal(PageLayoutMode.Double, vm.EffectivePageLayoutMode);
-        Assert.NotNull(vm.CurrentPageSecondary); // re-paired immediately, page 1+2 both portrait
+        Assert.NotNull(vm.CurrentPageSecondary);
         using (var context = PaperbunkrDb.CreateContext())
         {
             Assert.Equal(PageLayoutMode.Double, context.Series.Find(_seriesId)!.PageLayoutMode);
@@ -4436,10 +4267,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Null(vm.CurrentPageSecondary);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md
-    /// §10 - background/margin are global-only, no per-Issue override, read fresh on every Load.
-    /// </summary>
     [Fact]
     public void PageMarginMultiplier_DefaultsTo1_WhenMarginDisabled()
     {
@@ -4471,14 +4298,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(0.8, vm.PageMarginMultiplier, 6);
     }
 
-    /// <summary>
-    /// Real bug, found via manual testing: background/margin were only ever re-read inside Load,
-    /// so changing them in Preferences while the same book stayed open (the rail-nav switcher never
-    /// destroys/recreates the Reader) appeared to "get stuck" on whatever was set the last time Load
-    /// happened to run. RefreshDisplaySettings is what MainViewModel wires to
-    /// PreferencesScreenViewModel.ReaderDisplaySettingsChanged to fix that - this test exercises the
-    /// method directly, without needing a full PreferencesScreenViewModel/MainViewModel wiring.
-    /// </summary>
     [Fact]
     public void RefreshDisplaySettings_PicksUpChanges_WithoutReloadingTheIssue()
     {
@@ -4513,7 +4332,7 @@ public class ReaderScreenViewModelTests : IDisposable
     public void CanvasBackgroundBrush_AutoMode_UsesTheFixedDefault_NotTheConfiguredColor()
     {
         SetImageBackgroundMode(ImageBackgroundMode.Auto);
-        SetBackgroundColor("Red"); // should be ignored in Auto mode
+        SetBackgroundColor("Red");
         var vm = new ReaderScreenViewModel(goBack: () => { });
 
         vm.LoadIssue(_issue1Id);
@@ -4561,8 +4380,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(Color.Parse("#0B0C0F"), brush.Color);
     }
 
-    // ===== Texture background (docs/superpowers/specs/2026-09-10-reader-backlog-batch-b-design.md Item 1) =====
-
     private static void SetBackgroundTexture(string? id)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -4600,8 +4417,6 @@ public class ReaderScreenViewModelTests : IDisposable
     [Fact]
     public void RefreshDisplaySettings_SoftShadowFrame_SetsShowPageShadow_ButNotInContinuousMode()
     {
-        // The drop shadow follows Preferences > Reader > page frame (AppSettings.ReaderPageFrameStyle, 2026-10-18), not the
-        // background mode it used to piggyback on.
         using (var context = PaperbunkrDb.CreateContext())
         {
             context.GetOrCreateAppSettings().ReaderPageFrameStyle = ReaderPageFrameStyle.SoftShadow;
@@ -4690,7 +4505,7 @@ public class ReaderScreenViewModelTests : IDisposable
 
         vm.LoadIssue(_issue2Id);
 
-        Assert.Equal(ImageFitMode.FitWidth, vm.FitMode); // issue2's own default, untouched
+        Assert.Equal(ImageFitMode.FitWidth, vm.FitMode);
     }
 
     [Fact]
@@ -4728,7 +4543,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.RotateClockwiseCommand.Execute(null);
         vm.RotateClockwiseCommand.Execute(null);
 
-        Assert.Equal(0, vm.ManualRotationDegrees); // four 90-degree steps wrap back to 0
+        Assert.Equal(0, vm.ManualRotationDegrees);
     }
 
     [Fact]
@@ -4745,7 +4560,7 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.RotateCounterClockwiseCommand.Execute(null);
         vm.RotateCounterClockwiseCommand.Execute(null);
 
-        Assert.Equal(0, vm.ManualRotationDegrees); // four -90-degree steps wrap back to 0
+        Assert.Equal(0, vm.ManualRotationDegrees);
     }
 
     [Fact]
@@ -4838,18 +4653,11 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.ToggleAutoScrollCommand.Execute(null);
         Assert.True(vm.IsAutoScrolling);
 
-        // Simulates a drag/wheel/keyboard scroll round-tripped in from PageCanvas's TwoWay binding.
         vm.ScrollOffset = 500;
 
         Assert.False(vm.IsAutoScrolling);
     }
 
-    /// <summary>
-    /// No live PageCanvas in a ViewModel unit test, so there's nothing to reclamp ScrollOffset at a
-    /// real end-of-book - exercises the tick handler's own before/after stop condition directly by
-    /// forcing a zero-magnitude tick (AutoScrollSpeed = 0), the same code path a real saturated
-    /// reclamp round-trip would hit.
-    /// </summary>
     [Fact]
     public void AutoScroll_TickThatDoesNotMoveScrollOffset_StopsIt()
     {
@@ -4903,7 +4711,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.All(vm.Thumbnails, t => Assert.NotNull(t.CoverImage));
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-17-metadata-model-phase1-canonical-metadata-design.md - the first place OpenCount/OpenedTime are actually written; confirmed via a fresh DB read, not just the in-memory object, matching this project's existing pattern for AppSettings-touching ReaderScreenViewModel behavior.</summary>
     [Fact]
     public void LoadIssue_IncrementsOpenCount_AndSetsOpenedTime_OnlyForTheLoadedIssue()
     {
@@ -4934,8 +4741,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(2, context.Issues.First(i => i.Id == _issue1Id).OpenCount);
     }
 
-    // ===================== Reading Status (docs/superpowers/specs/2026-08-19-metadata-model-reading-status-design.md) =====================
-
     [Fact]
     public void LoadIssue_FirstOpen_SetsSeriesReadingStatusToReading()
     {
@@ -4963,9 +4768,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal(ReadingStatus.Dropped, reloaded.Series.First(s => s.Id == _seriesId).ReadingStatus);
     }
 
-    // ===================== Bookmarks (docs/superpowers/specs/2026-08-18-metadata-model-ui-gaps-status-and-bookmarks-design.md) =====================
-
-    /// <summary>docs/superpowers/specs/2026-08-25-reader-chrome-design.md - Actions cluster's glow pulse; the timer-driven "back to false" half isn't asserted here (no virtual-clock seam on this ViewModel to advance PbGlowPulseDuration deterministically), matching this test class's existing precedent of not unit-testing DispatcherTimer completion.</summary>
     [Fact]
     public void ToggleBookmark_SetsBookmarkJustToggled_ForTheGlowPulse()
     {
@@ -4981,7 +4783,7 @@ public class ReaderScreenViewModelTests : IDisposable
     public void ToggleBookmark_OnUnbookmarkedPage_CreatesRowWithAutoLabel_MarksStateActive()
     {
         var vm = new ReaderScreenViewModel(goBack: () => { });
-        vm.LoadIssue(_issue1Id); // 3 pages, starts on page index 0
+        vm.LoadIssue(_issue1Id);
 
         vm.ToggleBookmarkCommand.Execute(null);
 
@@ -5019,9 +4821,9 @@ public class ReaderScreenViewModelTests : IDisposable
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue1Id);
         vm.NextPageCommand.Execute(null);
-        vm.NextPageCommand.Execute(null); // now on page index 2
+        vm.NextPageCommand.Execute(null);
         vm.ToggleBookmarkCommand.Execute(null);
-        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[0]); // navigate away
+        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[0]);
 
         vm.GoToBookmarkCommand.Execute(vm.Bookmarks[0]);
 
@@ -5046,22 +4848,22 @@ public class ReaderScreenViewModelTests : IDisposable
     public void PreviousNextBookmark_FindNearestInEachDirection_NoOpAtEnds()
     {
         var vm = new ReaderScreenViewModel(goBack: () => { });
-        vm.LoadIssue(_issue1Id); // 3 pages: 0, 1, 2
-        vm.ToggleBookmarkCommand.Execute(null); // bookmark page 0 (starts there)
+        vm.LoadIssue(_issue1Id);
+        vm.ToggleBookmarkCommand.Execute(null);
         vm.SelectThumbnailCommand.Execute(vm.Thumbnails[2]);
-        vm.ToggleBookmarkCommand.Execute(null); // bookmark page 2
-        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[1]); // sit between the two bookmarks
+        vm.ToggleBookmarkCommand.Execute(null);
+        vm.SelectThumbnailCommand.Execute(vm.Thumbnails[1]);
 
         vm.PreviousBookmarkCommand.Execute(null);
-        Assert.Equal("PAGE 1 / 3", vm.PageLabel); // jumped to page 0
+        Assert.Equal("PAGE 1 / 3", vm.PageLabel);
 
         vm.NextBookmarkCommand.Execute(null);
         vm.NextBookmarkCommand.Execute(null);
-        Assert.Equal("PAGE 3 / 3", vm.PageLabel); // jumped to page 2, then no-op (no bookmark after it)
+        Assert.Equal("PAGE 3 / 3", vm.PageLabel);
 
         vm.PreviousBookmarkCommand.Execute(null);
         vm.PreviousBookmarkCommand.Execute(null);
-        Assert.Equal("PAGE 1 / 3", vm.PageLabel); // back to page 0, then no-op (no bookmark before it)
+        Assert.Equal("PAGE 1 / 3", vm.PageLabel);
     }
 
     [Fact]
@@ -5077,36 +4879,29 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.False(vm.IsCurrentPageBookmarked);
     }
 
-    // ===================== Reading-list-order auto-advance (docs/superpowers/specs/2026-08-23-
-    // cbl-manager-manual-editing-and-list-aware-reading-design.md §3) =====================
-
     [Fact]
     public void NextPage_PastLastPage_FollowsReadingListOrder_AcrossSeries_WhenAnchored()
     {
-        // List order deliberately differs from series order (issue1's series-order successor is
-        // issue2, not the other-series issue) - proves list mode actually took effect.
         int listId = CreateReadingList(_issue1Id, _issue4Id, _issue2Id);
         var vm = new ReaderScreenViewModel(goBack: () => { });
-        vm.LoadIssue(_issue1Id, listId); // 3 pages
+        vm.LoadIssue(_issue1Id, listId);
         vm.NextPageCommand.Execute(null);
         vm.NextPageCommand.Execute(null);
         Assert.Equal("PAGE 3 / 3", vm.PageLabel);
 
         vm.NextPageCommand.Execute(null);
-        vm.EndCardContinueCommand.Execute(null); // forward crossing now goes through the end card (2026-09-21 design 3)
+        vm.EndCardContinueCommand.Execute(null);
 
         Assert.Equal("PAGE 1 / 1", vm.PageLabel);
         Assert.Contains("Other Series", vm.BreadcrumbSeries);
     }
-
-    // ===== In-memory queue anchor (docs/superpowers/specs/2026-11-10-smart-features-2-plan.md correction 1) =====
 
     [Fact]
     public void NextPage_PastLastPage_FollowsTheQueue_AcrossSeries()
     {
         var queue = new Paperbunkr.App.Services.Reader.ReadingQueue(new[] { _issue1Id, _issue4Id }, "Read in order: Test");
         var vm = new ReaderScreenViewModel(goBack: () => { });
-        vm.LoadIssue(_issue1Id, queue: queue); // 3 pages
+        vm.LoadIssue(_issue1Id, queue: queue);
         vm.NextPageCommand.Execute(null);
         vm.NextPageCommand.Execute(null);
 
@@ -5141,15 +4936,14 @@ public class ReaderScreenViewModelTests : IDisposable
         vm.NextPageCommand.Execute(null);
 
         vm.NextPageCommand.Execute(null);
-        vm.EndCardContinueCommand.Execute(null); // forward crossing now goes through the end card (2026-09-21 design 3)
+        vm.EndCardContinueCommand.Execute(null);
 
-        Assert.Contains("Other Series", vm.BreadcrumbSeries); // landed on issue4, not the placeholder
+        Assert.Contains("Other Series", vm.BreadcrumbSeries);
     }
 
     [Fact]
     public void NextPage_AtTheListsLastIssue_NoOps_InsteadOfFallingBackToSeriesOrder()
     {
-        // issue1 is last in the list here, even though its series-order successor (issue2) exists.
         int listId = CreateReadingList(_issue4Id, _issue1Id);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue1Id, listId);
@@ -5162,23 +4956,21 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Equal("PAGE 3 / 3", vm.PageLabel);
         Assert.Contains("#1", vm.IssueTitle);
         Assert.Equal(ChapterTransitionState.EndCard, vm.ChapterTransitionState);
-        Assert.False(vm.EndCardHasNext); // the list ends here - no fallback to series order
+        Assert.False(vm.EndCardHasNext);
     }
 
     [Fact]
     public void LoadIssue_WithThePlainOverload_ClearsAnyPreviousReadingListAnchor()
     {
-        // Under this list, issue2 is NOT the last item - if the anchor survived the plain LoadIssue
-        // below, NextPage would advance to issue4 instead of no-op'ing on plain series order.
         int listId = CreateReadingList(_issue1Id, _issue2Id, _issue4Id);
         var vm = new ReaderScreenViewModel(goBack: () => { });
         vm.LoadIssue(_issue1Id, listId);
 
-        vm.LoadIssue(_issue2Id); // plain single-arg overload - no reading-list id
+        vm.LoadIssue(_issue2Id);
 
         vm.NextPageCommand.Execute(null);
         Assert.Equal("PAGE 2 / 2", vm.PageLabel);
-        vm.NextPageCommand.Execute(null); // past the last page - series order has no successor for issue2
+        vm.NextPageCommand.Execute(null);
 
         Assert.Equal("PAGE 2 / 2", vm.PageLabel);
         Assert.Contains("#2", vm.IssueTitle);
@@ -5209,11 +5001,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.Null(vm.BatteryStatusLabel);
     }
 
-    /// <summary>2026-09-16: LoadIssue now leaves ShowChrome false (chrome starts hidden - the
-    /// ambient reveal-on-any-movement behavior that used to make "true" the practical starting
-    /// state was removed in favor of per-cluster hover, see ShowChrome's own doc comment), so this
-    /// test now shows it first before exercising the actual "toggle hides it" behavior it's named
-    /// for - previously LoadIssue itself left it true, no extra toggle needed to reach that state.</summary>
     [Fact]
     public void ToggleChromeCommand_WhenChromeShown_HidesIt()
     {
@@ -5228,8 +5015,6 @@ public class ReaderScreenViewModelTests : IDisposable
         Assert.False(vm.ShowChrome);
     }
 
-    /// <summary>2026-09-16: LoadIssue now leaves ShowChrome false already - no extra toggle needed
-    /// to reach "hidden" first, unlike before. See the sibling test's identical note above.</summary>
     [Fact]
     public void ToggleChromeCommand_WhenChromeHidden_ShowsItAgain()
     {
@@ -5241,9 +5026,6 @@ public class ReaderScreenViewModelTests : IDisposable
 
         Assert.True(vm.ShowChrome);
     }
-
-    // docs/superpowers/specs/2026-09-14-reader-chrome-redesign-design.md §3/§6 - FitModeLabel and the
-    // rail/adjust-section toggles are the only genuinely new bindable surface from that redesign.
 
     [Theory]
     [InlineData(ImageFitMode.Original, "Original")]

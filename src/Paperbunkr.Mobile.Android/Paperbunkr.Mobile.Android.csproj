@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Android head (plan Step 4): activity, manifest, lifecycle, and (Step 5) Android storage. Shape follows the Avalonia 12.1.1
-       cross-platform template (AvaloniaAndroidApplication<App> + AvaloniaMainActivity), minus its splash-screen package and
-       its INTERNET permission: this app requests no permissions (the document picker needs none; no network). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-android</TargetFramework>
@@ -10,7 +7,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Paperbunkr.Mobile.Android</RootNamespace>
-    <!-- Provisional package id: confirm with the user before any store upload (it can't change afterwards). -->
     <ApplicationId>com.paperbunkr.mobile</ApplicationId>
     <ApplicationTitle>Paperbunkr</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
@@ -18,20 +14,15 @@
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
   </PropertyGroup>
 
-  <!-- ABIs: arm64-v8a for devices; x86_64 only for the emulator, so only in Debug. -->
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
-    <!-- AAB for distribution size, APK for sideloading. -->
     <AndroidPackageFormats>aab;apk</AndroidPackageFormats>
     <PublishTrimmed>true</PublishTrimmed>
   </PropertyGroup>
-
-  <!-- Launcher icon: Resources/drawable/icon.png is a byte copy of src/Paperbunkr.App/Assets/paperbunkr-logo-splash.png (512 px).
-       It can't be linked: aapt validates the source file name, and Android resource names allow only [a-z0-9_.]. -->
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.1.1" />

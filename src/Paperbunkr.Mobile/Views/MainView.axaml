@@ -7,10 +7,8 @@
              x:DataType="vm:MainViewModel"
              Background="{DynamicResource PbSurface1Brush}">
 
-  <!-- Root is padded by the system safe area in code-behind (edge-to-edge: the background runs under the system bars). -->
   <Grid x:Name="Root" RowDefinitions="Auto,*,Auto">
 
-    <!-- The tab's header: its title and the Settings gear (design §3). -->
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,4,4,4" IsVisible="{Binding ShowAppHeader}">
       <TextBlock Classes="pbTextHeading" Text="{Binding HeaderTitle}" VerticalAlignment="Center"
                  AutomationProperties.HeadingLevel="1" />
@@ -45,7 +43,6 @@
       </ContentControl.DataTemplates>
     </ContentControl>
 
-    <!-- Bottom tabs (design §3). Hidden with one tab, in the reader and on Welcome. -->
     <Border Grid.Row="2" IsVisible="{Binding ShowTabBar}" Background="{DynamicResource PbSurface2Brush}"
             BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0">
       <ItemsControl ItemsSource="{Binding TabItems}">

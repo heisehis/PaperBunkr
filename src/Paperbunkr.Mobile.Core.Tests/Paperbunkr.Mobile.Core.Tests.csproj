@@ -13,7 +13,6 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
-    <!-- Comparison only (plan Step 2: measure ZipArchive against SharpCompress). Same version the desktop Engine pins. -->
     <PackageReference Include="SharpCompress" Version="0.48.0" />
   </ItemGroup>
 
@@ -23,14 +22,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Paperbunkr.Mobile.Core\Paperbunkr.Mobile.Core.csproj" />
-    <!-- Differential tests only (Windows host). Aliased because Mobile.Core compiles the same
-         cYo.Common.Text.ExtendedStringComparer from linked source. Never referenced by any shipping mobile project. -->
     <ProjectReference Include="..\Paperbunkr.Common\Paperbunkr.Common.csproj" Aliases="Desktop" />
     <ProjectReference Include="..\Paperbunkr.Engine\Paperbunkr.Engine.csproj" Aliases="Desktop" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The desktop's default CBZ engine is 7z.dll in library mode; NativeInterop.ResolveNativeAssetPath looks in <bin>\x64\. -->
     <None Include="..\Paperbunkr.App\x64\7z.dll" Link="x64\7z.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

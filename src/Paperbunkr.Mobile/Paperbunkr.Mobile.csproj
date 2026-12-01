@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Shared mobile shell (plan Step 4): App, views, view models, platform abstractions. Platform-free (net10.0) so it builds
-       and is tested headless on any machine; the Android head (Paperbunkr.Mobile.Android) supplies the platform parts.
-       Never references Paperbunkr.App/Common/Engine/Data. Package versions match what the desktop app pins. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

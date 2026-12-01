@@ -1,11 +1,5 @@
 namespace Paperbunkr.Mobile.Core.Archive;
 
-/// <summary>
-/// Zip's CRC-32 (IEEE 802.3, reflected 0xEDB88320), slicing-by-8. <see cref="System.IO.Compression.ZipArchive"/> in .NET 10
-/// does not verify entry CRCs on read (found in Step 2: damaged stored data came back silently), while the desktop's
-/// 7-Zip engine does; <see cref="CbzArchive"/> checks it so a damaged page is reported instead of shown as garbage.
-/// In-box on purpose: System.IO.Hashing is a separate package and Mobile.Core is BCL-only.
-/// </summary>
 internal static class Crc32
 {
     private static readonly uint[] Table = BuildTable();

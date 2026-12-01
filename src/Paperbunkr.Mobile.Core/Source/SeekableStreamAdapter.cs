@@ -2,22 +2,10 @@ using Paperbunkr.Mobile.Core.Archive;
 
 namespace Paperbunkr.Mobile.Core.Source;
 
-/// <summary>
-/// The temp-copy strategy from the plan's "Memory and streams": a non-seekable source stream is copied to
-/// <c>cache/tmp/&lt;guid&gt;.cbz</c> (after checking free space when the size is known), and the copy is deleted when the
-/// returned lease is disposed, on failure, and by <see cref="SweepTempDirectory"/> on the next start. A seekable stream is
-/// used as-is. <see cref="System.IO.Compression.ZipArchive"/> must never see a non-seekable stream: it would buffer the
-/// whole archive in memory.
-/// </summary>
 public static class SeekableStreamAdapter
 {
-    /// <summary>Space kept free on the device beyond the copy itself.</summary>
     internal const long FreeSpaceReserveBytes = 64L * 1024 * 1024;
 
-    /// <param name="source">Takes ownership: disposed when the lease is (or immediately, after copying).</param>
-    /// <param name="tempDirectory">The app cache's <c>tmp</c> folder; created if missing.</param>
-    /// <param name="expectedSize">The provider-reported size, if any, for the free-space check.</param>
-    /// <param name="availableFreeSpace">Free bytes for a directory, or null if unknown. Defaults to <see cref="DriveInfo"/>.</param>
     public static async Task<SeekableStreamLease> EnsureSeekableAsync(Stream source, string tempDirectory, long? expectedSize,
         Func<string, long?>? availableFreeSpace = null, CancellationToken cancellationToken = default)
     {
@@ -66,8 +54,6 @@ public static class SeekableStreamAdapter
         }
     }
 
-    /// <summary>Deletes every leftover temp copy. Call once at startup, before anything opens a comic.</summary>
-    /// <returns>How many files were removed.</returns>
     public static int SweepTempDirectory(string tempDirectory)
     {
         if (!Directory.Exists(tempDirectory))
@@ -112,11 +98,9 @@ public static class SeekableStreamAdapter
         }
     }
 
-    // ERROR_DISK_FULL / ERROR_HANDLE_DISK_FULL on Windows; ENOSPC (28) elsewhere.
     private static bool IsDiskFull(IOException ex) => (ex.HResult & 0xFFFF) is 0x70 or 0x27 or 28;
 }
 
-/// <summary>A seekable stream for one read session; disposing it disposes the stream and deletes any temp copy.</summary>
 public sealed class SeekableStreamLease : IDisposable, IAsyncDisposable
 {
     internal SeekableStreamLease(Stream stream, string? tempPath)
@@ -127,7 +111,6 @@ public sealed class SeekableStreamLease : IDisposable, IAsyncDisposable
 
     public Stream Stream { get; }
 
-    /// <summary>The temp copy's path, or null when the source was already seekable.</summary>
     public string? TempPath { get; }
 
     public void Dispose()

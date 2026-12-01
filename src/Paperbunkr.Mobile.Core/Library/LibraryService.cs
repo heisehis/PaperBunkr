@@ -5,8 +5,6 @@ using Paperbunkr.Mobile.Core.Source;
 
 namespace Paperbunkr.Mobile.Core.Library;
 
-/// <summary>Where the library keeps its files: <c>library.db</c> (and, until imported, the foundation's <c>catalog.json</c>)
-/// in the private files directory; temp copies and thumbnails in the cache directory.</summary>
 public sealed record LibraryPaths(string FilesDirectory, string CacheDirectory)
 {
     public string DatabasePath => Path.Combine(FilesDirectory, "library.db");
@@ -20,15 +18,10 @@ public sealed record LibraryPaths(string FilesDirectory, string CacheDirectory)
 
 public enum AddOutcome
 {
-    /// <summary>A new entry.</summary>
     Added,
-    /// <summary>Rule 1 (same reference) or rule 2b (same file, still reachable): nothing new was added.</summary>
     AlreadyInLibrary,
-    /// <summary>Rule 2a: the same file as an entry that had lost access; that entry now points here, progress kept.</summary>
     Reassociated,
-    /// <summary>The file isn't a readable comic; see <see cref="AddResult.Error"/>.</summary>
     NotAComic,
-    /// <summary>The platform wouldn't keep access to the file.</summary>
     CouldNotKeepAccess,
 }
 
@@ -36,13 +29,9 @@ public sealed record AddResult(AddOutcome Outcome, CatalogEntry? Entry, ArchiveE
 
 public enum RelinkOutcome
 {
-    /// <summary>Rule 3a: same file found again.</summary>
     Relinked,
-    /// <summary>Rule 3b, confirmed: a different file now stands in for the entry; progress clamped to it.</summary>
     RelinkedDifferentFile,
-    /// <summary>Rule 3b, declined: nothing changed.</summary>
     Declined,
-    /// <summary>The picked file is already a different entry in the library.</summary>
     BelongsToAnotherEntry,
     NotAComic,
     CouldNotKeepAccess,
@@ -54,14 +43,11 @@ public sealed record RelinkResult(RelinkOutcome Outcome, CatalogEntry? Entry, Ar
 public enum OpenOutcome
 {
     Opened,
-    /// <summary>Rule 4: the entry is now marked inaccessible; its progress is kept.</summary>
     AccessLost,
-    /// <summary>The file opened but isn't readable as a comic any more (replaced, damaged).</summary>
     Unreadable,
     NotFound,
 }
 
-/// <summary>An open comic for the reader. Disposing it closes the archive and deletes any temp copy.</summary>
 public sealed class OpenedComic : IDisposable
 {
     private readonly SeekableStreamLease lease;
@@ -78,7 +64,6 @@ public sealed class OpenedComic : IDisposable
 
     public CbzArchive Archive { get; }
 
-    /// <summary>The effective direction at open time.</summary>
     public ReadingDirection Direction { get; }
 
     public void Dispose()
@@ -90,14 +75,8 @@ public sealed class OpenedComic : IDisposable
 
 public sealed record OpenResult(OpenOutcome Outcome, OpenedComic? Comic, ArchiveError? Error = null, string? Message = null);
 
-/// <summary>First-page bytes for a thumbnail, or why there are none.</summary>
 public sealed record CoverResult(byte[]? Bytes, OpenOutcome Outcome, ArchiveError? Error);
 
-/// <summary>
-/// The library's rules, platform-free: identity, duplicates and relinking (plan rules 1-5), progress, direction, and opening
-/// a comic. Every change is written straight through to the database. Access to files goes through <see cref="IAccessGrants"/>
-/// so tests can fake the platform. Never writes to a source file.
-/// </summary>
 public sealed class LibraryService
 {
     private readonly ComicRepository comics;
@@ -109,11 +88,6 @@ public sealed class LibraryService
     private readonly SemaphoreSlim gate = new(1, 1);
     private bool hasEverAdded;
 
-    /// <summary>
-    /// Loads the library from <paramref name="database"/>. On the first start of a build with SQLite, the foundation's
-    /// <c>catalog.json</c> in <see cref="LibraryPaths.FilesDirectory"/> is imported first (<see cref="CatalogJsonImporter"/>).
-    /// Entries are kept in memory (5,000 is a few MB) and every change is written straight through to the database.
-    /// </summary>
     public LibraryService(Database database, IAccessGrants grants, LibraryPaths paths, TimeProvider? time = null, Func<string, long?>? freeSpace = null)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -124,7 +98,6 @@ public sealed class LibraryService
         comics = new ComicRepository(database);
         settings = new SettingsRepository(database);
 
-        // Plan "Memory and streams": leftover temp copies from a previous run are removed on start.
         SweptTempFiles = SeekableStreamAdapter.SweepTempDirectory(paths.TempDirectory);
         ImportResult = new CatalogJsonImporter(database).ImportIfNeeded(paths.FilesDirectory);
         catalog = new Catalog
@@ -141,20 +114,14 @@ public sealed class LibraryService
 
     public LibraryPaths Paths { get; }
 
-    /// <summary>The <c>Settings</c> table of this library's database (theme, reader defaults).</summary>
     public SettingsRepository Settings => settings;
 
-    /// <summary>Set when the library database couldn't be used and was preserved under another name (design §7); the UI
-    /// reports it.</summary>
     public CatalogLoadProblem? LoadProblem { get; }
 
-    /// <summary>Set when the <c>catalog.json</c> import failed this start (the file was kept; the next start retries).</summary>
     public string? StartupMessage { get; }
 
-    /// <summary>What the start-up import of <c>catalog.json</c> did; the app logs it.</summary>
     public CatalogImportResult ImportResult { get; }
 
-    /// <summary>How many leftover temp copies the startup sweep removed.</summary>
     public int SweptTempFiles { get; }
 
     public IReadOnlyList<CatalogEntry> Entries => catalog.Entries;
@@ -170,8 +137,6 @@ public sealed class LibraryService
         var entry = Find(id) ?? throw new KeyNotFoundException($"No library entry {id}.");
         return DirectionResolver.Resolve(entry.DirectionOverride, entry.Manga, catalog.LastUsedDirection);
     }
-
-    // ---------------------------------------------------------------- add (rules 1 and 2)
 
     public async Task<AddResult> AddAsync(IComicSource picked, CancellationToken cancellationToken = default)
     {
@@ -210,8 +175,6 @@ public sealed class LibraryService
                 return new AddResult(AddOutcome.NotAComic, sameReference, ArchiveError.AccessLost, ex.Message);
             }
 
-            // Rule 1: same reference already in the catalog -> refresh metadata, no new entry. The grant is shared with that
-            // entry, so it is not released.
             if (sameReference is not null)
             {
                 sameReference.Source = sourceRef;
@@ -221,7 +184,6 @@ public sealed class LibraryService
                 return new AddResult(AddOutcome.AlreadyInLibrary, sameReference);
             }
 
-            // Rule 2: new reference, same content as an existing entry.
             var sameFile = catalog.Entries.Where(e => e.Fingerprint == inspection.Fingerprint).ToList();
             if (sameFile.Count > 0)
             {
@@ -229,13 +191,11 @@ public sealed class LibraryService
                 {
                     if (await IsReachableAsync(candidate, cancellationToken).ConfigureAwait(false))
                     {
-                        // 2b: still reachable -> already in the library; give the new grant back.
                         await ReleaseIfUnusedAsync(reference).ConfigureAwait(false);
-                        Save(sameFile.ToArray()); // IsReachableAsync may have cleared or set flags
+                        Save(sameFile.ToArray());
                         return new AddResult(AddOutcome.AlreadyInLibrary, candidate);
                     }
                 }
-                // 2a: every match is inaccessible -> reassociate the first, keep its Id, progress and override.
                 var target = sameFile[0];
                 string oldReference = target.Source.Reference;
                 target.Source = sourceRef;
@@ -265,10 +225,6 @@ public sealed class LibraryService
         }
     }
 
-    // ---------------------------------------------------------------- relink (rule 3)
-
-    /// <param name="confirmDifferentFile">Asked when the picked file's fingerprint differs: "This looks like a different file.
-    /// Use it anyway?". Return true to use it.</param>
     public async Task<RelinkResult> RelinkAsync(Guid id, IComicSource picked, Func<CatalogEntry, Task<bool>> confirmDifferentFile,
         CancellationToken cancellationToken = default)
     {
@@ -294,7 +250,7 @@ public sealed class LibraryService
             string oldReference = entry.Source.Reference;
             var other = FindByReference(reference);
             if (other is not null && other.Id != entry.Id)
-                return new RelinkResult(RelinkOutcome.BelongsToAnotherEntry, other); // grant is that entry's; keep it
+                return new RelinkResult(RelinkOutcome.BelongsToAnotherEntry, other);
 
             Inspection inspection;
             try
@@ -328,7 +284,7 @@ public sealed class LibraryService
 
             entry.Source = sourceRef;
             entry.Inaccessible = null;
-            Apply(entry, inspection); // also clamps progress to the (possibly new) page count
+            Apply(entry, inspection);
             Save(entry);
             if (reference != oldReference)
                 await ReleaseIfUnusedAsync(oldReference).ConfigureAwait(false);
@@ -340,9 +296,6 @@ public sealed class LibraryService
         }
     }
 
-    // ---------------------------------------------------------------- remove (rule 5)
-
-    /// <summary>Releases the grant, deletes the entry and its thumbnail. Never touches the source file.</summary>
     public async Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -363,14 +316,6 @@ public sealed class LibraryService
         }
     }
 
-    // ---------------------------------------------------------------- grant reconciliation
-
-    /// <summary>
-    /// Releases every persisted grant that no entry uses. Grants can leak when the process dies between taking a grant and
-    /// saving the catalog, or when a release fails; Android caps how many an app may hold, so the library cleans up at
-    /// startup. Runs under the library's lock, so it can't race an add or relink that has taken a grant but not saved yet.
-    /// </summary>
-    /// <returns>The references that were released.</returns>
     public async Task<IReadOnlyList<string>> ReconcileGrantsAsync(CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -389,7 +334,6 @@ public sealed class LibraryService
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    // Best effort; try again next start.
                 }
             }
             return released;
@@ -399,8 +343,6 @@ public sealed class LibraryService
             gate.Release();
         }
     }
-
-    // ---------------------------------------------------------------- open (rule 4)
 
     public async Task<OpenResult> OpenAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -423,7 +365,6 @@ public sealed class LibraryService
 
                 if (archive.Pages.Count != entry.PageCount)
                 {
-                    // Replaced in place behind the same reference: follow it, keep progress within range.
                     entry.Fingerprint = await Fingerprint.ComputeAsync(lease.Stream, cancellationToken).ConfigureAwait(false);
                     entry.PageCount = archive.Pages.Count;
                     entry.Progress = entry.Progress.ClampedTo(entry.PageCount);
@@ -431,8 +372,6 @@ public sealed class LibraryService
                 entry.Inaccessible = null;
 
                 var direction = DirectionResolver.Resolve(entry.DirectionOverride, entry.Manga, catalog.LastUsedDirection);
-                // CE: opening a book sets the display's current direction (when the book states one), and the display's
-                // direction is what persists; see DirectionResolver.
                 catalog.LastUsedDirection = direction;
                 Log?.Invoke($"open {entry.Id.ToString("N")[..8]}: {archive.Pages.Count} pages, {direction}");
                 Save(entry);
@@ -463,12 +402,6 @@ public sealed class LibraryService
         }
     }
 
-    // ---------------------------------------------------------------- cover (thumbnails)
-
-    /// <summary>
-    /// The bytes of the first page in CE page order, for a thumbnail. Unlike <see cref="OpenAsync"/> this changes nothing
-    /// about reading (no last-used direction, no progress); lost access is still recorded on the entry (rule 4).
-    /// </summary>
     public async Task<CoverResult> ReadCoverAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -507,9 +440,6 @@ public sealed class LibraryService
         }
     }
 
-    // ---------------------------------------------------------------- progress and direction
-
-    /// <summary>Records the page the reader is on (CE rule: never lowers <see cref="ReadingProgress.LastPageRead"/>).</summary>
     public void UpdateProgress(Guid id, int currentPage)
     {
         gate.Wait();
@@ -528,7 +458,6 @@ public sealed class LibraryService
         }
     }
 
-    /// <summary>The reader's manual choice: stored for this comic and becomes the last-used direction.</summary>
     public void SetDirectionOverride(Guid id, ReadingDirection direction)
     {
         gate.Wait();
@@ -546,7 +475,6 @@ public sealed class LibraryService
         }
     }
 
-    /// <summary>Rule 4, for a failure noticed elsewhere (e.g. a thumbnail job). Progress is never discarded.</summary>
     public void MarkInaccessible(Guid id, string reason)
     {
         gate.Wait();
@@ -561,11 +489,8 @@ public sealed class LibraryService
         }
     }
 
-    // ---------------------------------------------------------------- helpers
-
     private sealed record Inspection(FileFingerprint Fingerprint, int PageCount, ComicInfoData Info);
 
-    /// <summary>Opens the picked file once: fingerprint, page count, ComicInfo. Leaves nothing behind.</summary>
     private async Task<Inspection> InspectAsync(IComicSource source, CancellationToken cancellationToken)
     {
         var stream = await source.OpenReadAsync(cancellationToken).ConfigureAwait(false);
@@ -587,7 +512,6 @@ public sealed class LibraryService
         entry.Progress = entry.Progress.ClampedTo(inspection.PageCount);
     }
 
-    /// <summary>Can this entry's stored reference still be opened? Updates its inaccessible flag either way.</summary>
     private async Task<bool> IsReachableAsync(CatalogEntry entry, CancellationToken cancellationToken)
     {
         try
@@ -613,7 +537,6 @@ public sealed class LibraryService
     private CatalogEntry? FindByReference(string reference) =>
         catalog.Entries.Find(e => string.Equals(e.Source.Reference, reference, StringComparison.Ordinal));
 
-    /// <summary>Releases a grant unless another entry still uses the same reference (releasing it would cut that entry off).</summary>
     private async Task ReleaseIfUnusedAsync(string reference)
     {
         if (FindByReference(reference) is not null)
@@ -624,11 +547,9 @@ public sealed class LibraryService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Best effort: a grant that can't be released only costs one slot of the platform cap.
         }
     }
 
-    /// <summary>Writes the changed entries (one transaction) and the last-used direction straight through to the database.</summary>
     private void Save(params CatalogEntry[] changedEntries)
     {
         comics.SaveAll(changedEntries.DistinctBy(e => e.Id));
@@ -641,7 +562,6 @@ public sealed class LibraryService
         Log?.Invoke($"saved {changedEntries.Length} comics, last used {catalog.LastUsedDirection?.ToString() ?? "none"}");
     }
 
-    /// <summary>Diagnostics sink (the app routes it to logcat). Messages never include file names or titles.</summary>
     public Action<string>? Log { get; set; }
 
     private static bool IsAccessFailure(Exception ex) =>

@@ -54,7 +54,7 @@ public class CbzArchiveTests
     {
         using var dir = new TempDir();
         var path = Fixtures.CreateCbz(dir.File("lzma.cbz"), new[] { ("001.jpg", Fixtures.PageBytes("001.jpg")), ("002.jpg", Fixtures.PageBytes("002.jpg")) }, CompressionLevel.NoCompression);
-        Fixtures.PatchCompressionMethod(path, "002.jpg", 14); // LZMA
+        Fixtures.PatchCompressionMethod(path, "002.jpg", 14);
         using var guard = new SourceGuard(path);
         using var archive = OpenFile(path);
 
@@ -121,7 +121,6 @@ public class CbzArchiveTests
         using var dir = new TempDir();
         byte[] first = Fixtures.RandomBytes(8000, 1), second = Fixtures.RandomBytes(8000, 2);
         var path = Fixtures.CreateCbz(dir.File("bad.cbz"), new[] { ("001.jpg", first), ("002.jpg", second) });
-        // Scribble over the middle of the first entry's data (random bytes don't compress, so it spans ~8 KB).
         var bytes = File.ReadAllBytes(path);
         for (int i = 2000; i < 2400; i++)
             bytes[i] ^= 0x5A;
@@ -202,7 +201,6 @@ public class CbzArchiveTests
     {
         Assert.Equal(0xCBF43926u, Crc32.Compute("123456789"u8));
         Assert.Equal(0u, Crc32.Compute(ReadOnlySpan<byte>.Empty));
-        // Odd lengths exercise the byte-at-a-time tail after the 8-byte blocks.
         var data = Fixtures.RandomBytes(1_000_003, 9);
         uint reference = 0xFFFFFFFFu;
         foreach (byte b in data)

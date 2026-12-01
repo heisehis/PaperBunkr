@@ -5,29 +5,18 @@ namespace Paperbunkr.Mobile.Core.Data;
 
 public enum CatalogImportOutcome
 {
-    /// <summary>No <c>catalog.json</c>: a fresh install, or the import already finished and the file was renamed.</summary>
     NothingToImport,
     Imported,
-    /// <summary>The import committed on an earlier start but the rename didn't happen; the rename was retried.</summary>
     AlreadyImported,
-    /// <summary>Nothing was imported and <c>catalog.json</c> was left exactly as it was; the next start tries again.</summary>
     Failed,
 }
 
 public sealed record CatalogImportResult(CatalogImportOutcome Outcome, int ImportedCount = 0, string? Message = null);
 
-/// <summary>
-/// The one-time move from the foundation's <c>catalog.json</c> to SQLite (Android UI design §6, plan step 1.2): every entry
-/// and the last-used direction in one transaction, then the file is renamed <c>catalog.v1.imported.json</c>. Any failure
-/// before the commit leaves both the database and the file untouched, so the next start retries. A marker in
-/// <c>Settings</c>, written in the same transaction, makes a crash between the commit and the rename safe: the next start
-/// only finishes the rename.
-/// </summary>
 public sealed class CatalogJsonImporter(Database database)
 {
     public const string ImportedFileName = "catalog.v1.imported.json";
 
-    /// <summary>Test seam: runs after each entry is written inside the transaction (a throw simulates a crash mid-import).</summary>
     internal Action<int>? AfterEntrySaved { get; set; }
 
     public CatalogImportResult ImportIfNeeded(string filesDirectory)
@@ -85,7 +74,6 @@ public sealed class CatalogJsonImporter(Database database)
     {
         try
         {
-            // Never overwrite an earlier imported copy: keep both (the new name gets a counter).
             string target = importedPath;
             for (int i = 1; File.Exists(target); i++)
                 target = Path.Combine(Path.GetDirectoryName(importedPath)!, $"catalog.v1.imported-{i}.json");
@@ -94,7 +82,6 @@ public sealed class CatalogJsonImporter(Database database)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // The data is safe in the database; the rename is retried on the next start (the marker says so).
             return new CatalogImportResult(outcome, count);
         }
     }

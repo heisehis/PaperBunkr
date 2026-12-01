@@ -5,10 +5,6 @@ using Avalonia.Headless;
 
 namespace Paperbunkr.Mobile.Tests;
 
-/// <summary>
-/// One headless Avalonia session for the assembly, running the real mobile <see cref="App"/> (tokens, styles, Fluent theme) on
-/// its own dispatcher thread. Tests run UI work with <see cref="RunAsync"/>.
-/// </summary>
 public static class HeadlessSession
 {
     public static AppBuilder BuildAvaloniaApp() =>

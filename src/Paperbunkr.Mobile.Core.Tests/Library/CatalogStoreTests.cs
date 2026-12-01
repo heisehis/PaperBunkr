@@ -49,13 +49,13 @@ public class CatalogStoreTests
         catalog.Entries.AddRange(Enumerable.Range(1, 30).Select(SampleEntry));
         new CatalogStore(dir.Path).Save(catalog);
 
-        var loaded = new CatalogStore(dir.Path).Load(); // simulated restart
+        var loaded = new CatalogStore(dir.Path).Load();
         Assert.Null(loaded.Problem);
         Assert.Equal(ReadingDirection.RightToLeft, loaded.Catalog.LastUsedDirection);
         Assert.Equal(
             JsonSerializer.Serialize(catalog, CatalogJsonContext.Default.Catalog),
             JsonSerializer.Serialize(loaded.Catalog, CatalogJsonContext.Default.Catalog));
-        var e = loaded.Catalog.Entries[6]; // i = 7: has an override
+        var e = loaded.Catalog.Entries[6];
         Assert.Equal(ReadingDirection.LeftToRight, e.DirectionOverride);
         Assert.Equal(new ReadingProgress(7, 7), e.Progress);
     }
@@ -113,7 +113,7 @@ public class CatalogStoreTests
     [Theory]
     [InlineData("{ this is not json")]
     [InlineData("null")]
-    [InlineData("{\"version\":1,\"entries\":[{\"id\":\"6f9619ff-8b86-d011-b42d-00c04fc964ff\"}]}")] // required members missing
+    [InlineData("{\"version\":1,\"entries\":[{\"id\":\"6f9619ff-8b86-d011-b42d-00c04fc964ff\"}]}")]
     [InlineData("{\"version\":1,\"entries\":[null]}")]
     public void A_corrupt_file_is_preserved_and_reported_not_replaced(string content)
     {
@@ -129,7 +129,6 @@ public class CatalogStoreTests
         Assert.Equal(content, File.ReadAllText(result.Problem.PreservedPath));
         Assert.False(File.Exists(store.FilePath));
 
-        // A second corrupt file in the same second doesn't overwrite the first preserved copy.
         File.WriteAllText(store.FilePath, "{ also bad");
         var again = store.Load();
         Assert.EndsWith("catalog.corrupt-20261117-140509-1.json", again.Problem!.PreservedPath);
@@ -164,6 +163,6 @@ public class CatalogStoreTests
         long bytes = new FileInfo(store.FilePath).Length;
         output.WriteLine($"catalog.json with 500 entries: {bytes:N0} bytes ({bytes / 1024.0:F1} KiB); save {saveMs:F1} ms, load {loadMs:F1} ms (Windows host, Debug, first call includes JIT).");
         Assert.Equal(500, loaded.Catalog.Entries.Count);
-        Assert.InRange(bytes, 1, 1024 * 1024); // well under 1 MiB: JSON is fine at this scale
+        Assert.InRange(bytes, 1, 1024 * 1024);
     }
 }

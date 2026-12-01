@@ -7,14 +7,12 @@
              Background="{DynamicResource PbSurface0Brush}">
 
   <Grid>
-    <!-- The page and every reading gesture (PageView.cs). -->
     <controls:PageView x:Name="Page" Source="{Binding PageImage}" PageKey="{Binding CurrentIndex}"
                        AutomationProperties.Name="{Binding PageLabel, StringFormat='Page {0}'}" />
 
     <TextBlock Classes="pbTextMeta" Text="Loading page…" HorizontalAlignment="Center" VerticalAlignment="Center"
                IsVisible="{Binding IsLoading}" IsHitTestVisible="False" />
 
-    <!-- A page that can't be shown doesn't block reading: it says why, and turning still works. -->
     <Border Classes="card" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="300" Margin="16"
             IsVisible="{Binding HasError}" IsHitTestVisible="False">
       <StackPanel Spacing="8">
@@ -23,8 +21,6 @@
       </StackPanel>
     </Border>
 
-    <!-- Chrome, shown by a tap in the middle of the page. Themed like the desktop reader's chrome (PbSurface2), so it reads in
-         both palettes; slice 3 replaces it with the reader bar. -->
     <Border VerticalAlignment="Top" Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
             BorderThickness="0,0,0,1" Padding="4" IsVisible="{Binding IsChromeVisible}">
       <Grid ColumnDefinitions="Auto,*">

@@ -3094,6 +3094,25 @@ public class ReaderScreenViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ChapterJumps_KeepLoadedIssueOnTheIssueBeingRead()
+    {
+        // Regression: LoadedIssue was set only by LoadIssue, so after a chapter jump Save Page As / Copy Page (which decode
+        // LoadedIssue.FilePath) kept exporting pages of the issue the reader was first opened with.
+        var vm = new ReaderScreenViewModel(goBack: () => { });
+        vm.LoadIssue(_issue1Id);
+
+        vm.NextChapterCommand.Execute(null);
+        Assert.Equal(_issue2Id, vm.LoadedIssue?.Id);
+        Assert.Equal($"issue-cover:{_issue2Id}", vm.SharedElementKey);
+
+        // A fresh reader for the backward jump: a second jump is ignored while the first one's transition card is showing.
+        var back = new ReaderScreenViewModel(goBack: () => { });
+        back.LoadIssue(_issue2Id);
+        back.PreviousChapterCommand.Execute(null);
+        Assert.Equal(_issue1Id, back.LoadedIssue?.Id);
+    }
+
+    [Fact]
     public void PreviousChapterCommand_NavigatesImmediately_EvenWithAutoNavigateDisabled()
     {
         SetAutoNavigateComics(false);

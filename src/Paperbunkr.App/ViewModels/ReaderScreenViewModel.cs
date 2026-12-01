@@ -904,8 +904,6 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         }
 
         Load(issue, issue.Series, context, forcedStartPage: startPage, readingListId: readingListId, storyEventId: storyEventId, queue: queue);
-        LoadedIssue = issue;
-        OnPropertyChanged(nameof(SharedElementKey));
         IssueOpened?.Invoke(issue);
     }
 
@@ -1008,6 +1006,12 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         CurrentPage = null;
         _loadedIssueId = issue.Id;
         _loadedSeriesId = series.Id;
+
+        // Set here, not only in LoadIssue: a chapter jump (NavigateToAdjacentIssue) comes straight through Load, and
+        // LoadedIssue used to stay on the issue the reader was first opened with. Save Page As / Copy Page decode from
+        // LoadedIssue.FilePath, so after moving to the next chapter they kept exporting the first issue's pages.
+        LoadedIssue = issue;
+        OnPropertyChanged(nameof(SharedElementKey));
         _activeReadingListId = readingListId;
         _activeStoryEventId = readingListId is null ? storyEventId : null;
         _activeQueue = queue is not null && queue.IssueIds.Contains(issue.Id) ? queue : null;

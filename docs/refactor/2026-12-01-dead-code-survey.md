@@ -37,7 +37,33 @@ Paperbunkr uses. The full per-file list of what was found (and then removed) is 
     The earlier guess that `3b72ce8` caused this was wrong.
 - **Analyzer fix:** names used through a `using X = …` alias were invisible to the first version. The tool now binds
   them too.
-- **Next:** pass 3 (unused methods inside live types).
+
+## Status: pass 3 done (2026-12-01)
+
+- **Removed: 6,185 more lines.** That's 429 unused methods in live types, 19 files whose types were only used by
+  those methods (among them CE's `ComicBookNavigator`, 632 lines, and `AutomaticProgressDialog`), two unused nested
+  types, and the **DynamicExpresso** package, which only the deleted `FunctionParametersEval` used (also removed from
+  `THIRD-PARTY-NOTICES.md`).
+- **Engine** is now 300 files / 27,729 lines and **Common** 148 / 14,657, down from 74,173 lines in total at the start
+  of the day.
+- **How:** `dotnet run --project tools/DeadCodeSurvey -c Release -- <repo> <out> --members` runs a member-level
+  reachability pass. Its candidates are only ordinary methods. It never considers properties, fields, constructors,
+  overrides, virtual or abstract methods, interface implementations, attributed or extern methods, convention names
+  (`Dispose`, `GetEnumerator`, `Add`, `ShouldSerialize*`, `Reset*`, LINQ query names…), the generated or linked files,
+  or any method whose name appears in a string literal anywhere in `src/`, `tools/` or `sample-plugins/`. That rules
+  out the engine's by-name reflection, which only ever targets properties. `tools/DeadCodeSurvey/delete_methods.py`
+  removes the reported methods by line range. It skips any method that shares a line or contains a preprocessor
+  directive (none did).
+- **Fixpoint:** the type and member passes were alternated until neither found anything new (three rounds). What's
+  left unreachable is the 15 generated `MetronInfo` wrapper types, plus test-only code that tests depend on:
+  `ComicDatabase.SaveXml` (builds the CE migration fixture), `ComicPageInfoCollection.FindByImageIndex` and
+  `BookEventArgs`.
+- **Checks:** both solutions build with 0 errors. Engine.Tests 4/4, Mobile.Core.Tests 175/175, Plugins.Tests 271/271,
+  Data CE-migration/import/reading-list/naming tests 504/504, and 690 App tests (engine-driven file tests, scanner,
+  write-back, thumbnails, CE migration, organizer, virtual tags, reader and panel suites) all pass. Two load-timing
+  flakes passed on rerun: `CommandStatsTests` and the large-import healing test.
+- **Next:** the larger refactors (splitting the big view models, `PaperbunkrDbContext` configurations), each with its
+  own design round.
 
 ## Result
 

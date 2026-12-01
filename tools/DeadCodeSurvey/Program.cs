@@ -119,7 +119,7 @@ var generators = new Microsoft.CodeAnalysis.Diagnostics.AnalyzerFileReference(mv
 Console.WriteLine($"MVVM generators: {generators.Count}");
 var poolRefs = pool.Values.Select(v => (MetadataReference)MetadataReference.CreateFromFile(v)).ToList();
 
-foreach (var p in projects.OrderBy(p => p.Kind == "target" ? 0 : 1))
+(CSharpCompilation Compilation, List<SyntaxTree> Trees) Compile(Proj p)
 {
     string? bin = FindBin(p);
     var refs = new List<MetadataReference>(frameworkRefs);
@@ -145,6 +145,19 @@ foreach (var p in projects.OrderBy(p => p.Kind == "target" ? 0 : 1))
         CSharpGeneratorDriver.Create(generators, parseOptions: parseOptions).RunGeneratorsAndUpdateCompilation(compilation, out var generatedCompilation, out _);
         compilation = (CSharpCompilation)generatedCompilation;
     }
+
+    return (compilation, trees);
+}
+
+if (args.Contains("--members"))
+{
+    MemberSurvey.Run(projects, Compile, repo, outDir, targets);
+    return;
+}
+
+foreach (var p in projects.OrderBy(p => p.Kind == "target" ? 0 : 1))
+{
+    var (compilation, trees) = Compile(p);
     if (args.Length > 2)
     {
         if (p.Name != args[2])
@@ -153,7 +166,7 @@ foreach (var p in projects.OrderBy(p => p.Kind == "target" ? 0 : 1))
         }
 
         var errors = compilation.GetDiagnostics().Where(x => x.Severity == DiagnosticSeverity.Error).ToList();
-        Console.WriteLine($"{p.Name}: {errors.Count} errors, refs={refs.Count}");
+        Console.WriteLine($"{p.Name}: {errors.Count} errors, refs={compilation.References.Count()}");
         foreach (var g in errors.GroupBy(x => x.Id).OrderByDescending(g => g.Count()).Take(6))
         {
             Console.WriteLine($"  {g.Key} x{g.Count()}: {g.First().GetMessage()}");
@@ -242,7 +255,7 @@ foreach (var p in projects.OrderBy(p => p.Kind == "target" ? 0 : 1))
         }
     }
 
-    Console.WriteLine($"{p.Kind,-6} {p.Name,-45} files={p.Sources.Count,5} bound={bound,7} bin={(bin is null ? "MISSING" : "ok")}");
+    Console.WriteLine($"{p.Kind,-6} {p.Name,-45} files={p.Sources.Count,5} bound={bound,7} bin={(FindBin(p) is null ? "MISSING" : "ok")}");
 }
 
 foreach (var axaml in Directory.EnumerateFiles(Path.Combine(repo, "src"), "*.axaml", SearchOption.AllDirectories).Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj)[\\/]")))

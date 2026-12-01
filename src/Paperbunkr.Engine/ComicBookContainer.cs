@@ -88,20 +88,6 @@ namespace cYo.Projects.ComicRack.Engine
 			OnBookListChanged();
 		}
 
-		public void Consolidate()
-		{
-			foreach (ComicBook book in Books)
-			{
-				book.Pages.Consolidate();
-				book.TrimExcessPageInfo();
-			}
-		}
-
-		protected void AttachBooks(ComicBookCollection list)
-		{
-			books = list;
-		}
-
 		protected virtual void OnBookChanged(ContainerBookChangedEventArgs e)
 		{
 			if (this.BookChanged != null)
@@ -129,13 +115,6 @@ namespace cYo.Projects.ComicRack.Engine
 		public IEnumerable<ComicBook> GetBooks()
 		{
 			return Books;
-		}
-
-		public IEnumerable<string> GetBookFiles()
-		{
-			return from cb in Books
-				where cb.IsLinked
-				select cb.FilePath;
 		}
 
 		public int Add(ComicBook comicBook)

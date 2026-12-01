@@ -112,11 +112,6 @@ namespace cYo.Projects.ComicRack.Engine
 				Name = name;
 			}
 
-			private T GetValue<T>(string value, T def)
-			{
-				return IniFile.GetValue(Path.Combine(PackagePath, "package.ini"), value, def);
-			}
-
 			private void InitValues()
 			{
 				IniFile iniFile = new IniFile(Path.Combine(PackagePath, "package.ini"));
@@ -459,15 +454,6 @@ namespace cYo.Projects.ComicRack.Engine
 			{
 				CommitInstallPackage(p);
 			});
-		}
-
-		public void RemovePending()
-		{
-			GetPackages().ForEach(delegate(Package p)
-			{
-				FileUtility.SafeDelete(Path.Combine(p.PackagePath, ".remove"));
-			});
-			FileUtility.SafeDirectoryDelete(PendingPackagePath);
 		}
 
 		private bool CommitInstallPackage(Package package)

@@ -85,18 +85,6 @@ namespace cYo.Projects.ComicRack.Engine
 			}
 		}
 
-		public ComicBook FindItemByFileName(string fileName)
-		{
-			return Find((ComicBook cb) => string.Equals(cb.FileName, fileName, StringComparison.OrdinalIgnoreCase));
-		}
-
-		public ComicBook FindItemByFileNameSize(string file)
-		{
-			FileInfo fi = new FileInfo(file);
-			string name = Path.GetFileNameWithoutExtension(file);
-			return Find((ComicBook cb) => string.Equals(cb.FileName, name, StringComparison.OrdinalIgnoreCase) && cb.FileSize == fi.Length);
-		}
-
 		private void OnBookAdded(ComicBook item)
 		{
 			using (ItemMonitor.Lock(fileDictionary))

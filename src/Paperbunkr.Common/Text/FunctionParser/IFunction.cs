@@ -5,7 +5,6 @@ using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
 using System.Reflection;
-using DynamicExpresso;
 
 namespace cYo.Common.Text.FunctionParser
 {

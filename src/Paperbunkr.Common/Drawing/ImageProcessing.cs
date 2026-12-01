@@ -148,62 +148,6 @@ namespace cYo.Common.Drawing
             return source.Copy(source.Size.ToRectangle(), PixelFormat.Format32bppArgb);
         }
 
-        public unsafe static void ChangeAlpha(this Bitmap bitmap, Rectangle clipRectangle, float alphaStart, float alphaEnd)
-        {
-            if (bitmap == null || bitmap.PixelFormat != PixelFormat.Format32bppArgb)
-                throw new ArgumentException("must be 32 bit bitmap");
-
-            Rectangle rectangle = bitmap.Size.ToRectangle();
-            if (clipRectangle.IsEmpty)
-                clipRectangle = rectangle;
-            else
-                clipRectangle.Intersect(rectangle);
-
-            if (clipRectangle.Width == 0 || clipRectangle.Height == 0)
-                return;
-
-            BitmapData bitmapData = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadWrite, bitmap.PixelFormat);
-            float num = (alphaEnd - alphaStart) / (float)clipRectangle.Height;
-            float num2 = alphaStart * 256f;
-            try
-            {
-                int num3 = bitmapData.Stride / bitmap.Width;
-                int stride = bitmapData.Stride;
-                int num4 = clipRectangle.Width * num3;
-                int num5 = stride - num4;
-                byte* ptr = (byte*)(void*)bitmapData.Scan0 + clipRectangle.Top * stride + clipRectangle.Left * num3;
-                for (byte* ptr2 = ptr + clipRectangle.Height * stride; ptr < ptr2; ptr += num5)
-                {
-                    byte* ptr3 = ptr + num4;
-                    byte b = (byte)num2;
-                    for (; ptr < ptr3; ptr += num3)
-                    {
-                        ptr[3] = (byte)(ptr[3] * b >> 8);
-                    }
-                    num2 += num;
-                }
-            }
-            finally
-            {
-                bitmap.UnlockBits(bitmapData);
-            }
-        }
-
-        public static void ChangeAlpha(this Bitmap bitmap, float alphaStart, float alphaEnd)
-        {
-            bitmap.ChangeAlpha(new Rectangle(0, 0, bitmap.Width, bitmap.Height), alphaStart, alphaEnd);
-        }
-
-        public static void ChangeAlpha(this Bitmap bitmap, float alpha)
-        {
-            bitmap.ChangeAlpha(alpha, alpha);
-        }
-
-        public static void ChangeAlpha(this Bitmap bitmap, byte alpha)
-        {
-            bitmap.ChangeAlpha((float)(int)alpha / 255f);
-        }
-
         public static Rectangle GetTransparentBounds(this Bitmap bitmap, byte alpha = 16)
         {
             if (bitmap.PixelFormat != PixelFormat.Format32bppArgb)
@@ -299,137 +243,6 @@ namespace cYo.Common.Drawing
             bitmap.Invert(Rectangle.Empty);
         }
 
-        public unsafe static void ToGrayScale(this Bitmap bitmap, Rectangle clipRectangle)
-        {
-            CheckFormat(bitmap);
-            Rectangle rectangle = bitmap.Size.ToRectangle();
-            if (clipRectangle.IsEmpty)
-                clipRectangle = rectangle;
-            else
-                clipRectangle.Intersect(rectangle);
-
-            if (clipRectangle.Width == 0 || clipRectangle.Height == 0)
-                return;
-
-            BitmapData bitmapData = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadWrite, bitmap.PixelFormat);
-            try
-            {
-                int pixelWidth = bitmapData.Stride / bitmap.Width;
-                int stride = bitmapData.Stride;
-                byte* pbase = (byte*)(void*)bitmapData.Scan0 + clipRectangle.Top * stride + clipRectangle.Left * pixelWidth;
-                int clipScanLen = clipRectangle.Width * pixelWidth;
-                Parallel.For(0, clipRectangle.Height, (int h) =>
-                {
-                    byte* ptr = pbase + stride * h;
-                    for (byte* ptr2 = ptr + clipScanLen; ptr < ptr2; ptr += pixelWidth)
-                    {
-                        byte* intPtr = ptr;
-                        byte* intPtr2 = ptr + 1;
-                        byte b;
-                        ptr[2] = (b = (byte)(0.299f * (float)(int)ptr[2] + 0.587f * (float)(int)ptr[1] + 0.114f * (float)(int)(*ptr)));
-                        *intPtr2 = b;
-                        *intPtr = b;
-                    }
-                });
-            }
-            finally
-            {
-                bitmap.UnlockBits(bitmapData);
-            }
-        }
-
-        public static void ToGrayScale(this Bitmap bitmap)
-        {
-            bitmap.ToGrayScale(Rectangle.Empty);
-        }
-
-        public unsafe static void ChangeBrightness(this Bitmap bitmap, Rectangle clipRectangle, int brightness)
-        {
-            CheckFormat(bitmap);
-            Rectangle rectangle = bitmap.Size.ToRectangle();
-            if (clipRectangle.IsEmpty)
-                clipRectangle = rectangle;
-            else
-                clipRectangle.Intersect(rectangle);
-
-            if (clipRectangle.Width == 0 || clipRectangle.Height == 0)
-                return;
-
-            BitmapData bitmapData = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadWrite, bitmap.PixelFormat);
-            try
-            {
-                int pixelWidth = bitmapData.Stride / bitmap.Width;
-                int stride = bitmapData.Stride;
-                byte* pbase = (byte*)(void*)bitmapData.Scan0 + clipRectangle.Top * stride + clipRectangle.Left * pixelWidth;
-                int clipScanLen = clipRectangle.Width * pixelWidth;
-                Parallel.For(0, clipRectangle.Height, (int h) =>
-                {
-                    byte* ptr = pbase + stride * h;
-                    for (byte* ptr2 = ptr + clipScanLen; ptr < ptr2; ptr += pixelWidth)
-                    {
-                        *ptr = (byte)Math.Min(Math.Max(*ptr + brightness, 0), 255);
-                        ptr[1] = (byte)Math.Min(Math.Max(ptr[1] + brightness, 0), 255);
-                        ptr[2] = (byte)Math.Min(Math.Max(ptr[2] + brightness, 0), 255);
-                    }
-                });
-            }
-            finally
-            {
-                bitmap.UnlockBits(bitmapData);
-            }
-        }
-
-        public static void ChangeBrightness(this Bitmap bitmap, int brightness)
-        {
-            bitmap.ChangeBrightness(Rectangle.Empty, brightness);
-        }
-
-        public unsafe static void ChangeContrast(this Bitmap bitmap, Rectangle clipRectangle, int contrast)
-        {
-            if (contrast < -100 || contrast > 100)
-                throw new ArgumentException("Must be in the range +/- 100");
-
-            float c = (100f + (float)contrast) / 100f;
-            c *= c;
-            CheckFormat(bitmap);
-            Rectangle rectangle = bitmap.Size.ToRectangle();
-            if (clipRectangle.IsEmpty)
-                clipRectangle = rectangle;
-            else
-                clipRectangle.Intersect(rectangle);
-
-            if (clipRectangle.Width == 0 || clipRectangle.Height == 0)
-                return;
-
-            BitmapData bitmapData = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadWrite, bitmap.PixelFormat);
-            try
-            {
-                int pixelWidth = bitmapData.Stride / bitmap.Width;
-                int stride = bitmapData.Stride;
-                byte* pbase = (byte*)(void*)bitmapData.Scan0 + clipRectangle.Top * stride + clipRectangle.Left * pixelWidth;
-                int clipScanLen = clipRectangle.Width * pixelWidth;
-                Parallel.For(0, clipRectangle.Height, (int h) =>
-                {
-                    byte* ptr = pbase + stride * h;
-                    for (byte* ptr2 = ptr + clipScanLen; ptr < ptr2; ptr += pixelWidth)
-                    {
-                        *ptr = (byte)Math.Min(Math.Max((float)(*ptr - 128) * c + 128f, 0f), 255f);
-                        ptr[1] = (byte)Math.Min(Math.Max((float)(ptr[1] - 128) * c + 128f, 0f), 255f);
-                        ptr[2] = (byte)Math.Min(Math.Max((float)(ptr[2] - 128) * c + 128f, 0f), 255f);
-                    }
-                });
-            }
-            finally
-            {
-                bitmap.UnlockBits(bitmapData);
-            }
-        }
-
-        public static void ChangeContrast(this Bitmap bitmap, int contrast)
-        {
-            bitmap.ChangeContrast(Rectangle.Empty, contrast);
-        }
-
         public unsafe static void ChangeGamma(this Bitmap bitmap, Rectangle clipRectangle, double red, double green, double blue)
         {
             CheckFormat(bitmap);
@@ -479,84 +292,9 @@ namespace cYo.Common.Drawing
             }
         }
 
-        public static void ChangeGamma(this Bitmap bitmap, double red, double green, double blue)
-        {
-            bitmap.ChangeGamma(Rectangle.Empty, red, green, blue);
-        }
-
         public static void ChangeGamma(this Bitmap bitmap, float grayGamma)
         {
             bitmap.ChangeGamma(Rectangle.Empty, grayGamma, grayGamma, grayGamma);
-        }
-
-        public unsafe static void Colorize(this Bitmap bitmap, Rectangle clipRectangle, int red, int green, int blue, PixelOperation operation = PixelOperation.Multiply)
-        {
-            CheckFormat(bitmap);
-            if (red < -255 || red > 255 || green < -255 || green > 255 || blue < -255 || blue > 255)
-                throw new ArgumentException("values must be in the range +/- 255");
-
-            CheckFormat(bitmap);
-            Rectangle rectangle = bitmap.Size.ToRectangle();
-            if (clipRectangle.IsEmpty)
-                clipRectangle = rectangle;
-            else
-                clipRectangle.Intersect(rectangle);
-
-            if (clipRectangle.Width == 0 || clipRectangle.Height == 0)
-                return;
-
-            BitmapData bitmapData = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadWrite, bitmap.PixelFormat);
-            try
-            {
-                int pixelWidth = bitmapData.Stride / bitmap.Width;
-                int stride = bitmapData.Stride;
-                byte* pbase = (byte*)(void*)bitmapData.Scan0 + clipRectangle.Top * stride + clipRectangle.Left * pixelWidth;
-                int clipScanLen = clipRectangle.Width * pixelWidth;
-                Parallel.For(0, clipRectangle.Height, (int h) =>
-                {
-                    byte* ptr = pbase + stride * h;
-                    byte* ptr2 = ptr + clipScanLen;
-                    switch (operation)
-                    {
-                        case PixelOperation.Add:
-                            for (; ptr < ptr2; ptr += pixelWidth)
-                            {
-                                *ptr = (byte)Math.Min(Math.Max(*ptr + blue, 0), 255);
-                                ptr[1] = (byte)Math.Min(Math.Max(ptr[1] + green, 0), 255);
-                                ptr[2] = (byte)Math.Min(Math.Max(ptr[2] + red, 0), 255);
-                            }
-                            return;
-                        case PixelOperation.Replace:
-                            for (; ptr < ptr2; ptr += pixelWidth)
-                            {
-                                *ptr = (byte)blue;
-                                ptr[1] = (byte)green;
-                                ptr[2] = (byte)red;
-                            }
-                            return;
-                    }
-                    for (; ptr < ptr2; ptr += pixelWidth)
-                    {
-                        *ptr = (byte)Math.Min(Math.Max(*ptr * blue / 256, 0), 255);
-                        ptr[1] = (byte)Math.Min(Math.Max(ptr[1] * green / 256, 0), 255);
-                        ptr[2] = (byte)Math.Min(Math.Max(ptr[2] * red / 256, 0), 255);
-                    }
-                });
-            }
-            finally
-            {
-                bitmap.UnlockBits(bitmapData);
-            }
-        }
-
-        public static void Colorize(this Bitmap bitmap, int red, int green, int blue)
-        {
-            bitmap.Colorize(Rectangle.Empty, red, green, blue);
-        }
-
-        public static void Colorize(this Bitmap bitmap, Color color)
-        {
-            bitmap.Colorize(color.R, color.G, color.B);
         }
 
         public unsafe static void ApplyColorMatrix(this Bitmap bitmap, Rectangle clipRectangle, ColorMatrix matrix)
@@ -702,11 +440,6 @@ namespace cYo.Common.Drawing
             }
         }
 
-        public static void Convolute(this Bitmap bitmap, ConvolutionMatrix m)
-        {
-            bitmap.Convolute(Rectangle.Empty, m);
-        }
-
         public static void Smooth(this Bitmap bitmap, Rectangle clipRectangle, int weight)
         {
             bitmap.Convolute(clipRectangle, new ConvolutionMatrix(1)
@@ -731,56 +464,6 @@ namespace cYo.Common.Drawing
             bitmap.Smooth(Rectangle.Empty);
         }
 
-        public static void GaussianBlur(this Bitmap bitmap, Rectangle clipRectangle, int weight)
-        {
-            ConvolutionMatrix convolutionMatrix = new ConvolutionMatrix(1);
-            convolutionMatrix.Pixel = weight;
-            ConvolutionMatrix m = convolutionMatrix;
-            int num2 = (m.BottomMid = 2);
-            int num4 = (m.MidRight = num2);
-            int num7 = (m.TopMid = (m.MidLeft = num4));
-            m.Divisor = weight + 12;
-            bitmap.Convolute(clipRectangle, m);
-        }
-
-        public static void GaussianBlur(this Bitmap bitmap, int weight)
-        {
-            bitmap.GaussianBlur(Rectangle.Empty, weight);
-        }
-
-        public static void GaussianBlur(this Bitmap bitmap, Rectangle clipRectangle)
-        {
-            bitmap.GaussianBlur(clipRectangle, 4);
-        }
-
-        public static void GaussianBlur(this Bitmap bitmap)
-        {
-            bitmap.GaussianBlur(Rectangle.Empty);
-        }
-
-        public static void MeanRemoval(this Bitmap bitmap, Rectangle clipRectangle, int weight)
-        {
-            bitmap.Convolute(clipRectangle, new ConvolutionMatrix(-1)
-            {
-                Pixel = weight,
-                Divisor = weight - 8
-            });
-        }
-
-        public static void MeanRemoval(this Bitmap bitmap, int weight)
-        {
-            bitmap.MeanRemoval(Rectangle.Empty, weight);
-        }
-
-        public static void MeanRemoval(this Bitmap bitmap, Rectangle clipRectangle)
-        {
-            bitmap.MeanRemoval(clipRectangle, 9);
-        }
-
-        public static void MeanRemoval(this Bitmap bitmap)
-        {
-            bitmap.MeanRemoval(Rectangle.Empty);
-        }
 
         public static void Sharpen(this Bitmap bitmap, Rectangle clipRectangle, int a, int b)
         {
@@ -811,40 +494,6 @@ namespace cYo.Common.Drawing
         public static void Sharpen(this Bitmap bitmap)
         {
             bitmap.Sharpen(Rectangle.Empty);
-        }
-
-        public static void EmbossLaplacian(this Bitmap b, Rectangle clipRectangle)
-        {
-            ConvolutionMatrix m = new ConvolutionMatrix(-1);
-            int num2 = (m.BottomMid = 0);
-            int num4 = (m.MidRight = num2);
-            int num7 = (m.TopMid = (m.MidLeft = num4));
-            m.Pixel = 4;
-            m.Offset = 127;
-            b.Convolute(clipRectangle, m);
-        }
-
-        public static void EmbossLaplacian(this Bitmap b)
-        {
-            b.EmbossLaplacian(Rectangle.Empty);
-        }
-
-        public static void EdgeDetectQuick(this Bitmap bitmap, Rectangle clipRectangle)
-        {
-            ConvolutionMatrix m = default(ConvolutionMatrix);
-            int num2 = (m.TopRight = -1);
-            int num5 = (m.TopLeft = (m.TopMid = num2));
-            num2 = (m.MidRight = 0);
-            num5 = (m.MidLeft = (m.Pixel = num2));
-            num2 = (m.BottomRight = 1);
-            num5 = (m.BottomLeft = (m.BottomMid = num2));
-            m.Offset = 127;
-            bitmap.Convolute(clipRectangle, m);
-        }
-
-        public static void EdgeDetectQuick(this Bitmap bitmap)
-        {
-            bitmap.EdgeDetectQuick(Rectangle.Empty);
         }
 
         public unsafe static Bitmap ResizeFast(Bitmap source, int newWidth, int newHeight, PixelFormat format, ResizeFastInterpolation method)
@@ -1439,29 +1088,6 @@ namespace cYo.Common.Drawing
             }
         }
 
-        public static void ApplyAdjustment(this Bitmap bitmap, Rectangle clipRectangle, BitmapAdjustment adjustment)
-        {
-            CheckFormat(bitmap);
-            float wp = 1f;
-            float bp = 0f;
-            if (adjustment.HasAutoContrast)
-                bitmap.GetBlackWhitePoint(out bp, out wp);
-
-            if (adjustment.HasColorTransformations || wp < 0.95f || bp > 0.05f)
-                bitmap.ApplyColorMatrix(clipRectangle, CreateColorMatrix(bp, wp, adjustment.Contrast, adjustment.Brightness, adjustment.Saturation, adjustment.WhitePointColor));
-
-            if (adjustment.HasGamma)
-                bitmap.ChangeGamma(1f + adjustment.Gamma);
-
-            if (adjustment.Sharpen != 0)
-                bitmap.Sharpen(clipRectangle, (4 - adjustment.Sharpen) * 5, 1);
-        }
-
-        public static void ApplyAdjustment(this Bitmap bitmap, BitmapAdjustment adjustment)
-        {
-            bitmap.ApplyAdjustment(Rectangle.Empty, adjustment);
-        }
-
         public static Bitmap CreateAdjustedBitmap(this Bitmap bitmap, BitmapAdjustment adjustment, PixelFormat pixelFormat, bool alwaysClone)
         {
             if (bitmap == null)
@@ -1504,11 +1130,6 @@ namespace cYo.Common.Drawing
                 }
                 return null;
             }
-        }
-
-        public static Bitmap CreateAdjustedBitmap(this Bitmap bitmap, BitmapAdjustment adjustment, bool alwaysClone)
-        {
-            return bitmap.CreateAdjustedBitmap(adjustment, PixelFormat.Format32bppArgb, alwaysClone);
         }
 
         public static void Process(this Bitmap bitmap, IEnumerable<ImageAction> processingStack)

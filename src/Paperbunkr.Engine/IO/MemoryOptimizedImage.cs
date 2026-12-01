@@ -275,13 +275,6 @@ namespace cYo.Projects.ComicRack.Engine.IO
 			s.Write(Data, 0, Data.Length);
 		}
 
-		public Bitmap Detach()
-		{
-			Bitmap result = Bitmap;
-			bitmap = null;
-			return result;
-		}
-
 		protected Bitmap UpdateImageFromData(byte[] imageData)
 		{
 			return Bitmap = OnCreateImage(imageData);

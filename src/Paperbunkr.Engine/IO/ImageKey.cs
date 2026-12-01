@@ -71,13 +71,6 @@ namespace cYo.Projects.ComicRack.Engine.IO
 		{
 		}
 
-		public void UpdateFileInfo()
-		{
-			modified = GetSafeModifiedTime(location);
-			size = GetSafeSize(location);
-			hashCode = 0;
-		}
-
 		public bool IsSameFile(string location, long size, DateTime modified)
 		{
 			if (this.location == location && this.size == size)

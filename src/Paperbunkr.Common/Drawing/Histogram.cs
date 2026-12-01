@@ -118,15 +118,5 @@ namespace cYo.Common.Drawing
 			}
 			return array2;
 		}
-
-		private static float[] Normalize(IList<float> array, float factor)
-		{
-			float[] array2 = new float[array.Count];
-			for (int i = 0; i < array.Count; i++)
-			{
-				array2[i] = array[i] / factor;
-			}
-			return array2;
-		}
 	}
 }

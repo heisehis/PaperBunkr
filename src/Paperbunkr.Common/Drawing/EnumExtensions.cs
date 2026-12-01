@@ -14,11 +14,6 @@ namespace cYo.Common.Drawing
 			return (ImageRotation)(degrees / 90);
 		}
 
-		public static ImageRotation RotateRight(this ImageRotation rotate)
-		{
-			return (ImageRotation)((int)(rotate + 1) % 4);
-		}
-
 		public static ImageRotation RotateLeft(this ImageRotation rotate)
 		{
 			return (ImageRotation)((int)(rotate - 1 + 4) % 4);
@@ -42,81 +37,6 @@ namespace cYo.Common.Drawing
 			default:
 				return 0;
 			}
-		}
-
-		public static StringAlignment ToAlignment(this ContentAlignment ca)
-		{
-			switch (ca)
-			{
-			case ContentAlignment.TopCenter:
-			case ContentAlignment.MiddleCenter:
-			case ContentAlignment.BottomCenter:
-				return StringAlignment.Center;
-			case ContentAlignment.TopRight:
-			case ContentAlignment.MiddleRight:
-			case ContentAlignment.BottomRight:
-				return StringAlignment.Far;
-			default:
-				return StringAlignment.Near;
-			}
-		}
-
-		public static StringAlignment ToLineAlignment(this ContentAlignment ca)
-		{
-			switch (ca)
-			{
-			case ContentAlignment.BottomLeft:
-			case ContentAlignment.BottomCenter:
-			case ContentAlignment.BottomRight:
-				return StringAlignment.Far;
-			case ContentAlignment.MiddleLeft:
-			case ContentAlignment.MiddleCenter:
-			case ContentAlignment.MiddleRight:
-				return StringAlignment.Center;
-			default:
-				return StringAlignment.Near;
-			}
-		}
-
-		public static ContentAlignment FromAlignments(StringAlignment alignment, StringAlignment lineAlignment)
-		{
-			switch (alignment)
-			{
-			case StringAlignment.Near:
-				switch (lineAlignment)
-				{
-				case StringAlignment.Near:
-					return ContentAlignment.TopLeft;
-				case StringAlignment.Center:
-					return ContentAlignment.MiddleLeft;
-				case StringAlignment.Far:
-					return ContentAlignment.BottomLeft;
-				}
-				break;
-			case StringAlignment.Center:
-				switch (lineAlignment)
-				{
-				case StringAlignment.Near:
-					return ContentAlignment.TopCenter;
-				case StringAlignment.Center:
-					return ContentAlignment.MiddleCenter;
-				case StringAlignment.Far:
-					return ContentAlignment.BottomCenter;
-				}
-				break;
-			case StringAlignment.Far:
-				switch (lineAlignment)
-				{
-				case StringAlignment.Near:
-					return ContentAlignment.TopRight;
-				case StringAlignment.Center:
-					return ContentAlignment.MiddleRight;
-				case StringAlignment.Far:
-					return ContentAlignment.BottomRight;
-				}
-				break;
-			}
-			return ContentAlignment.TopLeft;
 		}
 	}
 }

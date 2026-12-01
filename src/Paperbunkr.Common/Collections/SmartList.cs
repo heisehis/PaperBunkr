@@ -210,56 +210,11 @@ namespace cYo.Common.Collections
 			DoSort(innerList.Sort);
 		}
 
-		public SmartList<U> ConvertAll<U>(Converter<T, U> converter)
-		{
-			SmartList<U> smartList = new SmartList<U>();
-			using (GetLock(write: false))
-			{
-				foreach (T inner in innerList)
-				{
-					smartList.Add(converter(inner));
-				}
-				return smartList;
-			}
-		}
-
-		public bool TrueForAll(Predicate<T> predicate)
-		{
-			using (GetLock(write: false))
-			{
-				return innerList.TrueForAll(predicate);
-			}
-		}
-
 		public T Find(Predicate<T> predicate)
 		{
 			using (GetLock(write: false))
 			{
 				return innerList.Find(predicate);
-			}
-		}
-
-		public SmartList<T> FindAll(Predicate<T> predicate)
-		{
-			SmartList<T> smartList = new SmartList<T>();
-			using (GetLock(write: false))
-			{
-				foreach (T inner in innerList)
-				{
-					if (predicate(inner))
-					{
-						smartList.Add(inner);
-					}
-				}
-				return smartList;
-			}
-		}
-
-		public bool Exists(Predicate<T> predicate)
-		{
-			using (GetLock(write: false))
-			{
-				return innerList.Exists(predicate);
 			}
 		}
 
@@ -319,14 +274,6 @@ namespace cYo.Common.Collections
 			}
 		}
 
-		public void TrimExcess()
-		{
-			using (GetLock(write: true))
-			{
-				innerList.TrimExcess();
-			}
-		}
-
 		public void Move(int oldIndex, int newIndex)
 		{
 			if (oldIndex == newIndex)
@@ -354,51 +301,6 @@ namespace cYo.Common.Collections
 		public void Move(T item, int newIndex)
 		{
 			Move(IndexOf(item), newIndex);
-		}
-
-		public void MoveRelative(int n, int delta)
-		{
-			Move(n, n + delta);
-		}
-
-		public void MoveRelative(T item, int delta)
-		{
-			MoveRelative(IndexOf(item), delta);
-		}
-
-		public void MoveToBeginning(T item)
-		{
-			Move(item, 0);
-		}
-
-		public void MoveToEnd(T item)
-		{
-			using (GetLock(write: true))
-			{
-				Move(item, Count - 1);
-			}
-		}
-
-		public bool IsAtStart(T item)
-		{
-			return IndexOf(item) == 0;
-		}
-
-		public bool IsAtEnd(T item)
-		{
-			return IndexOf(item) == Count - 1;
-		}
-
-		public T GetItemOrDefault(int i)
-		{
-			try
-			{
-				return this[i];
-			}
-			catch
-			{
-				return default(T);
-			}
 		}
 
 		public void Add(T item)

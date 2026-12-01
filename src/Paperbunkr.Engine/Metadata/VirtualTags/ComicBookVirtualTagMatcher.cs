@@ -30,15 +30,6 @@ namespace cYo.Projects.ComicRack.Engine
 			return Attribute.GetCustomAttribute(type, typeof(ComicBookMatcherHintAttribute)) as ComicBookMatcherHintAttribute;
 		}
 
-		public static Type GetMatcher(IVirtualTag tag)
-		{
-            if (tag is null || string.IsNullOrEmpty(tag.PropertyName))
-                return default;
-
-            return GetAvailableMatcherTypes().FirstOrDefault(x => typeof(ComicBookVirtualTagMatcher).IsAssignableFrom(x) 
-                && GetAttribute(x).Properties.FirstOrDefault() == tag.PropertyName);
-		}
-
 		public override string DescriptionNeutral
 		{
 			get

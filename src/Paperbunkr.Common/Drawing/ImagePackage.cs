@@ -124,14 +124,6 @@ namespace cYo.Common.Drawing
 			}
 		}
 
-		public void AddRange(IEnumerable<IVirtualFolder> packages, Func<string, IEnumerable<string>> mapKeys = null)
-		{
-			packages.SafeForEach(delegate(IVirtualFolder p)
-			{
-				Add(p, mapKeys);
-			});
-		}
-
 		public bool ImageExists(string key)
 		{
 			ImageItem value;

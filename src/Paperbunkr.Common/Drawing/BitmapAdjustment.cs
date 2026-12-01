@@ -136,48 +136,6 @@ namespace cYo.Common.Drawing
 		{
 		}
 
-		public BitmapAdjustment ChangeSaturation(float saturation)
-		{
-			Saturation = saturation;
-			return this;
-		}
-
-		public BitmapAdjustment ChangeBrightness(float brightness)
-		{
-			Brightness = brightness;
-			return this;
-		}
-
-		public BitmapAdjustment ChangeContrast(float contrast)
-		{
-			Contrast = contrast;
-			return this;
-		}
-
-		public BitmapAdjustment ChangeGamma(float gamma)
-		{
-			Gamma = gamma;
-			return this;
-		}
-
-		public BitmapAdjustment ChangeWhitepoint(Color whitePoint)
-		{
-			WhitePointColor = whitePoint;
-			return this;
-		}
-
-		public BitmapAdjustment ChangeOption(BitmapAdjustmentOptions options)
-		{
-			Options = options;
-			return this;
-		}
-
-		public BitmapAdjustment ChangeSharpness(int sharpness)
-		{
-			Sharpen = sharpness;
-			return this;
-		}
-
 		public override bool Equals(object compare)
 		{
 			if (!(compare is BitmapAdjustment))

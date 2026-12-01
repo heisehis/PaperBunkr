@@ -43,21 +43,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.XmlInfo
             return GetProviderInfos<XmlInfoProviderInfo>().Where(x => x.ProviderType.BaseType.GetGenericArguments().LastOrDefault(t => t == type) != null).OrderBy(x => x.XmlInfoFile.Order);
         }
 
-        public IEnumerable<XmlInfoProviderInfo> GetProviderInfos()
-        {
-            return GetProviderInfos<XmlInfoProviderInfo>().OrderBy(x => x.XmlInfoFile.Order);
-        }
-
-        public IEnumerable<XmlInfoFile> GetXmlInfoFiles()
-        {
-            return GetProviderInfos().Select(p => p.XmlInfoFile);
-        }
-
-        public IEnumerable<XmlInfoProvider> CreateProviders()
-        {
-            return base.CreateProviders<XmlInfoProviderInfo>();
-        }
-
         public T DeserializeAll<T>(Func<string, Stream> getDataDelegate) where T : class
         {
             foreach (var providerInfo in GetProviderInfos(typeof(T)))

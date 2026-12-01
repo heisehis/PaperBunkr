@@ -230,15 +230,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			return Enumerable.Empty<ComicBook>();
 		}
 
-		public bool IsSame(ComicSmartListItem comicSmartListItem)
-		{
-			if (comicSmartListItem != null && base.Name == comicSmartListItem.Name && base.Display == comicSmartListItem.Display && MatcherMode == comicSmartListItem.MatcherMode && NotInBaseList == comicSmartListItem.NotInBaseList && Limit == comicSmartListItem.Limit && LimitType == comicSmartListItem.LimitType && LimitValue == comicSmartListItem.LimitValue && LimitSelectionType == comicSmartListItem.LimitSelectionType && LimitRandomSeed == comicSmartListItem.LimitRandomSeed && BaseListId == comicSmartListItem.BaseListId && Matchers.SequenceEqual(comicSmartListItem.Matchers) && QuickOpen == comicSmartListItem.QuickOpen && base.Description == comicSmartListItem.Description)
-			{
-				return HasSameFilteredIds(comicSmartListItem);
-			}
-			return false;
-		}
-
 		public override object Clone()
 		{
 			return new ComicSmartListItem(this);
@@ -358,53 +349,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 				comicListItem = null;
 			}
 			return comicListItem;
-		}
-
-		public bool SetList(ComicSmartListItem item)
-		{
-			if (IsSame(item))
-			{
-				return false;
-			}
-			MatcherMode = item.MatcherMode;
-			NotInBaseList = item.NotInBaseList;
-			ComicSmartListItem comicSmartListItem = item.Clone() as ComicSmartListItem;
-			BaseListId = comicSmartListItem.BaseListId;
-			matchers = comicSmartListItem.matchers;
-			CopyExtraValues(item);
-			ResetCache();
-			Refresh();
-			return true;
-		}
-
-		public void CopyExtraValues(ComicSmartListItem item)
-		{
-			base.Name = item.Name;
-			base.Description = item.Description;
-			Limit = item.Limit;
-			LimitValue = item.LimitValue;
-			LimitSelectionType = item.LimitSelectionType;
-			LimitRandomSeed = item.LimitRandomSeed;
-			LimitType = item.LimitType;
-			QuickOpen = item.QuickOpen;
-			filteredIds = null;
-			if (item.ShouldSerializeFilteredIds())
-			{
-				FilteredIds.AddRange(item.FilteredIds);
-			}
-		}
-
-		public bool HasSameFilteredIds(ComicSmartListItem cli)
-		{
-			if (filteredIds == cli.filteredIds)
-			{
-				return true;
-			}
-			if (filteredIds != null && cli.FilteredIds != null)
-			{
-				return filteredIds.SetEquals(cli.filteredIds);
-			}
-			return false;
 		}
 
 		private static IEnumerable<ComicBook> LimitBySize(IEnumerable<ComicBook> cbl, long maxSize)

@@ -44,25 +44,6 @@ namespace cYo.Common.Collections
 			}
 		}
 
-		public void AddRange(IEnumerable<T> items, Func<T, K> predicate)
-		{
-			foreach (T t in items)
-			{
-				this.Add(t, predicate(t));
-			}
-		}
-
-		public void AddRange(IEnumerable<T> items, Func<T, IEnumerable<K>> predicate)
-		{
-			items.ParallelForEach(delegate (T item)
-			{
-				foreach (K key in predicate(item))
-				{
-					this.Add(item, key);
-				}
-			});
-		}
-
 		public void Remove(T item)
 		{
 			using (ItemMonitor.Lock(index))

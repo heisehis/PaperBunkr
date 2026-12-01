@@ -94,19 +94,6 @@ namespace cYo.Projects.ComicRack.Engine
 			return Matchers.Any((ComicBookMatcher m) => m.UsesProperty(propertyHint));
 		}
 
-		public ComicBookMatcher Optimized()
-		{
-			if (Matchers.Count == 0)
-			{
-				return null;
-			}
-			if (Matchers.Count == 1)
-			{
-				return Matchers[0];
-			}
-			return this;
-		}
-
 		public static void ConvertQueryToParamerters(IComicBookGroupMatcher gm, Tokenizer tokens)
 		{
 			tokens.Expect("MATCH");

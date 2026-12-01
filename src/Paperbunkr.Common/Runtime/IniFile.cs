@@ -243,22 +243,6 @@ namespace cYo.Common.Runtime
 			return (T)GetValue(values, name, typeof(T), def);
 		}
 
-		public static T GetValue<T>(string file, string name, T defaultValue, string section = null)
-		{
-			try
-			{
-				if (!FileExists(file))
-				{
-					return defaultValue;
-				}
-				return GetValue(ReadFile(file, section), name, defaultValue);
-			}
-			catch (Exception)
-			{
-				return defaultValue;
-			}
-		}
-
 		public static Dictionary<string, string> GetValues(TextReader tr, string section = null)
 		{
 			Dictionary<string, string> dictionary = new Dictionary<string, string>();
@@ -318,39 +302,6 @@ namespace cYo.Common.Runtime
 			}
 		}
 
-		public static IEnumerable<string> ReadSections(TextReader tr)
-		{
-			return from s in tr.ReadLines().TrimStrings().RemoveEmpty()
-				where s.StartsWith("[")
-				select s.Substring(1, s.Length - 2);
-		}
-
-		public static IEnumerable<string> ReadSections(string file)
-		{
-			List<string> list = new List<string>();
-			try
-			{
-				foreach (string item in GetFiles(file).Where(File.Exists))
-				{
-					using (StreamReader tr = File.OpenText(item))
-					{
-						foreach (string item2 in ReadSections(tr))
-						{
-							if (!list.Contains(item2, StringComparer.OrdinalIgnoreCase))
-							{
-								list.Add(item2);
-							}
-						}
-					}
-				}
-				return list;
-			}
-			catch (Exception)
-			{
-				return list;
-			}
-		}
-
 		public static Dictionary<string, string> ReadCommandLine()
 		{
 			Dictionary<string, string> dictionary = new Dictionary<string, string>();
@@ -400,20 +351,6 @@ namespace cYo.Common.Runtime
 			}
 		}
 
-		public static void UpdateProperties(object data, string file)
-		{
-			UpdateProperties(data, ReadFile(file));
-		}
-
-		public static void UpdateProperties(object data, bool withCommandLine)
-		{
-			UpdateProperties(data, DefaultIniFile);
-			if (withCommandLine)
-			{
-				UpdateProperties(data, ReadCommandLine());
-			}
-		}
-
 		public static IEnumerable<string> GetDefaultLocations(string file)
 		{
 			yield return Path.Combine(StartupFolder, file);
@@ -429,39 +366,9 @@ namespace cYo.Common.Runtime
 			}
 		}
 
-		public static IEnumerable<string> GetUserLocations(string file)
-		{
-			yield return Path.Combine(CommonApplicationDataFolder, file);
-			if (extraDefaultLocation == null)
-			{
-				yield return Path.Combine(ApplicationDataFolder, file);
-				yield break;
-			}
-			foreach (string item in extraDefaultLocation)
-			{
-				yield return Path.Combine(item, file);
-			}
-		}
-
-		public static void AddDefaultLocation(string path)
-		{
-			if (extraDefaultLocation == null)
-			{
-				extraDefaultLocation = new List<string>();
-			}
-			extraDefaultLocation.Add(path);
-			defaultIniFile = null;
-			defaultIni = null;
-		}
-
 		private static IEnumerable<string> GetFiles(string file)
 		{
 			return file.Split(MultiInitFileSeparator.ToCharArray());
-		}
-
-		private static bool FileExists(string file)
-		{
-			return GetFiles(file).Any((string f) => File.Exists(file));
 		}
 
 		private static string MakeApplicationPath(string folder)

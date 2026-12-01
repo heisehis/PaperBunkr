@@ -81,28 +81,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			return configs.Find((StackConfigItem ti) => ti.Stack == stack);
 		}
 
-		public bool IsTop(string stack, ComicBook cb)
-		{
-			StackConfigItem stackConfigItem = FindItem(stack);
-			if (stackConfigItem != null)
-			{
-				return stackConfigItem.TopId == cb.Id;
-			}
-			return false;
-		}
-
-		public void SetStackTop(string stack, ComicBook cb)
-		{
-			StackConfigItem stackConfigItem = FindItem(stack);
-			if (stackConfigItem == null)
-			{
-				AddConfig(new StackConfigItem(stack, cb.Id, null));
-				return;
-			}
-			stackConfigItem.ThumbnailKey = null;
-			stackConfigItem.TopId = cb.Id;
-		}
-
 		public void ResetStackTop(string stack)
 		{
 			StackConfigItem stackConfigItem = FindItem(stack);
@@ -110,53 +88,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			{
 				stackConfigItem.TopId = Guid.Empty;
 			}
-		}
-
-		public void SetStackThumbnailKey(string stack, string key)
-		{
-			StackConfigItem stackConfigItem = FindItem(stack);
-			if (stackConfigItem == null)
-			{
-				AddConfig(new StackConfigItem(stack, key, null));
-			}
-			else
-			{
-				stackConfigItem.ThumbnailKey = key;
-			}
-		}
-
-		public Guid GetStackTopId(string stack)
-		{
-			return FindItem(stack)?.TopId ?? Guid.Empty;
-		}
-
-		public string GetStackCustomThumbnail(string stack)
-		{
-			return FindItem(stack)?.ThumbnailKey;
-		}
-
-		public ItemViewConfig GetStackViewConfig(string stack)
-		{
-			return FindItem(stack)?.Config;
-		}
-
-		public void SetStackViewConfig(string stack, ItemViewConfig config)
-		{
-			StackConfigItem stackConfigItem = FindItem(stack);
-			if (stackConfigItem == null)
-			{
-				AddConfig(new StackConfigItem(stack, Guid.Empty, config));
-			}
-			else
-			{
-				stackConfigItem.Config = config;
-			}
-		}
-
-		private void AddConfig(StackConfigItem sci)
-		{
-			configs.Insert(0, sci);
-			configs.Trim(MaxConfigCount);
 		}
 	}
 }

@@ -200,11 +200,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 			}
 		}
 
-		public void ChangeSourceLocation(string newSourceLocation)
-		{
-			Source = newSourceLocation;
-		}
-
 		public abstract string CreateHash();
 
 		private void Parse()

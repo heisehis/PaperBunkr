@@ -166,10 +166,5 @@ namespace cYo.Common.Compression.SevenZip
 		{
 			return CreateInterface<IInArchive>(knownFormats[format]);
 		}
-
-		public IOutArchive CreateOutArchive(KnownSevenZipFormat format)
-		{
-			return CreateInterface<IOutArchive>(knownFormats[format]);
-		}
 	}
 }

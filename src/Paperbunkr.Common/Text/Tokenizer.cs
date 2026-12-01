@@ -81,10 +81,6 @@ namespace cYo.Common.Text
 				return p.Any((string s) => string.Equals(Text, s, StringComparison.OrdinalIgnoreCase));
 			}
 
-			public void ThrowEndException()
-			{
-			}
-
 			public void ThrowParserException(string format)
 			{
 				throw new ParseException(string.Format(format, Text), this);
@@ -162,21 +158,6 @@ namespace cYo.Common.Text
 			matches = tokenizer.Matches(text);
 			position = 0;
 			this.trim = trim;
-		}
-
-		public IEnumerable<Token> GetAll()
-		{
-			while (true)
-			{
-				Token token;
-				Token t = (token = Take());
-				if (token != null)
-				{
-					yield return t;
-					continue;
-				}
-				break;
-			}
 		}
 
 		public Token Get(int n)

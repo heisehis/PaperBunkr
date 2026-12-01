@@ -70,21 +70,6 @@ namespace cYo.Common.Drawing
 			return Color.FromArgb(pixelData->Alpha, pixelData->Red, pixelData->Green, pixelData->Blue);
 		}
 
-		public unsafe Color GetPixelNext()
-		{
-			pixelData++;
-			return Color.FromArgb(pixelData->Alpha, pixelData->Red, pixelData->Green, pixelData->Blue);
-		}
-
-		public unsafe void SetPixel(int x, int y, Color color)
-		{
-			PixelData* ptr = (PixelData*)(pBase + y * width + x * sizeof(PixelData));
-			ptr->Alpha = color.A;
-			ptr->Green = color.G;
-			ptr->Blue = color.B;
-			ptr->Red = color.R;
-		}
-
 		public unsafe void UnlockImage()
 		{
 			if (bitmapData != null)

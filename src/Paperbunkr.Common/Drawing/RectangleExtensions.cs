@@ -44,35 +44,6 @@ namespace cYo.Common.Drawing
 			return true;
 		}
 
-		public static Point GetCenter(this Rectangle rc)
-		{
-			return new Point(rc.X + rc.Width / 2, rc.Y + rc.Height / 2);
-		}
-
-		public static PointF GetCenter(this RectangleF rc)
-		{
-			return new PointF(rc.X + rc.Width / 2f, rc.Y + rc.Height / 2f);
-		}
-
-		public static int IndexOfBestFit(this IEnumerable<Rectangle> rectangles, Rectangle test)
-		{
-			int result = -1;
-			int num = 0;
-			int num2 = 0;
-			foreach (Rectangle rectangle2 in rectangles)
-			{
-				Rectangle rectangle = Rectangle.Intersect(rectangle2, test);
-				int num3 = rectangle.Width * rectangle.Height;
-				if (num3 > num2)
-				{
-					num2 = num3;
-					result = num;
-				}
-				num++;
-			}
-			return result;
-		}
-
 		public static PointF TopLeft(this RectangleF rect)
 		{
 			return rect.Location;
@@ -146,122 +117,6 @@ namespace cYo.Common.Drawing
 			return rc.Pad(new Padding(left, top, right, bottom));
 		}
 
-		public static Padding GetPadding(this Rectangle inner, Rectangle outer)
-		{
-			return new Padding(inner.Left - outer.Left, inner.Top - outer.Top, outer.Right - inner.Right, outer.Bottom - inner.Bottom);
-		}
-
-		public static Padding GetPadding(this Rectangle inner, Size outerSize)
-		{
-			return inner.GetPadding(new Rectangle(Point.Empty, outerSize));
-		}
-
-		public static RectangleF Grow(this RectangleF rect, float width, float height)
-		{
-			rect.Inflate(width, height);
-			return rect;
-		}
-
-		public static RectangleF Grow(this RectangleF rect, float n)
-		{
-			return rect.Grow(n, n);
-		}
-
-		public static IEnumerable<RectangleF> GetBorderRectangles(RectangleF rd, RectangleF rs, Rectangle ir)
-		{
-			if (rs.Width == 0f || rs.Height == 0f)
-			{
-				return new RectangleF[0];
-			}
-			float num = rd.Width / rs.Width;
-			float num2 = rd.Height / rs.Height;
-			RectangleF item = RectangleF.Empty;
-			RectangleF item2 = RectangleF.Empty;
-			RectangleF item3 = RectangleF.Empty;
-			RectangleF item4 = RectangleF.Empty;
-			if (rs.Bottom > (float)ir.Bottom)
-			{
-				float num3 = rs.Bottom - (float)ir.Bottom;
-				item3 = new RectangleF(rd.Left, rd.Bottom - num2 * num3, rd.Height, num2 * num3);
-			}
-			if (rs.Top < (float)ir.Top)
-			{
-				float num4 = (float)ir.Top - rs.Top;
-				item = new RectangleF(rd.Left, rd.Top, rd.Width, num4 * num2);
-			}
-			if (rs.Right > (float)ir.Right)
-			{
-				float num5 = rs.Right - (float)ir.Right;
-				item4 = new RectangleF(rd.Right - num * num5, rd.Top, num * num5, rd.Height);
-			}
-			if (rs.Left < (float)ir.Left)
-			{
-				float num6 = (float)ir.Left - rs.Left;
-				item2 = new RectangleF(rd.Left, rd.Top, num * num6, rd.Height);
-			}
-			if (!item.IsEmpty)
-			{
-				float num7 = Math.Max(rd.Top, item.Bottom);
-				if (!item4.IsEmpty)
-				{
-					item4.Y = num7;
-					item4.Height = rd.Height - (rd.Top - num7);
-				}
-				if (!item2.IsEmpty)
-				{
-					item2.Y = num7;
-					item2.Height = rd.Height - (rd.Top - num7);
-				}
-			}
-			if (!item3.IsEmpty)
-			{
-				float height = Math.Min(rd.Bottom, item3.Top);
-				if (!item4.IsEmpty)
-				{
-					item4.Height = height;
-				}
-				if (!item2.IsEmpty)
-				{
-					item2.Height = height;
-				}
-			}
-			List<RectangleF> list = new List<RectangleF>(4);
-			if (!item2.IsEmpty)
-			{
-				list.Add(item2);
-			}
-			if (!item4.IsEmpty)
-			{
-				list.Add(item4);
-			}
-			if (!item.IsEmpty)
-			{
-				list.Add(item);
-			}
-			if (!item3.IsEmpty)
-			{
-				list.Add(item3);
-			}
-			return list.ToArray();
-		}
-
-		public static IEnumerable<RectangleF> GetSubRectangles(this RectangleF rect, RectangleF sub, bool clip)
-		{
-			int nx = (int)((rect.Width + sub.Width - 1f) / sub.Width);
-			int ny = (int)((rect.Height + sub.Height - 1f) / sub.Height);
-			RectangleF r = new RectangleF(rect.Location, sub.Size);
-			for (int x = 0; x < nx; x++)
-			{
-				for (int y = 0; y < ny; y++)
-				{
-					yield return clip ? RectangleF.Intersect(rect, r) : r;
-					r.Y += sub.Height;
-				}
-				r.X += sub.Width;
-				r.Y = rect.Y;
-			}
-		}
-
 		public static Rectangle Align(this Rectangle rectangle, Rectangle bounds, ContentAlignment alignment)
 		{
 			switch (alignment)
@@ -308,19 +163,6 @@ namespace cYo.Common.Drawing
 			return rectangle.Align(bounds, ContentAlignment.MiddleCenter);
 		}
 
-		public static Rectangle AlignHorizontal(this Rectangle rectangle, int offset, StringAlignment alignment)
-		{
-			switch (alignment)
-			{
-			default:
-				return new Rectangle(offset - rectangle.Width / 2, rectangle.Y, rectangle.Width, rectangle.Height);
-			case StringAlignment.Far:
-				return new Rectangle(offset, rectangle.Y, rectangle.Width, rectangle.Height);
-			case StringAlignment.Near:
-				return new Rectangle(offset - rectangle.Width, rectangle.Y, rectangle.Width, rectangle.Height);
-			}
-		}
-
 		public static RectangleF Align(this RectangleF rectangle, RectangleF bounds, ContentAlignment alignment)
 		{
 			switch (alignment)
@@ -365,19 +207,6 @@ namespace cYo.Common.Drawing
 		public static RectangleF Center(this RectangleF rectangle, RectangleF bounds)
 		{
 			return rectangle.Align(bounds, ContentAlignment.MiddleCenter);
-		}
-
-		public static RectangleF AlignHorizontal(this RectangleF rectangle, float offset, StringAlignment alignment)
-		{
-			switch (alignment)
-			{
-			default:
-				return new RectangleF(offset - rectangle.Width / 2f, rectangle.Y, rectangle.Width, rectangle.Height);
-			case StringAlignment.Far:
-				return new RectangleF(offset, rectangle.Y, rectangle.Width, rectangle.Height);
-			case StringAlignment.Near:
-				return new RectangleF(offset - rectangle.Width, rectangle.Y, rectangle.Width, rectangle.Height);
-			}
 		}
 
 		public static Rectangle Scale(this Rectangle rect, float scaleX, float scaleY)
@@ -473,55 +302,9 @@ namespace cYo.Common.Drawing
 			};
 		}
 
-		public static PointF[] ToLineStrip(this RectangleF rect)
-		{
-			return new PointF[5]
-			{
-				rect.TopLeft(),
-				rect.TopRight(),
-				rect.BottomRight(),
-				rect.BottomLeft(),
-				rect.TopLeft()
-			};
-		}
-
 		public static RectangleF ToRectangle(this IEnumerable<PointF> points)
 		{
 			return RectangleF.FromLTRB(points.Min((PointF pt) => pt.X), points.Min((PointF pt) => pt.Y), points.Max((PointF pt) => pt.X), points.Max((PointF pt) => pt.Y));
-		}
-
-		public static Point[] ToPoints(this Rectangle rect)
-		{
-			return new Point[4]
-			{
-				rect.TopLeft(),
-				rect.TopRight(),
-				rect.BottomLeft(),
-				rect.BottomRight()
-			};
-		}
-
-		public static Rectangle ToRectangle(this IEnumerable<Point> points)
-		{
-			return Rectangle.FromLTRB(points.Min((Point pt) => pt.X), points.Min((Point pt) => pt.Y), points.Max((Point pt) => pt.X), points.Max((Point pt) => pt.Y));
-		}
-
-		public static RectangleF Union(this RectangleF a, RectangleF b)
-		{
-			if (!a.IsEmpty)
-			{
-				return RectangleF.Union(a, b);
-			}
-			return b;
-		}
-
-		public static Rectangle Union(this Rectangle a, Rectangle b)
-		{
-			if (!a.IsEmpty)
-			{
-				return Rectangle.Union(a, b);
-			}
-			return b;
 		}
 
 		public static Rectangle Subtract(this Rectangle a, Rectangle b)

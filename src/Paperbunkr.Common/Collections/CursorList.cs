@@ -62,16 +62,6 @@ namespace cYo.Common.Collections
 		{
 		}
 
-		public LinkedListNode<T> MoveCursorStart()
-		{
-			return cursorNode = base.First;
-		}
-
-		public LinkedListNode<T> MoveCursorEnd()
-		{
-			return cursorNode = base.Last;
-		}
-
 		public LinkedListNode<T> MoveCursorPrevious()
 		{
 			if (CanMoveCursorPrevious)

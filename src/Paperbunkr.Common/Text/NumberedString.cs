@@ -11,34 +11,6 @@ namespace cYo.Common.Text
 
 		private static Regex rxRange = new Regex("(?<from>\\d*)\\s*(?<range>-?)\\s*(?<to>\\d*)", RegexOptions.Compiled);
 
-		public static int GetNumber(string s)
-		{
-			Match match = rxBrackets.Match(s ?? string.Empty);
-			int result = 0;
-			if (match.Success)
-			{
-				int.TryParse(match.Groups["number"].Value, out result);
-			}
-			return result;
-		}
-
-		public static string StripNumber(string s)
-		{
-			return rxBrackets.Replace(s ?? string.Empty, string.Empty);
-		}
-
-		public static int MaxNumber(IEnumerable<string> texts)
-		{
-			try
-			{
-				return texts.Max((string t) => GetNumber(t) + 1);
-			}
-			catch (Exception)
-			{
-				return 0;
-			}
-		}
-
 		public static string Format(string s, int number)
 		{
 			if (number >= 2)

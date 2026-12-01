@@ -97,45 +97,9 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 			return TR.Default["Unknown", "Unknown"];
 		}
 
-		public Type GetFormatProviderType(string formatName)
-		{
-			return (from pi in GetProviderInfos()
-				where pi.Formats.Any((FileFormat f) => f.Name == formatName)
-				select pi.ProviderType).FirstOrDefault();
-		}
-
-		public Type GetFormatProviderType(int formatId)
-		{
-			return (from pi in GetProviderInfos()
-				where pi.Formats.Any((FileFormat f) => f.Id == formatId)
-				select pi.ProviderType).FirstOrDefault();
-		}
-
 		public IEnumerable<string> GetFileExtensions()
 		{
 			return GetSourceFormats().SelectMany((FileFormat f) => f.Extensions).Distinct();
-		}
-
-		public T CreateFormatProvider(string formatName)
-		{
-			try
-			{
-				return Activator.CreateInstance(GetFormatProviderType(formatName)) as T;
-			}
-			catch (Exception)
-			{
-				return null;
-			}
-		}
-
-		public T CreateFormatProvider(int formatId)
-		{
-			Type formatProviderType = GetFormatProviderType(formatId);
-			if (!(formatProviderType != null))
-			{
-				return null;
-			}
-			return Activator.CreateInstance(formatProviderType) as T;
 		}
 
 		public IEnumerable<T> CreateProviders()
@@ -153,16 +117,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 			{
 				return null;
 			}
-		}
-
-		public string GetDialogFilter(bool withAllFilter, bool sort)
-		{
-			IEnumerable<FileFormat> enumerable = GetSourceFormats();
-			if (sort)
-			{
-				enumerable = enumerable.OrderBy((FileFormat f) => f);
-			}
-			return enumerable.GetDialogFilter(withAllFilter);
 		}
 	}
 }

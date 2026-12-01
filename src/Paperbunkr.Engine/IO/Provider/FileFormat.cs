@@ -92,57 +92,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 			return extensionArray.Any((string ext) => string.Equals(extension, ext, StringComparison.OrdinalIgnoreCase));
 		}
 
-		public bool IsShellRegistered(string typeId)
-		{
-			try
-			{
-				return extensionArray.All((string ext) => ShellRegister.IsFileOpenRegistered(typeId, ext) || ShellRegister.IsFileOpenWithRegistered(ext, typeId));
-			}
-			catch
-			{
-				return false;
-			}
-		}
-
-		public void RegisterShell(string typeId, string docName, bool overwrite)
-		{
-			try
-			{
-				string[] array = extensionArray;
-				foreach (string docExtension in array)
-				{
-					bool flag = ShellRegister.IsFileOpenInUse(typeId, docExtension);
-					if (!flag || overwrite)
-					{
-						ShellRegister.RegisterFileOpen(typeId, docExtension, docName, iconId);
-					}
-					else
-					{
-						ShellRegister.RegisterFileOpenWith(docExtension, typeId);
-					}
-				}
-			}
-			catch
-			{
-			}
-		}
-
-		public void UnregisterShell(string typeId)
-		{
-			try
-			{
-				string[] array = extensionArray;
-				foreach (string docExtension in array)
-				{
-					ShellRegister.UnregisterFileOpen(typeId, docExtension);
-					ShellRegister.UnregisterFileOpenWith(docExtension, typeId);
-				}
-			}
-			catch
-			{
-			}
-		}
-
 		public bool Supports(string source)
 		{
 			return HasExtension(Path.GetExtension(source));

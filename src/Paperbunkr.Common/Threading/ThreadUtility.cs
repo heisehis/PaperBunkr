@@ -132,42 +132,6 @@ namespace cYo.Common.Threading
 			};
 		}
 
-		public static Thread RunInBackground(string name, ThreadStart method, ThreadPriority priority = ThreadPriority.BelowNormal)
-		{
-			Thread thread = CreateWorkerThread(name, method, priority);
-			thread.Start();
-			return thread;
-		}
-
-		public static IAsyncResult RunInThreadPool(Action method)
-		{
-			ThreadPoolState threadPoolState = new ThreadPoolState();
-			try
-			{
-				ThreadPoolState localState = threadPoolState;
-				ThreadPool.QueueUserWorkItem(delegate
-				{
-					try
-					{
-						method();
-					}
-					catch (Exception)
-					{
-					}
-					finally
-					{
-						localState.Dispose();
-					}
-				});
-				return threadPoolState;
-			}
-			catch (Exception)
-			{
-				threadPoolState.Dispose();
-				return null;
-			}
-		}
-
 		public static IAsyncResult RunInThreadQueue(Action method)
 		{
 			ThreadPoolState threadPoolState = new ThreadPoolState();
@@ -304,65 +268,7 @@ namespace cYo.Common.Threading
 			}
 		}
 
-		public static void BreakForegroundLock()
-		{
-			Thread forgroundThread = ForgroundThread;
-			if (forgroundThread != null && forgroundThread.ThreadState == System.Threading.ThreadState.WaitSleepJoin)
-			{
-				forgroundThread.Interrupt();
-			}
-		}
-
-		public static int Animate(int startTime, int endTime, Action<float> animate)
-		{
-			int num = endTime - startTime;
-			long ticks = Machine.Ticks;
-			long num2 = ticks + num;
-			long ticks2;
-			while ((ticks2 = Machine.Ticks) < num2)
-			{
-				animate((float)(ticks2 - ticks) / (float)(num2 - ticks));
-			}
-			animate(1f);
-			return Math.Max((int)(ticks2 - num2), 0);
-		}
-
-		public static int Animate(int time, Action<float> animate)
-		{
-			return Animate(0, time, animate);
-		}
-
-		public static void Block(Action method)
-		{
-			if (blocks == null)
-			{
-				blocks = new HashSet<Action>();
-			}
-			if (!blocks.Contains(method))
-			{
-				try
-				{
-					blocks.Add(method);
-					method();
-				}
-				catch
-				{
-					blocks.Remove(method);
-				}
-			}
-		}
-
 		[DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 		private static extern EXECUTION_STATE SetThreadExecutionState(EXECUTION_STATE esFlags);
-
-		public static void KeepAlive(bool withDisplay = false)
-		{
-			EXECUTION_STATE eXECUTION_STATE = EXECUTION_STATE.ES_SYSTEM_REQUIRED;
-			if (withDisplay)
-			{
-				eXECUTION_STATE |= EXECUTION_STATE.ES_DISPLAY_REQUIRED;
-			}
-			SetThreadExecutionState(eXECUTION_STATE);
-		}
 	}
 }

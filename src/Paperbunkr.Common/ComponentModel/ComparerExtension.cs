@@ -48,16 +48,6 @@ namespace cYo.Common.ComponentModel
 			return new WrapComparer<T>(comparer);
 		}
 
-		public static IComparer<T> Chain<T>(this IEnumerable<IComparer<T>> comparerList)
-		{
-			return new ChainedComparer<T>(comparerList);
-		}
-
-		public static IComparer<T> Chain<T>(this IComparer<T> comparer, params IComparer<T>[] comparers)
-		{
-			return comparers.AddFirst(comparer).Chain();
-		}
-
 		public static int Compare<T>(this IEnumerable<IComparer<T>> comparerList, T a, T b)
 		{
 			return comparerList.Select((IComparer<T> c) => c.Compare(a, b)).FirstOrDefault((int r) => r != 0);

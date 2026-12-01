@@ -150,24 +150,9 @@ namespace cYo.Common.Win32
 			return Execute(application, parameters, null, currentDirectory, options);
 		}
 
-		public static Result Execute(string application, string parameters, string currentDirectory)
-		{
-			return Execute(application, parameters, currentDirectory, Options.None);
-		}
-
 		public static Result Execute(string application, string parameters, Options options)
 		{
 			return Execute(application, parameters, null, options);
-		}
-
-		public static Result Execute(string commandLine, Options options)
-		{
-			return Execute(null, commandLine, options);
-		}
-
-		public static Result Execute(string commandLine)
-		{
-			return Execute(commandLine, Options.None);
 		}
 	}
 }

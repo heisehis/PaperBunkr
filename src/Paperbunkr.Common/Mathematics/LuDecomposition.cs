@@ -143,17 +143,6 @@ namespace cYo.Common.Mathematics
 			}
 		}
 
-		public double[] CreatePivotPermutationVector()
-		{
-			int rows = LU.Rows;
-			double[] array = new double[rows];
-			for (int i = 0; i < rows; i++)
-			{
-				array[i] = pivotVector[i];
-			}
-			return array;
-		}
-
 		public Matrix Solve(Matrix B)
 		{
 			if (B == null)

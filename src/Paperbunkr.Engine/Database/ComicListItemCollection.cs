@@ -23,11 +23,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			return this.Recurse<T>((object o) => (!(o is ComicListItemFolder)) ? null : ((ComicListItemFolder)o).Items, bottomUp);
 		}
 
-		public int GetChildLevel<T>(T cli) where T : ComicListItem
-		{
-			return this.GetChildLevel(cli, (object o) => (!(o is ComicListItemFolder)) ? null : ((ComicListItemFolder)o).Items, 0);
-		}
-
 		public ComicListItem FindItem(Guid id)
 		{
 			return GetItems<ComicListItem>().FirstOrDefault((ComicListItem cli) => cli.Id == id);

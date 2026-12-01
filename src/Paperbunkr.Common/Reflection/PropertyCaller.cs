@@ -105,44 +105,5 @@ namespace cYo.Common.Reflection
 		{
 			return CreateGetMethod<T, K>(typeof(T).GetProperty(name, BindingFlags.IgnoreCase | BindingFlags.Instance | BindingFlags.Public));
 		}
-
-		public static Action<T, K> CreateSetMethod<T, K>(PropertyInfo pi) where T : class
-		{
-			Key key = new Key(pi.Name, typeof(T), typeof(K));
-			using (ItemMonitor.Lock(dynamicSets))
-			{
-				return (Action<T, K>)dynamicSets.Get(key, delegate
-				{
-					MethodInfo setMethod = pi.GetSetMethod();
-					return (!(setMethod == null)) ? Delegate.CreateDelegate(typeof(Action<T, K>), setMethod) : null;
-				});
-			}
-		}
-
-		public static Action<T, K> CreateSetMethod<T, K>(string name) where T : class
-		{
-			return CreateSetMethod<T, K>(typeof(T).GetProperty(name));
-		}
-
-		public static IValueStore<K> CreateValueStore<T, K>(T data, string name) where T : class
-		{
-			Action<T, K> setMethod = CreateSetMethod<T, K>(name);
-			Func<T, K> getMethod = CreateGetMethod<T, K>(name);
-			return new ValueStore<K>(delegate(K v)
-			{
-				setMethod(data, v);
-			}, () => getMethod(data));
-		}
-
-		public static IValueStore<bool> CreateFlagsValueStore<T, K>(T data, string name, K mask) where T : class where K : struct
-		{
-			Action<T, K> setMethod = CreateSetMethod<T, K>(name);
-			Func<T, K> getMethod = CreateGetMethod<T, K>(name);
-			int i = Convert.ToInt32(mask);
-			return new ValueStore<bool>(delegate(bool v)
-			{
-				setMethod(data, (K)Convert.ChangeType(Convert.ToInt32(getMethod(data)).SetMask(i, v), Enum.GetUnderlyingType(typeof(K))));
-			}, () => Convert.ToInt32(getMethod(data)).IsSet(i));
-		}
 	}
 }

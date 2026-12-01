@@ -9,12 +9,6 @@ using Paperbunkr.Sharing.Client;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One saved remote library in Preferences → Sharing (docs/superpowers/specs/2026-09-19-remote-library-
-/// sharing-design.md §6/§7.1/§9). Everything the user has to decide about it - remove, re-trust a changed
-/// certificate (old vs new fingerprint shown), supply a new password, relink after a host reset - is an
-/// inline panel on the row, never a modal dialog, and nothing destructive happens without a second click.
-/// </summary>
 public sealed partial class RemoteSourceRowViewModel : ObservableObject
 {
     private readonly RemoteLibraryService _service;
@@ -43,7 +37,6 @@ public sealed partial class RemoteSourceRowViewModel : ObservableObject
 
     public string Address { get; }
 
-    /// <summary>The fingerprint the user trusted, grouped for reading.</summary>
     public string TrustedFingerprint { get; }
 
     public bool HasSavedPassword { get; }
@@ -51,7 +44,6 @@ public sealed partial class RemoteSourceRowViewModel : ObservableObject
     [ObservableProperty]
     private string _statusText = "";
 
-    /// <summary>ok | busy | warn | error | info - drives the badge style; the text always carries the meaning too (never colour alone).</summary>
     [ObservableProperty]
     private string _statusKind = "info";
 
@@ -102,7 +94,6 @@ public sealed partial class RemoteSourceRowViewModel : ObservableObject
     [ObservableProperty]
     private bool _saveRowPassword = true;
 
-    /// <summary>Relink is a two-step inline flow: probe, show what the host is now, then confirm.</summary>
     [ObservableProperty]
     private bool _isRelinking;
 
@@ -119,7 +110,6 @@ public sealed partial class RemoteSourceRowViewModel : ObservableObject
 
     partial void OnIsConfirmingRemoveChanged(bool value) => OnPropertyChanged(nameof(ShowNormalActions));
 
-    /// <summary>Re-reads state from the service and the saved row. Called whenever the service reports a change.</summary>
     public void Refresh(RemoteSource source)
     {
         RemoteSourceStatus status = _service.StatusOf(source.Id);
@@ -166,8 +156,6 @@ public sealed partial class RemoteSourceRowViewModel : ObservableObject
     [RelayCommand]
     private void ConfirmRemove()
     {
-        // The click that got us here is still routing through this row's button; removing the row (or
-        // reloading the list) synchronously would detach the very control raising the event. Defer one tick.
         _post(() =>
         {
             _service.Remove(Id);
@@ -175,7 +163,6 @@ public sealed partial class RemoteSourceRowViewModel : ObservableObject
         });
     }
 
-    /// <summary>The user compared the trusted and new fingerprints and accepted the new certificate.</summary>
     [RelayCommand]
     private async Task TrustNewCertificateAsync()
     {
@@ -233,7 +220,7 @@ public sealed partial class RemoteSourceRowViewModel : ObservableObject
         }
 
         string? password = string.IsNullOrEmpty(RowPassword) ? null : RowPassword;
-        RelinkError = null;   // a fresh attempt starts clean - never leave the previous attempt's error behind
+        RelinkError = null;
         try
         {
             if (password is null)
@@ -285,7 +272,6 @@ public sealed partial class RemoteSourceRowViewModel : ObservableObject
 
     private RemoteSource? FindSource() => _service.List().FirstOrDefault(s => s.Id == Id);
 
-    /// <summary>Uppercase hex in groups of four so two fingerprints can actually be compared by eye.</summary>
     public static string FormatFingerprint(string hex)
     {
         if (string.IsNullOrEmpty(hex))

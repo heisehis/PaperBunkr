@@ -12,13 +12,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Opds;
 
-/// <summary>Basic-auth credentials for one catalog; only ever sent to <see cref="Host"/>.</summary>
 public sealed record OpdsCredentials(string Host, string Username, string Password);
 
-/// <summary>
-/// Talks to an OPDS catalog (docs/superpowers/specs/2026-10-27-books-slice4c-opds-design.md §2-§5). Redirects are followed by hand so credentials
-/// are dropped the moment a redirect leaves the catalog's host.
-/// </summary>
 public sealed class OpdsClient
 {
     private const int MaxRedirects = 5;
@@ -75,7 +70,6 @@ public sealed class OpdsClient
         return OpdsFeedParser.Parse(xml, response.RequestMessage?.RequestUri ?? url);
     }
 
-    /// <summary>A small resource such as a cover thumbnail; the catalog's credentials go along only for its own host.</summary>
     public async Task<byte[]> GetBytesAsync(Uri url, OpdsCredentials? credentials, CancellationToken ct = default)
     {
         using var client = _http();
@@ -83,7 +77,6 @@ public sealed class OpdsClient
         return await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
     }
 
-    /// <summary>The address to browse for <paramref name="query"/>, or null when the feed offers no search.</summary>
     public async Task<Uri?> ResolveSearchAsync(OpdsFeed feed, string query, OpdsCredentials? credentials, CancellationToken ct = default)
     {
         if (feed.Search is null || string.IsNullOrWhiteSpace(query))
@@ -106,12 +99,10 @@ public sealed class OpdsClient
         }
 
         string filled = template.Replace("{searchTerms}", Uri.EscapeDataString(query.Trim()), StringComparison.Ordinal);
-        // Optional OpenSearch parameters such as {startPage?} are left unfilled.
         filled = System.Text.RegularExpressions.Regex.Replace(filled, @"\{[^}]*\?\}", string.Empty);
         return Uri.TryCreate(feed.Search, filled, out var result) ? result : null;
     }
 
-    /// <summary>The acquisition link to download: EPUB, then FB2, MOBI, PDF; null when none is a book format Paperbunkr reads.</summary>
     public static OpdsLink? ChooseAcquisition(IEnumerable<OpdsLink> acquisitions) =>
         acquisitions.Select(l => (Link: l, Rank: FormatRank(l))).Where(x => x.Rank < int.MaxValue).OrderBy(x => x.Rank).Select(x => x.Link).FirstOrDefault();
 
@@ -124,7 +115,6 @@ public sealed class OpdsClient
         _ => int.MaxValue,
     };
 
-    /// <summary>The file extension for an acquisition link, from its media type and then from its address.</summary>
     public static string? ExtensionFor(OpdsLink link)
     {
         string type = (link.Type ?? string.Empty).ToLowerInvariant();
@@ -146,7 +136,6 @@ public sealed class OpdsClient
         return null;
     }
 
-    /// <summary>Streams the book to <c>{name}.part</c> and renames it when complete; a failed or cancelled download leaves nothing behind.</summary>
     public async Task<string> DownloadAsync(OpdsLink link, string folder, string fileNameBase, OpdsCredentials? credentials, IProgress<double>? progress = null, CancellationToken ct = default)
     {
         string extension = ExtensionFor(link) ?? throw new InvalidDataException("That link is not a book format Paperbunkr can read.");

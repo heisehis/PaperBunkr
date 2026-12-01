@@ -4,12 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="InsightsRecommendationResolver"/> (docs/superpowers/specs/2026-09-23-insights-
-/// recommendations-surface-design.md). Reuses <see cref="InsightsResolverTests"/>'s seed helpers and
-/// <see cref="MediaRelationResolver.TryCreate"/> for a real relational anchor, same as
-/// <see cref="RecommendationResolverTests"/>.
-/// </summary>
 public class InsightsRecommendationResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -46,8 +40,6 @@ public class InsightsRecommendationResolverTests : IDisposable
     }
 
 
-    /// <summary>Marks a series as "recently opened" for <see cref="HomeFeedResolver.GetRecentlyOpenedSeriesIds"/>
-    /// purposes by giving one of its issues an <see cref="Issue.OpenedTime"/>.</summary>
     private static void MarkOpened(PaperbunkrDbContext ctx, int seriesId, DateTime when)
     {
         var issue = InsightsResolverTests.SeedIssue(ctx, seriesId, openedTime: when);
@@ -82,13 +74,11 @@ public class InsightsRecommendationResolverTests : IDisposable
         MarkOpened(ctx, homeSeed.Id, Now);
         MediaRelationResolver.TryCreate(ctx, homeSeed.Id, excludedTarget.Id, RelationType.Prequel);
 
-        // Most-recently-finished series only relates to the now-excluded target.
         var recentSeed = SeedOwnedSeries(ctx, "Recent Finish");
         var recentIssue = InsightsResolverTests.SeedIssue(ctx, recentSeed.Id);
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, recentIssue.Id, ReadingEventKind.Finished, Now, seriesId: recentSeed.Id);
         MediaRelationResolver.TryCreate(ctx, recentSeed.Id, excludedTarget.Id, RelationType.Prequel);
 
-        // Earlier-finished series relates to a different, non-excluded target.
         var olderSeed = SeedOwnedSeries(ctx, "Older Finish");
         var olderTarget = SeedOwnedSeries(ctx, "Older Target");
         var olderIssue = InsightsResolverTests.SeedIssue(ctx, olderSeed.Id);

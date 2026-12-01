@@ -18,7 +18,7 @@ public class BookSeriesGapsTests
     public void NeverATail_OrAHeadBeforeTheFirstOwned()
     {
         Assert.Empty(Gaps(1, 2, 3));
-        Assert.Empty(Gaps(4, 5, 6));   // own 4-6 of a longer series: #1-3 are not "missing holes"
+        Assert.Empty(Gaps(4, 5, 6));
         Assert.Equal(new[] { 5 }, Gaps(4, 6));
     }
 

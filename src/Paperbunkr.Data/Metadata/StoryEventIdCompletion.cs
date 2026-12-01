@@ -11,36 +11,23 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>What one id-completion run did for one event.</summary>
 public enum IdCompletionStatus
 {
-    /// <summary>Checked within 30 days and its members haven't changed.</summary>
     NotDue,
 
-    /// <summary>Ran to the end and was stamped.</summary>
     Checked,
 
-    /// <summary>A network error; left unstamped so the next run retries it.</summary>
     Failed,
 }
 
 public sealed record IdCompletionOutcome(IdCompletionStatus Status, int IdsFilled, string? Conflict);
 
-/// <summary>
-/// Gives a story event both provider arc ids where it can (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §3).
-/// Sources, strongest first: (1) the member issues' own arc credits, (2) Metron's <c>cv_id</c> for its arc, (3) a name search on the
-/// provider still missing, confirmed by the arc's issue list. The strongest candidate fills an empty id; sources that disagree set
-/// <see cref="StoryEvent.IdentityConflict"/> and never overwrite anything. Once both ids are known, duplicates are simply events that
-/// share one - see <see cref="StoryEventIdentityResolver"/>.
-/// </summary>
 public static class StoryEventIdCompletion
 {
     public static readonly TimeSpan RecheckAfter = TimeSpan.FromDays(30);
 
-    /// <summary>Member issues sampled per provider for source 1.</summary>
     public const int IssueSampleSize = 5;
 
-    /// <summary>Search results whose issue lists are fetched per query, at most (source 3).</summary>
     private const int MaxResultsChecked = 3;
 
     private const int RankIssueCredits = 1;
@@ -49,14 +36,12 @@ public static class StoryEventIdCompletion
 
     private sealed record Candidate(string Id, int Rank, string? Name);
 
-    /// <summary>Fingerprint of an event's member issue ids (order-free).</summary>
     public static string MemberKey(IEnumerable<int> issueIds)
     {
         string joined = string.Join(",", issueIds.Distinct().OrderBy(i => i));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(joined)));
     }
 
-    /// <summary>True when the event should be (re)checked at <paramref name="nowUtc"/>.</summary>
     public static bool IsDue(StoryEvent storyEvent, IEnumerable<int> memberIssueIds, DateTime nowUtc) =>
         storyEvent.IdentityCheckedAt is not DateTime checkedAt
         || nowUtc - checkedAt >= RecheckAfter
@@ -89,7 +74,6 @@ public static class StoryEventIdCompletion
         var candidates = sources.Keys.ToDictionary(p => p, _ => new List<Candidate>());
         bool failed = false;
 
-        // 1. The member issues' own arc credits.
         foreach (var (provider, source) in sources)
         {
             var providerIssueIds = context.ComicMetadataExternalIds
@@ -131,7 +115,6 @@ public static class StoryEventIdCompletion
             }
         }
 
-        // 2. Metron's cv_id for its arc.
         if (sources.TryGetValue(ComicProvider.Metron, out var metron) && sources.ContainsKey(ComicProvider.ComicVine)
             && (Blank(storyEvent.MetronArcId) ?? Best(candidates[ComicProvider.Metron])?.Id) is { } metronArcId)
         {
@@ -148,7 +131,6 @@ public static class StoryEventIdCompletion
             }
         }
 
-        // 3. Name search on a provider still missing an id, confirmed by the arc's issue list.
         foreach (var (provider, source) in sources)
         {
             if (StoredId(storyEvent, provider) is not null || candidates[provider].Count > 0)
@@ -164,7 +146,6 @@ public static class StoryEventIdCompletion
             }
         }
 
-        // Settle.
         int filled = 0;
         var conflicts = new List<string>();
         foreach (var provider in sources.Keys)
@@ -206,7 +187,6 @@ public static class StoryEventIdCompletion
 
         if (failed)
         {
-            // Whatever was found is kept, but the event isn't stamped - the next run retries the sources that failed.
             context.SaveChanges();
             return new IdCompletionOutcome(IdCompletionStatus.Failed, filled, storyEvent.IdentityConflict);
         }
@@ -289,7 +269,6 @@ public static class StoryEventIdCompletion
         return (null, failed);
     }
 
-    /// <summary>Series name (volume/year-insensitive) and issue number - the arc lists carry no provider issue ids.</summary>
     private static bool SameIssue(Issue issue, Paperbunkr.Data.ReadingLists.Sources.ArcIssue arcIssue) =>
         Paperbunkr.Data.ReadingLists.Matching.IssueNumberKey.Same(issue.EffectiveNumber(), arcIssue.Number)
         && issue.Series is { } series

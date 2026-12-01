@@ -2,20 +2,12 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="WheelPageTurnAccumulator"/> - the plain-wheel page-turn debounce behind
-/// <see cref="PageCanvas"/>'s paged-mode wheel handling (user report 2026-09-03: a precision
-/// touchpad's stream of sub-detent deltas flipped through many pages per swipe). Pure state
-/// machine, no Avalonia input plumbing - same split-out pattern as <c>PageTurnGestureMathTests</c>.
-/// </summary>
 public class WheelPageTurnAccumulatorTests
 {
-    // --- Real mouse wheel: one detent = one turn, immediately, unchanged ---
-
     [Theory]
-    [InlineData(-1.0, 1)]   // wheel down -> forward
-    [InlineData(1.0, -1)]   // wheel up -> back
-    [InlineData(-3.0, 1)]   // a coarse-notch wheel still just turns once per event
+    [InlineData(-1.0, 1)]
+    [InlineData(1.0, -1)]
+    [InlineData(-3.0, 1)]
     public void FullDetent_TurnsImmediately(double deltaY, int expected)
     {
         var acc = new WheelPageTurnAccumulator();
@@ -32,8 +24,6 @@ public class WheelPageTurnAccumulatorTests
         }
     }
 
-    // --- Precision touchpad: sub-detent deltas accumulate to one turn per detent's worth ---
-
     [Fact]
     public void SubDetentDeltas_DoNotTurnUntilAFullDetentAccumulates()
     {
@@ -41,9 +31,9 @@ public class WheelPageTurnAccumulatorTests
 
         Assert.Equal(0, acc.Accumulate(0.3));
         Assert.Equal(0, acc.Accumulate(0.3));
-        Assert.Equal(0, acc.Accumulate(0.3)); // 0.9 total - still short
-        Assert.Equal(1, acc.Accumulate(0.3)); // crosses 1.0 -> one forward turn
-        Assert.Equal(0, acc.Accumulate(0.3)); // remainder was dropped, building again
+        Assert.Equal(0, acc.Accumulate(0.3));
+        Assert.Equal(1, acc.Accumulate(0.3));
+        Assert.Equal(0, acc.Accumulate(0.3));
     }
 
     [Fact]
@@ -51,7 +41,6 @@ public class WheelPageTurnAccumulatorTests
     {
         var acc = new WheelPageTurnAccumulator();
         int turns = 0;
-        // 20 touchpad events of 0.25 each = 5.0 total -> ~5 pages, not 20.
         for (int i = 0; i < 20; i++)
         {
             if (acc.Accumulate(0.25) != 0)
@@ -63,19 +52,15 @@ public class WheelPageTurnAccumulatorTests
         Assert.Equal(5, turns);
     }
 
-    // --- Direction reversal drops opposite-sign buildup ---
-
     [Fact]
     public void ReversingDirection_ClearsPartialBuildup()
     {
         var acc = new WheelPageTurnAccumulator();
 
-        acc.Accumulate(0.6); // 0.6 toward forward
-        Assert.Equal(0, acc.Accumulate(-0.6)); // reversal: buildup cleared, now 0.6 toward back
-        Assert.Equal(-1, acc.Accumulate(-0.6)); // 1.2 toward back -> back turn
+        acc.Accumulate(0.6);
+        Assert.Equal(0, acc.Accumulate(-0.6));
+        Assert.Equal(-1, acc.Accumulate(-0.6));
     }
-
-    // --- Reset ---
 
     [Fact]
     public void Reset_DropsPartialBuildup()
@@ -84,16 +69,14 @@ public class WheelPageTurnAccumulatorTests
 
         acc.Accumulate(0.9);
         acc.Reset();
-        Assert.Equal(0, acc.Accumulate(0.9)); // would have crossed 1.0 without the reset
+        Assert.Equal(0, acc.Accumulate(0.9));
     }
 
-    // --- ForwardScalar convention: wheel-down or wheel-right = forward ---
-
     [Theory]
-    [InlineData(0, -1.0, true)]   // wheel down -> forward (positive scalar)
-    [InlineData(0, 1.0, false)]   // wheel up -> back
-    [InlineData(1.0, 0, true)]    // wheel/tilt right -> forward
-    [InlineData(-1.0, 0, false)]  // wheel/tilt left -> back
+    [InlineData(0, -1.0, true)]
+    [InlineData(0, 1.0, false)]
+    [InlineData(1.0, 0, true)]
+    [InlineData(-1.0, 0, false)]
     public void ForwardScalar_MatchesPageCanvasConvention(double deltaX, double deltaY, bool forward)
     {
         double scalar = WheelPageTurnAccumulator.ForwardScalar(deltaX, deltaY);

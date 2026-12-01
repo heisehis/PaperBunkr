@@ -6,15 +6,8 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Theming;
 
-/// <summary>
-/// The bridge between the original <c>theme.json</c> shape (<see cref="ThemeDefinition"/>, no <c>schemaVersion</c>) and the v2 engine
-/// (design doc section 5.1). A legacy theme becomes a single-variant family in memory - every one of its values authored explicitly, so the
-/// resolver reproduces it exactly - and the file on disk is never rewritten. The reverse direction lets code that still wants a
-/// <see cref="ThemeDefinition"/> (preview cards, the Matrix overlay) keep working for v2 themes.
-/// </summary>
 public static class LegacyThemeAdapter
 {
-    /// <summary>Legacy colour field name to the role it sets. The order is the legacy file's own.</summary>
     private static readonly (string Role, Func<SkinColors, string?> Read)[] ColorFields =
     {
         ("surface.canvas", c => c.Bg),
@@ -122,7 +115,6 @@ public static class LegacyThemeAdapter
         return document;
     }
 
-    /// <summary>A <see cref="ThemeDefinition"/> describing a resolved theme, for the callers that predate the v2 model.</summary>
     public static ThemeDefinition FromResolved(ResolvedTheme theme)
     {
         string Hex(string role, string fallback) => theme.Color(role) is { } color ? ThemeColorMath.ToHex(color) : fallback;

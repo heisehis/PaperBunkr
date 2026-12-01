@@ -3,8 +3,6 @@ using System.Drawing;
 
 namespace cYo.Projects.ComicRack.Engine.Display
 {
-	// TODO(Paperbunkr): replaces System.Windows.Forms.MouseButtons (Left/Right/Middle/XButton1/XButton2/None)
-	// so this event-args type doesn't drag in a WinForms dependency. Values match the WinForms enum's flags.
 	[Flags]
 	public enum MouseButton
 	{

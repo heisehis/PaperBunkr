@@ -13,12 +13,9 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>M6b polish (docs/superpowers/specs/2026-11-11-continuity-map-polish-design.md): read path, You are here, trace, band art, export.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class EventMapPolishTests
 {
-    // ===================== Pure =====================
-
     [Fact]
     public void ReadPathRunsUpToTheLastReadIssueAndInProgressCountsAsUnread()
     {
@@ -38,7 +35,7 @@ public sealed class EventMapPolishTests
 
         Assert.Contains(true, read);
         Assert.Contains(false, read);
-        Assert.Equal(2, EventMapReadPath.NextUp(layout, IsRead));       // the in-progress issue is next
+        Assert.Equal(2, EventMapReadPath.NextUp(layout, IsRead));
     }
 
     [Fact]
@@ -82,7 +79,6 @@ public sealed class EventMapPolishTests
         var small = Layout(Source("No match", Row(SeriesA, "1", 1), Row(SeriesB, "1", 2)));
         Assert.Equal(1.5, EventMapExportScale.Choose(small, 1.5, 180, 200));
 
-        // 400 cards: Covers would need every cover decoded, so a Covers export steps down to Standard or smaller.
         var many = EventMapLayout.Compute(Source("No match", Enumerable.Range(0, 400).Select(i => Row(10 + (i % 4), $"{i}", i + 1)).ToArray()),
             SpineChoice.Relay, EventMapFilter.All, EventMapDensity.Standard, relayPacked: false);
         double? scale = EventMapExportScale.Choose(many, 1.5, 180, 200);
@@ -91,13 +87,10 @@ public sealed class EventMapPolishTests
         var size = many.TotalSizeFor(EventMapMetrics.ForScale(scale.Value));
         Assert.True(size.Width + 180 <= EventMapExportScale.MaxPixels);
 
-        // 3,000 cards one per column: even Dots is wider than 16,000 px, so the export is refused.
         var huge = EventMapLayout.Compute(Source("No match", Enumerable.Range(0, 3000).Select(i => Row(10 + (i % 4), $"{i}", i + 1)).ToArray()),
             SpineChoice.Relay, EventMapFilter.All, EventMapDensity.Standard, relayPacked: false);
         Assert.Null(EventMapExportScale.Choose(huge, 1, 180, 200));
     }
-
-    // ===================== Canvas =====================
 
     [Fact]
     public void TraceRunsOnlyWhenMotionIsAllowed()
@@ -151,7 +144,6 @@ public sealed class EventMapPolishTests
         EventMapCanvas.BandArtLoader = id =>
         {
             lock (asked) asked.Add(id);
-            // A decoded bitmap, as StoryEventCoverCache returns (it decodes the cached cover file).
             using var source = new RenderTargetBitmap(new PixelSize(200, 300));
             using var stream = new MemoryStream();
             source.Save(stream);
@@ -170,7 +162,7 @@ public sealed class EventMapPolishTests
                     Cards = layout.Cells.Select(c => new EventMapCardViewModel(c, layout.Tracks[c.Track])).ToList(),
                     RulerHeight = 50,
                 };
-                canvas.UseSynchronousCovers();              // band art loads inline too, so one render is enough
+                canvas.UseSynchronousCovers();
                 var window = new Window { Width = 1400, Height = 400, Content = canvas };
                 window.Show();
                 window.UpdateLayout();
@@ -198,8 +190,6 @@ public sealed class EventMapPolishTests
         Assert.False(vm.ShowProgressLine);
         Assert.Equal("Show progress line", vm.ProgressLineLabel);
     }
-
-    // ===================== Export helper =====================
 
     [Fact]
     public void ExporterWritesAPngOfTheRequestedSizeAndAlwaysRemovesTheControl()

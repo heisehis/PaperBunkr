@@ -16,7 +16,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One entry of the catalog being browsed: a folder to open or a book to download.</summary>
 public sealed partial class OpdsEntryRow : ObservableObject
 {
     public OpdsEntryRow(OpdsEntry entry)
@@ -41,7 +40,6 @@ public sealed partial class OpdsEntryRow : ObservableObject
 
     public bool IsFolder => !Entry.IsAcquisition;
 
-    /// <summary>EPUB, PDF... of the file that would be downloaded; empty when the entry offers no readable format.</summary>
     public string FormatLabel { get; }
 
     public bool CanDownload => IsBook && FormatLabel.Length > 0;
@@ -68,10 +66,6 @@ public sealed partial class OpdsEntryRow : ObservableObject
 
 public sealed record OpdsCrumb(string Title, Uri Url);
 
-/// <summary>
-/// The OPDS catalog browser (docs/superpowers/specs/2026-10-27-books-slice4c-opds-design.md §4): catalogs on the left, the current feed on the right
-/// with a breadcrumb, search, paging and downloads.
-/// </summary>
 public sealed partial class OpdsCatalogsViewModel : ViewModelBase
 {
     private readonly Action _close;
@@ -96,10 +90,8 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
         _downloads = downloads ?? new OpdsDownloadService(client: _client);
     }
 
-    /// <summary>Tests turn this off; the real app loads cover thumbnails as entries appear.</summary>
     internal bool LoadThumbnails { get; set; } = true;
 
-    /// <summary>Test seam for the download folder (the real one is the saved setting, asked for once).</summary>
     internal Func<Task<string?>>? DownloadFolderProvider { get; set; }
 
     public ObservableCollection<OpdsCatalog> Catalogs { get; } = new();
@@ -137,8 +129,6 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
     [ObservableProperty]
     private string _feedTitle = string.Empty;
 
-    // --- add / edit form ---
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotEditing))]
     private bool _isEditing;
@@ -166,7 +156,6 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
 
     public bool HasEditMessage => !string.IsNullOrWhiteSpace(EditMessage);
 
-    /// <summary>A plain http:// address is allowed (many home servers use it) but its password travels unencrypted.</summary>
     public bool ShowHttpWarning => EditUrl.Trim().StartsWith("http://", StringComparison.OrdinalIgnoreCase);
 
     public void Prepare()
@@ -195,8 +184,6 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
 
     private void Reload() => ReloadCatalogs();
 
-    // ===================== catalogs =====================
-
     [RelayCommand]
     private void AddCatalog()
     {
@@ -221,7 +208,7 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
         EditName = catalog.Name;
         EditUrl = catalog.Url;
         EditUsername = catalog.Username ?? string.Empty;
-        EditPassword = string.Empty; // never shown; leaving it empty keeps the saved one
+        EditPassword = string.Empty;
         EditMessage = string.Empty;
         IsEditing = true;
     }
@@ -268,8 +255,6 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
         ReloadCatalogs();
     }
 
-    // ===================== browsing =====================
-
     [RelayCommand]
     private async Task SelectCatalogAsync(OpdsCatalog? catalog)
     {
@@ -285,7 +270,6 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
         await OpenAsync(new Uri(catalog.Url), catalog.Name, replaceCrumbsAfter: -1);
     }
 
-    /// <param name="replaceCrumbsAfter">-1 to start the trail with this feed; otherwise the trail is cut after that index and this feed added.</param>
     private async Task OpenAsync(Uri url, string title, int replaceCrumbsAfter)
     {
         if (SelectedCatalog is null)
@@ -369,7 +353,6 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
         }
         catch (Exception)
         {
-            // A missing thumbnail only means the card shows no picture.
         }
     }
 
@@ -472,8 +455,6 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
             IsLoading = false;
         }
     }
-
-    // ===================== downloads =====================
 
     [RelayCommand]
     private async Task DownloadAsync(OpdsEntryRow? row)

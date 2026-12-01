@@ -7,11 +7,6 @@ using Paperbunkr.Daemon.Indexers;
 
 namespace Paperbunkr.Daemon.Clients;
 
-/// <summary>
-/// qBittorrent through its Web API v2 (cookie login, <c>Referer</c> set to the server's own address as the API requires). A .torrent URL is
-/// fetched here and uploaded as a file, because that is the only way to know its info-hash before qBittorrent has parsed it; a magnet carries
-/// its hash. Everything is category-locked - see <see cref="IDownloadClient"/>.
-/// </summary>
 public sealed class QBittorrentClient : IDownloadClient
 {
     private static readonly TimeSpan ApiTimeout = TimeSpan.FromSeconds(30);
@@ -25,15 +20,12 @@ public sealed class QBittorrentClient : IDownloadClient
     private readonly HttpClient _fetch;
     private bool _loggedIn;
 
-    /// <param name="api">The client for qBittorrent's own API. Production passes none and gets a private cookie-keeping one; tests inject a fake.</param>
-    /// <param name="fetch">The client used to download a .torrent from an indexer link (redirects are followed by hand so a redirect to a magnet is handled).</param>
     public QBittorrentClient(string baseUrl, string username, string password, string category, HttpClient? api = null, HttpClient? fetch = null)
     {
         _baseUrl = baseUrl.Trim().TrimEnd('/');
         _username = username;
         _password = password;
         _category = category.Trim();
-        // A private handler per client instance: the login cookie belongs to one server + user, never shared statically.
         _api = api ?? new HttpClient(new HttpClientHandler { UseCookies = true, CookieContainer = new CookieContainer() }) { Timeout = ApiTimeout };
         _fetch = fetch ?? SharedFetch;
     }
@@ -87,7 +79,6 @@ public sealed class QBittorrentClient : IDownloadClient
 
         var body = await SendAsync(HttpMethod.Post, "/api/v2/torrents/add", Build, cancellationToken).ConfigureAwait(false);
 
-        // "Fails." is what qBittorrent answers for an invalid torrent *and* for one it already has. Already having it, in our category, is fine.
         if (body.Contains("Fails", StringComparison.OrdinalIgnoreCase))
         {
             var existing = await GetStatusAsync(new[] { hash }, cancellationToken).ConfigureAwait(false);
@@ -126,7 +117,6 @@ public sealed class QBittorrentClient : IDownloadClient
 
         return list
             .OfType<JsonObject>()
-            // Belt and braces: even if a server ignored the category filter, never surface a torrent from another one.
             .Where(o => string.Equals(o["category"]?.GetValue<string>(), _category, StringComparison.Ordinal))
             .Select(ToStatus)
             .ToList();
@@ -136,7 +126,7 @@ public sealed class QBittorrentClient : IDownloadClient
     {
         if ((await GetStatusAsync(new[] { hash }, cancellationToken).ConfigureAwait(false)).Count == 0)
         {
-            return Array.Empty<DownloadFile>();   // not ours: never list another category's files
+            return Array.Empty<DownloadFile>();
         }
 
         var json = await SendAsync(HttpMethod.Get, $"/api/v2/torrents/files?hash={Uri.EscapeDataString(hash.ToLowerInvariant())}", null, cancellationToken).ConfigureAwait(false);
@@ -182,7 +172,6 @@ public sealed class QBittorrentClient : IDownloadClient
             o["content_path"]?.GetValue<string>());
     }
 
-    /// <summary>Maps qBittorrent's state strings (v4 <c>pausedDL</c> and v5 <c>stoppedDL</c> alike) onto <see cref="DownloadState"/>.</summary>
     internal static DownloadState MapState(string state, double progress)
     {
         if (state is "error")
@@ -197,7 +186,7 @@ public sealed class QBittorrentClient : IDownloadClient
 
         if (progress >= 0.9999)
         {
-            return DownloadState.Completed;   // seeding, stalledUP, pausedUP/stoppedUP, queuedUP, forcedUP, checkingUP... all mean "the data is all there"
+            return DownloadState.Completed;
         }
 
         if (state.StartsWith("paused", StringComparison.Ordinal) || state.StartsWith("stopped", StringComparison.Ordinal))
@@ -213,7 +202,6 @@ public sealed class QBittorrentClient : IDownloadClient
         return DownloadState.Downloading;
     }
 
-    /// <summary>A magnet link is used as-is; an http(s) link is downloaded (following redirects by hand, since one may lead to a magnet).</summary>
     private async Task<(string? Magnet, byte[]? Torrent)> ResolveAsync(string url, CancellationToken cancellationToken)
     {
         if (url.StartsWith("magnet:", StringComparison.OrdinalIgnoreCase))
@@ -260,7 +248,6 @@ public sealed class QBittorrentClient : IDownloadClient
         throw new DownloadClientException("Too many redirects fetching the release.");
     }
 
-    /// <summary>One authenticated call. Logs in on first use and once more if the session has expired (HTTP 403).</summary>
     private async Task<string> SendAsync(HttpMethod method, string path, Func<HttpContent>? content, CancellationToken cancellationToken)
     {
         if (!_loggedIn)

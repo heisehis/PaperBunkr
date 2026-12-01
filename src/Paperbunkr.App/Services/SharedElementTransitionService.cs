@@ -15,12 +15,6 @@ using Paperbunkr.App.Theming.Motion;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Default <see cref="ISharedElementTransitionService"/>. <see cref="Shared"/> is the single
-/// app-wide instance the <see cref="Paperbunkr.App.Controls.SharedElement"/> attached properties
-/// register against - same "Shared is only the default, constructor-inject the interface where
-/// testability matters" convention as <see cref="MetadataEditHistoryService"/>.
-/// </summary>
 public sealed class SharedElementTransitionService : ISharedElementTransitionService
 {
     public static readonly SharedElementTransitionService Shared = new();
@@ -34,8 +28,6 @@ public sealed class SharedElementTransitionService : ISharedElementTransitionSer
     private Border? _activeClone;
     private CancellationTokenSource? _activeCts;
 
-    // The real covers at both ends are held invisible while the clone flies, so only one cover is ever on screen (docs/superpowers/
-    // specs/2026-10-20-motion-system-v2-navigation-design.md §3.3). Animation-priority values: disposing restores whatever the element had.
     private IDisposable? _sourceHold;
     private IDisposable? _destinationHold;
 
@@ -45,7 +37,6 @@ public sealed class SharedElementTransitionService : ISharedElementTransitionSer
     {
         _overlayHost = host;
 
-        // A resize moves both ends of a flight; the clone would fly to a stale rectangle, so the flight just stops.
         host.PropertyChanged += (_, e) =>
         {
             if (e.Property == Visual.BoundsProperty && _activeClone is not null)
@@ -59,9 +50,6 @@ public sealed class SharedElementTransitionService : ISharedElementTransitionSer
 
     public void Unregister(string key, Visual element)
     {
-        // Only remove if this element is still the one on file for `key` - a newer registration
-        // (e.g. the incoming screen's own copy already attached) must not be evicted by the
-        // outgoing screen's later detach.
         if (_registrations.TryGetValue(key, out var current) && ReferenceEquals(current.Element, element))
         {
             _registrations.Remove(key);
@@ -155,8 +143,6 @@ public sealed class SharedElementTransitionService : ISharedElementTransitionSer
         _pending = null;
     }
 
-    /// <summary>Resolves the incoming element on a layout pass - the moment its bounds exist - rather than polling a timer; gives up after
-    /// <see cref="PollBudget"/> (the route transition alone then plays).</summary>
     private async Task<(Rect Rect, CornerRadius Radius)?> WaitForDestinationAsync(string key, CancellationToken ct)
     {
         if (TryResolve(key) is { } now)
@@ -214,11 +200,6 @@ public sealed class SharedElementTransitionService : ISharedElementTransitionSer
         _activeClone = clone;
         ct.ThrowIfCancellationRequested();
 
-        // Transitions animate any SetValue-driven change from the property's actual old value to
-        // its new one, independent of whether a frame has rendered in between - no dispatcher yield
-        // needed between attaching Transitions and changing RenderTransform/CornerRadius below. Kept
-        // headless-testable this way; see the design doc's standing "no unattended GUI automation"
-        // caveat for confirming the eased motion itself (vs. an instant snap) on real screen.
         clone.Transitions =
         [
             new TransformOperationsTransition { Property = Border.RenderTransformProperty, Duration = duration, Easing = easing },

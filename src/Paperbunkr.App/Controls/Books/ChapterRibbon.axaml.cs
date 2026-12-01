@@ -5,8 +5,6 @@ using Avalonia.Controls;
 
 namespace Paperbunkr.App.Controls.Books;
 
-/// <summary>The chapter ribbon: <see cref="Models.RibbonSegment"/>s in one row, sized by weight, with an overline caption above
-/// (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §2). <see cref="OpenCommand"/> receives the segment's Tag.</summary>
 public partial class ChapterRibbon : UserControl
 {
     public static readonly StyledProperty<IEnumerable?> SegmentsProperty =

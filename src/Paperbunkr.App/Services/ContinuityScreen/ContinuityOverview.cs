@@ -10,14 +10,10 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.ContinuityScreen;
 
-/// <summary>A continuation you don't own, from a GCD series bond: the member series <see cref="OwnedSeriesId"/> continues as it
-/// (<see cref="OwnedIsOlder"/>) or it continues as the member series.</summary>
 public sealed record OverviewPlaceholder(int GcdSeriesId, string Name, int? YearBegan, int OwnedSeriesId, bool OwnedIsOlder);
 
-/// <summary>A weak smart-connector inference between two of the continuity's events, offered in the attention flyout.</summary>
 public sealed record OverviewConnection(int SourceEventId, int TargetEventId, RelationType Type, string Headline, string Reason);
 
-/// <summary>Everything <see cref="ContinuityOverviewBuilder"/> needs, loaded by <see cref="ContinuityOverviewLoader"/>.</summary>
 public sealed record ContinuityOverviewInput(
     ContinuityMapData Map,
     IReadOnlyList<(int Newer, int Older)> Continuations,
@@ -35,29 +31,22 @@ public sealed record OverviewEntity(ComicMetadataEntityKind Kind, int Id, string
     public bool ShowInitials => !HasImage && !HasCover;
     public string CountLabel => Paperbunkr.App.ViewModels.EntityPages.EntityPageText.Count(Count, "appearance", "appearances");
 
-    /// <summary>What the shared entity tile shows (docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §8): a portrait, or a
-    /// monogram with the first-appearance cover inset.</summary>
     public Paperbunkr.App.ViewModels.EntityPages.EntityTileItem Tile => new(Kind, Id, Name, CountLabel, ImagePath, CoverKey, Initials);
 }
 
-/// <summary>One poster in a run: a member series, or a dimmed placeholder for a continuation that isn't in the library.</summary>
 public sealed record OverviewRunItem(int? SeriesId, string Name, string Years, bool IsPlaceholder, string? Url, bool ArrowBefore);
 
-/// <summary>Series joined by Continuation relations, oldest first ("Hulk · 1968–2026 · 5 series").</summary>
 public sealed record OverviewRun(string Label, IReadOnlyList<OverviewRunItem> Items);
 
-/// <summary>A member series' own numbers: years (GCD on-sale dates where matched), issues and how many are read.</summary>
 public sealed record OverviewSeriesStats(int SeriesId, int? Start, int? End, int IssueCount, int ReadCount)
 {
     public string Years => ContinuityOverviewBuilder.YearsLabel(Start, End);
 }
 
-/// <summary>A row of "Events in order". <see cref="LinkBelow"/> is the faint line to the next row when the two are linked.</summary>
 public sealed record OverviewEventRow(int EventId, string Name, string Years, int IssueCount, int ReadCount, string? LinkBelow,
     string? Description = null, string? CoverImageUrl = null, StoryEventCoverSource CoverSource = StoryEventCoverSource.None,
     IReadOnlyList<ContinuityEventTagData>? Tags = null, IReadOnlyList<ContinuityRelatedEventData>? RelatedEvents = null, bool IsExpanded = false)
 {
-    /// <summary>"14 issues · 9 read".</summary>
     public string CountLabel => $"{ContinuityOverviewBuilder.Plural(IssueCount, "issue", "issues")} · {ReadCount.ToString("N0", CultureInfo.CurrentCulture)} read";
 
     public double ReadFraction => IssueCount <= 0 ? 0 : (double)ReadCount / IssueCount;
@@ -81,16 +70,12 @@ public enum AttentionKind
     Duplicate,
 }
 
-/// <summary>One "Needs attention" item.</summary>
 public sealed record AttentionItem(AttentionKind Kind, string Text, int Count);
 
-/// <summary>A series that the continuity's events pull in but that isn't a member.</summary>
 public sealed record OutsideSeriesInfo(int SeriesId, string Name, int IssueCount);
 
-/// <summary>The next issue to read. <see cref="EventId"/> anchors the reader to that event's order; null reads in series order.</summary>
 public sealed record ContinueTarget(int IssueId, string Label, int? EventId);
 
-/// <summary>What a continuity's Overview shows.</summary>
 public sealed record ContinuityOverview(
     string StatsLine,
     bool ShowGcdChip,
@@ -106,11 +91,6 @@ public sealed record ContinuityOverview(
     IReadOnlyList<OverviewEntity>? KeyCharacters = null,
     IReadOnlyList<OverviewEntity>? KeyTeams = null);
 
-/// <summary>
-/// The continuity page's Overview (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md): runs of continued series with
-/// placeholders for continuations you don't own, the stats line, events in the smart connector's order, the attention items and the
-/// Continue target. Pure - the loader does the database and GCD work, so this is tested on its own.
-/// </summary>
 public static class ContinuityOverviewBuilder
 {
     public const int CollageSize = 8;
@@ -123,7 +103,6 @@ public static class ContinuityOverviewBuilder
         var memberIds = map.MemberLanes.Select(l => l.SeriesId).ToHashSet();
         var names = map.MemberLanes.ToDictionary(l => l.SeriesId, l => l.Name);
 
-        // Every member-series issue appears once: either loose or in an event (an event touching the continuity).
         var memberRows = map.LooseIssues
             .Concat(map.Events.SelectMany(e => e.Members))
             .Where(r => memberIds.Contains(r.SeriesId))
@@ -199,7 +178,6 @@ public static class ContinuityOverviewBuilder
             input.Connections, ContinueFor(map), collage, input.KeyCharacters, input.KeyTeams);
     }
 
-    /// <summary>First unread (or part-read) issue you have, in the continuity map's own order; null once everything is read.</summary>
     public static ContinueTarget? ContinueFor(ContinuityMapData map)
     {
         var rows = ContinuityMapBuilder.Build(map, ContinuityMapOptions.Default).Rows;
@@ -210,7 +188,6 @@ public static class ContinuityOverviewBuilder
     internal static string IssueLabel(string seriesName, string number) =>
         string.IsNullOrWhiteSpace(number) ? seriesName : $"{seriesName} #{number}";
 
-    /// <summary>"1968–2026", "2007", or empty when nothing is dated.</summary>
     public static string YearsLabel(int? start, int? end) => (start, end) switch
     {
         (int s, int e) when s != e => $"{s.ToString(CultureInfo.InvariantCulture)}–{e.ToString(CultureInfo.InvariantCulture)}",
@@ -226,11 +203,6 @@ public static class ContinuityOverviewBuilder
 
     private static int? YearOf(EventMapRow row) => ContinuityMapBuilder.SortKey(row) is int key ? key / 100 : null;
 
-    /// <summary>
-    /// Runs: the connected groups of two or more series (members plus placeholders) joined by Continuation links, each laid out older
-    /// to newer - a topological order with ties (branches) and cycles settled by start year. Everything else is Standalone, by start
-    /// year.
-    /// </summary>
     internal static (List<OverviewRun> Runs, List<int> Standalone) BuildRuns(
         IReadOnlyList<ContinuityLane> members,
         IReadOnlyDictionary<int, string> names,
@@ -238,7 +210,6 @@ public static class ContinuityOverviewBuilder
         IReadOnlyList<(int Newer, int Older)> continuations,
         IReadOnlyList<OverviewPlaceholder> placeholders)
     {
-        // Node ids: member series ids; placeholders are the negative GCD id so the two never collide.
         var memberIds = members.Select(m => m.SeriesId).ToHashSet();
         var edges = new HashSet<(int Older, int Newer)>();
         foreach (var (newer, older) in continuations)
@@ -307,7 +278,6 @@ public static class ContinuityOverviewBuilder
         return (runs.OrderBy(r => r.Start).ThenBy(r => r.Run.Label, StringComparer.CurrentCultureIgnoreCase).Select(r => r.Run).ToList(), standalone);
     }
 
-    /// <summary>Kahn's algorithm, always taking the earliest-starting ready node; a cycle is broken at its earliest-starting node.</summary>
     private static List<int> TopologicalByYear(IReadOnlySet<int> nodes, IReadOnlyList<(int Older, int Newer)> edges, Func<int, (int, string)> rank)
     {
         var comparer = Comparer<(int, string)>.Create((a, b) =>
@@ -333,7 +303,6 @@ public static class ContinuityOverviewBuilder
         return result;
     }
 
-    /// <summary>Events in <see cref="EventChronology"/> order, with "↓ prequel of" / "↓ continued by" between linked neighbours.</summary>
     private static List<OverviewEventRow> OrderEvents(ContinuityMapData map)
     {
         var relations = map.Relations.Select(r => (r.SourceId, r.TargetId, r.Type)).ToList();

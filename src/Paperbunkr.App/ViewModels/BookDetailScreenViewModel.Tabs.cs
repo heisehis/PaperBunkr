@@ -15,14 +15,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Book Detail's tabs, reading dashboard, notes hub and author link (docs/superpowers/specs/2026-10-27-books-slice2b-detail-design.md). A separate file so
-/// the screen's main view model keeps to what it already does; <see cref="LoadTabData"/> is the one hook it calls once a book (and its parsed chapters) is known.
-/// </summary>
 public partial class BookDetailScreenViewModel
 {
-    // --- tabs (§2) ---
-
     private int _tabBookId;
 
     [ObservableProperty]
@@ -35,21 +29,16 @@ public partial class BookDetailScreenViewModel
 
     public bool IsNotesTab => ActiveTab == BookDetailTab.Notes;
 
-    /// <summary>The reading dashboard's own tab (books redesign §4.1).</summary>
     public bool IsYourReadingTab => ActiveTab == BookDetailTab.YourReading;
 
-    /// <summary>A PDF has no chapters, so it has no Chapters tab.</summary>
     [ObservableProperty]
     private bool _showChaptersTab;
 
-    /// <summary>Shown once there is anything to list; a PDF always shows it (its captured regions live there).</summary>
     [ObservableProperty]
     private bool _showNotesTab;
 
     [RelayCommand]
     private void SetTab(BookDetailTab tab) => ActiveTab = tab;
-
-    // --- reading dashboard (§4) ---
 
     public ObservableCollection<BookStatTile> StatTiles { get; } = new();
 
@@ -57,10 +46,7 @@ public partial class BookDetailScreenViewModel
     [NotifyPropertyChangedFor(nameof(ShowStats))]
     private bool _hasStats;
 
-    /// <summary>The dashboard shows on the Your reading tab, and that tab only exists when there is something to say (books redesign §4.1).</summary>
     public bool ShowStats => HasStats && IsYourReadingTab;
-
-    // --- notes hub (§6) ---
 
     private IReadOnlyList<BookNoteEntry> _allNotes = Array.Empty<BookNoteEntry>();
 
@@ -114,7 +100,6 @@ public partial class BookDetailScreenViewModel
     [RelayCommand]
     private void SetNoteKindFilter(BookNoteKindFilter filter) => NoteKindFilter = filter;
 
-    /// <summary>Clicking the active colour clears the colour filter.</summary>
     [RelayCommand]
     private void ToggleNoteColor(BookHighlightColor color) => NoteColorFilter = NoteColorFilter == color ? null : color;
 
@@ -130,7 +115,6 @@ public partial class BookDetailScreenViewModel
         OnPropertyChanged(nameof(ShowNoNoteMatches));
     }
 
-    /// <summary>Opens the reader at the note's place. A highlight or bookmark carries its block; a PDF region only its page, which the page reader does not take yet, so it opens at the saved position.</summary>
     [RelayCommand]
     private void OpenNote(BookNoteEntry? note)
     {
@@ -142,7 +126,6 @@ public partial class BookDetailScreenViewModel
         _goReaderForBook(_bookId, _format, note.Kind == BookNoteKind.Region ? null : new BookPosition(note.ChapterIndex, note.BlockId));
     }
 
-    /// <summary>Deletes the note from the database and, one dispatcher tick later (its own button is still raising the click), from the list.</summary>
     [RelayCommand]
     private void DeleteNote(BookNoteEntry? note)
     {
@@ -179,9 +162,6 @@ public partial class BookDetailScreenViewModel
         });
     }
 
-    // --- author link (§7) ---
-
-    /// <summary>Set by MainViewModel: opens the Books grid filtered to one author.</summary>
     public Action<string>? GoBooksForAuthor { get; set; }
 
     [RelayCommand]
@@ -193,9 +173,6 @@ public partial class BookDetailScreenViewModel
         }
     }
 
-    // --- the hook the main view model calls ---
-
-    /// <summary>Fills the tabs once the book and its chapter titles are known. Opening a different book returns to Overview; reloading the same one keeps the tab.</summary>
     private void LoadTabData(Book book, IReadOnlyList<string> chapterTitles)
     {
         if (book.Id != _tabBookId)
@@ -213,7 +190,6 @@ public partial class BookDetailScreenViewModel
         OnPropertyChanged(nameof(HasHighlights));
         RefreshNotes();
 
-        // A tab that is no longer offered (a deleted last note, a PDF) cannot stay selected.
         if ((IsNotesTab && !ShowNotesTab) || (IsChaptersTab && !ShowChaptersTab) || (IsYourReadingTab && !HasStats))
         {
             ActiveTab = BookDetailTab.Overview;
@@ -272,7 +248,6 @@ public partial class BookDetailScreenViewModel
 
     private const double ReadingPageMathCharsPerPage = Paperbunkr.Data.Metadata.ReadingPageMath.EpubCharsPerPage;
 
-    /// <summary>"3h 20m", "45m", "2h".</summary>
     internal static string FormatDuration(TimeSpan span)
     {
         int minutes = (int)Math.Round(span.TotalMinutes);

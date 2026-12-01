@@ -4,12 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="InsightsResolver"/> (docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-
-/// design.md §5) against a real SQLite database - same fixture rationale as <see cref="HomeFeedResolverTests"/>.
-/// Lifetime/streaks/pace/composition/ratings coverage moved to <see cref="StatsResolverTests"/> along
-/// with the tiles themselves.
-/// </summary>
 public class InsightsResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -104,9 +98,9 @@ public class InsightsResolverTests : IDisposable
         var stale = SeedSeries(ctx, "Stale");
         var dropped = SeedSeries(ctx, "Dropped", ReadingStatus.Dropped);
 
-        var i1 = SeedIssue(ctx, live.Id, lastPageRead: 50);      // in progress, touched recently
-        var i2 = SeedIssue(ctx, stale.Id, lastPageRead: 50);     // in progress, stale
-        var i3 = SeedIssue(ctx, dropped.Id, lastPageRead: 50);   // in progress but dropped
+        var i1 = SeedIssue(ctx, live.Id, lastPageRead: 50);
+        var i2 = SeedIssue(ctx, stale.Id, lastPageRead: 50);
+        var i3 = SeedIssue(ctx, dropped.Id, lastPageRead: 50);
 
         SeedEvent(ctx, ReadingItemType.Comic, i1.Id, ReadingEventKind.Opened, Now.AddDays(-2));
         SeedEvent(ctx, ReadingItemType.Comic, i2.Id, ReadingEventKind.Opened, Now.AddDays(-40));
@@ -115,7 +109,7 @@ public class InsightsResolverTests : IDisposable
         var cont = InsightsResolver.Build(ctx, Now).Continue;
 
         Assert.Equal(2, cont.Count);
-        Assert.Equal(new[] { live.Id, stale.Id }, cont.Select(c => c.SeriesId)); // most-recently-touched first
+        Assert.Equal(new[] { live.Id, stale.Id }, cont.Select(c => c.SeriesId));
         Assert.DoesNotContain("dropped off", cont.Single(c => c.SeriesId == live.Id).Subtitle);
         Assert.Contains("dropped off", cont.Single(c => c.SeriesId == stale.Id).Subtitle);
         Assert.Equal(i1.Id, cont.Single(c => c.SeriesId == live.Id).ResumeIssueId);
@@ -130,7 +124,7 @@ public class InsightsResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var s = SeedSeries(ctx, "Run");
-        SeedIssue(ctx, s.Id, number: "1", lastPageRead: 100); // read (100/100 = 100%)
+        SeedIssue(ctx, s.Id, number: "1", lastPageRead: 100);
         for (int n = 0; n < unreadCount; n++)
         {
             SeedIssue(ctx, s.Id, number: (n + 2).ToString(), lastPageRead: null);
@@ -145,7 +139,7 @@ public class InsightsResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var s = SeedSeries(ctx, "Gappy");
-        foreach (var n in new[] { "1", "2", "4", "5", "6", "7", "Annual 1" }) // own 6 of #1-7 -> ownership 0.86
+        foreach (var n in new[] { "1", "2", "4", "5", "6", "7", "Annual 1" })
         {
             SeedIssue(ctx, s.Id, number: n);
         }
@@ -160,7 +154,7 @@ public class InsightsResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var s = SeedSeries(ctx, "Bulk import");
-        foreach (var n in new[] { "1", "2", "3", "598", "599", "600" }) // 6 of a 600-wide span -> ownership 0.01
+        foreach (var n in new[] { "1", "2", "3", "598", "599", "600" })
         {
             SeedIssue(ctx, s.Id, number: n);
         }
@@ -173,7 +167,6 @@ public class InsightsResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var s = SeedSeries(ctx, "Holey");
-        // own #1-4 then #16-40: span 40, owned 29 -> ownership 0.725 < 0.75 anyway, but also >10 missing.
         for (int n = 1; n <= 4; n++) SeedIssue(ctx, s.Id, number: n.ToString());
         for (int n = 16; n <= 40; n++) SeedIssue(ctx, s.Id, number: n.ToString());
 
@@ -184,16 +177,16 @@ public class InsightsResolverTests : IDisposable
     public void DiveIn_SurfacesNeverOpenedOwnedRunsStartingAtOne_BiggestFirst()
     {
         using var ctx = NewContext();
-        var big = SeedSeries(ctx, "Big run");        // own #1-12, never opened -> in
+        var big = SeedSeries(ctx, "Big run");
         for (int n = 1; n <= 12; n++) SeedIssue(ctx, big.Id, number: n.ToString());
 
-        var small = SeedSeries(ctx, "Small run");    // own #1-6, never opened -> in, but after Big
+        var small = SeedSeries(ctx, "Small run");
         for (int n = 1; n <= 6; n++) SeedIssue(ctx, small.Id, number: n.ToString());
 
-        var started = SeedSeries(ctx, "Started");     // own #1-12 but one is read -> out
+        var started = SeedSeries(ctx, "Started");
         for (int n = 1; n <= 12; n++) SeedIssue(ctx, started.Id, number: n.ToString(), pageCount: 10, lastPageRead: n == 1 ? 10 : (int?)null, openedTime: n == 1 ? Now.AddDays(-1) : (DateTime?)null);
 
-        var noStart = SeedSeries(ctx, "No #1");        // own #5-20, never opened -> out (doesn't start at #1/#2)
+        var noStart = SeedSeries(ctx, "No #1");
         for (int n = 5; n <= 20; n++) SeedIssue(ctx, noStart.Id, number: n.ToString());
 
         var diveIn = InsightsResolver.Build(ctx, Now).DiveIn;
@@ -208,7 +201,7 @@ public class InsightsResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var s = SeedSeries(ctx, "Scattered");
-        foreach (var n in new[] { "1", "2", "40", "41", "80", "81" }) // starts at #1 but owns ~7% of the span
+        foreach (var n in new[] { "1", "2", "40", "41", "80", "81" })
         {
             SeedIssue(ctx, s.Id, number: n);
         }

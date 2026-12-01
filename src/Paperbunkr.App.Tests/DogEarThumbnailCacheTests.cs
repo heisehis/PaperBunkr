@@ -2,11 +2,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="DogEarThumbnailCache"/> (docs/superpowers/specs/2026-09-13-preferences-
-/// cosmetic-toggles-design.md) against a real synthetic multi-page .cbz, same "generate via the real
-/// code path" precedent as <see cref="AsyncCoverImageTests"/>/<see cref="CoverThumbnailServiceTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DogEarThumbnailCacheTests : IDisposable
 {
@@ -54,7 +49,6 @@ public class DogEarThumbnailCacheTests : IDisposable
     [Fact]
     public void Get_KeepsAPeekSizedBitmap_NotTheWholePage()
     {
-        // The peek is drawn 34 px wide. Keeping whole pages here cost 634 MB in a measured session (2026-10-07).
         CbzFixture.Create(_cbzPath, pageCount: 2);
         string stem = $"dogear-small-{Guid.NewGuid():N}";
 

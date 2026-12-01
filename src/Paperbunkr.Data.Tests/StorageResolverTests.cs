@@ -22,7 +22,7 @@ public class StorageResolverTests
             Comic(1, 1, "1", 10 * Mb, @"C:\c\a.cbz"),
             Comic(2, 1, "2", 30 * Mb, @"C:\c\b.cbz"),
             Comic(3, 2, "1", 5 * Mb, @"C:\c\c.pdf", publisher: "Marvel"),
-            Comic(4, 2, "2", null, @"C:\c\d.cbr"),            // never scanned: unmeasured
+            Comic(4, 2, "2", null, @"C:\c\d.cbr"),
         };
 
         var data = StorageResolver.Compute(issues, bookCount: 7);
@@ -55,7 +55,6 @@ public class StorageResolverTests
     [Fact]
     public void ReclaimableIsEverythingButTheRecommendedCopy()
     {
-        // Same series/number/format-less metadata => one duplicate group of two. The longer file (more pages) is kept.
         var keep = Comic(1, 1, "5", 40 * Mb, @"C:\c\a.cbz", pages: 40);
         var extra = Comic(2, 1, "5", 25 * Mb, @"C:\c\b.cbz", pages: 20);
         var unrelated = Comic(3, 1, "6", 9 * Mb, @"C:\c\c.cbz");

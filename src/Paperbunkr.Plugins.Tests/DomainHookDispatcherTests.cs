@@ -3,14 +3,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// <see cref="DomainHookDispatcher"/> (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md §5.1)
-/// against real <c>.csx</c> plugins through a real <see cref="PluginEngine"/>. The claims under test are
-/// the ones that protect the app from a bad plugin: fire-and-forget, one invocation at a time per
-/// command, a bounded queue that drops the oldest, a cancellation token tripped at the timeout, a hung
-/// command getting nothing new until it returns, and each kind of problem reported once per command.
-/// Timeouts here are tens of milliseconds - production uses 30 s.
-/// </summary>
 public sealed class DomainHookDispatcherTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "paperbunkr-dispatcher-tests-" + Guid.NewGuid().ToString("N"));
@@ -69,12 +61,9 @@ public sealed class DomainHookDispatcherTests : IDisposable
 
     private const string RecordsTheListName = "Environment.Activity.RaiseAlert(PluginAlertSeverity.Info, ListName, Kind.ToString()); return null;";
 
-    // ---- The basics ----
-
     [Fact]
     public async Task Dispatch_returns_immediately_and_the_plugin_runs_in_the_background()
     {
-        // A script that takes ~400 ms. Dispatch must not wait for it.
         WritePlugin("slow", PluginHooks.ReadingListChanged, """
             await Task.Delay(400);
             Environment.Activity.RaiseAlert(PluginAlertSeverity.Info, "done");
@@ -108,14 +97,12 @@ public sealed class DomainHookDispatcherTests : IDisposable
 
         var alert = Assert.Single(env.RecordedActivity.Alerts);
         Assert.Equal("Signal War|Added|1,2", alert.Title);
-        Assert.Empty(Problems());   // a return value is simply ignored
+        Assert.Empty(Problems());
     }
 
     [Fact]
     public async Task A_script_can_test_the_change_kind_flags_by_name()
     {
-        // The wiki tells authors to write Kind.HasFlag(ReadingListChangeKind.Removed) - so the enum
-        // must be nameable from a script without a using of their own.
         WritePlugin("flags", PluginHooks.ReadingListChanged, """
             Environment.Activity.RaiseAlert(PluginAlertSeverity.Info,
                 Kind.HasFlag(ReadingListChangeKind.Added) + "/" + Kind.HasFlag(ReadingListChangeKind.Removed));
@@ -124,7 +111,7 @@ public sealed class DomainHookDispatcherTests : IDisposable
         var (engine, env) = Discover();
         var dispatcher = NewDispatcher(engine);
 
-        dispatcher.Dispatch(PluginHooks.ReadingListChanged, e => Change(e, "x"));   // Kind = Added
+        dispatcher.Dispatch(PluginHooks.ReadingListChanged, e => Change(e, "x"));
         Assert.True(await dispatcher.WaitForIdleAsync(TimeSpan.FromSeconds(10)));
 
         Assert.Equal("True/False", Assert.Single(env.RecordedActivity.Alerts).Title);
@@ -188,11 +175,9 @@ public sealed class DomainHookDispatcherTests : IDisposable
         dispatcher.Dispatch(PluginHooks.ReadingListChanged, e => Change(e, "x"));
         Assert.True(await dispatcher.WaitForIdleAsync(TimeSpan.FromSeconds(10)));
 
-        Assert.Single(env.RecordedActivity.Alerts);      // "good" ran
-        Assert.Single(Problems());                        // "bad" was reported
+        Assert.Single(env.RecordedActivity.Alerts);
+        Assert.Single(Problems());
     }
-
-    // ---- Failures are reported once ----
 
     [Fact]
     public async Task A_failing_command_is_reported_once_however_many_events_it_fails_on()
@@ -227,12 +212,9 @@ public sealed class DomainHookDispatcherTests : IDisposable
         Assert.Empty(env.RecordedActivity.Alerts);
     }
 
-    // ---- Timeout and cancellation ----
-
     [Fact]
     public async Task A_cooperative_plugin_is_cancelled_at_the_timeout_and_reported_once_as_timed_out()
     {
-        // Honours the token: the wait ends the moment it's tripped.
         WritePlugin("patient", PluginHooks.ReadingListChanged, """
             Environment.Activity.RaiseAlert(PluginAlertSeverity.Info, "started");
             await Task.Delay(System.Threading.Timeout.Infinite, CancellationToken);
@@ -267,8 +249,6 @@ public sealed class DomainHookDispatcherTests : IDisposable
         Assert.Empty(Problems());
     }
 
-    // ---- A plugin that ignores the token: hung + bounded queue ----
-
     private const string IgnoresTheTokenAndBlocks = """
         Environment.Activity.RaiseAlert(PluginAlertSeverity.Info, ListName);
         System.Threading.Thread.Sleep(700);
@@ -284,10 +264,9 @@ public sealed class DomainHookDispatcherTests : IDisposable
         var dispatcher = NewDispatcher(engine, timeout: TimeSpan.FromMilliseconds(100));
 
         dispatcher.Dispatch(PluginHooks.ReadingListChanged, e => Change(e, "first"));
-        await Task.Delay(50);                                    // it is now running
+        await Task.Delay(50);
         dispatcher.Dispatch(PluginHooks.ReadingListChanged, e => Change(e, "second"));
 
-        // Past the 100 ms timeout, still inside the 700 ms sleep: hung, and "second" hasn't started.
         await Task.Delay(300);
         Assert.True(dispatcher.IsHung(command));
         Assert.Equal(new[] { "first" }, env.RecordedActivity.Alerts.Select(a => a.Title));
@@ -307,27 +286,24 @@ public sealed class DomainHookDispatcherTests : IDisposable
         var dispatcher = NewDispatcher(engine, timeout: TimeSpan.FromSeconds(30), capacity: 2);
 
         dispatcher.Dispatch(PluginHooks.ReadingListChanged, e => Change(e, "e1"));
-        await Task.Delay(100);                                   // e1 is running
+        await Task.Delay(100);
         foreach (string name in new[] { "e2", "e3", "e4", "e5" })
         {
             dispatcher.Dispatch(PluginHooks.ReadingListChanged, e => Change(e, name));
         }
 
-        // Capacity 2: e2 and e3 were dropped as e4 and e5 arrived - oldest first.
         Assert.Equal(2, dispatcher.QueuedCount(command));
         var dropped = Assert.Single(Problems());
         Assert.Equal(DomainHookProblemKind.EventsDropped, dropped.Kind);
 
         Assert.True(await dispatcher.WaitForIdleAsync(TimeSpan.FromSeconds(20)));
         Assert.Equal(new[] { "e1", "e4", "e5" }, env.RecordedActivity.Alerts.Select(a => a.Title));
-        Assert.Single(Problems());                               // reported once, not once per drop
+        Assert.Single(Problems());
     }
 
     [Fact]
     public async Task A_hung_plugin_costs_one_lane_not_a_thread_per_event()
     {
-        // 200 events at a plugin that blocks: only the first runs, at most `capacity` wait, the rest are
-        // dropped. The invocation count is what proves it never fanned out onto the thread pool.
         WritePlugin("stubborn", PluginHooks.ReadingListChanged, IgnoresTheTokenAndBlocks);
         var (engine, env) = Discover();
         var command = engine.AllCommands.Single();
@@ -341,7 +317,7 @@ public sealed class DomainHookDispatcherTests : IDisposable
         }
 
         Assert.Equal(3, dispatcher.QueuedCount(command));
-        Assert.Single(env.RecordedActivity.Alerts);              // still only "first" has started
+        Assert.Single(env.RecordedActivity.Alerts);
 
         Assert.True(await dispatcher.WaitForIdleAsync(TimeSpan.FromSeconds(30)));
         Assert.Equal(1 + 3, env.RecordedActivity.Alerts.Count);
@@ -362,7 +338,6 @@ public sealed class DomainHookDispatcherTests : IDisposable
         await Task.Delay(100);
         dispatcher.Dispatch(PluginHooks.ReadingListChanged, e => Change(e, "two"));
 
-        // The healthy command finishes both events while the stubborn one is still sleeping.
         await Task.Delay(300);
         Assert.Equal(2, env.RecordedActivity.Alerts.Count(a => a.Title.StartsWith("healthy:")));
 

@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Which collection the Home hero is about and where its Continue chip goes (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md).</summary>
 public class CollectionContinueResolverTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"paperbunkr_continue_{Guid.NewGuid():N}.db");
@@ -78,7 +77,7 @@ public class CollectionContinueResolverTests : IDisposable
 
         var hero = CollectionContinueResolver.GetHero(_context, new[] { c.Id });
 
-        Assert.Equal("Open #2", hero!.ContinueLabel); // first member with an unread issue; 2 before 10
+        Assert.Equal("Open #2", hero!.ContinueLabel);
     }
 
     [Fact]

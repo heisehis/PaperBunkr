@@ -3,16 +3,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>A series the reader is currently on that sits one issue short of where they usually stop.</summary>
 public sealed record DropOffSeries(int SeriesId, string SeriesName, int IssuesRead, int? NextIssueId);
 
-/// <summary>
-/// Insights → Today's "Drop-off watch" (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.3).
-/// <see cref="Cliff"/> is the number of issues after which the reader most often stops a series.
-/// </summary>
 public sealed record DropOffWatch(int Cliff, int StalledSeriesCount, IReadOnlyList<DropOffSeries> AtRisk)
 {
-    /// <summary>A nudge, not an alarm: "You often stop after about 3 issues. 4 series are at issue 2."</summary>
     public string Headline
     {
         get
@@ -24,13 +18,8 @@ public sealed record DropOffWatch(int Cliff, int StalledSeriesCount, IReadOnlyLi
     }
 }
 
-/// <summary>
-/// Finds the reader's own drop-off point and the series now approaching it. Pure over per-series progress, with no tracking of its own:
-/// read state and the reading-event log already say where every series was left.
-/// </summary>
 public static class DropOffResolver
 {
-    /// <summary>Fewer stalled series than this is too little history to call a pattern.</summary>
     public const int MinStalledSeries = 5;
 
     public const int AtRiskLimit = 8;
@@ -47,7 +36,6 @@ public static class DropOffResolver
         return Build(series, id => lastEvent.TryGetValue(id, out var last) ? last : null, nowUtc);
     }
 
-    /// <summary><paramref name="series"/> must have their issues loaded. Null when there is no pattern yet, or nothing is near it.</summary>
     public static DropOffWatch? Build(IEnumerable<Series> series, Func<int, DateTime?> lastEventUtc, DateTime nowUtc)
     {
         DateTime staleCutoff = nowUtc.AddDays(-InsightsResolver.StalledDays);
@@ -56,7 +44,6 @@ public static class DropOffResolver
 
         foreach (var s in series)
         {
-            // A series the reader dropped or finished on purpose says nothing about where they drift away, and one fully read is not left.
             if (s.ReadingStatus is ReadingStatus.Dropped or ReadingStatus.Completed)
             {
                 continue;
@@ -86,7 +73,6 @@ public static class DropOffResolver
             return null;
         }
 
-        // The most common stall point; a tie goes to the earlier one (the nudge should come sooner, not later).
         int cliff = stallPoints.GroupBy(p => p).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key;
 
         var atRisk = active
@@ -99,7 +85,6 @@ public static class DropOffResolver
         return atRisk.Count == 0 ? null : new DropOffWatch(cliff, stallPoints.Count, atRisk);
     }
 
-    /// <summary>The issue to open: the one in progress, else the first unread in reading order.</summary>
     private static int? NextIssueId(Series series) =>
         series.Issues
             .Where(i => !i.IsPlaceholder && !i.FileIsMissing && !i.HasBeenRead())

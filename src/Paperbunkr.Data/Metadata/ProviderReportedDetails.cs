@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>Explicitly attributed provider facts, separate from editable canonical metadata.</summary>
 public static class ProviderReportedDetails
 {
     public static IReadOnlyList<(string Label, string Value)> Read(IEnumerable<ExternalMetadataSnapshot> snapshots)

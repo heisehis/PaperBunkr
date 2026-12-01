@@ -7,10 +7,6 @@ using Paperbunkr.Data.Events;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The series connector's App side (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5.2-§5.3): the reactions to a
-/// scan or scrape, the off switch, and the weekly task's catalog entry. No network: no Metron login is saved in the temp database.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SeriesConnectorReactionsTests : IDisposable
 {

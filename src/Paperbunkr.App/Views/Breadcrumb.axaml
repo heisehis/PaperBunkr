@@ -7,15 +7,6 @@
              x:Class="Paperbunkr.App.Views.Breadcrumb"
              x:DataType="vm:MainViewModel">
 
-    <!--
-        Drill-down screen breadcrumb trail (docs/superpowers/specs/2026-08-30-app-shell-navigation-
-        history-design.md) - shown only above the six drill-down screens (Detail/MangaDetail/
-        BookDetail/Reader/BookReader/PdfReader), never the seven lateral rail screens. Segments are
-        built imperatively in code-behind rather than an ItemsControl template, since each segment's
-        click needs its own trail index and Avalonia has no clean declarative "index of this item"
-        binding without an AlternationIndex-supporting container - simpler and more reliable as plain
-        C# than a fragile binding workaround for a handful of segments.
-    -->
     <UserControl.Styles>
         <Style Selector="StackPanel.crumbs">
             <Setter Property="Opacity" Value="0" />
@@ -63,9 +54,6 @@
             Padding="16,6"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Top">
-        <!-- Trail entrance (Motion v2 navigation, Q18): on every trail change the segments fade in and slide 6 px down on the Replace
-             token - one whole-bar toggle, Rebuild() flips "entered" around each rebuild. The bar itself shows and hides instantly: it is a
-             real layout row, and a delayed collapse would shift the incoming screen after the swap. -->
         <StackPanel x:Name="Segments" Classes="crumbs" Orientation="Horizontal" />
     </Border>
 </UserControl>

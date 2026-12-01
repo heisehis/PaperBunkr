@@ -14,19 +14,13 @@ using Paperbunkr.App.Theming.Motion;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>
-/// M6b polish on the drawn map (docs/superpowers/specs/2026-11-11-continuity-map-polish-design.md): the "read so far" line, the "You are
-/// here" ring and its slow pulse, cover art on continuity ruler event bands, and the outward trace when a card is selected.
-/// </summary>
 public sealed partial class EventMapCanvas
 {
     public static readonly StyledProperty<bool> ShowProgressLineProperty =
         AvaloniaProperty.Register<EventMapCanvas, bool>(nameof(ShowProgressLine), true);
 
-    /// <summary>Loads an event's cover for band art; replaced in tests. Runs off the UI thread.</summary>
     internal static Func<int, Bitmap?> BandArtLoader { get; set; } = StoryEventCoverCache.Get;
 
-    /// <summary>Band art is drawn only on bands at least this wide on screen (§2).</summary>
     internal const double BandArtMinWidth = 80;
 
     private const int BandArtThumbWidth = 48;
@@ -45,7 +39,6 @@ public sealed partial class EventMapCanvas
 
     public bool ShowProgressLine { get => GetValue(ShowProgressLineProperty); set => SetValue(ShowProgressLineProperty, value); }
 
-    /// <summary>The "You are here" card in the current frame (null when everything is read), for tests and the screen-reader name.</summary>
     internal int? NextUpIndex => Layout is { } layout && Cards is { } cards
         ? EventMapReadPath.NextUp(layout, i => i < cards.Count && cards[i].IsRead) : null;
 
@@ -55,7 +48,6 @@ public sealed partial class EventMapCanvas
 
     internal int BandArtCount => _bandArt.Count(p => p.Value is not null);
 
-    /// <summary>Decode covers inline instead of in the background: an off-screen export has to have them all in its one render.</summary>
     internal void UseSynchronousCovers()
     {
         _coverSource?.Dispose();
@@ -65,12 +57,6 @@ public sealed partial class EventMapCanvas
 
     private bool _synchronousBandArt;
 
-    // ===================== Missing issues (M4) =====================
-
-    /// <summary>
-    /// A ghost card: no fill, a dashed border (danger for "Not in your library", the border colour for "In your library"), the lane bar at
-    /// 40 %, the badge or title and the ghost label where a member shows its read state. No read glyph, no cover.
-    /// </summary>
     private void DrawGhostCard(DrawingContext context, ViewModels.EventMapCardViewModel card, Rect rect, EventMapCardLook look, Typeface typeface,
         IBrush lane, IBrush text, IBrush muted)
     {
@@ -92,12 +78,8 @@ public sealed partial class EventMapCanvas
         }
     }
 
-    // ===================== Read path =====================
-
     private bool[]? ReadEdges(EventMapLayoutResult layout) =>
         ShowProgressLine && Cards is { } cards ? EventMapReadPath.Classify(layout, i => i < cards.Count && cards[i].IsRead) : null;
-
-    // ===================== You are here =====================
 
     private void DrawYouAreHere(DrawingContext context, EventMapLayoutResult layout, EventMapMetrics m, EventMapCardLook look, Rect visible, IBrush accent)
     {
@@ -140,7 +122,6 @@ public sealed partial class EventMapCanvas
         TimeSpan? started = null;
         void Frame(TimeSpan now)
         {
-            // The clock only runs while the ring is on screen, the window is active and continuous motion is allowed.
             if (!_ringDrawnLastFrame || !IsEffectivelyVisible || !IsWindowActive() || !MotionPolicy.AllowsContinuous() || MotionTokens.IsReducedMotion())
             {
                 _pulseRunning = false;
@@ -181,8 +162,6 @@ public sealed partial class EventMapCanvas
 
     private void OnHostActivated(object? sender, EventArgs e) => InvalidateVisual();
 
-    // ===================== Band art =====================
-
     private void DrawBandArt(DrawingContext context, int eventId, Rect band)
     {
         if (band.Width < BandArtMinWidth || BandArt(eventId) is not { } art)
@@ -196,7 +175,6 @@ public sealed partial class EventMapCanvas
             using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
             using (context.PushOpacity(0.30))
             {
-                // Cover the band: scale the thumbnail to the band's width and centre it vertically. The upscale from 48 px is the blur.
                 double height = band.Width * art.Size.Height / Math.Max(1, art.Size.Width);
                 context.DrawImage(art, new Rect(art.Size), new Rect(band.X, band.Center.Y - (height / 2), band.Width, height));
             }
@@ -228,7 +206,7 @@ public sealed partial class EventMapCanvas
                 var thumb = task.Status == TaskStatus.RanToCompletion ? task.Result : null;
                 if (_coverSource is null)
                 {
-                    thumb?.Dispose();          // detached while loading
+                    thumb?.Dispose();
                     return;
                 }
 
@@ -243,7 +221,6 @@ public sealed partial class EventMapCanvas
         return null;
     }
 
-    /// <summary>The event cover shrunk to a 48 px-wide thumbnail; drawn stretched, the upscale is the blur.</summary>
     private static Bitmap? LoadBandArtThumb(Func<int, Bitmap?> loader, int eventId)
     {
         try
@@ -274,9 +251,6 @@ public sealed partial class EventMapCanvas
         _bandArtPending.Clear();
     }
 
-    // ===================== Trace on select =====================
-
-    /// <summary>Starts the outward trace for a new selection; returns false (plain dimming) when there is nothing to trace or motion is off.</summary>
     private bool StartTrace()
     {
         _traceHops = null;
@@ -330,7 +304,6 @@ public sealed partial class EventMapCanvas
         return true;
     }
 
-    /// <summary>While tracing: how much of an edge is drawn (0-1) and whether it is drawn from its target end. Null when not tracing.</summary>
     private (double Fraction, bool Reverse)? TraceEdge(EventMapEdge edge)
     {
         if (_traceHops is not { } hops || !hops.TryGetValue(edge.From, out int from) || !hops.TryGetValue(edge.To, out int to))
@@ -343,7 +316,6 @@ public sealed partial class EventMapCanvas
         return (fraction, to < from);
     }
 
-    /// <summary>While tracing: related cards lift to full opacity when their hop starts; everything else is dimmed at once.</summary>
     private double? TraceCardOpacity(int index)
     {
         if (_traceHops is not { } hops)

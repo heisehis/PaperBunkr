@@ -10,7 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #21 - Activity Center grouping by job type and the per-job progress ring.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ActivityPolishTests
 {

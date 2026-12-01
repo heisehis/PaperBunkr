@@ -7,10 +7,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests.ReadingLists.Matching;
 
-/// <summary>
-/// The database half of the matching core (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.6-§6): imports through the
-/// resolver, source records, the healer, the repair preview and the migration's backfill - against a real temp SQLite database.
-/// </summary>
 public class ReadingListHealingTests : IDisposable
 {
     private readonly string _dbPath;
@@ -84,7 +80,6 @@ public class ReadingListHealingTests : IDisposable
     [Fact]
     public void Cbl_WithProviderIds_LinksByIdAndKeepsWhatWasAskedFor()
     {
-        // Filed under another name entirely: only the id can find it.
         var owned = AddComic("RoboCop (Avatar)", "1", 2003, comicVineId: "121607");
         string path = WriteFile(".cbl", CblWithIds);
 
@@ -93,7 +88,7 @@ public class ReadingListHealingTests : IDisposable
         Assert.Equal(2, report.Parsed);
         Assert.Equal(1, report.MatchedById);
         Assert.Equal(1, report.Missing);
-        Assert.True(report.Incomplete);        // the file says 3, holds 2
+        Assert.True(report.Incomplete);
 
         using var fresh = NewContext();
         var items = fresh.ReadingListItems.Include(i => i.Source).Include(i => i.Issue).Where(i => i.ReadingListId == list.Id).OrderBy(i => i.SortOrder).ToList();
@@ -140,7 +135,7 @@ public class ReadingListHealingTests : IDisposable
         _context.SaveChanges();
         int placeholderId = first.IssueId;
 
-        var arrived = AddComic("Herc", "007", 2011);        // as a scan would add it, number padded
+        var arrived = AddComic("Herc", "007", 2011);
         var result = ReadingListHealer.RecheckFor(_context, [arrived.Id]);
 
         Assert.Equal(1, result.Relinked);
@@ -152,8 +147,8 @@ public class ReadingListHealingTests : IDisposable
         Assert.Equal(0, item.SortOrder);
         Assert.Equal(MatchMethod.Metadata, item.Source!.Method);
         Assert.Equal(MatchState.Linked, item.Source.State);
-        Assert.Equal("7", item.Source.Number);                  // what was asked for is untouched
-        Assert.Null(fresh.Issues.Find(placeholderId));          // nothing else used the placeholder
+        Assert.Equal("7", item.Source.Number);
+        Assert.Null(fresh.Issues.Find(placeholderId));
         Assert.Equal(2, fresh.ReadingListItems.Count(i => i.ReadingListId == list.Id));
     }
 
@@ -163,21 +158,21 @@ public class ReadingListHealingTests : IDisposable
         var other = AddComic("Other", "1");
         string path = WriteFile(".csv", "Series,Number\nHerc,7\nHerc,8\n");
         var listA = CsvReadingListIO.Import(_context, path).List;
-        var listB = CsvReadingListIO.Import(_context, path).List;      // shares both placeholders with A
+        var listB = CsvReadingListIO.Import(_context, path).List;
 
         var itemsA = _context.ReadingListItems.Where(i => i.ReadingListId == listA.Id).OrderBy(i => i.SortOrder).ToList();
         int sharedPlaceholder = itemsA[1].IssueId;
-        ReadingListItemLinker.Relink(_context, itemsA[0].Id, other.Id);         // the user's own (odd) choice for Herc #7
+        ReadingListItemLinker.Relink(_context, itemsA[0].Id, other.Id);
 
         var seven = AddComic("Herc", "7");
         var result = ReadingListHealer.RecheckAll(_context);
 
-        Assert.Equal(1, result.Relinked);                       // only list B's Herc #7
+        Assert.Equal(1, result.Relinked);
         using var fresh = NewContext();
         Assert.Equal(other.Id, fresh.ReadingListItems.Find(itemsA[0].Id)!.IssueId);
         Assert.Equal(MatchMethod.User, fresh.ReadingListItemSources.First(s => s.ReadingListItemId == itemsA[0].Id).Method);
         Assert.Contains(fresh.ReadingListItems.Where(i => i.ReadingListId == listB.Id), i => i.IssueId == seven.Id);
-        Assert.NotNull(fresh.Issues.Find(sharedPlaceholder));   // Herc #8 is still awaited by both lists
+        Assert.NotNull(fresh.Issues.Find(sharedPlaceholder));
     }
 
     [Fact]
@@ -239,7 +234,6 @@ public class ReadingListHealingTests : IDisposable
         waiting.Notes = "note";
         _context.SaveChanges();
 
-        // Arrives under a different name; the ComicVine id the source gave is what finds it.
         var arrived = AddComic("Hercules", "7", 2011, comicVineId: "70");
         var refreshed = await ArcReadingListBuilder.RefreshAsync(_context, created.List.Id, CancellationToken.None, source);
 
@@ -264,7 +258,7 @@ public class ReadingListHealingTests : IDisposable
         _context.ReadingLists.Add(list);
         _context.SaveChanges();
 
-        foreach (string sql in ReadingListItemSourceBackfill.Statements.Concat(ReadingListItemSourceBackfill.Statements))     // twice: idempotent
+        foreach (string sql in ReadingListItemSourceBackfill.Statements.Concat(ReadingListItemSourceBackfill.Statements))
         {
             _context.Database.ExecuteSqlRaw(sql);
         }
@@ -278,7 +272,6 @@ public class ReadingListHealingTests : IDisposable
         Assert.Equal(1, ReadingListSourceKeys.FillMissing(fresh));
         Assert.Equal(SeriesKeys.Of("Herc"), fresh.ReadingListItemSources.Single().SeriesKey);
 
-        // And the healer picks it up once the comic is there.
         var arrived = AddComic("Herc", "7", 2011);
         Assert.Equal(1, ReadingListHealer.RecheckFor(_context, [arrived.Id]).Relinked);
     }
@@ -286,7 +279,6 @@ public class ReadingListHealingTests : IDisposable
     [Fact]
     public void LargeImport_ReadsTheLibraryOnce_AndAccountsForEveryEntry()
     {
-        // 6,000 library comics, a 300-entry list: half owned, half not.
         var rows = Enumerable.Range(0, 60).Select(s => new Series { Name = $"Series {s}", SortName = $"Series {s}" }).ToList();
         _context.Series.AddRange(rows);
         foreach (var row in rows)

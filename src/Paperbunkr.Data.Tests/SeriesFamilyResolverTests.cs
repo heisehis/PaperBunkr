@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="SeriesFamilyResolver"/> (docs/superpowers/specs/2026-08-27-metadata-model-
-/// phase4g-age-progression-design.md) against a real SQLite database.
-/// </summary>
 public class SeriesFamilyResolverTests : IDisposable
 {
     private readonly string _dbPath;

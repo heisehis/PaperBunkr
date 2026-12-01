@@ -4,12 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="CollectionService"/> (docs/superpowers/specs/2026-08-27-collections-
-/// design.md) - the CRUD/membership surface had no dedicated test file before the smart-collections
-/// work (docs/superpowers/specs/2026-08-30-smart-collections-design.md), which also adds the
-/// rule-slot set/clear methods covered here.
-/// </summary>
 public class CollectionServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -52,8 +46,6 @@ public class CollectionServiceTests : IDisposable
         return list.Id;
     }
 
-    // --- Existing CRUD/membership surface ---
-
     [Fact]
     public void Create_AppendsAtEndOfSortOrder()
     {
@@ -95,7 +87,7 @@ public class CollectionServiceTests : IDisposable
 
         Assert.Equal(0, _context.Collections.Find(c.Id)!.SortOrder);
         Assert.Equal(1, _context.Collections.Find(a.Id)!.SortOrder);
-        Assert.Equal(2, _context.Collections.Find(b.Id)!.SortOrder); // unlisted, appended after
+        Assert.Equal(2, _context.Collections.Find(b.Id)!.SortOrder);
     }
 
     [Fact]
@@ -144,8 +136,6 @@ public class CollectionServiceTests : IDisposable
         Assert.Equal(0, _context.CollectionItems.Find(items[1].Id)!.SortOrder);
         Assert.Equal(1, _context.CollectionItems.Find(items[0].Id)!.SortOrder);
     }
-
-    // --- Rule slots (docs/superpowers/specs/2026-08-30-smart-collections-design.md) ---
 
     [Fact]
     public void SetIssueSmartList_SetsTheSlot()

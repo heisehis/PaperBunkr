@@ -9,12 +9,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Drag-to-reorder for the sidebar's Collections rows (docs/superpowers/specs/2026-11-06-collection-identity-design.md), modelled on
-/// <see cref="CollectionMemberRowDrag"/>: put <c>Handle</c> on the grip (a plain Border - the row's own button swallows a left press) and <c>Owner</c> on the
-/// row; the row's DataContext is a <see cref="CollectionSummary"/> and <c>Owner</c> is the <see cref="LibraryScreenViewModel"/>. A drop only counts inside the
-/// dragged row's own group (pinned or unpinned); Move up / Move down in the row menu stay as the keyboard path.
-/// </summary>
 public static class CollectionSidebarRowDrag
 {
     private static readonly DataFormat<CollectionSummary> RowFormat =
@@ -60,7 +54,6 @@ public static class CollectionSidebarRowDrag
         });
     }
 
-    /// <summary>True when a drag of <paramref name="dragged"/> may land on <paramref name="target"/>: another row of the same group.</summary>
     internal static bool CanDrop(CollectionSummary dragged, CollectionSummary target) =>
         dragged.Id != target.Id && dragged.IsPinned == target.IsPinned;
 
@@ -115,7 +108,6 @@ public static class CollectionSidebarRowDrag
         target.IsDropTarget = false;
         if (GetOwner(control) is { } owner && e.DataTransfer.TryGetValue(RowFormat) is { } dragged && CanDrop(dragged, target))
         {
-            // The drop is still routing through a row the reorder will rebuild: do it after the event has finished (CLAUDE.md routed-event rule).
             Dispatcher.UIThread.Post(() => owner.MoveCollectionTo(dragged, target));
             e.Handled = true;
         }

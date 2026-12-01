@@ -10,17 +10,8 @@ using Paperbunkr.Sharing.Client;
 
 namespace Paperbunkr.App.Services.Sharing;
 
-/// <summary>
-/// Where covers of remote (mirrored) issues live: <c>{data}/remote-library/covers/{localIssueId}.jpg</c>
-/// (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md §7.4). Deliberately not
-/// <see cref="CoverThumbnailPaths"/> - that directory is swept for orphans by the local cover maintenance,
-/// which would treat a remote cover as one. Keyed by the <em>local</em> issue id (unique per mirror row),
-/// resolved by <see cref="CoverImageCache"/> and <see cref="CoverThumbnailService.GetEffectiveCoverPath"/>
-/// like any other cover.
-/// </summary>
 public static class PeerCoverPaths
 {
-    /// <summary>Mutable so tests can redirect it; never set outside a test's own constructor/teardown.</summary>
     public static string Directory { get; set; } = AppDataPaths.Combine("remote-library", "covers");
 
     public static string GetCachePath(int localIssueId) =>
@@ -28,7 +19,6 @@ public static class PeerCoverPaths
 
     public static bool Exists(int localIssueId) => File.Exists(GetCachePath(localIssueId));
 
-    /// <summary>Atomic write (temp + rename) so a decoder never reads half a cover.</summary>
     public static void Save(int localIssueId, byte[] bytes)
     {
         string path = GetCachePath(localIssueId);
@@ -53,12 +43,6 @@ public static class PeerCoverPaths
     }
 }
 
-/// <summary>
-/// Downloads the covers a remote library's tiles need (docs/superpowers/specs/2026-09-19-remote-library-
-/// sharing-design.md §7.4): only the missing ones, small (a thumbnail width), a few at a time, and quietly -
-/// a failure just leaves the placeholder until the next sync. A stored cover invalidates the in-memory
-/// image cache for that issue so the tile picks it up.
-/// </summary>
 public sealed class PeerCoverFetcher
 {
     public const int ThumbnailWidth = 400;
@@ -76,7 +60,6 @@ public sealed class PeerCoverFetcher
         _maxConcurrent = Math.Max(1, maxConcurrent);
     }
 
-    /// <summary>Fetches every missing cover of <paramref name="sourceId"/>; returns how many were stored.</summary>
     public async Task<int> FetchMissingAsync(int sourceId, CancellationToken cancellationToken = default)
     {
         List<(int LocalId, int RemoteId)> missing;
@@ -123,7 +106,6 @@ public sealed class PeerCoverFetcher
             }
             catch (ShareClientException)
             {
-                // Host went away or refused: leave the placeholder; the next sync tries again.
             }
             finally
             {
@@ -135,11 +117,6 @@ public sealed class PeerCoverFetcher
     }
 }
 
-/// <summary>
-/// Opens a remote issue for the reader (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md
-/// §7.3). The result is the ordinary <see cref="Reader.ReaderImagePipeline"/> over a network-backed provider,
-/// so everything the reader does for a local file - async decode, byte budget, prefetch, strips - just works.
-/// </summary>
 public sealed class RemoteReaderSource
 {
     private readonly RemotePageFetcher _fetcher;
@@ -148,10 +125,6 @@ public sealed class RemoteReaderSource
 
     public RemotePageFetcher Fetcher => _fetcher;
 
-    /// <summary>
-    /// Null when the issue can't be opened (not a mirror row, or no page count at all). The page count comes
-    /// from the mirror row: <c>LoadIssue</c> runs on the UI thread and must never wait on the network.
-    /// </summary>
     public Reader.ReaderImagePipeline? TryOpen(Paperbunkr.Data.Entities.Issue issue, int? memoryLimitMb)
     {
         if (issue.RemoteSourceId is not int sourceId || issue.RemoteIssueId is not int remoteId || issue.PageCount is not > 0)

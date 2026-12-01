@@ -143,7 +143,7 @@ public sealed class ReadingListTagReconcilerTests : IDisposable
         int first = ReadingListTagReconciler.ReconcileAll(Create, batchSize: 2);
         int second = ReadingListTagReconciler.ReconcileAll(Create, batchSize: 2);
 
-        Assert.Equal(5, first); // one generated List type tag for each list
+        Assert.Equal(5, first);
         Assert.Equal(0, second);
     }
 }

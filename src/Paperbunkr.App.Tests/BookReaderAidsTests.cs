@@ -100,7 +100,6 @@ public class BookReaderAidsViewModelTests : IDisposable
 
     private int AddBook(Action<Book>? configure = null)
     {
-        // One file per book: an earlier view model may still hold its book open.
         string path = Path.Combine(Path.GetTempPath(), $"paperbunkr_aids_test_{Guid.NewGuid():N}.epub");
         _extraEpubs.Add(path);
         EpubFixture.Create(path, firstChapterEmpty: false);
@@ -227,7 +226,7 @@ public class BookReaderAidsViewModelTests : IDisposable
     public void AutoScroll_AlwaysStartsOffButSpeedIsRemembered()
     {
         var vm = Open(AddBook());
-        vm.Layout = BookReaderLayout.Scroll; // auto-scroll is a scroll-mode aid
+        vm.Layout = BookReaderLayout.Scroll;
         vm.ToggleAutoScrollCommand.Execute(null);
         vm.AutoScrollFasterCommand.Execute(null);
         Assert.True(vm.IsAutoScrolling);
@@ -276,10 +275,9 @@ public class BookReaderAidsViewModelTests : IDisposable
 
         clock[0] += TimeSpan.FromMinutes(3);
         tracker.Tick();
-        vm.OnPositionCaptured("pb-p5", 0.5, "x"); // a scroll the page made by itself
+        vm.OnPositionCaptured("pb-p5", 0.5, "x");
         clock[0] += TimeSpan.FromMinutes(3);
 
-        // Nothing the reader did after the speed key press, so the idle cut-off ended the credit well short of six minutes.
         Assert.True(tracker.Stop() < 6 * 60);
     }
 

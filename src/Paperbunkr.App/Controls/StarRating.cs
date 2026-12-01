@@ -6,12 +6,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// A five-star rating in half-star steps (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §6): the book editors'
-/// "My rating" (CE's <c>RatingControl</c> scale: 0-5 float, null = unrated). Drawn, not templated, like <see cref="ProgressRing"/>.
-/// Click the left half of a star for a half, the right half for a whole; clicking the current value clears it. Left / Right move by half a
-/// star and Delete clears (the control's own item keys, not app hotkeys). Brushes come from the shared style in Controls.axaml.
-/// </summary>
 public sealed class StarRating : Control
 {
     private const string StarPath = "M12 2 L15.09 8.26 L22 9.27 L17 14.14 L18.18 21.02 L12 17.77 L5.82 21.02 L7 14.14 L2 9.27 L8.91 8.26 Z";
@@ -48,7 +42,6 @@ public sealed class StarRating : Control
 
     public const int Stars = 5;
 
-    /// <summary>0..5 in 0.5 steps; null = unrated. Out-of-range or off-grid values are snapped.</summary>
     public double? Value
     {
         get => GetValue(ValueProperty);
@@ -95,7 +88,6 @@ public sealed class StarRating : Control
         return Math.Round(Math.Min(v, Stars) * 2d, MidpointRounding.AwayFromZero) / 2d;
     }
 
-    /// <summary>The rating a pointer at <paramref name="x"/> (control coordinates) would set: whole or half star under it.</summary>
     public static double ValueAt(double x, double starSize, double spacing)
     {
         double pitch = starSize + spacing;

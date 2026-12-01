@@ -3,19 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.SmartLists;
 
-/// <summary>
-/// Operator evaluation for one already-extracted field value against a
-/// <see cref="SmartListCondition"/> (docs/superpowers/specs/2026-08-30-smart-collections-design.md).
-/// Extracted out of <see cref="SmartListQueryBuilder"/> — these methods take primitive values, not
-/// <see cref="Issue"/>, so they were already kind-agnostic in everything but visibility. Shared by
-/// every target-kind query builder (<see cref="SmartListQueryBuilder"/>, <c>SeriesSmartListQueryBuilder</c>,
-/// <c>NovelSmartListQueryBuilder</c>) rather than copy-pasted, since sharing pure functions over
-/// primitives costs nothing and avoids three copies of the same operator logic drifting apart.
-///
-/// Selector extraction (getting a field's value off an <see cref="Issue"/>/<c>Series</c>/<c>Book</c>
-/// row) stays per-kind and is <em>not</em> here — only the operator semantics that apply once a
-/// value is already in hand.
-/// </summary>
 internal static class SmartListLeafEvaluator
 {
     public static bool EvaluateText(string value, SmartListCondition c)
@@ -36,14 +23,6 @@ internal static class SmartListLeafEvaluator
         };
     }
 
-    /// <summary>
-    /// CE operator 6 (<c>_reference/ComicRackCE/ComicRack.Engine/ComicBookStringMatcher.cs:114-118,152</c>):
-    /// the match value is one whole <c>,</c>/<c>;</c>-delimited item of <paramref name="value"/>,
-    /// surrounding whitespace ignored — the same delimiter set <see cref="SplitValues"/> and the
-    /// <c>JoinedTags()</c>/<c>JoinedGenre()</c> helpers use. Unlike CE (whose <c>rxList</c> is
-    /// hard-wired <c>RegexOptions.IgnoreCase</c>), this honours <see cref="SmartListCondition.IgnoreCase"/>
-    /// per the v2 spec's "case-sensitivity-aware" wording.
-    /// </summary>
     private static bool ListContains(string value, SmartListCondition c)
     {
         string needle = c.Value.Trim();
@@ -53,13 +32,6 @@ internal static class SmartListLeafEvaluator
             .Any(item => comparer.Equals(item, needle));
     }
 
-    /// <summary>
-    /// CE operator 7 — a raw .NET regex. Bounded by a 250ms timeout (the same "thousands not
-    /// millions" per-condition budget <see cref="SmartListCatalog"/> documents); a
-    /// <see cref="RegexParseException"/>/<see cref="ArgumentException"/> (malformed pattern) or a
-    /// <see cref="RegexMatchTimeoutException"/> is treated as "no match" rather than surfaced as an
-    /// app error — same "never let one bad input crash the host" spirit as the plugin engine.
-    /// </summary>
     private static bool RegexMatches(string value, SmartListCondition c)
     {
         try
@@ -104,7 +76,6 @@ internal static class SmartListLeafEvaluator
 
     public static bool EvaluateDate(DateTime? value, SmartListCondition c)
     {
-        // An unset date never matches a date condition — there's nothing to compare.
         if (value is not { } dt)
         {
             return false;

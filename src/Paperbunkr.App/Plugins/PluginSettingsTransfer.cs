@@ -6,7 +6,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>What <see cref="PluginSettingsTransfer.Import"/> did, for the overlay's one-line summary.</summary>
 public sealed record PluginSettingsImportResult(
     bool Succeeded,
     string? Error,
@@ -15,7 +14,6 @@ public sealed record PluginSettingsImportResult(
 {
     public static PluginSettingsImportResult Failure(string error) => new(false, error, 0, Array.Empty<string>());
 
-    /// <summary>One line for the overlay: what was imported and how many were skipped (the reasons go in <see cref="Skipped"/>).</summary>
     public string Describe() =>
         !Succeeded
             ? Error!
@@ -24,11 +22,6 @@ public sealed record PluginSettingsImportResult(
                 : $"Imported {Imported} {(Imported == 1 ? "setting" : "settings")}; skipped {Skipped.Count}: {string.Join("; ", Skipped)}";
 }
 
-/// <summary>
-/// Export/import of one plugin's stored settings as JSON (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md §6).
-/// Declared secrets are never exported (DPAPI ciphertext only opens for one Windows user on one machine, and plaintext in a file would
-/// defeat it); import validates every value against the plugin's schema and only ever touches the plugin named in the file.
-/// </summary>
 public static class PluginSettingsTransfer
 {
     public const string FormatName = "paperbunkr-plugin-settings";
@@ -36,7 +29,6 @@ public static class PluginSettingsTransfer
 
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
-    /// <summary>The file's JSON: every stored key for the plugin, sorted, minus declared secrets (named in <c>secretsExcluded</c>).</summary>
     public static string Export(PluginSettingsAccess access, string pluginKey, string pluginName, PluginSettingsSchema schema, DateTime? exportedUtc = null)
     {
         var secrets = schema.Definitions.Where(d => d.Type == PluginSettingType.Secret).Select(d => d.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
@@ -63,11 +55,6 @@ public static class PluginSettingsTransfer
         return JsonSerializer.Serialize(document, WriteOptions);
     }
 
-    /// <summary>
-    /// Applies <paramref name="json"/> to <paramref name="pluginKey"/>. Refuses (writing nothing) malformed JSON, another format or
-    /// version, or a file exported from a different plugin. Otherwise each key is written unless it is a declared secret, fails the
-    /// schema (skipped with the reason), or is locked with a value already stored; undeclared keys are written verbatim.
-    /// </summary>
     public static PluginSettingsImportResult Import(PluginSettingsAccess access, string pluginKey, PluginSettingsSchema schema, string json)
     {
         JsonDocument document;

@@ -4,11 +4,6 @@ using Xunit.Abstractions;
 
 namespace Paperbunkr.Data.Tests.CeSmartLists;
 
-/// <summary>
-/// Reads every ComicRack list in a folder you point it at, to see how a real collection fares (docs/superpowers/specs/2026-10-04-smart-list-cbl-import-design.md).
-/// Set <c>PAPERBUNKR_CE_SMARTLIST_CORPUS</c> to one or more folders (separated by <c>;</c>); without it the test does nothing, so CI needs no files. It asserts
-/// that no file throws, and prints how many lists imported, how many were refused, and a histogram of what was dropped or approximated.
-/// </summary>
 public class CeSmartListCorpusTests(ITestOutputHelper output)
 {
     private const string Variable = "PAPERBUNKR_CE_SMARTLIST_CORPUS";

@@ -3,10 +3,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="IssueCardSample.TileGlyph"/> - the detail-screen tile read-state badge
-/// (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-design.md §4).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class IssueCardSampleTests
 {
@@ -22,7 +18,6 @@ public class IssueCardSampleTests
     public void TileGlyph_FullyRead_IsRead()
     {
         Assert.Equal(IssueTileGlyph.Read, Card(isRead: true, readFraction: 1).TileGlyph);
-        // Read wins even if a stale fraction says "in progress".
         Assert.Equal(IssueTileGlyph.Read, Card(isRead: true, readFraction: 0.4).TileGlyph);
     }
 
@@ -37,8 +32,6 @@ public class IssueCardSampleTests
     [InlineData(1)]
     public void TileGlyph_UnstartedOrEdgeFraction_IsUnread(double fraction)
     {
-        // Was None (no badge). Cosmetics pitch 2 #20 gives "not started" its own glyph - the accent unread dot - so the Detail issue list
-        // matches the Library's unread marker; a not-yet-read card at fraction 0 or a not-flagged-read fraction 1 is Unread, not blank.
         Assert.Equal(IssueTileGlyph.Unread, Card(isRead: false, readFraction: fraction).TileGlyph);
     }
 

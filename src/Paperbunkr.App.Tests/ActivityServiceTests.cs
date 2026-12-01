@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ActivityService"/> (docs/superpowers/specs/2026-09-03-activity-center-
-/// design.md) - job lifecycle, aggregate state, alert dedupe, StopAll, completion-toast
-/// suppression. Plain <c>[Fact]</c>: it needs no Avalonia platform (dispatch is synchronous here,
-/// persistence is captured, not written).
-/// </summary>
 public class ActivityServiceTests
 {
     private static ActivityService Create(out List<ActivityRun> recorded)
@@ -98,9 +92,8 @@ public class ActivityServiceTests
 
         svc.PanelIsOpen = true;
         svc.StartJob(ActivityJobKind.LibraryScan, "Hidden").Succeed("done");
-        Assert.Single(toasts); // unchanged
+        Assert.Single(toasts);
 
-        // Cancelled jobs never toast.
         svc.PanelIsOpen = false;
         using (svc.StartJob(ActivityJobKind.Import, "Abandoned")) { }
         Assert.Single(toasts);

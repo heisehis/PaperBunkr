@@ -31,7 +31,6 @@ public partial class PaperbunkrDbContext
             b.HasIndex(x => new { x.StoryEventId, x.CreatedAt }); b.HasIndex(x => x.OperationId);
             b.HasOne(x => x.StoryEvent).WithMany(e => e.MetadataChanges).HasForeignKey(x => x.StoryEventId).OnDelete(DeleteBehavior.Cascade);
         });
-        // Date endpoints are small and must accompany all tracked event reads, including legacy callers.
         model.Entity<StoryEvent>().Navigation(e => e.DateEndpoints).AutoInclude();
         model.Entity<StoryEvent>().Navigation(e => e.MetadataStates).AutoInclude();
     }
@@ -76,7 +75,6 @@ public partial class PaperbunkrDbContext
             var e = EventMetadataStore.Query(this).SingleOrDefault(e => e.Id == id);
             if (e is null || Entry(e).State == EntityState.Deleted) continue;
             var state = EventMetadataStore.State(e, field);
-            // A different revision on every saved edit prevents equal-value/ABA edits from fooling Undo.
             state.Revision = Guid.NewGuid().ToString("N"); state.EvidenceJson = null;
             state.ProtectedBlank = EventMetadataStore.Value(this, e, field) is null;
         }

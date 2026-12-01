@@ -7,7 +7,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>The values written into an EPUB's OPF. A null / empty value means "leave what the file has" - write-back never deletes.</summary>
 public sealed record OpfBookData(
     string? Publisher,
     string? Language,
@@ -18,15 +17,10 @@ public sealed record OpfBookData(
     float? Rating,
     string? Description);
 
-/// <summary>
-/// Patches only the metadata nodes of an EPUB package document (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §7);
-/// every other node, attribute and namespace is left as the publisher wrote it.
-/// </summary>
 public static class OpfMetadataPatcher
 {
     private static readonly XNamespace Dc = "http://purl.org/dc/elements/1.1/";
 
-    /// <returns>True when the document changed.</returns>
     public static bool Patch(XDocument document, OpfBookData data)
     {
         XElement? package = document.Root;
@@ -152,7 +146,6 @@ public static class OpfMetadataPatcher
         return true;
     }
 
-    /// <summary>Keeps an EPUB3 <c>belongs-to-collection</c> + <c>group-position</c> pair in step when the file already has one.</summary>
     private static bool SetCollection(XElement metadata, string seriesName, float? index)
     {
         XElement? collection = metadata.Elements().FirstOrDefault(e =>

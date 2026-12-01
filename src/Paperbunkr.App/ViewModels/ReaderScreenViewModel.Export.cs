@@ -8,22 +8,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Copy and stitched-spread export (docs/superpowers/specs/2026-09-25-comic-reader-comfort-design.md section 2). Like Save Page As, this works on the real decoded page content, not on
-/// a screenshot of the zoom, pan, rotation or colour adjustments. Kept in its own file so the already-large reader view model does not grow further.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
-    /// <summary>Where a copied bitmap goes; a test seam (default: the main window's clipboard).</summary>
     internal Func<Bitmap, Task<bool>> BitmapClipboardWriter { get; set; } = ClipboardHelper.TryCopyBitmapAsync;
 
-    /// <summary>True while paged double-page mode shows a pair, i.e. there is a spread to copy or save.</summary>
     public bool IsSpreadShowing => !IsContinuousMode && CurrentPageSecondary is not null;
 
-    /// <summary>
-    /// Decodes the current page, or the stitched spread when <paramref name="spread"/> is set and a pair is showing. The caller owns (and disposes) the result.
-    /// <paramref name="label"/> is "Page 12" or "Pages 12-13", for file names and toasts.
-    /// </summary>
     internal Bitmap? BuildExportBitmap(bool spread, out string label)
     {
         label = string.Empty;
@@ -70,7 +60,6 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private Task CopySpreadAsync() => CopyAsync(spread: true);
 
-    /// <summary>Ctrl+C: copies what you see, the stitched pair in spread mode and the page otherwise.</summary>
     [RelayCommand]
     private Task CopyWhatYouSeeAsync() => CopyAsync(spread: IsSpreadShowing);
 
@@ -105,7 +94,6 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private Task SaveSpreadAsJpegAsync() => SaveExportAsync(spread: true, PageExportFormat.Jpeg, "jpg", "JPEG Image");
 
-    /// <summary>Decodes (off the UI thread), asks where to save, and writes the page or the stitched spread. Shared by Save Page As and Save Spread As.</summary>
     private async Task SaveExportAsync(bool spread, PageExportFormat format, string extension, string extensionLabel)
     {
         (Bitmap? bitmap, string label) = await Task.Run(() =>

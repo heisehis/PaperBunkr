@@ -2,8 +2,6 @@ using System.Net;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>Records every requested URL and returns canned responses in order (or repeats the last
-/// one once exhausted) - no live network call, per this project's own testing conventions.</summary>
 internal sealed class FakeHttpMessageHandler : HttpMessageHandler
 {
     private readonly Queue<string> _responses;

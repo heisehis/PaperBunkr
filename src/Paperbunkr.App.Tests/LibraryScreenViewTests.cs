@@ -11,13 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Headless checks for Library's Phase 1 keyboard-focus-reclaim fix (docs/superpowers/specs/2026-09-28-keyboard-focus-reclaim-design.md):
-/// initial focus with no prior click, and that a view-mode switch, a grouping toggle, and a search/filter reset - each of which swaps the
-/// active grid's content in place while LibraryScreen stays visible and attached throughout - never drop focus outside the screen. No
-/// existing headless view-rendering test covers LibraryScreen at all (<c>LibraryScreenViewModelTests</c> only exercises the VM), so this is
-/// a new file, following <c>ReadingListsScreenViewTests</c>'s harness.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryScreenViewTests : IDisposable
 {
@@ -46,8 +39,6 @@ public class LibraryScreenViewTests : IDisposable
         }
     }
 
-    /// <summary>Every Display mode is per-issue, so a series with no issues contributes no rows at all - matches
-    /// <c>LibraryScreenViewModelTests</c>'s own <c>CreateSeriesWithIssue</c> helper.</summary>
     private static void CreateSeriesWithIssues(string seriesName, int issueCount, string? publisher = null)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -62,8 +53,6 @@ public class LibraryScreenViewTests : IDisposable
         context.SaveChanges();
     }
 
-    /// <summary>The Fluent theme and the app tokens the view's StaticResources need (App.axaml isn't loaded headless) - same baseline
-    /// Reading Lists' and Continuity's own view-test harnesses use.</summary>
     private static void WithThemeAndTokens(Action body)
     {
         TestAppBuilder.EnsureInitialized();
@@ -76,8 +65,6 @@ public class LibraryScreenViewTests : IDisposable
             ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
             ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
             ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-            // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-            // shared app resources (a transition caught mid-flight then reads as the wrong colour).
             ["PbMotionFast"] = TimeSpan.Zero,
             ["PbMotionStandard"] = TimeSpan.Zero,
             ["PbMotionLarge"] = TimeSpan.Zero,
@@ -167,11 +154,6 @@ public class LibraryScreenViewTests : IDisposable
         });
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 2: a multi-issue series' cover is drawn as a stack, and the
-    /// stack lives in the cover's existing gutter - a stacked tile must measure exactly what a single-issue one does (a taller card
-    /// is how the cover once got pushed out of bounds).
-    /// </summary>
     [Fact]
     public void SeriesStack_IsDrawnOnlyForMultiIssueSeries_AndDoesNotChangeTheTileSize()
     {
@@ -194,7 +176,6 @@ public class LibraryScreenViewTests : IDisposable
             Assert.Equal(0, Peeks(single));
             Assert.Equal(single.Bounds.Size, stacked.Bounds.Size);
 
-            // The peeks stay inside the tile, above the cover.
             var cover = stacked.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("posterCover"));
             foreach (var peek in stacked.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("stackPeek")))
             {
@@ -207,10 +188,6 @@ public class LibraryScreenViewTests : IDisposable
         });
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 2: in a grouped cover grid one floating header names the group
-    /// whose own header has scrolled off the top, and it is gone again at the top of the list and when the grid is ungrouped.
-    /// </summary>
     [Fact]
     public void PinnedGroupHeader_NamesTheGroupScrolledUnderTheTopEdge()
     {
@@ -312,8 +289,6 @@ public class LibraryScreenViewTests : IDisposable
     {
         WithThemeAndTokens(() =>
         {
-            // Two publishers so grouping by Publisher forms two distinct groups - exercises the nested-virtualization retry
-            // (VirtualizedFocus.FocusIndex has to wait for a group's own inner virtualized panel to realize its first card).
             CreateSeriesWithIssues("Incredible Hulk", 3, "Marvel");
             CreateSeriesWithIssues("Amazing Spider-Man", 3, "Marvel");
             CreateSeriesWithIssues("Sandman", 3, "DC/Vertigo");
@@ -366,8 +341,6 @@ public class LibraryScreenViewTests : IDisposable
             RunLayout(window);
             Assert.Same(searchBox, Focused(window));
 
-            // No debounce (LibraryScreenViewModel's own documented philosophy) - each keystroke's SearchQuery
-            // assignment resets the active collection synchronously, the same as a real keystroke would.
             foreach (char c in "Hulk")
             {
                 vm.SearchQuery += c;

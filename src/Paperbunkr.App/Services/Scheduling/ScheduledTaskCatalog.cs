@@ -11,12 +11,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.Scheduling;
 
-/// <summary>
-/// The fixed set of recurring maintenance tasks the scheduler can run
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 1).
-/// Not user-extensible. Each descriptor's <c>RunAsync</c> wraps a real library operation - the same
-/// one the corresponding Preferences button invokes.
-/// </summary>
 public static class ScheduledTaskCatalog
 {
     public const string DbBackup = "db-backup";
@@ -62,9 +56,6 @@ public static class ScheduledTaskCatalog
                 return $"Backed up to {System.IO.Path.GetFileName(path)}";
             }, ct)),
 
-        // docs/superpowers/specs/2026-11-10-series-structure-and-discovery-plan.md D1.1: scans never updated the character, team, location and
-        // creator indexes before, so existing libraries need one full rebuild. A brand-new interval task has no last run, so it runs soon after
-        // launch; once AppSettings.EntityIndexVersion is current every later run does nothing.
         new ScheduledTaskDescriptor(
             EntityIndexRebuild, "Rebuild character and creator index",
             "Rebuilds the index behind character, team, location and creator pages from your issues' credits. Runs once; afterwards scans and edits keep it up to date.",
@@ -82,8 +73,6 @@ public static class ScheduledTaskCatalog
                 return "Rebuilt the character and creator index";
             }, ct)),
 
-        // docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3: a small daily batch of character, team and creator
-        // images from Metron, then ComicVine, at low priority inside Metron's rate limit and daily budget. Pages also fill themselves on open.
         new ScheduledTaskDescriptor(
             EntityImageFill, "Fill character images",
             "Looks up images and short bios for up to 20 characters, teams, creators and locations a day, from Metron or ComicVine, and for manga creators from AniList or MangaDex. Only ones linked to those sites are looked up.",
@@ -122,8 +111,6 @@ public static class ScheduledTaskCatalog
                     : $"Added {result.BooksAdded} book{Plural(result.BooksAdded)} across {result.SeriesTouched} series";
             }),
 
-        // Books slice 1 (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §4.1): fills empty publisher / language / ISBN /
-        // series / tags / rating on existing books from their files. On by default so the migration's new columns fill themselves; never overwrites.
         new ScheduledTaskDescriptor(
             BookMetadataRefresh, "Refresh book metadata from files",
             "Re-reads each book's file and fills blank publisher, language, ISBN, series, tags and rating. Never overwrites a value you set or cleared.",
@@ -160,8 +147,6 @@ public static class ScheduledTaskCatalog
                 return changed == 0 ? "Nothing to classify" : $"Classified {changed} series";
             }, ct)),
 
-        // Tracker-driven content-type classification (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md): off by default, a bounded number of searches
-        // per run (AniList is throttled), resumable, and it never changes a type you set yourself. Doubtful matches wait in Library Health > Review > Content type.
         new ScheduledTaskDescriptor(
             ContentTypeTrackerClassify, "Classify series from trackers",
             "Looks unknown series up on MangaBaka, AniList and MangaDex to tell manga, manhwa and manhua apart. Confident matches are applied (with Undo); " +
@@ -222,21 +207,11 @@ public static class ScheduledTaskCatalog
                     ? "No new story-event suggestions found"
                     : $"{verified.Count} new story-event suggestion{Plural(verified.Count)} found";
 
-                // ScheduledTaskDescriptor.RunAsync has no IActivityService of its own (no DI
-                // container in this app - see IActivityService's own doc comment), so a deep-linked
-                // completion is raised here via the job handle's own Succeed(summary, link) rather
-                // than IActivityService.RaiseAlert. SchedulerService calls handle.Succeed(summary)
-                // again after this returns; ActivityService.JobHandle.Succeed is idempotent
-                // (Interlocked-guarded), so that second call is a safe no-op.
                 var link = verified.Count > 0 ? new ActivityLink(ActivityLinkKind.StoryEventsScreen) : null;
                 handle.Succeed(summary, link);
                 return summary;
             }),
 
-        // "Check story events": the Story Event resolver (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §4) - id
-        // completion in batches, then silent merges - followed by the smart connector (docs/superpowers/specs/2026-09-27-continuity-map-
-        // design.md §2), which only links events once duplicates are merged. A brand-new interval task has no last run, so this also
-        // runs on the first scheduler check after upgrading.
         new ScheduledTaskDescriptor(
             StoryEventIdentity, "Check story events",
             "Looks up each story event's ComicVine and Metron arc ids, merges events that turn out to be the same arc (the two sites " +
@@ -252,8 +227,6 @@ public static class ScheduledTaskCatalog
                 return summary;
             }),
 
-        // "Follow arc" (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md 8): off by default, and does nothing unless the user has also
-        // turned Acquisition on and added a ComicVine key. Runs at low ComicVine priority so it can never starve the UI's own lookups.
         new ScheduledTaskDescriptor(
             FollowArcs, "Follow story arcs",
             "Refreshes the story-arc reading lists you follow and requests any newly listed issues you don't have. " +
@@ -292,8 +265,6 @@ public static class ScheduledTaskCatalog
                 return summary;
             }),
 
-        // "Scrape with ComicVine" on a schedule (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md 8): off by default, never opens a dialog.
-        // Every comic with no ComicVine volume link is matched; with "choose the best match automatically" off it skips whatever would have needed a question.
         new ScheduledTaskDescriptor(
             ComicVineScrape, "Scrape unscraped comics",
             "Matches comics that have no details yet (from the source chosen under Organize & Scrape, Metron by default), without asking. Comics that need a choice wait in the review list " +
@@ -316,8 +287,6 @@ public static class ScheduledTaskCatalog
                 return summary;
             }),
 
-        // Scrape health (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 10): tries the review list again with fresh
-        // provider data, and clears leftover swap files. Off by default, never asks.
         new ScheduledTaskDescriptor(
             ScrapeHealth, "Scrape health check",
             "Tries the comics waiting for review again (sources add and fix records over time) and removes leftover copies an interrupted write or organize left beside comics. Never asks; what still can't be matched stays in the review list.",
@@ -357,8 +326,6 @@ public static class ScheduledTaskCatalog
                 return summary;
             }),
 
-        // "Organize library" on a schedule: off by default; uses the first organizer profile marked for scheduled runs, and never opens a dialog
-        // (collisions follow that profile's automatic-collision setting).
         new ScheduledTaskDescriptor(
             LibraryOrganize, "Organize library",
             "Moves or copies files into the folders an organizer profile's templates describe. Uses the profile marked for scheduled runs " +
@@ -389,9 +356,6 @@ public static class ScheduledTaskCatalog
                 return summary;
             }),
 
-        // Pages read from remote libraries are cached on disk under a size quota; this is the other bound (docs/superpowers/specs/
-        // 2026-09-19-remote-library-sharing-design.md section 7.3): pages nobody has opened for 30 days go, so the cache can't quietly
-        // hold everything you ever read once.
         new ScheduledTaskDescriptor(
             RemotePageCacheSweep, "Clean up remote library pages",
             "Removes pages of remote libraries you haven't opened in 30 days from this computer. They are downloaded again if you open them.",
@@ -404,11 +368,6 @@ public static class ScheduledTaskCatalog
                 return removed == 0 ? "Nothing to clean up" : $"Removed {removed} page{Plural(removed)}";
             }, ct)),
 
-        // First real use of ScheduleMode.DailyAt (docs/superpowers/specs/2026-09-22-insights-backlog-
-        // burndown-design.md) - every other entry above uses Interval. Counts local comics for the
-        // Insights screen's Backlog burn-down chart; DefaultEnabled true and ActivityJobKind.Other match
-        // DbBackup's own reasoning (cheap, safe, no visible side effect, unlike the scan/organize tasks
-        // that default off).
         new ScheduledTaskDescriptor(
             LibrarySnapshot, "Record daily library snapshot",
             "Counts your unread comics for the Backlog burn-down chart on the Insights screen.",
@@ -422,12 +381,6 @@ public static class ScheduledTaskCatalog
                 return backlog == 0 ? "No backlog - all caught up" : $"{backlog} of {total} comics unread";
             }, ct)),
 
-        // Behind-pace check for reading goals (docs/superpowers/specs/2026-09-23-insights-reading-goals-
-        // design.md). Milestone (50%/100%) nudges are live, in GoalsViewModel - this task only covers the
-        // daily pace check, which needs an elapsed-time context that only makes sense to evaluate
-        // periodically. No per-goal ActivityAlert here (a task body has no IActivityService of its own - see
-        // the StoryEventAutodetect entry's own comment above) - like every other task in this catalog, the
-        // outcome is just this task's own completion summary.
         new ScheduledTaskDescriptor(
             GoalPaceCheck, "Check reading goal pace",
             "Lets you know if you're falling behind on an active reading goal.",
@@ -441,11 +394,6 @@ public static class ScheduledTaskCatalog
                 return behind == 0 ? "No goals behind pace" : $"{behind} goal{Plural(behind)} behind pace";
             }, ct)),
 
-        // Ad-page detection (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md §5, pitch
-        // #9), modelled on VerifyCovers: DiskCpu (it decodes pages), off by default (a first pass over a large
-        // library is long and the user has to opt in), later runs only touch changed files. It only ever creates
-        // proposals for Library Health - never a page tag. Its Run-now button in Preferences > Automation is the
-        // "Scan now" of the design; the finished job's summary in the Activity Center carries the count.
         new ScheduledTaskDescriptor(
             DetectAdPages, "Detect advertisement pages",
             "Looks for pages that match ads you have already tagged in the reader and lists them in Library Health.",
@@ -464,9 +412,6 @@ public static class ScheduledTaskCatalog
                     : $"Found {result.ProposalsCreated} possible ad page{Plural(result.ProposalsCreated)} - review them in Library Health";
             }),
 
-        // Grand Comics Database matching (docs/superpowers/specs/2026-09-27-gcd-data-design.md §3-§4): local except Metron's GCD ids for
-        // Metron-scraped series (a few dozen lookups a run at low priority). Does nothing until the data is downloaded in Preferences →
-        // Connections, which also runs this straight after installing.
         new ScheduledTaskDescriptor(
             GcdMatch, "Match series to GCD",
             "Links your series and issues to the Grand Comics Database data (downloaded under Preferences → Connections) so continued " +
@@ -475,9 +420,6 @@ public static class ScheduledTaskCatalog
             TimeSpan.FromDays(7), DefaultEnabled: true, ScheduleMode.Interval,
             static (handle, ct) => Task.Run(() => Paperbunkr.App.Services.Gcd.GcdMatching.RunAsync(() => PaperbunkrDb.CreateContext(), handle, ct), ct)),
 
-        // The series connector (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5.2): local rules first (seconds), then
-        // Metron's associated series at low priority. Runs after GCD matching (18; 19-24 are taken) so new continued-series bonds are already in. Scans and
-        // scrapes run the local part on their own; this is the weekly pass plus the Metron half.
         new ScheduledTaskDescriptor(
             FindRelatedSeries, "Find related series",
             "Links later volumes, annuals and specials, team-up titles and story-event tie-ins on each series' Related tab, and asks Metron " +
@@ -485,12 +427,8 @@ public static class ScheduledTaskCatalog
             ActivityJobKind.SyncMetadata, Priority: 25, SchedulerResourceClass.Network,
             TimeSpan.FromDays(7), DefaultEnabled: true, ScheduleMode.Interval,
             static (handle, ct) => SeriesConnectorRunner.RunFullAsync(() => PaperbunkrDb.CreateContext(), handle, ct),
-            // Seconds of local work, then up to an hour waiting on Metron's rate limit (the first run, 2026-10-29): like Metron sync, it must
-            // not hold the lane a scrape or scan waits on.
             UsesHeavyJobLane: false),
 
-        // docs/superpowers/specs/2026-10-05-metron-account-sync-design.md. Ships disabled: the "Sync with my Metron account" switch under
-        // Preferences -> Connections turns this task on and off with it, so a library that never syncs has no hourly no-op run.
         new ScheduledTaskDescriptor(
             MetronSync, "Sync with Metron",
             "Keeps your Metron account's pull list, collection, read dates and wish list in step with this library. " +
@@ -498,12 +436,8 @@ public static class ScheduledTaskCatalog
             ActivityJobKind.SyncMetadata, Priority: 19, SchedulerResourceClass.Network,
             TimeSpan.FromHours(1), DefaultEnabled: false, ScheduleMode.Interval,
             static (handle, ct) => Task.Run(() => MetronAccountSyncRunner.RunScheduledAsync(() => PaperbunkrDb.CreateContext(), handle, ct), ct),
-            // Rate-limited network work at background priority (its requests already yield to a scrape's): it must not hold the lane a scrape waits on.
             UsesHeavyJobLane: false),
 
-        // Synopsis genre suggestions (docs/superpowers/specs/2026-10-06-smart-features-design.md §6.2): keyword matching over synopses the
-        // library already holds - no network, no model. Off by default; every suggestion waits in Library Health > Review as a Pending
-        // proposal and nothing is ever applied for you.
         new ScheduledTaskDescriptor(
             SynopsisGenreSuggest, "Suggest genres from synopses",
             "Reads the synopsis of series that have no genre and suggests one when the wording is clear enough. " +
@@ -548,7 +482,6 @@ public static class ScheduledTaskCatalog
         }
         catch
         {
-            // Best-effort mirror of the legacy column - the scheduler's own LastRunUtc is authoritative.
         }
     }
 }

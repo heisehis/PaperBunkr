@@ -3,12 +3,6 @@ using System.Collections.Generic;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Picks which member covers make up a reading list's header mosaic (docs/superpowers/specs/2026-09-21-
-/// cosmetics-pitch-design.md #7). Pure so the fill rule is unit-testable: one or two covers stay a single
-/// cover (a half-empty 2x2 reads as broken), three repeat the first to fill the grid, four or more use the
-/// first four. Keys are <see cref="CoverFingerprint"/> stems, the same identity the Library's covers use.
-/// </summary>
 public static class ReadingListCoverMosaic
 {
     public const int GridSize = 4;

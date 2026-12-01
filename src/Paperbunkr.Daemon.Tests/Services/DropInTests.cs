@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Daemon.Tests.Services;
 
-/// <summary>A file the user added by hand closes the matching want (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §5).</summary>
 public class DropInTests : CycleTestBase
 {
     private readonly FakeDownloadClient _client = new();
@@ -30,11 +29,11 @@ public class DropInTests : CycleTestBase
     [Fact]
     public void CloseOwned_ClosesWhatTheLibraryNowHas_AndLeavesTheRest()
     {
-        var ids = AddWanted((DateTime?)null, (DateTime?)null, (DateTime?)null, (DateTime?)null);   // #261 #262 #263 #264
+        var ids = AddWanted((DateTime?)null, (DateTime?)null, (DateTime?)null, (DateTime?)null);
         var seriesId = LinkSeries();
         Own(seriesId, "261");
-        Own(seriesId, "0262");                                   // padding differences don't matter
-        Own(seriesId, "263", placeholder: true);                 // a placeholder is not owned
+        Own(seriesId, "0262");
+        Own(seriesId, "263", placeholder: true);
         using (var context = NewContext())
         {
             context.ReleaseCandidates.Add(new ReleaseCandidate { WantedIssueId = ids[0], Title = "x", DownloadUrl = "magnet:x", FoundAt = Now });
@@ -50,8 +49,8 @@ public class DropInTests : CycleTestBase
         Assert.Equal(WantedIssueStatus.Imported, rows[ids[0]].Status);
         Assert.NotNull(rows[ids[0]].IssueId);
         Assert.Equal(WantedIssueStatus.Imported, rows[ids[1]].Status);
-        Assert.Equal(WantedIssueStatus.Wanted, rows[ids[2]].Status);      // placeholder only
-        Assert.Equal(WantedIssueStatus.Ignored, rows[ids[3]].Status);     // untouched
+        Assert.Equal(WantedIssueStatus.Wanted, rows[ids[2]].Status);
+        Assert.Equal(WantedIssueStatus.Ignored, rows[ids[3]].Status);
         Assert.Empty(check.ReleaseCandidates);
     }
 
@@ -78,7 +77,7 @@ public class DropInTests : CycleTestBase
     [Fact]
     public void CloseOwned_DoesNothing_ForASeriesNotLinkedToALocalOne()
     {
-        AddWanted((DateTime?)null);                              // WatchedSeries.SeriesId stays null: nothing to compare against
+        AddWanted((DateTime?)null);
 
         using var context = NewContext();
         Assert.Empty(WantedService.CloseOwned(context));
@@ -104,9 +103,9 @@ public class DropInTests : CycleTestBase
 
         await cycle.RunAsync(manual: true, CancellationToken.None);
 
-        Assert.Equal(new[] { (FakeDownloadClient.Hash('a'), true) }, _client.Removed);          // the unfinished duplicate is gone, with its partial files
-        Assert.DoesNotContain(Indexer.Queries, q => q.Contains("261"));                          // and #261 was never searched for
-        Assert.Contains(Indexer.Queries, q => q.Contains("262"));                                // #262 still was
+        Assert.Equal(new[] { (FakeDownloadClient.Hash('a'), true) }, _client.Removed);
+        Assert.DoesNotContain(Indexer.Queries, q => q.Contains("261"));
+        Assert.Contains(Indexer.Queries, q => q.Contains("262"));
     }
 
     [Fact]
@@ -132,6 +131,6 @@ public class DropInTests : CycleTestBase
             }
         }
 
-        Assert.Empty(_client.Removed);                            // a completed torrent is a good seeding file: not removed
+        Assert.Empty(_client.Removed);
     }
 }

@@ -7,10 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReadingEventRecorder"/> (docs/superpowers/specs/2026-09-05-insights-
-/// dashboard-design.md §5) against a temp SQLite database.
-/// </summary>
 public class ReadingEventRecorderTests : IDisposable
 {
     private readonly string _dbPath;
@@ -99,13 +95,11 @@ public class ReadingEventRecorderTests : IDisposable
     public void UpdateSessionPages_IsANoOp_WhenNoOpenSessionRowExists()
     {
         var recorder = new ReadingEventRecorder(NewContext);
-        recorder.UpdateSessionPages(ReadingItemType.Comic, 99, 5); // nothing to update
+        recorder.UpdateSessionPages(ReadingItemType.Comic, 99, 5);
 
         using var ctx = NewContext();
         Assert.Empty(ctx.ReadingEvents);
     }
-
-    // ===== Insights History (docs/superpowers/specs/2026-09-29-insights-reading-history-design.md §1) =====
 
     [Fact]
     public void Record_SnapshotsHistoryNames_ForComicsBookSeriesAndStandaloneBooks()
@@ -177,10 +171,10 @@ public class ReadingEventRecorderTests : IDisposable
     public void HideFromHistory_Group_HidesOnlyThatGroup_KeyedByItemType()
     {
         var recorder = new ReadingEventRecorder(NewContext);
-        recorder.RecordOpened(ReadingItemType.Comic, 1, 5, null, null);   // comic series 5
-        recorder.RecordOpened(ReadingItemType.Novel, 2, 5, null, null);   // book series 5 - same integer, other group
-        recorder.RecordOpened(ReadingItemType.Comic, 3, 6, null, null);   // comic series 6
-        recorder.RecordOpened(ReadingItemType.Novel, 4, null, null, null); // standalone book 4
+        recorder.RecordOpened(ReadingItemType.Comic, 1, 5, null, null);
+        recorder.RecordOpened(ReadingItemType.Novel, 2, 5, null, null);
+        recorder.RecordOpened(ReadingItemType.Comic, 3, 6, null, null);
+        recorder.RecordOpened(ReadingItemType.Novel, 4, null, null, null);
         int raised = 0;
         recorder.ReadingEventRecorded += () => raised++;
 

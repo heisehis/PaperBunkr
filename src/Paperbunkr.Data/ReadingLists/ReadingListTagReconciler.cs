@@ -4,7 +4,6 @@ using System.Text;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>Idempotently updates only app-generated Reading List tags.</summary>
 public static class ReadingListTagReconciler
 {
     public static int Reconcile(PaperbunkrDbContext context, IEnumerable<int> readingListIds)
@@ -81,7 +80,6 @@ public static class ReadingListTagReconciler
         return changed;
     }
 
-    /// <summary>Runs a resumable, bounded local reconciliation pass. Safe to repeat after interruption.</summary>
     public static int ReconcileAll(Func<PaperbunkrDbContext> contextFactory, int batchSize = 100)
     {
         if (batchSize <= 0)

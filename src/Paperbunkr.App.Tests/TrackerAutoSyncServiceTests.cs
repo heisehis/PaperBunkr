@@ -12,12 +12,6 @@ using Paperbunkr.Data.Tracking;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="TrackerAutoSyncService"/> (docs/superpowers/specs/2026-09-18-tracker-
-/// behavior-settings-design.md) with fake adapters - the injectable seam that closes the long-
-/// standing "no seam to inject a fake tracker adapter" gap. Real <see cref="ActivityService"/> with
-/// synchronous dispatch; a fake toast host; a no-op delay so pacing is asserted, not slept.
-/// </summary>
 public class TrackerAutoSyncServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -86,8 +80,6 @@ public class TrackerAutoSyncServiceTests : IDisposable
         context.SaveChanges();
     }
 
-    // ---- Push ----
-
     [Fact]
     public async Task UnavailableRemoteRead_DoesNotOverwriteProgress()
     {
@@ -150,7 +142,7 @@ public class TrackerAutoSyncServiceTests : IDisposable
     [Fact]
     public async Task NoConnectedLink_StartsNoJobAtAll()
     {
-        int id = SeedSeries("One", 3, TrackingService.MangaBaka); // linked, but MangaBaka isn't connected
+        int id = SeedSeries("One", 3, TrackingService.MangaBaka);
         _adapters[TrackingService.MangaBaka] = new FakeTracker(TrackingService.MangaBaka);
 
         await CreateService().OnIssueFinishedInReaderAsync(id);
@@ -169,7 +161,7 @@ public class TrackerAutoSyncServiceTests : IDisposable
         await service.OnIssueFinishedInReaderAsync(id);
         await service.OnIssueFinishedInReaderAsync(id);
 
-        var alert = Assert.Single(_activity.Alerts); // second failure dedupes onto the same key
+        var alert = Assert.Single(_activity.Alerts);
         Assert.Equal($"tracker-sync:{id}:AniList", alert.DedupeKey);
         Assert.Contains("Invalid token", alert.Detail);
         Assert.Equal(ActivityLinkKind.SeriesDetail, alert.ActionLink!.Kind);
@@ -193,8 +185,6 @@ public class TrackerAutoSyncServiceTests : IDisposable
         Assert.Contains("MangaBaka failed", job.ResultSummary);
         Assert.Single(_activity.Alerts);
     }
-
-    // ---- Mark as read ----
 
     [Fact]
     public async Task MarkRead_Always_PushesImmediately()
@@ -256,8 +246,6 @@ public class TrackerAutoSyncServiceTests : IDisposable
         Assert.Contains("+1 more", prompt.Message);
     }
 
-    // ---- Pacing / coalescing ----
-
     [Fact]
     public async Task BulkPush_IsSerialAndPacedPerService()
     {
@@ -266,7 +254,6 @@ public class TrackerAutoSyncServiceTests : IDisposable
         await CreateService().PushAsync(ids);
 
         Assert.Equal(2, _adapters[TrackingService.AniList].Pushes.Count);
-        // Frozen clock: every request after the first waits the full AniList spacing.
         Assert.NotEmpty(_delays);
         Assert.All(_delays, d => Assert.Equal(TrackerAutoSyncService.MinSpacing(TrackingService.AniList), d));
         Assert.Equal("Updated AniList for 2 series", Assert.Single(_activity.RecentJobs).ResultSummary);
@@ -284,15 +271,13 @@ public class TrackerAutoSyncServiceTests : IDisposable
         await WaitForAsync(() => adapter.PushStarted);
         var second = service.PushAsync(new[] { id });
         var third = service.PushAsync(new[] { id });
-        await Task.WhenAll(second, third); // both just mark the series dirty and return
+        await Task.WhenAll(second, third);
 
         adapter.Gate.SetResult();
         await first;
 
-        Assert.Equal(2, adapter.Pushes.Count); // the original push + exactly one coalesced rerun
+        Assert.Equal(2, adapter.Pushes.Count);
     }
-
-    // ---- Pull ----
 
     [Fact]
     public async Task Pull_SettingOff_DoesNothing()
@@ -315,7 +300,7 @@ public class TrackerAutoSyncServiceTests : IDisposable
 
         var result = await CreateService().PullSeriesAsync(id);
 
-        Assert.Equal(3, result.NewlyReadIssueIds.Count); // issues 2..4
+        Assert.Equal(3, result.NewlyReadIssueIds.Count);
         Assert.Empty(_adapters[TrackingService.AniList].Pushes);
         Assert.Contains("Pulled from AniList up to chapter 4", Assert.Single(_toasts.Shown).Message);
         using var verify = new PaperbunkrDbContext(_dbOptions);
@@ -348,7 +333,7 @@ public class TrackerAutoSyncServiceTests : IDisposable
             context.SaveChanges();
         }
 
-        await CreateService().PullSeriesAsync(id); // a fresh instance = a simulated app restart
+        await CreateService().PullSeriesAsync(id);
 
         Assert.Equal(0, _adapters[TrackingService.AniList].GetCalls);
         Assert.Empty(_activity.RecentJobs);

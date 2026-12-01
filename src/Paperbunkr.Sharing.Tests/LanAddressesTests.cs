@@ -54,7 +54,6 @@ public class LanAddressesTests
     [Fact]
     public void NoGatewayAnywhere_FallsBackToEveryRealCandidate()
     {
-        // A direct cable between two PCs, or only a VPN: no adapter has a gateway, but the address still works.
         var picked = LanAddresses.Select(new[] { Nic("Ethernet", "192.168.2.1", gateway: false, type: NetworkInterfaceType.Ethernet) });
 
         Assert.Equal(new[] { IPAddress.Parse("192.168.2.1") }, picked);

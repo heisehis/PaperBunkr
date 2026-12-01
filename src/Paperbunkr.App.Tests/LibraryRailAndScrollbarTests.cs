@@ -5,7 +5,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #26 - the rail's current-letter mapping and the accent-tinted Library scrollbar.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryRailAndScrollbarTests
 {
@@ -45,7 +44,6 @@ public class LibraryRailAndScrollbarTests
     [InlineData("ScrollBarThumbFillPressed")]
     public void FluentAvalonia_StillUsesTheScrollbarThumbKeysWeOverride(string key)
     {
-        // The Library tints these two keys. If a theme upgrade renamed them, the override would silently stop working, so guard the names.
         string path = typeof(FluentAvalonia.Styling.FluentAvaloniaTheme).Assembly.Location;
         byte[] bytes = File.ReadAllBytes(path);
         byte[] needle = Encoding.Unicode.GetBytes(key);
@@ -56,7 +54,6 @@ public class LibraryRailAndScrollbarTests
     [Fact]
     public void LibraryScreenXaml_DeclaresTheAccentTintedThumbOverrides_AsDynamicAccentBrushes()
     {
-        // Constructing LibraryScreen needs the whole app's resources, which the headless test app doesn't load - so check the source it is built from.
         string? dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "src", "Paperbunkr.App", "Views", "LibraryScreen.axaml")))
         {

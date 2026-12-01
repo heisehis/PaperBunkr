@@ -2,18 +2,12 @@ using System.Text.Json;
 
 namespace Paperbunkr.Data.Metadata.ScanCredits;
 
-/// <summary>
-/// The user's own additions to the scanner-credit lists (docs/superpowers/specs/2026-10-11-scan-credits-design.md), kept in <c>scan-credits.json</c> next to the database so a
-/// database-path override moves it too (the same place as <c>keymap.json</c>). <see cref="Scanners"/> are extra scan-group names, <see cref="Ignored"/> extra words that mean
-/// "not a scanner". A missing or unreadable file is an empty set of additions, never an error.
-/// </summary>
 public sealed record ScanCreditSettings(IReadOnlyList<string> Scanners, IReadOnlyList<string> Ignored)
 {
     public static ScanCreditSettings Empty { get; } = new(Array.Empty<string>(), Array.Empty<string>());
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
 
-    /// <summary>The default location: the database's folder (honouring a database-path override).</summary>
     public static string DefaultPath() =>
         Path.Combine(Path.GetDirectoryName(PaperbunkrDbContext.DatabasePathOverride ?? PaperbunkrDbContext.GetDefaultDatabasePath()) ?? ".", "scan-credits.json");
 
@@ -36,7 +30,6 @@ public sealed record ScanCreditSettings(IReadOnlyList<string> Scanners, IReadOnl
         }
     }
 
-    /// <summary>Writes the lists through a temporary file, so a crash cannot leave a half-written one. Blank entries and repeats are dropped.</summary>
     public static void Save(ScanCreditSettings settings, string? path = null)
     {
         path ??= DefaultPath();

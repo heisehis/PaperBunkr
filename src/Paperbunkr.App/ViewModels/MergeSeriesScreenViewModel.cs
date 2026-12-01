@@ -12,7 +12,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One radio row of the Merge series dialog.</summary>
 public sealed partial class MergeSeriesCandidate : ObservableObject
 {
     public required int SeriesId { get; init; }
@@ -25,19 +24,12 @@ public sealed partial class MergeSeriesCandidate : ObservableObject
 
     public IBrush? CoverBrush { get; init; }
 
-    /// <summary>The cover cache key of the series' cover issue (the one its Library card shows), so the row can show the real cover; null when no issue has one.</summary>
     public string? CoverKey { get; init; }
 
     [ObservableProperty]
     private bool _isTarget;
 }
 
-/// <summary>
-/// The Merge series dialog (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §3) - the first merge flow where the user picks
-/// which series survives; the Needs Review and Find Similar Series flows pick it themselves. The default is the series with the most issues,
-/// as Find Similar Series does. The duplicate warning uses <see cref="SeriesMergeHelper.TryGetDuplicateKey"/> so an unknown issue
-/// number is not treated as a shared duplicate identity.
-/// </summary>
 public sealed partial class MergeSeriesScreenViewModel : ViewModelBase
 {
     private readonly Action _close;
@@ -50,7 +42,6 @@ public sealed partial class MergeSeriesScreenViewModel : ViewModelBase
     {
     }
 
-    /// <summary>Test seam - production uses the real per-user database.</summary>
     internal MergeSeriesScreenViewModel(Action close, Action<int, IReadOnlyList<int>> merge, Func<PaperbunkrDbContext> contextFactory)
     {
         _close = close;
@@ -78,7 +69,6 @@ public sealed partial class MergeSeriesScreenViewModel : ViewModelBase
 
     public string NoDuplicateNote => "No issue exists in more than one of these series. This can't be undone.";
 
-    /// <summary>Fills the rows for <paramref name="seriesIds"/>; <paramref name="covers"/> supplies each card's cover brush when the Library has one.</summary>
     public void Load(IReadOnlyList<int> seriesIds, IReadOnlyDictionary<int, IBrush>? covers = null)
     {
         foreach (var candidate in Candidates)
@@ -92,7 +82,6 @@ public sealed partial class MergeSeriesScreenViewModel : ViewModelBase
         var issues = context.Issues.Where(i => seriesIds.Contains(i.SeriesId)).ToList();
         string? CoverKeyOf(Paperbunkr.Data.Entities.Series s)
         {
-            // The same rule the Library card uses: the chosen cover issue, else the first by number.
             var cover = issues.FirstOrDefault(i => i.Id == s.CoverIssueId && i.SeriesId == s.Id)
                 ?? issues.Where(i => i.SeriesId == s.Id).OrderByNumber().FirstOrDefault();
             return cover is null ? null : CoverFingerprint.Stem(cover.Id, cover.FilePath, cover.FileSize);
@@ -148,7 +137,6 @@ public sealed partial class MergeSeriesScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Rows the merge would remove: a source issue whose key the target - or an earlier source, merged first - already has.</summary>
     private void Recompute()
     {
         int duplicates = 0;
@@ -196,7 +184,6 @@ public sealed partial class MergeSeriesScreenViewModel : ViewModelBase
         var sources = Candidates.Where(c => !ReferenceEquals(c, target)).Select(c => c.SeriesId).ToList();
         int targetId = target.SeriesId;
 
-        // Deferred: the merge reloads the Library and the close detaches this button while its click is still routing.
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             _close();

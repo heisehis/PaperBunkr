@@ -10,15 +10,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The clickable reading-status setter shared by the detail hero and the detail band
-/// (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-design.md Part 2 §C). Owns the
-/// single write to <see cref="Series.ReadingStatus"/>; the host screen builds one per loaded
-/// series and hands the same instance to both surfaces so they stay in lock-step.
-/// </summary>
 public partial class ReadingStatusPickerViewModel : ViewModelBase
 {
-    /// <summary>Menu order = the reading lifecycle, "Not set" first so it reads as the neutral/clear choice.</summary>
     private static readonly ReadingStatus[] MenuOrder =
     {
         ReadingStatus.Unknown, ReadingStatus.Planned, ReadingStatus.Reading, ReadingStatus.Completed,
@@ -34,7 +27,6 @@ public partial class ReadingStatusPickerViewModel : ViewModelBase
     {
     }
 
-    /// <summary>Test seam - production uses the real per-user database.</summary>
     internal ReadingStatusPickerViewModel(int seriesId, Func<PaperbunkrDbContext> contextFactory, Action? onChanged = null)
     {
         _seriesId = seriesId;
@@ -52,8 +44,6 @@ public partial class ReadingStatusPickerViewModel : ViewModelBase
 
     public ObservableCollection<ReadingStatusOption> Options { get; }
 
-    /// <summary>Enum name for a <c>BrandMark Family="ReadingStatus"</c> binding, or <see langword="null"/>
-    /// for <see cref="ReadingStatus.Unknown"/> (chip renders the "Set status" affordance instead).</summary>
     public string? CurrentValue => Current == ReadingStatus.Unknown ? null : Current.ToString();
 
     public bool HasStatus => Current != ReadingStatus.Unknown;

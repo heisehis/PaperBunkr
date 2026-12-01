@@ -14,10 +14,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library sidebar's Collections block in the real main window (docs/superpowers/specs/2026-11-06-collection-identity-design.md): glyph, pin,
-/// divider, drag grip, progress ring, squircle marker. With PB_RENDER_OUT set it also writes a PNG of the window for a human look.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CollectionSidebarRenderTests : IDisposable
 {

@@ -117,7 +117,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Writers
 
                 int num = 0;
 
-                // If the original info is a ComicBook we need to keep it's type for AddBook, otherwise we will lose the properties that are only in ComicBook
                 ComicInfo comicInfo = info is ComicBook cb ? cb.Clone<ComicBook>() : new ComicInfo(info);
                 comicInfo.Pages.Clear();
                 pages.Sort();
@@ -136,7 +135,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Writers
                 }
 				comicInfo.PageCount = comicInfo.Pages.Count;
                 if (setting.EmbedComicInfo)
-                    AddInfo(comicInfo.GetInfo()); // Force the type to ComicInfo otherwise so it doesn't output a ComicBook
+                    AddInfo(comicInfo.GetInfo());
 
                 if (setting.EmbedComicInfo && setting.EmbedComicBook && comicInfo is ComicBook comicBook)
                     AddBook(comicBook);

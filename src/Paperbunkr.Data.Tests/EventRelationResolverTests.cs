@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="EventRelationResolver"/> (docs/superpowers/specs/2026-08-27-metadata-model-
-/// phase4d-event-relations-design.md) against a real SQLite database - same rationale as
-/// <see cref="MediaRelationResolverTests"/>, whose shape this resolver mirrors.
-/// </summary>
 public class EventRelationResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -55,7 +50,6 @@ public class EventRelationResolverTests : IDisposable
     [Fact]
     public void GetRelatedEvents_SourceSide_DisplaysStoredTypeAsIs()
     {
-        // Stored as A --Prequel--> B. Queried from A (the source), B's card shows the stored type.
         using var context = new PaperbunkrDbContext(_dbOptions);
         var (aId, bId) = SeedTwoEvents(context);
         EventRelationResolver.TryCreate(context, aId, bId, RelationType.Prequel);

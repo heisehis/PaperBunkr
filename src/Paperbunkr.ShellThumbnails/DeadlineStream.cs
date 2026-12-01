@@ -1,11 +1,5 @@
 namespace Paperbunkr.ShellThumbnails;
 
-/// <summary>
-/// Read-only pass-through that throws <see cref="TimeoutException"/> once the request's budget is spent
-/// (design decision 14: ~3 s, then no thumbnail). The work runs on Windows' calling thread - the source
-/// <c>IStream</c> isn't safe to hand to another thread - so the deadline is enforced cooperatively at every read
-/// instead of by abandoning a background task.
-/// </summary>
 internal sealed class DeadlineStream : Stream
 {
     private readonly Stream _inner;
@@ -54,7 +48,6 @@ internal sealed class DeadlineStream : Stream
     public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }
 
-/// <summary>A point in time after which a thumbnail request gives up.</summary>
 internal sealed class Deadline
 {
     public static readonly TimeSpan DefaultBudget = TimeSpan.FromSeconds(3);

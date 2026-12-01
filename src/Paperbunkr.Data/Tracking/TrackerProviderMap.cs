@@ -2,13 +2,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tracking;
 
-/// <summary>
-/// Maps a metadata source (<see cref="ExternalMetadataProvider"/>) to the tracker
-/// (<see cref="TrackingService"/>) of the same name, for the seven services that exist as both -
-/// an existing <see cref="ExternalMediaId"/> is then already the tracker's id for that series
-/// (docs/superpowers/specs/2026-09-18-tracker-behavior-settings-design.md §3.5). Bangumi has no
-/// metadata provider; AnimePlanet/GCD/LoCG have no tracker.
-/// </summary>
 public static class TrackerProviderMap
 {
     public static TrackingService? ToTrackingService(ExternalMetadataProvider provider) => provider switch

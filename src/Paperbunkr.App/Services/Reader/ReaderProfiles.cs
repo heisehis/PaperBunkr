@@ -9,10 +9,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>
-/// Lays a reader profile over the global settings (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md section 1). The result is a <b>detached copy</b>: the tracked
-/// <see cref="AppSettings"/> entity is never touched, so nothing from a profile can be written back by a later <c>SaveChanges</c>.
-/// </summary>
 public static class ReaderProfileOverlay
 {
     private static readonly PropertyInfo[] CopyableProperties = typeof(AppSettings)
@@ -20,7 +16,6 @@ public static class ReaderProfileOverlay
         .Where(p => p is { CanRead: true, CanWrite: true } && p.GetIndexParameters().Length == 0)
         .ToArray();
 
-    /// <summary>Returns <paramref name="settings"/> itself when there is no profile (callers only read it), otherwise a copy with the profile's non-null fields applied.</summary>
     public static AppSettings Apply(AppSettings settings, ReaderProfileState? profile)
     {
         if (profile is null)
@@ -60,7 +55,6 @@ public static class ReaderProfileOverlay
         return copy;
     }
 
-    /// <summary>A detached shallow copy of every settable column.</summary>
     internal static AppSettings Clone(AppSettings source)
     {
         var copy = new AppSettings();
@@ -73,21 +67,12 @@ public static class ReaderProfileOverlay
     }
 }
 
-/// <summary>Which profile a reader visit uses, and the per-field precedence between a session profile, the issue and series overrides, and the settings a pointer profile has already been laid over.</summary>
 public static class ReaderProfileSelector
 {
-    /// <summary>The session choice "Standard": explicitly no profile this visit, ignoring the series pointer and the default.</summary>
     public const int StandardSessionId = 0;
 
-    /// <summary>The outcome of picking a profile.</summary>
-    /// <param name="Row">The profile's row, or null for plain settings.</param>
-    /// <param name="IsSession">True when it was chosen in this reader visit (it then wins over series and issue overrides for the fields it sets).</param>
     public readonly record struct Selection(Workspace? Row, bool IsSession);
 
-    /// <summary>
-    /// A session choice wins (Standard = none); otherwise the series' pointer, then the default. An id with no matching row is skipped, falling to the next candidate. Only rows of
-    /// <see cref="WorkspaceScreen.Reader"/> count.
-    /// </summary>
     public static Selection Select(IReadOnlyList<Workspace> readerRows, int? sessionId, int? seriesProfileId, int? defaultProfileId)
     {
         Workspace? Find(int? id) => id is { } value ? readerRows.FirstOrDefault(w => w.Id == value && w.Screen == WorkspaceScreen.Reader) : null;
@@ -105,16 +90,13 @@ public static class ReaderProfileSelector
         return new Selection(Find(seriesProfileId) ?? Find(defaultProfileId), false);
     }
 
-    /// <summary>What the reader works from for one visit: the selection, its parsed state and the settings with the profile laid over.</summary>
     public sealed record Context(Workspace? Row, ReaderProfileState? State, bool IsSession, AppSettings Effective)
     {
-        /// <summary>The profile chosen this visit (which wins over overrides), or null.</summary>
         public ReaderProfileState? SessionState => IsSession ? State : null;
 
         public string? Name => Row?.Name;
     }
 
-    /// <summary>Loads the candidate rows from the database and resolves the profile for <paramref name="series"/>.</summary>
     public static Context Resolve(PaperbunkrDbContext context, Series? series, AppSettings settings, int? sessionId)
     {
         var ids = new[] { sessionId, series?.ReaderProfileId, settings.DefaultReaderProfileId }
@@ -132,10 +114,6 @@ public static class ReaderProfileSelector
     }
 }
 
-/// <summary>
-/// Per-field precedence for the reader's display values (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md section 1): a <b>session</b> profile's fields, then the issue and
-/// series overrides, then the settings with a pointer profile already laid over them. Fit mode and auto-rotate reuse <see cref="ReaderDefaultsResolver"/>.
-/// </summary>
 public static class ReaderProfileResolution
 {
     public static ImageFitMode FitMode(ReaderProfileState? session, Issue? issue, Series? series, AppSettings effective) =>
@@ -147,10 +125,8 @@ public static class ReaderProfileResolution
     public static PageLayoutMode LayoutMode(ReaderProfileState? session, Issue? issue, Series? series, AppSettings effective) =>
         session?.PageLayoutMode ?? issue?.PageLayoutModeOverride ?? series?.PageLayoutMode ?? effective.DefaultPageLayoutMode;
 
-    /// <summary>The "global default" the issue's delta is measured from, and the resulting value.</summary>
     public readonly record struct Adjustment(double GlobalDefault, double Value);
 
-    /// <summary>A session profile's absolute value replaces both the default and the issue's delta; otherwise the (possibly pointer-profile) default plus the issue's delta.</summary>
     public static Adjustment Adjust(double? sessionValue, float? issueDelta, double effectiveDefault) =>
         sessionValue is { } absolute
             ? new Adjustment(absolute, absolute)

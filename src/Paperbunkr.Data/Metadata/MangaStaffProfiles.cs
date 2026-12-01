@@ -13,20 +13,11 @@ using Paperbunkr.Data.Metadata.EventEnrichment;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>Looks a manga creator up among the staff of one series on AniList or MangaDex.</summary>
 public interface IMangaStaffSource
 {
-    /// <summary>The profile of the staff member of that series whose name matches <paramref name="personName"/>, or null when none matches.
-    /// Throws on network and API errors.</summary>
     Task<EntityProfile?> FindAsync(ExternalMetadataProvider provider, string seriesExternalId, string personName, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// Manga creator profiles (2026-11-11 follow-up to docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3): a creator who
-/// has no Metron or ComicVine id is matched against the staff of the series they are credited on that are already linked to AniList or MangaDex.
-/// Never an open search by name, so two people who share a name cannot be confused. AniList staff carry a picture, a bio and native-script and
-/// alternative names (the native name becomes an alias); MangaDex authors and artists carry a picture when they have one, and a bio.
-/// </summary>
 public sealed class MangaStaffProfiles : IMangaStaffSource
 {
     private const string AniListEndpoint = "https://graphql.anilist.co";
@@ -78,10 +69,8 @@ public sealed class MangaStaffProfiles : IMangaStaffSource
         }
     }
 
-    /// <summary>One staff member as a provider lists them: every name they go by, and their profile.</summary>
     public sealed record StaffMember(IReadOnlyList<string> Names, EntityProfile Profile);
 
-    /// <summary>AniList <c>Media.staff.nodes</c>. The first name is the full name; native and alternative names follow and become aliases.</summary>
     public static IReadOnlyList<StaffMember> ParseAniList(JsonNode? root)
     {
         var nodes = root?["data"]?["Media"]?["staff"]?["nodes"] as JsonArray;
@@ -93,7 +82,7 @@ public sealed class MangaStaffProfiles : IMangaStaffSource
             if (Text(o["name"]?["native"]) is { } native) others.Add(native);
             if (o["name"]?["alternative"] is JsonArray alternatives) others.AddRange(alternatives.Select(Text).Where(a => a is not null).Select(a => a!));
             string? image = Text(o["image"]?["large"]);
-            if (image is not null && image.Contains("/default.jpg", StringComparison.OrdinalIgnoreCase)) image = null; // AniList's placeholder
+            if (image is not null && image.Contains("/default.jpg", StringComparison.OrdinalIgnoreCase)) image = null;
             string? bio = EventDescriptionText.Overview(Text(o["description"]));
             var aliases = others.Where(a => !SameName(a, full)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             result.Add(new StaffMember(new[] { full }.Concat(others).ToList(), new EntityProfile(image, bio, aliases)));
@@ -102,7 +91,6 @@ public sealed class MangaStaffProfiles : IMangaStaffSource
         return result;
     }
 
-    /// <summary>MangaDex <c>data.relationships</c> of type author/artist (requested with <c>includes[]</c>), deduplicated by id.</summary>
     public static IReadOnlyList<StaffMember> ParseMangaDex(JsonNode? root)
     {
         var relationships = root?["data"]?["relationships"] as JsonArray;
@@ -125,8 +113,6 @@ public sealed class MangaStaffProfiles : IMangaStaffSource
         return result;
     }
 
-    /// <summary>The staff member any of whose names matches <paramref name="personName"/> (case, spacing and punctuation ignored; a two-part name
-    /// also matches in reversed order, "Oda Eiichiro" / "Eiichiro Oda"). Null when none, or when two different people match.</summary>
     public static EntityProfile? Match(IReadOnlyList<StaffMember> staff, string personName)
     {
         var hits = staff.Where(s => s.Names.Any(n => SameName(n, personName))).ToList();

@@ -7,10 +7,6 @@
                     xmlns:views="using:Paperbunkr.App.Views"
                     xmlns:controls="using:Paperbunkr.App.Controls">
 
-    <!--
-        Continue Reading - comics and books in one row, last-read first (docs/superpowers/specs/2026-09-28-home-improvements-
-        design.md I2). Books carry a small book marker and their author line; comics their issue-number badge.
-    -->
     <DataTemplate x:Key="HomeSection.continueReading" DataType="home:ContinueReadingSectionViewModel">
         <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
             <StackPanel Orientation="Horizontal" Spacing="8">

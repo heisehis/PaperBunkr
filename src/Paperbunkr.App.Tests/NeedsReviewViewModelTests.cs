@@ -6,14 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="NeedsReviewViewModel"/>'s "Metadata Proposals" section (docs/superpowers/
-/// specs/2026-08-17-metadata-model-phase2a-metadata-proposals-design.md) - the newest of its four
-/// sections. Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite
-/// file, same approach as <see cref="DetailScreenViewModelTests"/> since <see cref="NeedsReviewViewModel"/>
-/// has no injected context-factory seam of its own; joins <see cref="AvaloniaTestCollection"/> for
-/// the same reason.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class NeedsReviewViewModelTests : IDisposable
 {
@@ -31,9 +23,6 @@ public class NeedsReviewViewModelTests : IDisposable
         using var context = new PaperbunkrDbContext(options);
         context.Database.EnsureCreated();
 
-        // ContentType.Comic (not the default Unknown) - keeps this seeded series out of the
-        // unrelated "Content Type" Needs Review section, so HasPendingItems tests below reflect
-        // only the Metadata Proposals section under test.
         var series = new Series { Name = "Kilo Station", ContentType = ContentType.Comic };
         context.Series.Add(series);
         var issue = new Issue { Series = series, Number = null };
@@ -106,8 +95,8 @@ public class NeedsReviewViewModelTests : IDisposable
         Assert.True(vm.HasAppliedProposalItems);
         var row = Assert.Single(AppliedRows(vm));
         Assert.True(row.IsAlreadyAccepted);
-        Assert.False(row.IsResolved); // still actionable, not "done"
-        Assert.Empty(vm.PendingProposalGroups); // audit history, not work to do
+        Assert.False(row.IsResolved);
+        Assert.Empty(vm.PendingProposalGroups);
     }
 
     [Fact]
@@ -127,25 +116,22 @@ public class NeedsReviewViewModelTests : IDisposable
         AddProposal(MetadataProposalField.Number, "12", MetadataProposalStatus.Pending);
         AddProposal(MetadataProposalField.Year, "2001", MetadataProposalStatus.Pending);
         AddProposal(MetadataProposalField.Volume, "3", MetadataProposalStatus.Accepted);
-        SeedAdProposals(); // 2 pages on one ad + 1 page on another = 3 pages in 2 groups
+        SeedAdProposals();
 
         var vm = CreateViewModel();
 
         Assert.Equal(2, vm.PendingProposalCount);
         Assert.Equal(2, vm.AdPageGroupItems.Count);
-        // 2 pending proposals + 3 ad pages; the Accepted proposal and anything else in the fixture adds nothing.
         Assert.Equal(2 + 3 + vm.ContentTypeItems.Count + vm.SeriesConflicts.Count + vm.DuplicateGroupItems.Count, vm.PendingCount);
         Assert.True(vm.HasPendingItems);
     }
 
-    // --- Bulk actions: Accept All / Reject All on the pending list. Two-step confirm: the first Trigger arms, the second commits. ---
-
     private static void Confirm(TwoStepConfirm confirm)
     {
-        confirm.TriggerCommand.Execute(null); // arm
+        confirm.TriggerCommand.Execute(null);
         Assert.True(confirm.IsArmed);
-        confirm.TriggerCommand.Execute(null); // commit
-        TestDispatcher.Drain(); // the list refresh is deferred one dispatcher tick
+        confirm.TriggerCommand.Execute(null);
+        TestDispatcher.Drain();
     }
 
     [Fact]
@@ -172,7 +158,7 @@ public class NeedsReviewViewModelTests : IDisposable
         Confirm(vm.AcceptAllProposalsConfirm);
 
         Assert.Empty(vm.PendingProposalGroups);
-        Assert.Empty(vm.AppliedProposalGroups); // accepted by the user = applied AND reviewed, so nothing lands in the Applied list
+        Assert.Empty(vm.AppliedProposalGroups);
         Assert.False(vm.HasPendingItems);
         using var context = Ctx();
         Assert.All(context.MetadataProposals, p => { Assert.Equal(MetadataProposalStatus.Accepted, p.Status); Assert.NotNull(p.ResolvedAt); Assert.NotNull(p.ReviewedAt); });
@@ -202,7 +188,7 @@ public class NeedsReviewViewModelTests : IDisposable
         Confirm(vm.RejectAllProposalsConfirm);
 
         Assert.Empty(vm.PendingProposalGroups);
-        var applied = Assert.Single(AppliedRows(vm)); // rejecting an applied one reverts written data, so it stays per-row
+        var applied = Assert.Single(AppliedRows(vm));
         Assert.Equal("Year", applied.FieldLabel);
         using var context = Ctx();
         Assert.Equal(MetadataProposalStatus.Rejected, context.MetadataProposals.Single(p => p.Field == MetadataProposalField.Number).Status);
@@ -212,7 +198,7 @@ public class NeedsReviewViewModelTests : IDisposable
     [Fact]
     public void AcceptAllAdPages_AcceptsEveryGroup()
     {
-        SeedAdProposals(); // 2 pages on one ad + 1 on another
+        SeedAdProposals();
         var vm = CreateViewModel();
         Assert.Equal(2, vm.AdPageGroupItems.Count);
 
@@ -236,9 +222,6 @@ public class NeedsReviewViewModelTests : IDisposable
         Assert.Equal(3, context.AdPageProposals.Count(p => p.Status == AdPageProposalStatus.Rejected));
     }
 
-    // --- Library Health sub-tabs work (docs/superpowers/specs/2026-09-26-library-health-subtabs-design.md): direct Content Type
-    // query, slim duplicate load, background/per-queue refresh, grouped Pending proposals ---
-
     [Fact]
     public void ContentType_ListsUnknownSeriesThatHaveIssues_AndNothingElse()
     {
@@ -247,7 +230,7 @@ public class NeedsReviewViewModelTests : IDisposable
             var mystery = new Series { Name = "Mystery", ContentType = ContentType.Unknown };
             mystery.Issues.Add(new Issue { Number = "1" });
             context.Series.Add(mystery);
-            context.Series.Add(new Series { Name = "Empty Unknown", ContentType = ContentType.Unknown }); // no issues: never listed
+            context.Series.Add(new Series { Name = "Empty Unknown", ContentType = ContentType.Unknown });
             var manga = new Series { Name = "Known", ContentType = ContentType.Manga };
             manga.Issues.Add(new Issue { Number = "1" });
             context.Series.Add(manga);
@@ -280,7 +263,7 @@ public class NeedsReviewViewModelTests : IDisposable
 
         var group = Assert.Single(vm.DuplicateGroupItems);
         Assert.Equal("Kilo Station #12 · 2 copies", group.GroupLabel);
-        Assert.Equal(new[] { bigA, smallA }, group.IssueIds); // largest first, same default-keep order as before
+        Assert.Equal(new[] { bigA, smallA }, group.IssueIds);
 
         using var verify = Ctx();
         var full = Paperbunkr.Data.SmartLists.SmartListQueryBuilder.BuildDuplicateGroups(verify.Issues.Include(i => i.Series).Where(i => !i.IsPlaceholder).ToList());
@@ -298,7 +281,7 @@ public class NeedsReviewViewModelTests : IDisposable
         vm.Refresh(NeedsReviewViewModel.Queue.AdPages);
 
         Assert.Equal(2, vm.AdPageGroupItems.Count);
-        Assert.Empty(vm.PendingProposalGroups); // the proposals queue was not reloaded
+        Assert.Empty(vm.PendingProposalGroups);
 
         vm.Refresh(NeedsReviewViewModel.Queue.Proposals);
 
@@ -328,7 +311,7 @@ public class NeedsReviewViewModelTests : IDisposable
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (!task.IsCompleted && DateTime.UtcNow < deadline)
         {
-            TestDispatcher.Drain(); // the result is applied through the UI thread's dispatcher
+            TestDispatcher.Drain();
             Thread.Sleep(5);
         }
 
@@ -361,7 +344,7 @@ public class NeedsReviewViewModelTests : IDisposable
         var task = vm.RefreshAsync();
         AddProposal(MetadataProposalField.Number, "12", MetadataProposalStatus.Pending);
 
-        vm.Refresh(); // newer than the async one, so the async result must be dropped, not applied over it
+        vm.Refresh();
         Await(task);
 
         Assert.False(vm.IsRefreshing);
@@ -418,8 +401,6 @@ public class NeedsReviewViewModelTests : IDisposable
         Assert.Equal("Renamed Series", context.Issues.Include(i => i.Series).Single(i => i.Id == _issueId).Series!.Name);
     }
 
-    // --- Applied proposals: bucketed by field + source, rows built only on expand, per-row Accept is durable (ReviewedAt) ---
-
     private static IReadOnlyList<MetadataProposalRowViewModel> PendingRows(NeedsReviewViewModel vm)
     {
         var group = Assert.Single(vm.PendingProposalGroups);
@@ -473,10 +454,10 @@ public class NeedsReviewViewModelTests : IDisposable
 
         Assert.Equal(3, vm.AppliedProposalGroups.Count);
         Assert.Equal(6, vm.AppliedProposalCount);
-        var biggest = vm.AppliedProposalGroups[0]; // biggest bucket first
+        var biggest = vm.AppliedProposalGroups[0];
         Assert.Equal("Number · FilenameParser", biggest.Title);
         Assert.Equal(3, biggest.Count);
-        Assert.Empty(biggest.Rows); // nothing built until expanded
+        Assert.Empty(biggest.Rows);
     }
 
     [Fact]
@@ -508,11 +489,11 @@ public class NeedsReviewViewModelTests : IDisposable
         using (var context = Ctx())
         {
             var proposal = context.MetadataProposals.Single();
-            Assert.Equal(MetadataProposalStatus.Accepted, proposal.Status); // still applied, still feeds the Effective* resolvers
+            Assert.Equal(MetadataProposalStatus.Accepted, proposal.Status);
             Assert.NotNull(proposal.ReviewedAt);
         }
 
-        Assert.Empty(CreateViewModel().AppliedProposalGroups); // and it does not come back on the next refresh
+        Assert.Empty(CreateViewModel().AppliedProposalGroups);
     }
 
     [Fact]
@@ -560,7 +541,7 @@ public class NeedsReviewViewModelTests : IDisposable
         TestDispatcher.Drain();
         using (var context = Ctx())
         {
-            Assert.Equal(0, context.MetadataProposals.Count(p => p.Status == MetadataProposalStatus.Rejected)); // only armed
+            Assert.Equal(0, context.MetadataProposals.Count(p => p.Status == MetadataProposalStatus.Rejected));
         }
 
         numberGroup.RejectAllConfirm.TriggerCommand.Execute(null);
@@ -591,7 +572,7 @@ public class NeedsReviewViewModelTests : IDisposable
 
         Assert.Empty(vm.AppliedProposalGroups);
         using var verify = Ctx();
-        Assert.Equal("My own hand-written summary.", verify.Series.Single().Summary); // the written field is restored
+        Assert.Equal("My own hand-written summary.", verify.Series.Single().Summary);
         Assert.All(verify.MetadataProposals, p => Assert.Equal(MetadataProposalStatus.Rejected, p.Status));
     }
 
@@ -677,9 +658,6 @@ public class NeedsReviewViewModelTests : IDisposable
         Assert.True(CreateViewModel().HasPendingItems);
     }
 
-    // --- Series-field proposals (docs/superpowers/specs/2026-08-17-metadata-model-phase2b-series-
-    // reassignment-design.md) - write-time, unlike every other field above ---
-
     [Fact]
     public void AcceptCommand_SeriesProposal_ActuallyMovesTheIssue_NotJustFlipsStatus()
     {
@@ -692,7 +670,6 @@ public class NeedsReviewViewModelTests : IDisposable
         using var context = new PaperbunkrDbContext(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options);
         var issue = context.Issues.Include(i => i.Series).Single(i => i.Id == _issueId);
         Assert.Equal("Renamed Series", issue.Series!.Name);
-        // The original "Kilo Station" series had only this one issue - it's gone now.
         Assert.DoesNotContain(context.Series, s => s.Name == "Kilo Station");
     }
 
@@ -710,10 +687,6 @@ public class NeedsReviewViewModelTests : IDisposable
         Assert.Equal("Kilo Station", issue.Series!.Name);
         Assert.DoesNotContain(context.Series, s => s.Name == "Renamed Series");
     }
-
-    // --- Series-scoped Summary/Status/Genre proposals (docs/superpowers/specs/2026-08-23-apply-
-    // from-provider-design.md) - written directly on accept, unlike every Issue-scoped field above,
-    // so Reject needs a real revert step rather than just a status flip. ---
 
     private int AddSeriesProposal(MetadataProposalField field, string? currentValue, string proposedValue)
     {
@@ -789,11 +762,7 @@ public class NeedsReviewViewModelTests : IDisposable
         Assert.Equal(SeriesStatus.Completed, verifyContext.Series.Single().Status);
     }
 
-    // ===== Advertisement pages (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md 5) =====
-
     private PaperbunkrDbContext Ctx() => new(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options);
-
-    // --- Smart features S4 (docs/superpowers/specs/2026-10-06-smart-features-design.md §6.1, §6.2) ---
 
     private void AddPending(MetadataProposalField field, string proposedValue, decimal confidence, bool seriesScoped = false, string? currentValue = null)
     {
@@ -845,7 +814,7 @@ public class NeedsReviewViewModelTests : IDisposable
         AddPending(MetadataProposalField.Number, "12", confidence: 0.6m);
         AddPending(MetadataProposalField.Year, "2012", confidence: 0.9m);
         var vm = CreateViewModel();
-        Assert.False(vm.HasThresholdAccept);     // threshold 0: plain "Accept All" already covers it
+        Assert.False(vm.HasThresholdAccept);
 
         vm.AutoApplyThresholdPercent = 80;
         Assert.True(vm.HasThresholdAccept);
@@ -874,7 +843,6 @@ public class NeedsReviewViewModelTests : IDisposable
             Assert.Equal("Horror", context.Series.Single().Genre);
         }
 
-        // A second suggestion, rejected while still pending: the genre the user now has must not be wiped back to the snapshot.
         AddPending(MetadataProposalField.Summary, "A keyword guess.", confidence: 0.7m, seriesScoped: true, currentValue: null);
         using (var context = Ctx())
         {
@@ -921,7 +889,6 @@ public class NeedsReviewViewModelTests : IDisposable
         Assert.Equal("My Creator", verify.Series.Single().Creator);
     }
 
-    /// <summary>Two pending proposals matching one ad, and one matching a second ad.</summary>
     private (int FirstAd, int SecondAd, int[] ProposalIds) SeedAdProposals()
     {
         using var context = Ctx();
@@ -962,7 +929,7 @@ public class NeedsReviewViewModelTests : IDisposable
         var big = Assert.Single(vm.AdPageGroupItems, g => g.AdHashId == firstAd);
         Assert.Equal(2, big.MatchCount);
         Assert.Equal("2 pages match this ad", big.CountLabel);
-        Assert.Equal("Kilo Station #? · page 8", big.SourceLabel); // source page 7 (0-based) shown as page 8
+        Assert.Equal("Kilo Station #? · page 8", big.SourceLabel);
         var small = Assert.Single(vm.AdPageGroupItems, g => g.AdHashId == secondAd);
         Assert.Equal("1 page matches this ad", small.CountLabel);
         Assert.Equal("Ad from a removed issue", small.SourceLabel);
@@ -1006,7 +973,7 @@ public class NeedsReviewViewModelTests : IDisposable
         var group = vm.AdPageGroupItems.Single(g => g.AdHashId == firstAd);
 
         group.AcceptAllCommand.Execute(null);
-        TestDispatcher.Drain(); // the refresh is deferred one dispatcher tick
+        TestDispatcher.Drain();
 
         using var context = Ctx();
         Assert.Equal(new[] { 18, 19 }, context.IssuePages.OrderBy(p => p.PageNumber).Select(p => p.PageNumber).ToArray());
@@ -1050,7 +1017,7 @@ public class NeedsReviewViewModelTests : IDisposable
         Assert.Equal(18, tag.PageNumber);
         Assert.Equal(AdPageProposalStatus.Accepted, context.AdPageProposals.Single(p => p.PageNumber == 18).Status);
         Assert.Equal(AdPageProposalStatus.Rejected, context.AdPageProposals.Single(p => p.PageNumber == 19).Status);
-        Assert.Single(vm.AdPageGroupItems); // only the second ad's page is still pending
+        Assert.Single(vm.AdPageGroupItems);
     }
 
     [Fact]

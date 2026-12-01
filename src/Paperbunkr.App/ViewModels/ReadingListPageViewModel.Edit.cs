@@ -10,12 +10,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Edit mode (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §8, decision Q14): an explicit mode, not remembered, that
-/// swaps the hero buttons for an editing bar and turns the path into editable rows - whole-list drag reorder (and Ctrl+↑/↓), checkboxes
-/// and the bulk bar, role pickers, notes, remove, and chapter editing. Chapters are expanded and "Up next" is a plain row while editing.
-/// Writes go through <see cref="ReadingListManager.MoveItemsTo"/> and <see cref="ReadingListManager.SetGroupLabel"/>.
-/// </summary>
 public partial class ReadingListPageViewModel
 {
     public const string NewChapterLabel = "New chapter";
@@ -50,16 +44,13 @@ public partial class ReadingListPageViewModel
     [RelayCommand]
     private void EndEdit() => IsEditing = false;
 
-    /// <summary>The existing chapter labels in order, for "Move to chapter ▾".</summary>
     public IReadOnlyList<string> ChapterLabels =>
         ReadingListGrouping.Runs(_rows, r => r.Item.GroupLabel).Select(r => r.Label).Where(l => l.Length > 0).Distinct().ToList();
 
-    /// <summary>"Move to chapter ▾" picks: every chapter, then "No chapter" (an empty string).</summary>
     public IReadOnlyList<string> MoveToChapterChoices => ChapterLabels.Append(NoChapterChoice).ToList();
 
     public const string NoChapterChoice = "No chapter";
 
-    /// <summary>Bulk: put the selected rows in a chapter (or none).</summary>
     [RelayCommand]
     private void MoveSelectionToChapter(string? label)
     {
@@ -71,7 +62,6 @@ public partial class ReadingListPageViewModel
         SetLabel(listId, MemberSelection.SelectedIds.ToList(), label == NoChapterChoice ? null : label);
     }
 
-    /// <summary>"＋ Chapter": the selected rows become a new chapter, which starts in rename.</summary>
     [RelayCommand]
     private void AddChapter()
     {
@@ -130,7 +120,6 @@ public partial class ReadingListPageViewModel
             return;
         }
 
-        // A blank name removes the chapter (its issues become unlabelled).
         SetLabel(listId, header.ItemIds, label.Length == 0 ? null : label);
     }
 
@@ -162,11 +151,6 @@ public partial class ReadingListPageViewModel
         });
     }
 
-    /// <summary>
-    /// Moves <paramref name="moving"/> so it sits before <paramref name="before"/> (null = the end) - the drop of a drag in Edit mode. Dragging
-    /// a selected row moves the whole selection. The moved rows adopt the chapter they land in: the label of the row they now follow, or of
-    /// the row they precede when they land first.
-    /// </summary>
     public bool MoveRows(IReadOnlyList<ReadingListItemRowViewModel> moving, ReadingListItemRowViewModel? before)
     {
         if (_activeReadingListId is not int listId || moving.Count == 0 || (before is not null && moving.Contains(before)))
@@ -200,11 +184,9 @@ public partial class ReadingListPageViewModel
         return true;
     }
 
-    /// <summary>The rows a drag of <paramref name="row"/> carries: the selection when the row is selected, else just the row.</summary>
     public IReadOnlyList<ReadingListItemRowViewModel> DragSet(ReadingListItemRowViewModel row) =>
         row.IsSelected ? _rows.Where(r => r.IsSelected).ToList() : new[] { row };
 
-    /// <summary>Ctrl+↑ / Ctrl+↓: moves the selection (or <paramref name="focused"/>) one place, keeping its chapter.</summary>
     public bool MoveSelectionBy(ReadingListItemRowViewModel? focused, int delta)
     {
         if (_activeReadingListId is not int listId || delta == 0)

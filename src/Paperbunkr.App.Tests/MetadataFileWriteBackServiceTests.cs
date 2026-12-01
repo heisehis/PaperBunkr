@@ -12,13 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="MetadataFileWriteBackService"/> against real synthetic archives
-/// (<see cref="CbzFixture"/>) - the whole point is a real in-place archive rewrite, so a real
-/// round-trip is the only meaningful test. Replaces the old <c>ComicInfoWriteBackServiceTests</c>.
-/// Real on-screen drag-a-file end-to-end is a manual check (docs/superpowers/specs/2026-09-03-file-
-/// metadata-write-back-design.md).
-/// </summary>
 public class MetadataFileWriteBackServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -76,10 +69,6 @@ public class MetadataFileWriteBackServiceTests : IDisposable
     public async Task WriteAsync_RoundTripsFields_AndPreservesUnmodeledElements()
     {
         string cbz = Path.Combine(_dir, "book.cbz");
-        // AlternateCount used to be unmodeled here too - now overwritten like every other modeled
-        // field (docs/superpowers/specs/2026-09-12-issue-alternate-count-design.md), covered
-        // separately by WriteAsync_RoundTripsAlternateCount below. PreferredFrontCover has no
-        // Paperbunkr equivalent and is still genuinely unmodeled.
         CbzFixture.Create(cbz, pageCount: 2, new ComicInfo { Summary = "old", PreferredFrontCover = 3 });
         int id = SeedIssue(cbz, i =>
         {
@@ -95,8 +84,46 @@ public class MetadataFileWriteBackServiceTests : IDisposable
         Assert.Equal("A new summary.", info.Summary);
         Assert.Equal("Jane Writer", info.Writer);
         Assert.Equal("Kilo Station", info.Series);
-        Assert.Equal(3, info.PreferredFrontCover); // unmodeled - survived
+        Assert.Equal(3, info.PreferredFrontCover);
         Assert.Equal(2, info.PageCount);
+    }
+
+    [Fact]
+    public async Task WriteAsync_WritesPageTypeRotationAndSpreadPosition_LikeCe()
+    {
+        string cbz = Path.Combine(_dir, "pages.cbz");
+        var existing = new ComicInfo();
+        existing.UpdatePageType(2, cYo.Projects.ComicRack.Engine.ComicPageType.Letters);
+        CbzFixture.Create(cbz, pageCount: 4, existing);
+        int id = SeedIssue(cbz, i => i.PageCount = 4);
+        using (var context = new PaperbunkrDbContext(_dbOptions))
+        {
+            context.IssuePages.AddRange(
+                new IssuePage { IssueId = id, PageNumber = 0, PageType = PageType.Cover },
+                new IssuePage { IssueId = id, PageNumber = 1, RotationDegrees = 90, SpreadPosition = PageSpreadPosition.Far },
+                new IssuePage { IssueId = id, PageNumber = 2, SpreadPosition = PageSpreadPosition.Near });
+            context.SaveChanges();
+        }
+
+        var outcome = await Service().WriteAsync(id, includeSidecar: false);
+
+        Assert.Equal(MetadataWriteBackResult.Success, outcome.Result);
+        var info = ReadBack(cbz);
+        Assert.Equal(cYo.Projects.ComicRack.Engine.ComicPageType.FrontCover, info.Pages.FindByImageIndex(0).PageType);
+        Assert.Equal(cYo.Common.Drawing.ImageRotation.Rotate90, info.Pages.FindByImageIndex(1).Rotation);
+        Assert.Equal(cYo.Projects.ComicRack.Engine.ComicPagePosition.Far, info.Pages.FindByImageIndex(1).PagePosition);
+        Assert.Equal(cYo.Projects.ComicRack.Engine.ComicPageType.Letters, info.Pages.FindByImageIndex(2).PageType);
+        Assert.Equal(cYo.Projects.ComicRack.Engine.ComicPagePosition.Near, info.Pages.FindByImageIndex(2).PagePosition);
+    }
+
+    [Fact]
+    public void PageMapping_KeepsRicherCeTypes_AndNormalisesRotation()
+    {
+        Assert.Equal(ComicPageType.Letters, IssuePageToComicInfoMapper.MapPageType(PageType.Story, ComicPageType.Letters));
+        Assert.Equal(ComicPageType.Story, IssuePageToComicInfoMapper.MapPageType(PageType.Story, ComicPageType.Advertisement));
+        Assert.Equal(cYo.Common.Drawing.ImageRotation.Rotate270, IssuePageToComicInfoMapper.MapRotation(-90));
+        Assert.Equal(cYo.Common.Drawing.ImageRotation.None, IssuePageToComicInfoMapper.MapRotation(360));
+        Assert.Equal(ComicPagePosition.Default, IssuePageToComicInfoMapper.MapSpreadPosition(null));
     }
 
     [Fact]
@@ -137,8 +164,6 @@ public class MetadataFileWriteBackServiceTests : IDisposable
         Assert.True(parsed.IsFinalIssue);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-12-library-sort-group-axes-design.md §4 - IsFinalIssue
-    /// is now tri-state; the existing test above only ever covered <see langword="true"/>.</summary>
     [Fact]
     public async Task WriteAsync_Sidecar_IsFinalIssueUnknown_RoundTripsAsNull()
     {
@@ -238,13 +263,12 @@ public class MetadataFileWriteBackServiceTests : IDisposable
     public async Task WriteAsync_CorruptArchive_Failed_DoesNotThrow()
     {
         string cbz = Path.Combine(_dir, "corrupt.cbz");
-        File.WriteAllBytes(cbz, new byte[] { 0x50, 0x4B, 0x00, 0x00, 0xFF, 0xFF }); // PK signature, junk body
+        File.WriteAllBytes(cbz, new byte[] { 0x50, 0x4B, 0x00, 0x00, 0xFF, 0xFF });
         int id = SeedIssue(cbz);
 
         var outcome = await Service().WriteAsync(id, includeSidecar: false);
 
         Assert.Contains(outcome.Result, new[] { MetadataWriteBackResult.Failed, MetadataWriteBackResult.Success });
-        // The point is no throw - if 7-Zip repairs/rewrites it that's Success, if it rejects it that's Failed.
     }
 
     private const string ForeignMetronInfo = """
@@ -278,7 +302,6 @@ public class MetadataFileWriteBackServiceTests : IDisposable
         return ms.ToArray();
     }
 
-    // docs/superpowers/specs/2026-10-05-metroninfo-write-back-design.md
     [Fact]
     public async Task WriteAsync_MetronInfo_WrittenWithIdsAndCredits()
     {
@@ -305,7 +328,7 @@ public class MetadataFileWriteBackServiceTests : IDisposable
         var primary = Assert.Single(document.Ids, i => i.PrimarySpecified && i.Primary);
         Assert.Equal("290431", primary.Value);
         Assert.Contains(document.Ids, i => i.Source == InformationSource.GrandComicsDatabase && i.Value == "543");
-        Assert.Equal("Jane Writer", ReadBack(cbz).Writer); // ComicInfo.xml is still written, and still what we read first
+        Assert.Equal("Jane Writer", ReadBack(cbz).Writer);
     }
 
     [Fact]

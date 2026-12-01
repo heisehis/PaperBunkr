@@ -17,38 +17,24 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The gallery's code-behind (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §2): tile drag-and-drop - a press that
-/// moves a few pixels starts an in-process drag; on a tile the left or right third means before/after, the middle of a folder means into,
-/// and <see cref="ReadingGalleryViewModel.ApplyDrop"/> does the move - the inline rename's keys and focus, and a dropped directory importing
-/// as a folder. Mirrors the poster drag in <see cref="ContinuityOverviewView"/>.
-/// </summary>
 public partial class ReadingGalleryView : UserControl
 {
-    /// <summary>The glyph on a tile with no cover at all.</summary>
     public static readonly IValueConverter TileGlyph = new FuncValueConverter<bool, Symbol>(isFolder => isFolder ? Symbol.Folder : Symbol.TextBulletListSquare);
 
-    /// <summary>The narrowest a list card may get; the grid takes as many columns of at least this width as fit.</summary>
     public const double MinCardWidth = 460;
 
-    /// <summary>The gap on the right and bottom of every card (each card's own margin).</summary>
     public const double CardGap = 12;
 
-    /// <summary>How many list cards fit across; the arrow keys step by this within the list band.</summary>
     public int ListColumns { get; private set; } = 1;
 
-    /// <summary>How many folder cards fit across - one more than the list columns, so folders read as the smaller cards they are.</summary>
     public int FolderColumns { get; private set; } = 1;
 
-    /// <summary>Columns and cell width (card plus gap) for the list band of a grid <paramref name="available"/> px wide: as many columns as fit
-    /// at <see cref="MinCardWidth"/>, at least one, sharing the width exactly.</summary>
     public static (int Columns, double Cell) Layout(double available)
     {
         int columns = Math.Max(1, (int)Math.Floor(available / (MinCardWidth + CardGap)));
         return (columns, available > 0 ? available / columns : MinCardWidth + CardGap);
     }
 
-    /// <summary>The same for the folder band: one more column than the lists have once there is room for two.</summary>
     public static (int Columns, double Cell) FolderLayout(double available)
     {
         int columns = Layout(available).Columns;
@@ -65,8 +51,6 @@ public partial class ReadingGalleryView : UserControl
     private bool _dragging;
     private Border? _feedbackHost;
 
-    /// <summary>Focuses the last-used tile (or the first) whenever the gallery attaches, becomes visible, or its Tiles are reset in place
-    /// by a folder navigation - see <see cref="FocusReclaimer"/> for why each of those loses focus on its own.</summary>
     private readonly FocusReclaimer _focus;
 
     static ReadingGalleryView()
@@ -103,7 +87,6 @@ public partial class ReadingGalleryView : UserControl
                 FolderColumns = FolderLayout(GalleryContent.Bounds.Width).Columns;
             }
         };
-        // The tag row has no visible bar and no vertical travel, so the wheel scrolls it sideways instead.
         TagScroller.AddHandler(PointerWheelChangedEvent, (_, e) =>
         {
             double step = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) ? e.Delta.X : e.Delta.Y;
@@ -158,8 +141,6 @@ public partial class ReadingGalleryView : UserControl
         }
     }
 
-    // A folder navigation (or "up a folder"/breadcrumb click) resets Tiles in place while the gallery stays visible throughout - the
-    // tile that had focus is detached along with the old content, and nothing takes its place without this.
     private void OnTilesChanged(object? sender, NotifyCollectionChangedEventArgs e) => _focus.Reclaim();
 
     private ReadingGalleryViewModel? Vm => DataContext as ReadingGalleryViewModel;
@@ -168,8 +149,6 @@ public partial class ReadingGalleryView : UserControl
         source is Visual visual
             ? visual.GetSelfAndVisualAncestors().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("rlTileHost"))
             : null;
-
-    // --- Drag source ---
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -222,8 +201,6 @@ public partial class ReadingGalleryView : UserControl
             _pressArgs = null;
         }
     }
-
-    // --- Drop target ---
 
     private static SidebarDropZone ZoneFor(Border host, ReadingGalleryTile target, DragEventArgs e)
     {
@@ -326,8 +303,6 @@ public partial class ReadingGalleryView : UserControl
         _feedbackHost = null;
     }
 
-    // --- Keyboard: arrows move between tiles, F2 renames, Delete deletes, Backspace / Alt+↑ goes up a folder ---
-
     private void OnNavigationKeyDown(object? sender, KeyEventArgs e)
     {
         if (Vm is not { } vm || e.Handled || e.Source is TextBox)
@@ -365,7 +340,6 @@ public partial class ReadingGalleryView : UserControl
             }
         }
 
-        // Not on a tile: the Continue Reading card and the header buttons. Up and down between them and into the grid is the screen's ordinary directional move.
         if (index < 0)
         {
             if (FocusReclaimer.TryMoveDirectionally(this, e))
@@ -380,8 +354,6 @@ public partial class ReadingGalleryView : UserControl
         int folders = vm.Tiles.TakeWhile(t => t.IsFolder).Count();
         if (e.KeyModifiers == KeyModifiers.None)
         {
-            // Up/Down move within and between the folder band and the list band; Up from the top row goes on up to the Continue Reading card or the
-            // header, and Left from the first column is left for the nav rail.
             if (e.Key is Key.Up or Key.Down)
             {
                 var (target, leaves) = ReadingGalleryNavigation.Vertical(e.Key == Key.Down, index, folders, vm.Tiles.Count, FolderColumns, columns);
@@ -414,8 +386,6 @@ public partial class ReadingGalleryView : UserControl
             e.Handled = true;
         }
     }
-
-    // --- Inline rename ---
 
     private void OnRenameKeyDown(object? sender, KeyEventArgs e)
     {

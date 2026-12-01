@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>Book Detail's jacket and Series mode (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §4), and Home's book rows (§7.4).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookDetailJacketTests : IDisposable
 {
@@ -72,8 +71,8 @@ public class BookDetailJacketTests : IDisposable
         Assert.Equal("PDF · 2019", vm.Overline);
         Assert.Equal("The Orchard Cycle #2", vm.SeriesPart);
         Assert.Contains(vm.EditionFacts, f => f.Label == "Publisher" && f.Value == "Harrow & Finch");
-        Assert.True(vm.HasRibbon); // a PDF gets one bar for the whole book
-        Assert.Equal(4, vm.SeriesSpines.Count); // #1, #2, ghost #3, #4
+        Assert.True(vm.HasRibbon);
+        Assert.Equal(4, vm.SeriesSpines.Count);
         Assert.True(vm.SeriesSpines.Single(s => s.BookId == books[1]).IsSelected);
         Assert.Single(vm.SeriesSpines, s => s.IsGhost);
         Assert.Equal(2, vm.MoreByAuthor.Count);

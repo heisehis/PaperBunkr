@@ -7,13 +7,8 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Services.Reader.Panels;
 
-/// <summary>
-/// Runs <see cref="PanelDetectionService"/> on a page the reader already holds (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md section 3): the bitmap is scaled down to
-/// <see cref="OnnxPanelDetector.InputSize"/> on its long side (tall strips are analysed at a fixed narrow width) and detected. Detections are only cached in memory, never stored on disk.
-/// </summary>
 public static class PagePanelAnalyzer
 {
-    /// <summary>Detects the panels of <paramref name="page"/>. Returns <see cref="PagePanels.Whole"/> if the bitmap cannot be read (for instance because the pipeline disposed it meanwhile).</summary>
     public static PagePanels Analyze(Bitmap page, bool rightToLeft)
     {
         try
@@ -24,7 +19,6 @@ public static class PagePanelAnalyzer
                 return PagePanels.Whole;
             }
 
-            // Tall strips are analysed at a fixed narrow width; everything else is scaled to the model's input size.
             bool tall = size.Height > PanelDetectionService.TallAspect * size.Width;
             double scale = Math.Min(1.0, tall ? SkPanelAnalyzer.StripAnalysisWidth / (double)size.Width : OnnxPanelDetector.InputSize / (double)Math.Max(size.Width, size.Height));
             var target = new PixelSize(Math.Max(16, (int)Math.Round(size.Width * scale)), Math.Max(16, (int)Math.Round(size.Height * scale)));
@@ -47,14 +41,9 @@ public static class PagePanelAnalyzer
         }
     }
 
-    /// <summary>Detects the panels of an already-decoded Skia page.</summary>
     public static PagePanels Analyze(SKBitmap page, bool rightToLeft) => PanelDetectionService.Detect(page, rightToLeft);
 }
 
-/// <summary>
-/// A small in-memory cache of detected panels, keyed by issue, page and reading direction (the order depends on direction), so stepping back and forth or double-clicking twice does not analyse a page
-/// again. The last <see cref="Capacity"/> pages are kept. Thread-safe.
-/// </summary>
 public sealed class PagePanelCache
 {
     public const int Capacity = 8;

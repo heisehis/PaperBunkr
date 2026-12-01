@@ -18,12 +18,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Plugin API 4.5 host pieces (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md): smart field storage and its
-/// Smart List editor entry (§D1), the provider registry's timeout and error guard (§C), and <c>Environment.Http</c>'s host check (§F).
-/// Real SQLite and real manifests; the HTTP client is a stub handler, so nothing leaves the machine. The field registry is process-wide:
-/// every test restores it.
-/// </summary>
 public sealed class PluginApi45Tests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"paperbunkr_api45_{Guid.NewGuid():N}");
@@ -78,8 +72,6 @@ public sealed class PluginApi45Tests : IDisposable
         }
     }
 
-    // ================================================================ §D1 fields
-
     [Fact]
     public void Fields_store_normalised_typed_values_as_namespaced_custom_values()
     {
@@ -90,8 +82,8 @@ public sealed class PluginApi45Tests : IDisposable
 
         Assert.True(fields.Set(issue, "days", " 12.50 "));
         Assert.True(fields.Set(issue, "seen", "2026-10-28T10:00:00Z"));
-        Assert.False(fields.Set(issue, "days", "twelve"));      // not a number
-        Assert.False(fields.Set(issue, "undeclared", "1"));     // not in <Fields>
+        Assert.False(fields.Set(issue, "days", "twelve"));
+        Assert.False(fields.Set(issue, "undeclared", "1"));
         Assert.False(fields.Set(new Issue { Id = 99999 }, "days", "1"));
 
         Assert.Equal("12.5", fields.Get(issue, "days"));
@@ -120,15 +112,15 @@ public sealed class PluginApi45Tests : IDisposable
 
         FieldOption option = Assert.Single(row.FieldOptions, o => o.CustomValueName == "tracker.days");
         Assert.Equal("Days since read (Tracker)", option.Label);
-        Assert.Contains(row.FieldOptions, o => o.Field == SmartListField.CustomValue && o.CustomValueName is null);   // the plain one is still there
+        Assert.Contains(row.FieldOptions, o => o.Field == SmartListField.CustomValue && o.CustomValueName is null);
 
         row.SelectedFieldText = "Days since read (Tracker)";
 
         Assert.Equal(SmartListField.CustomValue, condition.Field);
         Assert.Equal("tracker.days", condition.CustomValueName);
         Assert.True(row.IsPluginField);
-        Assert.False(row.IsCustomValueField);             // no name box for a plugin field
-        Assert.False(row.ShowCaseToggle);                 // numbers have no case
+        Assert.False(row.IsCustomValueField);
+        Assert.False(row.ShowCaseToggle);
         Assert.Contains(row.OperatorOptions, o => o.Operator == SmartListOperator.GreaterThan);
         Assert.Equal("Days since read (Tracker)", row.SelectedFieldText);
 
@@ -175,8 +167,6 @@ public sealed class PluginApi45Tests : IDisposable
         Assert.False(PluginFieldTypeRegistry.TryGet("tracker.days", out _));
     }
 
-    // ================================================================ §D2 write batches
-
     private PaperbunkrMetadataWriter Writer(int answer, List<ConfirmDialogRequest> shown) => new()
     {
         CreateContext = NewContext,
@@ -205,9 +195,9 @@ public sealed class PluginApi45Tests : IDisposable
         Assert.True(batch.SetFormat(new Issue { Id = a }, "Trade Paperback"));
         Assert.True(batch.AddTag(new Issue { Id = a }, "keeper"));
         Assert.True(batch.SetBookAge(new Issue { Id = b }, "Modern"));
-        Assert.False(batch.SetFormat(new Issue { Id = 99999 }, "x"));     // no such issue
+        Assert.False(batch.SetFormat(new Issue { Id = 99999 }, "x"));
         Assert.Equal(3, batch.PendingChanges);
-        Assert.Null(Read(a).Format);                                        // nothing written yet
+        Assert.Null(Read(a).Format);
 
         Assert.True(await batch.PreviewAndApplyAsync("Tidy up"));
 
@@ -239,7 +229,7 @@ public sealed class PluginApi45Tests : IDisposable
         var shown = new List<ConfirmDialogRequest>();
         var batch = Writer(answer: 0, shown).BeginBatch();
         batch.AddTag(new Issue { Id = a }, "temp");
-        batch.RemoveTag(new Issue { Id = a }, "temp");     // back where it started
+        batch.RemoveTag(new Issue { Id = a }, "temp");
 
         Assert.Equal(0, batch.PendingChanges);
         Assert.False(await batch.PreviewAndApplyAsync("x"));
@@ -257,8 +247,6 @@ public sealed class PluginApi45Tests : IDisposable
         Assert.False(batch.SetFormat(new Issue { Id = a }, "Again"));
         Assert.False(await batch.PreviewAndApplyAsync("x"));
     }
-
-    // ================================================================ §C providers
 
     [Fact]
     public async Task A_provider_call_that_throws_or_hangs_is_unavailable_and_logged()
@@ -290,7 +278,7 @@ public sealed class PluginApi45Tests : IDisposable
 
         Assert.Equal("New", Assert.Single(registry.CoverProviders).DisplayName);
         PluginArcSource arc = Assert.Single(registry.ArcSources);
-        Assert.Equal("b", arc.DisplayName);                     // a blank name falls back to the key
+        Assert.Equal("b", arc.DisplayName);
         Assert.Equal("plugin:b", arc.SourceKey);
         Assert.Same(arc, registry.FindArcSource("plugin:b"));
         Assert.Null(registry.FindArcSource("ComicVine"));
@@ -377,20 +365,20 @@ public sealed class PluginApi45Tests : IDisposable
         {
             Description = "A station at the edge.",
             Status = "finished",
-            Genres = new[] { "Horror" },          // same as now: not proposed
+            Genres = new[] { "Horror" },
             Publisher = "Kilo Press",
         };
 
         using (var context = NewContext())
         {
             Assert.Equal(3, PluginMetadataProposals.Create(context, seriesId, metadata));
-            Assert.Equal(0, PluginMetadataProposals.Create(context, seriesId, metadata));   // the same pending values aren't offered twice
+            Assert.Equal(0, PluginMetadataProposals.Create(context, seriesId, metadata));
         }
 
         using (var context = NewContext())
         {
             var series = context.Series.Single(s => s.Id == seriesId);
-            Assert.Equal("Old summary", series.Summary);                                 // nothing applied
+            Assert.Equal("Old summary", series.Summary);
             var proposals = context.MetadataProposals.Where(p => p.SeriesId == seriesId).ToList();
             Assert.All(proposals, p => Assert.Equal((MetadataProposalStatus.Pending, MetadataProposalSource.Other), (p.Status, p.Source)));
             Assert.Equal(new[] { MetadataProposalField.Publisher, MetadataProposalField.Status, MetadataProposalField.Summary },
@@ -398,8 +386,6 @@ public sealed class PluginApi45Tests : IDisposable
             Assert.Equal("Completed", proposals.Single(p => p.Field == MetadataProposalField.Status).ProposedValue);
         }
     }
-
-    // ================================================================ §F http
 
     private sealed class StubHandler : HttpMessageHandler
     {

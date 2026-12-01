@@ -6,19 +6,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Maintains the derived <see cref="Creator"/> / <see cref="CreatorCredit"/> index over <see cref="Issue"/>'s
-/// seven per-role free-text credit fields (docs/superpowers/specs/2026-09-23-metron-api-utilization-
-/// design.md). Not a direct mirror of <see cref="CharacterResolver"/>: <see cref="Character"/>/
-/// <see cref="Team"/>/<see cref="Location"/> each parse one combined field, but a creator's roles are
-/// split across <see cref="Issue.Writer"/>, <see cref="Issue.Penciller"/>, <see cref="Issue.Inker"/>,
-/// <see cref="Issue.Colorist"/>, <see cref="Issue.Letterer"/>, <see cref="Issue.CoverArtist"/>,
-/// <see cref="Issue.Editor"/>, and <see cref="Issue.Translator"/> - one creator can hold several of
-/// these on the same issue, so each (creator, role) pair is its own <see cref="CreatorCredit"/> row.
-/// </summary>
 public static class CreatorResolver
 {
-    /// <summary>Every per-issue credit field this resolver reads, paired with the <see cref="CreatorCredit.Role"/> string it writes.</summary>
     private static readonly IReadOnlyList<(string Role, Func<Issue, string?> Field)> RoleFields = new (string, Func<Issue, string?>)[]
     {
         ("Writer", i => i.Writer),
@@ -48,11 +37,6 @@ public static class CreatorResolver
         return creator;
     }
 
-    /// <summary>
-    /// Re-derives one issue's <see cref="CreatorCredit"/> rows from its current per-role credit text,
-    /// then prunes any <see cref="Creator"/> left with no credits. One name appearing under two role
-    /// fields on the same issue (e.g. writer AND artist) produces two separate rows, not a merge.
-    /// </summary>
     public static void SyncFromIssue(PaperbunkrDbContext context, int issueId)
     {
         var issue = context.Issues.FirstOrDefault(i => i.Id == issueId);
@@ -84,11 +68,8 @@ public static class CreatorResolver
         PruneOrphans(context);
     }
 
-    /// <summary>Backfills the whole library - idempotent, safe to re-run.</summary>
     public static void RebuildAll(PaperbunkrDbContext context, System.Threading.CancellationToken cancellationToken = default)
     {
-        // RoleFields' delegates can't be translated by EF's query provider, so the "any credit field
-        // is non-empty" filter is written out plainly here rather than via RoleFields.Any(...).
         var issueIds = context.Issues
             .Where(i =>
                 (i.Writer != null && i.Writer != "") ||

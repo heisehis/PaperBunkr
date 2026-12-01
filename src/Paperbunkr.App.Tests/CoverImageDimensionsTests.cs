@@ -4,10 +4,6 @@ using SdImageFormat = System.Drawing.Imaging.ImageFormat;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="CoverImageDimensions"/> - the header-only JPEG size reader the cover
-/// aspect-ratio backfill uses to sweep thousands of cached covers without a full decode.
-/// </summary>
 public class CoverImageDimensionsTests
 {
     private static string WriteJpeg(int width, int height)

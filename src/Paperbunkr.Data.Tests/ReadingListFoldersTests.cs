@@ -4,7 +4,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary><see cref="ReadingListFolders"/> (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §1).</summary>
 public class ReadingListFoldersTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_rl_folders_test_{Guid.NewGuid():N}.db");

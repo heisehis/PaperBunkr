@@ -7,12 +7,6 @@ using Paperbunkr.App.ViewModels.Home;
 
 namespace Paperbunkr.App.Views.Home;
 
-/// <summary>
-/// Drag-to-reorder for the Home section rows in Preferences › Appearance › Home (docs/superpowers/specs/2026-09-28-home-improvements-
-/// design.md I1). Put <c>Handle</c> on the grip and <c>Target</c> on the row; the row's DataContext is a <see cref="HomeSectionRow"/>
-/// and <c>Owner</c> is the <see cref="HomePreferencesViewModel"/>. Same in-process format approach as the reading-list page's row drag;
-/// the ↑/↓ buttons stay as the keyboard path.
-/// </summary>
 public static class HomeSectionRowDrag
 {
     private static readonly DataFormat<HomeSectionRow> RowFormat = DataFormat.CreateInProcessFormat<HomeSectionRow>("paperbunkr-home-section-row");

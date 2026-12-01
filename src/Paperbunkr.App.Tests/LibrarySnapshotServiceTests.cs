@@ -6,10 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="LibrarySnapshotService"/> (docs/superpowers/specs/2026-09-22-insights-backlog-
-/// burndown-design.md) - the write side of the nightly library snapshot.
-/// </summary>
 public class LibrarySnapshotServiceTests : IDisposable
 {
     private readonly string? _originalOverride;
@@ -54,6 +50,27 @@ public class LibrarySnapshotServiceTests : IDisposable
     }
 
     [Fact]
+    public void Capture_CountsBooks_AndUnstartedBooksAsBacklog()
+    {
+        using (var ctx = PaperbunkrDb.CreateContext())
+        {
+            ctx.Books.AddRange(
+                new Book { Title = "Unread", FilePath = "a.epub", Format = BookFormat.Epub, AddedTime = DateTime.UtcNow },
+                new Book { Title = "Wanted", FilePath = "b.epub", Format = BookFormat.Epub, AddedTime = DateTime.UtcNow, Status = BookReadingStatus.WantToRead },
+                new Book { Title = "Started", FilePath = "c.epub", Format = BookFormat.Epub, AddedTime = DateTime.UtcNow, Status = BookReadingStatus.Reading, LastProgressionFraction = 0.3 },
+                new Book { Title = "Done", FilePath = "d.epub", Format = BookFormat.Epub, AddedTime = DateTime.UtcNow, Status = BookReadingStatus.Finished, LastProgressionFraction = 1 });
+            ctx.SaveChanges();
+        }
+
+        using var context = PaperbunkrDb.CreateContext();
+        new LibrarySnapshotService().Capture(context);
+
+        var row = context.LibrarySnapshots.Single();
+        Assert.Equal(4, row.TotalOwnedBooks);
+        Assert.Equal(2, row.BacklogBooks);
+    }
+
+    [Fact]
     public void Capture_OnEmptyLibrary_WritesAZeroedRow_WithoutThrowing()
     {
         using var ctx = PaperbunkrDb.CreateContext();
@@ -69,9 +86,9 @@ public class LibrarySnapshotServiceTests : IDisposable
     {
         using var ctx = PaperbunkrDb.CreateContext();
         var s = SeedSeries(ctx);
-        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 0);  // unread - backlog
-        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 10); // in progress - not backlog
-        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 19); // finished - not backlog
+        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 0);
+        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 10);
+        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 19);
 
         var (total, backlog) = new LibrarySnapshotService().Capture(ctx);
 
@@ -88,8 +105,8 @@ public class LibrarySnapshotServiceTests : IDisposable
         ctx.SaveChanges();
 
         var s = SeedSeries(ctx);
-        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 0); // local, unread
-        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 0, remoteSourceId: source.Id); // remote, unread - excluded
+        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 0);
+        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 0, remoteSourceId: source.Id);
 
         var (total, backlog) = new LibrarySnapshotService().Capture(ctx);
 
@@ -106,12 +123,12 @@ public class LibrarySnapshotServiceTests : IDisposable
 
         var service = new LibrarySnapshotService();
         service.Capture(ctx);
-        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 0); // a second unread issue shows up before the re-run
+        SeedIssue(ctx, s.Id, pageCount: 20, lastPageRead: 0);
         var (total, backlog) = service.Capture(ctx);
 
-        Assert.Single(ctx.LibrarySnapshots); // one row for today, not two
+        Assert.Single(ctx.LibrarySnapshots);
         Assert.Equal(2, total);
         Assert.Equal(2, backlog);
-        Assert.Equal(2, ctx.LibrarySnapshots.Single().BacklogComics); // overwritten, not stale
+        Assert.Equal(2, ctx.LibrarySnapshots.Single().BacklogComics);
     }
 }

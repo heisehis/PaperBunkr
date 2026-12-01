@@ -2,12 +2,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="TypeAheadSearch.TryMatch{T}"/> - the pure buffer/timeout/match core ported
-/// from CE's own <c>KeySearch.Select</c> (docs/superpowers/specs/2026-09-12-grid-typeahead-
-/// rangeselect-quit-design.md). No Avalonia control types needed, matching
-/// <see cref="GridKeyboardNavigationTests"/>'s own precedent for testing the pure core directly.
-/// </summary>
 public class TypeAheadSearchTests
 {
     private sealed class Item
@@ -54,7 +48,6 @@ public class TypeAheadSearchTests
         var noMatch = TypeAheadSearch.TryMatch(buffer, 'z', items, NameOf, nowTicks: 10);
         Assert.Null(noMatch);
 
-        // Buffer still "b" (the "z" was never committed) - typing "a" next still matches Batman.
         var match = TypeAheadSearch.TryMatch(buffer, 'a', items, NameOf, nowTicks: 20);
         Assert.Same(items[0], match);
     }
@@ -66,7 +59,6 @@ public class TypeAheadSearchTests
         var items = Items("Batman", "Superman");
 
         TypeAheadSearch.TryMatch(buffer, 'b', items, NameOf, nowTicks: 0);
-        // Well past the 2.5s idle window - "s" should match fresh, not "bs" (which matches nothing).
         var match = TypeAheadSearch.TryMatch(buffer, 's', items, NameOf, nowTicks: 3000);
 
         Assert.Same(items[1], match);
@@ -80,7 +72,7 @@ public class TypeAheadSearchTests
 
         TypeAheadSearch.TryMatch(buffer, 'b', items, NameOf, nowTicks: 0);
         TypeAheadSearch.TryMatch(buffer, 'a', items, NameOf, nowTicks: 10);
-        TypeAheadSearch.TryMatch(buffer, '\b', items, NameOf, nowTicks: 20); // buffer back to "b"
+        TypeAheadSearch.TryMatch(buffer, '\b', items, NameOf, nowTicks: 20);
         var match = TypeAheadSearch.TryMatch(buffer, 'a', items, NameOf, nowTicks: 30);
 
         Assert.Same(items[0], match);

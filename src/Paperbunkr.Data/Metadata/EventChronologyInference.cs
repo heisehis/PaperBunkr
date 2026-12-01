@@ -8,22 +8,11 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// One relation the smart connector worked out. <see cref="IsStrong"/> ones are saved as inferred relations; weak ones are only
-/// offered as suggestions. Source/Target/Type follow <see cref="EventChronology"/>'s direction conventions.
-/// </summary>
 public sealed record InferredEventRelation(int SourceEventId, int TargetEventId, RelationType Type, bool IsStrong, decimal Confidence, string Reason)
 {
     public (int Low, int High) Pair => SourceEventId < TargetEventId ? (SourceEventId, TargetEventId) : (TargetEventId, SourceEventId);
 }
 
-/// <summary>
-/// The smart connector's local half (docs/superpowers/specs/2026-09-27-continuity-map-design.md §2): which event comes before which,
-/// read from the library itself. Strong: direct continuation (a shared series picks up at the next issue number), a name pattern
-/// naming another event ("Prelude to X", "X: Aftermath"), shared-series order. The weak guesses (date order plus a shared name word, the
-/// same name years apart, overlapping-date Crossover) were dropped on 2026-10-12: date order alone is placement, not a link
-/// (docs/superpowers/specs/2026-10-12-continuity-sources-design.md §4.2). Pairs you related yourself and dismissed pairs are left alone.
-/// </summary>
 public static class EventChronologyInference
 {
     public const decimal ContinuationConfidence = 0.9m;
@@ -49,7 +38,6 @@ public static class EventChronologyInference
         public HashSet<int> IssueIds { get; } = Members.Select(m => m.IssueId).ToHashSet();
     }
 
-    /// <summary>All inferences library-wide, or only those touching <paramref name="focusEventId"/> (the Related events panel).</summary>
     public static IReadOnlyList<InferredEventRelation> Infer(PaperbunkrDbContext context, int? focusEventId = null, Gcd.GcdDataStore? gcd = null)
     {
         var events = LoadSnapshots(context, gcd);
@@ -77,7 +65,6 @@ public static class EventChronologyInference
             results.Add(r);
         }
 
-        // Name patterns: resolved against every event, not just candidate pairs.
         foreach (var e in events)
         {
             Add(FromNamePattern(e, events));
@@ -90,7 +77,6 @@ public static class EventChronologyInference
             Add(FromSharedSeries(a, b) ?? FromSharedSeries(b, a));
         }
 
-        // One relation per pair: strong beats weak, then the higher confidence.
         return results
             .GroupBy(r => r.Pair)
             .Select(g => g.OrderByDescending(r => r.IsStrong).ThenByDescending(r => r.Confidence).First())
@@ -98,7 +84,6 @@ public static class EventChronologyInference
             .ToList();
     }
 
-    /// <summary>Pairs never inferred: ones with a relation you set yourself, and dismissed ones.</summary>
     private static HashSet<(int, int)> ExcludedPairs(PaperbunkrDbContext context)
     {
         var set = context.EventRelations.AsNoTracking()
@@ -160,7 +145,6 @@ public static class EventChronologyInference
         return null;
     }
 
-    /// <summary><paramref name="later"/> after <paramref name="earlier"/> in every shared series: Continuation when one picks up at the next number, else Sequel.</summary>
     private static InferredEventRelation? FromSharedSeries(Snapshot earlier, Snapshot later)
     {
         if (earlier.IssueIds.Overlaps(later.IssueIds))
@@ -170,7 +154,7 @@ public static class EventChronologyInference
 
         if (earlier.Start is int es && later.Start is int ls && ls < es)
         {
-            return null;       // dates disagree
+            return null;
         }
 
         var shared = earlier.Members.Select(m => m.SeriesId).Intersect(later.Members.Select(m => m.SeriesId)).ToList();
@@ -192,7 +176,7 @@ public static class EventChronologyInference
 
             if (a[^1].Number >= b[0].Number)
             {
-                return null;       // this series doesn't have all of `earlier` before all of `later`
+                return null;
             }
 
             string series = a[0].SeriesName;
@@ -214,7 +198,6 @@ public static class EventChronologyInference
             : new InferredEventRelation(later.Id, earlier.Id, RelationType.Sequel, true, SharedOrderConfidence, string.Join("; ", spans));
     }
 
-    /// <param name="gcd">When given, matched issues are dated by GCD's on-sale dates (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4).</param>
     private static List<Snapshot> LoadSnapshots(PaperbunkrDbContext context, Gcd.GcdDataStore? gcd)
     {
         var rows = context.StoryEvents.AsNoTracking()

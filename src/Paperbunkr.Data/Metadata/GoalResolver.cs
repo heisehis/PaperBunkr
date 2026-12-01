@@ -6,17 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Read-only query/compute layer for the Insights screen's reading-goal cards (docs/superpowers/specs/
-/// 2026-09-23-insights-reading-goals-design.md, extended by 2026-10-04-insights-goal-outcomes-and-chart-colour-design.md and
-/// 2026-10-04-insights-goal-scopes-design.md). Same pure-function shape as <see cref="StatsResolver"/>/
-/// <see cref="RecapResolver"/>: a function of (context, now), no persistence, no caching of its own -
-/// <see cref="ReadingGoal"/> itself is the persisted state, this class only computes progress against it.
-///
-/// A goal's scope filters combine with AND. Series / Publisher / Genre / MediaType are <em>predicates</em> on a finish event's frozen columns;
-/// Reading list / Collection / Story event / Continuity / Creator are <em>memberships</em>, looked up live per <see cref="Build"/> and expanded to a set
-/// of issue and book ids (the goal's "universe"; several memberships intersect). Finish goals use memberships only.
-/// </summary>
 public static class GoalResolver
 {
     public static IReadOnlyList<GoalProgress> Build(PaperbunkrDbContext context, DateTime nowUtc)
@@ -36,7 +25,6 @@ public static class GoalResolver
         return goals.Select(g => BuildProgress(g, events, today, lookup)).ToList();
     }
 
-    /// <summary>The filters a goal applies: its scope rows, or - on a row that predates them - the legacy single scope.</summary>
     public static IReadOnlyList<(GoalScopeKind Kind, string? Value, string? Label)> FiltersOf(ReadingGoal goal)
     {
         if (goal.Scopes.Count > 0)
@@ -58,7 +46,6 @@ public static class GoalResolver
         bool finish = goal.Kind == GoalKind.Finish;
         var filters = FiltersOf(goal);
 
-        // Memberships -> the universe (an intersection); a membership whose entity is gone marks the goal ScopeMissing.
         ItemSet? universe = null;
         string? missingLabel = null;
         foreach (var (kind, value, label) in filters.Where(f => IsMembership(f.Kind)))
@@ -76,10 +63,9 @@ public static class GoalResolver
         bool scopeMissing = missingLabel is not null;
         if (scopeMissing)
         {
-            universe = ItemSet.Empty; // a goal whose list is gone counts nothing, rather than silently widening to the whole library
+            universe = ItemSet.Empty;
         }
 
-        // Finish goals use memberships only; the predicate scopes (series/publisher/genre/media type) apply to count goals.
         var predicates = finish ? new List<(GoalScopeKind Kind, string? Value, string? Label)>() : filters.Where(f => !IsMembership(f.Kind)).ToList();
 
         bool Matches(ReadingEvent e)
@@ -114,7 +100,6 @@ public static class GoalResolver
 
         if (finish)
         {
-            // Distinct universe items finished at any time (earlier reading counts, a re-read does not double); the target is the universe's size, live.
             var firstFinishes = finishedEvents.Where(Matches)
                 .GroupBy(e => (e.ItemType, e.ItemId))
                 .Select(g => g.OrderBy(e => e.TimestampUtc).First())
@@ -160,11 +145,8 @@ public static class GoalResolver
             }
         }
 
-        // A zero target is never "done": an empty list, or a goal whose scope no longer exists, must not read Completed.
         bool isComplete = !scopeMissing && target > 0 && currentValue >= target;
 
-        // Missed = the period is over and the target wasn't reached. Derived (never stored): ReadingEvent is
-        // append-only, so the answer cannot drift (docs/superpowers/specs/2026-10-04-insights-goal-outcomes-and-chart-colour-design.md).
         var outcome = isComplete ? GoalOutcome.Completed
             : today > goal.PeriodEnd ? GoalOutcome.Missed
             : GoalOutcome.Active;
@@ -199,7 +181,6 @@ public static class GoalResolver
         return new GoalProgress(goal, currentValue, isComplete, paceState, behindAmount, outcome, completedOn, target, missingLabel);
     }
 
-    /// <summary>Issue and book ids a membership scope covers.</summary>
     internal sealed class ItemSet
     {
         public static readonly ItemSet Empty = new(new HashSet<int>(), new HashSet<int>());
@@ -223,7 +204,6 @@ public static class GoalResolver
             => new(Issues.Where(other.Issues.Contains).ToHashSet(), Books.Where(other.Books.Contains).ToHashSet());
     }
 
-    /// <summary>Per-<see cref="Build"/> membership queries, cached by (kind, value) so goals sharing a list pay for it once.</summary>
     private sealed class MembershipLookup
     {
         private readonly PaperbunkrDbContext _context;
@@ -232,7 +212,6 @@ public static class GoalResolver
 
         public MembershipLookup(PaperbunkrDbContext context) => _context = context;
 
-        /// <summary>The "Comic" / "Manga" / ... / "Novel" a finished event belongs to.</summary>
         public string MediaTypeOf(ReadingEvent e)
         {
             if (e.ItemType == ReadingItemType.Novel)
@@ -244,7 +223,6 @@ public static class GoalResolver
             return e.SeriesId is { } id && _seriesContentTypes.TryGetValue(id, out var type) ? type.ToString() : ContentType.Unknown.ToString();
         }
 
-        /// <summary>The set a membership scope covers, or null when the entity it points at no longer exists.</summary>
         public ItemSet? Resolve(GoalScopeKind kind, string? value)
         {
             if (_sets.TryGetValue((kind, value), out var cached))
@@ -316,7 +294,6 @@ public static class GoalResolver
     }
 }
 
-/// <summary>Active until the period ends; Completed once the target is met; Missed when the period ended below target (any period kind).</summary>
 public enum GoalOutcome
 {
     Active,
@@ -324,9 +301,6 @@ public enum GoalOutcome
     Missed,
 }
 
-/// <param name="EffectiveTarget">What the goal is measured against: <c>Goal.Target</c> for a count goal, the live size of the scope for a finish goal.
-/// Every display uses this rather than <c>Goal.Target</c>.</param>
-/// <param name="MissingScopeLabel">Set when a list / collection / event / continuity / creator the goal points at no longer exists (the goal then counts nothing).</param>
 public sealed record GoalProgress(ReadingGoal Goal, long CurrentValue, bool IsComplete, GoalPaceState PaceState, long BehindAmount,
     GoalOutcome Outcome = GoalOutcome.Active, DateOnly? CompletedOn = null, long EffectiveTarget = 0, string? MissingScopeLabel = null)
 {

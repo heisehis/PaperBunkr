@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Manga;
 
-/// <summary>A value a provider offered for a series that has not been applied: shown next to what the series holds now.</summary>
 public sealed record MangaCandidate(
     int ProposalId,
     MetadataProposalField Field,
@@ -17,14 +16,8 @@ public sealed record MangaCandidate(
     bool IsLocked,
     bool NeedsRole);
 
-/// <summary>A provider this series is linked to (separate from a tracker link: this is where metadata comes from, not whose reading list it appears on).</summary>
 public sealed record MangaProviderLink(ExternalMetadataProvider Provider, string ExternalId, string? Url, DateTime? LastFetchedAt);
 
-/// <summary>
-/// Provider candidates for a manga series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §11): the pending series-level proposals a refresh left because the
-/// field is locked (or, for credits, because a provider only gives a joined name list and the role is the user's call), shown against the current value. Accepting one
-/// goes through the same save path as typing it, so chapters, snapshots and the file queue all behave the same. Nothing here changes a series without an explicit Accept.
-/// </summary>
 public sealed class MangaSourceCandidates
 {
     private static readonly MetadataProposalField[] Fields =
@@ -76,13 +69,12 @@ public sealed class MangaSourceCandidates
             string current = CurrentText(series, proposal.Field);
             if (current.Length == 0 && !string.IsNullOrWhiteSpace(proposal.CurrentValue))
             {
-                // A series not confirmed in Edit Series yet holds nothing itself; what its chapters said when this was offered is what it is being compared with.
                 current = proposal.CurrentValue;
             }
 
             if (string.Equals(current.Trim(), proposed.Trim(), StringComparison.OrdinalIgnoreCase))
             {
-                continue;   // nothing to decide: the series already holds it
+                continue;
             }
 
             rows.Add(new MangaCandidate(
@@ -94,7 +86,6 @@ public sealed class MangaSourceCandidates
         return rows;
     }
 
-    /// <summary>Applies one candidate. <paramref name="creditRole"/> says which credit a joined author/artist list goes under (default Writer); it is only used for a credit candidate.</summary>
     public MangaSaveResult Accept(int proposalId, string? creditRole = null)
     {
         int seriesId;
@@ -183,7 +174,6 @@ public sealed class MangaSourceCandidates
         edit.AppliedFromProvider = provider ?? ExternalMetadataProvider.MangaBaka;
         var result = _service.Save(edit, MangaExceptionChoice.KeepAsExceptions);
 
-        // Resolved whether or not the value differed: the question has been answered.
         using (var context = _contextFactory())
         {
             var proposal = context.MetadataProposals.FirstOrDefault(p => p.Id == proposalId);

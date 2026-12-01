@@ -7,12 +7,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// The Reading Lists gallery's grid (docs/superpowers/specs/2026-10-20-reading-lists-visual-identity-design.md §1): folder cards first, in
-/// narrower columns, then a forced row break, then the wide list cards. A plain WrapPanel would let the last folder share a row with the first
-/// list and leave a gap under it. Each child gets a cell as wide as its band's column (<see cref="ReadingGalleryView.Layout"/> /
-/// <see cref="ReadingGalleryView.FolderLayout"/>); the card inside keeps its own right and bottom margin as the gap.
-/// </summary>
 public sealed class ReadingTileWrapPanel : Panel
 {
     private readonly record struct Placement(Control Child, Rect Bounds);
@@ -51,8 +45,6 @@ public sealed class ReadingTileWrapPanel : Panel
     private static double Cell(Control child, double width) =>
         IsFolder(child) ? ReadingGalleryView.FolderLayout(width).Cell : ReadingGalleryView.Layout(width).Cell;
 
-    /// <summary>Flows the children left to right; a row ends when the next cell does not fit or the folder band gives way to the list band.
-    /// Returns the total height.</summary>
     private double Place(double width, out List<Placement> placements)
     {
         placements = new List<Placement>();

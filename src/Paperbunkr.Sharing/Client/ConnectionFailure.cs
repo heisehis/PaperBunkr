@@ -4,14 +4,8 @@ using System.Security.Authentication;
 
 namespace Paperbunkr.Sharing.Client;
 
-/// <summary>
-/// Turns a failed connection into a sentence that says what actually happened and what to check. Before this, every failure read
-/// "Could not reach host:port." - a firewall drop, a refused port, a TLS failure and a 403 all looked the same, so a user on the
-/// other computer had nothing to go on.
-/// </summary>
 public static class ConnectionFailure
 {
-    /// <summary>No reply before the timeout: almost always a firewall silently dropping the connection, or an address nobody answers on.</summary>
     public static string NoAnswer(string target) =>
         $"No answer from {target}. Usually Windows Firewall on the sharing computer is blocking Paperbunkr, " +
         "or this is not that computer's address on your network. Check the address shown in its Sharing settings.";

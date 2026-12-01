@@ -4,36 +4,20 @@ using System.Threading;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>
-/// Lightweight, always-on perf counters for the reader (docs/superpowers/specs/2026-09-08-reader-
-/// decode-cache-prefetch-pipeline-design.md §10 - the data behind the <c>ReaderFrameStats</c>
-/// overlay; the overlay's own XAML is a later, GUI-verified slice). Process-wide singleton so the
-/// pipeline (decode/cache side) and the compositor visual handler (frame-time side) both feed one
-/// view. Cheap: a ring buffer of doubles plus interlocked counters. The brief's "&lt; 1 ms render"
-/// target is <b>observed</b> here (p50/p99 of <see cref="RecordComposeFrameMs"/>), never asserted
-/// in CI.
-///
-/// Continuous-scroll boundary metrics (docs/superpowers/specs/2026-09-25-comic-reader-performance-
-/// design.md B5) - boundary-handler time, decode latency, blank-page frames, layout shift and
-/// position-save time - exist so a stall at a page boundary can be measured on real content instead
-/// of guessed at.
-/// </summary>
 public sealed class ReaderPerfStats
 {
     public static ReaderPerfStats Current { get; } = new();
 
     private volatile string? _lastInput;
 
-    /// <summary>The last reader input that arrived from a device that is hard to diagnose (media key, mouse side button, gamepad), for the overlay's "last input" line (reach design, testing).</summary>
     public string? LastInput => _lastInput;
 
     public void RecordInput(string description) => _lastInput = $"{description} @ {DateTime.Now:HH:mm:ss}";
 
-    /// <summary>The overlay text: the snapshot plus, when a device input was seen, the last one.</summary>
     public string OverlayText() =>
         _lastInput is { } last ? $"{Snapshot()}{Environment.NewLine}last input: {last}" : Snapshot().ToString();
 
-    private const int Window = 240; // ~4 s at 60 fps
+    private const int Window = 240;
     private const int MetricWindow = 120;
 
     private readonly double[] _frameMs = new double[Window];
@@ -74,19 +58,14 @@ public sealed class ReaderPerfStats
     public void RecordArchiveRead() => Interlocked.Increment(ref _archiveReads);
     public void RecordSessionRead() => Interlocked.Increment(ref _sessionReads);
 
-    /// <summary>How long the view model's continuous "current page changed" handler took (it runs synchronously inside the frame callback).</summary>
     public void RecordBoundaryHandlerMs(double ms) => _boundaryMs.Add(ms);
 
-    /// <summary>Time from a page entering the pipeline's window to its decode landing in the cache.</summary>
     public void RecordDecodeLatencyMs(double ms) => _decodeLatencyMs.Add(ms);
 
-    /// <summary>How long the debounced reading-position save took (now off the UI thread, still worth watching).</summary>
     public void RecordPositionSaveMs(double ms) => _positionSaveMs.Add(ms);
 
-    /// <summary>Elapsed time for one cold panel-analysis request, including bitmap scaling and the detector.</summary>
     public void RecordPanelDetectionMs(double ms) => _panelDetectionMs.Add(ms);
 
-    /// <summary>One continuous-mode frame's count of on-screen pages that had no decoded bitmap yet (drawn as a gap). Only frames with a gap are counted.</summary>
     public void RecordBlankPages(int visibleBlankPages)
     {
         if (visibleBlankPages <= 0)
@@ -107,7 +86,6 @@ public sealed class ReaderPerfStats
         while (Interlocked.CompareExchange(ref _worstBlankPages, visibleBlankPages, current) != current);
     }
 
-    /// <summary>A page above the viewport learned its real size and the visible content moved (or would have) by <paramref name="pixels"/>.</summary>
     public void RecordLayoutShift(double pixels)
     {
         double magnitude = Math.Abs(pixels);
@@ -185,7 +163,6 @@ public sealed class ReaderPerfStats
         };
     }
 
-    /// <summary>Zeroes everything - called when a new book opens so the numbers describe the current session.</summary>
     public void Reset()
     {
         lock (_frameLock)
@@ -209,7 +186,6 @@ public sealed class ReaderPerfStats
         lock (_shiftLock) { _maxLayoutShiftPx = 0; }
     }
 
-    /// <summary>A small thread-safe ring of samples with p50/p99.</summary>
     private sealed class MetricRing(int size)
     {
         private readonly double[] _samples = new double[size];
@@ -263,7 +239,6 @@ public readonly record struct ReaderPerfSnapshot(
     long ArchiveReads,
     long SessionReads)
 {
-    /// <summary>Continuous-scroll boundary metrics (design 2026-09-25 B5); all zero until something records them.</summary>
     public double BoundaryP50Ms { get; init; }
     public double BoundaryP99Ms { get; init; }
     public long BoundaryEvents { get; init; }

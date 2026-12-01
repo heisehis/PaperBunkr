@@ -11,11 +11,6 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One weighted tag list in Edit Series (genres, or tags): a row per value with its category and how central it is (none / Incidental / Recurrent / Defining / Core), a box to add
-/// values (a pasted comma list adds several), a remove button per row, and the lock marker when the list was set by hand
-/// (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §14). The same weights pass down to every chapter without an override.
-/// </summary>
 public sealed partial class MangaTagListViewModel : ViewModelBase
 {
     private readonly Action<string> _unlock;
@@ -34,11 +29,9 @@ public sealed partial class MangaTagListViewModel : ViewModelBase
 
     public string DefaultCategory { get; }
 
-    /// <summary>Values to offer in the add box (the library's own genres or tags, plus a starter set).</summary>
     [ObservableProperty]
     private IReadOnlyList<string> _suggestions = Array.Empty<string>();
 
-    /// <summary>Categories to offer in each row's category box.</summary>
     [ObservableProperty]
     private IReadOnlyList<string> _categorySuggestions = Array.Empty<string>();
 
@@ -46,7 +39,6 @@ public sealed partial class MangaTagListViewModel : ViewModelBase
 
     public bool HasRows => Rows.Count > 0;
 
-    /// <summary>Typed or pasted values to add; several may be separated by commas.</summary>
     [ObservableProperty]
     private string _addText = string.Empty;
 
@@ -57,7 +49,6 @@ public sealed partial class MangaTagListViewModel : ViewModelBase
 
     partial void OnReviewNoteChanged(string? value) => OnPropertyChanged(nameof(HasReviewNote));
 
-    /// <summary>The list was set by hand, so a provider refresh will not change it.</summary>
     [ObservableProperty]
     private bool _isLocked;
 
@@ -75,11 +66,9 @@ public sealed partial class MangaTagListViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasRows));
     }
 
-    /// <summary>The list as the service saves it. An empty category falls back to the list's default.</summary>
     public List<MangaTagValue> ToValues() =>
         Rows.Select(r => new MangaTagValue(r.Value, string.IsNullOrWhiteSpace(r.Category) ? DefaultCategory : r.Category.Trim(), r.Weight)).ToList();
 
-    /// <summary>Everything a person can change in the list, as one string, so the editor can tell whether anything is unsaved.</summary>
     public string Signature => string.Join('␞', Rows.Select(r => $"{r.Value}␟{r.Category}␟{(int)r.Weight}")) + "␝" + AddText;
 
     [RelayCommand]
@@ -105,7 +94,6 @@ public sealed partial class MangaTagListViewModel : ViewModelBase
             return;
         }
 
-        // Not removed inline: this runs from the row's own button, and removing a row from inside its own click detaches the control mid-event.
         Dispatcher.UIThread.Post(() =>
         {
             Rows.Remove(row);

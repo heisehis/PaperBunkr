@@ -3,17 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Local, network-free content-type inference from <see cref="Issue.Publisher"/>
-/// (docs/superpowers/specs/2026-08-30-publisher-content-type-classification-design.md) - a third
-/// signal alongside the embedded <c>Manga</c> field and <see cref="LanguageIsoClassifier"/>.
-/// Matching is case-insensitive <c>Contains</c> against a starter, hand-curated key list (real
-/// publisher strings vary - "Viz Media", "VIZ Media LLC", "Shueisha Inc." - and a reasonably
-/// specific key like "Viz Media" catches all of them without listing every literal variant).
-/// Deliberately excludes publishers whose output spans more than one <see cref="ContentType"/>
-/// (Dark Horse publishes both Western comics and licensed manga; Tapas/Kakao Piccoma are
-/// mixed-content platforms) - a confident-looking wrong answer is worse than no answer here.
-/// </summary>
 public static class PublisherContentTypeClassifier
 {
     private static readonly (string Key, ContentType ContentType, ReadingMode ReadingMode)[] Entries =
@@ -56,12 +45,6 @@ public static class PublisherContentTypeClassifier
         ("Bilibili Comics", ContentType.Manhua, ReadingMode.Webtoon),
     };
 
-    /// <summary>
-    /// Maps a free-form <see cref="Issue.Publisher"/> string to a <see cref="ContentType"/>/
-    /// <see cref="ReadingMode"/> pair via case-insensitive substring match against
-    /// <see cref="Entries"/>. Returns <see langword="false"/> (leaving the out parameters at their
-    /// defaults) for null/blank input or no match.
-    /// </summary>
     public static bool TryClassify(string? publisher, out ContentType contentType, out ReadingMode readingMode)
     {
         contentType = default;

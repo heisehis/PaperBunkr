@@ -1,26 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Paperbunkr.App.Controls">
-    <!--
-        Component primitives (docs/superpowers/specs/2026-08-24-design-language-foundation-design.md
-        Component Primitives section). Implemented as style classes rather than literal Avalonia
-        ControlTheme records - these are new visual treatments for existing control types
-        (Button/Border), not template overrides of a control with its own default template, so a
-        plain Style is the right tool. PosterTile (the one primitive with real content slots -
-        cover/title/badge/progress) is a UserControl instead - see Views/PosterTile.axaml.
-    -->
 
-    <!-- Staggered grid/list item entrance (docs/superpowers/specs/2026-09-07-chrome-content-motion-
-         polish-design.md item 1) - Controls/EntranceAnimation.cs adds "entranceReady" only to
-         containers actually participating in a given entrance, then "entered" after that
-         container's computed per-index delay. A container this never touches is untagged and
-         therefore always fully visible - the initial hidden/offset state below only ever applies to
-         a container that's about to be animated in. -->
-    <!-- Keyboard focus ring, app-wide: Paperbunkr's glow ring (PbGlowRing, so it follows the glow-tier setting and the skin) replaces the
-         theme's white/black focus frame on every control. The outer Border is inflated 16px past the control (room for the Vivid tier's 12px halo) so the ring paints inside the
-         adorner's own bounds - Avalonia only repaints inside a visual's bounds, so a ring painted outside them shows partly or not at all
-         (the Library/Home lesson, 2026-09-26 and 2026-09-29). Controls with a ring of their own set FocusAdorner to null locally, which beats
-         this style. -->
     <Style Selector=":is(Control)">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
@@ -31,18 +12,10 @@
         </Setter>
     </Style>
 
-    <!-- A plain ItemsControl clips to its bounds by default, which cuts the focus ring off every item along its edges (the first tile
-         of a Home shelf, the first card of a grid, a chip row). Nothing relies on that clip - scrolling lists (ListBox etc.) have their
-         own ScrollViewer, which still clips - so plain ItemsControls don't clip. -->
     <Style Selector="ItemsControl">
         <Setter Property="ClipToBounds" Value="False" />
     </Style>
 
-    <!-- Shared tactile feedback (Motion v2, docs/superpowers/specs/2026-10-20-motion-system-v2-foundation-overlays-design.md §3).
-         Every Button carries the Acknowledge transition, but only the compact families shrink when pressed (Styles/Controls.axaml,
-         0.97); rows, tabs and menu rows answer with colour only - a 300 px row shrinking by 12 px reads as the whole row lurching.
-         No overshoot: the old BackEaseOut sprang past full size on every release. Hover geometry stays stationary: moving the
-         hit-tested button under the pointer makes the state flicker at its edges, so surfaces that lift move an inner visual. -->
     <Style Selector="Button">
         <Setter Property="RenderTransform" Value="none" />
         <Setter Property="Transitions">
@@ -63,8 +36,6 @@
         <Setter Property="Opacity" Value="0.92" />
     </Style>
 
-    <!-- Toasts (Controls/ToastPresenter.cs, Motion v2 §5.3): a Reveal that rises 8 px and fades in, and leaves by fading only on the
-         shorter exit. -->
     <Style Selector="Control.toast">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="RenderTransform" Value="translateY(8px)" />
@@ -88,8 +59,6 @@
         </Setter>
     </Style>
 
-    <!-- List entrance (Controls/EntranceAnimation.cs; Motion v2 D, Q19): a Replace - fade on PbMotionReplace, a 6 px local rise on the
-         Reveal move token (zero under Reduced, so Reduced just fades). -->
     <Style Selector="Control.entranceReady:not(.entered)">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="RenderTransform" Value="translateY(6px)" />
@@ -107,18 +76,10 @@
         <Setter Property="RenderTransform" Value="none" />
     </Style>
 
-    <!-- Scrollbar thumb opacity from the theme (metrics.scrollbarThumbOpacity). The key exists only when a theme sets it; otherwise this
-         setter resolves to nothing and the framework's own thumb is untouched. The width goes through the framework's ScrollBarSize resource. -->
     <Style Selector="ScrollBar /template/ Thumb">
         <Setter Property="Opacity" Value="{DynamicResource PbScrollbarThumbOpacity}" />
     </Style>
 
-    <!-- Button variants (primary / secondary / ghost / danger, sizes, toggle state) live in Styles/Controls.axaml since the 2026-10-19
-         shared-controls pass (docs/superpowers/specs/2026-10-19-ui-polish-shared-controls-design.md). -->
-
-    <!-- Text link - a flat, chrome-less button that reads as an inline link (faint text at rest,
-         accent on hover). Used for the "what's new" / "full changelog" links on the first-look
-         overlays; replaces per-view local "skipLink"-style copies. -->
     <Style Selector="Button.linkText">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -139,8 +100,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbAccentBrush}" />
     </Style>
 
-    <!-- A link inside MarkdownView's running text (docs/superpowers/specs/2026-09-26-about-polish-design.md §2): the control sets
-         its own accent foreground and underline, so this only strips the Fluent button chrome on hover/press and dims on press. -->
     <Style Selector="Button.mdLink:pointerover /template/ ContentPresenter, Button.mdLink:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
@@ -148,14 +107,6 @@
         <Setter Property="Opacity" Value="0.7" />
     </Style>
 
-    <!-- Chip/pill - generalizes the pattern already established in Views/DetailPills.axaml. Two
-         separate selectors (not a comma-list) since Border and Button share no common base type
-         with Background/BorderBrush/CornerRadius/Padding declared on it. -->
-
-    <!-- Reader background texture picker swatches (docs/superpowers/specs/2026-09-10-reader-
-         backlog-batch-b-design.md Item 1) - a clickable Button chrome around a filled preview
-         Border, active state shown as an accent ring rather than color alone (a11y: never convey
-         state by color alone). -->
     <Style Selector="Button.textureSwatch">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -179,66 +130,25 @@
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
-    <!--
-        FloatingPanel chrome - the shared outer container for overlay-style views (design doc's
-        FloatingPanel migration: ReadingListPropertiesOverlay, IssuePropertiesScreen,
-        BulkIssuePropertiesScreen, QuickRateOverlay, MigrationOverlay all apply this class to their
-        root Border in place of their previous ad-hoc Background/CornerRadius/BorderThickness).
-        PbElevationShadow is genuine depth (always-on), distinct from the glow-ring hover/focus
-        treatment PosterTile uses.
-    -->
     <Styles.Resources>
         <BoxShadows x:Key="PbElevationShadow">0 16 40 -8 #99000000</BoxShadows>
-        <!-- Cover-card depth (docs/superpowers/specs/2026-11-06-personalization-design.md, card elevation). Fallbacks only: ThemeService.BuildCardShadows overwrites
-             them on every theme apply from the elevation setting and the glow colour. These defaults are the Soft level, the look before the setting existed. -->
         <BoxShadows x:Key="PbPosterShadow">0 6 18 -4 #80000000</BoxShadows>
         <BoxShadows x:Key="PbPosterShadowHover">0 6 18 -4 #80000000, 0 0 0 2 #66E0995A</BoxShadows>
         <BoxShadows x:Key="PbShelfShadow">0 14 34 0 #66000000</BoxShadows>
         <BoxShadows x:Key="PbShelfShadowHover">0 14 34 0 #66000000, 0 0 0 4 #66E0995A</BoxShadows>
         <BoxShadows x:Key="PbCoverShadow">0 8 24 -12 #80000000</BoxShadows>
-        <!-- Design-time/pre-ThemeService-apply fallback only (matches default skin's PbGlowColor,
-             bumped to 0x99 alpha) - at runtime, ThemeService.ApplyGlowRing overwrites this same key
-             in Application.Resources on every theme apply (BoxShadows is parsed from a single string
-             and can't embed {DynamicResource PbGlowColor} inside it, so it's rebuilt in code instead
-             of bound in markup - see ApplyGlowRing's own doc comment). Every consumer below must use
-             {DynamicResource PbGlowRing}, not {StaticResource}, to pick up the runtime overwrite.
-             Spread is 4px, alpha 0x99 - bumped from an earlier 2px/0x66 pass once ClipToBounds was
-             fixed so this actually rendered at all (see LibraryScreen.axaml's own doc comment); the
-             fainter version read as invisible against a card's own drop shadow at typical viewing
-             distance. -->
         <BoxShadows x:Key="PbGlowRing">0 0 0 4 #99E0995A</BoxShadows>
-        <!-- Fixed Normal-tier twin of PbGlowRing for non-hover consumers (reader bookmark pulse) - the
-             glow-tier setting only changes PbGlowRing. Overwritten at runtime by ThemeService.ApplyGlowRing. -->
         <BoxShadows x:Key="PbGlowPulseRing">0 0 0 4 #99E0995A</BoxShadows>
-        <!-- Inside twin of PbGlowRing for controls their own container clips (a segmented control's pill). Overwritten at runtime by
-             ThemeService.ApplyGlowRing / ApplyGlowTier. -->
         <BoxShadows x:Key="PbGlowRingInset">inset 0 0 0 2 #99E0995A</BoxShadows>
-        <!-- The focus ring drawn inside a control's own bounds, for one the layout clips (a sidebar item that fills its panel edge to edge) or one with a border (an inset BoxShadow paints nothing there).
-             Set it as the control's FocusAdorner. -->
         <FocusAdornerTemplate x:Key="PbFocusAdornerInside">
             <Border IsHitTestVisible="False" BoxShadow="{DynamicResource PbGlowRingInset}" />
         </FocusAdornerTemplate>
     </Styles.Resources>
 
-    <!-- PosterTile - see Views/PosterTile.axaml. Root there is a Border (not Button) specifically
-         so BoxShadow (needed for the glow ring) is unambiguously supported. Cover-forward restyle
-         (docs/superpowers/specs/2026-08-28-home-screen-redesign-design.md §4): the root is now
-         transparent - no panel - and the drop shadow + glow ring live on the inner .posterCover
-         so they wrap the art, not the caption text below it. -->
     <Style Selector="Border.posterTile">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <!-- Real bug found 2026-09-03 (see LibraryScreen.axaml's own Border.posterCover style for the
-         full diagnosis): this class-scoped style matches LibraryScreen.axaml's cards too (same
-         "posterCover" class, reused across screens), so removing the equivalent BoxShadowsTransition
-         there alone didn't fix anything - this global copy was still animating the exact same
-         property on the exact same elements. Animating BoxShadow raced the compositor's per-frame
-         invalidation of the shadow's growing overflow beyond this Border's own bounds, showing a
-         torn/incomplete ring for the ~150ms of PbMotionFast on every focus/hover change - self-
-         healing only once the transition settled, which reads as permanently broken under fast
-         keyboard navigation. Removed here too so PosterTile (Home) doesn't carry the same latent
-         defect even though it wasn't the one reported. -->
     <Style Selector="Border.posterCover">
         <Setter Property="BoxShadow" Value="{DynamicResource PbPosterShadow}" />
     </Style>
@@ -249,21 +159,9 @@
         <Setter Property="BoxShadow" Value="{DynamicResource PbPosterShadowHover}" />
     </Style>
 
-    <!-- Kinetic Rail hover treatment (docs/superpowers/specs/2026-09-08-home-navrail-visual-v2-
-         design.md §6), scoped to Home's own cards via the "shelfCard" class PosterTile.axaml adds to
-         itself - Library's separately-authored card templates share the plain "posterTile"/
-         "posterCover" class names above but never get "shelfCard", so this doesn't touch them.
-         BoxShadow stays un-transitioned deliberately (see the "Real bug found 2026-09-03" comment
-         above this block) - only the widened ring VALUE changes, no animation added to it. The
-         scale-pop is a separate RenderTransform, unaffected by that bug since it's a different
-         property/compositor path. -->
-    <!-- Home pitch (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md, "Card hover and shadow"): Home's cards get the
-         landing site's deeper resting shadow. Still static - only the value differs per state, nothing transitions it. -->
     <Style Selector="Border.posterTile.shelfCard Border.posterCover">
         <Setter Property="BoxShadow" Value="{DynamicResource PbShelfShadow}" />
     </Style>
-    <!-- Hover keeps its faint accent edge; keyboard focus gets the full PbGlowRing on the tileRing overlay (PosterTile.axaml), so a hovered
-         tile and the keyboard-focused tile never look the same. -->
     <Style Selector="Border.posterTile.shelfCard:pointerover Border.posterCover">
         <Setter Property="BoxShadow" Value="{DynamicResource PbShelfShadowHover}" />
     </Style>
@@ -274,17 +172,14 @@
         <Setter Property="IsVisible" Value="True" />
         <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
     </Style>
-    <!-- Because-You-Read lead card (C8): an accent outline on the seed series' cover. -->
     <Style Selector="Border.posterCover.outlined">
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
         <Setter Property="BorderThickness" Value="2" />
     </Style>
-    <!-- "NEW" ribbon (C5). -->
     <Style Selector="Border.newRibbon">
         <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
         <Setter Property="Padding" Value="0,2" />
     </Style>
-    <!-- "Not interested" ✕ (I5): only shows while the card is hovered or keyboard-focused. -->
     <Style Selector="Button.posterDismiss">
         <Setter Property="Width" Value="26" />
         <Setter Property="Height" Value="26" />
@@ -299,9 +194,6 @@
     <Style Selector="Border.posterTile:pointerover Button.posterDismiss, Border.posterTile:focus-within Button.posterDismiss">
         <Setter Property="Opacity" Value="1" />
     </Style>
-    <!-- Hover lift (Motion v2 D, Q24): the artwork rises with the damped spring - the same lift as Library's cards - while the focusable,
-         hit-tested tile stays put (it used to scale the whole tile, which made hover flicker at its edges). The keyboard ring overlay moves
-         with the cover so the two stay aligned. -->
     <Style Selector="Border.posterTile.shelfCard Border.posterCover, Border.posterTile.shelfCard Border.tileRing">
         <Setter Property="RenderTransform" Value="none" />
         <Setter Property="Transitions">
@@ -314,21 +206,6 @@
         <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
     </Style>
 
-    <!-- Insights Today-tab hero row (docs/superpowers/specs/2026-09-23-insights-redesign-design.md) -
-         the three actionable "needs your attention" tiles (goal, continue-reading, recommendation).
-         Same glow-tier hover/focus language as Border.posterCover above, applied directly to the card
-         itself (not a nested cover Border) since these tiles mix cover art with text/numerals rather
-         than being pure cover-forward cards. Deliberately its own class rather than reusing
-         posterTile/shelfCard - those are chromed/sized for grid cards elsewhere (Home/Library), not a
-         3-across hero row - but the BoxShadow itself is never transitioned, for the same reason
-         documented on Border.posterCover above (animating it tears the ring mid-transition).
-         Deliberately NOT Focusable itself in the two tiles that hold a real Button (Continue,
-         Recommendation) - the Button is the actual interactive element and already gets Avalonia's
-         own default focus ring, so making the wrapping Border focusable too would add a second,
-         inert tab-stop (review-checklist accessibility catch, 2026-09-23: focus must land only on
-         genuinely interactive elements). The :pointerover rule below still applies while hovering the
-         inner Button, since pointerover naturally reaches ancestors; :focus-visible is kept here only
-         for a future heroTile that's directly clickable with no nested control. -->
     <Style Selector="Border.heroTile">
         <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -338,23 +215,16 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BoxShadow" Value="{DynamicResource PbPosterShadow}" />
     </Style>
-    <!-- Hover and focus use the shared ring token (PbGlowRing), which follows the skin's accent and the glow-tier setting; a literal colour here stayed orange on every other accent. -->
     <Style Selector="Border.heroTile:not(.inert):pointerover">
         <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
     </Style>
     <Style Selector="Border.heroTile:focus-visible">
         <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
     </Style>
-    <!-- A tile you can't click (the Insights goal card) neither glows nor shows the hand: the glow read as a selected, clickable card. -->
     <Style Selector="Border.heroTile.inert">
         <Setter Property="Cursor" Value="Arrow" />
     </Style>
 
-    <!-- Poster cover scrim (docs/superpowers/specs/2026-08-27-library-browsing-4a-poster-grid-
-         design.md) - a soft bottom fade on cover art: slight at rest for a consistent finished
-         edge + badge legibility, stronger when the card is hovered/focused. Shared class so both
-         PosterTile (Home) and the Library grid templates use one definition. Sits inside the
-         clipped cover Border, never intercepts clicks. -->
     <Style Selector="Border.posterScrim">
         <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Opacity" Value="0.55" />

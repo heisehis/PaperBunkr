@@ -5,7 +5,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #17 - Compact / Comfortable / Spacious spacing presets.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 [Trait("Speed", "Slow")]
 public class DensityPresetTests : IDisposable
@@ -22,7 +21,6 @@ public class DensityPresetTests : IDisposable
 
     public void Dispose()
     {
-        // The tokens are process-global resources; put today's spacing back for sibling tests.
         ThemeService.ApplyDensityResources(DensityPresets.Comfortable);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try
@@ -94,7 +92,6 @@ public class DensityPresetTests : IDisposable
     [Fact]
     public void TheFallbackTokensInAppAxaml_MatchComfortable()
     {
-        // App.axaml declares the tokens so a DynamicResource resolves before ThemeService runs; they must be today's values.
         var resources = Application.Current!.Resources;
         ThemeService.ApplyDensityResources(DensityPresets.Comfortable);
 

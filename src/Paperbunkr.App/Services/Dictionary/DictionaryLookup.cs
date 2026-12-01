@@ -8,13 +8,8 @@ public sealed record DictionarySense(string Definition, string? Example);
 
 public sealed record DictionaryPosGroup(string Pos, IReadOnlyList<DictionarySense> Senses);
 
-/// <summary>A word's definitions, grouped by part of speech; <see cref="Lemma"/> differs from <see cref="Word"/> when an inflected form was reduced.</summary>
 public sealed record DictionaryResult(string Word, string Lemma, IReadOnlyList<DictionaryPosGroup> Groups);
 
-/// <summary>
-/// Finds a word's definitions (docs/superpowers/specs/2026-10-27-books-slice4b-dictionary-design.md §2): the word itself, then WordNet's irregular
-/// forms, then its suffix-stripping rules ("morphy"). The data sources are functions so this is tested without a database.
-/// </summary>
 public sealed class DictionaryLookup
 {
     public const int MaxSensesPerPos = 3;
@@ -39,7 +34,6 @@ public sealed class DictionaryLookup
 
     private static readonly char[] EdgePunctuation = ".,;:!?\"'()[]{}“”‘’—–-…«»".ToCharArray();
 
-    /// <summary>Lower-cases and trims punctuation; null when the text is not a single plausible word.</summary>
     public static string? Normalize(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -48,11 +42,9 @@ public sealed class DictionaryLookup
         }
 
         string word = text.Trim().Trim(EdgePunctuation).ToLowerInvariant();
-        // A word may be "mother-in-law" or "o'clock" but never contain whitespace.
         return word.Length is > 0 and <= MaxWordLength && !word.Any(char.IsWhiteSpace) && word.Any(char.IsLetter) ? word : null;
     }
 
-    /// <summary>Candidate base forms, in the order they are tried.</summary>
     public IReadOnlyList<string> Candidates(string word)
     {
         var list = new List<string> { word };
@@ -63,7 +55,6 @@ public sealed class DictionaryLookup
             {
                 string stem = word[..^suffix.Length] + replacement;
                 list.Add(stem);
-                // "running" → "runn" → "run": a doubled final consonant before -ing / -ed / -er / -est.
                 if (replacement.Length == 0 && suffix is "ing" or "ed" or "er" or "est" && stem.Length > 2 && stem[^1] == stem[^2] && !"aeiou".Contains(stem[^1]))
                 {
                     list.Add(stem[..^1]);

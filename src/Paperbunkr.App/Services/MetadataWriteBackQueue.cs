@@ -12,28 +12,8 @@ using Timer = System.Timers.Timer;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Debounced, serial background pipeline for file metadata write-back
-/// (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md). Owned by
-/// <c>MainViewModel</c> like <see cref="LiveFolderWatchService"/>. Trigger sites call
-/// <see cref="Enqueue"/> fire-and-forget after their own <c>SaveChanges()</c> - the database write
-/// is already the source of truth, the file write is best-effort.
-///
-/// Coalesces by issue id (a second <see cref="Enqueue"/> for a pending id just resets its debounce),
-/// then processes one file at a time (7-Zip spawns a process per call; concurrent archive writes
-/// invite corruption). Settings are re-read at flush time: nothing writes unless
-/// <see cref="Data.Entities.AppSettings.WriteMetadataToFiles"/>; a non-<c>manual</c> item also needs
-/// <see cref="Data.Entities.AppSettings.WriteMetadataAutomatically"/>. Outcomes over one flush are
-/// summarised into a single toast.
-///
-/// Manga chapters (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §10) add three things on top. A write that fails is retried
-/// after 5 s, 30 s and 5 min, then the chapter is marked as needing attention (it stays dirty, so the next launch tries again). A batch of
-/// <see cref="ProgressJobThreshold"/> or more files is shown in the Activity Center while it runs, with progress. A <c>manual</c> item is forced: it is written even if the
-/// file looks current, was changed outside Paperbunkr, or its series has sync switched off.
-/// </summary>
 public class MetadataWriteBackQueue : IDisposable
 {
-    /// <summary>Batches this big get a live progress row in the Activity Center instead of a single summary at the end.</summary>
     public const int ProgressJobThreshold = 20;
 
     private static readonly TimeSpan[] DefaultRetryDelays = { TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(5) };
@@ -57,7 +37,6 @@ public class MetadataWriteBackQueue : IDisposable
     {
     }
 
-    /// <summary>Test seam - shorter debounce and retry delays, injectable context/service.</summary>
     internal MetadataWriteBackQueue(
         Func<PaperbunkrDbContext> contextFactory,
         MetadataFileWriteBackService service,
@@ -77,11 +56,6 @@ public class MetadataWriteBackQueue : IDisposable
         _debounceTimer.Elapsed += OnDebounceElapsed;
     }
 
-    /// <summary>
-    /// Queue a write for <paramref name="issueId"/>. <paramref name="manual"/> = the user asked for
-    /// it explicitly ("Write metadata to files" action) - bypasses the automatic-mode gate and any
-    /// caller-side "did anything change" check, and forces the write of a manga chapter.
-    /// </summary>
     public void Enqueue(int issueId, bool manual = false)
     {
         if (_disposed)
@@ -106,10 +80,6 @@ public class MetadataWriteBackQueue : IDisposable
         }
     }
 
-    /// <summary>
-    /// Startup catch-up (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §10): queues every chapter that still owes a write,
-    /// that is, <see cref="Issue.EmbeddedDirty"/> in a series whose sync is on. Never "everything": a chapter nobody edited is not dirty. Returns how many were queued.
-    /// </summary>
     public int EnqueueDirty()
     {
         List<int> ids;
@@ -127,13 +97,8 @@ public class MetadataWriteBackQueue : IDisposable
 
     private void OnDebounceElapsed(object? sender, ElapsedEventArgs e) => _ = FlushAsync();
 
-    /// <summary>
-    /// Writes whatever is pending now and completes when that (and any write already running) is done - "Scrape and organize" waits on it so
-    /// the organizer never moves a comic its new metadata is still being written into (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 7).
-    /// </summary>
     public Task FlushNowAsync() => DrainNowAsync();
 
-    /// <summary>Test hook - runs the pending batch now without waiting on the debounce timer.</summary>
     internal Task DrainNowAsync()
     {
         _debounceTimer.Stop();
@@ -171,7 +136,6 @@ public class MetadataWriteBackQueue : IDisposable
                 includeSidecar = settings.WriteNativeSidecar;
                 includeMetronInfo = settings.WriteMetronInfo;
 
-                // docs/superpowers/specs/2026-10-21-scraper-organizer-b-speed-core-design.md section 7: different files at once, by the Speed setting.
                 writers = Paperbunkr.Data.ComicVine.Scraping.ScrapeSettings.Load(context).Speed switch
                 {
                     Paperbunkr.Data.ComicVine.Scraping.ScrapeSpeed.Careful => 1,
@@ -206,7 +170,6 @@ public class MetadataWriteBackQueue : IDisposable
 
                 if (progressJob?.CancellationToken.IsCancellationRequested == true)
                 {
-                    // Stopped from the Activity Center: put the rest back as still owed (they are dirty in the database, so the next launch also finds them).
                     break;
                 }
 
@@ -216,7 +179,6 @@ public class MetadataWriteBackQueue : IDisposable
                 {
                     try
                     {
-                        // Each write opens its own database context, so writes of different files can overlap; the batch never holds one id twice.
                         var outcome = await _service.WriteAsync(issueId, includeSidecar, includeMetronInfo, force: manual).ConfigureAwait(false);
                         lock (tallyGate)
                         {
@@ -250,10 +212,6 @@ public class MetadataWriteBackQueue : IDisposable
         }
     }
 
-    /// <summary>
-    /// After a batch, sweeps the written comics' folders for swap copies once they are old enough to be sure no write still owns them
-    /// (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md). Best effort, off the flush path.
-    /// </summary>
     private void ScheduleLeftoverSweep(IEnumerable<int> issueIds)
     {
         var ids = issueIds.ToList();
@@ -272,12 +230,10 @@ public class MetadataWriteBackQueue : IDisposable
             }
             catch (Exception)
             {
-                // The startup sweep and Library Health catch anything this misses.
             }
         });
     }
 
-    /// <summary>A failed write is tried again after the next delay, up to <c>_retryDelays.Length</c> times, then marked as needing attention. Any other outcome ends the streak.</summary>
     private void HandleRetry(int issueId, MetadataWriteBackOutcome outcome)
     {
         if (outcome.Result != MetadataWriteBackResult.Failed)
@@ -311,7 +267,6 @@ public class MetadataWriteBackQueue : IDisposable
         _ = Task.Delay(delay).ContinueWith(_ => Enqueue(issueId), TaskScheduler.Default);
     }
 
-    /// <summary>What one flush did, kept together so the summary reads the same whichever way it is shown.</summary>
     private sealed class BatchTally
     {
         public int Wrote;
@@ -377,7 +332,6 @@ public class MetadataWriteBackQueue : IDisposable
             return;
         }
 
-        // A true no-op, and a lone "already up to date", say nothing: no toast and no row.
         if (tally.NothingToSay || (tally.Wrote == 0 && tally.SkippedFormat.Count == 0 && tally.Unwritable == 0 && tally.Failed == 0 && tally.ChangedOutside == 0 && progressJob is null))
         {
             progressJob?.Dispose();
@@ -402,8 +356,6 @@ public class MetadataWriteBackQueue : IDisposable
 
         if (tally.Unwritable > 0)
         {
-            // Used to be silent: a missing or read-only file produced no notice at all, which looked
-            // exactly like the write never having run.
             parts.Add($"{tally.Unwritable} not written (file missing or read-only)");
         }
 
@@ -431,14 +383,6 @@ public class MetadataWriteBackQueue : IDisposable
         bool problem = tally.Failed > 0 || tally.WithoutMetronInfo > 0 || tally.ChangedOutside > 0;
         var link = AttentionLink(tally);
 
-        // Job-tracked (docs/superpowers/specs/2026-09-06-feedback-notification-system-design.md
-        // §6) - created here, only once the batch's real outcome is known, not before the loop
-        // above ran. That's deliberate: the single-skip toast just above and the true-no-op early
-        // return before it must keep their own toast behavior exactly as today, and
-        // IActivityJobHandle's ToastPolicy is fixed at StartJob() - there's no single policy that
-        // covers all three paths. Resolving it here (lazily, once this is provably the "general
-        // summary" outcome) sidesteps that entirely instead of forcing one policy on all three.
-        // A big batch already has its live row; that one is finished instead of starting a second.
         var job = progressJob ?? _activity.StartJob(ActivityJobKind.SyncMetadata, "Writing metadata to files");
         using (job)
         {
@@ -453,7 +397,6 @@ public class MetadataWriteBackQueue : IDisposable
         }
     }
 
-    /// <summary>Open the series when everything that needs attention belongs to one (the manga screen's Edit Series, Advanced section, has Retry and Write anyway).</summary>
     private ActivityLink? AttentionLink(BatchTally tally)
     {
         if (tally.AttentionIssueIds.Count == 0)

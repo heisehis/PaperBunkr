@@ -8,11 +8,6 @@ using Xunit.Abstractions;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Measures screentone shimmer (docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md, #25) at each stage a page passes through: the pipeline's downscale to the viewport width, and the
-/// draw-time scale to the final on-screen size. Shimmer is the spread of 8x8 block means over the page's interior: an ideal area-averaged downscale of a regular dot screen is nearly flat, while
-/// an aliased one leaves low-frequency beats (moire) that show as blotches and crawl when the page moves.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ScreentoneDownscaleTests
 {
@@ -23,7 +18,6 @@ public class ScreentoneDownscaleTests
 
     public ScreentoneDownscaleTests(ITestOutputHelper output) => _output = output;
 
-    /// <summary>A 45-degree dot screen of the given period, hard-edged like a print screentone.</summary>
     internal static SKBitmap Halftone(int width, int height, double period)
     {
         var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque));
@@ -109,7 +103,6 @@ public class ScreentoneDownscaleTests
         return gray;
     }
 
-    /// <summary>The standard deviation of 8x8 block means over the interior (10% margin removed): near zero for a flat, moire-free result.</summary>
     internal static double Shimmer(byte[] gray, int width, int height)
     {
         const int Block = 8;
@@ -140,7 +133,6 @@ public class ScreentoneDownscaleTests
 
     private static double ShimmerOf(SKBitmap bitmap) => Shimmer(GrayOf(bitmap), bitmap.Width, bitmap.Height);
 
-    /// <summary>What the compositor draws: the bitmap scaled into a fresh surface with the given sampling.</summary>
     private static SKBitmap DrawScaled(SKBitmap source, int width, int height, SKSamplingOptions sampling)
     {
         var target = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque));
@@ -151,7 +143,6 @@ public class ScreentoneDownscaleTests
         return target;
     }
 
-    /// <summary>The ideal: each output pixel is the exact average of the source pixels it covers (a box filter), computed directly.</summary>
     private static SKBitmap BoxScaled(SKBitmap source, int width, int height)
     {
         var src = GrayOf(source);
@@ -194,7 +185,6 @@ public class ScreentoneDownscaleTests
             int height = (int)Math.Round(SourceHeight * (double)ViewportWidth / SourceWidth);
             _output.WriteLine($"=== screen period {period}px at {SourceWidth}px wide; viewport width {ViewportWidth}px ({SourceWidth / (double)ViewportWidth:F2}x down) ===");
 
-            // Stage (a): the pipeline's downscale (source -> viewport width).
             using var boxViewport = BoxScaled(source, ViewportWidth, height);
             _output.WriteLine($"(a) reference box average                         {ShimmerOf(boxViewport),6:F2}");
             foreach (var mode in new[] { BitmapInterpolationMode.LowQuality, BitmapInterpolationMode.MediumQuality, BitmapInterpolationMode.HighQuality })
@@ -203,9 +193,8 @@ public class ScreentoneDownscaleTests
                 _output.WriteLine($"(a) pipeline CreateScaledBitmap {mode,-16}  {ShimmerOf(scaled),6:F2}");
             }
 
-            // Stage (b): what the display bitmap (viewport width, HighQuality) becomes on screen at a smaller size.
             using var displayAvalonia = avaloniaSource.CreateScaledBitmap(new PixelSize(ViewportWidth, height), BitmapInterpolationMode.HighQuality);
-            using var displaySk = ToSk(displayAvalonia);                      // the same display bitmap, for the Skia draw tests
+            using var displaySk = ToSk(displayAvalonia);
             foreach (double drawScale in new[] { 0.83, 0.6 })
             {
                 int dw = (int)Math.Round(ViewportWidth * drawScale), dh = (int)Math.Round(height * drawScale);
@@ -234,7 +223,6 @@ public class ScreentoneDownscaleTests
                     double mipShimmer = ShimmerOf(mips);
                     _output.WriteLine($"(b) Skia draw, ReaderPageVisualHandler.SamplingFor {mipShimmer,6:F2}");
 
-                    // The finding that drove the fix: the leased-canvas draw (used whenever a colour filter or sharpening is on) sampled nearest-neighbour, which shimmers about twice as much on a screentone.
                     Assert.True(mipShimmer < nearestShimmer * 0.8, $"period {period}, drawn at {drawScale:P0}: mipmapped {mipShimmer:F2} vs nearest {nearestShimmer:F2}");
                 }
 

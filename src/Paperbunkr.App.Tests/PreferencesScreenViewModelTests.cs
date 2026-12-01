@@ -11,12 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="PreferencesScreenViewModel"/> (docs/superpowers/specs/2026-08-07-preferences-skin-system-design.md
-/// §5) against a real <see cref="ThemeService"/> pointed at a temp themes folder + in-memory-database
-/// context factory, same isolation approach as <see cref="ThemeServiceTests"/>. Joins
-/// <see cref="AvaloniaTestCollection"/> since theme selection touches Application resources.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 [Trait("Speed", "Slow")]
 public class PreferencesScreenViewModelTests : IDisposable
@@ -58,18 +52,9 @@ public class PreferencesScreenViewModelTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         context.Database.EnsureCreated();
 
-        // Real pre-existing isolation gap, surfaced (not caused) by an unrelated schema change:
-        // NeedsReviewViewModel (constructed in CreateViewModel below)
-        // have no injected context-factory seam, unlike every other service here - without this,
-        // they silently fall through to the real default database path instead of this test's
-        // isolated one. Matches the class-wide DatabasePathOverride pattern other test classes
-        // (e.g. ReaderScreenViewModelTests) already use for exactly this reason.
         _originalDbPathOverride = PaperbunkrDbContext.DatabasePathOverride;
         PaperbunkrDbContext.DatabasePathOverride = _dbPath;
 
-        // The Advanced tab's rendering-backend rows write a graphics.json cache
-        // (docs/superpowers/specs/2026-08-27-hardware-accelerated-rendering-design.md) - keep that
-        // off the real %AppData%, same static-override isolation approach as everything above.
         _graphicsCachePath = Path.Combine(root, "graphics.json");
         GraphicsBootstrap.CachePathOverride = _graphicsCachePath;
 
@@ -100,8 +85,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
     }
 
-    // ===== Library Health sub-tabs (docs/superpowers/specs/2026-09-26-library-health-subtabs-design.md) =====
-
     private void SeedPendingProposal()
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -129,10 +112,10 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.True(vm.IsLibraryHealthOverviewTab);
 
         SeedPendingProposal();
-        needsReview.Refresh(); // the first refresh finishing is what applies the first-open rule
+        needsReview.Refresh();
 
         Assert.Equal(Paperbunkr.App.Models.LibraryHealthTab.Review, vm.ActiveLibraryHealthTab);
-        Assert.Null(StoredLibraryHealthTab()); // a default, not a choice
+        Assert.Null(StoredLibraryHealthTab());
     }
 
     [Fact]
@@ -173,7 +156,6 @@ public class PreferencesScreenViewModelTests : IDisposable
     [Fact]
     public void FindRelatedSeriesAutomatically_LoadsOn_AndTurningItOffIsSaved()
     {
-        // docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §6.4
         var vm = CreateViewModel();
         vm.EnsureLoaded();
         Assert.True(vm.FindRelatedSeriesAutomatically);
@@ -219,7 +201,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.True(vm.IsLibraryHealthReviewTab);
         Assert.True(vm.LibraryHealthSections.Duplicates.IsOpen);
         Assert.Equal("library.healthDuplicates", anchor);
-        Assert.Null(StoredLibraryHealthTab()); // a deep link overrides the remembered tab for this visit only
+        Assert.Null(StoredLibraryHealthTab());
     }
 
     [Fact]
@@ -245,7 +227,7 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         vm.OpenSearchResultCommand.Execute(new PreferenceSearchResultViewModel(entry));
 
-        Assert.True(vm.IsLibraryHealthFilesTab); // Empty Rows lives on Files, which was not the active tab
+        Assert.True(vm.IsLibraryHealthFilesTab);
         Assert.True(vm.LibraryHealthSections.EmptyRows.IsOpen);
     }
 
@@ -267,7 +249,6 @@ public class PreferencesScreenViewModelTests : IDisposable
     {
         var sections = new LibraryHealthSections();
 
-        // 13 Review sections (chapter alignment and book duplicates joined in 2026-10) + 4 Files sections (leftover files).
         Assert.Equal(17, sections.All.Count);
         Assert.Equal(sections.All.Count, sections.All.Select(s => s.Anchor).Distinct().Count());
         Assert.Equal(sections.All.Count, sections.All.Select(s => s.Key).Distinct().Count());
@@ -317,12 +298,9 @@ public class PreferencesScreenViewModelTests : IDisposable
             enqueueMetadataWriteBack ?? ((_, _) => { }),
             openIssueAtPage: openIssueAtPage)
         {
-            // Never the real registry in tests (docs/superpowers/specs/2026-09-30-explorer-cover-thumbnails-design.md).
             ThumbnailHandlers = new ThumbnailHandlerService(thumbnailRegistry ?? new FakeThumbnailRegistry(), FakeThumbnailRegistry.CreateAppDirectory()),
         };
     }
-
-    // ===================== Connections + Appearance redesign (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md) =====================
 
     private PreferencesScreenViewModel CreateRedesignViewModel(out ConnectionStatusStore store)
     {
@@ -390,7 +368,7 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         row.DisconnectConfirm!.TriggerCommand.Execute(null);
         Assert.True(row.DisconnectConfirm.IsArmed);
-        Assert.True(row.IsConnected);                       // the first press only arms it
+        Assert.True(row.IsConnected);
 
         row.DisconnectConfirm.TriggerCommand.Execute(null);
         Assert.False(row.IsConnected);
@@ -408,7 +386,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         vm.TestConnectionCommand.Execute(row);
 
         Assert.Contains("no read-only check", vm.ConnectionDialogStatus);
-        Assert.Null(row.LastCheck);                          // no fake pass
+        Assert.Null(row.LastCheck);
         Assert.Empty(store.Load());
     }
 
@@ -470,7 +448,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(PreferencesScreenViewModel.MetronTabKeys.Account, vm.MetronTabs.SelectedKey);
         Assert.True(vm.ShowCredentialBody);
         Assert.False(vm.ShowMetronSyncBody);
-        Assert.False(vm.ShowAccountActivity);               // Metron has its Activity tab instead
+        Assert.False(vm.ShowAccountActivity);
 
         vm.MetronTabs.Select(PreferencesScreenViewModel.MetronTabKeys.Sync);
         Assert.True(vm.ShowMetronSyncBody);
@@ -507,7 +485,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(gcd.IsAccount);
         Assert.False(gcd.NeedsAttention);
 
-        // The installer looks at the real data folder, so assert the tile mirrors whatever is there rather than assuming it is empty.
         Assert.Equal(vm.GcdData.IsInstalled, gcd.IsConnected);
         if (vm.GcdData.IsInstalled)
         {
@@ -559,7 +536,6 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         Assert.Equal(new[] { "Dark", "Light", "Accessibility", "Installed" }, vm.ThemeGallerySegments.Select(g => g.Key));
 
-        // Opens on the active theme's group (default is Dark).
         Assert.Equal("Dark", vm.SelectedGallerySegment);
         Assert.True(vm.ThemeGallerySegments[0].IsSelected);
         Assert.Contains(vm.VisibleThemes, t => t.Key == "matrix:dark");
@@ -576,12 +552,10 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Empty(vm.VisibleThemes);
         Assert.Equal(0, vm.ThemeGallerySegments[3].Count);
 
-        // Every non-OLED theme is counted exactly once across the three built-in groups (design Q7: OLED variants are reached through True black).
         int oled = vm.Themes.Count(t => t.VariantKind == Paperbunkr.App.Theming.ThemeVariantKind.Oled);
         Assert.Equal(3, oled);
         Assert.Equal(vm.Themes.Count - oled, vm.ThemeGallerySegments.Take(3).Sum(g => g.Count));
 
-        // The 2026-11-09 roster: an equal 18 light and 18 dark, accessibility outside the count.
         Assert.Equal(new[] { 18, 18, 4 }, vm.ThemeGallerySegments.Take(3).Select(g => g.Count));
         Assert.Equal("Dark · " + vm.ThemeGallerySegments[0].Count, vm.ThemeGallerySegments[0].Label);
     }
@@ -606,7 +580,6 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         vm.SelectThemeCommand.Execute(matrix);
 
-        // Same objects in the same order: no tile container was detached while its Click was routing.
         Assert.Equal(tilesBefore, vm.VisibleThemes);
         Assert.True(matrix.IsActive);
         Assert.Single(vm.Themes, t => t.IsActive);
@@ -622,7 +595,7 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         Assert.DoesNotContain(vm.VisibleThemes, t => t.VariantKind == Paperbunkr.App.Theming.ThemeVariantKind.Oled);
         Assert.DoesNotContain(vm.ActiveFamilyVariants, t => t.VariantKind == Paperbunkr.App.Theming.ThemeVariantKind.Oled);
-        Assert.Equal(new[] { "abyss:dark", "abyss:shallows" }, vm.ActiveFamilyVariants.Select(t => t.Key)); // OLED is True black's, not a switch position
+        Assert.Equal(new[] { "abyss:dark", "abyss:shallows" }, vm.ActiveFamilyVariants.Select(t => t.Key));
     }
 
     [Fact]
@@ -671,7 +644,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.EndsWith(":1", def.TextContrastText);
 
         var win11 = vm.Themes.Single(t => t.Key == "windows_11:light");
-        Assert.False(win11.AccentContrastOk);               // #0078D4 on #F3F3F3 is 4.08:1, a known pre-existing miss
+        Assert.False(win11.AccentContrastOk);
         Assert.Contains("below", win11.AccentContrastAutomationName);
     }
 
@@ -691,8 +664,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         vm.GlowTierText = "Vivid";
         Assert.Equal(ThemeService.GlowTierVivid, vm.GlowTierSamples.Single(s => s.IsActive).Tier);
     }
-
-    // ===================== Keyboard focus reclaim (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md) =====================
 
     private static (Avalonia.Controls.Window Window, Paperbunkr.App.Views.PreferencesScreen Screen, Avalonia.Controls.Button Sibling) ShowPreferences(
         PreferencesScreenViewModel vm)
@@ -773,10 +744,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         });
     }
 
-    // ===================== Sidebar hard-switch (reverted back from the single-scroll shell -
-    // docs/superpowers/specs/2026-09-07-preferences-tile-hub-redesign-design.md's shell was tried
-    // and reverted the same session, too annoying to navigate once actually built) =====================
-
     [Fact]
     public void GoAppearance_SetsActiveSectionFlag()
     {
@@ -845,9 +812,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Same(vm.Shortcuts.Groups.First(g => g.Tag == "shortcuts.zoomFit").Rows[0], vm.Shortcuts.SelectedRow);
     }
 
-    // ===================== Connections list+dialog (docs/superpowers/specs/2026-09-06-connections-
-    // tracker-dialog-redesign-design.md) =====================
-
     [Fact]
     public void EnsureLoaded_PopulatesSourceAndTrackerProviderRows()
     {
@@ -873,12 +837,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(ConnectionDialogKind.CredentialWithClient, mangaDex.Kind);
         Assert.False(mangaDex.IsConnected);
     }
-
-    // Note: ConnectMangaDexCommand itself isn't exercised here - it hits the real
-    // TrackerHttpClients.MangaDex/auth.mangadex.org endpoint with no test seam for injection, same
-    // gap as ConnectMangaUpdatesCommand/ConnectKitsuCommand (neither has a test at this layer
-    // either). MangaDexTrackerAdapter's own logic is covered by MangaDexTrackerAdapterTests.cs
-    // against a fake HttpMessageHandler instead.
 
     [Fact]
     public void DisconnectMangaDex_ClearsTokensButKeepsClientIdAndSecret()
@@ -917,7 +875,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         vm.Acquisition.QBittorrentUrl = "http://qbit:8080";
         vm.Acquisition.SaveConnectionsCommand.Execute(null);
 
-        Assert.All(vm.DownloadProviderRows, r => Assert.True(r.IsConnected));      // the checkmark follows the saved state
+        Assert.All(vm.DownloadProviderRows, r => Assert.True(r.IsConnected));
         Assert.Contains("Prowlarr: connected", vm.Acquisition.ConnectionsSummary);
     }
 
@@ -1143,8 +1101,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal("reader.layout", pulsedAnchor);
     }
 
-    // ===== Reader and Organize & Scrape sub-tabs (docs/superpowers/specs/2026-09-26-preferences-reader-organize-tabs-design.md) =====
-
     [Fact]
     public void SearchHit_InAnotherReaderTab_SelectsThatTabBeforeScrolling()
     {
@@ -1157,7 +1113,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         vm.OpenSearchResultCommand.Execute(vm.SearchResults.First(r => r.AnchorKey == "reader.night"));
 
         Assert.Equal(PreferencesScreenViewModel.ReaderTabKeys.Comfort, vm.ReaderTabs.SelectedKey);
-        Assert.Equal(PreferencesScreenViewModel.ReaderTabKeys.Comfort, tabWhenScrolled); // the panel must be showing when the shell looks for the anchor
+        Assert.Equal(PreferencesScreenViewModel.ReaderTabKeys.Comfort, tabWhenScrolled);
     }
 
     [Theory]
@@ -1195,7 +1151,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         vm.SearchQuery = "naming template";
         vm.OpenSearchResultCommand.Execute(vm.SearchResults.First(r => r.AnchorKey == "organizeScrape.profiles"));
         Assert.Equal(OrganizeScrapeSettingsViewModel.TabKeys.Organize, vm.OrganizeScrape.Tabs.SelectedKey);
-        Assert.False(vm.OrganizeScrape.IsSaveFooterVisible); // profiles manage themselves; nothing to Save here
+        Assert.False(vm.OrganizeScrape.IsSaveFooterVisible);
     }
 
     [Fact]
@@ -1213,10 +1169,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(OrganizeScrapeSettingsViewModel.TabKeys.Filters, vm.OrganizeScrape.Tabs.SelectedKey);
     }
 
-    /// <summary>
-    /// Loads the real section view with its real view model (Fluent theme + the two icon-size tokens the rows need; the app's own
-    /// styles are not available headlessly, so this proves structure and visibility, not looks) and runs <paramref name="check"/>.
-    /// </summary>
     private static void WithSection(Avalonia.Controls.Control section, Action<Avalonia.Controls.Window> check)
     {
         var app = Avalonia.Application.Current!;
@@ -1248,7 +1200,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>A hidden panel is never templated, so its groups are not in the visual tree until its tab has been shown once. (The shell's search jump waits two dispatcher hops after selecting the tab for this reason.)</summary>
     private static void RealizeEveryTab(Avalonia.Controls.Window window, SettingsTabs tabs)
     {
         foreach (var tab in tabs.Items)
@@ -1258,7 +1209,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>For every index entry of <paramref name="section"/>: its Tag'd group sits in a tab panel, and that panel shows only while the entry's tab is selected.</summary>
     private static void AssertGroupsLiveInTheirTabsPanel(Avalonia.Controls.Window window, PreferencesSection section, SettingsTabs tabs)
     {
         var tree = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<Avalonia.Controls.Control>().ToList();
@@ -1370,8 +1320,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         int themeCountAfterFirstLoad = vm.Themes.Count;
         vm.EnsureLoaded();
 
-        // 20 built-in families now (10 version 1, 10 version 2 listing one entry per variant = 28 entries) - the "Once" in this test's
-        // name is about EnsureLoaded's own idempotency guard, asserted by the equality check below, not about the theme count itself.
         Assert.Equal(28, vm.Themes.Count);
         Assert.Equal(themeCountAfterFirstLoad, vm.Themes.Count);
         Assert.Contains("System Default", vm.FontFamilies);
@@ -1389,9 +1337,6 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         Assert.True(vm.Themes[0].IsActive);
     }
-
-    // ===================== Theme options (docs/superpowers/specs/2026-09-16-theme-system-design.md
-    // § Extended scope) =====================
 
     [Fact]
     public void IsActiveThemeDarkMode_ReflectsActiveThemesMode()
@@ -1472,12 +1417,9 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal("Consolas", context.GetOrCreateAppSettings().SelectedFontFamily);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-24-design-language-foundation-design.md - same load/apply/persist shape as <see cref="SelectedFontFamily_Change_PersistsToAppSettings"/>.</summary>
     [Fact]
     public void ReducedMotion_Change_PersistsToAppSettings_AndAppliesLive()
     {
-        // Choosing Reduced rewrites the process-global motion tokens and the shared policy. Put both back afterwards: leaving them
-        // reduced silently switches off every later test that needs real motion (the Matrix rain render tests found this the hard way).
         var resources = Avalonia.Application.Current!.Resources;
         string[] keys =
         {
@@ -1499,7 +1441,6 @@ public class PreferencesScreenViewModelTests : IDisposable
             Assert.True(context.GetOrCreateAppSettings().ReducedMotion);
             Assert.Equal(MotionPreferenceMode.Reduced, context.GetOrCreateAppSettings().MotionPreference);
 
-            // Motion v2 §3.4: Reduced keeps short fades and zeroes all travel; the legacy keys follow their role aliases.
             Assert.Equal(TimeSpan.FromMilliseconds(100), resources["PbMotionRevealFade"]);
             Assert.Equal(TimeSpan.Zero, resources["PbMotionRevealMove"]);
             Assert.Equal(TimeSpan.Zero, resources["PbMotionFlight"]);
@@ -1529,8 +1470,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md #1/#2 - both overlays load on,
-    /// persist to AppSettings, and push to the hot-path static cache the tiles read.</summary>
     [Fact]
     public void BindingSpineAndProgressRing_LoadOn_Persist_AndUpdateTheStaticCache()
     {
@@ -1563,8 +1502,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>Fade in, Tooltips and Smooth scrolling moved here from the Library's popup (2026-10-04): they load from
-    /// AppSettings, persist, and push to the statics the Library reads.</summary>
     [Fact]
     public void FadeInTooltipsAndSmoothScrolling_Load_Persist_AndUpdateTheStaticCaches()
     {
@@ -1603,7 +1540,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>Cosmetics pitch #6/#7 - both load on, and a change persists to AppSettings (read later by the splash / a list open).</summary>
     [Fact]
     public void ReadingListMosaicAndSplashAmbientMotion_LoadOn_AndPersist()
     {
@@ -1622,7 +1558,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(new ThemeService(() => new PaperbunkrDbContext(_dbOptions)).GetSplashAmbientMotion());
     }
 
-    /// <summary>Cosmetics pitch 2 #8/#9 - backdrop on and series accent off by default; both persist and reach the static cache.</summary>
     [Fact]
     public void HeroBackdropAndSeriesAccent_Defaults_Persist_AndUpdateTheStaticCache()
     {
@@ -1652,7 +1587,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>Cosmetics pitch 2 #17 - density loads as Comfortable, the choice persists and writes the live spacing tokens.</summary>
     [Fact]
     public void DensityText_LoadsComfortable_ChangePersists_AndAppliesTheTokens()
     {
@@ -1675,7 +1609,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>The hover multi-select checkbox is opt-in (Ctrl/Shift+click is the default way to multi-select); the choice persists and reaches the static cache the Library reads.</summary>
     [Fact]
     public void ShowSelectionCheckbox_DefaultsOff_Persists_AndUpdatesTheStaticCache()
     {
@@ -1797,7 +1730,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         vm.EnsureLoaded();
 
         Assert.Null(vm.BackgroundTexture);
-        // BackgroundTexture is null, but the swatch row still shows the fallback (first texture) as active.
         Assert.True(vm.TextureChoices.Single(c => c.Id == "neutral-dark").IsActive);
 
         using (var context = new PaperbunkrDbContext(_dbOptions))
@@ -1850,8 +1782,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(settings.EnableDragDropImport);
     }
 
-    // --- Tracker behavior (docs/superpowers/specs/2026-09-18-tracker-behavior-settings-design.md) ---
-
     [Fact]
     public void EnsureLoaded_TrackerBehavior_DefaultsMatchTheSpec()
     {
@@ -1862,7 +1792,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.True(vm.TrackerUpdateAfterReading);
         Assert.Equal(TrackerAutoUpdateMode.Always, vm.TrackerUpdateOnMarkRead);
         Assert.Equal("Always", vm.TrackerUpdateOnMarkReadText);
-        Assert.False(vm.TrackerAutoSyncFromTrackers); // deliberately off (differs from Komikku)
+        Assert.False(vm.TrackerAutoSyncFromTrackers);
         Assert.True(vm.TrackerUseSourceMetadata);
         Assert.Equal(new[] { "Always", "Ask", "Never" }, vm.TrackerUpdateModeNames);
     }
@@ -1923,7 +1853,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(TrackerAutoUpdateMode.Always, vm.TrackerUpdateOnMarkRead);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-05-nav-rail-hover-toggle-and-undo-redo-removal-design.md - same load/persist shape as the batch2 flags above.</summary>
     [Fact]
     public void EnsureLoaded_PopulatesNavRailHoverExpandEnabled_FromAppSettings()
     {
@@ -1979,7 +1908,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(context.GetOrCreateAppSettings().ReverseRtlNavigation);
     }
 
-    // Auto-update (docs/superpowers/specs/2026-09-01-auto-update-and-changelog-design.md)
     [Fact]
     public void EnsureLoaded_PopulatesCheckForUpdatesOnStartupFromAppSettings()
     {
@@ -2029,8 +1957,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(PreferencesSection.About, vm.ActiveSection);
     }
 
-    // About redesign (docs/superpowers/specs/2026-09-07-about-redesign-design.md) - legal docs open
-    // in the in-app viewer instead of Process.Start.
     [Fact]
     public void OpenLegalDocument_ExistingFile_PopulatesBlocksAndOpensViewer()
     {
@@ -2066,7 +1992,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(vm.IsLegalDocumentViewerOpen);
     }
 
-    // About polish (docs/superpowers/specs/2026-09-26-about-polish-design.md)
     [Fact]
     public void AboutTabs_StartOnOverview()
     {
@@ -2178,7 +2103,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.EndsWith("Comic and manga library", vm.AboutVersionLine);
     }
 
-    // App chrome (docs/superpowers/specs/2026-08-23-app-chrome-crash-reporter-and-tray-design.md §4)
     [Fact]
     public void EnsureLoaded_PopulatesMinimizeToTrayFromAppSettings()
     {
@@ -2233,8 +2157,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(context.GetOrCreateAppSettings().HighQualityPageDisplay);
     }
 
-    /// <summary>2026-09-16 - real user request: a way to turn off the comic reader's floating chrome
-    /// idle-fade, which was previously hardcoded always-on with no toggle at all.</summary>
     [Fact]
     public void EnsureLoaded_PopulatesReaderAutoHideChromeFromAppSettings()
     {
@@ -2262,8 +2184,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(context.GetOrCreateAppSettings().ReaderAutoHideChrome);
     }
 
-    // Rendering group on the Advanced tab
-    // (docs/superpowers/specs/2026-08-27-hardware-accelerated-rendering-design.md §10)
     [Fact]
     public void EnsureLoaded_PopulatesRenderingBackendFromAppSettings()
     {
@@ -2303,7 +2223,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal("graphics.json", source);
     }
 
-    // Reader tab additions (docs/superpowers/specs/2026-08-10-preferences-reader-tab-design.md)
     [Fact]
     public void EnsureLoaded_PopulatesReaderTabAdditionsFromAppSettings()
     {
@@ -2326,7 +2245,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.True(vm.DefaultAutoRotate);
     }
 
-    // Page transition animations (docs/superpowers/specs/2026-08-13-reader-page-transition-animations-design.md)
     [Fact]
     public void EnsureLoaded_PopulatesPageTransitionSettingsFromAppSettings()
     {
@@ -2369,7 +2287,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(500, context.GetOrCreateAppSettings().PageTransitionDurationMs);
     }
 
-    // Double-page spread (docs/superpowers/specs/2026-08-15-reader-double-page-spread-design.md)
     [Fact]
     public void EnsureLoaded_PopulatesDefaultPageLayoutModeFromAppSettings()
     {
@@ -2510,8 +2427,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(TapZoneLayout.Default, vm.PagedTapZoneLayout);
     }
 
-    // ===== Panels & zoom (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md) =====
-
     [Fact]
     public void EnsureLoaded_PanelSettings_DefaultGuidedOffAndSmartZoomOn()
     {
@@ -2540,8 +2455,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(settings.SmartDoubleClickZoom);
     }
 
-    // ===== Image quality (docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md) =====
-
     [Fact]
     public void ImageQualitySettings_DefaultOff_ThenPersistAndRaiseReaderDisplaySettingsChanged()
     {
@@ -2564,8 +2477,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(3, settings.DefaultSharpen);
         Assert.True(settings.AutoCropMargins);
     }
-
-    // ===== Comfort (docs/superpowers/specs/2026-09-25-comic-reader-comfort-design.md) =====
 
     [Fact]
     public void EnsureLoaded_ComfortSettings_DefaultToOffWithTheDocumentedValues()
@@ -2636,8 +2547,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(100, settings.WarmShiftStrength);
     }
 
-    // ===== Reader profiles (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md section 4) =====
-
     [Fact]
     public void EnsureLoaded_ListsTheBuiltInReaderProfiles_AndDefaultsToStandard()
     {
@@ -2696,7 +2605,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         vm.ReaderProfilesChanged += () => changed++;
 
         vm.RenameReaderProfileCommand.Execute(id);
-        vm.RenameReaderProfileCommand.Execute(vm.ReaderProfiles.First(p => p.IsBuiltIn).Id);   // ignored: built-in
+        vm.RenameReaderProfileCommand.Execute(vm.ReaderProfiles.First(p => p.IsBuiltIn).Id);
 
         Assert.Contains(vm.ReaderProfiles, p => p.Name == "Better name");
         Assert.DoesNotContain(vm.ReaderProfiles, p => p.Name == "Mine");
@@ -2713,7 +2622,7 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         vm.DeleteReaderProfileCommand.Execute(id);
         vm.DeleteReaderProfileCommand.Execute(vm.ReaderProfiles.First(p => p.IsBuiltIn).Id);
-        TestDispatcher.Drain();   // the refresh is deferred one dispatcher tick
+        TestDispatcher.Drain();
 
         Assert.DoesNotContain(vm.ReaderProfiles, p => p.Name == "Mine");
         Assert.Equal(3, vm.ReaderProfiles.Count);
@@ -2924,9 +2833,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Empty(verify.WatchedFolders);
     }
 
-    // ===================== Folder management redesign (docs/superpowers/specs/2026-09-07-library-
-    // folder-management-redesign-design.md) - empty states, segmented tabs, combined busy flag. =====================
-
     [Fact]
     public async Task HasWatchedFolders_ReflectsListState()
     {
@@ -3045,15 +2951,9 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Null(vm.CurrentComicFolderJob);
     }
 
-    // ===================== Scanning: missing-file handling (docs/superpowers/specs/2026-09-06-
-    // scan-missing-file-handling-design.md) - AutoRemoveMissingOnScan's effect on Scan Now.
-    // Reuses SeedMissingIssue above (already scopes FilePath under _scanRoot). =====================
-
     [Fact]
     public async Task ScanNow_AutoRemoveMissingOnScan_On_ReachesTwoStrikes_AutoRemoves()
     {
-        // Already at one strike from a prior Verify - Scan Now's own auto-triggered Verify supplies
-        // the second, crossing the two-strikes threshold.
         SeedMissingIssue("gone.cbz", missingVerificationCount: 1);
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
@@ -3101,15 +3001,14 @@ public class PreferencesScreenViewModelTests : IDisposable
         using var verify = new PaperbunkrDbContext(_dbOptions);
         var issueAfter = verify.Issues.Include(i => i.Series).Single(i => i.Id == issueId);
         Assert.False(issueAfter.FileIsMissing);
-        Assert.True(issueAfter.IsContentEmpty); // automatic cleanup must not run the full content probe
-        Assert.True(issueAfter.Series!.EmptyRowAcknowledged); // only full Verify resets this state
+        Assert.True(issueAfter.IsContentEmpty);
+        Assert.True(issueAfter.Series!.EmptyRowAcknowledged);
         Assert.Empty(verify.RemovedLibraryEntries);
     }
 
     [Fact]
     public async Task ScanNow_AutoRemoveMissingOnScan_Off_LeavesConfirmedMissingIssueInPlace()
     {
-        // Setting stays at its default (false) - no AppSettings write.
         SeedMissingIssue("gone.cbz", missingVerificationCount: 1);
 
         var vm = CreateViewModel();
@@ -3126,10 +3025,6 @@ public class PreferencesScreenViewModelTests : IDisposable
     [Fact]
     public async Task ScanNow_AutoRemoveMissingOnScan_On_UnreachableDriveRoot_LeavesIssueForManualReview()
     {
-        // "?:" is not a valid drive letter on any real Windows install - stands in for "unplugged",
-        // same trick LibraryHealthServiceTests uses for IsPathRootReachable. Built inline (not via
-        // SeedMissingIssue, which always scopes the path under _scanRoot) so the path stays exactly
-        // this bogus root.
         int issueId;
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
@@ -3154,9 +3049,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(2, issueAfter.MissingVerificationCount);
         Assert.Empty(verify.RemovedLibraryEntries);
     }
-
-    // --- Book Folders (novels) - moved here from the Books screen
-    // (docs/superpowers/specs/2026-08-27-books-section-restyle-and-folders-to-preferences-plan.md) ---
 
     [Fact]
     public async Task AddBookFolder_UserPicksFolder_PersistsAndRefreshesList()
@@ -3254,13 +3146,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal("Generating covers finished", completionToast!.Title);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-08-30-cover-thumbnail-content-verification-design.md - separate
-    /// command from GenerateCovers, covers comics and books in one run. Seeds one of each so the
-    /// completion toast's combined total (a real bug caught during design review: two sequential
-    /// progress callbacks sharing one toast can make the total undercount/jump backward if not
-    /// accumulated) is actually checkable.
-    /// </summary>
     [Fact]
     public async Task VerifyCoversCommand_RunsAsActivityJob_ThatSucceedsWithCombinedTotal()
     {
@@ -3285,11 +3170,8 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(vm.IsVerifyingCovers);
         Assert.NotNull(completionToast);
         Assert.Equal("Verifying covers finished", completionToast!.Title);
-        Assert.Equal("Re-checked 2 covers", completionToast!.Message); // 1 issue + 1 book
+        Assert.Equal("Re-checked 2 covers", completionToast!.Message);
     }
-
-    // --- Clear Cover Cache (docs/superpowers/specs/2026-08-30-cover-thumbnail-content-
-    //     verification-design.md) - TwoStepConfirm escape hatch, independent of VerifyCovers. ---
 
     [Fact]
     public void ClearComicCoverCacheConfirm_FirstTrigger_ArmsWithoutDeletingAnything()
@@ -3321,7 +3203,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         }
         new CoverThumbnailService(() => new PaperbunkrDbContext(_dbOptions)).TryGenerateThumbnail(issueId, Path.Combine(_scanRoot, "1.cbz"), fileSize: 1);
         Directory.CreateDirectory(CoverThumbnailPaths.ThumbnailDirectory);
-        string strayFile = Path.Combine(CoverThumbnailPaths.ThumbnailDirectory, "999-cafef00d.jpg"); // an orphan that must go too
+        string strayFile = Path.Combine(CoverThumbnailPaths.ThumbnailDirectory, "999-cafef00d.jpg");
         File.WriteAllBytes(strayFile, new byte[] { 1 });
 
         var activity = new ActivityService(a => a(), _ => { });
@@ -3329,16 +3211,16 @@ public class PreferencesScreenViewModelTests : IDisposable
         activity.CompletionToastRequested += request => completionToast = request;
         var vm = CreateViewModel(activity: activity);
 
-        vm.ClearComicCoverCacheConfirm.TriggerCommand.Execute(null); // arm
-        vm.ClearComicCoverCacheConfirm.TriggerCommand.Execute(null); // confirm - fire-and-forget
-        await Task.Delay(500); // let the fire-and-forget rebuild finish (headless dispatcher, no completion signal to await directly)
+        vm.ClearComicCoverCacheConfirm.TriggerCommand.Execute(null);
+        vm.ClearComicCoverCacheConfirm.TriggerCommand.Execute(null);
+        await Task.Delay(500);
 
-        Assert.False(File.Exists(strayFile)); // wiped, not just skipped
+        Assert.False(File.Exists(strayFile));
         Assert.False(vm.IsGeneratingCovers);
         Assert.NotNull(completionToast);
         Assert.Equal("Rebuilding comic covers finished", completionToast!.Title);
         var stem = CoverFingerprint.Stem(issueId, Path.Combine(_scanRoot, "1.cbz"), 1);
-        Assert.True(File.Exists(CoverThumbnailPaths.GetCachePath(stem))); // regenerated, not left blank
+        Assert.True(File.Exists(CoverThumbnailPaths.GetCachePath(stem)));
     }
 
     [Fact]
@@ -3367,8 +3249,8 @@ public class PreferencesScreenViewModelTests : IDisposable
         activity.CompletionToastRequested += request => completionToast = request;
         var vm = CreateViewModel(activity: activity);
 
-        vm.ClearBookCoverCacheConfirm.TriggerCommand.Execute(null); // arm
-        vm.ClearBookCoverCacheConfirm.TriggerCommand.Execute(null); // confirm - fire-and-forget
+        vm.ClearBookCoverCacheConfirm.TriggerCommand.Execute(null);
+        vm.ClearBookCoverCacheConfirm.TriggerCommand.Execute(null);
         await Task.Delay(500);
 
         Assert.False(File.Exists(strayFile));
@@ -3427,8 +3309,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.True(vm.IsAdvancedSection);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-24-navigation-shell-motion-system-design.md - Plugins
-    /// moved from a standalone rail screen into this section.</summary>
     [Fact]
     public void GoPlugins_SetsActiveSectionFlag()
     {
@@ -3471,13 +3351,11 @@ public class PreferencesScreenViewModelTests : IDisposable
         var format = vm.FileAssociations[0];
 
         vm.ToggleFileAssociationCommand.Execute(format);
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs(); // the list refresh is deferred - the toggle lives in the row
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.True(vm.FileAssociations[0].IsAssociated);
         Assert.True(shell.RefreshCalled);
     }
-
-    // ===================== File Explorer thumbnails column (docs/superpowers/specs/2026-09-30-explorer-cover-thumbnails-design.md, layout B) =====================
 
     [Fact]
     public void FileTypes_OnlyThumbnailTypesGetAThumbnailToggle()
@@ -3488,7 +3366,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Contains(vm.FileAssociations, f => f.ExtensionList.Contains(".pdf") && f.HasThumbnail);
         Assert.Contains(vm.FileAssociations, f => f.ExtensionList == ".zip" && !f.HasThumbnail);
         Assert.Contains(vm.FileAssociations, f => f.ExtensionList.Contains(".fb2") && !f.HasThumbnail);
-        Assert.DoesNotContain(vm.FileAssociations, f => f.ExtensionList.Contains(".djvu") && f.HasThumbnail); // no ddjvu.exe
+        Assert.DoesNotContain(vm.FileAssociations, f => f.ExtensionList.Contains(".djvu") && f.HasThumbnail);
     }
 
     [Fact]
@@ -3534,7 +3412,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(10, context.GetOrCreateAppSettings().BackupsToKeep);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-29-db-corruption-safeguards-design.md §2.</summary>
     [Fact]
     public void ChangingAutoBackupSettings_PersistsToAppSettings()
     {
@@ -3706,7 +3583,7 @@ public class PreferencesScreenViewModelTests : IDisposable
             context.SaveChanges();
             context.Issues.Add(new Paperbunkr.Data.Entities.Issue { SeriesId = series.Id, Number = "1", FilePath = @"C:\a.cbz" });
             context.Issues.Add(new Paperbunkr.Data.Entities.Issue { SeriesId = series.Id, Number = "2", FilePath = @"C:\b.cbz" });
-            context.Issues.Add(new Paperbunkr.Data.Entities.Issue { SeriesId = series.Id, Number = "3", IsPlaceholder = true }); // no file - skipped
+            context.Issues.Add(new Paperbunkr.Data.Entities.Issue { SeriesId = series.Id, Number = "3", IsPlaceholder = true });
             context.SaveChanges();
         }
 
@@ -3719,8 +3596,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(2, enqueued.Count);
         Assert.All(enqueued, e => Assert.True(e.Manual));
     }
-
-    // --- Library Health (docs/superpowers/specs/2026-09-06-missing-files-library-health-design.md) ---
 
     private int SeedMissingIssue(string fileName = "gone.cbz", int missingVerificationCount = 0, bool missingAcknowledged = false, string seriesName = "Ghost Series")
     {
@@ -3740,8 +3615,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         context.SaveChanges();
         return issue.Id;
     }
-
-    // ===== Reported pages (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md 4) =====
 
     private int SeedPageReport(int pageNumber = 4, PageReportReason reason = PageReportReason.Blank, string seriesName = "Ghost Series")
     {
@@ -3801,7 +3674,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         vm.EnsureLoaded();
 
         vm.PageReportItems[0].DismissCommand.Execute(null);
-        TestDispatcher.Drain(); // the refresh is deferred one dispatcher tick
+        TestDispatcher.Drain();
 
         Assert.Empty(vm.PageReportItems);
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -3962,10 +3835,6 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         row.DismissCommand.Execute(null);
 
-        // DismissMissingFile defers RefreshLibraryHealth() via Dispatcher.UIThread.Post (see its own
-        // doc comment - avoids detaching this same button mid-route). Headless tests have no running
-        // dispatcher loop, so the queued job needs an explicit pump (same idiom already used
-        // elsewhere in this test project, e.g. PluginScreenViewModelTests).
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.MissingFileItems);
@@ -3984,9 +3853,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         row.DeleteConfirm.TriggerCommand.Execute(null);
         row.DeleteConfirm.TriggerCommand.Execute(null);
 
-        // RemoveMissingFile defers RefreshLibraryHealth() via Dispatcher.UIThread.Post (see its own
-        // doc comment - avoids detaching this same button mid-route). Headless tests have no running
-        // dispatcher loop, so the queued job needs an explicit pump.
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.MissingFileItems);
@@ -4122,15 +3988,12 @@ public class PreferencesScreenViewModelTests : IDisposable
         row.DeleteConfirm.TriggerCommand.Execute(null);
         row.DeleteConfirm.TriggerCommand.Execute(null);
 
-        // RemoveMissingFile defers RefreshLibraryHealth() via Dispatcher.UIThread.Post - see the
-        // matching comment in RemoveMissingFile_WritesRemovedLibraryEntry_ThenDeletesIssue above.
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         var removedRow = Assert.Single(vm.RecentlyRemovedItems);
 
         removedRow.RestoreCommand.Execute(null);
 
-        // RestoreRemovedEntry defers RefreshLibraryHealth() the same way.
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.RecentlyRemovedItems);
@@ -4142,9 +4005,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(0, restored.MissingVerificationCount);
         Assert.Equal("Ghost Series", context.Series.Single().Name);
     }
-
-    // ===================== Find Similar Series + Empty Rows (docs/superpowers/specs/2026-09-17-
-    // series-name-matching-and-empty-row-cleanup-design.md) =====================
 
     [Fact]
     public void FindSimilarSeries_GroupsByStripDownKey_TargetIsMostIssues()
@@ -4170,8 +4030,8 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.True(vm.HasScannedSimilarSeries);
         Assert.False(vm.NoSimilarSeriesCandidates);
         Assert.True(vm.LibraryHealthSections.SimilarSeries.IsOpen);
-        Assert.Equal("Cataclysm - The Ultimates", row.IncomingName); // fewer issues = source
-        Assert.Equal("Cataclysm: The Ultimates", row.MatchedName); // more issues = target
+        Assert.Equal("Cataclysm - The Ultimates", row.IncomingName);
+        Assert.Equal("Cataclysm: The Ultimates", row.MatchedName);
     }
 
     [Fact]
@@ -4197,10 +4057,6 @@ public class PreferencesScreenViewModelTests : IDisposable
     [Fact]
     public void Merge_CallsSeriesMergeHelper_AndRemovesRow()
     {
-        // Unequal issue counts, deliberately - target selection is "most issues wins", and with a
-        // tie the lowest-Id row wins instead (see FindSimilarSeries_GroupsByStripDownKey_
-        // TargetIsMostIssues), so an equal-count seed here would make which row survives ambiguous
-        // by insertion order rather than by the behavior this test means to exercise.
         int sourceId, targetId;
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
@@ -4230,7 +4086,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         using var verify = new PaperbunkrDbContext(_dbOptions);
         Assert.Null(verify.Series.Find(sourceId));
         var target2 = verify.Series.Include(s => s.Issues).Single(s => s.Id == targetId);
-        Assert.Equal(3, target2.Issues.Count); // source's issue folded into the target's existing 2
+        Assert.Equal(3, target2.Issues.Count);
     }
 
     [Fact]
@@ -4300,9 +4156,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Contains("#1", row.DisplayLabel);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md #5 - the severity that used to be a
-    /// text suffix on <c>DisplayLabel</c> is now data the chip binds to: amber Missing until the confirm
-    /// threshold, red Confirmed missing after it, red Unreadable for content-empty issues.</summary>
     [Fact]
     public void HealthRows_CarrySeverity_NotATextSuffix()
     {
@@ -4386,8 +4239,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         using var verify = new PaperbunkrDbContext(_dbOptions);
         Assert.True(verify.Series.Find(seriesId)!.EmptyRowAcknowledged);
     }
-
-    // ===== Dismissed sub-groups (docs/superpowers/specs/2026-09-28-library-health-dismissed-rows-design.md) =====
 
     [Fact]
     public void RefreshLibraryHealth_DismissedMissingFile_ListedInDismissedGroupOnly()
@@ -4521,7 +4372,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Single(vm.EmptySeriesItems);
     }
 
-    /// <summary>Returns a configurable file path for both open/save dialogs - used by the keyboard-shortcut import/export round-trip tests, neither existing fake above supports this.</summary>
     private sealed class FileRoundTripPicker : IFilePickerService
     {
         public string? OpenPathToReturn { get; set; }
@@ -4535,9 +4385,6 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         public Task SetClipboardTextAsync(string text) => Task.CompletedTask;
     }
-
-    // Automation redesign (docs/superpowers/specs/2026-09-08-automation-tasks-redesign-design.md) -
-    // CreateViewModel never wires a scheduler, so these tests attach their own fake.
 
     private static ScheduledTaskRow FakeRow(string id, bool enabled) => new()
     {
@@ -4608,8 +4455,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.False(scheduler.Tasks.Single(r => r.TaskId == "d").Enabled);
     }
 
-    // --- SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md) ---
-
     [Theory]
     [InlineData(nameof(ImageFitMode.FitHeight))]
     [InlineData(nameof(ImageFitMode.BestFit))]
@@ -4643,10 +4488,6 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Equal(Enum.GetNames<ScheduledTaskNotificationLevel>(), vm.NotificationLevelNames);
     }
 
-    /// <summary>Records calls and mirrors <see cref="ISchedulerService.SetEnabled"/> onto the backing
-    /// rows (and raises Changed, matching real SchedulerService behavior) so
-    /// PreferencesScreenViewModel's RebuildScheduledTasks subscription keeps ScheduledTasks in
-    /// sync the same way it would against the real scheduler.</summary>
     private sealed class FakeSchedulerService : ISchedulerService
     {
         public List<ScheduledTaskRow> Tasks { get; } = new();

@@ -9,22 +9,12 @@ using Paperbunkr.App.Theming.Runtime;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// The no-editor authoring path (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 6, decision D9): a theme
-/// is exported exactly as it is installed (a starting point for writing another one), and the user's own customizations are exported and
-/// imported as a separate small JSON file. Neither writes anything into an installed theme.
-/// </summary>
 public partial class ThemeService
 {
-    /// <summary>The largest customizations file that will be read. A real one is a few kilobytes.</summary>
     private const long MaxCustomizationsBytes = 1024 * 1024;
 
     private static readonly JsonSerializerOptions ExportJsonOptions = new() { WriteIndented = true };
 
-    /// <summary>
-    /// Writes the theme family <paramref name="themeKey"/> belongs to as a <c>.crpck</c> at <paramref name="destinationPath"/>: every file of
-    /// the package, unchanged. Works for a built-in theme too, which makes any of them a template. The user's overrides are not included.
-    /// </summary>
     public bool ExportThemePackage(string themeKey, string destinationPath, out string? error)
     {
         error = null;
@@ -77,7 +67,6 @@ public partial class ThemeService
         }
     }
 
-    /// <summary>Writes everything the user has customized (all scopes, layout adjustments, contrast boost, effect quality) as one JSON file.</summary>
     public bool ExportCustomizations(string destinationPath, out string? error)
     {
         error = null;
@@ -86,7 +75,6 @@ public partial class ThemeService
             var root = ThemeOverrideSerializer.Serialize(_overrideStore.Load());
             using (var context = _contextFactory())
             {
-                // The Personalize values travel with the overrides (docs/superpowers/specs/2026-11-06-looks-and-presets-design.md).
                 root[PersonalizationSnapshot.BlockName] = PersonalizationSnapshot.From(context.GetOrCreateAppSettings()).ToJson();
             }
 
@@ -100,13 +88,8 @@ public partial class ThemeService
         }
     }
 
-    /// <summary>
-    /// Replaces the user's customizations with the ones in a file written by <see cref="ExportCustomizations"/> and applies them live. The file
-    /// is data only; a value in it that is not valid for its token is ignored when the theme is resolved, exactly like one typed by hand.
-    /// </summary>
     public bool ImportCustomizations(string sourcePath, out string? error) => ImportCustomizations(sourcePath, out error, out _);
 
-    /// <summary>As above; <paramref name="note"/> says when the file's Personalize values were skipped (written by a newer version).</summary>
     public bool ImportCustomizations(string sourcePath, out string? error, out string? note)
     {
         note = null;
@@ -159,7 +142,6 @@ public partial class ThemeService
         }
     }
 
-    /// <summary>Applies an imported look's Personalize values through their usual setters: the accent, the body font, then the rest (with the glow tier) in one apply.</summary>
     private void ApplySnapshot(PersonalizationSnapshot look)
     {
         SetAccentOverrideHex(look.Accent);

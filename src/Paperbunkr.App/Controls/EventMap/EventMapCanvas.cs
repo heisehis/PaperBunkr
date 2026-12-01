@@ -10,7 +10,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>A single, viewport-culled drawing surface for the event and continuity maps.</summary>
 public sealed partial class EventMapCanvas : Control
 {
     public static readonly StyledProperty<EventMapLayoutResult?> LayoutProperty = AvaloniaProperty.Register<EventMapCanvas, EventMapLayoutResult?>(nameof(Layout));

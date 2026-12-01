@@ -11,14 +11,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>The chapters MangaDex lists under one volume that the library doesn't have.</summary>
 public sealed record MissingChapterGroup(string Label, string Numbers, int Count);
 
-/// <summary>
-/// The manga Detail screen's "Missing chapters" card (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md
-/// Part 1): chapters MangaDex lists that the library lacks, grouped by volume, with a have/total badge. Opening a series reads the cached
-/// MangaDex list only - no network on open; "Check MangaDex" fetches it. Report-only, nothing here edits an issue.
-/// </summary>
 public sealed partial class MissingChaptersViewModel : ObservableObject
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -35,12 +29,10 @@ public sealed partial class MissingChaptersViewModel : ObservableObject
 
     public ObservableCollection<MissingChapterGroup> Groups { get; } = new();
 
-    /// <summary>The series is linked to MangaDex, so the card is worth showing at all.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsVisible))]
     private bool _isLinked;
 
-    /// <summary>A MangaDex list has been fetched for this series (at any time).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Badge), nameof(Summary), nameof(IsComplete), nameof(NeverChecked), nameof(CanMapVolumes))]
     private bool _hasReport;
@@ -64,12 +56,10 @@ public sealed partial class MissingChaptersViewModel : ObservableObject
     [ObservableProperty]
     private bool _isExpanded;
 
-    /// <summary>What the library's numbers stand for in the current report (chapters, or volumes when the files are volumes).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanMapVolumes))]
     private AlignmentUnit _unit = AlignmentUnit.Chapters;
 
-    /// <summary>Some file of this series has a chapter range recorded (Phase 7).</summary>
     [ObservableProperty]
     private bool _hasMappings;
 
@@ -83,7 +73,6 @@ public sealed partial class MissingChaptersViewModel : ObservableObject
 
     public bool IsVisible => IsLinked;
 
-    /// <summary>The files are numbered by volume and none has a chapter range yet, so "Map volumes to chapters" would help.</summary>
     public bool CanMapVolumes => HasReport && Unit == AlignmentUnit.Volumes && !IsChecking;
 
     public bool CanCheck => !IsChecking;
@@ -96,7 +85,6 @@ public sealed partial class MissingChaptersViewModel : ObservableObject
 
     public bool IsComplete => HasReport && RemoteCount > 0 && MissingCount == 0;
 
-    /// <summary>"have/total", e.g. <c>38/42</c>; empty until a MangaDex list exists.</summary>
     public string Badge => HasReport && RemoteCount > 0 ? $"{RemoteCount - MissingCount:N0}/{RemoteCount:N0}" : string.Empty;
 
     public string Summary
@@ -121,7 +109,6 @@ public sealed partial class MissingChaptersViewModel : ObservableObject
         }
     }
 
-    /// <summary>Loads the cached comparison for a series; hides the card when the series isn't linked to MangaDex.</summary>
     public void Load(int seriesId, bool keepStatus = false)
     {
         _seriesId = seriesId;
@@ -136,10 +123,6 @@ public sealed partial class MissingChaptersViewModel : ObservableObject
         HasMappings = IsLinked && CollectionContentService.HasRanges(context, seriesId);
     }
 
-    /// <summary>
-    /// Records, for each volume file, the chapters MangaDex files under that volume (Phase 7), so a library of volumes stops reading as "every
-    /// chapter missing". Uses the cached list (fetching it only when there is none) and never touches a file or an issue's own number.
-    /// </summary>
     [RelayCommand]
     private async Task MapVolumesAsync()
     {
@@ -182,7 +165,6 @@ public sealed partial class MissingChaptersViewModel : ObservableObject
         Load(seriesId, keepStatus: true);
     }
 
-    /// <summary>Removes the chapter ranges "Map volumes to chapters" wrote (a range entered by hand stays).</summary>
     [RelayCommand]
     private void ClearMappings()
     {
@@ -217,7 +199,6 @@ public sealed partial class MissingChaptersViewModel : ObservableObject
         try
         {
             using var context = _contextFactory();
-            // A manual check always asks again, so a cached list can't answer it.
             var report = await ChapterAlignmentResolver.BuildAsync(context, seriesId, _client, _nowUtc(), forceRefresh: true);
             if (_seriesId == seriesId)
             {

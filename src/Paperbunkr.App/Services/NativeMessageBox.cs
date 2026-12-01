@@ -3,26 +3,12 @@ using System.Runtime.InteropServices;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Result of <see cref="NativeMessageBox.ShowNotResponding"/> - which native button the user clicked.
-/// </summary>
 internal enum NativeMessageBoxResult
 {
     Wait,
     ForceExit,
 }
 
-/// <summary>
-/// A raw <c>user32.dll</c> <c>MessageBoxW</c> P/Invoke shim, used only by
-/// <see cref="FreezeWatchdogService"/> to notify the user when the UI thread has stopped
-/// responding. This deliberately does not go through Avalonia at all: Avalonia has a single
-/// Dispatcher/UI thread per process, so an Avalonia-rendered window can't be shown from the
-/// watchdog thread while that same thread is stuck - a native message box, by contrast, is
-/// entirely independent of Avalonia's dispatcher and works regardless of the app's state. See
-/// docs/superpowers/specs/2026-08-23-app-chrome-crash-reporter-and-tray-design.md §3. Windows-only,
-/// consistent with this project's "Windows-first, cross-platform later" scope
-/// (docs/onboarding.md §1).
-/// </summary>
 internal static class NativeMessageBox
 {
     private const uint MB_RETRYCANCEL = 0x00000005;

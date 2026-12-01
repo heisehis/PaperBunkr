@@ -10,14 +10,12 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Best-effort, throttled provider enrichment for events with already verified provider arc IDs.</summary>
 public static class StoryEventDetailsCompletion
 {
     private static readonly TimeSpan RefreshAfter = TimeSpan.FromDays(30);
 
     public sealed record RefreshResult(bool HasProviderIdentity, bool Attempted, bool Changed, string? Provider);
 
-    /// <summary>Explicit event-page refresh. Bypasses the automatic 30-day throttle while preserving user-entered details.</summary>
     public static async Task<RefreshResult> RefreshEventAsync(PaperbunkrDbContext context, int eventId, CancellationToken cancellationToken)
     {
         var row = await context.StoryEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken).ConfigureAwait(false);
@@ -71,7 +69,7 @@ public static class StoryEventDetailsCompletion
                     }
                 }
                 catch (OperationCanceledException) { throw; }
-                catch { /* offline and provider errors leave the event usable; retry on a later explicit load */ }
+                catch {  }
                 if (!string.IsNullOrWhiteSpace(storyEvent.Description) && (storyEvent.CoverSource == StoryEventCoverSource.Manual || !string.IsNullOrWhiteSpace(storyEvent.CoverImageUrl))) break;
             }
             if (attempted) { storyEvent.DetailsCheckedAt = DateTime.UtcNow; changed = true; }

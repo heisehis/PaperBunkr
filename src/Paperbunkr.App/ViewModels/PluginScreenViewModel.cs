@@ -12,14 +12,6 @@ using Paperbunkr.Plugins.Abstractions.Ui;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Plugin screen (docs/superpowers/specs/2026-09-12-plugin-management-screen-redesign-design.md) -
-/// master-detail: a sidebar of installed packages (<see cref="Packages"/>/<see cref="FilteredPackages"/>)
-/// and a detail pane for whichever one is selected (<see cref="SelectedPackageDetail"/>). Replaces the
-/// previous flat "Packages panel + commands grouped by hook" layout (docs/superpowers/specs/2026-08-
-/// 24-plugin-api-v2-design.md §6) - that grouping scattered one plugin's own commands across
-/// unrelated sections and gave no way to reach a native plugin's compiled settings UI at all.
-/// </summary>
 public partial class PluginScreenViewModel : ViewModelBase
 {
     private readonly IFilePickerService _filePicker;
@@ -32,7 +24,6 @@ public partial class PluginScreenViewModel : ViewModelBase
     {
     }
 
-    /// <summary>Test seam - substitute a <see cref="PluginPackageService"/> pointed at an isolated folder pair instead of the real %AppData% one.</summary>
     internal PluginScreenViewModel(IFilePickerService filePicker, IDialogService dialogs, PluginPackageService packageService)
     {
         _filePicker = filePicker;
@@ -52,7 +43,6 @@ public partial class PluginScreenViewModel : ViewModelBase
 
     partial void OnFilterTextChanged(string value) => ApplyFilter();
 
-    /// <summary>Called once from <c>App.axaml.cs</c> after <see cref="PluginHostService.Initialize"/> has discovered/precompiled every plugin - the host doesn't exist yet when this ViewModel is constructed in <c>MainViewModel</c>'s own constructor.</summary>
     public void AttachHost(PluginHostService host)
     {
         _host = host;
@@ -62,11 +52,8 @@ public partial class PluginScreenViewModel : ViewModelBase
         Refresh();
     }
 
-    // ---- Developer mode (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A1-A3) ----
-
     private bool _developerMode;
 
-    /// <summary>Saved, off by default. On: script plugins reload when their files change, and the log pane and "New plugin…" appear.</summary>
     public bool DeveloperMode
     {
         get => _developerMode;
@@ -83,7 +70,6 @@ public partial class PluginScreenViewModel : ViewModelBase
                 _host.DeveloperMode = value;
             }
 
-            // The detail pane gains or loses its log pane; rebuilt after the toggle's own click finishes routing.
             Avalonia.Threading.Dispatcher.UIThread.Post(Refresh);
         }
     }
@@ -122,11 +108,6 @@ public partial class PluginScreenViewModel : ViewModelBase
         Packages.Clear();
         SelectedPackageDetail = null;
 
-        // An update-in-progress (design note: PackageManager.Install now auto-stages the older,
-        // same-key copy for removal instead of requiring a separate manual Remove first) briefly
-        // has TWO folders for the one logical plugin - the still-Installed old version and the new
-        // PendingInstall one - until the next restart commits both. Group by key so that shows as
-        // one row (the pending copy, since that's what the user is about to get), not two.
         foreach (var group in _packageService.GetPackages().GroupBy(p => p.Key))
         {
             var candidates = group.ToList();
@@ -139,8 +120,6 @@ public partial class PluginScreenViewModel : ViewModelBase
 
         ApplyFilter();
 
-        // Re-select the same package by key across a refresh (e.g. after Reload/master-toggle),
-        // rather than silently losing the user's current selection.
         if (selectedKey is not null)
         {
             var toReselect = Packages.FirstOrDefault(p => p.Package.Key == selectedKey);
@@ -179,9 +158,6 @@ public partial class PluginScreenViewModel : ViewModelBase
             scopedCommands,
             _host,
             _filePicker,
-            // A native package carries its own load error (which already includes a requiresApi block);
-            // a script package blocked by requiresApi registers no commands, so the engine's blocked
-            // reason is the only place that failure is visible - show it in the same banner.
             loadError: loadResult?.LoadError ?? apiInfo?.BlockedReason,
             hasConfigure: loadResult?.Module is INativePluginSettingsUi || _host.Engine.SettingsSchemas.ContainsKey(row.Package.Key),
             onRemoved: () => RemovePackage(row.Package),
@@ -189,13 +165,6 @@ public partial class PluginScreenViewModel : ViewModelBase
             requiresApi: apiInfo?.RequiresApi);
     }
 
-    /// <summary>Health dot (docs §4.3) - a native package whose own load failed is broken; a package
-    /// (either tier) that produced at least one command and every one of them is broken is broken.
-    /// A package with zero discovered commands is never automatically flagged broken here - that's
-    /// indistinguishable from a legitimate config-only script package or a native package that simply
-    /// registers nothing, and guessing based on what *other* packages produced in the same pass isn't
-    /// a real signal about *this* one (a design-doc phrasing this implementation corrected once
-    /// actually written out - see §4.3's own note).</summary>
     private bool IsPackageBroken(PackageManager.Package package)
     {
         if (_host is null)
@@ -212,8 +181,6 @@ public partial class PluginScreenViewModel : ViewModelBase
             }
         }
 
-        // A script package blocked by requiresApi registers zero commands, and the rule below
-        // deliberately never flags a zero-command package broken - so it needs its own check.
         if (_host.Engine.PackageApiInfo.GetValueOrDefault(package.Key)?.BlockedReason is not null)
         {
             return true;
@@ -223,11 +190,6 @@ public partial class PluginScreenViewModel : ViewModelBase
         return ownCommands.Count > 0 && ownCommands.All(c => c.IsBroken);
     }
 
-    /// <summary>
-    /// Opens a file picker for a plugin package zip (CE's own "Script Archive|*.zip" format - see
-    /// <see cref="PluginPackageService"/>), confirms an overwrite if a same-named package is already
-    /// installed (matching CE's own prompt), installs, and re-discovers immediately - no restart.
-    /// </summary>
     [RelayCommand]
     private async Task InstallPackage()
     {
@@ -237,15 +199,9 @@ public partial class PluginScreenViewModel : ViewModelBase
             return;
         }
 
-        // Version-aware confirm (design note: re-picking a newer build of an already-installed
-        // plugin is now a real one-step update - PackageManager.Install auto-stages the old, same-
-        // key copy for removal - so the prompt should say so instead of the old generic "Overwrite?"
-        // that gave no sense of what was actually changing).
         PackageManager.Package? incoming = TryPeekPackage(file);
         PackageManager.Package? installed = incoming is not null ? _packageService.GetInstalledPackageByKey(incoming.Key) : null;
 
-        // Plugin API 4.5 (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §F): every confirm says what kind of
-        // plugin this is and which hosts it declares it talks to.
         string about = DescribePackage(incoming, file);
 
         if (installed is not null)
@@ -265,8 +221,6 @@ public partial class PluginScreenViewModel : ViewModelBase
         }
         else if (_packageService.PackageFileExists(file))
         {
-            // Same display name but a different (or unreadable) key - genuinely ambiguous, keep the
-            // original safe/generic wording rather than guessing at an update relationship.
             bool overwrite = await _dialogs.ConfirmAsync(
                 $"A plugin package with this name is already installed. Overwrite it?\n\n{about}",
                 confirmLabel: "Overwrite", cancelLabel: "Cancel");
@@ -277,7 +231,6 @@ public partial class PluginScreenViewModel : ViewModelBase
         }
         else
         {
-            // A fresh install asks too (it never used to), so the user sees the plugin's declared access before it runs.
             string name = incoming?.Name ?? System.IO.Path.GetFileNameWithoutExtension(file);
             string version = string.IsNullOrEmpty(incoming?.Version) ? string.Empty : $" v{incoming!.Version}";
             bool proceed = await _dialogs.ConfirmAsync($"Install \"{name}\"{version}?\n\n{about}", title: "Install plugin",
@@ -297,9 +250,6 @@ public partial class PluginScreenViewModel : ViewModelBase
         _host?.RediscoverPlugins();
         Refresh();
 
-        // A Native-tier install stays pending until the next launch (docs/superpowers/specs/2026-09-
-        // 11-plugin-api-v4-native-tier-design.md §4) - the toast has to say so, not claim "no restart
-        // needed" the way every Script-tier install still truthfully can.
         var justInstalled = Packages.FirstOrDefault(p => p.Package.PackageType == PackageManager.PackageType.PendingInstall);
         if (justInstalled is not null)
         {
@@ -318,10 +268,6 @@ public partial class PluginScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Peeks a package file's manifest (key/name/version) without staging an install -
-    /// <see cref="PackageManager.Package.CreateFromFile"/> already does this exact peek internally
-    /// for <see cref="PluginPackageService.PackageFileExists"/>; reusing it here directly avoids a
-    /// second, parallel peek path.</summary>
     private static PackageManager.Package? TryPeekPackage(string file)
     {
         try
@@ -334,7 +280,6 @@ public partial class PluginScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The confirm's description of a package: its tier and its declared network hosts (Plugin API 4.5 §F).</summary>
     internal static string DescribePackage(PackageManager.Package? package, string file)
     {
         string tier = package?.IsNativeTier == true
@@ -343,7 +288,6 @@ public partial class PluginScreenViewModel : ViewModelBase
         return $"{tier}\n{PluginNetworkHosts.Describe(ReadDeclaredHosts(file))}.";
     }
 
-    /// <summary>The <c>&lt;Network&gt;</c> hosts in a package's <c>plugin.xml</c>, read straight from the zip; empty when there are none or it can't be read.</summary>
     internal static IReadOnlyList<string> ReadDeclaredHosts(string packageFile)
     {
         string temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"pb-peek-{System.Guid.NewGuid():N}.xml");
@@ -379,10 +323,6 @@ public partial class PluginScreenViewModel : ViewModelBase
 
     private enum VersionChange { Unknown, Newer, Same, Older }
 
-    /// <summary>Best-effort semantic-version compare for the install-confirm prompt's wording only -
-    /// never blocks an install either way, a plugin author's own version string not parsing as a
-    /// <see cref="Version"/> just means the prompt falls back to generic "replace" wording instead of
-    /// a specific newer/older/same claim it can't actually verify.</summary>
     private static VersionChange DescribeVersionChange(string? installedVersion, string? incomingVersion)
     {
         if (!System.Version.TryParse(installedVersion, out var installed) || !System.Version.TryParse(incomingVersion, out var incoming))
@@ -403,15 +343,8 @@ public partial class PluginScreenViewModel : ViewModelBase
         _packageService.Uninstall(package);
         _host?.RediscoverPlugins();
 
-        // Deferred: this command runs from the detail pane's own TwoStepConfirm "Confirm" Button.Click
-        // still routing through this same view. Refresh clears Packages/SelectedPackageDetail, which
-        // would detach that same button mid-route and crash Avalonia's detach walk with an
-        // ArgumentOutOfRangeException (see Paperbunkr.App.Controls.SuggestBox.Commit for the fully
-        // diagnosed case).
         Avalonia.Threading.Dispatcher.UIThread.Post(Refresh);
 
-        // Same restart-to-apply gap as InstallPackage above - only the Native tier defers the actual
-        // removal (Uninstall just drops a ".remove" marker for it), so only that tier needs telling.
         if (package.IsNativeTier)
         {
             _host?.RaisePendingRestartAlert(

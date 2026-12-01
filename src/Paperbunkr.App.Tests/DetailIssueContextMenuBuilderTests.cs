@@ -6,15 +6,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="DetailIssueContextMenuBuilder"/> (docs/superpowers/specs/2026-08-31-
-/// keyboard-operability-design.md) - the comic Detail screen's issue-tile menu, which turned out to
-/// have an already-dead <c>IssueContextMenu</c> resource (found during a broader sweep) rather than
-/// no menu at all as first assumed - this builder ports that resource's full content plus the one
-/// genuinely new "Open in Reader" entry. Same DB-redirect fixture shape as
-/// <see cref="MangaDetailContextMenuBuilderTests"/> since <see cref="DetailTabsViewModel"/>'s public
-/// constructor resolves its own DB context.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DetailIssueContextMenuBuilderTests : IDisposable
 {

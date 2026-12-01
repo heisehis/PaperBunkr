@@ -10,15 +10,6 @@
              x:DataType="vm:RecapPosterDisplayModel"
              Width="1080" Height="1920">
 
-    <!--
-        Purpose-built export-only layout (docs/superpowers/specs/2026-09-23-insights-year-in-review-recap-
-        design.md's Export section) - distinct from the in-app paged slide viewer on the Recap tab. Never
-        shown to the user directly: InsightsScreen's code-behind instantiates this, adds it to a hidden host
-        panel so RenderTargetBitmap has a real attached control to render, then removes it. Fixed portrait
-        size matches a standard shareable "story" aspect ratio. All colors use the app's normal skin
-        DynamicResource brushes - not a fixed palette - so the exported poster matches whatever skin is
-        active, same as the in-app slides.
-    -->
     <Border Background="{DynamicResource PbSurface1Brush}" Padding="64">
         <Grid RowDefinitions="Auto,Auto,*,Auto">
 

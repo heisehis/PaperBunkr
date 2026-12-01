@@ -2,10 +2,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="SpecialFormatCatalog"/> (docs/superpowers/specs/2026-08-28-series-detail-
-/// specials-tab-design.md) - pure classification, no database.
-/// </summary>
 public class SpecialFormatCatalogTests
 {
     [Theory]
@@ -31,7 +27,6 @@ public class SpecialFormatCatalogTests
         Assert.True(SpecialFormatCatalog.IsSpecial(format));
     }
 
-    // CE values that are real Format entries but NOT special-triggering under Kavita's own logic.
     [Theory]
     [InlineData("Hardcover")]
     [InlineData("Giant")]

@@ -4,15 +4,6 @@ using System.Text;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Builds a minimal, hand-authored PDF 1.4 file (one Type1/Helvetica text-drawing content stream
-/// per page) for testing <c>PdfBookSource</c> against a real file rather than a mock - same
-/// "generate via the real code path" precedent as <see cref="CbzFixture"/>, adapted to raw PDF
-/// syntax since there's no PDF-writing library already in this codebase to generate one through
-/// (PDFiumSharpV2/pdfium.dll are read/render-only here). Byte offsets for the xref table are
-/// computed from the actual object lengths as they're built, not hardcoded - deterministic and
-/// correct regardless of how the page text content changes.
-/// </summary>
 internal static class PdfFixture
 {
     public static string Create(string path, params string[] pageTexts)
@@ -23,7 +14,7 @@ internal static class PdfFixture
         var pageObjectNumbers = new int[pageCount];
         for (int i = 0; i < pageCount; i++)
         {
-            pageObjectNumbers[i] = 3 + i; // object 1 = Catalog, 2 = Pages, 3..3+n-1 = Page N
+            pageObjectNumbers[i] = 3 + i;
         }
 
         int fontObjectNumber = 3 + pageCount;
@@ -33,14 +24,11 @@ internal static class PdfFixture
             contentObjectNumbers[i] = fontObjectNumber + 1 + i;
         }
 
-        // 1: Catalog
         objects.Add(Ascii($"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"));
 
-        // 2: Pages
         string kids = string.Join(" ", System.Array.ConvertAll(pageObjectNumbers, n => $"{n} 0 R"));
         objects.Add(Ascii($"2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>\nendobj\n"));
 
-        // 3..3+n-1: Page objects
         for (int i = 0; i < pageCount; i++)
         {
             objects.Add(Ascii(
@@ -49,10 +37,8 @@ internal static class PdfFixture
                 $"/MediaBox [0 0 300 300] /Contents {contentObjectNumbers[i]} 0 R >>\nendobj\n"));
         }
 
-        // Font
         objects.Add(Ascii($"{fontObjectNumber} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"));
 
-        // Content streams - one Tj per line, escaping PDF string-literal special characters.
         for (int i = 0; i < pageCount; i++)
         {
             string escaped = pageTexts[i].Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
@@ -77,7 +63,7 @@ internal static class PdfFixture
         }
 
         long xrefOffset = output.Position;
-        int totalObjects = objects.Count + 1; // +1 for the free-list head entry
+        int totalObjects = objects.Count + 1;
         Write(Ascii($"xref\n0 {totalObjects}\n0000000000 65535 f \n"));
         foreach (long offset in offsets)
         {

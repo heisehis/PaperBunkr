@@ -10,10 +10,6 @@
              x:Class="Paperbunkr.App.Views.EventListView"
              x:DataType="vm:EventMapViewModel">
 
-    <!-- The map's List view (docs/superpowers/specs/2026-11-11-continuity-list-atlas-views-design.md §1): a jump bar of sections with their
-         progress, then one virtualizing list of section headers and issue rows in exact reading order, with the section at the top pinned
-         over the list. Sections collapse; nothing here is one endless scroll. -->
-
     <UserControl.Styles>
         <Style Selector="ListBox#Rows ListBoxItem">
             <Setter Property="Padding" Value="0" />
@@ -31,7 +27,6 @@
     </UserControl.Styles>
 
     <Grid Name="Root" ColumnDefinitions="Auto,*">
-        <!-- Jump bar -->
         <Border Name="JumpBar" Grid.Column="0" Width="180" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
                 BorderThickness="0,0,1,0">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -58,7 +53,6 @@
             </ScrollViewer>
         </Border>
 
-        <!-- Rows -->
         <Panel Grid.Column="1">
             <ListBox Name="Rows" ItemsSource="{Binding ListItems}" SelectionMode="Single" Background="{DynamicResource PbBgBrush}"
                      AutomationProperties.Name="{Binding SurfaceAutomationName}">
@@ -113,7 +107,6 @@
                 </ListBox.DataTemplates>
             </ListBox>
 
-            <!-- The section the top row belongs to, pinned over the list (the Library's PinnedGroupHeader pattern) -->
             <Border Name="PinnedHeader" IsVisible="False" IsHitTestVisible="False" VerticalAlignment="Top" Padding="44,8,12,8"
                     Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="*,Auto">

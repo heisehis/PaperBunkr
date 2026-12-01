@@ -6,18 +6,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Name/year → file index over CE's publisher icon pack (docs/superpowers/specs/2026-09-25-
-/// publisher-icons-and-reader-textures-design.md §A1). Pure: built from bare filenames plus the
-/// pack's <c>map.ini</c> text, so it is unit-testable without bundled assets.
-///
-/// Mirrors CE's key rules (<c>Program.SplitIconKeysWithYearAndMonth</c>): a filename splits on
-/// <c>#</c> and <c>,</c> into aliases, matched case-insensitively; <c>Name(1977-2004)</c> is an
-/// era (months optional: <c>(2016-2024_11)</c>), <c>Name(1990)</c> a whole-year key and
-/// <c>Name(2024_12)</c> a single-month key. An issue tries its exact <c>year_month</c> first, then
-/// its <c>year</c>, like CE's <c>ComicBook.GetIconsInternal</c>. Deviation: a spaced range
-/// <c>(2019 - 2021)</c> is accepted (CE's regex ignores it).
-/// </summary>
 public sealed class PublisherIconIndex
 {
     private static readonly Regex EraRegex = new(
@@ -27,8 +15,6 @@ public sealed class PublisherIconIndex
     private sealed class Entry
     {
         public string? Undated;
-        // Start/End are months since year 0 (year * 12 + month - 1), inclusive. MonthOnly marks a
-        // "Name(YYYY_MM)" key, which CE matches for that exact month only, never for a bare year.
         public readonly List<(int Start, int End, bool MonthOnly, string File)> Eras = new();
     }
 
@@ -40,7 +26,6 @@ public sealed class PublisherIconIndex
     {
         var index = new PublisherIconIndex();
 
-        // Ordinal-sorted so two files claiming the same key/year resolve deterministically.
         var files = fileNames
             .Where(f => IsImage(f))
             .OrderBy(f => f, StringComparer.Ordinal)
@@ -55,8 +40,6 @@ public sealed class PublisherIconIndex
             }
         }
 
-        // map.ini: "file.ext=extra key" lines (';' comments) - CE's escape hatch for names that
-        // cannot be spelled in a filename ("AiT/Planet Lar").
         if (!string.IsNullOrWhiteSpace(mapIni))
         {
             var known = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
@@ -103,7 +86,6 @@ public sealed class PublisherIconIndex
             int endYear = isRange ? int.Parse(m.Groups["end"].Value) : startYear;
             int? endMonth = m.Groups["em"].Success ? Math.Clamp(int.Parse(m.Groups["em"].Value), 1, 12) : null;
 
-            // A bare "(YYYY_MM)" is one month; a bare "(YYYY)" is that whole year.
             bool monthOnly = !isRange && startMonth is not null;
             int start = startYear * 12 + (startMonth ?? 1) - 1;
             int end = monthOnly ? start : endYear * 12 + (endMonth ?? 12) - 1;
@@ -127,8 +109,6 @@ public sealed class PublisherIconIndex
         }
     }
 
-    /// <summary>The literal key plus its suffix-stripped form, so "Aftershock" and
-    /// "Aftershock Comics" reach the same file whichever spelling the pack used.</summary>
     private static IEnumerable<string> KeyForms(string name)
     {
         string lower = name.Trim().ToLowerInvariant();
@@ -150,13 +130,9 @@ public sealed class PublisherIconIndex
         return e;
     }
 
-    /// <summary>Each lookup name plus its suffix-stripped form ("Ablaze Comics" also tries "ablaze").</summary>
     private static IEnumerable<string> Expand(IEnumerable<string> names) =>
         names.SelectMany(n => KeyForms(n)).Distinct(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The era file for the first name that has one: an exact <paramref name="month"/> match
-    /// when the month is known (the only way a single-month key ever matches), else any era
-    /// overlapping <paramref name="year"/>.</summary>
     public string? FindEra(IEnumerable<string> names, int year, int? month = null)
     {
         foreach (string name in Expand(names))
@@ -191,7 +167,6 @@ public sealed class PublisherIconIndex
         return null;
     }
 
-    /// <summary>The undated ("just the publisher name") file for the first name that has one.</summary>
     public string? FindUndated(IEnumerable<string> names)
     {
         foreach (string name in Expand(names))
@@ -205,8 +180,6 @@ public sealed class PublisherIconIndex
         return null;
     }
 
-    /// <summary>The most recent era's file (latest end year) - the fallback when the issue has no
-    /// year or none of the eras cover it.</summary>
     public string? FindNewestEra(IEnumerable<string> names)
     {
         foreach (string name in Expand(names))

@@ -3,32 +3,12 @@ using System.Net.Http;
 
 namespace Paperbunkr.Data.ComicVine;
 
-/// <summary>
-/// Who is asking. <see cref="High"/> is foreground work (manual scraping, UI browsing) and is the
-/// default for every request; <see cref="Low"/> is the acquisition daemon's background polling.
-/// </summary>
 public enum ComicVineRequestPriority
 {
     High = 0,
     Low = 1,
 }
 
-/// <summary>
-/// The single choke point for all ComicVine HTTP traffic (docs/superpowers/specs/2026-09-19-comic-
-/// acquisition-daemon-design.md §3):
-/// <list type="bullet">
-///   <item>Requests are spaced at least <see cref="Options.MinSpacing"/> apart across every caller
-///   (ComicVine velocity-limits with HTTP 420 / status_code 107; community guidance is ~1.1 s).</item>
-///   <item>A sliding one-hour window is capped at <see cref="Options.HourlyLimit"/>. <see cref="ComicVineRequestPriority.Low"/>
-///   may only use the first <see cref="Options.LowPriorityLimit"/> of it, so the rest stays reserved for
-///   <see cref="ComicVineRequestPriority.High"/> and a big background scan can never starve the UI.</item>
-///   <item>High-priority waiters are always served before Low ones, including ones that arrive later.</item>
-///   <item>An HTTP 420/429 (or <see cref="ReportRateLimited"/>, for a 200 whose body says status_code 107)
-///   pauses <b>all</b> calls, with an escalating cool-off.</item>
-/// </list>
-/// The per-request timeout is applied here, only to the actual send, because <c>HttpClient.Timeout</c>
-/// would also count time spent queued and abort a throttled Low-priority call that is merely waiting its turn.
-/// </summary>
 public sealed class ComicVineRateLimitHandler : DelegatingHandler
 {
     public static readonly HttpRequestOptionsKey<ComicVineRequestPriority> PriorityKey = new("Paperbunkr.ComicVine.Priority");
@@ -40,14 +20,8 @@ public sealed class ComicVineRateLimitHandler : DelegatingHandler
         public int LowPriorityLimit { get; init; } = 150;
         public TimeSpan Window { get; init; } = TimeSpan.FromHours(1);
         public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(20);
-        /// <summary>Cool-off per consecutive violation (last entry repeats). Reset by any successful response.</summary>
         public IReadOnlyList<TimeSpan> CoolOffs { get; init; } =
             [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15), TimeSpan.FromHours(1)];
-        /// <summary>
-        /// How long after the last <see cref="ComicVineRequestPriority.High"/> request a Low one keeps waiting. Zero (the default) only orders the
-        /// queues. Set for the shared clients: on Metron's 18-a-minute window a background sync otherwise took 14 of every 18 slots while a scrape
-        /// was running, leaving the scrape about four requests a minute (reported 2026-10-28, "the scraper speed is extremely slow").
-        /// </summary>
         public TimeSpan ForegroundQuietPeriod { get; init; } = TimeSpan.Zero;
 
         public Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.UtcNow;
@@ -77,7 +51,6 @@ public sealed class ComicVineRateLimitHandler : DelegatingHandler
         _options = options ?? new Options();
     }
 
-    /// <summary>When all calls are paused after a rate-limit response; <c>null</c> when not paused.</summary>
     public DateTimeOffset? PausedUntil
     {
         get
@@ -89,10 +62,6 @@ public sealed class ComicVineRateLimitHandler : DelegatingHandler
         }
     }
 
-    /// <summary>
-    /// Pauses every caller. Called by the handler itself on HTTP 420/429, and by callers that parse the
-    /// body and see ComicVine's <c>status_code</c> 107 on a 200 response.
-    /// </summary>
     public void ReportRateLimited(TimeSpan? retryAfter = null)
     {
         lock (_gate)
@@ -142,7 +111,6 @@ public sealed class ComicVineRateLimitHandler : DelegatingHandler
         lock (_gate)
         {
             (priority == ComicVineRequestPriority.High ? _high : _low).Enqueue(waiter);
-            // A High arrival must interrupt a long wait that was computed for a Low head-of-line.
             _waitCts?.Cancel();
             startPump = !_pumping;
             _pumping = true;
@@ -193,7 +161,6 @@ public sealed class ComicVineRateLimitHandler : DelegatingHandler
                 bool isLow = ReferenceEquals(queue, _low);
                 if (isLow && _options.ForegroundQuietPeriod > TimeSpan.Zero && _lastHighGrant != DateTimeOffset.MinValue)
                 {
-                    // Foreground work is under way: background waits until it has been quiet for a moment.
                     var sinceHigh = now - _lastHighGrant;
                     if (sinceHigh < _options.ForegroundQuietPeriod)
                     {
@@ -229,7 +196,6 @@ public sealed class ComicVineRateLimitHandler : DelegatingHandler
             {
                 if (!granted.Granted.TrySetResult())
                 {
-                    // Cancelled between the check and now: give the slot back.
                     lock (_gate)
                     {
                         if (_grants.Count > 0)
@@ -248,7 +214,6 @@ public sealed class ComicVineRateLimitHandler : DelegatingHandler
             }
             catch (OperationCanceledException)
             {
-                // A new waiter arrived (possibly High): re-evaluate from the top.
             }
             finally
             {

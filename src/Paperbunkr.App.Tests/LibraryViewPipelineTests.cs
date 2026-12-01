@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="LibraryViewPipeline"/> in isolation (no database, no view-model): the filter / sort /
-/// group half of the old <c>RebuildView</c>, plus the per-issue search rule (docs/superpowers/specs/
-/// 2026-09-19-library-search-perf-design.md §3). Under the Avalonia collection because cards and rows
-/// build cover brushes.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryViewPipelineTests
 {
@@ -29,7 +23,6 @@ public class LibraryViewPipelineTests
         return series;
     }
 
-    /// <summary>Two series: "Batman" (issues by Miller and Moore) and "Saga" (one issue by Vaughan).</summary>
     private static List<Series> Corpus()
     {
         var batman = NewSeries(1, "Batman", publisher: "DC");
@@ -162,7 +155,6 @@ public class LibraryViewPipelineTests
     {
         var result = Run(Corpus(), Inputs(unread: true));
 
-        // Batman #1 is read (page 5), #2 and Saga #1 are unread. Both series contain an unread issue.
         Assert.Equal(2, result.Cards.Count);
         Assert.Equal(2, result.Rows.Count);
         Assert.DoesNotContain(result.Rows, r => r.Writer == "Frank Miller");
@@ -180,7 +172,6 @@ public class LibraryViewPipelineTests
     [Fact]
     public void Grouped_FillsGroupsAndLeavesFlatListsEmpty()
     {
-        // Grouped by Series (row Publisher comes from the Issue, which the corpus leaves blank).
         var result = Run(Corpus(), Inputs(group: IssueListGroupField.Series));
 
         Assert.True(result.IsGrouped);
@@ -214,7 +205,6 @@ public class LibraryViewPipelineTests
         Assert.Throws<OperationCanceledException>(() => LibraryViewPipeline.Compute(Inputs(), projection, null, cts.Token));
     }
 
-    /// <summary>"Fresh" (2 unopened), "Midway" (1 read, 1 half-read, 1 unopened), "Done" (1 read), "Shelf" (no issues at all).</summary>
     private static List<Series> LensCorpus()
     {
         static Action<Issue> Pages(int? lastPageRead, string publisher) => i => { i.PageCount = 20; i.LastPageRead = lastPageRead; i.Publisher = publisher; };
@@ -248,7 +238,6 @@ public class LibraryViewPipelineTests
     [Fact]
     public void LensOf_Series_OpenedButUnfinishedEverywhere_IsReading_NotRead()
     {
-        // The unread badge would call this series finished (nothing is unopened); the lens must not.
         var series = NewSeries(20, "Half");
         series.Issues.Add(NewIssue(20, "1", i => { i.PageCount = 20; i.LastPageRead = 5; }));
         series.Issues.Add(NewIssue(20, "2", i => { i.PageCount = 20; i.LastPageRead = 19; }));
@@ -269,7 +258,6 @@ public class LibraryViewPipelineTests
 
         Assert.True(cards["Fresh"].HasMultipleIssues);
         Assert.False(cards["Done"].HasMultipleIssues);
-        // The check and the unread count never show together.
         Assert.All(cards.Values, c => Assert.False(c.IsAllRead && c.HasUnread));
     }
 
@@ -292,7 +280,6 @@ public class LibraryViewPipelineTests
         var read = Run(LensCorpus(), Inputs(lens: LibraryLens.Read));
 
         Assert.Equal("Done", Assert.Single(read.Cards).Name);
-        // Rows are per issue: Midway's finished issue is listed even though Midway itself is only "reading".
         Assert.Equal(new[] { "Done", "Midway" }, read.Rows.Select(r => r.SeriesName).OrderBy(n => n));
 
         var unread = Run(LensCorpus(), Inputs(lens: LibraryLens.Unread));

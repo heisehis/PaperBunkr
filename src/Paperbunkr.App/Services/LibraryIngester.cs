@@ -6,11 +6,6 @@ using Paperbunkr.Daemon.Import;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Puts an imported file into the library by running the app's own scanner on it (the daemon has no scanner - it is UI-free). If the file was
-/// already picked up (the library folder's live watch can beat us to it) the existing issue is looked up by path instead, so the wanted issue
-/// is still linked to it.
-/// </summary>
 public sealed class LibraryIngester : ILibraryIngester
 {
     private readonly LibraryFolderScanner _scanner;

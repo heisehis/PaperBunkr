@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Library Health's collection-wide gap view (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.3): every hole in every
-/// run of owned numbers, with the Insights tile's stricter thresholds left as they were.
-/// </summary>
 public class CollectionGapResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -62,7 +58,6 @@ public class CollectionGapResolverTests : IDisposable
     [Fact]
     public void ForLibrary_HasNoOwnershipFloorOrMissingCap_AndNeedsOnlyTwoIssues()
     {
-        // Insights' tile would skip all three: two issues only, far below 75% owned, and more than 10 missing.
         AddSeries("Sparse", Run(1, 20));
 
         var row = Assert.Single(CollectionGapResolver.ForLibrary(_context));
@@ -83,7 +78,6 @@ public class CollectionGapResolverTests : IDisposable
 
         var row = Assert.Single(CollectionGapResolver.ForLibrary(_context));
 
-        // #3 is only wanted (a placeholder) and 3.5 is not a whole number, so both #3 and #4 are holes.
         Assert.Equal("1–2, 5", row.Owned);
         Assert.Equal("#3–4", row.Missing);
     }
@@ -130,8 +124,8 @@ public class CollectionGapResolverTests : IDisposable
     [Fact]
     public void InsightsOptions_KeepTheTilesStricterRules()
     {
-        AddSeries("Mostly there", Run(1, 2, 3, 4, 6, 7, 8));     // 7 of 8 owned: listed
-        AddSeries("Two only", Run(1, 3));                        // under three issues: skipped
+        AddSeries("Mostly there", Run(1, 2, 3, 4, 6, 7, 8));
+        AddSeries("Two only", Run(1, 3));
 
         var gaps = CollectionGapResolver.Compute(_context.Issues.Include(i => i.Series).ToList(), CollectionGapOptions.Insights);
 

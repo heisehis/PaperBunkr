@@ -6,7 +6,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>Which line drawing an <see cref="EmptyIllustration"/> shows.</summary>
 public enum EmptyIllustrationKind
 {
     Stack,
@@ -16,12 +15,6 @@ public enum EmptyIllustrationKind
     Bookmark,
 }
 
-/// <summary>
-/// Small vector line illustration for an empty state (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #13). Drawn
-/// from path data in the skin's faint-foreground colour (<c>PbTextFaintBrush</c>), so it follows every theme and needs no image
-/// assets. It sits above the empty state's existing message and call-to-action buttons; it never carries meaning on its own
-/// (decorative, no automation peer content). One shared geometry per kind, parsed once. Round caps/joins, 1.6 px stroke.
-/// </summary>
 public sealed class EmptyIllustration : Control
 {
     public const double DrawingWidth = 96;
@@ -30,7 +23,6 @@ public sealed class EmptyIllustration : Control
     public static readonly StyledProperty<EmptyIllustrationKind> KindProperty =
         AvaloniaProperty.Register<EmptyIllustration, EmptyIllustrationKind>(nameof(Kind));
 
-    // All drawn in a 96 x 72 box.
     private static readonly Dictionary<EmptyIllustrationKind, Geometry> Shapes = new()
     {
         [EmptyIllustrationKind.Stack] = Geometry.Parse("M14,58 H82 V66 H14 Z M20,46 H76 V54 H20 Z M26,34 H70 V42 H26 Z M32,22 H64 V30 H32 Z"),
@@ -69,7 +61,6 @@ public sealed class EmptyIllustration : Control
             : new SolidColorBrush(Color.FromRgb(0x8B, 0x8F, 0x9A));
         var pen = new Pen(brush, 1.6, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
 
-        // Centre the 96x72 drawing in whatever space the layout gave us.
         double dx = Math.Max(0, (Bounds.Width - DrawingWidth) / 2);
         double dy = Math.Max(0, (Bounds.Height - DrawingHeight) / 2);
         using (context.PushTransform(Matrix.CreateTranslation(dx, dy)))

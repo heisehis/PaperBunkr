@@ -8,21 +8,10 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Optional, strictly additive verification/enrichment pass over
-/// <see cref="StoryArcGroupingResolver"/> candidates, reusing the existing CBL Manager
-/// <see cref="ComicVineSource"/>/<see cref="MetronSource"/> arc-lookup adapters (docs/superpowers/
-/// specs/2026-09-17-storyevent-continuity-autopopulate-design.md, Phase 1). A candidate is never
-/// discarded because a source didn't recognize it - local library data is the base signal; this
-/// only ever upgrades <see cref="FormatSignalStrength.Weak"/> to <see cref="FormatSignalStrength.Strong"/>
-/// and fills in ordering, never the reverse.
-/// </summary>
 internal static class ArcExternalVerificationService
 {
-    /// <summary>Comfortably inside ComicVine's ~200/hour limit even against a large first-time backlog.</summary>
     private const int MaxCandidatesPerRun = 15;
 
-    /// <summary>External catalogs change slowly; a monthly re-check avoids permanently blacklisting an arc a source simply hadn't indexed yet.</summary>
     private static readonly TimeSpan NegativeCacheTtl = TimeSpan.FromDays(30);
 
     public static Task<IReadOnlyList<StoryEventCandidate>> VerifyAsync(
@@ -31,7 +20,6 @@ internal static class ArcExternalVerificationService
         CancellationToken cancellationToken) =>
         VerifyAsync(context, candidates, ReadingListSourceRegistry.Get(context, "ComicVine"), ReadingListSourceRegistry.Get(context, "Metron"), cancellationToken);
 
-    /// <summary>Test seam - production always resolves sources from <see cref="ReadingListSourceRegistry"/> via the overload above.</summary>
     internal static async Task<IReadOnlyList<StoryEventCandidate>> VerifyAsync(
         PaperbunkrDbContext context,
         IReadOnlyList<StoryEventCandidate> candidates,
@@ -41,7 +29,6 @@ internal static class ArcExternalVerificationService
     {
         if (comicVine is null && metron is null)
         {
-            // Neither source is credentialed - nothing to verify against, every candidate stays Weak.
             return candidates;
         }
 
@@ -80,9 +67,6 @@ internal static class ArcExternalVerificationService
             {
                 return upgraded;
             }
-
-            // ComicVine failed or found nothing - fall back to Metron for this same candidate
-            // rather than aborting verification for it entirely.
         }
 
         if (metron is not null && !negativeCache.Contains((candidate.ArcName, candidate.Publisher, ArcVerificationSource.Metron)))
@@ -111,17 +95,9 @@ internal static class ArcExternalVerificationService
         }
         catch (ReadingListSourceException)
         {
-            // Treated the same as "no match" - the caller falls back to the other source, or the
-            // candidate simply stays Weak. Never aborts the whole run over one failed lookup.
             return null;
         }
 
-        // A result counts as a name match when it normalizes (case-insensitive, trimmed) to the
-        // same string as the local group's arc name - the same normalization used for local
-        // grouping, not a separate fuzzy-match threshold.
-        // The Story Event resolver (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §4) widens this to the name keys:
-        // ComicVine's "Hulk: Planet Hulk" and Metron's "Planet Hulk" are the same arc when the candidate's issues come from Hulk. The
-        // issue-number overlap check below still has to pass.
         var memberIds = candidate.Members.Select(m => m.Issue.Id).ToList();
         var candidateSeries = context.Issues.Where(i => memberIds.Contains(i.Id)).Select(i => i.Series!.Name)
             .AsEnumerable().OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -152,8 +128,6 @@ internal static class ArcExternalVerificationService
         int matchedCount = candidate.Members.Count(m => externalNumbers.ContainsKey((m.Issue.Number ?? string.Empty).Trim()));
         if (matchedCount < Math.Max(1, candidate.Members.Count / 2))
         {
-            // Fewer than half the local issues recognized externally - not confident enough to
-            // call this the same arc. Leave the candidate as-is rather than upgrading it.
             return null;
         }
 

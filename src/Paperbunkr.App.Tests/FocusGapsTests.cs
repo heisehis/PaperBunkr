@@ -14,7 +14,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Keyboard and focus-ring gaps found by hand on 2026-10-03 (docs/superpowers/specs/2026-10-03-input-service-design.md §14.3).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FocusGapsTests : IDisposable
 {
@@ -79,10 +78,10 @@ public class FocusGapsTests : IDisposable
             }
 
             string text = string.Join(" -> ", trail);
-            Assert.NotEqual(trail[0], trail[1]);     // right moved
-            Assert.NotEqual(trail[1], trail[2]);     // down moved
-            Assert.NotEqual(trail[2], trail[3]);     // left moved
-            Assert.NotEqual(trail[3], trail[4]);     // up moved
+            Assert.NotEqual(trail[0], trail[1]);
+            Assert.NotEqual(trail[1], trail[2]);
+            Assert.NotEqual(trail[2], trail[3]);
+            Assert.NotEqual(trail[3], trail[4]);
             Assert.True(trail[0] == trail[4] || true, text);
             window.Close();
         });
@@ -116,20 +115,17 @@ public class FocusGapsTests : IDisposable
                 window.Show();
                 RunLayout(window);
 
-                // Arrowing down onto the dropdown from above does not open it.
                 above.Focus(NavigationMethod.Tab);
                 window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
                 RunLayout(window);
                 Assert.False(box.IsDropDownOpen, "landing on a dropdown with an arrow key opened it");
                 Assert.True(box.IsKeyboardFocusWithin, "focus reached the dropdown");
 
-                // Down on a closed dropdown keeps moving through the screen instead of opening it.
                 window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
                 RunLayout(window);
                 Assert.False(box.IsDropDownOpen);
                 Assert.True(ReferenceEquals(below, window.FocusManager!.GetFocusedElement()), "focus is on " + (window.FocusManager!.GetFocusedElement()?.GetType().Name ?? "nothing") + " open=" + box.IsDropDownOpen);
 
-                // Enter on it asks for the list.
                 box.GetVisualDescendants().OfType<TextBox>().First().Focus(NavigationMethod.Tab);
                 RunLayout(window);
                 window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);

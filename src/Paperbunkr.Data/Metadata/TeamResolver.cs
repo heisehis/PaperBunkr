@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Maintains the derived <see cref="Team"/> / <see cref="TeamAppearance"/> index over the free-text
-/// <see cref="Issue.Teams"/> ComicInfo field (docs/superpowers/specs/2026-09-23-metron-api-utilization-
-/// design.md) - exact mirror of <see cref="CharacterResolver"/>. The string field stays the editable
-/// source of truth - <see cref="SyncFromIssue"/> re-derives an issue's appearance rows after any edit
-/// or scrape, and <see cref="RebuildAll"/> backfills the whole library once.
-/// </summary>
 public static class TeamResolver
 {
     public static IReadOnlyList<string> ParseNames(string? teamsText) => CharacterResolver.ParseNames(teamsText);
@@ -32,7 +25,6 @@ public static class TeamResolver
         return team;
     }
 
-    /// <summary>Re-derives one issue's <see cref="TeamAppearance"/> rows from its current <see cref="Issue.Teams"/> text, then prunes any <see cref="Team"/> left with no appearances.</summary>
     public static void SyncFromIssue(PaperbunkrDbContext context, int issueId)
     {
         var issue = context.Issues.FirstOrDefault(i => i.Id == issueId);
@@ -59,7 +51,6 @@ public static class TeamResolver
         PruneOrphans(context);
     }
 
-    /// <summary>Backfills the whole library - idempotent, safe to re-run.</summary>
     public static void RebuildAll(PaperbunkrDbContext context, System.Threading.CancellationToken cancellationToken = default)
     {
         var issueIds = context.Issues
@@ -79,7 +70,6 @@ public static class TeamResolver
         var orphans = context.Teams.Where(t => !t.Appearances.Any() && t.CustomImagePath == null).ToList();
         if (orphans.Count > 0)
         {
-            // See CharacterResolver.PruneOrphans: a dead row must not keep owning the provider id.
             var orphanIds = orphans.Select(t => t.Id).ToList();
             context.ComicMetadataExternalIds.RemoveRange(
                 context.ComicMetadataExternalIds.Where(e => e.EntityKind == ComicMetadataEntityKind.Team && orphanIds.Contains(e.EntityId)));

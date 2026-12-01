@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The badge store and the tile collection source on the card samples (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CollectionBadgeSourceTests : IDisposable
 {
@@ -58,8 +57,8 @@ public class CollectionBadgeSourceTests : IDisposable
             new[] { new Collection { Id = 10, Name = "A" }, new Collection { Id = 20, Name = "B" }, new Collection { Id = 30, Name = "C" } });
 
         Assert.Equal(new[] { "B", "C", "A" }, CollectionBadgeStore.ForIssue(100, 1).Select(b => b.Name));
-        Assert.Equal(new[] { "A", "B" }, CollectionBadgeStore.ForIssue(101, 1).Select(b => b.Name)); // via its series only
-        Assert.Equal(new[] { "B", "C" }, CollectionBadgeStore.ForIssue(100, 2).Select(b => b.Name)); // its own only
+        Assert.Equal(new[] { "A", "B" }, CollectionBadgeStore.ForIssue(101, 1).Select(b => b.Name));
+        Assert.Equal(new[] { "B", "C" }, CollectionBadgeStore.ForIssue(100, 2).Select(b => b.Name));
     }
 
     [Fact]

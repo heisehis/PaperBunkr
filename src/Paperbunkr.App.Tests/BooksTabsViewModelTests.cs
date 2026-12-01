@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Status tabs, view mode, author filter and the new menus' state on the Books screen (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksTabsViewModelTests : IDisposable
 {
@@ -140,7 +139,7 @@ public class BooksTabsViewModelTests : IDisposable
         vm.LoadFromDatabase();
 
         vm.SetSortFieldCommand.Execute(BooksSortField.Rating);
-        vm.SetSortFieldCommand.Execute(BooksSortField.Rating); // idempotent
+        vm.SetSortFieldCommand.Execute(BooksSortField.Rating);
         vm.ToggleSortDirectionCommand.Execute(null);
 
         Assert.Equal("Rating", vm.SortLabel);
@@ -222,7 +221,6 @@ public class BooksTabsViewModelTests : IDisposable
         var detail = new BookDetailScreenViewModel(() => { }, (_, _, _) => { }, null, ids => bulk = ids, null);
         detail.LoadSeries(seriesId);
 
-        // An unnumbered book in the series means we cannot place any ghost: no guessing.
         Assert.DoesNotContain(detail.SeriesBooks, c => c.IsGhost);
         Assert.Equal(new[] { "Beta 1", "Zeta 2", "Alpha 4", "Extra" }, detail.SeriesBooks.Select(c => c.Title));
 
@@ -258,9 +256,8 @@ public class BooksTabsViewModelTests : IDisposable
 
         vm.SetSortFieldCommand.Execute(BooksSortField.Author);
         Assert.True(vm.ShowAlphabetIndex);
-        Assert.True(vm.AlphabetIndex.Single(e => e.Letter == "F").HasItems); // Frank Herbert's first name... filed by the author string as written
+        Assert.True(vm.AlphabetIndex.Single(e => e.Letter == "F").HasItems);
 
-        // Books redesign §3.4: the rail shows in the bookshelf too (it jumps with ScrollIntoView, which a virtualized list supports).
         vm.SetViewModeCommand.Execute(BooksViewMode.Bookshelf);
         Assert.True(vm.ShowAlphabetIndex);
     }
@@ -282,7 +279,7 @@ public class BooksTabsViewModelTests : IDisposable
 
         Assert.Equal("3 books · 2 finished", vm.AuthorSummary);
         Assert.Equal(2d / 3d, vm.AuthorFinishedFraction, 3);
-        Assert.Single(vm.Books); // the tab still narrows the grid
+        Assert.Single(vm.Books);
 
         vm.ClearAuthorFilterCommand.Execute(null);
         Assert.Equal(string.Empty, vm.AuthorSummary);

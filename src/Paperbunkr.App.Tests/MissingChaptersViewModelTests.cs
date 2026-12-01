@@ -8,7 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The manga Detail "Missing chapters" card (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 1). No network.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MissingChaptersViewModelTests : IDisposable
 {
@@ -184,7 +183,7 @@ public class MissingChaptersViewModelTests : IDisposable
         Assert.False(vm.CanMapVolumes);
         Assert.True(vm.HasMappings);
         Assert.Equal(AlignmentUnit.Chapters, vm.Unit);
-        Assert.Equal(1, vm.MissingCount); // volume 3's chapter 31
+        Assert.Equal(1, vm.MissingCount);
         Assert.Equal("5 chapters listed", $"{vm.RemoteCount} chapters listed");
         Assert.Contains("Mapped 2 volumes to chapters", vm.StatusText);
     }

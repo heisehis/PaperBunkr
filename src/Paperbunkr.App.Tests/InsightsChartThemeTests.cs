@@ -7,12 +7,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="InsightsChartTheme"/>'s categorical palette (docs/superpowers/specs/
-/// 2026-09-08-stats-v2-mangabaka-design.md §8). Joins <see cref="AvaloniaTestCollection"/> since
-/// color resolution reads <c>Application.Current.Resources</c>, same seam <see cref="ThemeServiceTests"/>
-/// already uses.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class InsightsChartThemeTests
 {

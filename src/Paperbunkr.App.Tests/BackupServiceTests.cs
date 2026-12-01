@@ -4,16 +4,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BackupService"/> (docs/superpowers/specs/2026-08-07-preferences-advanced-tab-design.md
-/// §3) against a temp SQLite file redirected via <see cref="PaperbunkrDbContext.DatabasePathOverride"/>
-/// (the same seam <see cref="ReaderScreenViewModelTests"/> uses) plus a temp backup folder - never
-/// touches the real per-user database or backup location. Joins <see cref="AvaloniaTestCollection"/>
-/// purely to serialize against every other test class that also mutates the shared static
-/// <c>DatabasePathOverride</c> (confirmed necessary - without this, running the full suite raced
-/// this class against <see cref="ReaderScreenViewModelTests"/>/<see cref="PreferencesScreenViewModelTests"/>
-/// and intermittently failed with "file not found" mid-test).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BackupServiceTests : IDisposable
 {
@@ -70,7 +60,7 @@ public class BackupServiceTests : IDisposable
     {
         var service = CreateService();
         string first = service.BackupNow();
-        Thread.Sleep(1100); // filename timestamp granularity is 1 second
+        Thread.Sleep(1100);
         string second = service.BackupNow();
 
         var backups = service.GetAvailableBackups();
@@ -132,12 +122,6 @@ public class BackupServiceTests : IDisposable
         Assert.Contains("backups", location);
     }
 
-    /// <summary>
-    /// Regression: when the database can't be opened - the exact situation the recovery flow runs in
-    /// (App.HandleDatabaseRecovery → GetAvailableBackups → GetBackupLocation) - this must fall back to
-    /// the default backups folder, not throw. A throwing SqliteException here previously crashed the
-    /// process before DatabaseRecoveryWindow could appear (real incident 2026-09-03).
-    /// </summary>
     [Fact]
     public void GetBackupLocation_And_GetAvailableBackups_FallBackToDefault_WhenTheDatabaseIsUnreadable()
     {
@@ -147,18 +131,10 @@ public class BackupServiceTests : IDisposable
         Assert.Contains("Paperbunkr", location);
         Assert.Contains("backups", location);
 
-        // GetAvailableBackups goes through GetBackupLocation - must also not throw.
         var backups = service.GetAvailableBackups();
         Assert.NotNull(backups);
     }
 
-    /// <summary>
-    /// Proves the checkpoint-before-copy fix (docs/superpowers/specs/2026-08-29-db-corruption-
-    /// safeguards-design.md §2) actually closes the WAL gap, not just the happy path where nothing
-    /// was pending: puts the live db into WAL mode, writes a row via a second connection that stays
-    /// open (so the write sits in the -wal sidecar rather than the main file), then asserts
-    /// <see cref="BackupService.BackupNow"/>'s output has the row anyway.
-    /// </summary>
     [Fact]
     public void BackupNow_IncludesRecentWrites_StillPendingInWalFile()
     {

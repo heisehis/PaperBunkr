@@ -19,9 +19,6 @@ namespace cYo.Projects.ComicRack.Engine.Backup
 		FullWithCache = 0xFF,
 	}
 
-	/// <summary>
-	/// Options saved in the Settings
-	/// </summary>
 	public class BackupManagerOptions
 	{
 		public string Location { get; set; } = null;
@@ -29,10 +26,6 @@ namespace cYo.Projects.ComicRack.Engine.Backup
 		[DefaultValue(BackupOptions.Full)]
 		public BackupOptions Options { get; set; } = BackupOptions.Full;
 
-		/// <summary>
-		/// Includes the <see cref="BackupOptions"/> from Alternate Configurations<br/>
-		/// Otherwise will only backup the current config
-		/// </summary>
 		[DefaultValue(false)]
 		public bool IncludeAllAlternateConfigs { get; set; } = false;
 

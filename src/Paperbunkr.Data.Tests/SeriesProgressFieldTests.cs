@@ -4,11 +4,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The series-target progress fields (<see cref="SmartListField.UnreadCount"/>, <see cref="SmartListField.ReadCount"/>,
-/// <see cref="SmartListField.DaysSinceLastRead"/>) and the issue-target <see cref="SmartListField.HasPendingProposal"/>
-/// (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.1).
-/// </summary>
 public class SeriesProgressFieldTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 10, 6, 12, 0, 0, DateTimeKind.Utc);
@@ -71,7 +66,6 @@ public class SeriesProgressFieldTests : IDisposable
     [Fact]
     public void ReadAndUnreadCounts_UseTheNinetyFivePercentRule_AndIgnorePlaceholders()
     {
-        // 10 pages: LastPageRead 9 is 100% (read), 3 is 40% (in progress = unread), none is unread; the placeholder is not counted at all.
         var series = AddSeries("Mixed", Issue("1", lastPage: 9), Issue("2", lastPage: 3), Issue("3"), Issue("4", placeholder: true));
 
         Assert.Equal([series.Id], MatchingSeries(Cond(SmartListField.ReadCount, SmartListOperator.Is, "1")));

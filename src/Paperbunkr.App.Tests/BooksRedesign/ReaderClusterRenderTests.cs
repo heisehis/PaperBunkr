@@ -13,8 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The reader's floating clusters (books redesign §5.2). Asserts the parts show the right buttons; with PB_RENDER_OUT set, also writes
-/// them on a Sepia and a Dark page for a human look.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderClusterRenderTests
 {
@@ -54,7 +52,7 @@ public class ReaderClusterRenderTests
             Assert.Contains("Contents", visibleNames);
             Assert.Contains("Notes", visibleNames);
             Assert.Contains("Next page", visibleNames);
-            Assert.DoesNotContain("Captures", visibleNames); // no command bound: hidden
+            Assert.DoesNotContain("Captures", visibleNames);
             window.Close();
         });
     }

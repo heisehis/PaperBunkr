@@ -8,19 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.CeMigration;
 
-/// <summary>
-/// Overlays an <see cref="Issue"/>'s current database state onto a <see cref="MetronInfo"/> document -
-/// the MetronInfo counterpart of <see cref="IssueToComicInfoMapper"/> (docs/superpowers/specs/2026-10-
-/// 05-metroninfo-write-back-design.md). ComicRack CE only ever reads this format, so writing it is a
-/// deliberate Paperbunkr deviation: it is what Metron-Tagger, Codex and Comicbox read, and the only
-/// one of our file formats that can carry provider ids and one credit per creator.
-///
-/// The caller passes the file's <i>existing</i> document when it has one, so what we hold nothing for
-/// (prices, universes, reprints, store date, manga volume, collection title) survives. Everything we
-/// do hold is overwritten from database truth. <c>LastModified</c> is always dropped: a fresh stamp
-/// would make <see cref="MetadataFileFieldSnapshot"/> differ on every check, and a stale one from
-/// another tool would be a lie about content we just changed.
-/// </summary>
 public static class IssueToMetronInfoMapper
 {
     public static void Apply(Issue issue, MetronInfo target, MetronIdContext ids)
@@ -34,8 +21,6 @@ public static class IssueToMetronInfoMapper
         target.Summary = NullIfEmpty(issue.Summary);
         target.Notes = NullIfEmpty(issue.Notes);
 
-        // Stories is the schema's home for ComicInfo's Title. Only the first entry is ours; a file
-        // another tool tagged with several stories keeps the rest.
         if (NullIfEmpty(issue.EffectiveTitle()) is { } title)
         {
             if (target.Stories.Count == 0)
@@ -48,8 +33,6 @@ public static class IssueToMetronInfoMapper
             }
         }
 
-        // xs:date needs a whole date. A cover date is a month in practice (Metron itself records
-        // them as the 1st), so a missing day becomes 1; a missing month means there is no date.
         if (issue.EffectiveYear() is int year and > 0 and < 10000 && issue.Month is int month and >= 1 and <= 12)
         {
             int day = issue.Day is int d && d >= 1 && d <= DateTime.DaysInMonth(year, month) ? d : 1;
@@ -80,7 +63,6 @@ public static class IssueToMetronInfoMapper
 
         target.AgeRating = MapAgeRating(issue.AgeRating);
 
-        // The schema bounds the average to 0-5, the scale Issue.CommunityRating already uses.
         target.CommunityRating = issue.CommunityRating is float rating and > 0f and <= 5f
             ? new CommunityRatingType
             {
@@ -123,9 +105,6 @@ public static class IssueToMetronInfoMapper
             list.Add(new IdType { Source = InformationSource.GrandComicsDatabase, Value = gcdId.ToString(CultureInfo.InvariantCulture) });
         }
 
-        // An id the file already carries for a source we hold nothing for (another tool's Metron id
-        // on a book we never scraped, an AniList id) is still true - keep it. Only its primary flag
-        // goes when we have a primary of our own, since at most one ID may carry it.
         var ours = list.Select(id => id.Source).ToHashSet();
         foreach (var foreign in target.Ids.Where(id => !ours.Contains(id.Source)).ToList())
         {
@@ -150,8 +129,6 @@ public static class IssueToMetronInfoMapper
         }
 
         target.Publisher ??= new PublisherType();
-        // With no primary of ours, an id= already in the file belongs to the file's own primary
-        // source and is left alone - here and on Series - when it still names the same thing.
         bool samePublisher = string.Equals(target.Publisher.Name, publisher, StringComparison.OrdinalIgnoreCase);
         target.Publisher.Name = publisher;
         target.Publisher.Id = ids.Primary is null && samePublisher ? target.Publisher.Id : ids.PublisherId;
@@ -162,8 +139,6 @@ public static class IssueToMetronInfoMapper
     {
         target.Series ??= new SeriesType();
 
-        // Series is the one required element. The navigation is only overwritten when it is loaded,
-        // as in IssueToComicInfoMapper; an empty name is still a valid (if useless) document.
         string seriesName = NullIfEmpty(issue.Series?.Name) ?? target.Series.Name ?? string.Empty;
         bool sameSeries = string.Equals(target.Series.Name, seriesName, StringComparison.OrdinalIgnoreCase);
         target.Series.Name = seriesName;
@@ -204,8 +179,6 @@ public static class IssueToMetronInfoMapper
             target.Series.FormatSpecified = false;
         }
 
-        // The schema's lang is exactly two lower-case letters; anything else ("en-US", "English")
-        // would be an invalid document, so it is left as the file had it.
         string? language = issue.LanguageISO?.Trim().ToLowerInvariant();
         if (language is { Length: 2 } && language.All(c => c is >= 'a' and <= 'z'))
         {
@@ -215,7 +188,6 @@ public static class IssueToMetronInfoMapper
 
     private static IEnumerable<ArcType> Arcs(Issue issue)
     {
-        // StoryArc and StoryArcNumber are parallel comma lists, as in ComicInfo.
         string[] names = SplitList(issue.StoryArc);
         string[] numbers = (issue.StoryArcNumber ?? string.Empty).Split(',');
         for (int i = 0; i < names.Length; i++)
@@ -231,10 +203,6 @@ public static class IssueToMetronInfoMapper
         }
     }
 
-    /// <summary>
-    /// The name-to-id table for one kind of resource: ours when the document has a primary of ours,
-    /// otherwise whatever ids the file's own entries already carry (they belong to the file's primary).
-    /// </summary>
     private static IReadOnlyDictionary<string, string> IdsFor(MetronIdContext ids, IReadOnlyDictionary<string, string> ours, IEnumerable<ResourceType> existing)
     {
         if (ids.Primary is not null)
@@ -261,10 +229,6 @@ public static class IssueToMetronInfoMapper
             Id = idsByName.TryGetValue(name, out string? id) ? id : null,
         });
 
-    /// <summary>
-    /// One <c>Credit</c> per creator, carrying every role that person holds - the schema allows each
-    /// creator once. Our eight credit fields are all the role detail there is to write.
-    /// </summary>
     private static IEnumerable<CreditType> Credits(Issue issue, IReadOnlyDictionary<string, string> creatorIds)
     {
         var fields = new (string? Names, RoleValues Role)[]
@@ -320,10 +284,6 @@ public static class IssueToMetronInfoMapper
         }
     }
 
-    /// <summary>
-    /// ComicInfo's free-text Format to the schema's nine series types. Anything not plainly one of
-    /// them ("Preview", "Director's Cut") has no MetronInfo equivalent and is left out.
-    /// </summary>
     internal static FormatType? MapFormat(string? format) => format?.Trim().ToLowerInvariant() switch
     {
         "annual" => FormatType.Annual,
@@ -338,10 +298,6 @@ public static class IssueToMetronInfoMapper
         _ => null,
     };
 
-    /// <summary>
-    /// ComicInfo's age-rating vocabulary (and the names a Metron scrape stores) to the schema's seven,
-    /// following the schema's own rating matrix. Unrecognised text stays Unknown, which is omitted.
-    /// </summary>
     internal static AgeRatingType MapAgeRating(string? ageRating) => ageRating?.Trim().ToLowerInvariant() switch
     {
         "everyone" or "all ages" or "early childhood" or "g" or "kids to adults" or "everyone 10+" => AgeRatingType.Everyone,

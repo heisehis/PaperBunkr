@@ -5,24 +5,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Read/write resolver for <see cref="EventRelation"/> (docs/superpowers/specs/2026-08-27-metadata-
-/// model-phase4d-event-relations-design.md), mirroring <see cref="MediaRelationResolver"/>'s shape.
-/// A relation is stored as exactly one row regardless of which event's detail pane it's viewed from.
-///
-/// <see cref="EventRelation.RelationType"/> is read as-stored when the queried event is the
-/// <see cref="EventRelation.SourceEvent"/>, and inverted (via
-/// <see cref="RelationTypeCatalog"/>'s <see cref="RelationTypeInfo.InverseType"/>) when the queried
-/// event is the <see cref="EventRelation.TargetEvent"/> - so a stored "Prequel" reads as "Prequel"
-/// from the earlier event and "Sequel" from the later one, and a symmetric type (Crossover) reads
-/// the same from either side.
-/// </summary>
-// internal - see MediaRelationResolver (Plugin API v3 §7). Plugins read through IMetadataGraph.
 internal static class EventRelationResolver
 {
-    /// <summary>One related event, the <see cref="RelationType"/> to display for it (already
-    /// resolved for whichever side <paramref name="storyEventId"/> is on), and the underlying
-    /// <see cref="EventRelation.Id"/> (for removal).</summary>
     public static IReadOnlyList<(StoryEvent OtherEvent, RelationType DisplayType, int EventRelationId)> GetRelatedEvents(PaperbunkrDbContext context, int storyEventId)
     {
         var relations = context.EventRelations
@@ -52,12 +36,6 @@ internal static class EventRelationResolver
         return result;
     }
 
-    /// <summary>
-    /// Creates an <see cref="EventRelation"/> plus its single user-asserted
-    /// <see cref="EventRelationEvidence"/> row. Returns <see langword="false"/> without writing
-    /// anything for a self-relation or an exact duplicate (same source/target/type triple, in
-    /// either direction, since a relation is a single row regardless of which side it's created from).
-    /// </summary>
     public static bool TryCreate(PaperbunkrDbContext context, int sourceEventId, int targetEventId, RelationType relationType)
     {
         if (sourceEventId == targetEventId)
@@ -81,13 +59,6 @@ internal static class EventRelationResolver
         return true;
     }
 
-    /// <summary>
-    /// The transitive connected component of events reachable from <paramref name="rootEventId"/>
-    /// by following <see cref="EventRelation"/> edges (docs/superpowers/specs/2026-08-27-metadata-
-    /// model-phase4d-event-relations-design.md's "fuller visualization... once real connected-event
-    /// data exists"). Each entry carries its BFS <c>Depth</c> (hop count) from the root so a view
-    /// can indent by chain distance. The root itself is included at depth 0.
-    /// </summary>
     public static IReadOnlyList<(StoryEvent Event, int Depth)> GetEventFamily(PaperbunkrDbContext context, int rootEventId)
     {
         var root = context.StoryEvents.FirstOrDefault(e => e.Id == rootEventId);
@@ -123,7 +94,6 @@ internal static class EventRelationResolver
             .ToList();
     }
 
-    /// <summary>Removes an <see cref="EventRelation"/> (and cascades to its <see cref="EventRelationEvidence"/>) - a no-op if it no longer exists.</summary>
     public static void Remove(PaperbunkrDbContext context, int eventRelationId)
     {
         var relation = context.EventRelations.Find(eventRelationId);

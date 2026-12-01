@@ -6,7 +6,7 @@ using Paperbunkr.ShellThumbnails.Interop;
 namespace Paperbunkr.ShellThumbnails.Com;
 
 [GeneratedComInterface]
-[Guid("b824b49d-22ac-4161-ac8a-9916e8fa3f7f")] // IID_IInitializeWithStream (b7d14566-... is IInitializeWithFile)
+[Guid("b824b49d-22ac-4161-ac8a-9916e8fa3f7f")]
 internal partial interface IInitializeWithStream
 {
     [PreserveSig]
@@ -21,12 +21,6 @@ internal partial interface IThumbnailProvider
     int GetThumbnail(uint size, out nint bitmap, out int alphaType);
 }
 
-/// <summary>
-/// The object Windows' thumbnail surrogate creates per file (docs/superpowers/specs/2026-09-30-explorer-cover-
-/// thumbnails-design.md §1). <c>Initialize</c> only keeps the IStream - reading it there would download a cloud
-/// placeholder file just to be asked for nothing. <c>GetThumbnail</c> does everything on the calling thread under
-/// the request deadline and reports failure with <c>E_FAIL</c>, which makes Windows show its default icon.
-/// </summary>
 [GeneratedComClass]
 [Guid(ClsidString)]
 internal sealed partial class ThumbnailProvider : IInitializeWithStream, IThumbnailProvider
@@ -41,8 +35,6 @@ internal sealed partial class ThumbnailProvider : IInitializeWithStream, IThumbn
     private const int ErrorAlreadyInitialized = unchecked((int)0x800704DF);
     private const int WtsatArgb = 2;
 
-    /// <summary>Managed heap size above which a request ends with a full GC. The surrogate lives for hours; without
-    /// this, large-object-heap garbage from one big cover can keep it at gigabytes (the tianwen report).</summary>
     private const long CollectAboveBytes = 64L * 1024 * 1024;
 
     private ComStream? _stream;
@@ -99,7 +91,7 @@ internal sealed partial class ThumbnailProvider : IInitializeWithStream, IThumbn
         catch (Exception ex)
         {
             HandlerTrace.Write($"GetThumbnail failed: {ex}");
-            return EFail; // nothing may escape back into the surrogate
+            return EFail;
         }
         finally
         {

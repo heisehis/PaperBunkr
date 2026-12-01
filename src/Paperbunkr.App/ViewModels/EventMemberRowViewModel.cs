@@ -9,10 +9,8 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One row in a Story Event's ordered member list, wrapping a real <see cref="EventMembership"/>. Mirrors <see cref="ReadingListItemRowViewModel"/>, plus a <see cref="SelectedRole"/> picker.</summary>
 public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectableCard
 {
-    /// <summary>Selection identity for <see cref="Paperbunkr.App.Services.TileSelectionController{TCard}"/> - the <see cref="EventMembership"/> row id.</summary>
     public int Id => Member.Id;
 
     [ObservableProperty]
@@ -41,7 +39,6 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
 
     public EventMembership Member { get; }
 
-    /// <summary>1-based reading-order position across the event, set by the parent.</summary>
     [ObservableProperty]
     private int _position;
 
@@ -49,7 +46,6 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
 
     public string Name => Member.Issue?.Series?.Name ?? Member.Issue?.EffectiveTitle() ?? "Unknown";
 
-    /// <summary>Title line: "{issue title or series} #{Number}".</summary>
     public string TitleLine
     {
         get
@@ -59,7 +55,6 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
         }
     }
 
-    /// <summary>Secondary line: "{Series} · {Year}".</summary>
     public string SeriesLine
     {
         get
@@ -77,34 +72,26 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
 
     public int? CoverIssueId => Member.Issue?.Id;
 
-    /// <summary>What <c>views:AsyncCoverImage.SourceId</c> actually keys its lookup on - see
-    /// <see cref="Models.IssueCardSample.CoverKey"/>'s doc comment.</summary>
     public string? CoverKey => Member.Issue is { } issue
         ? Services.CoverFingerprint.Stem(issue.Id, issue.FilePath, issue.FileSize)
         : null;
 
-    /// <summary>Read to the CE threshold - the cover's read tick (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md).</summary>
     public bool IsRead => Member.Issue?.HasBeenRead() ?? false;
 
-    /// <summary>Opened but not finished - the cover shows a progress ring instead of the tick.</summary>
     public bool IsInProgress => Member.Issue is { } issue && issue.IsInProgress();
 
     public double ReadFraction => (Member.Issue?.ReadPercentage() ?? 0) / 100.0;
 
     public bool IsMissing => Member.Issue?.FileIsMissing ?? true;
 
-    public bool HasRole => true; // role is always set on an EventMembership (no "unset" state)
+    public bool HasRole => true;
 
-    /// <summary>The role, with a small "auto" marker when detection (not the user) chose it.</summary>
     public string RoleChipLabel => (SelectedRoleOption?.Label ?? string.Empty) + (IsAutoRole ? " · auto" : string.Empty);
 
-    /// <summary>The role was applied by role detection and may be cleared or replaced.</summary>
     public bool IsAutoRole => Member.RoleSource == RoleAssignmentSource.Auto;
 
-    /// <summary>Tooltip for the role chip: why detection chose it.</summary>
     public string? RoleReasonText => Member.RoleReason is { Length: > 0 } reason ? $"Detected automatically: {reason}" : null;
 
-    /// <summary>Detection has a role in mind that it was not sure enough to apply (or that differs from the user's own).</summary>
     public bool HasRoleSuggestion => Member.SuggestedRole is not null;
 
     public string SuggestionText => Member.SuggestedRole is { } role
@@ -120,17 +107,15 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
         OnPropertyChanged(nameof(SuggestionText));
     }
 
-    /// <summary>Takes the suggested role as the user's own choice.</summary>
     [RelayCommand]
     private void AcceptSuggestion()
     {
         if (Member.SuggestedRole is { } role)
         {
-            SelectedRoleOption = RoleOptions.First(o => o.Role == role);        // the change handler marks it user-set and saves
+            SelectedRoleOption = RoleOptions.First(o => o.Role == role);
         }
     }
 
-    /// <summary>Rejects the suggestion; detection does not raise it again for this member.</summary>
     [RelayCommand]
     private void DismissSuggestion()
     {
@@ -139,7 +124,6 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
         _onRoleChanged(this);
     }
 
-    /// <summary>Drops an automatically detected role (back to Core); detection does not put it back.</summary>
     [RelayCommand]
     private void ClearAutoRole()
     {
@@ -153,7 +137,6 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
 
     public static EventMembershipRoleOption[] RoleOptions => EventMembershipRoleOption.All;
 
-    /// <summary>Role picks from the row's ⋮ menu.</summary>
     [RelayCommand]
     private void SetRole(EventMembershipRole role) =>
         SelectedRoleOption = RoleOptions.First(o => o.Role == role);
@@ -161,13 +144,6 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
     [ObservableProperty]
     private EventMembershipRole _selectedRole;
 
-    /// <summary>
-    /// Bound to the ComboBox's <c>SelectedItem</c> instead of <c>SelectedValue</c>/
-    /// <c>SelectedValueBinding</c> - the latter resolves its binding path against this row's own
-    /// ambient DataContext, not the <c>ItemsSource</c> element type, so `{Binding Role}` there was
-    /// silently unresolvable (a real, permanent XAML bug, not a build-tooling artifact - see
-    /// docs/superpowers/specs/2026-08-18-selectedvaluebinding-xaml-fix-design.md).
-    /// </summary>
     [ObservableProperty]
     private EventMembershipRoleOption _selectedRoleOption = null!;
 
@@ -180,7 +156,7 @@ public partial class EventMemberRowViewModel : ViewModelBase, Models.ISelectable
     partial void OnSelectedRoleChanged(EventMembershipRole value)
     {
         Member.Role = value;
-        MemberRoleApplier.MarkUserSet(Member);          // a role chosen here is the user's own, never replaced by detection
+        MemberRoleApplier.MarkUserSet(Member);
         RaiseRoleStateChanged();
         _onRoleChanged(this);
     }

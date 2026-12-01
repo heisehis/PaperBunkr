@@ -5,14 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>One leaf block of a chapter: its <c>pb-p</c> id, its plain text and where its tag starts in the markup it was read from.</summary>
 public sealed record BookBlock(string BlockId, string Text, int Offset);
 
-/// <summary>
-/// Reads the <c>id="pb-p&lt;n&gt;"</c> blocks out of a chapter's injected markup, in document order. A block that contains other blocks (a
-/// blockquote around paragraphs) is searched inside instead of being returned itself, so no text appears twice; empty and image-only blocks
-/// are dropped. Shared by read aloud and the book page map (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §6.1).
-/// </summary>
 public static class BookBlockReader
 {
     private static readonly Regex Block = new(

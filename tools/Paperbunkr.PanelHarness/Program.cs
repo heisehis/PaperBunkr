@@ -2,15 +2,6 @@ using Paperbunkr.App.Services.Reader.Panels;
 using Paperbunkr.PanelHarness.Common;
 using Paperbunkr.PanelHarness.Modes;
 
-// Dev-only panel detection harness (docs/superpowers/specs/2026-09-28-guided-view-detection-upgrade-design.md and
-// docs/superpowers/specs/2026-11-07-panel-model-retraining-design.md). Modes:
-//   --probe MODEL                 print a model's input and output shapes
-//   --selftest                    check the scoring rules
-//   --prelabel SPLIT_DIR          pre-draw YOLO boxes for X-AnyLabeling
-//   --order-sheet SPLIT_DIR       number the labelled boxes for the order review (add --apply afterwards)
-//   --score SPLIT_DIR             score the pipeline against labelled pages
-//   (anything else)               the comics-folder survey (SurveyMode)
-// --model PATH points every mode at a different ONNX file.
 var a = new Args(args);
 
 if (a.Has("--probe"))
@@ -32,7 +23,6 @@ if (a.Has("--selftest"))
     return SelfTest.Run();
 }
 
-// Without --model, use the repo's bundled model: the harness's own bin has no Models folder, and silently scoring the heuristic instead would be misleading.
 string modelPath = a.Str("--model", "");
 if (modelPath.Length == 0)
 {

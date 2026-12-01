@@ -10,11 +10,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The "Detect advertisement pages" scheduled task (docs/superpowers/specs/2026-09-21-comic-reader-page-
-/// intelligence-design.md §5). Runs against a temp database via <see cref="PaperbunkrDbContext.DatabasePathOverride"/>,
-/// since a catalog task body reaches the database through <c>PaperbunkrDb.CreateContext()</c>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DetectAdPagesTaskTests : IDisposable
 {

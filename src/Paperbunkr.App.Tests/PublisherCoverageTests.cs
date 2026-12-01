@@ -6,10 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="PublisherCoverage"/> and the Library Health <see cref="PublisherGapsViewModel"/>
-/// (docs/superpowers/specs/2026-10-04-publisher-icons-user-folder-and-gaps-design.md).
-/// </summary>
 public class PublisherCoverageTests : IDisposable
 {
     private readonly string? _originalOverride;
@@ -108,9 +104,9 @@ public class PublisherCoverageTests : IDisposable
         Assert.Equal(2, report.SeriesMissing.Single(s => s.SeriesId == majority).IssuesMissing);
         Assert.Null(report.SeriesMissing.Single(s => s.SeriesId == tied).Suggested);
         Assert.Null(report.SeriesMissing.Single(s => s.SeriesId == none).Suggested);
-        Assert.Equal(2, report.FillableIssues); // only the unambiguous series counts
+        Assert.Equal(2, report.FillableIssues);
         Assert.Equal(6, report.IssuesWithoutPublisher);
-        Assert.Equal(majority, report.SeriesMissing[0].SeriesId); // fillable series first
+        Assert.Equal(majority, report.SeriesMissing[0].SeriesId);
     }
 
     [Fact]
@@ -126,9 +122,9 @@ public class PublisherCoverageTests : IDisposable
         Assert.Equal(2, updated);
         using var check = PaperbunkrDb.CreateContext();
         Assert.All(check.Issues.Where(i => i.SeriesId == majority).ToList(), i => Assert.Equal("DC Comics", i.Publisher));
-        Assert.Equal(1, check.Issues.Count(i => i.SeriesId == tied && i.Publisher == null)); // ambiguous: untouched
-        Assert.Equal(2, check.Issues.Count(i => i.SeriesId == none && i.Publisher == null)); // nothing to copy from: untouched
-        Assert.Equal(1, check.Issues.Count(i => i.SeriesId == tied && i.Publisher == "Marvel")); // never overwritten
+        Assert.Equal(1, check.Issues.Count(i => i.SeriesId == tied && i.Publisher == null));
+        Assert.Equal(2, check.Issues.Count(i => i.SeriesId == none && i.Publisher == null));
+        Assert.Equal(1, check.Issues.Count(i => i.SeriesId == tied && i.Publisher == "Marvel"));
     }
 
     [Fact]
@@ -143,7 +139,7 @@ public class PublisherCoverageTests : IDisposable
         using var check = PaperbunkrDb.CreateContext();
         var filled = check.Issues.Single(i => i.SeriesId == series && i.Publisher == "DC Comics" && i.PublisherEntityId != null);
         Assert.NotNull(filled.PublisherEntityId);
-        Assert.Equal(0, PublisherCoverage.FillFromSiblings(check)); // nothing left to fill
+        Assert.Equal(0, PublisherCoverage.FillFromSiblings(check));
     }
 
     [Fact]
@@ -163,7 +159,7 @@ public class PublisherCoverageTests : IDisposable
         Assert.True(declined.HasFillable);
 
         await declined.FillFromSiblingsCommand.ExecuteAsync(null);
-        Assert.Equal(1, declined.IssuesWithoutPublisher); // declined: nothing changed
+        Assert.Equal(1, declined.IssuesWithoutPublisher);
 
         var accepted = new PublisherGapsViewModel(dialogs: new FakeDialogs(true), hasLogo: OnlyDcHasALogo);
         accepted.ScanCommand.Execute(null);
@@ -192,7 +188,7 @@ public class PublisherCoverageTests : IDisposable
         vm.ReloadIconsCommand.Execute(null);
 
         Assert.True(reloaded);
-        Assert.Empty(vm.WithoutLogo); // the added logo is picked up on the rescan
+        Assert.Empty(vm.WithoutLogo);
         Assert.Equal("1 icon in your folder", vm.UserIconsSummary);
     }
 

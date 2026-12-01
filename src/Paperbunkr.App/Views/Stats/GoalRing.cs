@@ -6,19 +6,11 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Views.Stats;
 
-/// <summary>
-/// Small progress ring for the Insights Overview tab's reading-goal cards (docs/superpowers/specs/2026-09-23-
-/// insights-reading-goals-design.md). Same hand-rolled-control shape as <see cref="TrendSparkline"/>/
-/// <see cref="ActivityHeatmap"/> in this folder: styled properties drawn via <see cref="DrawingContext"/>,
-/// brush resolved from the app's own skin resources.
-/// </summary>
 public sealed class GoalRing : Control
 {
     public static readonly StyledProperty<double> PercentProperty =
         AvaloniaProperty.Register<GoalRing, double>(nameof(Percent));
 
-    /// <summary>Active (accent, or amber when <see cref="IsBehind"/>), Completed (success ring + check) or Missed (danger arc at the
-    /// reached percentage + cross) - docs/superpowers/specs/2026-10-04-insights-goal-outcomes-and-chart-colour-design.md.</summary>
     public static readonly StyledProperty<GoalOutcome> OutcomeProperty =
         AvaloniaProperty.Register<GoalRing, GoalOutcome>(nameof(Outcome));
 
@@ -75,13 +67,13 @@ public sealed class GoalRing : Control
         double clamped = Math.Clamp(Percent, 0, 100);
         if (clamped <= 0)
         {
-            return; // nothing to sweep yet - the track alone is the whole picture
+            return;
         }
 
         double sweepAngle = clamped / 100.0 * 360.0;
         Point PointOnCircle(double degrees)
         {
-            double radians = (degrees - 90) * Math.PI / 180.0; // start at 12 o'clock
+            double radians = (degrees - 90) * Math.PI / 180.0;
             return new Point(center.X + radius * Math.Cos(radians), center.Y + radius * Math.Sin(radians));
         }
 
@@ -100,7 +92,6 @@ public sealed class GoalRing : Control
         context.DrawGeometry(null, new Pen(arcBrush, strokeWidth, lineCap: PenLineCap.Round), geometry);
     }
 
-    /// <summary>A check (completed) or cross (missed) drawn inside the ring, so the outcome never depends on colour alone.</summary>
     private static void DrawMark(DrawingContext context, Point center, double radius, IBrush brush, bool check)
     {
         var pen = new Pen(brush, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);

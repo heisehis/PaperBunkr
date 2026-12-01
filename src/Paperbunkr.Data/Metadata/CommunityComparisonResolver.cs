@@ -5,16 +5,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>One series rated by you and by the community, both on 0-100.</summary>
-/// <param name="Delta">Your score minus the community's: positive means you rate it higher than they do.</param>
-/// <param name="SourceCount">How many independent community sources fed <see cref="Community"/> (each provider, plus the comics' issue ratings as one).</param>
 public sealed record CommunityComparisonRow(int SeriesId, string SeriesName, double User, double Community, double Delta, int SourceCount);
 
-/// <summary>
-/// The "You vs Community" Insights card's data (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 2).
-/// <see cref="RatedSeries"/> is every series you rated; <see cref="Rows"/> are the ones that also have community data.
-/// <see cref="HigherThanCommunity"/> / <see cref="LowerThanCommunity"/> are the biggest disagreements each way.
-/// </summary>
 public sealed record CommunityComparison(
     int RatedSeries,
     IReadOnlyList<CommunityComparisonRow> Rows,
@@ -27,16 +19,8 @@ public sealed record CommunityComparison(
         new(0, Array.Empty<CommunityComparisonRow>(), Array.Empty<CommunityComparisonRow>(), Array.Empty<CommunityComparisonRow>());
 }
 
-/// <summary>
-/// Compares your series ratings with community ratings, all normalized to 0-100.
-/// Your rating (<see cref="Series.Rating"/>) is CE's 0-5 stars, so it scales by 20. The community side is the plain mean of:
-/// every provider's <see cref="ExternalRating"/> (manga; each already carries its own scale), and the comic issues' Metron
-/// <see cref="Issue.CommunityRating"/> (0-5) weighted by <see cref="Issue.CommunityRatingCount"/>, counted as one source. With a single comic
-/// source and no counts this is CE's <c>ComicBookSeriesStatistics.AverageCommunityRating</c> (the mean over books rated above 0).
-/// </summary>
 public static class CommunityComparisonResolver
 {
-    /// <summary>How many series each "biggest disagreement" list holds.</summary>
     public const int TopCount = 5;
 
     private const double StarsToPercent = 20.0;

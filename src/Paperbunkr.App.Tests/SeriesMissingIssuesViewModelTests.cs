@@ -17,7 +17,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The series Detail screen's "Missing Issues (n)" section. Joins <see cref="AvaloniaTestCollection"/> like every Detail test.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SeriesMissingIssuesViewModelTests : IDisposable
 {
@@ -79,7 +78,6 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         CredentialStore.Set(context, "ComicVine", CredentialKind.ApiKey, "CV");
     }
 
-    /// <summary>Tracks volume 100 for the local series with issues 261 (owned), 262 (past), 263 (upcoming) in its catalog.</summary>
     private void TrackWithCatalog()
     {
         using var context = NewContext();
@@ -114,12 +112,12 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         vm.Load(_seriesId, "Spawn");
 
         Assert.True(vm.IsTracked);
-        Assert.Equal(new[] { "262", "263" }, vm.MissingRows.Select(r => r.Number));   // 261 is owned
+        Assert.Equal(new[] { "262", "263" }, vm.MissingRows.Select(r => r.Number));
         Assert.Equal("Missing Issues (2)", vm.Heading);
         Assert.False(vm.MissingRows[0].IsUpcoming);
         Assert.True(vm.MissingRows[1].IsUpcoming);
         Assert.Equal("#262 · Past", vm.MissingRows[0].Title);
-        Assert.Equal("Spawn #263", vm.MissingRows[1].Title);                            // no issue name: falls back to the series name
+        Assert.Equal("Spawn #263", vm.MissingRows[1].Title);
     }
 
     [Fact]
@@ -153,7 +151,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         Assert.Equal("Request all 2 issues?", vm.ConfirmText);
         using (var context = NewContext())
         {
-            Assert.Empty(context.WantedIssues);                 // asking is not requesting
+            Assert.Empty(context.WantedIssues);
         }
 
         vm.CancelRequestAllCommand.Execute(null);
@@ -180,7 +178,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         vm.RequestAllCommand.Execute(null);
         vm.ConfirmRequestAllCommand.Execute(null);
 
-        vm.RequestAllCommand.Execute(null);                       // nothing left
+        vm.RequestAllCommand.Execute(null);
 
         Assert.False(vm.IsConfirmingRequestAll);
     }
@@ -205,7 +203,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         TrackWithCatalog();
         var vm = Create();
         vm.Load(_seriesId, "Spawn");
-        vm.Load(_seriesId, "Spawn");                              // reloading must not flip anything
+        vm.Load(_seriesId, "Spawn");
         using (var context = NewContext())
         {
             Assert.False(context.WatchedSeries.Single().WatchFutureReleases);
@@ -255,10 +253,10 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         using var context = NewContext();
         var watched = context.WatchedSeries.Single();
         Assert.Equal(_seriesId, watched.SeriesId);
-        Assert.False(watched.WatchFutureReleases);                 // tracking is not following
+        Assert.False(watched.WatchFutureReleases);
         Assert.Equal(2, context.CatalogIssues.Count());
         Assert.True(vm.IsTracked);
-        Assert.Equal(new[] { "262" }, vm.MissingRows.Select(r => r.Number));   // 261 is owned
+        Assert.Equal(new[] { "262" }, vm.MissingRows.Select(r => r.Number));
         Assert.Empty(vm.SearchResults);
     }
 
@@ -284,7 +282,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         Assert.True(vm.HasErrorStatus);
         Assert.False(vm.IsTracked);
         using var check = NewContext();
-        Assert.Equal(otherSeriesId, check.WatchedSeries.Single().SeriesId);       // the existing link is untouched
+        Assert.Equal(otherSeriesId, check.WatchedSeries.Single().SeriesId);
     }
 
     [Fact]
@@ -373,7 +371,6 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         Assert.False(tabs.Missing.IsTracked);
     }
 
-    /// <summary>Proves the section's compiled XAML was woven (see CLAUDE.md, "adding a new Avalonia View").</summary>
     [Fact]
     public void TheSectionView_Constructs_AndBindsToTheViewModel()
     {
@@ -387,7 +384,6 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         Assert.NotNull(view.Content);
     }
 
-    /// <summary>A fake that also does paged searching, like the real client, so the picker takes the "more than 25 results" path.</summary>
     private sealed class PagedFake : IComicVineClient, IComicVineVolumeSearch
     {
         public List<ComicVineVolume> Volumes { get; } = new();
@@ -425,10 +421,8 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         }
 
         var paged = new PagedFake();
-        // The long old runs ComicVine's own order puts first...
         paged.Volumes.Add(new ComicVineVolume(1, "Captain America", "Marvel", 1968, 355, null));
         paged.Volumes.Add(new ComicVineVolume(2, "Captain America Comics", "Marvel", 1941, 73, null));
-        // ...a same-named series from another publisher, and the short recent Marvel one the library actually has.
         paged.Volumes.Add(new ComicVineVolume(3, "Captain America", "Panini", 2018, 40, null));
         paged.Volumes.Add(new ComicVineVolume(4, "Captain America", "Marvel", 2018, 30, null));
         for (int i = 0; i < 40; i++)
@@ -443,9 +437,9 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         await vm.FindOnComicVineCommand.ExecuteAsync(null);
 
         Assert.Equal(1, paged.PagedCalls);
-        Assert.Equal(VolumeSearchService.MaxVolumesConsidered, paged.LastMax);       // asks for far more than ComicVine's first 25
+        Assert.Equal(VolumeSearchService.MaxVolumesConsidered, paged.LastMax);
         Assert.Equal(VolumeResultViewModel.PageSize, vm.SearchResults.Count);
-        Assert.Equal(4, vm.SearchResults[0].Volume.Id);                              // the 2018 Marvel series wins, not the 355-issue 1968 run
+        Assert.Equal(4, vm.SearchResults[0].Volume.Id);
         Assert.True(vm.SearchResults[0].IsBestMatch);
         Assert.False(vm.SearchResults[1].IsBestMatch);
         Assert.Contains("Best of 44", vm.SearchSummary);
@@ -455,7 +449,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         Assert.True(vm.SearchResults.Count > VolumeResultViewModel.PageSize);
         vm.ShowMoreCommand.Execute(null);
         Assert.Equal(44, vm.SearchResults.Count);
-        Assert.False(vm.CanShowMore);                                                // nothing left, and no new request was made
+        Assert.False(vm.CanShowMore);
         Assert.Equal(1, paged.PagedCalls);
     }
 
@@ -469,7 +463,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
     [Fact]
     public async Task Metron_CanBeChosenAsTheSource_AndTheSeriesIsTrackedWithIt()
     {
-        SetMetronLogin();                                   // no ComicVine key at all
+        SetMetronLogin();
         var requested = new List<ComicProvider>();
         var metron = new FakeComicVine();
         metron.Volumes.Add(new ComicVineVolume(77, "Spawn", "Image", 1992, 300, null));
@@ -493,7 +487,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         Assert.Equal(ComicProvider.Metron, watched.Provider);
         Assert.Equal(77, watched.ExternalVolumeId);
 
-        vm.ProviderText = "ComicVine";                        // a tracked series keeps its own source
+        vm.ProviderText = "ComicVine";
         await vm.RefreshFromComicVineCommand.ExecuteAsync(null);
         Assert.Equal(ComicProvider.Metron, requested[^1]);
     }
@@ -510,7 +504,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
 
         var metron = new FakeComicVine();
         metron.Volumes.Add(new ComicVineVolume(77, "Spawn", "Image", 1992, 300, null));
-        metron.Volumes.Add(new ComicVineVolume(78, "Spawn Kills Everyone", "Image", 2018, 3, null));   // not in the list: no cover, no request spent looking
+        metron.Volumes.Add(new ComicVineVolume(78, "Spawn Kills Everyone", "Image", 2018, 3, null));
         var vm = new SeriesMissingIssuesViewModel(NewContext, _ => metron, a => a());
         vm.Load(_seriesId, "Spawn");
         vm.ProviderText = "Metron";
@@ -525,7 +519,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
     [Fact]
     public async Task ChoosingASourceWithoutItsLogin_SaysWhatToAdd_AndMakesNoRequest()
     {
-        SetKey();                                           // ComicVine only
+        SetKey();
         var requested = 0;
         var vm = new SeriesMissingIssuesViewModel(NewContext, _ => { requested++; return new FakeComicVine(); }, a => a());
         vm.Load(_seriesId, "Spawn");
@@ -552,7 +546,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         await vm.FindOnComicVineCommand.ExecuteAsync(null);
 
         Assert.Single(vm.SearchResults);
-        Assert.False(vm.SearchResults[0].IsBestMatch);                               // a lone result isn't "best" of anything
+        Assert.False(vm.SearchResults[0].IsBestMatch);
     }
 
     [Fact]
@@ -570,7 +564,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         Assert.True(vm.SearchResults[0].IsBestMatch);
 
         vm.SortText = "Most issues";
-        Assert.Equal(new[] { 1, 2, 3 }, vm.SearchResults.Select(r => r.Volume.Id).OrderBy(i => i));   // the same three results, just reordered
+        Assert.Equal(new[] { 1, 2, 3 }, vm.SearchResults.Select(r => r.Volume.Id).OrderBy(i => i));
         Assert.Equal(1, vm.SearchResults[0].Volume.Id);
         Assert.DoesNotContain(vm.SearchResults, r => r.IsBestMatch);
 
@@ -581,7 +575,7 @@ public class SeriesMissingIssuesViewModelTests : IDisposable
         vm.SortText = "Name A–Z";
         Assert.Equal("Spawn Zero", vm.SearchResults[^1].Volume.Name);
 
-        Assert.Equal(1, paged.PagedCalls);                                        // sorting never went back to ComicVine
+        Assert.Equal(1, paged.PagedCalls);
         vm.SortText = "Best match";
         Assert.True(vm.SearchResults[0].IsBestMatch);
     }

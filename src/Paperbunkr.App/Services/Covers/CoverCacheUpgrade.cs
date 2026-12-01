@@ -6,25 +6,6 @@ using System.Linq;
 
 namespace Paperbunkr.App.Services.Covers;
 
-/// <summary>
-/// One-time, on-disk migration of the cover caches from the retired <c>{id}-{hash}.jpg</c>
-/// fingerprint scheme to the flat <c>{id}.jpg</c> scheme
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 2).
-/// No database involvement. Idempotent - a second run finds nothing to do.
-///
-/// <para>
-/// For each cache directory: legacy files are grouped by their leading id; the newest by write
-/// time becomes <c>{id}.jpg</c> and the rest go to the attic (so an accidental keep-the-wrong-one
-/// is recoverable). A pre-existing bare <c>{id}.jpg</c> is left in place unless a legacy sibling is
-/// newer.
-/// </para>
-///
-/// <para>
-/// <b>Known gap:</b> custom covers set before this shipped weren't tracked, so they can't be moved
-/// into <see cref="CustomCoverPaths"/> automatically - they are treated as ordinary generated
-/// covers (regenerable, and swept on a later rebuild).
-/// </para>
-/// </summary>
 public static class CoverCacheUpgrade
 {
     public static void RunOnce()
@@ -40,12 +21,9 @@ public static class CoverCacheUpgrade
             return;
         }
 
-        // Stamp the schema version (RecordCounts seeds a generation + schemaVersion; the real counts
-        // are filled in by the next GenerateAllAsync pass).
         CoverCacheState.RecordCounts(state.IssueCount, state.BookCount);
     }
 
-    /// <summary>Returns true if it renamed/attic'd at least one legacy file.</summary>
     private static bool FlattenDirectory(string cacheDir, string atticDir)
     {
         List<string> legacy;
@@ -72,7 +50,6 @@ public static class CoverCacheUpgrade
             return false;
         }
 
-        // group legacy files by the id before the first '-'
         var byId = new Dictionary<int, List<string>>();
         foreach (string path in legacy)
         {
@@ -95,7 +72,6 @@ public static class CoverCacheUpgrade
             }
             else
             {
-                // Not an id-prefixed file - attic it, it isn't ours to key.
                 CoverCacheAttic.MoveToAttic(path, atticDir);
             }
         }

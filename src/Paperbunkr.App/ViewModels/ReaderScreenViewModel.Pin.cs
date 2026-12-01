@@ -9,14 +9,8 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The pinned reference page (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #29): one page kept as a small floating panel while reading on. The pin is a scaled copy of the page as it was
-/// displayed, taken when it is pinned, so the pipeline's eviction, later crop or levels changes and turning pages cannot affect it. It survives moving to another issue during the visit (the recap-page use case) and is
-/// cleared by unpinning or by leaving the reader. Not persisted: a reading aid, not data.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
-    /// <summary>The scaled copy of the pinned page, or null when nothing is pinned. Never disposed by the view model: the render thread may still hold it (the reader's rule for bitmaps).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPin), nameof(IsPinShown))]
     private Bitmap? _pinnedImage;
@@ -34,7 +28,6 @@ public partial class ReaderScreenViewModel
 
     public bool HasPin => PinnedImage is not null;
 
-    /// <summary>The pin is showing: it is hidden while the info panel is open (both want the same side of the page).</summary>
     public bool IsPinShown => HasPin && !Info.IsOpen;
 
     public double PinWidth => ReaderPinMath.WidthFor(PinSize);
@@ -53,7 +46,6 @@ public partial class ReaderScreenViewModel
         }
     };
 
-    /// <summary>Pins the page on screen (replacing any earlier pin): a copy at most <see cref="ReaderPinMath.CopyLongSide"/> pixels long.</summary>
     [RelayCommand]
     private void PinCurrentPage()
     {
@@ -66,7 +58,6 @@ public partial class ReaderScreenViewModel
         {
             var source = _decoder.GetPage(_currentPageIndex);
             var size = ReaderPinMath.CopySize(source.PixelSize);
-            // A copy of its own (also when the page is already small): the pipeline may drop its bitmap at any time.
             PinnedImage = source.CreateScaledBitmap(size, BitmapInterpolationMode.HighQuality);
             string series = Info.Model?.SeriesLine ?? "Page";
             PinnedCaption = $"{series} · page {_currentPageIndex + 1}";
@@ -81,21 +72,17 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void UnpinPage()
     {
-        PinnedImage = null;   // a dropped reference, never a Dispose
+        PinnedImage = null;
         PinnedCaption = null;
     }
 
-    /// <summary>Palette and the pin's size button: small, medium, large, small.</summary>
     [RelayCommand]
     private void CyclePinSize() => PinSize = ReaderPinMath.Next(PinSize);
 
-    /// <summary>The pin was dragged and released at <paramref name="corner"/>.</summary>
     internal void SetPinCorner(PinCorner corner) => PinCorner = corner;
 
-    /// <summary>The mouse wheel over the pin: a step bigger or smaller.</summary>
     internal void StepPinSize(bool up) => PinSize = ReaderPinMath.Step(PinSize, up);
 
-    /// <summary>Leaving the reader ends the visit's pin (called from <c>GoBack</c>).</summary>
     private void ClearPin()
     {
         PinnedImage = null;

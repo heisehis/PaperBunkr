@@ -4,11 +4,6 @@ using System.Xml.Linq;
 
 namespace Paperbunkr.ShellThumbnails;
 
-/// <summary>
-/// EPUB (decision 10): the cover image the package declares - EPUB 3 <c>properties="cover-image"</c> or EPUB 2
-/// <c>&lt;meta name="cover" content="id"/&gt;</c> - else the first image referenced in spine (reading) order.
-/// A text-only EPUB returns null and keeps Windows' normal icon.
-/// </summary>
 internal static partial class EpubCoverFinder
 {
     private static readonly XNamespace Container = "urn:oasis:names:tc:opendocument:xmlns:container";
@@ -107,7 +102,6 @@ internal static partial class EpubCoverFinder
         return slash < 0 ? string.Empty : path[..(slash + 1)];
     }
 
-    /// <summary>Resolves an href relative to a folder inside the zip, collapsing <c>..</c> and dropping any #fragment.</summary>
     internal static string Combine(string folder, string href)
     {
         int hash = href.IndexOf('#');
@@ -159,7 +153,6 @@ internal static partial class EpubCoverFinder
         return reader.ReadToEnd();
     }
 
-    /// <summary>First <c>&lt;img src&gt;</c> or SVG <c>&lt;image (xlink:)href&gt;</c> in a content document.</summary>
     [GeneratedRegex("""<(?:img\b[^>]*?\bsrc|image\b[^>]*?\b(?:xlink:)?href)\s*=\s*["'](?<src>[^"']+)["']""", RegexOptions.IgnoreCase)]
     private static partial Regex ImageReference();
 }

@@ -7,12 +7,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Wires a Detail screen view (comic / manga / book) to the per-series accent (docs/superpowers/specs/2026-09-21-cosmetics-
-/// pitch-2-design.md #9): re-applies <see cref="DetailAccentScope"/> whenever the screen's cover changes, its data context is
-/// swapped, or the Appearance toggle flips. Attach once from the view's constructor; the static-event subscription only lives
-/// while the view is in the visual tree.
-/// </summary>
 public static class DetailCosmetics
 {
     public static void Attach(UserControl view)

@@ -5,13 +5,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the <c>AddLastRunVersion</c> migration (docs/superpowers/specs/2026-09-09-startup-
-/// onboarding-whats-new-design.md) - same shape as
-/// <see cref="AddNavRailHoverExpandEnabledMigrationTests"/>. <c>LastRunVersion</c> is a nullable
-/// string with no default (null is the "fresh install" sentinel); this confirms the column exists,
-/// defaults to null on an existing row, and round-trips a written value.
-/// </summary>
 public class AddLastRunVersionMigrationTests : IDisposable
 {
     private readonly string _dbPath;

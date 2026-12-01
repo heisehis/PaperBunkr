@@ -3,11 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The <c>AddAdPageDetection</c> migration and its three entities (docs/superpowers/specs/2026-09-21-comic-reader-
-/// page-intelligence-design.md §5) against a real migrated SQLite file, so the unique indexes, cascades and the
-/// signed-<c>long</c> hash round-trip are the real ones. <c>Down</c> is a no-op, so only migrate-to-HEAD is asserted.
-/// </summary>
 public class AdPageDetectionEntitiesTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_adpage_test_{Guid.NewGuid():N}.db");

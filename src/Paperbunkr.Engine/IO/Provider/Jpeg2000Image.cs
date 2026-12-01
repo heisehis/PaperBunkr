@@ -73,7 +73,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 		{
 			if (data.Length >= 12)
 			{
-				// Check for JP2 header
 				byte[] jp2Signature = { 0x00, 0x00, 0x00, 0x0C, 0x6A, 0x50, 0x20, 0x20, 0x0D, 0x0A, 0x87, 0x0A };
 				if (data.Take(12).SequenceEqual(jp2Signature))
 					return true;
@@ -81,7 +80,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 
 			if (data.Length >= 2)
 			{
-				// Check for J2K codestream header
 				byte[] j2kSignature = { 0xFF, 0x4F };
 				if (data.Take(2).SequenceEqual(j2kSignature))
 					return true;
@@ -98,14 +96,13 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 
 		private static void Encode(Bitmap bitmap, MemoryStream memoryStream, int? quality, bool isJP2 = true)
 		{
-			//Image Gamma is off.
 			ParameterList pList = J2kImage.GetDefaultEncoderParameterList(null);
 			if (!quality.HasValue)
 				pList["lossless"] = "on";
 			else
 				pList["rate"] = quality.ToString();
 
-			pList["file_format"] = isJP2 ? "on" : "off"; //Sets the format to jp2 when "on" or j2k if "off"
+			pList["file_format"] = isJP2 ? "on" : "off";
 
 			byte[] data = J2kImage.ToBytes(bitmap, pList);
 			memoryStream.Write(data, 0, data.Length);

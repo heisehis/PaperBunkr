@@ -6,11 +6,6 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// Real adapter for <see cref="IOpenBooksManager"/> (docs/superpowers/specs/2026-08-24-plugin-api-v2-design.md
-/// §4) - <c>inNewSlot</c> is dropped from CE's original signature since Paperbunkr's
-/// <see cref="MainViewModel"/> is single-screen, not MDI.
-/// </summary>
 public sealed class PaperbunkrOpenBooksManager : IOpenBooksManager
 {
     private readonly MainViewModel _main;

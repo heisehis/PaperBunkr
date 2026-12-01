@@ -8,16 +8,10 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>An event listed in a continuity's "Events in this continuity" section.</summary>
 public sealed record ContinuityEventEntry(int StoryEventId, string Name, int MemberCount);
 
-/// <summary>
-/// The Event Map's database side (docs/superpowers/specs/2026-09-25-event-map-design.md §1 "Loading", §4). Every method
-/// takes the caller's context so the view model can run <see cref="Load"/> off the UI thread with a context of its own.
-/// </summary>
 public static class EventMapLoader
 {
-    /// <summary>The event and its memberships in <c>(Position, Id)</c> order, or null when the event no longer exists.</summary>
     public static EventMapSource? Load(PaperbunkrDbContext context, int storyEventId)
     {
         var storyEvent = context.StoryEvents.AsNoTracking().FirstOrDefault(e => e.Id == storyEventId);
@@ -50,7 +44,6 @@ public static class EventMapLoader
         return new EventMapSource(storyEvent.Id, storyEvent.Name, storyEvent.SpineSeriesId, rows, relations, allRelations, missing, structure);
     }
 
-    /// <summary>Unread at 0 %, Read at the CE read threshold (<see cref="IssueMetadataExtensions.HasBeenRead"/>), otherwise in progress.</summary>
     public static EventMapReadState ReadStateOf(Issue issue)
     {
         if (issue.ReadPercentage() <= 0)
@@ -76,7 +69,6 @@ public static class EventMapLoader
         CoverFingerprint.Stem(issue.Id, issue.FilePath, issue.FileSize),
         issue.Summary);
 
-    /// <summary>Writes the spine picker's choice: null = automatic, <see cref="SpineResolver.ForceRelay"/> = never, otherwise a series id.</summary>
     public static void SaveSpine(PaperbunkrDbContext context, int storyEventId, int? spineSeriesId)
     {
         var storyEvent = context.StoryEvents.Find(storyEventId);
@@ -90,7 +82,6 @@ public static class EventMapLoader
         context.SaveChanges();
     }
 
-    /// <summary>Marks an issue read or unread through <see cref="IssueReadStateResolver"/> and returns its new read state (null if the issue is gone).</summary>
     public static EventMapReadState? SetRead(PaperbunkrDbContext context, int issueId, bool read)
     {
         var issue = context.Issues.Find(issueId);
@@ -112,11 +103,6 @@ public static class EventMapLoader
         return ReadStateOf(issue);
     }
 
-    /// <summary>
-    /// Distinct events that belong to the continuity, by name (docs/superpowers/specs/2026-10-12-continuity-sources-design.md §4.3): at least
-    /// half of the member issues whose series is in <i>any</i> continuity are in this one. An event that crosses several continuities
-    /// is listed in each it carries half of, not forced into one; issues of series with no continuity at all neither count for nor against.
-    /// </summary>
     public static IReadOnlyList<ContinuityEventEntry> EventsInContinuity(PaperbunkrDbContext context, int continuityId)
     {
         var seriesIds = context.ContinuityMemberships

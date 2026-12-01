@@ -7,11 +7,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The "New Smart List" gallery dialog. A modal: focus goes into it when it opens and back to where it was when it closes; Esc closes it.
-/// Creating a list reloads the Smart screen's sidebar and editor, so the create runs one dispatcher tick after the click that asked for it
-/// (a control must not be detached from inside the routed event it is still raising).
-/// </summary>
 public partial class SmartTemplateGallery : UserControl
 {
     private SmartTemplateGalleryViewModel? _viewModel;

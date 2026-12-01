@@ -15,13 +15,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>The Queue tab (docs/superpowers/specs/2026-09-21-wanted-screen-redesign-design.md 2).</summary>
 public sealed partial class WantedScreenViewModel
 {
-    /// <summary>How many active downloads the strip lists before it says "and n more".</summary>
     private const int DownloadStripSize = 4;
 
-    /// <summary>The sort that ranks series by how likely you are to read more of them (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.5). Never the default.</summary>
     public const string AffinitySortName = "Most likely to read";
 
     public static IReadOnlyList<string> QueueSortNames { get; } = new[] { "Attention", "A–Z", "Recently added", AffinitySortName };
@@ -29,18 +26,14 @@ public sealed partial class WantedScreenViewModel
     private readonly Dictionary<int, QueueIssueViewModel> _issueById = new();
     private readonly Dictionary<int, QueueGroupViewModel> _groupById = new();
 
-    /// <summary>What the user chose for a series group (true = open); a group they never touched follows the default.</summary>
     private readonly Dictionary<int, bool> _groupExpansion = new();
 
     private readonly Dictionary<int, bool> _issueExpansion = new();
 
-    /// <summary>The flat list the Queue shows: group headers, their issues, and the candidates of expanded issues (or the failed scrapes under "Needs details").</summary>
     public ObservableCollection<QueueItemViewModel> QueueItems { get; } = new();
 
-    /// <summary>The downloads in flight, for the strip above the list (the first few).</summary>
     public ObservableCollection<QueueIssueViewModel> DownloadStrip { get; } = new();
 
-    /// <summary>Imported issues still missing their ComicVine details (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md 6.2).</summary>
     public ObservableCollection<ScrapeReviewRowViewModel> ScrapeReviewRows { get; } = new();
 
     public IReadOnlyList<QueueChipViewModel> QueueChips { get; } = new[]
@@ -59,7 +52,6 @@ public sealed partial class WantedScreenViewModel
 
     [ObservableProperty] private string _queueSortText = QueueSortNames[0];
 
-    /// <summary>The Queue tab's count: every issue still to find, on its way, or failed.</summary>
     [ObservableProperty] private int _queueCount;
 
     [ObservableProperty] private string _downloadStripHeading = string.Empty;
@@ -72,10 +64,8 @@ public sealed partial class WantedScreenViewModel
 
     public string ScrapeReviewHeading => ScrapeReviewRows.Count == 1 ? "1 issue is missing its details" : $"{ScrapeReviewRows.Count} issues are missing their details";
 
-    /// <summary>Nothing at all is queued: the screen's own empty state.</summary>
     public bool HasNoQueue => QueueCount == 0 && ScrapeReviewRows.Count == 0;
 
-    /// <summary>Things are queued but the chip in use matches none of them.</summary>
     public bool HasNoQueueMatches => !HasNoQueue && QueueItems.Count == 0;
 
     partial void OnQueueFilterChanged(QueueFilter value)
@@ -101,7 +91,6 @@ public sealed partial class WantedScreenViewModel
     [RelayCommand]
     private void SetQueueFilter(QueueChipViewModel chip) => QueueFilter = chip.Filter;
 
-    /// <summary>Opens or closes a series group. The header itself stays in the list, so this is safe to run inside its own click.</summary>
     [RelayCommand]
     private void ToggleGroup(QueueGroupViewModel group)
     {
@@ -109,7 +98,6 @@ public sealed partial class WantedScreenViewModel
         RebuildQueue();
     }
 
-    /// <summary>Shows or hides an issue's candidates under it.</summary>
     [RelayCommand]
     private void ToggleCandidates(QueueIssueViewModel issue)
     {
@@ -117,7 +105,6 @@ public sealed partial class WantedScreenViewModel
         RebuildQueue();
     }
 
-    /// <summary>Applies the client's live speed and time left to a download row; the percent and stage follow on the next reload.</summary>
     public void ApplyDownloadProgress(DownloadProgressEvent progress)
     {
         if (_issueById.TryGetValue(progress.WantedIssueId, out var issue) && issue.IsDownloading)
@@ -150,7 +137,6 @@ public sealed partial class WantedScreenViewModel
                 .ToList(),
             w => w.Status == WantedIssueStatus.Failed ? QueueStage.Failed : QueueStage.Downloading);
 
-        // Issues: a row already on screen takes the fresh values, a new one joins, one that has left is forgotten.
         var seen = new HashSet<int>();
         var series = new Dictionary<int, WatchedSeries>();
         foreach (var w in wanted)
@@ -174,7 +160,6 @@ public sealed partial class WantedScreenViewModel
             _issueExpansion.Remove(gone);
         }
 
-        // Groups: one per series that has at least one issue queued.
         var byGroup = _issueById.Values.GroupBy(i => i.WatchedSeriesId).ToDictionary(g => g.Key, g => g.ToList());
         foreach (var gone in _groupById.Keys.Where(id => !byGroup.ContainsKey(id)).ToList())
         {
@@ -182,8 +167,6 @@ public sealed partial class WantedScreenViewModel
             _groupExpansion.Remove(gone);
         }
 
-        // A Metron series has no cover of its own; the weekly list's cache may have one.
-        // How likely you are to read more of each series, for the "Most likely to read" sort and its tooltip (smart features §4.5).
         var affinities = WantedAffinityScorer.Score(context, series.Values, DateTime.UtcNow);
 
         var cachedCovers = PullListService.CachedCovers(context, series.Values.Where(w => w.Provider == ComicProvider.Metron).Select(w => w.ExternalVolumeId));
@@ -237,14 +220,12 @@ public sealed partial class WantedScreenViewModel
                     Cover = CoverFor(w),
                 };
 
-                // Unchanged rows keep their instance (and so their loaded cover).
                 return known.TryGetValue(row.Id, out var same) && same.Reason == row.Reason && same.NeedsYourAction == row.NeedsYourAction ? same : row;
             })
             .ToList();
         SyncList(ScrapeReviewRows, rows);
     }
 
-    /// <summary>Recomputes what the Queue shows from what is loaded: chip counts, the strip, and the flat list (filtered, sorted, groups opened or closed).</summary>
     private void RebuildQueue()
     {
         var issues = _issueById.Values.ToList();
@@ -283,7 +264,6 @@ public sealed partial class WantedScreenViewModel
                     continue;
                 }
 
-                // A group the user never touched opens when it needs them, and while a chip is narrowing the list to what they came for.
                 group.IsExpanded = _groupExpansion.TryGetValue(group.WatchedSeriesId, out bool chosen) ? chosen : group.NeedsAttention || QueueFilter != QueueFilter.All;
                 desired.Add(group);
                 if (!group.IsExpanded)
@@ -325,7 +305,6 @@ public sealed partial class WantedScreenViewModel
         };
     }
 
-    /// <summary>Failures first, then candidates waiting for a decision, then downloads, then the rest.</summary>
     private static int AttentionRank(QueueGroupViewModel group) =>
         group.Issues.Any(i => i.IsFailed) ? 0
         : group.Issues.Any(i => i.HasCandidateChip) ? 1
@@ -362,9 +341,6 @@ public sealed partial class WantedScreenViewModel
         return string.Join(" · ", parts);
     }
 
-    // --- Rows an issue's own buttons act on. Each removes or restructures the list its button sits in, so it runs a tick after the click (project runtime gotcha). ---
-
-    /// <summary>"I have this": stops wanting it without ever searching.</summary>
     [RelayCommand]
     private void Ignore(QueueIssueViewModel issue) => _post(() =>
     {
@@ -379,7 +355,6 @@ public sealed partial class WantedScreenViewModel
         Refresh();
     });
 
-    /// <summary>Stops wanting an issue; it goes back to the series' "Missing" list.</summary>
     [RelayCommand]
     private void Remove(QueueIssueViewModel issue) => _post(() =>
     {
@@ -394,11 +369,9 @@ public sealed partial class WantedScreenViewModel
         Refresh();
     });
 
-    /// <summary>"I have all" for the issues a group lists.</summary>
     [RelayCommand]
     private Task IgnoreGroupAsync(QueueGroupViewModel group) => BulkAsync(group, ignore: true);
 
-    /// <summary>"Remove all" for the issues a group lists.</summary>
     [RelayCommand]
     private Task RemoveGroupAsync(QueueGroupViewModel group) => BulkAsync(group, ignore: false);
 
@@ -444,7 +417,6 @@ public sealed partial class WantedScreenViewModel
         });
     }
 
-    /// <summary>Approves a candidate: sends it to qBittorrent. Progress and the import then follow on their own.</summary>
     [RelayCommand]
     private async Task GrabAsync(CandidateRowViewModel candidate, CancellationToken cancellationToken)
     {
@@ -453,7 +425,6 @@ public sealed partial class WantedScreenViewModel
         Refresh();
     }
 
-    /// <summary>Rejects a candidate: it is blocklisted and never offered again.</summary>
     [RelayCommand]
     private void RejectCandidate(CandidateRowViewModel candidate) => _post(() =>
     {
@@ -461,7 +432,6 @@ public sealed partial class WantedScreenViewModel
         Refresh();
     });
 
-    /// <summary>Puts a failed issue back to Wanted for another search.</summary>
     [RelayCommand]
     private void RetryDownload(QueueIssueViewModel issue) => _post(() =>
     {
@@ -469,7 +439,6 @@ public sealed partial class WantedScreenViewModel
         Refresh();
     });
 
-    /// <summary>Stops a grab (removing its torrent, only ever one in the Paperbunkr category) and returns the issue to Wanted.</summary>
     [RelayCommand]
     private async Task CancelDownloadAsync(QueueIssueViewModel issue, CancellationToken cancellationToken)
     {
@@ -485,9 +454,6 @@ public sealed partial class WantedScreenViewModel
         Notify("Link copied. Paste it into your download client.", isError: false);
     }
 
-    // --- Imported issues missing their ComicVine details ---
-
-    /// <summary>Tries a failed scrape again now.</summary>
     [RelayCommand]
     private void RetryScrape(ScrapeReviewRowViewModel row) => _post(() =>
     {
@@ -499,7 +465,6 @@ public sealed partial class WantedScreenViewModel
         Refresh();
     });
 
-    /// <summary>Gives up on one issue's ComicVine details; the issue stays in the library as it is.</summary>
     [RelayCommand]
     private void DismissScrape(ScrapeReviewRowViewModel row) => _post(() =>
     {
@@ -511,7 +476,6 @@ public sealed partial class WantedScreenViewModel
         Refresh();
     });
 
-    /// <summary>One click for a whole failed batch (a bad key fixed, ComicVine back up): every failed issue goes back in the queue.</summary>
     [RelayCommand]
     private void RetryAllScrapes() => _post(() =>
     {
@@ -539,8 +503,6 @@ public sealed partial class WantedScreenViewModel
 
         Refresh();
     });
-
-    // --- Building rows ---
 
     private static QueueIssueViewModel ToIssue(WantedIssue wanted, QueueStage stage, IReadOnlyList<CandidateRowViewModel> candidates)
     {

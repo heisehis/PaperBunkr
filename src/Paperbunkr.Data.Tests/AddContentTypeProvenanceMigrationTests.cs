@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the content-type provenance migration (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md): every series that
-/// already has a type is locked as <c>Existing</c> (provenance was never recorded, so none of them may be overridden), Unknown ones stay open.
-/// </summary>
 public class AddContentTypeProvenanceMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261005200000_AddMetronAccountSync";

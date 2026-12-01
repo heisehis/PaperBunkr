@@ -4,11 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="SeriesMetaFields.FromSeries"/> - aggregates publisher / year / format / age-rating /
-/// language across a series' issues for the hero badge row (docs/superpowers/specs/2026-09-04-
-/// detail-screen-icons-and-glyphs-design.md Part 4).
-/// </summary>
 public class SeriesMetaFieldsTests
 {
     private static Series Series(params Issue[] issues)
@@ -26,7 +21,7 @@ public class SeriesMetaFieldsTests
                         ReleasedTime = new DateTime(2024, 10, 1) },
             new Issue { Publisher = "DC Comics", Format = "Single Issue", AgeRating = "Teen", LanguageISO = "en",
                         ReleasedTime = new DateTime(2025, 1, 1) },
-            new Issue { /* nothing set - shouldn't wipe the aggregate */ });
+            new Issue {  });
 
         var f = SeriesMetaFields.FromSeries(s);
 

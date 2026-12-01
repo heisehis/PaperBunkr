@@ -6,11 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="MangaDexMetadataProvider"/> (docs/superpowers/specs/2026-08-19-metadata-
-/// model-second-provider-mangadex-design.md) entirely against a fake <see cref="HttpMessageHandler"/>
-/// - no real network calls, same rationale as <see cref="AniListMetadataProviderTests"/>.
-/// </summary>
 public class MangaDexMetadataProviderTests
 {
     private const string SearchResponseJson = """

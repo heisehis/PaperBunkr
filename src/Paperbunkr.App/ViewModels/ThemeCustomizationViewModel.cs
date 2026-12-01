@@ -11,7 +11,6 @@ using Paperbunkr.App.Theming;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One editable value in Appearance > Theme > Customize: a token, the user's own value for it at the chosen scope, and where the live value comes from.</summary>
 public sealed partial class ThemeOverrideRowViewModel : ObservableObject
 {
     private readonly Action<ThemeOverrideRowViewModel> _apply;
@@ -28,7 +27,6 @@ public sealed partial class ThemeOverrideRowViewModel : ObservableObject
 
     public string Label { get; }
 
-    /// <summary>The token path ("action.primary") or component path this row edits.</summary>
     public string Path { get; }
 
     public ThemeValueKind Kind { get; }
@@ -37,35 +35,26 @@ public sealed partial class ThemeOverrideRowViewModel : ObservableObject
 
     public bool IsColor => Kind == ThemeValueKind.Color;
 
-    /// <summary>
-    /// True for the rows Personalize also edits for all themes (the accent and the corner radius, docs/superpowers/specs/2026-11-06-personalization-design.md).
-    /// They are hidden while the scope is "All themes" - one place for that value - and stay for "This theme" / "This variant", which Personalize cannot set.
-    /// </summary>
     public bool PersonalizeOwns { get; init; }
 
-    /// <summary>Whether the row shows for the current scope.</summary>
     [ObservableProperty]
     private bool _isShown = true;
 
-    /// <summary>What the user typed for this scope. Empty = no override here (the box then shows the live value as its watermark).</summary>
     [ObservableProperty]
     private string _valueText = string.Empty;
 
-    /// <summary>The live resolved value, shown as the watermark so an empty box still says what is in effect.</summary>
     [ObservableProperty]
     private string _resolvedText = string.Empty;
 
     [ObservableProperty]
     private IBrush? _swatch;
 
-    /// <summary>"From the theme", "Your setting for all themes", ...</summary>
     [ObservableProperty]
     private string _sourceText = string.Empty;
 
     [ObservableProperty]
     private bool _isOverridden;
 
-    /// <summary>True while the box holds something that is not a valid value for this token; nothing is applied until it is.</summary>
     [ObservableProperty]
     private bool _isInvalid;
 
@@ -82,7 +71,6 @@ public sealed partial class ThemeOverrideRowViewModel : ObservableObject
     [RelayCommand]
     private void Reset() => ValueText = string.Empty;
 
-    /// <summary>Loads state from the service without triggering an apply.</summary>
     internal void Load(string? overrideValue, ResolvedToken? resolved)
     {
         _loading = true;
@@ -106,11 +94,6 @@ public sealed partial class ThemeOverrideRowViewModel : ObservableObject
         : value.ToString();
 }
 
-/// <summary>
-/// Appearance > Theme > Customize (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 2; design doc section 12.1):
-/// a small, fixed set of useful values the user can change for every theme, for the active theme family, or for the active variant only, each
-/// with its own reset. Not a theme editor - it writes user overrides, never the installed theme.
-/// </summary>
 public sealed partial class ThemeCustomizationViewModel : ObservableObject
 {
     public const string ScopeAllThemes = "All themes";
@@ -149,13 +132,11 @@ public sealed partial class ThemeCustomizationViewModel : ObservableObject
 
     public IReadOnlyList<string> ScopeOptions { get; } = new[] { ScopeAllThemes, ScopeThisTheme, ScopeThisVariant };
 
-    /// <summary>Which of the user's layers the rows below read and write.</summary>
     [ObservableProperty]
     private string _scopeText = ScopeAllThemes;
 
     public ObservableCollection<ThemeOverrideRowViewModel> Rows { get; }
 
-    /// <summary>Contrast notes and fallbacks for the theme as currently shown. Report-only.</summary>
     public ObservableCollection<string> Notes { get; } = new();
 
     [ObservableProperty]
@@ -169,15 +150,12 @@ public sealed partial class ThemeCustomizationViewModel : ObservableObject
 
     public IReadOnlyList<string> EffectQualityOptions { get; } = new[] { nameof(ThemeEffectQuality.High), nameof(ThemeEffectQuality.Balanced), nameof(ThemeEffectQuality.Performance) };
 
-    /// <summary>How much of a theme's materials and motion is drawn: High = everything, Balanced = no continuous motion, Performance = solid fills and no theme motion.</summary>
     [ObservableProperty]
     private string _effectQualityText = nameof(ThemeEffectQuality.High);
 
-    /// <summary>Whether the active theme may rearrange screens. Off by default (decision D11).</summary>
     [ObservableProperty]
     private bool _allowThemeLayouts;
 
-    /// <summary>"This theme rearranges Home." / "This theme does not rearrange any screen."</summary>
     [ObservableProperty]
     private string _layoutSummary = string.Empty;
 
@@ -220,7 +198,6 @@ public sealed partial class ThemeCustomizationViewModel : ObservableObject
         }
     }
 
-    /// <summary>Removes the user's own adjustments to the active theme's layouts.</summary>
     [RelayCommand]
     private void ResetLayout()
     {
@@ -233,22 +210,19 @@ public sealed partial class ThemeCustomizationViewModel : ObservableObject
     private ThemeOverrideRowViewModel Owned(ThemeOverrideRowViewModel row) =>
         new(row.Label, row.Path, row.Kind, row.Description, Apply) { PersonalizeOwns = true };
 
-    /// <summary>While the scope is "All themes" the accent and corner rows are hidden: Personalize is where those are set (one value, one place).</summary>
     [ObservableProperty]
     private bool _showPersonalizeNote = true;
 
-    /// <summary>The accent for "All themes" is the long-standing accent setting, so there is one global accent, not two.</summary>
     private bool IsGlobalAccent(ThemeOverrideRowViewModel row) => Scope == ThemeOverrideScope.Global && row.Path == "action.primary";
 
     private void Apply(ThemeOverrideRowViewModel row)
     {
         string text = row.ValueText.Trim();
 
-        // A hex colour is only a value once it is complete (#RRGGBB or #AARRGGBB); "#336" parses as shorthand but is somebody mid-typing.
         bool incompleteHex = row.IsColor && text.StartsWith('#') && text.Length is not (7 or 9);
         if (text.Length > 0 && (incompleteHex || !ThemeService.IsValidOverride(row.Path, text)))
         {
-            row.IsInvalid = true;   // keep what was typed; apply nothing until it is a real value
+            row.IsInvalid = true;
             return;
         }
 
@@ -275,7 +249,6 @@ public sealed partial class ThemeCustomizationViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>Re-reads every row from the service. Called when the scope, the active theme or any override changes.</summary>
     public void Refresh()
     {
         if (_refreshing)
@@ -296,7 +269,6 @@ public sealed partial class ThemeCustomizationViewModel : ObservableObject
                     count++;
                 }
 
-                // A row holding something invalid keeps it (the user is mid-edit); every other row follows the service.
                 if (!row.IsInvalid)
                 {
                     row.Load(value, _service.ExplainToken(row.Path));

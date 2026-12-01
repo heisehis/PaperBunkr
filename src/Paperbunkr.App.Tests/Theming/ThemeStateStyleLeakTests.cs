@@ -7,11 +7,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The state-skin styles are created once and never removed (see <c>ThemeStateStyleHost</c>), and their setters are bound to long-lived
-/// holder objects. That must not keep every button that was ever styled by them alive: a closed window has to be collectable whether or
-/// not a skinning theme was ever applied in the process.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeStateStyleLeakTests : IDisposable
 {
@@ -53,7 +48,6 @@ public class ThemeStateStyleLeakTests : IDisposable
         }
     }
 
-    /// <summary>Shows and closes a window of skinnable buttons, returning only weak references to it.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static List<WeakReference> ShowAndCloseButtons(int count)
     {
@@ -98,12 +92,12 @@ public class ThemeStateStyleLeakTests : IDisposable
             using var styles = AppStyles();
 
             service.ApplyTheme("default");
-            int baseline = Alive(ShowAndCloseButtons(20));          // what this host keeps alive with no skinning theme involved
+            int baseline = Alive(ShowAndCloseButtons(20));
 
-            service.ApplyTheme("tokyo_midnight:dark");             // skins button.primary, including a hover state
+            service.ApplyTheme("tokyo_midnight:dark");
             int withSkins = Alive(ShowAndCloseButtons(20));
 
-            service.ApplyTheme("default");                         // the styles stay registered after switching away
+            service.ApplyTheme("default");
             int afterwards = Alive(ShowAndCloseButtons(20));
 
             Assert.True(withSkins <= baseline, $"{withSkins} of 20 buttons survived their window with a skinning theme active (baseline {baseline}).");

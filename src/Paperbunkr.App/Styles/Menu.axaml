@@ -1,12 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!--
-        Context-menu skin (docs/superpowers/specs/2026-08-29-context-menu-rebuild-design.md).
-        Controls/ContextMenuHost shows its menus as a MenuFlyout (a plain ContextMenu popup does
-        not render at all in this Avalonia 12 + FluentAvalonia build - the same reason the old
-        Button.ContextMenu menus were dead). So this targets MenuFlyoutPresenter, not ContextMenu.
-        The app has no menu bar; other MenuFlyout surfaces are rare and inherit this happily.
-    -->
 
     <Styles.Resources>
         <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{DynamicResource PbSurface3Color}" />

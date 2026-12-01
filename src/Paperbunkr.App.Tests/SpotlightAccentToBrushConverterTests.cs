@@ -5,10 +5,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="SpotlightAccentToBrushConverter"/> - the Home masthead's ambient-recolor
-/// wash (docs/superpowers/specs/2026-09-08-home-navrail-visual-v2-design.md §4).
-/// </summary>
 public class SpotlightAccentToBrushConverterTests
 {
     [Fact]

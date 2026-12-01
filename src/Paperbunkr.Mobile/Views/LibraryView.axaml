@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.Mobile.ViewModels"
+             xmlns:controls="using:Paperbunkr.Mobile.Controls"
+             x:Class="Paperbunkr.Mobile.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+
+    <!-- Header: count + Add (hidden while empty: the empty state carries its own Add). -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,0,16,8" IsVisible="{Binding !IsEmpty}">
+      <TextBlock Classes="pbTextMeta" Text="{Binding CountText}" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="primary" Content="Add comic" Command="{Binding AddCommand}" />
+    </Grid>
+
+    <TextBlock Grid.Row="1" Classes="pbTextMeta" Margin="16,0,16,8" TextWrapping="Wrap"
+               Text="{Binding StatusMessage}" AutomationProperties.LiveSetting="Polite"
+               IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <Border Grid.Row="2" Classes="card" Margin="16,0,16,12" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="pbTextBody" TextWrapping="Wrap" Text="{Binding Question.Text}" />
+        <Grid ColumnDefinitions="*,8,*">
+          <Button Grid.Column="0" Classes="secondary" Content="Keep the old link" HorizontalAlignment="Stretch"
+                  Command="{Binding Question.NoCommand}" />
+          <Button Grid.Column="2" Classes="primary" Content="Use this file" HorizontalAlignment="Stretch"
+                  Command="{Binding Question.YesCommand}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- Empty state: headline, description, action. -->
+    <StackPanel Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="320" Margin="16" Spacing="12"
+                IsVisible="{Binding IsEmpty}">
+      <TextBlock Classes="pbTextSection" Text="Your library is empty" TextAlignment="Center" AutomationProperties.HeadingLevel="2" />
+      <TextBlock Classes="pbTextMeta" Text="Add CBZ files from this device to start reading. They stay where they are."
+                 TextAlignment="Center" TextWrapping="Wrap" />
+      <Button Classes="primary" Content="Add comic" HorizontalAlignment="Center" Command="{Binding AddCommand}" />
+    </StackPanel>
+
+    <!-- The grid: a virtualised list of rows; the column count follows the width (LibraryView.axaml.cs). -->
+    <ScrollViewer Grid.Row="3" x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !IsEmpty}">
+      <ItemsControl x:Name="RowsList" ItemsSource="{Binding Rows}" Margin="10,0,10,16">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TileRowViewModel">
+            <ItemsControl ItemsSource="{Binding Cells}" Margin="0,0,0,16">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.DataTemplates>
+                <DataTemplate DataType="vm:TileFillerViewModel">
+                  <Panel />
+                </DataTemplate>
+                <DataTemplate DataType="vm:ComicTileViewModel">
+                  <StackPanel Margin="6,0" Spacing="4">
+                    <!-- The cover is the tap target (opens the comic). -->
+                    <Button Classes="coverTile" Command="{Binding OpenCommand}"
+                            AutomationProperties.Name="{Binding AccessibleName}">
+                      <controls:AspectRatioBox Ratio="1.5">
+                        <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True">
+                          <Panel>
+                            <TextBlock Classes="pbTextCaption" Text="{Binding Title}" Margin="8" TextWrapping="Wrap"
+                                       TextAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowPlaceholder}"
+                                       AutomationProperties.AccessibilityView="Raw" />
+                            <controls:CoverImage FilePath="{Binding ThumbnailPath}" Stretch="UniformToFill"
+                                                 AutomationProperties.AccessibilityView="Raw" />
+                            <!-- File unreachable: dim the cover and say so on it, not only in colour. -->
+                            <Border Classes="coverScrim" IsVisible="{Binding IsInaccessible}">
+                              <TextBlock Classes="pbTextCaption" Foreground="{DynamicResource PbOnScrimTextBrush}" Text="Can't reach this file"
+                                         Margin="8" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                          </Panel>
+                        </Border>
+                      </controls:AspectRatioBox>
+                    </Button>
+
+                    <!-- The title gets the tile's full width; "More" shares the line with the page count instead. -->
+                    <!-- Three lines, then an ellipsis (the full title is the cover's accessible name). The meta line wraps
+                         instead of trimming, so "Page n of N" survives Android's largest font size (ui-evidence 1.3). -->
+                    <TextBlock Classes="pbTextBody" Text="{Binding Title}" MaxLines="3" TextWrapping="Wrap"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,-12,0,0">
+                      <TextBlock Grid.Column="0" Classes="pbTextCaption" Text="{Binding Meta}" TextWrapping="Wrap"
+                                 VerticalAlignment="Center" />
+                      <!-- Less common actions live behind "More", so Remove is never the obvious next tap. -->
+                      <Button Grid.Column="1" Classes="iconButton" AutomationProperties.Name="{Binding Title, StringFormat='More actions for {0}'}"
+                              VerticalAlignment="Center" Margin="0,0,-6,0">
+                        <controls:PbIcon Data="{StaticResource PbIconMore}" Classes="inline" />
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Find file again" Command="{Binding RelinkCommand}" />
+                            <MenuItem Header="Remove from library" Command="{Binding RemoveCommand}" />
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
+                    </Grid>
+
+                    <!-- The way out of "can't reach": the obvious, primary action on that tile. -->
+                    <Button Classes="primary" Content="Find file again" HorizontalAlignment="Stretch"
+                            Command="{Binding RelinkCommand}" IsVisible="{Binding IsInaccessible}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.DataTemplates>
+            </ItemsControl>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

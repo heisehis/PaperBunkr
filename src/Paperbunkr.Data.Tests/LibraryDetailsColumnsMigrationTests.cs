@@ -4,11 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>LibraryDetailsColumns</c> migration (docs/superpowers/specs/2026-08-27-library-
-/// browsing-4b-toolbar-rework-design.md §8) - a plain nullable column add, no data fix. Guards
-/// against the scaffolder emitting anything other than a clean <c>AddColumn</c>/<c>DropColumn</c>.
-/// </summary>
 public class LibraryDetailsColumnsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260827045244_LibraryPosterGridConsolidation";
@@ -42,7 +37,6 @@ public class LibraryDetailsColumnsMigrationTests : IDisposable
     [Fact]
     public void Migration_AddsNullableColumn_ThatRoundTrips_AndIsReversible()
     {
-        // Up to HEAD: the singleton settings row gets a nullable LibraryDetailsColumns, default null.
         using (var context = CreateContext())
         {
             context.Database.Migrate();
@@ -58,7 +52,6 @@ public class LibraryDetailsColumnsMigrationTests : IDisposable
             Assert.Equal("Title,Series,Number", context.GetOrCreateAppSettings().LibraryDetailsColumns);
         }
 
-        // Down one step: the column is dropped, the singleton row survives SQLite's table rebuild.
         using (var context = CreateContext())
         {
             context.GetService<IMigrator>().Migrate(PriorMigration);

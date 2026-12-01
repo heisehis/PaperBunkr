@@ -10,22 +10,16 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.AdDetection;
 
-/// <summary>The fixed knobs of ad-page detection (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md §5) - constants, not settings.</summary>
 public static class AdDetectionLimits
 {
-    /// <summary>Pages hashed from the front of an issue (ads and house ads sit around the cover).</summary>
     public const int LeadingPages = 3;
 
-    /// <summary>Pages hashed from the back of an issue (where most ads live).</summary>
     public const int TrailingPages = 10;
 
-    /// <summary>A page within this Hamming distance of a known ad is proposed.</summary>
     public const int MatchDistance = 6;
 
-    /// <summary>A newly tagged ad within this distance of one already in the library is not added again.</summary>
     public const int DuplicateDistance = 2;
 
-    /// <summary>The 0-based page indices the scan looks at for an issue of <paramref name="pageCount"/> pages.</summary>
     public static IReadOnlyList<int> WindowFor(int pageCount)
     {
         var pages = new SortedSet<int>();
@@ -43,28 +37,15 @@ public static class AdDetectionLimits
     }
 }
 
-/// <summary>What one scan did.</summary>
 public sealed record AdScanResult(int IssuesScanned, int PagesHashed, int ProposalsCreated, int IssuesFailed);
 
-/// <summary>Ad-page detection as the reader and the scheduler see it (a seam so tests need no real scan).</summary>
 public interface IAdHashSeeder
 {
-    /// <summary>The user tagged this page Advertisement: remember what it looks like.</summary>
     Task SeedAsync(int issueId, int pageNumber);
 
-    /// <summary>The user un-tagged this page: forget the ad it seeded (a wrong tag must not keep producing proposals).</summary>
     Task UnseedAsync(int issueId, int pageNumber);
 }
 
-/// <summary>
-/// Finds probable advertisement pages by comparing perceptual hashes against the ad library (docs/superpowers/
-/// specs/2026-09-21-comic-reader-page-intelligence-design.md §5, pitch #9). For each linked issue it hashes the
-/// first 3 and last 10 pages (only when the file changed since they were last hashed), skips pages that already
-/// carry a tag or a proposal, and creates Pending <see cref="AdPageProposal"/> rows for pages within
-/// <see cref="AdDetectionLimits.MatchDistance"/> of a known ad. It never tags anything itself, and a page that has
-/// ever had a proposal - Rejected included - is never proposed again. Runs off the UI thread; a file that cannot be
-/// read is counted and skipped.
-/// </summary>
 public sealed class AdPageDetectionService
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -86,7 +67,6 @@ public sealed class AdPageDetectionService
         var ads = context.AdPageHashes.AsNoTracking().OrderBy(a => a.Id).ToList();
         if (ads.Count == 0)
         {
-            // Nothing to match against yet; hashing the library now would be wasted work. The first ad the user tags seeds the library.
             return new AdScanResult(0, 0, 0, 0);
         }
 
@@ -222,14 +202,12 @@ public sealed class AdPageDetectionService
         return best;
     }
 
-    /// <summary>Size and modified time of the file, as the marker for "this is the content I hashed". Null when the file is gone.</summary>
     internal static string? ContentStampOf(string filePath)
     {
         var info = new FileInfo(filePath);
         return info.Exists ? $"{info.Length}:{info.LastWriteTimeUtc.Ticks}" : null;
     }
 
-    /// <summary>Hashes one page of an open archive: the raw bytes first (no extra decode), the engine's own decode for formats Skia cannot read.</summary>
     internal static long? HashPage(cYo.Projects.ComicRack.Engine.IO.Provider.ImageProvider provider, int page)
     {
         try
@@ -242,7 +220,6 @@ public sealed class AdPageDetectionService
         }
         catch
         {
-            // Not readable as raw bytes - fall through to the engine decode.
         }
 
         try
@@ -257,12 +234,6 @@ public sealed class AdPageDetectionService
     }
 }
 
-/// <summary>
-/// Keeps the ad library in step with what the user tags in the reader (docs/superpowers/specs/2026-09-21-comic-
-/// reader-page-intelligence-design.md §5). Tagging a page Advertisement hashes it and adds it (unless a hash within
-/// <see cref="AdDetectionLimits.DuplicateDistance"/> is already there); un-tagging removes the hash that page
-/// sourced, along with any still-Pending proposals it produced.
-/// </summary>
 public sealed class AdHashSeeder : IAdHashSeeder
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -293,7 +264,6 @@ public sealed class AdHashSeeder : IAdHashSeeder
                 return;
             }
 
-            // The page the user tagged by hand may have a pending proposal in Needs Review: resolve it, do not leave it dangling.
             var pending = context.AdPageProposals.FirstOrDefault(p => p.IssueId == issueId && p.PageNumber == pageNumber && p.Status == AdPageProposalStatus.Pending);
             if (pending is not null)
             {
@@ -311,7 +281,6 @@ public sealed class AdHashSeeder : IAdHashSeeder
         }
         catch
         {
-            // Best-effort background work: a page that cannot be hashed simply does not seed the library.
         }
     }
 
@@ -333,7 +302,6 @@ public sealed class AdHashSeeder : IAdHashSeeder
         }
         catch
         {
-            // Best-effort, same as Seed.
         }
     }
 

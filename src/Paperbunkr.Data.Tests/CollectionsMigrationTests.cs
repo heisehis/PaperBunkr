@@ -4,13 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddCollections</c> migration (docs/superpowers/specs/2026-08-27-collections-
-/// design.md) copies every row of the outgoing <c>Categories</c>/<c>CategorySeries</c> tables into
-/// the new <c>Collections</c>/<c>CollectionItems</c> tables (preserving <c>Category.Id</c> as the
-/// new <c>Collection.Id</c>), and renames <c>AppSettings.LibraryActiveCategoryId</c> to
-/// <c>LibraryActiveCollectionId</c>.
-/// </summary>
 public class CollectionsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260829093238_AddPluginSettingState";

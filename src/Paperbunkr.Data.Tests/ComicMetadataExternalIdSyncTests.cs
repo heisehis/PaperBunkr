@@ -5,10 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="ComicMetadataExternalIdSync"/> (docs/superpowers/specs/2026-09-23-metron-api-
-/// utilization-design.md) against a real SQLite database.
-/// </summary>
 public class ComicMetadataExternalIdSyncTests : IDisposable
 {
     private readonly string _dbPath;
@@ -42,7 +38,6 @@ public class ComicMetadataExternalIdSyncTests : IDisposable
         Array.Empty<ComicVineIdName>(),
         new[] { new ComicVineCredit("Ta-Nehisi Coates", "Writer", RoleExternalId: 1) });
 
-    /// <summary>Seeds an issue whose flat text already reflects <see cref="Details"/> - matching what a real scrape would have written via <c>IssueDetailsApplier</c> before this sync ever runs.</summary>
     private static int SeedAppliedIssue(PaperbunkrDbContext context)
     {
         var series = new Series { Name = "Captain America" };
@@ -78,9 +73,6 @@ public class ComicMetadataExternalIdSyncTests : IDisposable
     [Fact]
     public void AttachEntityId_ProviderIdAlreadyOwnedByAnotherIssue_IsSkippedNotThrown()
     {
-        // Real crash (2026-09-25): once per-issue details started applying for real, two local issues
-        // resolving to one ComicVine issue id (a duplicate copy, or "1" vs "01") hit the unique
-        // (EntityKind, Provider, ExternalId) index and threw out of the whole whole-series scrape.
         using var context = new PaperbunkrDbContext(_dbOptions);
         int firstId = SeedAppliedIssue(context);
         var secondIssue = new Issue { SeriesId = context.Issues.Single(i => i.Id == firstId).SeriesId, Number = "01" };
@@ -93,20 +85,17 @@ public class ComicMetadataExternalIdSyncTests : IDisposable
 
         Assert.Null(exception);
         var row = context.ComicMetadataExternalIds.Single(e => e.EntityKind == ComicMetadataEntityKind.Issue);
-        Assert.Equal(firstId, row.EntityId);   // the first issue keeps the link
+        Assert.Equal(firstId, row.EntityId);
     }
 
     [Fact]
     public void SyncFromIssueDetails_NameNotInTheIssuesOwnText_IsNeverAttached()
     {
-        // A restrictive ScrapeFieldPolicy (or ComicProviderMerge's gap-fill policy) can leave
-        // `details` carrying a name that was never actually written to the issue - this must not
-        // materialize an entity/external-id for it regardless.
         using var context = new PaperbunkrDbContext(_dbOptions);
         var series = new Series { Name = "Captain America" };
         context.Series.Add(series);
         context.SaveChanges();
-        var issue = new Issue { SeriesId = series.Id, Number = "1" };   // Characters/Teams left blank
+        var issue = new Issue { SeriesId = series.Id, Number = "1" };
         context.Issues.Add(issue);
         context.SaveChanges();
 
@@ -120,9 +109,6 @@ public class ComicMetadataExternalIdSyncTests : IDisposable
     [Fact]
     public void SyncFromIssueDetails_CreatorExternalId_OnlyAttachedWhenCreditCarriesOne()
     {
-        // A credit can lack its creator id in an older/incomplete payload - RoleExternalId
-        // being set doesn't mean CreatorExternalId is, and this must not attach a Creator external id
-        // from Metron data.
         using var context = new PaperbunkrDbContext(_dbOptions);
         int issueId = SeedAppliedIssue(context);
 
@@ -151,6 +137,6 @@ public class ComicMetadataExternalIdSyncTests : IDisposable
         ComicMetadataExternalIdSync.SyncFromIssueDetails(context, issueId, ComicProvider.Metron, Details());
         ComicMetadataExternalIdSync.SyncFromIssueDetails(context, issueId, ComicProvider.Metron, Details());
 
-        Assert.Equal(2, context.ComicMetadataExternalIds.Count());   // one Character row, one Team row - not doubled
+        Assert.Equal(2, context.ComicMetadataExternalIds.Count());
     }
 }

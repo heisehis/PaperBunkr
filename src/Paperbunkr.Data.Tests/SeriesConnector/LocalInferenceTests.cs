@@ -3,10 +3,6 @@ using Paperbunkr.Data.Metadata.SeriesConnector;
 
 namespace Paperbunkr.Data.Tests.SeriesConnector;
 
-/// <summary>
-/// The series connector's local rules L1-L5 (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.2-§3.5), run on
-/// hand-built snapshots - no database, no network.
-/// </summary>
 public class LocalInferenceTests
 {
     [Fact]
@@ -24,8 +20,6 @@ public class LocalInferenceTests
         new(id, name, SeriesConnectorSnapshot.TitleKey(name), SeriesConnectorSnapshot.PublisherKeyFor(publisher), type, start, end ?? start, 10);
 
     private static SeriesConnectorSnapshot Snap(params ConnectorSeries[] series) => new(series);
-
-    // --- L1 volume chain ---
 
     [Fact]
     public void VolumeChain_LinksEachVolumeOnlyToTheOneBefore()
@@ -68,8 +62,6 @@ public class LocalInferenceTests
         Assert.Empty(VolumeChainInference.Infer(new SeriesConnectorSnapshot(series, dismissedPairs: new[] { (1, 2) })));
     }
 
-    // --- L2 companion suffix ---
-
     [Theory]
     [InlineData("Batman Annual (2016)", "Batman", "Annual")]
     [InlineData("Batman: Annual 2019", "Batman", "Annual")]
@@ -105,8 +97,6 @@ public class LocalInferenceTests
         Assert.Empty(CompanionSuffixInference.Infer(Snap(S(1, "Batman (2011)", 2011), S(3, "Batman (2016)", 2016), S(2, "Batman Special", null))));
     }
 
-    // --- L3 slash titles ---
-
     [Fact]
     public void SlashTitle_LinksEachNamedSeries_AcrossPublishers()
     {
@@ -133,8 +123,6 @@ public class LocalInferenceTests
         Assert.Equal(new[] { 1, 2 }, links.Where(l => l.TargetSeriesId == 3).Select(l => l.SourceSeriesId).OrderBy(i => i));
         Assert.DoesNotContain(links, l => l.TargetSeriesId == 4);
     }
-
-    // --- L4 / L5 events ---
 
     private static ConnectorEventMember M(int seriesId, string seriesName, string number) =>
         new(seriesId, seriesName, number, SeriesConnectorSnapshot.NumberKey(number));

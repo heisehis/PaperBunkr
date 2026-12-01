@@ -17,17 +17,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Series Detail screen, "stacked" layout variant (the default selected in the parent
-/// "Paperbunkr App" wireframe), ported from DetailScreen.dc.html. Loads a real
-/// <see cref="Series"/> by id via <see cref="LoadSeries"/> instead of the wireframe's
-/// hardcoded "Brass Horizon" sample content. Switches to a single issue's own cover/credits/pills
-/// when exactly one Issues-tab tile is selected (docs/superpowers/specs/
-/// 2026-08-07-detail-screen-issue-focus-design.md) - series title/status stay series-level
-/// regardless (revised after live verification: the description switches too, since
-/// <see cref="Issue.Summary"/> is a real distinct field and leaving it static looked wrong next to
-/// everything else that does switch).
-/// </summary>
 public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
 {
     public DetailScreenViewModel(Action goBack, Action<int> goToReader, Action<int> goToProperties, Action<IReadOnlyList<int>> goToBulkProperties, Action<int>? goDetailForSeries = null, Action<string>? goLibraryWithSearch = null, Action<int>? onQuickRate = null, Action<int>? goLibraryWithCollection = null, Action<int>? enqueueMetadataWriteBack = null, ITrackerAutoSyncService? trackerAutoSync = null)
@@ -65,8 +54,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
     public DetailTabsViewModel Tabs { get; }
     public DetailBandViewModel Band { get; }
 
-    // --- IDetailHeaderSource ---
-
     [ObservableProperty]
     private Bitmap? _backdropImage;
 
@@ -89,23 +76,11 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
     private string? _issueSummaryLine;
     private DetailMetaBadgeGroup _metaBadges = new(System.Array.Empty<DetailMetaBadge>());
 
-    /// <summary>Explicit impl (not a public member) so the name doesn't clash with the
-    /// <see cref="Data.Entities.ReadingStatus"/> enum type in this file's scope.</summary>
     string? IDetailHeaderSource.ReadingStatus => _readingStatus;
     ReadingStatusPickerViewModel? IDetailHeaderSource.ReadingStatusPicker => _readingStatusPicker;
     DetailMetaBadgeGroup IDetailHeaderSource.MetaBadges => _metaBadges;
     string? IDetailHeaderSource.IssueSummaryLine => _issueSummaryLine;
 
-    /// <summary>
-    /// Recomputes every series-level aggregate the hero shows - <see cref="_seriesFields"/>
-    /// (publisher/year/format/age-rating/language), <see cref="_seriesComplete"/>, and the
-    /// issue-count/unread <see cref="IssueSummaryLine"/> - from a freshly-loaded <paramref name="series"/>.
-    /// Called from both <see cref="LoadSeries"/> and <see cref="RefreshForSelection"/> so an
-    /// in-place "Mark as Read"/"Mark as Unread" (which never leaves this screen) updates the
-    /// unread count immediately instead of only on the next full reload (bug found 2026-09-04:
-    /// <see cref="RefreshForSelection"/> refreshed the focused issue's own data but never touched
-    /// these series-wide fields at all).
-    /// </summary>
     private void RefreshSeriesAggregates(Series series)
     {
         _seriesFields = SeriesMetaFields.FromSeries(series);
@@ -118,11 +93,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         OnPropertyChanged(nameof(IDetailHeaderSource.IssueSummaryLine));
     }
 
-    /// <summary>Rebuilds the hero badge row (Part 4). Publisher / year / status are always
-    /// series-level (<see cref="_seriesFields"/> aggregates across every issue); format /
-    /// age-rating / language come from the focused issue when one is selected, otherwise from the
-    /// same series aggregate - so a series whose cover issue happens to leave those blank still
-    /// shows them. Called from <see cref="UpdateBandIssueMarks"/>.</summary>
     private void RebuildMetaBadges(Issue? issue, bool issueFocused)
     {
         var f = _seriesFields;
@@ -132,14 +102,10 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
             ageRating: issueFocused ? issue?.AgeRating   : f.AgeRating,
             languageIso: issueFocused ? issue?.LanguageISO : f.LanguageIso,
             statusKind: _seriesStatusKind));
-            // issueCountLabel/unreadLabel deliberately not passed - Part 4 revision moved them to
-            // IssueSummaryLine, a plain-text line rendered separately (see DetailHero.axaml).
         OnPropertyChanged(nameof(IDetailHeaderSource.MetaBadges));
         OnPropertyChanged(nameof(IDetailHeaderSource.HasMetaBadges));
     }
 
-    /// <summary>The picker VM wrote a new <c>Series.ReadingStatus</c> - mirror it onto the hero's
-    /// read-only string and the band so both surfaces refresh in step (Part 2 §C).</summary>
     private void OnReadingStatusPicked()
     {
         _readingStatus = _readingStatusPicker?.CurrentValue;
@@ -149,13 +115,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
 
     partial void OnSeriesTitleChanged(string value) => OnPropertyChanged(nameof(HeaderTitle));
 
-    /// <summary>
-    /// The primary hero button is the focused issue's own "Read this issue" action when exactly one
-    /// Issues/Specials tile is selected (docs/superpowers/specs/2026-08-07-detail-screen-issue-
-    /// focus-design.md, extended 2026-09-04) - label reflects that issue's read state
-    /// (Read / Continue / Re-read). With no single tile focused it falls back to the series-level
-    /// Continue button.
-    /// </summary>
     public IReadOnlyList<DetailHeroAction> Actions => new[]
     {
         _focusedIssueId is not null
@@ -163,24 +122,11 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
             : new DetailHeroAction(ContinueLabel, ContinueCommand, IsPrimary: true, IsEnabled: _continueIssueId is not null, Icon: Symbol.Play),
         new DetailHeroAction(EditButtonLabel, EditCommand, IsEnabled: CanEdit, Icon: Symbol.Edit),
         new DetailHeroAction("Change Cover", Command: null, Icon: Symbol.Image, FlyoutContext: BuildCoverPickerViewModel()),
-    }.Where(a => !IsRemoteSeries || a.Label != "Change Cover").ToArray();   // a remote series' cover isn't ours to change
+    }.Where(a => !IsRemoteSeries || a.Label != "Change Cover").ToArray();
 
-    /// <summary>
-    /// New instance per <see cref="Actions"/> read (docs/superpowers/specs/2026-09-17-reader-save-
-    /// page-and-cover-picker-design.md) - simplest correct option for a header action rebuilt on
-    /// real state changes only (issue load, edit-mode toggle), not per-frame. Null when there's no
-    /// cover-bearing issue yet to target.
-    /// </summary>
     private CoverPickerViewModel? BuildCoverPickerViewModel() =>
         !IsRemoteSeries && _seriesId is int seriesId ? new CoverPickerViewModel(seriesId, ReloadCurrentSeries, FindMangaBakaCoverContext()) : null;
 
-    /// <summary>
-    /// Surfaces the picker's "From External Provider" tab automatically whenever this series is
-    /// already linked to MangaBaka (docs/superpowers/specs/2026-09-18-external-metadata-full-
-    /// extraction-design.md §2) - reuses the existing "Change Cover" entry point rather than adding
-    /// a second one on the External Metadata tab, since AniList/MangaDex's single-cover case is
-    /// handled by a direct one-click apply there instead (no picker needed for those two).
-    /// </summary>
     private (ExternalMetadataProvider Provider, string ExternalId)? FindMangaBakaCoverContext()
     {
         if (_seriesId is not int seriesId)
@@ -195,17 +141,8 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         return link is null ? null : (link.Provider, link.ExternalId);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-08-06-migration-ux-design.md §A: a plain manual picker, real
-    /// but not the eventual §7/§9 scraper-driven classification flow (which doesn't exist yet
-    /// anywhere in the app) - what lets a Needs Review "content type" item actually get resolved.
-    /// </summary>
     public ContentType[] ContentTypeOptions { get; } = Enum.GetValues<ContentType>();
 
-    /// <summary>String projection of <see cref="SelectedContentType"/> for the <c>SuggestBox</c>
-    /// reclassify picker (string-only, <c>IsStrict</c>). Unknown text is ignored - the picker only
-    /// offers <see cref="ContentTypeNames"/>. See docs/superpowers/specs/2026-09-10-suggestbox-
-    /// migration-plan.md.</summary>
     public string SelectedContentTypeText
     {
         get => SelectedContentType.ToString();
@@ -230,14 +167,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
     [NotifyPropertyChangedFor(nameof(SelectedContentTypeText))]
     private ContentType _selectedContentType;
 
-    /// <summary>
-    /// Reclassifying away from Comic re-invokes <see cref="_goDetailForSeries"/> (docs/superpowers/
-    /// specs/2026-08-23-manga-detail-screen-design.md), which routes to
-    /// <see cref="MangaDetailScreenViewModel"/> instead when the new <see cref="ContentType"/> is
-    /// Manga/Manhua/Manhwa - a misclassification is a one-click fix from either screen, not a dead
-    /// end. Reclassifying between Comic and Unknown (both stay on this screen) just reloads in
-    /// place via the same call, which is harmless.
-    /// </summary>
     partial void OnSelectedContentTypeChanged(ContentType value)
     {
         if (_isLoadingSeries || _seriesId is not int seriesId)
@@ -255,8 +184,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         SeriesContentTypeEditor.SetManual(series, value);
         context.SaveChanges();
 
-        // Content type drives the ComicInfo <Manga> field for every issue in the series
-        // (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md).
         if (_enqueueMetadataWriteBack is not null)
         {
             foreach (int issueId in context.Issues.Where(i => i.SeriesId == seriesId).Select(i => i.Id).ToList())
@@ -268,15 +195,9 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         _goDetailForSeries(seriesId);
     }
 
-    /// <summary>
-    /// True while the series' type was applied on its own by the tracker classifier and nobody has confirmed, undone or changed it since
-    /// (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md). Shows the header's Undo; there is no time limit here, unlike the
-    /// queue's 30-day "Recently auto-classified" list, because the previous type is stored on the series row.
-    /// </summary>
     [ObservableProperty]
     private bool _canUndoContentType;
 
-    /// <summary>"Auto-classified from MangaBaka / AniList: was Unknown".</summary>
     [ObservableProperty]
     private string _undoContentTypeLabel = string.Empty;
 
@@ -286,7 +207,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         UndoContentTypeLabel = CanUndoContentType ? $"Auto-classified: was {series.PreviousContentType}" : string.Empty;
     }
 
-    /// <summary>Puts back the type and reading mode from before the automatic classification, locks the series, and reloads the screen.</summary>
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private void UndoContentType()
     {
@@ -306,7 +226,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
             context.SaveChanges();
         }
 
-        // Reload on the next dispatcher tick: this runs from the header's own Button, and the reload replaces the screen it sits on.
         Avalonia.Threading.Dispatcher.UIThread.Post(() => _goDetailForSeries(seriesId));
     }
 
@@ -322,12 +241,9 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
     [ObservableProperty]
     private string _continueLabel = "Start Reading";
 
-    /// <summary>Loads the series with the given id from the database and refreshes every bound field.</summary>
     public void LoadSeries(int seriesId)
     {
         using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        // AsSplitQuery: two collection includes under Issues in one query return every issue's proposals times its tags,
-        // which took 1.2-1.5 s on the UI thread for an ordinary series (2026-10-11 measurement).
         var series = context.Series.Include(s => s.Issues).ThenInclude(i => i.MetadataProposals)
             .Include(s => s.Issues).ThenInclude(i => i.Tags)
             .AsSplitQuery()
@@ -337,7 +253,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
             return;
         }
 
-        // A series mirrored from another library is read-only here (remote-library-sharing design 7.2): hero Edit / Change Cover go away.
         IsRemoteSeries = series.RemoteSourceId is not null;
 
         _isLoadingSeries = true;
@@ -348,7 +263,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         var card = SeriesCardSample.FromSeries(series);
         CoverBrush = card.CoverBrush;
         _coverIssueId = card.CoverIssueId;
-        // Single-item, low-volume display (unlike the Library grid) - eager decode here is fine.
         var seriesCover = card.CoverKey is string coverKey ? CoverImageCache.Get(coverKey) : null;
         CoverImage = seriesCover;
         _seriesCoverImage = seriesCover;
@@ -377,7 +291,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
             StatusLabel,
             _issueCountBadge,
             unread > 0 ? $"{unread} unread" : string.Empty,
-            // "~3 h to finish the series" once there is a reading pace and at least three issues to go (smart features §4.2).
             TimeLeftFormatter.ToFinishSeries(LoadReadingPace().TimeToFinishSeries(series.Issues)) ?? string.Empty,
         }.Where(s => s.Length > 0));
         MetaLine = _seriesMetaLine;
@@ -387,10 +300,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         Band.Summary = _seriesSummary;
         Band.IsSynopsisExpanded = false;
 
-        // Priority: an issue actually in progress (resume where they left off) beats one never
-        // opened at all, which beats falling back to a re-read. Found in review: the old logic
-        // only checked LastPageRead is null/0 ("unread"), so a partially-read issue never won
-        // out over re-reading issue #1 - exactly backwards for what "Continue" is for.
         var inProgress = series.Issues
             .Where(i => i.LastPageRead is > 0 && i.PageCount is > 0 && i.LastPageRead < i.PageCount)
             .OrderByNumber()
@@ -420,13 +329,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         RaiseEditStateChanged();
     }
 
-    /// <summary>
-    /// Re-runs <see cref="LoadSeries"/> for whichever series is currently loaded - used when
-    /// returning from a screen that may have edited this series' data out from under it (e.g. the
-    /// Issue Properties editor changing an issue's <c>Number</c>, which the Issues tab's tile
-    /// label is derived from) without a full series-id round-trip through the caller. No-op if no
-    /// series has been loaded yet.
-    /// </summary>
     public void ReloadCurrentSeries()
     {
         if (_seriesId is int seriesId)
@@ -435,13 +337,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         }
     }
 
-    /// <summary>
-    /// Right-click reweight popover's persist step (docs/superpowers/specs/2026-08-23-weighted-
-    /// categorized-tags-design.md) - <see cref="DetailPillsViewModel"/> stays DB-free, this is the
-    /// one write seam it's given. Only re-fetches/updates the single matching <see cref="IssueTag"/>
-    /// row (never touches Value/Category), matching the "Weight-only" scope the design gives this
-    /// popover - Category stays editable only from the Issue Properties Editor.
-    /// </summary>
     private void ReweightTag(int issueId, IssueTagField field, string value, IssueTagWeight weight)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -455,19 +350,9 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         tag.Weight = weight;
         context.SaveChanges();
 
-        // Tag weight lives in the paperbunkr.json sidecar, not the flat ComicInfo CSV
-        // (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md).
         _enqueueMetadataWriteBack?.Invoke(issueId);
     }
 
-    /// <summary>
-    /// Switches <see cref="CoverImage"/>/<see cref="Meta"/>/<see cref="Pills"/> between the series
-    /// aggregate (0 or 2+ issues selected) and one issue's own data (exactly 1 selected) - invoked
-    /// via <see cref="Tabs"/>' selection-changed callback (docs/superpowers/specs/
-    /// 2026-08-07-detail-screen-issue-focus-design.md §1). Skipped while <see cref="LoadSeries"/>
-    /// itself is mid-flight - that method already loads the series-mode state directly, so running
-    /// this too would just be a redundant extra query.
-    /// </summary>
     private void RefreshForSelection()
     {
         if (_isLoadingSeries || _seriesId is not int seriesId)
@@ -475,9 +360,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
             return;
         }
 
-        // A click or Shift+arrow that only moved the selection, when the hero would show the same thing (the same single issue, or the whole
-        // series for none / several selected): only the edit button's "Edit N issues" label changes. Rebuilding the hero for every tile -
-        // a database load of the series and all its issues, the band, the meta badges - is what made multi-select crawl (2026-11-12).
         int? wanted = Tabs.SelectedIssueIds.Count == 1 ? Tabs.SelectedIssueIds.Single() : null;
         if (Tabs.IsSelectionOnlyChange && wanted == _focusedIssueId)
         {
@@ -500,9 +382,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
 
             if (issue.Series is not null)
             {
-                // Series-wide aggregates (unread count, publisher/format/rating fallbacks) must
-                // stay current even while an issue is focused - a "Mark as Read" on the focused
-                // tile itself must move the unread count too.
                 RefreshSeriesAggregates(issue.Series);
             }
 
@@ -549,8 +428,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         RaiseEditStateChanged();
     }
 
-    /// <summary>Feeds the band's Format / AgeRating / Special marks from whichever issue is the
-    /// current focus (the selected issue, or the cover issue in whole-series view).</summary>
     private void UpdateBandIssueMarks(Issue? issue, bool issueFocused = false)
     {
         Band.FormatText = issue?.Format ?? string.Empty;
@@ -559,8 +436,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         RebuildMetaBadges(issue, issueFocused);
     }
 
-    /// <summary>The last few blurred issue backdrops, keyed by issue and by the cover bitmap they were made from (a changed cover is a new bitmap,
-    /// so it is never served stale). The 1600x680 Gaussian blur runs on the UI thread; clicking between a few issues used to redo it every time.</summary>
     private readonly List<(int IssueId, Bitmap Source, Bitmap? Blurred)> _issueBackdrops = new();
 
     private Bitmap? IssueBackdrop(int issueId, Bitmap cover)
@@ -591,7 +466,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         OnPropertyChanged(nameof(Actions));
     }
 
-    /// <summary>True when this series is a mirror of another library's; editing and cover changes are unavailable.</summary>
     public bool IsRemoteSeries { get; private set; }
 
     public bool CanEdit => !IsRemoteSeries && Tabs.SelectedIssueIds.Count > 0;
@@ -603,11 +477,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         int n => $"Edit {n} Issues",
     };
 
-    /// <summary>
-    /// Dispatches exactly like the right-click menu (docs/superpowers/specs/
-    /// 2026-08-07-bulk-issue-editing-design.md §2) but purely off the current selection - there's
-    /// no "clicked tile" to union with here, it's a toolbar button, not a per-tile context menu.
-    /// </summary>
     [RelayCommand]
     private void Edit()
     {
@@ -634,8 +503,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         }
     }
 
-    /// <summary>"Read this issue" - opens the currently focused (single-selected) issue in the
-    /// reader. Distinct from <see cref="Continue"/>, which always targets the series' resume point.</summary>
     [RelayCommand]
     private void ReadFocusedIssue()
     {
@@ -645,7 +512,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         }
     }
 
-    /// <summary>The reader's own pace for the time-left estimates; unknown (so nothing is shown) until there are a handful of timed sessions, or if the lookup fails.</summary>
     private static ReadingPace LoadReadingPace()
     {
         try
@@ -659,8 +525,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         }
     }
 
-    /// <summary>Read / Continue / Re-read + issue number, matching <see cref="IssueCardSample.CardActionLabel"/>'s
-    /// own wording so the hero button and the Card-view tile button read the same.</summary>
     private static string FocusedIssueLabelFor(Issue issue)
     {
         bool inProgress = issue.LastPageRead is int lpr && lpr > 0
@@ -669,10 +533,6 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         string? number = issue.EffectiveNumber();
         return string.IsNullOrWhiteSpace(number) ? $"{verb} Issue" : $"{verb} — Issue #{number}";
     }
-
-    // --- Cover art override (docs/superpowers/specs/2026-08-23-cover-art-override-design.md) -
-    // same pair as MangaDetailScreenViewModel's own, see that class's doc comment for the CE-
-    // deviation rationale (any cover, linked or not, unlike CE's SetCustomBookThumbnail). ---
 
     [RelayCommand]
     private async Task ChangeCoverAsync(int issueId)

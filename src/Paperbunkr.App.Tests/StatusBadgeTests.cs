@@ -3,11 +3,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="StatusBadge"/> - each <see cref="StatusBadgeVariant"/> resolves to exactly one of
-/// the three computed flags the template switches on (docs/superpowers/specs/2026-09-06-feedback-
-/// notification-system-design.md §4 / plan Step 5).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class StatusBadgeTests
 {
@@ -27,10 +22,6 @@ public class StatusBadgeTests
     [Fact]
     public void DefaultVariant_IsReadWithoutExplicitlySettingIt()
     {
-        // Rebuild() runs once from the constructor, not just on VariantProperty.Changed, so the
-        // default (StatusBadgeVariant.Read == 0) resolves correctly even when a caller never sets
-        // Variant explicitly - Avalonia's property system does not always raise Changed just
-        // because a StyledProperty is later set to its own default value.
         var badge = new StatusBadge();
 
         Assert.True(badge.IsRead);

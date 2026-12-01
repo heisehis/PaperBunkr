@@ -8,17 +8,6 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// Real adapter for <see cref="IMetadataGraph"/> (docs/superpowers/specs/2026-08-28-plugin-api-v3-
-/// data-manager-design.md §2). A read facade: it opens its own short-lived
-/// <see cref="PaperbunkrDb.CreateContext"/> per call (same per-call-context convention
-/// <see cref="PaperbunkrApplication"/> uses) and delegates straight to the existing
-/// <c>Paperbunkr.Data</c> resolver statics — reachable here because <c>Paperbunkr.Data</c> grants
-/// <c>InternalsVisibleTo("Paperbunkr.App")</c> (§7). No new query logic beyond a couple of thin
-/// row lookups the resolvers don't already expose in exactly this shape.
-///
-/// Every method trusts only the <c>Id</c> of the entity handed in.
-/// </summary>
 public sealed class PaperbunkrMetadataGraph : IMetadataGraph
 {
     public IReadOnlyList<MediaRelation> GetRelations(Series series)
@@ -113,7 +102,6 @@ public sealed class PaperbunkrMetadataGraph : IMetadataGraph
 
     public (ComicAge? Age, decimal Confidence, string? Reason) GetAge(Issue issue)
     {
-        // BookAgeResolver.Resolve reads only scalar Issue columns (BookAge/Year) - no context needed.
         return BookAgeResolver.Resolve(issue);
     }
 

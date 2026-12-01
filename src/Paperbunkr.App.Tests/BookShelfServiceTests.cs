@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Books "Shelves" menu (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §4).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookShelfServiceTests : IDisposable
 {

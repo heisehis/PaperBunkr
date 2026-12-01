@@ -9,7 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Slice 3a: jump-back chip and the end-of-session toast on <see cref="BookReaderScreenViewModel"/>.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookReaderJumpBackTests : IDisposable
 {

@@ -6,7 +6,6 @@ using Paperbunkr.Data.Tests.StoryEventIdentity;
 
 namespace Paperbunkr.Data.Tests.SeriesConnector;
 
-/// <summary><see cref="MetronAssociationFetch"/> against a fake Metron (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.1). No network.</summary>
 public class MetronAssociationFetchTests : IdentityTestDb
 {
     private static readonly DateTime Now = new(2026, 10, 29, 12, 0, 0, DateTimeKind.Utc);
@@ -91,7 +90,7 @@ public class MetronAssociationFetchTests : IdentityTestDb
         Assert.Equal(1, result.Resolved);
         Assert.Equal("9001", MetronIdOf(one));
         Assert.Null(MetronIdOf(two));
-        Assert.Contains("associated 9001", metron.Calls); // resolved in pass 1, fetched in pass 2 of the same run
+        Assert.Contains("associated 9001", metron.Calls);
     }
 
     [Fact]
@@ -146,7 +145,6 @@ public class MetronAssociationFetchTests : IdentityTestDb
             Assert.All(context.SeriesAssociations.ToList(), r => Assert.Equal((555, 777), (r.ComicVineSeriesId!.Value, r.GcdSeriesId!.Value)));
         }
 
-        // A later run: everything is fresh, so nothing is asked again, and the ids stay.
         metron.Calls.Clear();
         await MetronAssociationFetch.RunAsync(Factory, metron, Now.AddDays(1), CancellationToken.None);
         Assert.Empty(metron.Calls);

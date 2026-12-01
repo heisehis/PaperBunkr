@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Edit Series save and fan-out (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md, acceptance A, C, D, F).</summary>
 public class MangaSeriesMetadataServiceTests : IDisposable
 {
     private readonly MangaTestDb _db = new();
@@ -13,7 +12,6 @@ public class MangaSeriesMetadataServiceTests : IDisposable
 
     private MangaSeriesMetadataService Service() => new(_db.Factory);
 
-    /// <summary>Loads, confirms the proposed values as-is, and saves, so later tests start from a confirmed series.</summary>
     private MangaSeriesEdit Confirm(int seriesId)
     {
         var service = Service();
@@ -48,7 +46,6 @@ public class MangaSeriesMetadataServiceTests : IDisposable
         Assert.Equal(new[] { "A", "B" }, edit.ReviewCandidates["Writer"]);
         Assert.DoesNotContain("Publisher", edit.ReviewCandidates.Keys);
 
-        // Loading writes nothing.
         using var context = _db.CreateContext();
         Assert.Equal(0, context.Series.Single().CanonicalReviewVersion);
         Assert.Empty(context.SeriesCredits);
@@ -176,7 +173,6 @@ public class MangaSeriesMetadataServiceTests : IDisposable
     {
         int id = _db.SeedSeries(10, (n, issue) => issue.Publisher = n <= 3 ? "Other" : "X");
         var edit = Confirm(id);
-        // After the first confirmation the series says "X"; the three "Other" chapters were not followers, so they were already kept.
         Assert.Equal("X", edit.Values.Text[MangaInheritedFields.Publisher]);
         using (var context = _db.CreateContext())
         {
@@ -237,7 +233,6 @@ public class MangaSeriesMetadataServiceTests : IDisposable
             Assert.All(context.IssueMetadataSnapshots, s => Assert.Contains("\"Publisher\":\"X\"", s.FieldsJson));
         }
 
-        // A second change must not replace the original snapshot.
         var second = Service().Load(id)!;
         second.Values.Text[MangaInheritedFields.Publisher] = "Z";
         Service().Save(second);
@@ -309,7 +304,6 @@ public class MangaSeriesMetadataServiceTests : IDisposable
             context.SaveChanges();
         }
 
-        // A mirrored series is not visible to these default-context services at all, so it cannot be loaded, edited or saved (remote books are read-only by construction).
         Assert.Null(Service().Load(id));
     }
 }

@@ -4,13 +4,6 @@ using Avalonia.Logging;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Fans every Avalonia log event out to several <see cref="ILogSink"/>s. <see cref="Logger.Sink"/>
-/// is single-valued and <c>.LogToTrace()</c> claims it, so this is how trace logging and
-/// <see cref="DiagnosticsLogSink"/> capture coexist (docs/superpowers/specs/2026-08-27-hardware-
-/// accelerated-rendering-design.md §5). Each inner is called inside its own try/catch so one
-/// faulting sink can't suppress the others.
-/// </summary>
 public sealed class CompositeLogSink : ILogSink
 {
     private readonly ILogSink[] _sinks;
@@ -18,11 +11,6 @@ public sealed class CompositeLogSink : ILogSink
     public CompositeLogSink(params ILogSink?[] sinks) =>
         _sinks = sinks.Where(s => s is not null).Cast<ILogSink>().ToArray();
 
-    /// <summary>
-    /// Installs a <see cref="CompositeLogSink"/> of the current <see cref="Logger.Sink"/> plus a
-    /// fresh <see cref="DiagnosticsLogSink"/>, unless one is already installed. Idempotent, so it
-    /// is safe to call from more than one startup hook.
-    /// </summary>
     public static void EnsureRenderCaptureInstalled()
     {
         if (Logger.Sink is not CompositeLogSink)
@@ -54,8 +42,6 @@ public sealed class CompositeLogSink : ILogSink
             }
             catch
             {
-                // A faulting sink must not stop the others, and logging must never throw into
-                // the code path it observes.
             }
         }
     }
@@ -70,7 +56,6 @@ public sealed class CompositeLogSink : ILogSink
             }
             catch
             {
-                // See above.
             }
         }
     }

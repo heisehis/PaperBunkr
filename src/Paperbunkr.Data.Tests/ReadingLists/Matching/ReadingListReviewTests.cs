@@ -190,7 +190,6 @@ public sealed class ReadingListReviewTests : IDisposable
         using (var db = Open()) id = ReadingListReviewService.Apply(db, [Choice(a.List, a.Comic), Choice(b.List, a.Comic)], "shared").Id;
         using (var db = Open())
         {
-            // Force a different generated identity for the restored placeholder.
             db.Issues.Add(new Issue { Series = new Series { Name = "Unrelated" }, Number = "9" }); db.SaveChanges();
             var preview = ReadingListReviewService.PreviewUndo(db, id);
             var onlyA = new ReviewUndoPreview(id, preview.Rows.Select(r => r.Change.Before.ItemId == a.Item ? r : r with { Conflict = "Not selected" }).ToList());

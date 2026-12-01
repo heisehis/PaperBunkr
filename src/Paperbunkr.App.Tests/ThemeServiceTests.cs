@@ -8,14 +8,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ThemeService"/> (docs/superpowers/specs/2026-08-07-preferences-skin-system-design.md
-/// §3, renamed from <see cref="SkinService"/> by docs/superpowers/specs/2026-09-16-theme-system-
-/// design.md). Joins <see cref="AvaloniaTestCollection"/> since <c>ApplyTheme</c> touches
-/// <c>Application.Current.Resources</c>. Redirects <see cref="ThemePaths"/> to a temp folder and
-/// uses an injected in-memory-database context factory (the same test-injection seam as
-/// <see cref="CoverThumbnailService"/>) so tests never touch the real per-user themes folder or database.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeServiceTests : IDisposable
 {
@@ -67,7 +59,6 @@ public class ThemeServiceTests : IDisposable
 
     private ThemeService CreateService(Func<DateTimeOffset> now) => new(() => new PaperbunkrDbContext(_dbOptions), now);
 
-    /// <summary>Builds a real .crpck (plain ZIP) fixture, same "generate via the real code path" precedent as <see cref="CbzFixture"/>.</summary>
     private static string CreateCrpckFixture(string key, string themeJson)
     {
         string crpckPath = Path.Combine(Path.GetTempPath(), $"{key}_{Guid.NewGuid():N}.crpck");
@@ -82,11 +73,6 @@ public class ThemeServiceTests : IDisposable
         return crpckPath;
     }
 
-    /// <summary>Updated for docs/superpowers/specs/2026-09-16-theme-system-design.md - 10 built-ins
-    /// now (the original 5 + Daylight/Overcast/Maximum Contrast/Color-Blind Safe/Matrix), not just
-    /// Default; the count keeps growing as the catalog does, so this asserts membership more than
-    /// an exact magic number where practical, but keeps one exact-count check as a real regression
-    /// guard against a built-in silently going unreachable (the exact bug windows_11 originally had).</summary>
     [Fact]
     public void GetAvailableThemes_ListsAllBuiltIns_WhenNothingInstalled()
     {
@@ -94,10 +80,8 @@ public class ThemeServiceTests : IDisposable
 
         var themes = service.GetAvailableThemes();
 
-        // 2026-11-09 roster (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md): four v1 themes retired, four more rewritten as
-        // v2, Graphite's Light variant removed. Default and Daylight stay v1; 16 families list 23 entries (one per variant).
         Assert.Equal(2, themes.Count(t => t.IsLegacy));
-        Assert.Equal(43, themes.Count);                                       // 18 dark + 18 light + 4 accessibility + 3 hidden OLED variants
+        Assert.Equal(43, themes.Count);
         Assert.Equal(22, themes.Select(t => t.FamilyKey).Distinct().Count());
         Assert.All(themes, t => Assert.True(t.IsBuiltIn));
         Assert.Contains(themes, t => t.Key == ThemeService.DefaultThemeKey && t.IsActive);
@@ -107,9 +91,6 @@ public class ThemeServiceTests : IDisposable
         Assert.DoesNotContain(themes, t => t.Key is "cool_technical" or "vibrant_pop" or "vintage_paperback" or "overcast" or "graphite:light");
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-07-appearance-redesign-design.md - the preview-card
-    /// brushes GetAvailableThemes now populates must actually reflect each theme's real theme.json
-    /// colors, not just be non-null.</summary>
     [Fact]
     public void GetAvailableThemes_PopulatesPreviewBrushes_MatchingTheme()
     {
@@ -128,9 +109,6 @@ public class ThemeServiceTests : IDisposable
         Assert.Equal(Avalonia.Media.Color.Parse("#0078D4"), ((Avalonia.Media.SolidColorBrush)windows11.AccentBrush).Color);
     }
 
-    /// <summary>Windows 11 existed as a real theme.json on disk but was never actually reachable
-    /// from GetAvailableThemes/LoadTheme before this fix (found during the codebase survey for the
-    /// design doc above) - this is the regression test for that specific bug.</summary>
     [Theory]
     [InlineData("windows_11")]
     [InlineData("matrix")]
@@ -159,10 +137,6 @@ public class ThemeServiceTests : IDisposable
         Assert.Equal(key, service.GetAvailableThemes().Single(t => t.IsActive).Key);
     }
 
-    /// <summary>
-    /// Weighted tag chips (DetailBand) draw text on the accent fill and accent strokes on the band's surface. They used badge text and the
-    /// raw accent, which vanished on several themes (dark brown on Vintage Paperback's dark red); the tokens they use now must read everywhere.
-    /// </summary>
     [Fact]
     public void ApplyTheme_EveryBuiltIn_GivesWeightedTagChipsReadableColours()
     {
@@ -185,8 +159,6 @@ public class ThemeServiceTests : IDisposable
         service.ApplyTheme(ThemeService.DefaultThemeKey);
     }
 
-    // --- Era colours (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Colour tokens") ---
-
     [Fact]
     public void EraColors_DefaultPerMode_ModernFollowsTheAccent()
     {
@@ -199,7 +171,7 @@ public class ThemeServiceTests : IDisposable
 
         Assert.Equal(new[] { "Platinum", "Golden", "Silver", "Bronze", "Modern" }, darkEras.Keys);
         Assert.Equal(Avalonia.Media.Color.Parse("#D4A437"), darkEras["Golden"]);
-        Assert.NotEqual(darkEras["Golden"], lightEras["Golden"]);             // a deeper set keeps contrast on light themes
+        Assert.NotEqual(darkEras["Golden"], lightEras["Golden"]);
         Assert.Equal(Avalonia.Media.Color.Parse("#112233"), darkEras["Modern"]);
         Assert.Equal(Avalonia.Media.Colors.Red, ThemeService.EraColors(dark, accentOverride: Avalonia.Media.Colors.Red)["Modern"]);
     }
@@ -215,7 +187,7 @@ public class ThemeServiceTests : IDisposable
         var eras = ThemeService.EraColors(theme, accentOverride: Avalonia.Media.Colors.Red);
 
         Assert.Equal(Avalonia.Media.Color.Parse("#FFD700"), eras["Golden"]);
-        Assert.Equal(Avalonia.Media.Color.Parse("#00FF00"), eras["Modern"]);    // an explicit Modern beats the accent
+        Assert.Equal(Avalonia.Media.Color.Parse("#00FF00"), eras["Modern"]);
         Assert.Equal(Avalonia.Media.Color.Parse("#B8C0CC"), eras["Silver"]);
     }
 
@@ -233,11 +205,6 @@ public class ThemeServiceTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// A consumer that bakes a theme color into a raster (docs/superpowers/specs/
-    /// 2026-09-08-home-navrail-visual-v2-design.md §3 - the Home masthead cover-wall) needs to know
-    /// exactly when a theme switch happens, not just that resources changed underneath it.
-    /// </summary>
     [Fact]
     public void ApplyTheme_RaisesThemeApplied_ExactlyOnce()
     {
@@ -250,11 +217,6 @@ public class ThemeServiceTests : IDisposable
         Assert.Equal(1, raisedCount);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-09-16-theme-system-design.md § Variant switching - previously
-    /// App.axaml hardcoded RequestedThemeVariant="Dark" regardless of the active theme, so
-    /// "windows_11"'s native FluentAvalonia chrome never actually followed its own light colors.
-    /// </summary>
     [Theory]
     [InlineData("default", "Dark")]
     [InlineData("graphite:dark", "Dark")]
@@ -267,8 +229,6 @@ public class ThemeServiceTests : IDisposable
 
         service.ApplyTheme(key);
 
-        // RequestedThemeVariant is thread-owned; ThemeService skips the set (and reading it here would
-        // throw) on test-runner threads the dispatcher doesn't own. Only assert where it's meaningful.
         if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
         {
             return;
@@ -298,8 +258,6 @@ public class ThemeServiceTests : IDisposable
         Assert.Equal(2, raised);
     }
 
-    /// <summary>The hover/focus ring (BoxShadows can't embed a DynamicResource) is rebuilt in code from the
-    /// active theme's glow color - regression for the ring staying hardcoded orange under every theme.</summary>
     [Fact]
     public void ApplyTheme_RebuildsGlowRing_FromThemeGlowColor()
     {
@@ -314,8 +272,6 @@ public class ThemeServiceTests : IDisposable
         Assert.Equal(Avalonia.Media.Color.FromArgb(0x99, glow.R, glow.G, glow.B), ring[0].Color);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md #3 - Normal must reproduce the
-    /// pre-tier ring exactly; Off is empty; Subtle is thinner and fainter; Vivid is stronger with a halo.</summary>
     [Fact]
     public void BuildGlowRing_Tiers_MatchDesign()
     {
@@ -338,7 +294,6 @@ public class ThemeServiceTests : IDisposable
         Assert.True(vivid[0].Color.A > normal[0].Color.A);
         Assert.True(vivid[1].Blur > 0);
 
-        // Out-of-range values fall back to Normal rather than throwing or hiding the ring.
         Assert.Equal(normal[0].Spread, ThemeService.BuildGlowRing(glow, 99)[0].Spread);
     }
 
@@ -354,7 +309,6 @@ public class ThemeServiceTests : IDisposable
 
             var resources = Avalonia.Application.Current!.Resources;
             Assert.Equal(0, Assert.IsType<Avalonia.Media.BoxShadows>(resources["PbGlowRing"]).Count);
-            // The reader bookmark pulse is feedback, not a hover affordance - it ignores the tier.
             Assert.Equal(1, Assert.IsType<Avalonia.Media.BoxShadows>(resources["PbGlowPulseRing"]).Count);
             Assert.Equal(ThemeService.GlowTierOff, service.GetGlowTier());
 
@@ -364,7 +318,6 @@ public class ThemeServiceTests : IDisposable
         }
         finally
         {
-            // The tier is process-static; put it back so sibling tests see today's ring.
             service.ApplyGlowTier(ThemeService.GlowTierNormal);
         }
     }
@@ -447,17 +400,15 @@ public class ThemeServiceTests : IDisposable
         Assert.Equal("daylight", settings.LastLightThemeKey);
     }
 
-    /// <summary>Real bug caught in review: a fixed "always darken" accent-override derivation
-    /// fails whenever the active theme is Dark - this covers both directions explicitly.</summary>
     [Fact]
     public void AccentOverride_UnderLightTheme_DarkensToReachContrast()
     {
         var service = CreateService();
-        service.ApplyTheme("windows_11"); // bg #F3F3F3
+        service.ApplyTheme("windows_11");
 
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
-            context.GetOrCreateAppSettings().AccentOverrideHex = "#FFD700"; // bright gold, fails 4.5:1 as-is
+            context.GetOrCreateAppSettings().AccentOverrideHex = "#FFD700";
             context.SaveChanges();
         }
         service.ApplyTheme("windows_11");
@@ -472,11 +423,11 @@ public class ThemeServiceTests : IDisposable
     public void AccentOverride_UnderDarkTheme_LightensToReachContrast()
     {
         var service = CreateService();
-        service.ApplyTheme("default"); // bg #0A0B0D
+        service.ApplyTheme("default");
 
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
-            context.GetOrCreateAppSettings().AccentOverrideHex = "#1A1A2E"; // dark navy, fails 4.5:1 as-is
+            context.GetOrCreateAppSettings().AccentOverrideHex = "#1A1A2E";
             context.SaveChanges();
         }
         service.ApplyTheme("default");
@@ -530,16 +481,10 @@ public class ThemeServiceTests : IDisposable
             var resources = Avalonia.Application.Current!.Resources;
             Assert.Equal(Avalonia.Media.Color.Parse("#111111"), resources["PbBgColor"]);
 
-            // This fixture predates the elevation-scale expansion (docs/superpowers/specs/2026-08-24-
-            // design-language-foundation-design.md) and deliberately omits surface0/glow/radiusSm -
-            // proves an older/third-party theme.json still loads and falls back to SkinColors'
-            // code-level defaults instead of failing or leaving stale resources behind.
             Assert.Equal(Avalonia.Media.Color.Parse("#000000"), resources["PbSurface0Color"]);
             Assert.Equal(Avalonia.Media.Color.Parse("#66E0995A"), resources["PbGlowColor"]);
             Assert.Equal(new CornerRadius(5), resources["PbRadiusSm"]);
 
-            // docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-design.md §8 - ChartBlue/
-            // ChartViolet are additive the same way; this fixture predates them too.
             Assert.Equal(Avalonia.Media.Color.Parse("#5B8DBE"), resources["PbChartBlueColor"]);
             Assert.Equal(Avalonia.Media.Color.Parse("#9B7EBD"), resources["PbChartVioletColor"]);
         }
@@ -572,8 +517,6 @@ public class ThemeServiceTests : IDisposable
         }
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-design.md §8 - each built-in
-    /// theme defines its own ChartBlue/ChartViolet rather than falling back to the default's.</summary>
     [Theory]
     [InlineData("windows_11", "#038387", "#8764B8")]
     [InlineData("abyss:dark", "#4FC3F7", "#9D8CFF")]
@@ -599,9 +542,6 @@ public class ThemeServiceTests : IDisposable
         Assert.Null(icon);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-16-theme-system-design.md § New theme catalog /
-    /// § Extended scope - Daylight/Overcast/Maximum Contrast/Color-Blind Safe load without throwing,
-    /// same regression-proof shape as LoadTheme_EveryNewBuiltIn_ParsesWithoutThrowing above.</summary>
     [Theory]
     [InlineData("daylight", "Light")]
     [InlineData("maximum_contrast", "Dark")]
@@ -628,12 +568,9 @@ public class ThemeServiceTests : IDisposable
 
         service.ApplyTheme(key);
 
-        Assert.StartsWith(key, service.GetAvailableThemes().Single(t => t.IsActive).Key);   // a two-half family stores family:variant
+        Assert.StartsWith(key, service.GetAvailableThemes().Single(t => t.IsActive).Key);
     }
 
-    /// <summary>Matrix-specific fields (§ Extended scope) - "category" is backend-only/not a mode
-    /// value (Q9's own resolution: exactly Light/Dark, Matrix tagged Dark + a separate category),
-    /// matrixGlyphs/defaultFontFamily are what <c>MatrixRainOverlay</c>/font precedence read.</summary>
     [Fact]
     public void LoadTheme_Matrix_HasCategoryAndGlyphsAndFont()
     {
@@ -650,9 +587,6 @@ public class ThemeServiceTests : IDisposable
     [Fact]
     public void BatteryStatusInterop_IsThrottled_DoesNotThrow()
     {
-        // Real device state on the test machine - non-deterministic result, only asserting it
-        // never throws (the whole point of moving this off the render thread onto a 30s UI-thread
-        // poll is that a throwing/slow call here must never be able to wedge anything time-critical).
         var exception = Record.Exception(() => BatteryStatusInterop.IsThrottled());
         Assert.Null(exception);
     }
@@ -671,9 +605,6 @@ public class ThemeServiceTests : IDisposable
         Assert.False(MatrixRainOverlay.GetIsOpaqueBackplate(control));
     }
 
-    // ===================== Auto mode (docs/superpowers/specs/2026-09-16-theme-system-design.md
-    // § Extended scope) =====================
-
     [Fact]
     public void SetThemeAutoMode_Persists()
     {
@@ -685,13 +616,6 @@ public class ThemeServiceTests : IDisposable
         Assert.Equal(Paperbunkr.Data.Entities.ThemeAutoMode.Scheduled, context.GetOrCreateAppSettings().ThemeAutoMode);
     }
 
-    /// <summary>
-    /// Regression guard for the 2026-09-10 freeze fix - reuses the exact reflection approach
-    /// <c>FluentAvaloniaWorkarounds.FindColorValuesChangedField</c> already established to find the
-    /// backing delegate. FollowSystem must subscribe on enable and, critically, unsubscribe again on
-    /// disable - a leaked subscriber here would be a second surface for the same class of bug this
-    /// project already paid a debugging session to find and fix once.
-    /// </summary>
     [Fact]
     public void SetThemeAutoMode_FollowSystem_SubscribesAndUnsubscribes_ColorValuesChanged()
     {
@@ -730,10 +654,10 @@ public class ThemeServiceTests : IDisposable
     [Fact]
     public void Scheduled_AtDarkHour_SwitchesToLastDarkTheme_AndRaisesCrossfade()
     {
-        var fixedNow = new DateTimeOffset(2026, 1, 1, 21, 0, 0, TimeSpan.Zero); // 9pm - default dark window 20:00-07:00
+        var fixedNow = new DateTimeOffset(2026, 1, 1, 21, 0, 0, TimeSpan.Zero);
         var service = CreateService(() => fixedNow);
-        service.ApplyTheme("default"); // sets LastDarkThemeKey
-        service.ApplyTheme("daylight"); // sets LastLightThemeKey, leaves this the active theme
+        service.ApplyTheme("default");
+        service.ApplyTheme("daylight");
         int crossfadeRaised = 0;
         service.ScheduledThemeCrossfadeRequested += () => crossfadeRaised++;
 
@@ -746,7 +670,7 @@ public class ThemeServiceTests : IDisposable
     [Fact]
     public void Scheduled_AtLightHour_SwitchesToLastLightTheme()
     {
-        var fixedNow = new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero); // 9am - inside the default light window
+        var fixedNow = new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero);
         var service = CreateService(() => fixedNow);
         service.ApplyTheme("daylight");
         service.ApplyTheme("default");
@@ -761,8 +685,8 @@ public class ThemeServiceTests : IDisposable
     {
         var fixedNow = new DateTimeOffset(2026, 1, 1, 21, 0, 0, TimeSpan.Zero);
         var service = CreateService(() => fixedNow);
-        service.ApplyTheme("daylight"); // LastLightThemeKey
-        service.ApplyTheme("default"); // LastDarkThemeKey, already active - already the 9pm target
+        service.ApplyTheme("daylight");
+        service.ApplyTheme("default");
         int crossfadeRaised = 0;
         service.ScheduledThemeCrossfadeRequested += () => crossfadeRaised++;
 
@@ -789,13 +713,11 @@ public class ThemeServiceTests : IDisposable
         Assert.True(verify.GetOrCreateAppSettings().TrueBlackDark);
     }
 
-    // ===================== Font precedence / backdrop / scrollbar tokens (§ Extended scope) =====================
-
     [Fact]
     public void ApplyFont_ExplicitOverride_WinsOverThemeDefault()
     {
         var service = CreateService();
-        service.ApplyTheme("matrix"); // theme.DefaultFontFamily = "Cascadia Code, Consolas, monospace"
+        service.ApplyTheme("matrix");
 
         service.ApplyFont("Arial");
 
@@ -807,8 +729,8 @@ public class ThemeServiceTests : IDisposable
     public void ApplyTheme_NoExplicitOverride_FallsBackToThemeDefaultFont()
     {
         var service = CreateService();
-        service.ApplyFont(null); // clear any override first
-        service.ApplyTheme("default"); // no defaultFontFamily - resolves to the hardcoded default
+        service.ApplyFont(null);
+        service.ApplyTheme("default");
 
         service.ApplyTheme("matrix");
 
@@ -821,9 +743,9 @@ public class ThemeServiceTests : IDisposable
     {
         var service = CreateService();
         service.ApplyFont(null);
-        service.ApplyTheme("matrix"); // has a theme default
+        service.ApplyTheme("matrix");
 
-        service.ApplyTheme("default"); // no theme default - must NOT keep Matrix's font
+        service.ApplyTheme("default");
 
         var resolved = (Avalonia.Media.FontFamily)Avalonia.Application.Current!.Resources["PbFontFamily"]!;
         Assert.Contains("Source Serif 4", resolved.Name);
@@ -840,6 +762,6 @@ public class ThemeServiceTests : IDisposable
         Assert.Equal("Mica", received);
 
         service.ApplyTheme("default");
-        Assert.Equal("None", received); // default omits windowBackdrop - falls back to the schema's own "None" default
+        Assert.Equal("None", received);
     }
 }

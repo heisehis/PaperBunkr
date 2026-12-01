@@ -9,14 +9,11 @@
              x:Class="Paperbunkr.App.Views.ReadingListPageView"
              x:DataType="vm:ReadingListPageViewModel"
              Focusable="True">
-    <!-- An open reading list (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §3-§9): the cover rail, the blurred-cover
-         hero, the Checks strip, the journey path (or the cover wall), Edit mode's bars, and the Add-issues drawer. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsChrome.axaml" />
     </UserControl.Styles>
 
     <Grid ColumnDefinitions="60,*">
-        <!-- ===== Cover rail (Q10) ===== -->
         <Border Grid.Column="0" x:Name="CoverRail" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,1,0">
             <ScrollViewer VerticalScrollBarVisibility="Hidden">
                 <StackPanel Spacing="12" Margin="0,14,0,14" HorizontalAlignment="Center">
@@ -55,7 +52,6 @@
         <Panel Grid.Column="1" x:Name="MainArea" DragDrop.AllowDrop="True">
             <controls:SmoothScrollViewer x:Name="PageScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <Grid x:Name="PageContent" RowDefinitions="Auto,Auto,Auto">
-                <!-- ===== Hero (L1, Q6) - sized by its content (the blurred backdrop is a brush, so it never sets the height) ===== -->
                 <Border Grid.Row="0" x:Name="HeroRegion" ClipToBounds="True">
                     <Grid>
                         <controls:ParallaxBackdrop Source="{Binding HeroBackdrop}" IsHitTestVisible="False" />
@@ -68,7 +64,6 @@
                             </LinearGradientBrush>
                         </Border.Background>
                     <Panel>
-                    <!-- A light theme's text is dark and the blurred cover is dark: veil the art and its fade with the theme background (invisible on a dark theme). -->
                     <controls:HeroWash Background="{DynamicResource PbBgBrush}" />
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" Margin="24,20,24,14">
                         <Border Grid.Column="0" Width="84" Height="124" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" VerticalAlignment="Top"
@@ -89,7 +84,6 @@
                         </Border>
 
                         <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Top">
-                            <!-- caption line: folder link · type · via source · tags -->
                             <WrapPanel Orientation="Horizontal">
                                 <Button Classes="ghost sm" Content="{Binding FolderName}" IsVisible="{Binding HasFolder}"
                                         Command="{Binding OpenFolderCommand}" ToolTip.Tip="Back to this folder" Margin="0,0,6,0" />
@@ -101,7 +95,6 @@
                                     <TextBlock Text="{Binding ArcSourceLabel}" Classes="rlFaint" VerticalAlignment="Center" />
                                 </StackPanel>
                             </WrapPanel>
-                            <!-- LineHeight set here: the display style pins it to its own 22px size, which clips the tops of larger capitals -->
                             <TextBlock Classes="pbTextHeading" FontSize="42" LineHeight="48" Text="{Binding ListName}" TextTrimming="CharacterEllipsis"
                                        TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding ListName}" />
                             <StackPanel Spacing="3" MaxWidth="360" HorizontalAlignment="Left" IsVisible="{Binding TotalCount, Converter={x:Static conv:ObjectConverters.IsNotNull}}" AutomationProperties.Name="{Binding ProgressLabel}">
@@ -109,7 +102,6 @@
                             </StackPanel>
                             <WrapPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding MetaLine}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                <!-- A Finish goal in progress for this list (docs/superpowers/specs/2026-10-04-insights-goal-scopes-design.md); opens Insights. -->
                                 <Button Classes="ghost" IsVisible="{Binding HasGoalChip}"
                                         Command="{Binding OpenGoalInsightsCommand}" ToolTip.Tip="See this goal in Insights"
                                         AutomationProperties.Name="Reading goal progress for this list">
@@ -122,7 +114,6 @@
                                     <TextBlock Text="{Binding LinkedStoryEventName, StringFormat='· event: {0} ✕'}" />
                                 </Button>
                             </WrapPanel>
-                            <!-- the list's own tags: click searches the gallery, right-click reweights or removes, "+ Tag" adds inline -->
                             <StackPanel Margin="0,4,0,0" Spacing="3">
                                 <controls:CollapsibleTagWall x:Name="TagWall" ItemsSource="{Binding Tags}" IsExpanded="{Binding IsTagWallExpanded}" CollapsedRows="1">
                                     <ItemsControl.ItemTemplate>
@@ -160,7 +151,6 @@
                                 </Grid>
                             </StackPanel>
 
-                            <!-- synopsis: heading lines dropped, three lines collapsed, "more" expands (scrolling past ~9 lines) -->
                             <StackPanel IsVisible="{Binding HasSynopsis}" MaxWidth="760" HorizontalAlignment="Left" Spacing="1">
                                 <ScrollViewer MaxHeight="170" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                     <TextBlock Text="{Binding SynopsisText}" FontSize="12" LineHeight="17" Foreground="{DynamicResource PbTextMutedBrush}"
@@ -170,7 +160,6 @@
                                         Command="{Binding ToggleSynopsisCommand}" IsVisible="{Binding IsSynopsisLong}" AutomationProperties.Name="Show more or less of the description" />
                             </StackPanel>
 
-                            <!-- reading-mode buttons -->
                             <Grid x:Name="HeroActions" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0" IsVisible="{Binding !IsEditing}">
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
                                     <Button Classes="primary" Command="{Binding ContinueCommand}" IsVisible="{Binding HasContinueTarget}"
@@ -246,7 +235,6 @@
                                 </Border>
                             </Grid>
 
-                            <!-- Edit mode's bar (Q14) -->
                             <Border x:Name="EditBar" Classes="rlBar accent" Margin="0,6,0,0" IsVisible="{Binding IsEditing}">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                     <fi:SymbolIcon Grid.Column="0" Symbol="Edit" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
@@ -269,7 +257,6 @@
                     </Grid>
                 </Border>
 
-                <!-- ===== Checks strip (K1), bulk bar, story-event search, status ===== -->
                 <StackPanel Grid.Row="1" x:Name="ChecksRegion" Margin="24,6,24,6" Spacing="8">
                     <Border Classes="rlBar accent" IsVisible="{Binding AnyMembersSelected}" Padding="10,6">
                         <WrapPanel Orientation="Horizontal">
@@ -301,7 +288,6 @@
 
                     <Border Classes="rlStrip" IsVisible="{Binding HasChecks}" AutomationProperties.AutomationId="ReadingListChecksStrip">
                         <StackPanel>
-                            <!-- overlap -->
                             <Border Classes="rlStripLine first" IsVisible="{Binding HasOverlap}">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                     <fi:SymbolIcon Grid.Column="0" Symbol="CopySelect" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
@@ -330,7 +316,6 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
-                            <!-- ComicVine/Metron -->
                             <Border Classes="rlStripLine" Classes.first="{Binding !HasOverlap}" IsVisible="{Binding HasCanonicalPanel}">
                                 <StackPanel Spacing="6">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
@@ -355,7 +340,6 @@
                                     </ItemsControl>
                                 </StackPanel>
                             </Border>
-                            <!-- rebuilt note -->
                             <Border Classes="rlStripLine" Classes.first="{Binding !HasOverlap}" IsVisible="{Binding HasRebuildNote}">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                     <fi:SymbolIcon Grid.Column="0" Symbol="ArrowSync" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
@@ -365,7 +349,6 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <!-- order vs story-event chronology (docs/superpowers/specs/2026-10-06-smart-features-design.md §7.2); advisory -->
                             <Border Classes="rlStripLine" Classes.first="{Binding IsChronologyFirstCheck}" IsVisible="{Binding HasChronologyCheck}"
                                     AutomationProperties.AutomationId="ReadingListChronologyCheck">
                                 <StackPanel Spacing="6">
@@ -389,7 +372,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Link story event search -->
                     <Border Classes="rlBar" IsVisible="{Binding IsLinkingStoryEvent}">
                         <StackPanel Spacing="8">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -419,7 +401,6 @@
                     </Border>
                 </StackPanel>
 
-                <!-- ===== The path (§4) ===== -->
                 <ItemsControl Grid.Row="2" x:Name="PathList" ItemsSource="{Binding PathItems}" IsVisible="{Binding IsPathMode}" controls:Replace.On="{Binding IsPathMode}" Padding="20,4,28,40"
                               controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}">
                     <ItemsControl.Template>
@@ -427,10 +408,8 @@
                             <ItemsPresenter Margin="{TemplateBinding Padding}" ItemsPanel="{TemplateBinding ItemsPanel}" />
                         </ControlTemplate>
                     </ItemsControl.Template>
-                    <!-- Tidy: a plain VirtualizingStackPanel can leave the scrolled-to "Up next" card behind as a stray child (see the class). -->
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:TidyVirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.DataTemplates>
-                        <!-- chapter header -->
                         <DataTemplate DataType="vm:ChapterHeaderItem">
                             <Grid ColumnDefinitions="40,*" MinHeight="34">
                                 <Panel Grid.Column="0">
@@ -454,8 +433,6 @@
                             </Grid>
                         </DataTemplate>
 
-                        <!-- a track row, reading mode: deliberately light (no hidden edit controls, no ancestor bindings). The whole row is one card
-                             like Library's: a click focuses it, double-click / Enter / Space reads (the code-behind), the ring shows hover and focus. -->
                         <DataTemplate DataType="vm:PathRowItem">
                             <Grid ColumnDefinitions="40,*">
                                 <Panel Grid.Column="0">
@@ -492,7 +469,6 @@
                                                             AutomationProperties.Name="Request this missing issue" />
                                                 </StackPanel>
                                             </Panel>
-                                            <!-- ⋯ opens the shared row menu on demand (no per-row MenuFlyout built while scrolling) -->
                                             <Button Grid.Column="6" Classes="iconButton rlHover rlMore" VerticalAlignment="Center" ToolTip.Tip="More" AutomationProperties.Name="More">
                                                 <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
                                             </Button>
@@ -505,7 +481,6 @@
                             </Grid>
                         </DataTemplate>
 
-                        <!-- a track row, Edit mode: handle, checkbox, role picker, suggestion, note, remove -->
                         <DataTemplate DataType="vm:PathEditRowItem">
                             <Grid ColumnDefinitions="40,*">
                                 <Panel Grid.Column="0">
@@ -563,7 +538,6 @@
                             </Grid>
                         </DataTemplate>
 
-                        <!-- Up next -->
                         <DataTemplate DataType="vm:UpNextItem">
                             <Grid ColumnDefinitions="40,*">
                                 <Grid Grid.Column="0" RowDefinitions="*,*">
@@ -597,7 +571,6 @@
                             </Grid>
                         </DataTemplate>
 
-                        <!-- empty list -->
                         <DataTemplate DataType="vm:EmptyListItem">
                             <Border Margin="40,20,0,0" Padding="28" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}">
                                 <StackPanel HorizontalAlignment="Center" Spacing="12">
@@ -617,7 +590,6 @@
                     </ItemsControl.DataTemplates>
                 </ItemsControl>
 
-                <!-- ===== Covers (D2, §5) ===== -->
                 <ItemsControl Grid.Row="2" x:Name="CoverWall" ItemsSource="{Binding CoverTiles}" IsVisible="{Binding IsCoversMode}" controls:Replace.On="{Binding IsCoversMode}" Padding="24,4,24,40">
                     <ItemsControl.Template>
                         <ControlTemplate>
@@ -649,7 +621,6 @@
             </Grid>
             </controls:SmoothScrollViewer>
 
-            <!-- ===== Add-issues drawer (Q15) ===== -->
             <Border Classes="rlDrawer" controls:Reveal.IsOpen="{Binding IsDrawerOpen}" Width="380" HorizontalAlignment="Right">
                 <Grid RowDefinitions="Auto,Auto,*" Margin="16,16,16,12" RowSpacing="12">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
@@ -668,7 +639,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Library tab -->
                     <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*" RowSpacing="8" IsVisible="{Binding IsLibraryTab}">
                         <TextBox Grid.Row="0" Classes="searchBox" PlaceholderText="Search your library by series or number…" Text="{Binding SearchQuery}">
                             <TextBox.InnerLeftContent>
@@ -681,7 +651,6 @@
                         </StackPanel>
                         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
                           <StackPanel Spacing="8">
-                            <!-- Suggested matches while linking: the engine's candidates for this entry, each with what speaks for and against it. -->
                             <StackPanel Spacing="4" IsVisible="{Binding HasSuggestedMatches}">
                                 <TextBlock Text="SUGGESTED" FontSize="10" FontWeight="Bold" LetterSpacing="0.6" Foreground="{DynamicResource PbAccentTextBrush}" />
                                 <ItemsControl ItemsSource="{Binding SuggestedMatches}">
@@ -728,7 +697,6 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <!-- Story arc tab -->
                     <Grid Grid.Row="2" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" IsVisible="{Binding IsArcTab}">
                         <controls:SuggestBox Grid.Row="0" IsStrict="True" Suggestions="{Binding ArcSourceNames}" Text="{Binding SelectedArcSourceText}" />
                         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -762,7 +730,6 @@
                 </Grid>
             </Border>
 
-            <!-- ===== Compare overlay (Q25) ===== -->
             <controls:OverlayShell IsOpen="{Binding IsComparing}" CloseCommand="{Binding CloseCompareCommand}">
                 <Border Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
                         CornerRadius="{DynamicResource PbRadius}" Padding="20" Margin="40" MaxWidth="980" MaxHeight="680"

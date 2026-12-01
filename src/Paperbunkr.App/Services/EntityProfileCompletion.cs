@@ -10,29 +10,17 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>What one <see cref="EntityProfileCompletion.CompleteAsync"/> call did.</summary>
 public enum EntityProfileOutcome
 {
-    /// <summary>Not a profile kind, no such entity, or checked recently.</summary>
     NotDue,
 
-    /// <summary>No provider id, or no credentials for the providers it has ids for: nothing was asked.</summary>
     NoSource,
 
-    /// <summary>A provider answered (a profile or "no such record"); the stamp was set.</summary>
     Checked,
 
-    /// <summary>Every provider asked failed (network, quota, API error); not stamped, retried later.</summary>
     Failed,
 }
 
-/// <summary>
-/// Fills a character's, team's, creator's or location's image, description and aliases from Metron, then ComicVine, then (creators only)
-/// the AniList and MangaDex staff of their linked manga series
-/// (docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3). Modelled on <see cref="StoryEventDetailsCompletion"/>, with
-/// one deliberate difference (plan correction 7): a provider that answers "no such record" stamps <c>ImageCheckedAt</c>, but a network or API
-/// failure does not, so the next open retries. Only entities with a provider id, or creators on a linked manga series, are looked up; there is no open search by name.
-/// </summary>
 public sealed class EntityProfileCompletion
 {
     public static readonly TimeSpan RecheckAfter = TimeSpan.FromDays(30);
@@ -43,10 +31,8 @@ public sealed class EntityProfileCompletion
     private readonly Func<DateTime> _utcNow;
     private readonly IMangaStaffSource _mangaStaff;
 
-    /// <summary>At most this many linked series per manga provider are asked about one creator.</summary>
     public const int MangaSeriesPerProvider = 3;
 
-    /// <summary>At most this many of an entity's issues are looked up to find its Metron or ComicVine id when it has none.</summary>
     public const int IdDiscoveryIssues = 2;
 
     public EntityProfileCompletion(
@@ -57,8 +43,6 @@ public sealed class EntityProfileCompletion
         IMangaStaffSource? mangaStaff = null,
         ComicVineRequestPriority priority = ComicVineRequestPriority.Low)
     {
-        // Low for the background fill; the entity page passes High, since opening a page is a request the user is waiting on. At Low, a big scrape
-        // left page lookups queued behind ComicVine's hourly window or refused by Metron's daily reserve, so nothing filled in (2026-11-12).
         _contextFactory = contextFactory ?? (() => PaperbunkrDb.CreateContext());
         _sourceFor = sourceFor ?? ((context, provider) => ComicProviderFactory.Create(context, provider, priority) as IEntityProfileSource);
         _download = download ?? EntityImageCache.DownloadAndCacheAsync;
@@ -66,18 +50,14 @@ public sealed class EntityProfileCompletion
         _mangaStaff = mangaStaff ?? new MangaStaffProfiles();
     }
 
-    /// <summary>The kinds that have provider profiles. Locations come from ComicVine only (Metron has none).</summary>
     public static bool Supports(ComicMetadataEntityKind kind) =>
         kind is ComicMetadataEntityKind.Character or ComicMetadataEntityKind.Team or ComicMetadataEntityKind.Creator or ComicMetadataEntityKind.Location;
 
-    /// <summary>One provider to ask, in order: where its image counts as coming from, and the lookup itself.</summary>
     private sealed record Attempt(EntityImageSource Source, Func<Task<EntityProfile?>> Fetch);
 
-    /// <summary>Whether a profile is due for a (re)check.</summary>
     public static bool IsDue(IHasEntityProfile entity, DateTime utcNow) =>
         entity.ImageCheckedAt is not DateTime checkedAt || checkedAt < utcNow - RecheckAfter;
 
-    /// <summary>Looks the entity up when it is due.</summary>
     public async Task<EntityProfileOutcome> CompleteAsync(ComicMetadataEntityKind kind, int entityId, CancellationToken cancellationToken)
     {
         if (!Supports(kind))
@@ -98,8 +78,6 @@ public sealed class EntityProfileCompletion
             .Select(e => new { e.Provider, e.ExternalId })
             .ToList();
 
-        // No Metron or ComicVine id (ids are only recorded when an issue is scraped, and only since late September): look up one of the entity's
-        // own issues that has a provider issue id. Its cast and credits carry ids, which are attached for every name on that issue.
         bool discoveryFailed = false;
         if (ids.Count == 0)
         {
@@ -114,9 +92,6 @@ public sealed class EntityProfileCompletion
             }
         }
 
-        // Metron, then ComicVine, by the entity's own provider ids. Then, for a creator, the staff of the series they are credited on that are
-        // linked to AniList, then MangaDex (manga creators rarely have Metron or ComicVine ids). Never an open search by name.
-        // Lazy, so a later provider is only set up when the loop reaches it (it stops once everything is filled).
         IEnumerable<Attempt> Attempts()
         {
             foreach (var provider in new[] { ComicProvider.Metron, ComicProvider.ComicVine })
@@ -160,12 +135,12 @@ public sealed class EntityProfileCompletion
             catch
             {
                 failed = true;
-                continue; // offline, rate-limited or an API error: leave the stamp unset so the next open retries
+                continue;
             }
 
             if (profile is null)
             {
-                answered = true; // the provider has no such record; try the next one
+                answered = true;
                 continue;
             }
 
@@ -190,7 +165,7 @@ public sealed class EntityProfileCompletion
             {
                 answered = true;
                 if (imageFilled && descriptionFilled && aliasesFilled) break;
-                continue; // no image here; the next provider may have one, even on a refresh
+                continue;
             }
 
             bool downloaded;
@@ -207,12 +182,12 @@ public sealed class EntityProfileCompletion
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 failed = true;
-                continue; // the image could not be fetched: not stamped, retried next time
+                continue;
             }
 
             answered = true;
             imageFilled = true;
-            failed = false; // a successful fallback completes the check
+            failed = false;
             entity.ImageUrl = url;
             entity.ImageSource = entity.CustomImagePath is not null ? EntityImageSource.Custom : attempt.Source;
             changed = true;
@@ -230,7 +205,7 @@ public sealed class EntityProfileCompletion
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             if (imageFilled)
             {
-                EntityChipImages.RaiseChanged(); // chips on a kept-alive Detail screen pick the new image up
+                EntityChipImages.RaiseChanged();
             }
         }
 
@@ -248,10 +223,6 @@ public sealed class EntityProfileCompletion
 
     private enum IdDiscovery { NotFound, Found, Failed }
 
-    /// <summary>
-    /// Finds a Metron or ComicVine id for an entity that has none, from up to <see cref="IdDiscoveryIssues"/> of its own issues that carry a provider
-    /// issue id (Metron first; ComicVine only for locations, which Metron does not have). Each issue's details attach ids for every name on it.
-    /// </summary>
     private async Task<IdDiscovery> DiscoverIdsAsync(PaperbunkrDbContext context, ComicMetadataEntityKind kind, int entityId, CancellationToken cancellationToken)
     {
         IQueryable<int>? issueIds = kind switch
@@ -321,10 +292,6 @@ public sealed class EntityProfileCompletion
         return failed ? IdDiscovery.Failed : IdDiscovery.NotFound;
     }
 
-    /// <summary>
-    /// AniList, then MangaDex: the series this creator is credited on that are linked to that provider, most credited first, at most
-    /// <see cref="MangaSeriesPerProvider"/> each. Each asks that series' staff for the creator by name.
-    /// </summary>
     private IEnumerable<Attempt> MangaAttempts(PaperbunkrDbContext context, int creatorId, string name, CancellationToken cancellationToken)
     {
         var seriesIds = context.CreatorCredits

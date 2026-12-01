@@ -1,6 +1,5 @@
 namespace Paperbunkr.PanelHarness.Common;
 
-/// <summary>Reads <c>--name value</c> pairs and <c>--flag</c> switches from the command line.</summary>
 internal sealed class Args(string[] args)
 {
     public string[] Raw { get; } = args;
@@ -15,7 +14,6 @@ internal sealed class Args(string[] args)
 
     public int Int(string name, int fallback) => int.TryParse(Str(name, ""), out var v) ? v : fallback;
 
-    /// <summary>The value after <paramref name="name"/>, or an error message and null when it is missing.</summary>
     public string? Required(string name)
     {
         string value = Str(name, "");

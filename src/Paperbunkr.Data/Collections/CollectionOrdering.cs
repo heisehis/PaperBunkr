@@ -4,10 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Collections;
 
-/// <summary>
-/// The one display order for collection lists (docs/superpowers/specs/2026-11-06-collection-identity-design.md): pinned first, then the rest,
-/// each group in <see cref="Collection.SortOrder"/> order. Every list (Library sidebar, Books, Home, Show in list) uses it so they agree.
-/// </summary>
 public static class CollectionOrdering
 {
     public static IOrderedQueryable<Collection> Apply(IQueryable<Collection> collections) =>

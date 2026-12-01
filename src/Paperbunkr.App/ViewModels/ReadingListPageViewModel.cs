@@ -20,7 +20,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>A list on the list page's cover rail (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §3, Q10).</summary>
 public sealed partial class ReadingRailItem : ObservableObject
 {
     public int ListId { get; init; }
@@ -42,12 +41,6 @@ public sealed partial class ReadingRailItem : ObservableObject
     public string Tooltip => $"{Name} · {Math.Round(Progress * 100)}% read";
 }
 
-/// <summary>
-/// An open reading list (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §3-§9): the cover rail, the streaming-style
-/// hero, the Checks strip, the journey path or cover wall, Edit mode and the Add-issues drawer. Split into partials by concern; the data
-/// paths are the ones the previous screen used (docs/superpowers/specs/2026-08-06-reading-lists-design.md onward), ported unchanged.
-/// Edits persist immediately, as before - there is no Save/Cancel draft.
-/// </summary>
 public partial class ReadingListPageViewModel : ViewModelBase
 {
     private readonly IFilePickerService _filePicker;
@@ -97,12 +90,10 @@ public partial class ReadingListPageViewModel : ViewModelBase
 
     public bool IsListOpen => _activeReadingListId is not null;
 
-    /// <summary>Every row in reading order (the path and cover wall are views of these).</summary>
     public IReadOnlyList<ReadingListItemRowViewModel> Rows => _rows;
 
     public ObservableCollection<ReadingRailItem> RailLists { get; } = new();
 
-    /// <summary>Weighted/categorized tags on the list itself (docs/superpowers/specs/2026-08-23-reading-list-tags-design.md).</summary>
     public ObservableCollection<TagPillViewModel> Tags { get; } = new();
 
     public bool HasTags => Tags.Count > 0;
@@ -117,8 +108,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleTagWall() => IsTagWallExpanded = !IsTagWallExpanded;
 
-    // --- Header state ---
-
     [ObservableProperty]
     private string _listName = string.Empty;
 
@@ -130,19 +119,12 @@ public partial class ReadingListPageViewModel : ViewModelBase
 
     public bool HasSynopsis => SynopsisText.Length > 0;
 
-    /// <summary>The description as the hero shows it: section-heading lines ("Plot Summary", "Background") dropped, paragraphs kept.</summary>
     public string SynopsisText => CleanSynopsis(Subtitle);
 
-    /// <summary>Long enough that the collapsed two lines cut it off, so the hero offers "more".</summary>
     public bool IsSynopsisLong => SynopsisText.Length > 160 || SynopsisText.Contains('\n');
 
     public int SynopsisMaxLines => SynopsisExpanded ? 0 : 2;
 
-    /// <summary>
-    /// ComicVine-sourced descriptions arrive as flattened HTML whose first line is a section heading ("Plot Summary", "Background") - the
-    /// hero showed only that. A heading is a short line with no closing punctuation followed by a longer paragraph; those lines go, and the
-    /// paragraphs are joined with blank lines. Short lines followed by other short lines (a plain list) are kept as they are.
-    /// </summary>
     public static string CleanSynopsis(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -156,7 +138,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         var kept = new List<string>();
         for (int i = 0; i < lines.Count; i++)
         {
-            // A run of up to three heading-like lines ("Background", "One World Under Doom") that ends at a real paragraph is dropped.
             int end = i;
             while (end < lines.Count && end - i < 3 && LooksLikeHeading(lines[end]))
             {
@@ -182,12 +163,10 @@ public partial class ReadingListPageViewModel : ViewModelBase
 
     private ReadingListType _listType;
 
-    /// <summary>The hero's caption names the list's type only when it says something (not for an ordinary user list).</summary>
     public bool ShowTypeLabel => _listType != ReadingListType.User && TypeLabel.Length > 0;
 
     public bool ShowFolderSeparator => HasFolder && HasTypeCaption;
 
-    /// <summary>The caps word above the title (ARC, EVENT, CONTINUITY...), empty for a plain user list - the same one the gallery card wears.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTypeCaption))]
     [NotifyPropertyChangedFor(nameof(ShowFolderSeparator))]
@@ -201,7 +180,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
     [ObservableProperty]
     private string _createdAtLabel = string.Empty;
 
-    /// <summary>The folder the list sits in (the caption link back to it in the gallery).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFolder))]
     private string? _folderName;
@@ -245,8 +223,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
     [RelayCommand]
     private void DismissStatus() => StatusMessage = null;
 
-    // --- Counts, progress, Continue ---
-
     [ObservableProperty]
     private int _totalCount;
 
@@ -263,7 +239,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
 
     public bool IsEmptyList => IsListOpen && TotalCount == 0;
 
-    /// <summary>Caption under the progress bar.</summary>
     public string ProgressLabel => (ReadCount, TotalCount) switch
     {
         (_, 0) => "Empty",
@@ -272,7 +247,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         (var r, var t) => $"{r} of {t} read" + ForecastSuffix,
     };
 
-    /// <summary>The hero meta line: "31 issues · 12 read · 2 missing · at your pace, done by ~Nov 2026".</summary>
     public string MetaLine
     {
         get
@@ -296,7 +270,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsEmptyList));
     }
 
-    /// <summary>The "Continue" target - first owned, unread item in reading order.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasContinueTarget))]
     private ReadingListItemRowViewModel? _continueTarget;
@@ -322,8 +295,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
 
     [RelayCommand]
     private void ToggleSynopsis() => SynopsisExpanded = !SynopsisExpanded;
-
-    // --- Arc link, covers, hero backdrop ---
 
     [ObservableProperty]
     private bool _isArcLinked;
@@ -358,33 +329,27 @@ public partial class ReadingListPageViewModel : ViewModelBase
 
     public int CoverMosaicColumns => CoverMosaicKeys.Count > 1 ? 2 : 1;
 
-    /// <summary>The hero's blurred-cover backdrop (Q6), null until computed or when there is no cover.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasHeroBackdrop))]
     private Bitmap? _heroBackdrop;
 
     public bool HasHeroBackdrop => HeroBackdrop is not null;
 
-    /// <summary>Session cache of computed backdrops by list id - the blur is the expensive part.</summary>
     private static readonly Dictionary<int, Bitmap> BackdropCache = new();
 
-    /// <summary>A list's blurred-cover backdrop if the list page has already made it (the properties overlay's header reuses it).</summary>
     public static Bitmap? CachedBackdrop(int listId) => BackdropCache.GetValueOrDefault(listId);
 
     [ObservableProperty]
     private bool _playEntranceAnimation;
 
-    /// <summary>Raised after a load that should bring "Up next" into view (the view scrolls on the next layout pass).</summary>
     public event EventHandler? ScrollToUpNextRequested;
-
-    // --- Load ---
 
     public void LoadReadingList(int readingListId, bool triggerEntrance = false)
     {
         bool switched = _activeReadingListId != readingListId;
         if (triggerEntrance)
         {
-            PlayEntranceAnimation = false; // pulse: a one-shot entrance opens on a real false -> true change (Motion v2 D, Q19)
+            PlayEntranceAnimation = false;
             PlayEntranceAnimation = true;
         }
 
@@ -470,7 +435,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         _rows = items.Select(i => new ReadingListItemRowViewModel(i, MoveItemUp, MoveItemDown, RemoveItem, PersistFieldChange, StartLink, OpenIssue, ToggleReadRow, RequestItem)).ToList();
         foreach (var row in _rows)
         {
-            // The note editor lives in the Edit-mode row template only; "Add a note" from reading mode switches to Edit mode.
             row.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ReadingListItemRowViewModel.NoteEditing) && row.NoteEditing && !IsEditing)
@@ -512,7 +476,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Reloads the open list (after an edit elsewhere).</summary>
     public void Reload()
     {
         if (_activeReadingListId is int id)
@@ -521,7 +484,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The lists sharing the open list's folder, in folder order, for the rail.</summary>
     public void RefreshRail(PaperbunkrDbContext context)
     {
         RailLists.Clear();
@@ -551,8 +513,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
             RailLists.Add(item);
         }
     }
-
-    // --- The list's own tags (hero): pills, "+ Tag" inline entry, remove from the pill's menu ---
 
     private void ShowTags(int readingListId, IEnumerable<ReadingListTag> tags)
     {
@@ -587,7 +547,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         NewTagText = string.Empty;
     }
 
-    /// <summary>Adds the typed tag (commas separate several) to the open list; a value the list already has is skipped.</summary>
     [RelayCommand]
     private void CommitAddTag()
     {
@@ -617,8 +576,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         ShowTags(listId, context.ReadingListTags.AsNoTracking().Where(t => t.ReadingListId == listId).ToList());
     }
 
-    /// <summary>Removes a tag from the open list. Runs from the pill's own menu, so the pill leaves the hero a tick later (CLAUDE.md's
-    /// don't-detach-mid-event rule).</summary>
     [RelayCommand]
     private void RemoveTag(TagPillViewModel? pill)
     {
@@ -664,7 +621,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The blurred-cover backdrop (Q6): the arc cover, else the first owned cover; blurred off the UI thread, cached per list.</summary>
     private void LoadHeroBackdrop(int listId, IReadOnlyList<ReadingListItem>? items)
     {
         if (BackdropCache.TryGetValue(listId, out var cached))
@@ -690,7 +646,7 @@ public partial class ReadingListPageViewModel : ViewModelBase
             }
             catch (Exception)
             {
-                return null;        // a cover that can't be decoded just means no backdrop
+                return null;
             }
         }).ContinueWith(t =>
         {
@@ -708,10 +664,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         }, TaskScheduler.Default);
     }
 
-    /// <summary>
-    /// "Continue" points at the first owned, not-yet-read item in reading order. If everything owned is read, it becomes a "re-read from
-    /// start" pointing at the first owned item. If nothing is owned, there's no target and the button hides.
-    /// </summary>
     private void RecomputeContinueTarget(IReadOnlyList<ReadingListItemRowViewModel> allRows)
     {
         foreach (var row in allRows)
@@ -736,8 +688,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         ContinueTarget = target;
     }
 
-    // --- Row actions (reading mode and the row ⋯ menu) ---
-
     private void PersistFieldChange(ReadingListItemRowViewModel row)
     {
         if (_activeReadingListId is not int listId)
@@ -760,7 +710,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         context.SaveChanges();
     }
 
-    /// <summary>Manual mark-read / mark-unread for one row (docs/superpowers/specs/2026-08-23-mark-as-read-design.md).</summary>
     private void ToggleReadRow(ReadingListItemRowViewModel row)
     {
         if (row.Item.Issue is null)
@@ -793,7 +742,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
             }
         }
 
-        // Deferred: the row's own menu item raised this and the reload rebuilds the path it lives in (CLAUDE.md runtime gotcha).
         Dispatcher.UIThread.Post(Reload);
     }
 
@@ -835,7 +783,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         Dispatcher.UIThread.Post(Reload);
     }
 
-    /// <summary>Click-to-read; a missing row has Find &amp; link / Request instead.</summary>
     private void OpenIssue(ReadingListItemRowViewModel? row)
     {
         if (row is null || !row.IsOwned || _activeReadingListId is not int listId)
@@ -856,8 +803,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
             list.UpdatedAt = DateTime.UtcNow;
         }
     }
-
-    // --- Selection and bulk actions (Edit mode's bulk bar) ---
 
     public TileSelectionController<ReadingListItemRowViewModel> MemberSelection { get; } = new();
 
@@ -999,8 +944,6 @@ public partial class ReadingListPageViewModel : ViewModelBase
         RaiseSelectionState();
         Reload();
     }
-
-    // --- Story event link (⋯ → Link story event…, a flyout search) ---
 
     public ObservableCollection<StoryEventSearchResult> StoryEventSearchResults { get; } = new();
 

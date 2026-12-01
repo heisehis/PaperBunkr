@@ -4,7 +4,6 @@ using System.Linq;
 
 namespace Paperbunkr.App.Services.Reader.Panels;
 
-/// <summary>A rectangle on a page as fractions of the page's width and height (0-1, origin top-left).</summary>
 public readonly record struct PanelRect(double X, double Y, double Width, double Height)
 {
     public double Right => X + Width;
@@ -19,11 +18,9 @@ public readonly record struct PanelRect(double X, double Y, double Width, double
 
     public bool Contains(double x, double y) => x >= X && x <= Right && y >= Y && y <= Bottom;
 
-    /// <summary>The whole page.</summary>
     public static PanelRect WholePage => new(0, 0, 1, 1);
 }
 
-/// <summary>The panels found on one page, in reading order. <see cref="Confident"/> is false when detection gave up and the single rectangle is just the whole page.</summary>
 public sealed record PagePanels(IReadOnlyList<PanelRect> Rects, bool Confident)
 {
     public static PagePanels Whole { get; } = new([PanelRect.WholePage], false);
@@ -31,50 +28,29 @@ public sealed record PagePanels(IReadOnlyList<PanelRect> Rects, bool Confident)
     public int Count => Rects.Count;
 }
 
-/// <summary>
-/// Finds the panels of a comic page from its luminance (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md section 2). A local, dependency-free heuristic: the page is treated as a
-/// tree of cuts along "gutters", rows or columns that are almost entirely background (white-ish or black-ish, whichever the page uses), and each leaf of the tree, trimmed to its content, is a panel.
-/// When nothing convincing is found (splash pages, borderless art, textured pages) it returns the whole page as one unconfident panel, so guided view can simply step past it.
-/// <para>
-/// Pure and deterministic: it takes a byte grid and returns fractions, so it is tested with synthetic pages. Every threshold is a named constant, tuned on real pages with the tuning overlay.
-/// </para>
-/// </summary>
 public static class PanelDetector
 {
-    /// <summary>The long side the detector itself analyses pages at. Higher than <see cref="AnalysisSize"/> (still used by auto-levels/crop) because real gutters are only a few pixels wide on a 480 px page.</summary>
     public const int DetectionSize = 1000;
 
-    /// <summary>The long side pages are analysed at (callers downscale to about this).</summary>
     public const int AnalysisSize = 480;
 
-    /// <summary>A pixel at or above this luminance is "white-ish" background.</summary>
     public const int LightBackgroundLuma = 235;
 
-    /// <summary>A pixel at or below this luminance is "black-ish" background.</summary>
     public const int DarkBackgroundLuma = 20;
 
-    /// <summary>A row or column is gutter when at least this fraction of it is background.</summary>
     public const double GutterFraction = 0.985;
 
-    /// <summary>The thinnest gutter that separates two panels, as a fraction of the page dimension it cuts across (with a 3 px floor).</summary>
     public const double MinGutter = 0.006;
 
-    /// <summary>Panels smaller than this fraction of the page are noise and are dropped.</summary>
     public const double MinPanelArea = 0.04;
 
-    /// <summary>Panels narrower or shorter than this fraction of the page are noise and are dropped.</summary>
     public const double MinPanelSide = 0.05;
 
-    /// <summary>Below this share of the page covered by the panels, detection is not trusted (mostly noise or art without gutters).</summary>
     public const double MinCoverage = 0.30;
 
     private const int MaxDepth = 8;
     private const int MaxPanels = 24;
 
-    /// <summary>
-    /// Detects the panels of a page. <paramref name="luma"/> is <paramref name="width"/> x <paramref name="height"/> luminance bytes, row-major. <paramref name="rightToLeft"/> reverses the order of
-    /// panels side by side (manga). Never throws for a degenerate input: it returns <see cref="PagePanels.Whole"/>.
-    /// </summary>
     public static PagePanels Detect(byte[] luma, int width, int height, bool rightToLeft)
     {
         if (luma is null || width < 16 || height < 16 || luma.Length < width * height)
@@ -82,7 +58,6 @@ public static class PanelDetector
             return PagePanels.Whole;
         }
 
-        // The page's own polarity first (white gutters or black ones, judged from its border); the other polarity only if that finds nothing.
         bool lightFirst = BorderIsLight(luma, width, height);
         var first = DetectWith(luma, width, height, rightToLeft, light: lightFirst);
         if (first.Confident)
@@ -94,18 +69,12 @@ public static class PanelDetector
         return second.Confident ? second : PagePanels.Whole;
     }
 
-    /// <summary>The narrowest run of empty rows that separates two blocks of a scrolling strip, as a fraction of the strip width.</summary>
     public const double StripMinGutter = 0.04;
 
-    /// <summary>Blocks of a strip shorter than this fraction of its width are stray text or effects and are dropped.</summary>
     public const double StripMinBlock = 0.12;
 
     private const int MaxStripBlocks = 400;
 
-    /// <summary>
-    /// Detects the blocks of a tall scrolling strip (webtoon/manhwa) by its full-width empty bands: everything between two such bands is one block, trimmed sideways to its content. Strips have no
-    /// side-by-side panels, so this only cuts rows. Returns <see cref="PagePanels.Whole"/> when the strip has fewer than two blocks (no usable bands, for example a patterned background).
-    /// </summary>
     public static PagePanels DetectStrip(byte[] luma, int width, int height)
     {
         if (luma is null || width < 16 || height < 16 || luma.Length < width * height)
@@ -141,7 +110,6 @@ public static class PanelDetector
 
             int start = y;
             int lastContent = y;
-            // A block runs until an empty band at least minGap tall; shorter empty stretches (space inside a block) do not end it.
             int gapStart = -1;
             while (y < height)
             {
@@ -235,7 +203,6 @@ public static class PanelDetector
         public long Area => (long)Width * Height;
     }
 
-    /// <summary>Recursively cuts <paramref name="region"/> at its thickest gutter and appends the resulting leaves, in reading order, to <paramref name="leaves"/>.</summary>
     private static void Split(BackgroundMask mask, Region region, bool rightToLeft, int depth, List<Region> leaves)
     {
         region = Trim(mask, region);
@@ -264,8 +231,6 @@ public static class PanelDetector
             return;
         }
 
-        // Rows first whenever a full-width gutter exists: comics read in rows, so a regular grid must come out row by row (a wider vertical gutter must not turn it into columns).
-        // Columns are cut first only when no row cut is possible (a tall panel beside a stack).
         if (canCutRows)
         {
             var top = new Region(region.X, region.Y, region.Width, horizontal.Start - region.Y);
@@ -289,7 +254,6 @@ public static class PanelDetector
         }
     }
 
-    /// <summary>Shrinks <paramref name="region"/> so no edge row or column is gutter.</summary>
     private static Region Trim(BackgroundMask mask, Region region)
     {
         int x0 = region.X, y0 = region.Y, x1 = region.Right, y1 = region.Bottom;
@@ -302,7 +266,6 @@ public static class PanelDetector
 
     private readonly record struct Gutter(int Start, int Thickness);
 
-    /// <summary>The thickest run of gutter rows (or columns) strictly inside the region; thickness 0 when there is none.</summary>
     private static Gutter ThickestGutter(BackgroundMask mask, Region region, bool rows)
     {
         int start = rows ? region.Y : region.X;
@@ -337,7 +300,6 @@ public static class PanelDetector
         return best;
     }
 
-    /// <summary>Which pixels are background, with an integral image so any row or column stretch is counted in O(1).</summary>
     private sealed class BackgroundMask
     {
         private readonly int[] _integral;

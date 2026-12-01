@@ -20,10 +20,10 @@ public class CertificateManagerTests : IDisposable
     public void GetOrCreate_GeneratesOnce_AndReloadsTheSameIdentity()
     {
         string first = new CertificateManager(_dir).Fingerprint;
-        string second = new CertificateManager(_dir).Fingerprint; // a fresh instance reads the file
+        string second = new CertificateManager(_dir).Fingerprint;
 
         Assert.Equal(first, second);
-        Assert.Equal(64, first.Length); // SHA-256 hex
+        Assert.Equal(64, first.Length);
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public class CertificateManagerTests : IDisposable
     {
         if (!OperatingSystem.IsWindows())
         {
-            return; // DPAPI wrapping is Windows-only; elsewhere the file relies on OS permissions.
+            return;
         }
 
         _ = new CertificateManager(_dir).Fingerprint;

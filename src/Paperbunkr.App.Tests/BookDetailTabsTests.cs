@@ -7,7 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Book Detail's tabs, reading dashboard, chapter state, notes hub and author link (docs/superpowers/specs/2026-10-27-books-slice2b-detail-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookDetailTabsTests : IDisposable
 {
@@ -57,8 +56,6 @@ public class BookDetailTabsTests : IDisposable
         return book.Id;
     }
 
-    // ---- Read button ----
-
     [Fact]
     public void ReadLabel_ShowsChapterAndPercent_WhenInProgress()
     {
@@ -70,10 +67,8 @@ public class BookDetailTabsTests : IDisposable
 
         vm.LoadBook(id);
 
-        Assert.Equal("Continue — Ch. 2 · 38%", vm.ContinueLabel); // (1 + 0.5) / 4
+        Assert.Equal("Continue — Ch. 2 · 38%", vm.ContinueLabel);
     }
-
-    // ---- chapter state ----
 
     [Fact]
     public void Chapters_AreReadCurrentOrUnread_WithRelativeLengths()
@@ -106,10 +101,8 @@ public class BookDetailTabsTests : IDisposable
         Assert.All(vm.Chapters, c => Assert.Equal(BookChapterState.Read, c.State));
 
         vm.LoadBook(fresh);
-        Assert.Equal(BookChapterState.Unread, vm.Chapters[0].State); // never opened: chapter 0 is not "current"
+        Assert.Equal(BookChapterState.Unread, vm.Chapters[0].State);
     }
-
-    // ---- tabs ----
 
     [Fact]
     public void Tabs_DependOnFormatAndContent_AndResetPerBook()
@@ -120,21 +113,19 @@ public class BookDetailTabsTests : IDisposable
 
         vm.LoadBook(epub);
         Assert.True(vm.ShowChaptersTab);
-        Assert.False(vm.ShowNotesTab); // nothing to list yet
+        Assert.False(vm.ShowNotesTab);
         Assert.True(vm.IsOverviewTab);
 
         vm.SetTabCommand.Execute(BookDetailTab.Chapters);
         Assert.True(vm.IsChaptersTab);
         vm.ReloadCurrentBook();
-        Assert.True(vm.IsChaptersTab); // reloading the same book keeps the tab
+        Assert.True(vm.IsChaptersTab);
 
         vm.LoadBook(pdf);
-        Assert.True(vm.IsOverviewTab); // a different book starts on Overview
+        Assert.True(vm.IsOverviewTab);
         Assert.False(vm.ShowChaptersTab);
-        Assert.True(vm.ShowNotesTab); // a PDF's captured regions live in Notes
+        Assert.True(vm.ShowNotesTab);
     }
-
-    // ---- notes ----
 
     private void AddNotes(int bookId)
     {
@@ -170,7 +161,7 @@ public class BookDetailTabsTests : IDisposable
         Assert.True(vm.IsColorYellow);
         Assert.True(vm.Notes[1].HasNote);
 
-        vm.ToggleNoteColorCommand.Execute(BookHighlightColor.Yellow); // the active colour clears the filter
+        vm.ToggleNoteColorCommand.Execute(BookHighlightColor.Yellow);
         Assert.Equal(4, vm.Notes.Count);
 
         vm.ToggleNoteColorCommand.Execute(BookHighlightColor.Blue);
@@ -198,7 +189,7 @@ public class BookDetailTabsTests : IDisposable
             Assert.DoesNotContain(context.BookHighlights, h => h.Excerpt == "early in ch 2");
         }
 
-        vm.ReloadCurrentBook(); // the list refresh after delete is posted to the UI thread; a reload shows the persisted truth
+        vm.ReloadCurrentBook();
         Assert.DoesNotContain(vm.Notes, n => n.Excerpt == "early in ch 2");
         Assert.Equal(3, vm.Notes.Count);
     }
@@ -226,10 +217,8 @@ public class BookDetailTabsTests : IDisposable
 
         vm.OpenNoteCommand.Execute(vm.Notes[1]);
         Assert.True(called);
-        Assert.Null(position); // the PDF reader takes no start position yet
+        Assert.Null(position);
     }
-
-    // ---- dashboard ----
 
     [Fact]
     public void Dashboard_ShowsOnlyWhatTheLogCanSay()
@@ -257,7 +246,7 @@ public class BookDetailTabsTests : IDisposable
         vm.ReloadCurrentBook();
 
         Assert.True(vm.HasStats);
-        Assert.False(vm.ShowStats); // books redesign §4.1: the dashboard moved to its own tab
+        Assert.False(vm.ShowStats);
         vm.SetTabCommand.Execute(BookDetailTab.YourReading);
         Assert.True(vm.ShowStats);
         var tiles = vm.StatTiles.ToDictionary(t => t.Label, t => t.Value);
@@ -267,7 +256,7 @@ public class BookDetailTabsTests : IDisposable
         Assert.StartsWith("About ", tiles["Time left"]);
 
         vm.SetTabCommand.Execute(BookDetailTab.Chapters);
-        Assert.False(vm.ShowStats); // Your reading only
+        Assert.False(vm.ShowStats);
     }
 
     [Theory]
@@ -279,8 +268,6 @@ public class BookDetailTabsTests : IDisposable
     {
         Assert.Equal(expected, BookDetailScreenViewModel.FormatDuration(TimeSpan.FromMinutes(minutes)));
     }
-
-    // ---- author link ----
 
     [Fact]
     public void OpenAuthor_PassesTheAuthorName_AndDoesNothingWithoutOne()

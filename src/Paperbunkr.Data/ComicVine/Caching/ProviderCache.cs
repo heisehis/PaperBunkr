@@ -5,7 +5,6 @@ using System.Text.Json;
 
 namespace Paperbunkr.Data.ComicVine.Caching;
 
-/// <summary>What kind of provider answer an entry holds, and so how long it stays fresh.</summary>
 public enum ProviderCacheKind
 {
     SeriesSearch,
@@ -15,16 +14,6 @@ public enum ProviderCacheKind
     CoverHash,
 }
 
-/// <summary>
-/// Provider answers kept on disk so a re-scrape, a retry or the next book of the same series costs no request
-/// (docs/superpowers/specs/2026-10-21-scraper-organizer-b-speed-core-design.md section 3). One JSON file per entry under
-/// <c>provider-cache/&lt;provider&gt;/&lt;kind&gt;/</c> beside the database, plus an in-memory copy for the running session.
-/// <para>
-/// Files rather than the table the spec first named: a cache must be disposable, so it lives outside the database, needs no migration, and
-/// "Refresh provider data" is deleting a folder. An expired entry is still handed back by <see cref="TryGetStale{T}"/>, for when the
-/// provider is cooling off or out of quota.
-/// </para>
-/// </summary>
 public sealed class ProviderCache
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
@@ -39,7 +28,6 @@ public sealed class ProviderCache
         _clock = clock ?? (() => DateTime.UtcNow);
     }
 
-    /// <summary>The app's cache, set once at startup; null (tests, tools) means nothing is cached.</summary>
     public static ProviderCache? Shared { get; set; }
 
     public string Root => _root;
@@ -68,7 +56,6 @@ public sealed class ProviderCache
         return TryDeserialize(entry.Payload, out value);
     }
 
-    /// <summary>Any entry, fresh or not: the fallback when the provider can't be asked right now.</summary>
     public bool TryGetStale<T>(string provider, ProviderCacheKind kind, string key, out T? value)
     {
         value = default;
@@ -89,11 +76,9 @@ public sealed class ProviderCache
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // The in-memory copy still serves this session.
         }
     }
 
-    /// <summary>"Refresh provider data": forgets everything (cover hashes too). Returns how many entries were removed.</summary>
     public int Clear()
     {
         _memory.Clear();
@@ -118,7 +103,6 @@ public sealed class ProviderCache
         return removed;
     }
 
-    /// <summary>Deletes expired entries (startup upkeep). Cover hashes never expire.</summary>
     public int PruneExpired()
     {
         int removed = 0;
@@ -163,7 +147,6 @@ public sealed class ProviderCache
         return removed;
     }
 
-    /// <summary>(entries, bytes) on disk, for Preferences.</summary>
     public (int Count, long Bytes) Size()
     {
         if (!Directory.Exists(_root))

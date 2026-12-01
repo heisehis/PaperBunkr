@@ -3,13 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddReadingEventLog</c> migration (docs/superpowers/specs/2026-09-05-insights-
-/// dashboard-design.md §4) applies cleanly on a full migrate and that the new schema round-trips.
-/// Backfill correctness is covered separately by <see cref="ReadingEventBackfillTests"/>; a full
-/// down-migrate is deliberately not tested here - the shared migration chain has a pre-existing
-/// orphan-column rollback bug unrelated to this migration (see <c>AddReadingEventLog.Down</c>'s note).
-/// </summary>
 public class AddReadingEventLogMigrationTests : IDisposable
 {
     private readonly string _dbPath;

@@ -2,7 +2,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The stored icon value (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md).</summary>
 public class CollectionIconTests
 {
     [Theory]

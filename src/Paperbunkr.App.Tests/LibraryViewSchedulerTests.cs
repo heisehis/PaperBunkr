@@ -4,13 +4,6 @@ using Paperbunkr.App.Services.LibrarySearch;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Contract of <see cref="ILibraryViewScheduler"/> (docs/superpowers/specs/2026-09-19-library-search-
-/// perf-design.md §1): a newer request supersedes an older one - cancels its token and drops its result -
-/// and only the newest result is applied, on the "UI" side. The UI post and timers are injected so each
-/// test drives the exact interleaving on the test thread, with no live Avalonia dispatcher (whose thread
-/// ownership under the headless test bootstrap is not the xunit thread).
-/// </summary>
 public class LibraryViewSchedulerTests
 {
     private sealed class FakeTimer : IDisposable
@@ -40,7 +33,6 @@ public class LibraryViewSchedulerTests
                 });
         }
 
-        /// <summary>Waits until the worker has posted <paramref name="count"/> results, then runs them in order on this thread (the "UI" thread).</summary>
         public void PumpUi(int count)
         {
             Assert.True(WaitFor(() => Ui.Count >= count), $"expected {count} posted result(s), saw {Ui.Count}");
@@ -136,7 +128,6 @@ public class LibraryViewSchedulerTests
                 releaseFirst.Wait(TimeSpan.FromSeconds(5));
                 firstSawCancellation = token.IsCancellationRequested;
 
-                // Deliberately finish anyway: the generation check, not the token, is the correctness guard.
                 return "first";
             },
             applied.Add);
@@ -171,8 +162,6 @@ public class LibraryViewSchedulerTests
             },
             applied.Add);
 
-        // Wait until the job is really running: a job cancelled before it starts never runs at all
-        // (Task.Run(.., token)), which is fine but would leave nothing to observe being dropped.
         Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
 
         harness.Scheduler.RunNow(_ => "now", applied.Add);
@@ -199,7 +188,7 @@ public class LibraryViewSchedulerTests
         }, _ => applied++);
 
         Assert.True(ran.Wait(TimeSpan.FromSeconds(5)));
-        Thread.Sleep(100); // let the continuation run
+        Thread.Sleep(100);
 
         Assert.Empty(harness.Ui);
         Assert.Equal(0, applied);
@@ -216,7 +205,7 @@ public class LibraryViewSchedulerTests
         var timer = Assert.Single(harness.Timers);
         Assert.Equal(TimeSpan.FromMilliseconds(150), timer.Interval);
         Thread.Sleep(50);
-        Assert.Empty(harness.Ui); // nothing has run yet
+        Assert.Empty(harness.Ui);
 
         timer.Tick();
         harness.PumpUi(1);
@@ -236,7 +225,6 @@ public class LibraryViewSchedulerTests
 
         Assert.True(timer.Disposed);
 
-        // Even if the timer callback still fires (already queued on the dispatcher), the generation check stops it.
         timer.Tick();
         Thread.Sleep(100);
 

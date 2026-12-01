@@ -4,20 +4,11 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Collections;
 
-/// <summary>Read units out of total units for one collection.</summary>
 public readonly record struct CollectionProgress(int Read, int Total)
 {
-    /// <summary>0..1; 0 when there are no units.</summary>
     public double Fraction => Total <= 0 ? 0 : System.Math.Clamp(Read / (double)Total, 0, 1);
 }
 
-/// <summary>
-/// Read progress per collection for the opt-in sidebar / Home ring and the Library banner (docs/superpowers/specs/2026-11-06-collection-identity-design.md,
-/// ...-collection-surfaces-design.md). A series member counts its issues (read = the same "started" test the series cards use: <c>LastPageRead &gt; 0</c>), a
-/// standalone issue counts 1, a book counts 1 when finished. Rule-matched members are included, but only collections that actually have a rule slot go through
-/// <see cref="CollectionResolver.GetMembers"/>; plain ones are the manual items. The per-series totals are one grouped query limited to the series involved
-/// (the whole table only when more than <see cref="SeriesFilterLimit"/> series are involved).
-/// </summary>
 public static class CollectionProgressResolver
 {
     private const int SeriesFilterLimit = 500;

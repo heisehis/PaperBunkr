@@ -5,11 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="WikidataClient"/> (docs/superpowers/specs/2026-09-17-storyevent-continuity-
-/// autopopulate-design.md, Phase 2) entirely against a fake <see cref="HttpMessageHandler"/> - no
-/// real network calls, same posture as <see cref="AniListMetadataProviderTests"/>.
-/// </summary>
 public class WikidataClientTests
 {
     private const string SearchResponseJson = """
@@ -21,7 +16,6 @@ public class WikidataClientTests
         }
         """;
 
-    // Real shape: Spider-Man, P31 -> comics character (Q1114461), P1080 -> Earth-616 (Q2246088).
     private const string SpiderManEntityJson = """
         {
           "entities": {

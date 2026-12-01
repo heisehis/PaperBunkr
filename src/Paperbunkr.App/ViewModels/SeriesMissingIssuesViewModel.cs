@@ -16,7 +16,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One issue of a tracked series that the library doesn't have and nobody has asked for yet.</summary>
 public sealed class MissingIssueRowViewModel
 {
     public required int CatalogIssueId { get; init; }
@@ -27,12 +26,6 @@ public sealed class MissingIssueRowViewModel
     public RemoteCoverSource Cover { get; init; } = new(null);
 }
 
-/// <summary>
-/// The series Detail screen's "Missing Issues (n)" section (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §7, the
-/// Omnibus pattern): the ComicVine issue list minus what the library owns and what is already wanted, each with a Request button, plus
-/// "Request all" and a Follow toggle. A series that isn't tracked yet offers to find its ComicVine volume first. "Request all" asks for
-/// confirmation inline (a second click) rather than via a dialog, so this section stays self-contained.
-/// </summary>
 public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
 {
     private readonly Func<PaperbunkrDbContext> _createContext;
@@ -58,12 +51,10 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
 
     private IReadOnlyList<RankedVolume> _ranked = Array.Empty<RankedVolume>();
 
-    /// <summary>What to look for on ComicVine. Starts as the series name and can be edited (add a subtitle, drop "The", fix a spelling) before searching again.</summary>
     [ObservableProperty] private string _searchText = string.Empty;
 
     public static IReadOnlyList<string> ProviderNames { get; } = ComicProviderFactory.All.Select(ComicProviderFactory.DisplayName).ToList();
 
-    /// <summary>Which source the search below uses ("ComicVine" or "Metron"; a text value for the suggest box). A tracked series always uses the source it was tracked with.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SearchWatermark), nameof(SearchLabel))]
     private string _providerText = "ComicVine";
@@ -71,13 +62,11 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
     private ComicProvider SelectedProvider => IsTracked ? _trackedProvider : ComicProviderFactory.Parse(ProviderText);
     private ComicProvider _trackedProvider;
 
-    /// <summary>The source's name (ComicVine / Metron) for messages.</summary>
     private string ProviderName => ComicProviderFactory.DisplayName(SelectedProvider);
 
     public string SearchWatermark => $"Series name on {ComicProviderFactory.DisplayName(ComicProviderFactory.Parse(ProviderText))}";
     public string SearchLabel => $"Search {ComicProviderFactory.DisplayName(ComicProviderFactory.Parse(ProviderText))} for this series";
 
-    /// <summary>True when the tracked series comes from Metron (shows a small "Metron" chip; ComicVine, the default, shows nothing).</summary>
     public bool IsMetronTracked => IsTracked && _trackedProvider == ComicProvider.Metron;
 
     [ObservableProperty] private bool _hasProviderCredentials;
@@ -91,7 +80,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         }
     }
 
-    /// <summary>How many of the ranked results are showing; "Show more" reveals another page.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanShowMore), nameof(ShowMoreLabel))]
     private int _shownCount;
@@ -102,7 +90,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
 
     public static IReadOnlyList<string> SortNames { get; } = new[] { "Best match", "Most issues", "Newest", "Oldest", "Name A–Z" };
 
-    /// <summary>How the fetched results are ordered (a text value for the suggest box; the app has no ComboBox). Changing it re-orders what is already here, with no new request.</summary>
     [ObservableProperty] private string _sortText = "Best match";
 
     partial void OnSortTextChanged(string value)
@@ -127,14 +114,12 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         _ => _ranked,
     };
 
-    /// <summary>"Best of 187 ComicVine series - matched on name, start year, issue count and publisher." Empty when there is no search.</summary>
     [ObservableProperty] private string _searchSummary = string.Empty;
 
     [ObservableProperty] private string _seriesName = string.Empty;
     [ObservableProperty] private bool _isTracked;
     [ObservableProperty] private bool _hasComicVineKey;
 
-    /// <summary>"Follow": request this series' future issues automatically.</summary>
     [ObservableProperty] private bool _watchFutureReleases;
 
     [ObservableProperty]
@@ -162,7 +147,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
     public string Heading => $"Missing Issues ({MissingRows.Count})";
     public string ConfirmText => MissingRows.Count == 1 ? "Request this issue?" : $"Request all {MissingRows.Count} issues?";
 
-    /// <summary>Reloads the section for a series. Cheap: two small queries, no network.</summary>
     public void Load(int seriesId, string seriesName)
     {
         _seriesId = seriesId;
@@ -232,7 +216,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         SetStatus(value ? "Following: new issues will be requested automatically." : "No longer following.", isError: false);
     }
 
-    /// <summary>Marks one issue wanted. The row leaves the list one dispatcher tick later (its own button is still routing the click).</summary>
     [RelayCommand]
     private void Request(MissingIssueRowViewModel row) => _post(() =>
     {
@@ -250,7 +233,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         SetStatus($"Requested #{row.Number}. It will be searched on the next check — or press Search now on the Wanted screen.", isError: false);
     });
 
-    /// <summary>"I have this": removes an issue from Missing without searching for it.</summary>
     [RelayCommand]
     private void Ignore(MissingIssueRowViewModel row) => _post(() =>
     {
@@ -267,7 +249,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         Reload();
     });
 
-    /// <summary>First click of "Request all": asks "Request all N issues?" in place. Nothing is requested yet.</summary>
     [RelayCommand]
     private void RequestAll()
     {
@@ -295,7 +276,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
     [RelayCommand]
     private void CancelRequestAll() => IsConfirmingRequestAll = false;
 
-    /// <summary>Re-reads this volume's issue list from ComicVine (one or more requests), then reloads.</summary>
     [RelayCommand]
     private async Task RefreshFromComicVineAsync(CancellationToken cancellationToken)
     {
@@ -327,7 +307,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         }
     }
 
-    /// <summary>For a series that isn't tracked yet: searches ComicVine for its volume by name.</summary>
     [RelayCommand]
     private async Task FindOnComicVineAsync(CancellationToken cancellationToken)
     {
@@ -355,7 +334,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Reveals another page of the ranked results already fetched (no new request).</summary>
     [RelayCommand]
     private void ShowMore()
     {
@@ -363,7 +341,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         RebuildResults();
     }
 
-    /// <summary>Metron has no series covers, so its results borrow one from the weekly list's cache when the series is in it.</summary>
     private IReadOnlyList<RankedVolume> WithCachedCovers(ComicProvider provider, IReadOnlyList<RankedVolume> ranked)
     {
         if (provider != ComicProvider.Metron || ranked.Count == 0)
@@ -392,7 +369,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasSearchResults));
     }
 
-    /// <summary>What the library knows about this series: its earliest year, highest whole issue number and publisher, so ranking can tell a 2016 series from a 1968 one.</summary>
     private LocalSeriesHints BuildHints(string query)
     {
         using var context = _createContext();
@@ -408,7 +384,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
         return new LocalSeriesHints(query, year, highest, publisher);
     }
 
-    /// <summary>Links this local series to the chosen ComicVine volume and caches its issue list. Tracking is not following.</summary>
     [RelayCommand]
     private async Task TrackAsync(VolumeResultViewModel result, CancellationToken cancellationToken)
     {
@@ -426,7 +401,6 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
                 var watched = WantedService.TrackVolume(context, result.Volume, _seriesId, watchFutureReleases: false, provider);
                 if (watched.SeriesId != _seriesId)
                 {
-                    // That volume is already tracked and linked to a different local series; keep that link, tell the user.
                     SetStatus($"{result.Title} is already tracked for another series in your library.", isError: true);
                     return;
                 }

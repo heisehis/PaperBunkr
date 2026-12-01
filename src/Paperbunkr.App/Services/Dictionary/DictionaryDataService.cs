@@ -12,11 +12,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Services.Dictionary;
 
-/// <summary>
-/// Downloads Princeton WordNet 3.0 on first use and turns it into the local dictionary file
-/// (docs/superpowers/specs/2026-10-27-books-slice4b-dictionary-design.md §2). WordNet is free to use with its licence notice kept (see About > Legal);
-/// the archive is only a build input and is not kept.
-/// </summary>
 public sealed class DictionaryDataService
 {
     public const string DefaultUrl = "https://wordnetcode.princeton.edu/3.0/WNdb-3.0.tar.gz";
@@ -65,7 +60,6 @@ public sealed class DictionaryDataService
         progress?.Report(1);
     }
 
-    /// <summary>Test seam and the second half of the download: a WordNet <c>.tar.gz</c> in, the dictionary file out (written beside the target, then moved into place).</summary>
     internal void BuildFromArchive(Stream tarGz, IProgress<double>? progress = null)
     {
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

@@ -1,13 +1,6 @@
 using System.Diagnostics;
 using Paperbunkr.Data.Gcd;
 
-// dotnet run --project tools/Paperbunkr.GcdExtract -c Release -- <dump.db> <outDir> [--url <release asset url>] [--date yyyy-mm-dd]
-//
-// Turns the Grand Comics Database SQLite dump (downloaded by a logged-in GCD user from https://www.comics.org/download/) into
-// gcd.sqlite, gcd-v2-<date>.zip and gcd-data-v2.json (docs/superpowers/specs/2026-11-04-event-smart-fill-design.md). Publish it in the data repo,
-// https://github.com/heisehis/paperbunkr-gcd-data: a release tagged gcd-v2-<date> with the zip and a separate gcd-data-v2.json manifest.
-// Keep the schema-1 gcd-data.json unchanged for older apps. The data is CC BY-SA 4.0.
-
 if (args.Length < 2 || args.Contains("--help") || args.Contains("-h"))
 {
     Console.WriteLine("usage: Paperbunkr.GcdExtract <dump.db> <outDir> [--url <release asset url>] [--date yyyy-mm-dd]");

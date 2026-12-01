@@ -3,11 +3,6 @@ using System.Net.Sockets;
 
 namespace Paperbunkr.Sharing.Server;
 
-/// <summary>
-/// "Is this client on a network the host would call private?" - the LAN/VPN-only stance in spec §1.
-/// Loopback, RFC 1918, link-local, IPv6 unique-local, and 100.64.0.0/10 (carrier-grade NAT space,
-/// which Tailscale and similar VPNs assign) count; anything else is a public address.
-/// </summary>
 public static class PrivateNetwork
 {
     public static bool IsPrivateOrLoopback(IPAddress? address)

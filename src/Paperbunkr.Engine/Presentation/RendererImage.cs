@@ -2,11 +2,6 @@ using System.Drawing;
 
 namespace cYo.Common.Presentation
 {
-	// Ported from ComicRackCE's cYo.Common.Presentation (a WinForms-adjacent project overall,
-	// excluded per the porting brief). This one class is a pure System.Drawing.Bitmap wrapper with
-	// no System.Windows.Forms dependency at all -- pulled into Paperbunkr.Engine because
-	// ThumbnailImage/PageImage's shared base (MemoryOptimizedImage) genuinely needs it for core
-	// image-cache memory accounting, not for any UI concern. See docs/retarget_spike_report.md.
 	public abstract class RendererImage
 	{
 		public abstract Bitmap Bitmap { get; }

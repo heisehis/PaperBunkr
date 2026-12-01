@@ -3,10 +3,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.Data.Tests.Gcd;
 
-/// <summary>
-/// A tiny SQLite database shaped like the Grand Comics Database dump (only the tables and columns <see cref="GcdExtractor"/> reads),
-/// plus a one-call build of the extract from it. Temp files are removed on dispose.
-/// </summary>
 public sealed class FakeGcdDump : IDisposable
 {
     private static readonly string[] BondTypes =
@@ -77,7 +73,6 @@ public sealed class FakeGcdDump : IDisposable
         return this;
     }
 
-    /// <param name="bondType">1-7, GCD's <c>gcd_series_bond_type</c> id (1 minor_name…, 6 merge, 7 reboot).</param>
     public FakeGcdDump Bond(int originId, int targetId, int bondType)
     {
         Run("INSERT INTO gcd_series_bond (origin_id, target_id, origin_issue_id, target_issue_id, bond_type_id) VALUES ($o, $t, NULL, NULL, $b)",
@@ -93,7 +88,6 @@ public sealed class FakeGcdDump : IDisposable
         return manifest;
     }
 
-    /// <summary>Builds the extract and opens it.</summary>
     public GcdDataStore Open()
     {
         BuildExtract();

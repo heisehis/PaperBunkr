@@ -3,11 +3,7 @@
              xmlns:svc="using:Paperbunkr.App.Services"
              x:Class="Paperbunkr.App.Views.Preferences.PersonalizePreview">
 
-    <!-- Appearance > Personalize live preview (docs/superpowers/specs/2026-11-06-personalization-design.md), pinned in the tab's right pane so it stays in
-         view while scrolling the controls (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q13). Real controls reading the live
-         resources, so every change shows here as it does in the app. Decorative: not hit-testable, hidden from automation. -->
     <UserControl.Styles>
-        <!-- The sample cover takes the live card shadow, like a Library poster. -->
         <Style Selector="Border.sampleCover">
             <Setter Property="BoxShadow" Value="{DynamicResource PbPosterShadow}" />
         </Style>

@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>AddCollectionBannerSlim (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md), run for real against SQLite.</summary>
 public sealed class AddCollectionBannerSlimMigrationTests
 {
     [Fact]

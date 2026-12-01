@@ -8,17 +8,11 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Keeps <c>splash-theme.json</c> current (docs/superpowers/specs/2026-10-22-splash-theme-redesign-design.md): the startup splash shows
-/// before the database is ready, so it reads this snapshot of the theme instead of the theme settings.
-/// </summary>
 public partial class ThemeService
 {
     private SplashThemeStore? _splashStore;
     private bool _splashSavePending;
 
-    /// <summary>Starts writing the snapshot to <paramref name="store"/> after every theme apply. The production constructor uses the real file;
-    /// tests opt in with an in-memory store, so they never touch the developer's file.</summary>
     internal void UseSplashStore(SplashThemeStore store)
     {
         if (_splashStore is null)
@@ -29,8 +23,6 @@ public partial class ThemeService
         _splashStore = store;
     }
 
-    /// <summary>Deferred one tick: <see cref="ApplyTheme"/> saves the new key and the light/dark pair after the apply event, and a burst of
-    /// applies (startup, an Auto switch) writes once.</summary>
     private void ScheduleSplashSnapshot()
     {
         if (_splashSavePending)
@@ -52,7 +44,6 @@ public partial class ThemeService
         });
     }
 
-    /// <summary>Writes the current theme plus Auto mode's light and dark targets. Best-effort: a failure is logged and never reaches the caller.</summary>
     public void SaveSplashSnapshot()
     {
         if (_splashStore is null)

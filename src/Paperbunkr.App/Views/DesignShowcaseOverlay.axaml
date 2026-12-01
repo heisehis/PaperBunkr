@@ -6,12 +6,6 @@
              mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="520"
              x:Class="Paperbunkr.App.Views.DesignShowcaseOverlay">
 
-    <!--
-        Debug-only proof of Step 5's primitives (docs/superpowers/specs/2026-08-24-design-language-
-        foundation-design.md) - static sample content, no real data. Root Border uses
-        Classes="floatingPanel" itself, dogfooding that primitive rather than styling this overlay
-        by hand.
-    -->
     <Border Classes="floatingPanel" Width="640" Padding="24">
         <StackPanel Spacing="20">
             <TextBlock Classes="pbTextHeading" Text="Design Showcase" />

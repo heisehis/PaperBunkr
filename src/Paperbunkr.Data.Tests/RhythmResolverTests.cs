@@ -17,7 +17,6 @@ public class RhythmResolverTests
     [Fact]
     public void BucketsByLocalWeekdayAndHour()
     {
-        // 2026-10-06 is a Tuesday. 20:00 UTC is 06:00 Wednesday at +10.
         var e = new[] { Open(1, new DateTime(2026, 10, 6, 20, 0, 0, DateTimeKind.Utc)) };
         var utc = RhythmResolver.Compute(e, InsightsRange.AllTime, Now, Utc);
         var shifted = RhythmResolver.Compute(e, InsightsRange.AllTime, Now, Plus10);
@@ -50,9 +49,9 @@ public class RhythmResolverTests
         var day = new DateTime(2026, 10, 7, 9, 0, 0, DateTimeKind.Utc);
         var events = new[]
         {
-            Open(1, day, 120),              // 2 min  -> <5
-            Open(2, day.AddHours(1), 1200), // 20 min -> 15-30
-            Open(3, day.AddHours(2)),       // unmeasured
+            Open(1, day, 120),
+            Open(2, day.AddHours(1), 1200),
+            Open(3, day.AddHours(2)),
         };
 
         var data = RhythmResolver.Compute(events, InsightsRange.AllTime, Now, Utc);

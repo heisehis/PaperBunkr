@@ -6,17 +6,8 @@ using System.Text.RegularExpressions;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 {
-	/// <summary>
-	/// Reduces an EPUB chapter's XHTML to plain-paragraph prose with bold/italic spans only
-	/// (docs/superpowers/specs/2026-08-09-novels-epub-pdf-support-design.md §4) - a single
-	/// regex-tokenizing pass rather than a real HTML/DOM parser, since everything else a chapter's
-	/// markup might carry (images, tables, multi-column layout, embedded fonts) is deliberately
-	/// dropped per the design spec. Adequate for prose novels, which are almost entirely plain
-	/// paragraphs; not intended for arbitrary HTML.
-	/// </summary>
 	public static class HtmlProseExtractor
 	{
-		// Matches any tag, or a run of non-tag text - one token per iteration below.
 		private static readonly Regex s_tokenPattern = new Regex(@"<[^>]*>|[^<]+", RegexOptions.Compiled);
 
 		private static readonly Regex s_scriptOrStyleBlock =
@@ -40,11 +31,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 
 			html = s_scriptOrStyleBlock.Replace(html, string.Empty);
 
-			// Chapter XHTML carries a <head><title>...</title></head> ahead of the real content -
-			// without scoping to <body>, that title text leaks in as a phantom leading paragraph
-			// the moment the first paragraph-break tag (e.g. <h1>) flushes the buffer it silently
-			// accumulated in. Falls back to the whole (script/style-stripped) document for content
-			// that's missing a <body> wrapper rather than producing nothing.
 			var bodyMatch = s_bodyElement.Match(html);
 			if (bodyMatch.Success)
 			{
@@ -61,8 +47,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 				string trimmed = text.ToString().Trim();
 				if (trimmed.Length > 0)
 				{
-					// Spans were recorded against the untrimmed buffer - shift for any leading
-					// whitespace removed by Trim() so offsets still land correctly.
 					int leadingTrim = text.Length - text.ToString().TrimStart().Length;
 					var adjustedSpans = new List<BookTextSpan>();
 					foreach (var span in spans)
@@ -129,9 +113,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 					continue;
 				}
 
-				// Plain text run - collapse internal whitespace/newlines like a browser would,
-				// but preserve a single leading/trailing space so words don't run together across
-				// adjacent inline tags (e.g. "very<i>important</i> word").
 				string decoded = WebUtility.HtmlDecode(value);
 				string collapsed = Regex.Replace(decoded, @"\s+", " ");
 				text.Append(collapsed);

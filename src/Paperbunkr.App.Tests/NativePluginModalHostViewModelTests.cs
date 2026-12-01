@@ -5,12 +5,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Implementation plan (docs/superpowers/specs/2026-09-12-plugin-management-screen-redesign-plan.md)
-/// Step 4 verification: <see cref="NativePluginModalHostViewModel.Advance"/> opportunistically
-/// disposes an outgoing hosted control's <c>DataContext</c>/content when either implements
-/// <see cref="IDisposable"/>, and does nothing (no exception) when neither does.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class NativePluginModalHostViewModelTests
 {
@@ -48,15 +42,9 @@ public sealed class NativePluginModalHostViewModelTests
         var content = new Border();
 
         _ = vm.ShowAsync<object?>(_ => content);
-        vm.DismissCommand.Execute(null); // must not throw
+        vm.DismissCommand.Execute(null);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-09-13-cluster-scraper-ui-redesign-plan.md Step 1 verification:
-    /// <see cref="NativePluginModalHostViewModel.BeginBatch"/> keeps the shell open and the header
-    /// mounted across a sequence of otherwise-independent <see cref="NativePluginModalHostViewModel.ShowAsync{TResult}"/>
-    /// calls, instead of each one tearing the shell down between items.
-    /// </summary>
     [Fact]
     public void IsOpen_and_HeaderContent_persist_across_two_sequential_calls_inside_a_batch()
     {
@@ -68,10 +56,8 @@ public sealed class NativePluginModalHostViewModelTests
         Assert.True(vm.IsOpen);
         Assert.Same(header, vm.HeaderContent);
 
-        vm.DismissCommand.Execute(null); // resolves/cancels the first item, same as a real per-book dialog closing
+        vm.DismissCommand.Execute(null);
 
-        // No second item queued yet - a plugin's per-item loop awaits one result before starting the
-        // next ShowAsync call, so there's a real gap here. The shell must stay open regardless.
         Assert.True(vm.IsOpen);
         Assert.Same(header, vm.HeaderContent);
 
@@ -90,7 +76,7 @@ public sealed class NativePluginModalHostViewModelTests
         IDisposable batch = vm.BeginBatch(header);
 
         Task shown = vm.ShowAsync<object?>(resolve => new Border());
-        vm.DismissCommand.Execute(null); // no next item coming - batch is now idle
+        vm.DismissCommand.Execute(null);
 
         batch.Dispose();
 

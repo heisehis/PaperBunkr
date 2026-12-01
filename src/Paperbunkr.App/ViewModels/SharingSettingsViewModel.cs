@@ -16,7 +16,6 @@ using Paperbunkr.Sharing.Discovery;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One shareable list in the host's "selected lists" picker.</summary>
 public sealed partial class ShareListChoiceViewModel : ObservableObject
 {
     public ShareListChoiceViewModel(string kind, int id, string name, bool isSelected)
@@ -44,7 +43,6 @@ public sealed partial class ShareListChoiceViewModel : ObservableObject
     private bool _isSelected;
 }
 
-/// <summary>One host found by "Find on this network".</summary>
 public sealed partial class DiscoveredHostRowViewModel : ObservableObject
 {
     private readonly Action<DiscoveredHost> _use;
@@ -65,13 +63,6 @@ public sealed partial class DiscoveredHostRowViewModel : ObservableObject
     private void Use() => _use(Host);
 }
 
-/// <summary>
-/// Preferences → Sharing (docs/superpowers/2026-09-19-remote-library-sharing-design.md §6/§9):
-/// the host controls ("Share this library") and the saved remote libraries. Its own view model, like
-/// Acquisition, so <see cref="PreferencesScreenViewModel"/> doesn't grow further. Everything is
-/// explicit: sharing is off until turned on, needs a password, and shares nothing until lists or the
-/// whole library are chosen.
-/// </summary>
 public sealed partial class SharingSettingsViewModel : ObservableObject, IDisposable
 {
     private readonly ShareHostService _host;
@@ -86,8 +77,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
     private ProbeResult? _pendingProbe;
     private string? _pendingPassword;
 
-    /// <param name="post">Marshals work onto the UI thread; defaults to the Avalonia dispatcher. Tests pass their own so they don't need a pumped dispatcher.</param>
-    /// <param name="browse">LAN discovery; defaults to mDNS. Tests pass a fake so they don't depend on multicast.</param>
     public SharingSettingsViewModel(ShareHostService host, RemoteLibraryService remote, Func<PaperbunkrDbContext> contextFactory, Action<Action>? post = null,
         Func<TimeSpan, Task<IReadOnlyList<DiscoveredHost>>>? browse = null,
         Func<Task<IReadOnlyList<string>>>? publicNetworks = null,
@@ -110,8 +99,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
         _host.StateChanged -= OnHostChanged;
         _remote.Changed -= OnRemoteChanged;
     }
-
-    // ---------------------------------------------------------------- host
 
     [ObservableProperty]
     private bool _shareEnabled;
@@ -166,11 +153,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
 
     public bool IsHostRunning => _host.IsRunning;
 
-    /// <summary>
-    /// The address another computer types into "Add remote library" - this machine's real LAN address(es) and the port. The settings
-    /// never showed it, so users guessed (or discovery offered a virtual adapter), and the other side only ever saw "could not connect".
-    /// Empty while sharing is off. Refreshed with the other host properties.
-    /// </summary>
     public string ConnectAddressText => _connectAddressText;
 
     public bool HasConnectAddress => _connectAddressText.Length > 0;
@@ -188,7 +170,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
             : "Other computers connect to " + string.Join(" or ", addresses.Select(a => $"{a}:{_host.Port}"));
     }
 
-    /// <summary>Set when Windows classes an active network as Public. A warning only - sharing is never blocked by it.</summary>
     [ObservableProperty]
     private string? _networkWarning;
 
@@ -196,7 +177,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
 
     partial void OnNetworkWarningChanged(string? value) => OnPropertyChanged(nameof(HasNetworkWarning));
 
-    /// <summary>Re-checks the network classification (called when the section is shown and when sharing is switched on).</summary>
     public async Task RefreshNetworkWarningAsync()
     {
         IReadOnlyList<string> networks = await _publicNetworks().ConfigureAwait(true);
@@ -254,7 +234,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
 
     partial void OnShareEnabledChanged(bool value)
     {
-        // The switch takes effect immediately, like every other on/off in Preferences.
         if (!_loading)
         {
             _ = ApplyAsync();
@@ -291,8 +270,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
         }
     }
 
-    // ---------------------------------------------------------------- remote libraries
-
     public ObservableCollection<RemoteSourceRowViewModel> Sources { get; } = new();
 
     public bool HasSources => Sources.Count > 0;
@@ -324,7 +301,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
     [ObservableProperty]
     private bool _isAddPanelOpen;
 
-    /// <summary>Second step of adding: the host has identified itself and the user must trust its fingerprint.</summary>
     [ObservableProperty]
     private bool _hasPendingProbe;
 
@@ -334,7 +310,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
     [ObservableProperty]
     private string _pendingFingerprint = "";
 
-    /// <summary>Hosts found on the local network by the last "Find on this network" - a convenience that only pre-fills the address.</summary>
     public ObservableCollection<DiscoveredHostRowViewModel> DiscoveredHosts { get; } = new();
 
     public bool HasDiscoveredHosts => DiscoveredHosts.Count > 0;
@@ -359,7 +334,7 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
         {
             var hosts = await _browse(TimeSpan.FromSeconds(4)).ConfigureAwait(true);
             var known = _remote.List().Select(s => s.InstanceId).ToHashSet();
-            known.Add(_host.Settings.InstanceId);                       // never offer this computer to itself
+            known.Add(_host.Settings.InstanceId);
             foreach (var host in hosts.Where(h => !known.Contains(h.InstanceId)))
             {
                 DiscoveredHosts.Add(new DiscoveredHostRowViewModel(host, UseDiscovered));
@@ -401,7 +376,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
         AddError = null;
     }
 
-    /// <summary>Step 1: contact the host over an unverified connection purely to learn who it is and what certificate it presents. The password is not sent.</summary>
     [RelayCommand]
     private async Task ConnectAsync()
     {
@@ -443,7 +417,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
         }
     }
 
-    /// <summary>Step 2: the user confirmed the fingerprint is the one they expect. Only now is the password sent, over a connection pinned to it.</summary>
     [RelayCommand]
     private async Task TrustAndAddAsync()
     {
@@ -492,7 +465,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
         await _remote.SyncAllAsync(Paperbunkr.Data.Entities.ActivityTrigger.Manual).ConfigureAwait(false);
     }
 
-    /// <summary>"Add as new library" from a host-changed row: pre-fill the address so only the password is needed.</summary>
     private void PrepareAddFrom(RemoteSource source)
     {
         AddHost = source.Host;
@@ -503,9 +475,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
         AddError = "Enter the password to add this address as a new library.";
     }
 
-    // ---------------------------------------------------------------- loading
-
-    /// <summary>Re-reads everything from settings, the database and the services.</summary>
     public void Load()
     {
         _loading = true;
@@ -526,7 +495,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
         RaiseHostProperties();
     }
 
-    /// <summary>Called from row commands. Deferred one tick: a row's button is still routing its click when it asks for a reload, and rebuilding the list synchronously would detach it mid-event.</summary>
     public void Reload() => _post(LoadSources);
 
     private void LoadListChoices()
@@ -544,7 +512,6 @@ public sealed partial class SharingSettingsViewModel : ObservableObject, IDispos
             ListChoices.Add(new ShareListChoiceViewModel(DbShareCatalogSource.CollectionKind, c.Id, c.Name, scope.CollectionIds.Contains(c.Id)));
         }
 
-        // Only issue-target smart lists can be shared in v1.
         foreach (var s in context.SmartLists.Where(s => s.TargetKind == SmartListTargetKind.Issue && !s.IsSystem).OrderBy(s => s.Name).Select(s => new { s.Id, s.Name }).ToList())
         {
             ListChoices.Add(new ShareListChoiceViewModel(DbShareCatalogSource.SmartListKind, s.Id, s.Name, scope.SmartListIds.Contains(s.Id)));

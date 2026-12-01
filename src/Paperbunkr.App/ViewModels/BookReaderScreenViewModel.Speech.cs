@@ -7,9 +7,6 @@ using Paperbunkr.App.Services.Speech;
 
 namespace Paperbunkr.App.ViewModels;
 
-// Read aloud (docs/superpowers/specs/2026-10-27-books-slice4d-read-aloud-design.md): the Windows voices read the chapter one paragraph at a time from the
-// block at the top of the page, the page highlights and scrolls to the block being spoken, and it stops at the chapter end. The speaking pill and the
-// highlight live in the page (the WebView paints above Avalonia); this class holds the state and drives the engine.
 public partial class BookReaderScreenViewModel
 {
     public const int MinSpeechRate = -5;
@@ -21,12 +18,10 @@ public partial class BookReaderScreenViewModel
     private IReadOnlyList<SpeechBlock> _speechPlan = Array.Empty<SpeechBlock>();
     private int _speechIndex;
 
-    /// <summary>Test seam: creates the speech engine (null when this machine has no voices). Called once, on first use.</summary>
     internal Func<ISpeechEngine?> SpeechFactory { get; set; } = () => OperatingSystem.IsWindows() ? CreateWindowsEngine() : null;
 
     private static ISpeechEngine? CreateWindowsEngine() => SystemSpeechEngine.TryCreate();
 
-    /// <summary>Raised with the block being spoken (null when speech ends); the page highlights it and scrolls it into view.</summary>
     public event Action<string?>? SpeakingBlockChanged;
 
     [ObservableProperty]
@@ -41,7 +36,6 @@ public partial class BookReaderScreenViewModel
     [ObservableProperty]
     private string? _speechVoice;
 
-    /// <summary>False when this machine has no speech voices: the read-aloud controls are hidden.</summary>
     [ObservableProperty]
     private bool _hasSpeech;
 
@@ -62,10 +56,8 @@ public partial class BookReaderScreenViewModel
         return _speech;
     }
 
-    /// <summary>True when a speech engine can be created on this machine (creates it on first call); the T shortcut declines when there is none.</summary>
     public bool HasSpeechEngine() => Engine() is not null;
 
-    /// <summary>Called when the font sheet opens: finds out whether voices exist, which hides or shows the read-aloud card.</summary>
     private void RefreshSpeechAvailability()
     {
         var engine = Engine();
@@ -108,10 +100,8 @@ public partial class BookReaderScreenViewModel
 
     partial void OnCurrentChapterHtmlChanged(string? value) => StopSpeaking();
 
-    /// <summary>The font sheet's switch: on starts reading from the top of the page, off stops.</summary>
     partial void OnIsSpeakingChanged(bool value)
     {
-        // Switched from outside StartSpeaking / StopSpeaking (the sheet's switch is bound to this property).
         if (value && _speechPlan.Count == 0)
         {
             StartSpeaking();
@@ -163,12 +153,11 @@ public partial class BookReaderScreenViewModel
     private void SpeakCurrentBlock()
     {
         var block = _speechPlan[_speechIndex];
-        _activity.NoteInput(); // listening counts as reading; the idle cut-off still ends a session nobody is at
+        _activity.NoteInput();
         SpeakingBlockChanged?.Invoke(block.BlockId);
         _speech!.Speak(block.Text);
     }
 
-    /// <summary>An utterance ended: on to the next block, or stop at the end of the chapter. A cancelled one (from <c>Stop</c>) is ignored.</summary>
     internal void OnBlockSpoken(bool cancelled)
     {
         if (cancelled || !IsSpeaking || IsSpeakingPaused)
@@ -187,7 +176,6 @@ public partial class BookReaderScreenViewModel
         }
     }
 
-    /// <summary>Stops reading (a jump, a page turn, another chapter, closing the book); safe to call when nothing is playing.</summary>
     private void StopSpeaking()
     {
         bool was = IsSpeaking || IsSpeakingPaused || _speechPlan.Count > 0;
@@ -235,7 +223,7 @@ public partial class BookReaderScreenViewModel
         SpeechRate += delta;
         if (_speech is not null && IsSpeaking)
         {
-            _speech.Rate = SpeechRate * 2; // takes effect from the next paragraph
+            _speech.Rate = SpeechRate * 2;
         }
 
         _activity.NoteInput();

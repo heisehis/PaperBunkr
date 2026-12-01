@@ -4,12 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <c>AddEntityProfiles</c> (docs/superpowers/specs/2026-11-10-series-structure-and-discovery-plan.md D1.1/D1.2): existing characters, teams and
-/// creators keep their rows with no image or profile yet, the index version starts at 0 (so the rebuild task runs once), and rolling back
-/// leaves the AppSettings column in place (the rollback-chain rule). Raw SQL only, pinned to this migration, for the reasons in
-/// <see cref="ReworkBookPositionAnchorMigrationTests"/>.
-/// </summary>
 public class AddEntityProfilesMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261106153208_AddCollectionBannerSlim";
@@ -63,7 +57,6 @@ public class AddEntityProfilesMigrationTests : IDisposable
         using (var context = CreateContext())
         {
             context.GetService<IMigrator>().Migrate(ThisMigration);
-            // Raw SQL only: the current model may carry columns from later migrations, so GetOrCreateAppSettings cannot be used at this point.
             Assert.Equal(1, Count(context,
                 "SELECT COUNT(*) AS Value FROM pragma_table_info('AppSettings') WHERE name = 'EntityIndexVersion' AND \"notnull\" = 1 AND dflt_value = '0'"));
 

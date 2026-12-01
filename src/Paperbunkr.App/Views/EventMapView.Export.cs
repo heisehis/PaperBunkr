@@ -14,11 +14,6 @@ using Paperbunkr.App.Services.EventMap;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Save as image (docs/superpowers/specs/2026-11-11-continuity-map-polish-design.md §4): renders a fresh off-screen map (or Matrix)
-/// bound to the same layout, filters and settings, with a title band and a footer mark, through <see cref="ControlImageExporter"/>.
-/// No selection, hover or inspector; the "You are here" ring is drawn still. The card look steps down until the image fits 16,000 px.
-/// </summary>
 public partial class EventMapView
 {
     private const double TitleBand = 96, Footer = 40;
@@ -127,7 +122,6 @@ public partial class EventMapView
         }
         catch (Exception ex) when (ex is IOException or FileNotFoundException or ArgumentException)
         {
-            // The mark is decoration; the text says where the image came from.
         }
 
         footer.Children.Add(new TextBlock { Text = "Paperbunkr", Classes = { "pbTextCaption" }, VerticalAlignment = VerticalAlignment.Center });

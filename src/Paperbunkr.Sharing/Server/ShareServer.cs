@@ -15,22 +15,18 @@ namespace Paperbunkr.Sharing.Server;
 
 public sealed class ShareServerOptions
 {
-    /// <summary>0 picks a free port (tests); the app uses the user's configured port (default 7614).</summary>
     public int Port { get; set; } = 7614;
 
-    /// <summary>Loopback until the host enables sharing beyond this machine.</summary>
     public IPAddress BindAddress { get; set; } = IPAddress.Loopback;
 
     public string DisplayName { get; set; } = Environment.MachineName;
 
     public string InstanceId { get; set; } = Guid.NewGuid().ToString("D");
 
-    /// <summary>A <see cref="PasswordHasher"/> string. The server refuses to start without one.</summary>
     public string PasswordHash { get; set; } = string.Empty;
 
     public TimeSpan SessionLifetime { get; set; } = TimeSpan.FromHours(8);
 
-    /// <summary>Off by default: clients outside loopback/private/VPN ranges are turned away (spec §1).</summary>
     public bool AllowPublicClients { get; set; }
 
     public int MaxFailedAttempts { get; set; } = 5;
@@ -41,16 +37,9 @@ public sealed class ShareServerOptions
 
     public int MaxImageWidth { get; set; } = 4096;
 
-    /// <summary>Server-side diagnostics only. Never sent to a client.</summary>
     public Action<string>? Log { get; set; }
 }
 
-/// <summary>
-/// The sharing server (spec §3 Approach A, §5): Kestrel over HTTPS, JSON for the catalog, raw bytes
-/// for pages and covers. Everything except <c>/v1/hello</c> needs a session token from
-/// <c>/v1/session</c>; that endpoint is rate-limited per client. Errors reach clients as a generic
-/// body - detail goes to <see cref="ShareServerOptions.Log"/> only.
-/// </summary>
 public sealed class ShareServer : IAsyncDisposable
 {
     private readonly ShareServerOptions _options;
@@ -82,13 +71,10 @@ public sealed class ShareServer : IAsyncDisposable
 
     public FailedAuthLimiter Limiter { get; }
 
-    /// <summary>The port actually bound (resolves <c>Port = 0</c>). Valid after <see cref="StartAsync"/>.</summary>
     public int Port { get; private set; }
 
-    /// <summary>Client key (its address) each time a password attempt fails.</summary>
     public event Action<string>? AuthFailed;
 
-    /// <summary>Client key each time a session is issued.</summary>
     public event Action<string>? SessionStarted;
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -110,9 +96,6 @@ public sealed class ShareServer : IAsyncDisposable
             kestrel.AddServerHeader = false;
             if (_options.BindAddress.Equals(IPAddress.Any) || _options.BindAddress.Equals(IPAddress.IPv6Any))
             {
-                // Every address, IPv4 and IPv6: Kestrel opens one dual-mode IPv6 socket and falls back to IPv4 where IPv6 is off.
-                // IPv4-only binding refused anyone who reached the host by an IPv6 address (or a name that resolved to one).
-                // IPv4 clients arrive as IPv4-mapped IPv6; PrivateNetwork and ClientKey already unmap them.
                 kestrel.ListenAnyIP(_options.Port, listen => listen.UseHttps(_certificate));
             }
             else
@@ -152,7 +135,6 @@ public sealed class ShareServer : IAsyncDisposable
 
     private void MapPipeline(WebApplication app)
     {
-        // Outermost: any unhandled failure becomes a generic body; the detail stays on the host.
         app.Use(async (ctx, next) =>
         {
             ctx.Response.Headers[ProtocolVersion.HeaderName] = ProtocolVersion.Current.ToString();
@@ -162,7 +144,6 @@ public sealed class ShareServer : IAsyncDisposable
             }
             catch (OperationCanceledException) when (ctx.RequestAborted.IsCancellationRequested)
             {
-                // Client went away mid-request - nothing to report.
             }
             catch (Exception ex)
             {
@@ -177,7 +158,6 @@ public sealed class ShareServer : IAsyncDisposable
             }
         });
 
-        // LAN/VPN only unless the host opted out.
         app.Use(async (ctx, next) =>
         {
             if (!_options.AllowPublicClients && !PrivateNetwork.IsPrivateOrLoopback(ctx.Connection.RemoteIpAddress))
@@ -190,7 +170,6 @@ public sealed class ShareServer : IAsyncDisposable
             await next().ConfigureAwait(false);
         });
 
-        // Session gate for everything under /v1 except hello and session.
         app.Use(async (ctx, next) =>
         {
             PathString path = ctx.Request.Path;
@@ -208,9 +187,6 @@ public sealed class ShareServer : IAsyncDisposable
         app.MapGet("/v1/hello", () => Results.Json(new HelloResponse(
             ProtocolVersion.Current, _options.InstanceId, _options.DisplayName, RequiresPassword: true)));
 
-        // Typed as Func<..., Task<IResult>> on purpose: a method group or lambda returning Task<IResult>
-        // also converts to RequestDelegate (Task), and the compiler prefers that overload - which binds
-        // and then silently discards the IResult, answering 200 with an empty body.
         Func<HttpContext, Task<IResult>> session = HandleSessionAsync;
         app.MapPost("/v1/session", session);
 
@@ -287,7 +263,6 @@ public sealed class ShareServer : IAsyncDisposable
         string version = await _catalog.GetCatalogVersionAsync(ct).ConfigureAwait(false);
         string etag = $"\"{version}\"";
 
-        // Only the first page is conditional: a client that already holds this version skips the whole pull.
         if (cursor is null && ctx.Request.Headers.IfNoneMatch.Any(v => v == etag))
         {
             ctx.Response.Headers.ETag = etag;
@@ -312,7 +287,6 @@ public sealed class ShareServer : IAsyncDisposable
             return NotFound();
         }
 
-        // Range needs a seekable stream; fall back to a full response otherwise.
         return Results.Stream(content.Content, content.ContentType, enableRangeProcessing: content.Content.CanSeek);
     }
 

@@ -9,12 +9,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="NavigationTransitionCoordinator"/>'s sequencing (docs/superpowers/specs/
-/// 2026-09-04-navigation-transition-system-design.md) against a fake <see cref="ISharedElementTransitionService"/>
-/// - no real visual tree needed here, unlike <see cref="SharedElementTransitionServiceTests"/>, since
-/// the coordinator only calls the interface, never touches a Visual itself.
-/// </summary>
 public class NavigationTransitionCoordinatorTests
 {
     private sealed class FakeSharedElementService : ISharedElementTransitionService
@@ -35,7 +29,6 @@ public class NavigationTransitionCoordinatorTests
             LastCaptureKey = key;
         }
 
-        /// <summary>When set, a flight stays in the air until its token is cancelled (to test supersession).</summary>
         public bool HoldFlights;
         public int CancelCount;
         public readonly List<CancellationToken> FlightTokens = new();
@@ -120,8 +113,6 @@ public class NavigationTransitionCoordinatorTests
         Assert.Equal(1, service.FlyCount);
     }
 
-    /// <summary>docs/superpowers/specs/2026-10-20-motion-system-v2-navigation-design.md §3.3: a newer navigation cancels the older flight
-    /// (its token, and the service's clone) before doing anything else.</summary>
     [Fact]
     public async Task RunAsync_ANewerNavigation_CancelsTheFlightStillInTheAir()
     {
@@ -140,9 +131,9 @@ public class NavigationTransitionCoordinatorTests
 
             Assert.True(service.FlightTokens[0].IsCancellationRequested);
             Assert.True(service.CancelCount > cancelsBefore);
-            await first;                                                                  // the superseded flight ends quietly
+            await first;
             Assert.False(second.IsCompleted);
-            await coordinator.RunAsync(null, () => { });                                  // and a plain navigation cancels the second
+            await coordinator.RunAsync(null, () => { });
             await second;
         }
         finally

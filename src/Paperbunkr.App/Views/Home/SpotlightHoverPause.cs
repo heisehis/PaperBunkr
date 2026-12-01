@@ -5,10 +5,6 @@ using Paperbunkr.App.ViewModels.Home;
 
 namespace Paperbunkr.App.Views.Home;
 
-/// <summary>
-/// Hovering the spotlight hero or its dots pauses rotation (docs/superpowers/specs/2026-09-08-home-navrail-visual-v2-design.md §5).
-/// An attached behavior because the hero now lives in a code-behind-less section template (<c>SpotlightSection.axaml</c>).
-/// </summary>
 public static class SpotlightHoverPause
 {
     public static readonly AttachedProperty<bool> EnabledProperty =

@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>A phase in a matrix; the last column is the series total.</summary>
 public sealed record EventMatrixColumn(string Label, string Tooltip, int Key, bool IsTotal = false);
 public sealed record EventMatrixCell(IReadOnlyList<int> Indices, int Read, int InProgress, int Missing = 0)
 {
@@ -17,7 +16,6 @@ public sealed record EventMatrix(IReadOnlyList<EventMatrixColumn> Columns, IRead
     public static EventMatrix Empty { get; } = new(Array.Empty<EventMatrixColumn>(), Array.Empty<EventMatrixRow>());
 }
 
-/// <summary>Builds an unfolded series-by-phase view of the map's filtered reading order.</summary>
 public static class EventMatrixBuilder
 {
     public static EventMatrix Build(EventMapLayoutResult layout, IReadOnlySet<int>? hiddenSeries = null,
@@ -66,7 +64,6 @@ public static class EventMatrixBuilder
                 var matrixCells = columns.Select(column =>
                 {
                     var all = (column.IsTotal ? group : group.Where(c => key(c) == column.Key)).ToList();
-                    // Ghosts (M4) are only "missing": never in the cell's issues or its read counts.
                     var inColumn = all.Where(c => !c.Row.IsGhost).ToList();
                     EventMapReadState State(EventMapCell c) => readState?.Invoke(c.Index) ?? c.Row.ReadState;
                     return new EventMatrixCell(inColumn.Select(c => c.Index).ToArray(),

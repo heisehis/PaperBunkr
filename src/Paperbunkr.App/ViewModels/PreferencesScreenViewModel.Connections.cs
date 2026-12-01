@@ -12,14 +12,8 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Connections screen's service gallery (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md): tile groups,
-/// per-tile status, the attention strip, Test connection, two-step Disconnect and the Metron tabs. The credential commands themselves stay in
-/// <c>PreferencesScreenViewModel.cs</c> and are only referenced here through the rows.
-/// </summary>
 public partial class PreferencesScreenViewModel
 {
-    /// <summary>Tab keys of Metron's pane; same strings the Metron anchors name.</summary>
     public static class MetronTabKeys
     {
         public const string Account = "account";
@@ -32,22 +26,16 @@ public partial class PreferencesScreenViewModel
     private readonly ConnectionProviderRow _behaviorTile = ConnectionProviderRow.CreateBehaviorTile();
     private DateTimeOffset? _lastLocalServiceCheckUtc;
 
-    /// <summary>The clock check results are stamped with (a seam so tests do not depend on wall time).</summary>
     internal Func<DateTimeOffset> ConnectionClock { get; set; } = () => DateTimeOffset.UtcNow;
 
-    /// <summary>Test seam: point the check cache at a temp file instead of the real one next to the database.</summary>
     internal void UseConnectionStatusStore(ConnectionStatusStore store) => _connectionStatusStore = store;
 
-    /// <summary>ComicVine, Metron and the Grand Comics Database download.</summary>
     public ObservableCollection<ConnectionProviderRow> MetadataTiles { get; private set; } = new();
 
-    /// <summary>The eight tracker accounts and the Behavior tile.</summary>
     public ObservableCollection<ConnectionProviderRow> TrackerTiles { get; private set; } = new();
 
-    /// <summary>Prowlarr and qBittorrent (the same collection <see cref="DownloadProviderRows"/> already is).</summary>
     public ObservableCollection<ConnectionProviderRow> DownloadTiles => DownloadProviderRows;
 
-    /// <summary>Metron's pane tabs: Account (login), Sync (what is sent), Activity.</summary>
     public SettingsTabs MetronTabs { get; } = new(new SettingsTabItem[]
     {
         new(MetronTabKeys.Account, "Account"),
@@ -59,7 +47,6 @@ public partial class PreferencesScreenViewModel
 
     private IEnumerable<ConnectionProviderRow> AllTiles => MetadataTiles.Concat(TrackerTiles).Concat(DownloadTiles);
 
-    /// <summary>Called once from the constructor, after every row's command references are wired.</summary>
     private void InitConnectionTiles()
     {
         MetadataTiles = new ObservableCollection<ConnectionProviderRow>(SourceProviderRows.Append(_gcdTile));
@@ -88,7 +75,6 @@ public partial class PreferencesScreenViewModel
         RefreshInfoTiles();
     }
 
-    /// <summary>Loads the cached check results onto the rows. Called after the connected state has been read, so a stored failure is only applied to an account that is really set up.</summary>
     private void LoadStoredChecks()
     {
         var stored = _connectionStatusStore.Load();
@@ -101,12 +87,11 @@ public partial class PreferencesScreenViewModel
         }
     }
 
-    /// <summary>Syncs the two non-account tiles (and Metron's "Syncing") with the view-models that own that state.</summary>
     private void RefreshInfoTiles()
     {
         if (GcdData is null || MetronSync is null)
         {
-            return; // the constructor is still wiring things up
+            return;
         }
 
         _gcdTile.IsConnected = GcdData.IsInstalled;
@@ -120,7 +105,6 @@ public partial class PreferencesScreenViewModel
         {
             if (!row.IsConnected)
             {
-                // A disconnect (or a removed key) supersedes whatever the last check said.
                 row.DisconnectConfirm?.Cancel();
                 if (row.LastCheck is not null)
                 {
@@ -130,7 +114,6 @@ public partial class PreferencesScreenViewModel
             }
             else if (row.LastCheck is { Ok: false })
             {
-                // Connecting again is a fresh sign-in: the old failure no longer applies.
                 row.LastCheck = null;
                 _connectionStatusStore.Remove(row.Id);
             }
@@ -144,9 +127,6 @@ public partial class PreferencesScreenViewModel
         UpdateConnectionSummary();
     }
 
-    // ===================== Header summary and attention strip =====================
-
-    /// <summary>"4 of 12 connected" - accounts only (not the GCD download or the Behavior tile).</summary>
     public string ConnectionSummaryText
     {
         get
@@ -157,7 +137,6 @@ public partial class PreferencesScreenViewModel
         }
     }
 
-    /// <summary>The first account whose last check failed, or null.</summary>
     public ConnectionProviderRow? AttentionRow => AccountTiles.FirstOrDefault(r => r.NeedsAttention);
 
     public bool HasAttention => AttentionRow is not null;
@@ -204,8 +183,6 @@ public partial class PreferencesScreenViewModel
         }
     }
 
-    // ===================== Pane visibility =====================
-
     partial void OnSelectedConnectionProviderChanged(ConnectionProviderRow? oldValue, ConnectionProviderRow? newValue)
     {
         if (oldValue is not null)
@@ -229,7 +206,6 @@ public partial class PreferencesScreenViewModel
 
     public bool IsMetronSelected => SelectedConnectionProvider?.IsMetron == true;
 
-    /// <summary>The credential form shows for the credential accounts, and for Metron only under its Account tab.</summary>
     public bool ShowCredentialBody => SelectedConnectionProvider is { Kind: ConnectionDialogKind.Credential } row
         && (!row.IsMetron || MetronTabs.SelectedKey == MetronTabKeys.Account);
 
@@ -241,7 +217,6 @@ public partial class PreferencesScreenViewModel
 
     public bool ShowBehaviorBody => SelectedConnectionProvider?.Kind == ConnectionDialogKind.TrackerBehavior;
 
-    /// <summary>Accounts other than Metron get a one-line activity footer; Metron has its Activity tab.</summary>
     public bool ShowAccountActivity => SelectedConnectionProvider is { IsAccount: true, IsMetron: false };
 
     public bool ShowTestButton => SelectedConnectionProvider?.IsAccount == true;
@@ -258,20 +233,13 @@ public partial class PreferencesScreenViewModel
         OnPropertyChanged(nameof(ShowTestButton));
     }
 
-    // ===================== Test connection =====================
-
     private static readonly Regex AuthFailureWords = new(
         @"401|403|unauthori[sz]ed|forbidden|api key|password|credential|log ?in|sign ?in|token",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>A failed check is an auth failure when its message talks about credentials; otherwise the service was simply unreachable.</summary>
     internal static ConnectionFailure ClassifyFailure(string? message) =>
         !string.IsNullOrWhiteSpace(message) && AuthFailureWords.IsMatch(message) ? ConnectionFailure.Auth : ConnectionFailure.Unreachable;
 
-    /// <summary>
-    /// Prowlarr and qBittorrent run their real test and the result is remembered. Every other provider has no read-only call that can be made
-    /// without changing data, so it reports that honestly instead of showing a pass it did not earn (see the design doc's "Test connection scope").
-    /// </summary>
     [RelayCommand]
     private async Task TestConnectionAsync(ConnectionProviderRow? row)
     {
@@ -315,10 +283,6 @@ public partial class PreferencesScreenViewModel
         ConnectionDialogStatus = detail;
     }
 
-    /// <summary>
-    /// Checks the saved download clients once when the Connections page is first shown (and at most every five minutes after). Local services
-    /// only - nothing is sent to an account service, and nothing polls in the background.
-    /// </summary>
     private async Task CheckLocalServicesAsync()
     {
         var now = ConnectionClock();
@@ -341,12 +305,6 @@ public partial class PreferencesScreenViewModel
         }
     }
 
-    // ===================== Search / deep-link reveal =====================
-
-    /// <summary>
-    /// Selects the tile that owns a pane-hosted anchor before the shell scrolls to it, so a search hit on "pull list" or "GCD" lands on
-    /// something visible. Anchors that tag a whole tile group need no selection.
-    /// </summary>
     private void RevealConnectionAnchor(string anchorKey)
     {
         switch (anchorKey)

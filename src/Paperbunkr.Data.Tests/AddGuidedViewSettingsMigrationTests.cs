@@ -2,10 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddGuidedViewSettings</c> migration (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md): <c>GuidedViewOnOpen</c> (off) and <c>SmartDoubleClickZoom</c> (on).
-/// <c>Down</c> is a deliberate no-op, so only the migrate-to-HEAD defaults and the round trip are asserted.
-/// </summary>
 public class AddGuidedViewSettingsMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_guided_view_migration_test_{Guid.NewGuid():N}.db");

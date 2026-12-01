@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.SmartLists.CeImport;
 
-/// <summary>Extracts ComicRack smart rules from ComicDb.xml without deserializing its plugin-dependent list tree.</summary>
 public static class CeComicDbSmartListReader
 {
     private static readonly XNamespace Xsi = "http://www.w3.org/2001/XMLSchema-instance";
@@ -33,7 +32,6 @@ public static class CeComicDbSmartListReader
             return;
         }
 
-        // Ordinary reading lists and static ID lists are deliberately ignored.
         if (type != "ComicSmartListItem") return;
 
         string fullName = string.Join(" > ", folders.Append(string.IsNullOrWhiteSpace(name) ? "Imported Smart List" : name));

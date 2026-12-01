@@ -8,29 +8,14 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>Live config, sent whenever the overlay's size/theme changes.</summary>
 internal sealed record MatrixRainConfig(Size Bounds, string[] Glyphs, string ColorHex);
 
-/// <summary>Screen-space rects (already in this overlay's own coordinate space) to exclude from
-/// drawing - the top-level opaque content regions registered via <see cref="MatrixRainOverlay"/>'s
-/// attached property. Empty/null means draw everywhere (no exclusions registered yet).</summary>
 internal sealed record MatrixRainExcludeRects(IReadOnlyList<Rect> Rects);
 
-/// <summary>UI-thread signal (battery poll, IsVisible, reduced motion) - true = the frame loop
-/// should be running, false = it should stop (and stay stopped until this arrives true again).</summary>
 internal sealed record MatrixRainRunState(bool ShouldRun);
 
-/// <summary>Sentinel - dispose SKPaint/SKTypeface now (IsVisible went false or detaching), don't wait for the GC finalizer.</summary>
 internal sealed record MatrixRainDispose;
 
-/// <summary>
-/// Renders falling glyph columns (docs/superpowers/specs/2026-09-16-theme-system-design.md § Matrix
-/// rain effect) - mirrors <see cref="ReaderPageVisualHandler"/>'s already-shipped shape exactly
-/// (subclass <see cref="CompositionCustomVisualHandler"/>, <c>OnMessage</c>/<c>OnRender</c>/
-/// <c>OnAnimationFrameUpdate</c>), not the generic docs sample's delegate-based construction - that
-/// shape is unproven in this exact Avalonia version, this one is already working code in this
-/// project. Runs on the compositor thread.
-/// </summary>
 internal sealed class MatrixRainVisualHandler : CompositionCustomVisualHandler
 {
     private const float CellSize = 18f;
@@ -50,20 +35,12 @@ internal sealed class MatrixRainVisualHandler : CompositionCustomVisualHandler
     private SKColor _color = new(0x33, 0xFF, 0x66);
     private IReadOnlyList<Rect>? _excludeRects;
 
-    // Test seam (mirrors ThemeService's internal-constructor convention, App.Tests-only via
-    // InternalsVisibleTo): these four fields drive the run/dispose lifecycle that Paperbunkr.App.
-    // Tests/MatrixRainVisualHandlerTests.cs exercises directly, without a live Compositor attach -
-    // calling RegisterForNextAnimationFrameUpdate()/Invalidate() on an unattached handler throws
-    // InvalidOperationException, so tests prime state here instead of driving it through OnMessage
-    // alone.
     internal bool _shouldRun;
     internal bool _running;
     internal SKPaint? _paint;
     internal SKTypeface? _typeface;
     internal SKFont? _font;
 
-    /// <summary>The typeface each glyph draws with: the primary one when it has the glyph, else a system font that does. Cascadia Code and
-    /// Consolas have no Katakana, which drew as tofu boxes (2026-10-20 UI polish SP5 Q3).</summary>
     private readonly Dictionary<string, SKTypeface> _glyphTypefaces = new(StringComparer.Ordinal);
 
     private TimeSpan? _lastFrameTime;
@@ -98,11 +75,6 @@ internal sealed class MatrixRainVisualHandler : CompositionCustomVisualHandler
 
             case MatrixRainRunState run:
                 _shouldRun = run.ShouldRun;
-                // Resuming after a stopped loop - real bug caught in review, now fixed: simply
-                // flipping a flag back to true does nothing if OnAnimationFrameUpdate has already
-                // stopped re-registering itself, since nothing is left running to observe the flag.
-                // The UI-thread signal has to actively kick the loop again from here, on the
-                // compositor thread, where RegisterForNextAnimationFrameUpdate actually belongs.
                 if (_shouldRun && !_running)
                 {
                     _running = true;
@@ -131,8 +103,6 @@ internal sealed class MatrixRainVisualHandler : CompositionCustomVisualHandler
         }
     }
 
-    /// <summary><paramref name="primary"/> when it has <paramref name="glyph"/>'s first character, else the system font Skia matches for it
-    /// (Yu Gothic / MS Gothic for Katakana on Windows), else <paramref name="primary"/>.</summary>
     internal static SKTypeface TypefaceFor(SKTypeface primary, string glyph)
     {
         if (string.IsNullOrEmpty(glyph))
@@ -165,18 +135,11 @@ internal sealed class MatrixRainVisualHandler : CompositionCustomVisualHandler
         {
             X = index * CellSize,
             HeadY = startAboveScreen ? (float)(-_random.NextDouble() * _bounds.Height) : 0f,
-            Speed = 60f + (float)(_random.NextDouble() * 120f), // px/sec, frame-rate independent
+            Speed = 60f + (float)(_random.NextDouble() * 120f),
             Seed = _random.Next(),
         };
     }
 
-    /// <summary>
-    /// Frame-rate independence (docs/superpowers/specs/2026-09-16-theme-system-design.md § Matrix
-    /// rain effect) - advances by elapsed wall-clock time via <see cref="CompositionCustomVisualHandler.CompositionNow"/>,
-    /// not a fixed per-frame step, so a 144Hz display doesn't visibly rain faster than a 60Hz one.
-    /// Stops re-registering (the loop naturally terminates) as soon as <see cref="_shouldRun"/> is
-    /// false - resuming requires a fresh <see cref="MatrixRainRunState"/> message, handled above.
-    /// </summary>
     public override void OnAnimationFrameUpdate()
     {
         if (!_shouldRun)
@@ -187,7 +150,7 @@ internal sealed class MatrixRainVisualHandler : CompositionCustomVisualHandler
 
         double elapsedSeconds = _lastFrameTime is { } last ? (CompositionNow - last).TotalSeconds : 0;
         _lastFrameTime = CompositionNow;
-        elapsedSeconds = Math.Min(elapsedSeconds, 0.1); // clamp a huge gap (e.g. resumed after being stopped) to one reasonable step
+        elapsedSeconds = Math.Min(elapsedSeconds, 0.1);
 
         float maxY = (float)_bounds.Height + (TrailLength * CellSize);
         for (int i = 0; i < _columns.Length; i++)
@@ -234,10 +197,6 @@ internal sealed class MatrixRainVisualHandler : CompositionCustomVisualHandler
         int saveCount = canvas.Save();
         try
         {
-            // Overdraw constraint (docs/superpowers/specs/2026-09-16-theme-system-design.md § Matrix
-            // rain effect) - z-order hiding the rain behind an opaque panel stops the user from
-            // seeing it, but not Skia from computing/rasterizing it. Clip out the registered
-            // top-level opaque regions so those columns are skipped entirely, not just covered.
             if (_excludeRects is { Count: > 0 } excludeRects)
             {
                 foreach (var rect in excludeRects)
@@ -256,15 +215,7 @@ internal sealed class MatrixRainVisualHandler : CompositionCustomVisualHandler
                         continue;
                     }
 
-                    // Deterministic per-cell glyph pick (stable across frames for a given
-                    // column/row/seed, not re-randomized every frame - a static-looking trail with a
-                    // moving head reads as "falling", constant flicker across the whole trail reads
-                    // as noise). Modulo-then-add-then-modulo avoids a negative result without risking
-                    // Math.Abs(int.MinValue)'s overflow edge case.
                     int glyphIndex = (((column.Seed + (row * 7)) % _glyphs.Length) + _glyphs.Length) % _glyphs.Length;
-                    // Capped well below opaque: the rain now shows behind any bare-background text
-                    // (card titles, subtitles), so even the bright leading glyph has to stay dim
-                    // enough not to fight the theme's own text colors for legibility.
                     float fade = row == 0 ? 1f : 0.7f * (1f - (row / (float)TrailLength));
                     byte alpha = (byte)(fade * MaxAlpha);
                     _paint.Color = _color.WithAlpha(alpha);

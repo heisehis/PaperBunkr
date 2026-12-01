@@ -2,11 +2,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BackupRowViewModel"/> (docs/superpowers/specs/2026-09-08-advanced-backup-
-/// file-association-redesign-design.md). First test coverage for this class - it had none before
-/// this phase.
-/// </summary>
 public class BackupRowViewModelTests : IDisposable
 {
     private readonly string _filePath;
@@ -45,8 +40,6 @@ public class BackupRowViewModelTests : IDisposable
     [Fact]
     public void DisplaySize_ReflectsFileLength()
     {
-        // 1024 bytes (from the fixture) rounds to "0 MB" - the >0-bytes rounding case, not the
-        // <=0 zero-guard branch.
         var row = CreateRow();
 
         Assert.Equal("0 MB", row.DisplaySize);

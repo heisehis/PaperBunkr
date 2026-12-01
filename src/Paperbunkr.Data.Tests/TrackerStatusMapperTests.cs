@@ -4,13 +4,6 @@ using Xunit;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Direct unit tests for each tracker adapter's pure status/progress mapping function
-/// (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-design.md), mirroring
-/// <c>CeLibraryMigratorTests.MapMangaField_MatchesDocsSection6Table</c>'s and this session's own
-/// <c>LanguageIsoClassifierTests</c>' pattern. Explicitly covers the two documented lossy cases:
-/// MyAnimeList's <c>is_rereading</c> flag and Bangumi's ReReading-collapses-into-Doing.
-/// </summary>
 public class TrackerStatusMapperTests
 {
     [Theory]
@@ -67,8 +60,6 @@ public class TrackerStatusMapperTests
     [Fact]
     public void BangumiCollectionTypeMapper_ReReadingAndReading_MapToSameValue()
     {
-        // The documented lossy case, asserted explicitly rather than just via the table above:
-        // Bangumi genuinely cannot distinguish these two states.
         Assert.Equal(
             BangumiCollectionTypeMapper.ToCollectionType(ReadingStatus.Reading),
             BangumiCollectionTypeMapper.ToCollectionType(ReadingStatus.ReReading));

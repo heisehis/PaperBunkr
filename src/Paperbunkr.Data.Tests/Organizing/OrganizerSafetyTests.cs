@@ -7,10 +7,10 @@ public sealed class OrganizerSafetyTests
     private static OrganizerProfile Profile(string name, string baseFolder, OrganizerMode mode) => new() { Name = name, BaseFolder = baseFolder, Mode = mode };
 
     [Theory]
-    [InlineData(@"C:\Comics", @"C:\Comics")]                       // the watched folder itself
-    [InlineData(@"C:\Comics", @"C:\Comics\Organized")]              // a folder inside it
-    [InlineData(@"C:\Comics", @"c:\comics\ORGANIZED\Marvel")]      // case does not matter on Windows paths
-    [InlineData(@"C:\Comics\", @"C:\Comics\Copies")]               // a trailing separator does not matter
+    [InlineData(@"C:\Comics", @"C:\Comics")]
+    [InlineData(@"C:\Comics", @"C:\Comics\Organized")]
+    [InlineData(@"C:\Comics", @"c:\comics\ORGANIZED\Marvel")]
+    [InlineData(@"C:\Comics\", @"C:\Comics\Copies")]
     public void ACopyIntoAWatchedFolder_IsFlagged(string watched, string baseFolder)
     {
         var problems = OrganizerSafety.CopiesIntoWatchedFolders(new[] { Profile("Backup", baseFolder, OrganizerMode.Copy) }, new[] { watched });
@@ -20,9 +20,9 @@ public sealed class OrganizerSafetyTests
     }
 
     [Theory]
-    [InlineData(@"C:\Comics", @"D:\Backup")]                       // a different place
-    [InlineData(@"C:\Comics", @"C:\ComicsBackup")]                 // a sibling whose name merely starts the same
-    [InlineData(@"C:\Comics\Marvel", @"C:\Comics")]                // ABOVE a watched folder: the copies are not inside it
+    [InlineData(@"C:\Comics", @"D:\Backup")]
+    [InlineData(@"C:\Comics", @"C:\ComicsBackup")]
+    [InlineData(@"C:\Comics\Marvel", @"C:\Comics")]
     public void ACopyElsewhere_IsNotFlagged(string watched, string baseFolder)
     {
         Assert.Empty(OrganizerSafety.CopiesIntoWatchedFolders(new[] { Profile("Backup", baseFolder, OrganizerMode.Copy) }, new[] { watched }));

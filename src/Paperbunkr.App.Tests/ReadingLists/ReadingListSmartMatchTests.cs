@@ -12,11 +12,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The list page's side of the matching core (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §7): "Recheck library",
-/// the "needs a choice" row, and the suggested matches Find &amp; link shows. Same isolation as
-/// <see cref="ReadingListPageRequestMissingTests"/>: <see cref="PaperbunkrDbContext.DatabasePathOverride"/> points at a temp database.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingListSmartMatchTests : IDisposable
 {
@@ -96,7 +91,6 @@ public class ReadingListSmartMatchTests : IDisposable
     [Fact]
     public async Task AmbiguousEntry_ReadsNeedsAChoice_AndFindAndLinkOffersTheCandidatesWithReasons()
     {
-        // The source gave a year no owned volume has: two candidates, neither confirmed.
         int listId = ImportCsv("Avengers,1,\n");
         int first = AddComic("Avengers", "1", 1963);
         int second = AddComic("Avengers", "1", 1996);
@@ -122,14 +116,14 @@ public class ReadingListSmartMatchTests : IDisposable
         Assert.False(vm.List.IsLinking);
         using var context = PaperbunkrDb.CreateContext();
         var source = context.ReadingListItemSources.Single();
-        Assert.Equal(MatchMethod.User, source.Method);       // the user's pick: no automatic pass revisits it
+        Assert.Equal(MatchMethod.User, source.Method);
         Assert.Equal("Avengers", source.Series);
     }
 
     [Fact]
     public async Task LinkSuggestion_RefusesAComicTheListAlreadyHolds()
     {
-        int listId = ImportCsv("Avengers,1,1996\nAvengers,1,2030\n");     // the second matches nothing by year
+        int listId = ImportCsv("Avengers,1,1996\nAvengers,1,2030\n");
         int owned = AddComic("Avengers", "1", 1996);
         var vm = Create();
         vm.LoadReadingList(listId);

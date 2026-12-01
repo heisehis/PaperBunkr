@@ -3,10 +3,6 @@ using Paperbunkr.Data.VirtualTags;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="VirtualTagTemplateEvaluator"/> (docs/superpowers/specs/
-/// 2026-08-07-preferences-libraries-tab-design.md §1.2).
-/// </summary>
 public class VirtualTagTemplateEvaluatorTests
 {
     private static readonly Series Series = new() { Name = "Kilo Station" };

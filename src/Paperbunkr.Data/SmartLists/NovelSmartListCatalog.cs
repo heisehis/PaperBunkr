@@ -2,13 +2,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.SmartLists;
 
-/// <summary>
-/// Field catalog for <see cref="SmartListTargetKind.Novel"/> lists (docs/superpowers/specs/
-/// 2026-08-30-smart-collections-design.md) — <see cref="Book"/> is Paperbunkr's EPUB/PDF novel
-/// entity, unrelated to CE's "Book-collection" fields on <see cref="Issue"/> (physical comic-book-
-/// collector metadata) already in <see cref="SmartListField"/>. Every field here is prefixed
-/// <c>Novel*</c> to keep the two concepts unambiguous in the enum.
-/// </summary>
 internal static class NovelSmartListCatalog
 {
     public static readonly IReadOnlyDictionary<SmartListField, SmartListFieldDefinition> Definitions =
@@ -42,7 +35,6 @@ internal static class NovelSmartListCatalog
             [SmartListField.NovelFormat] = b => b.Format.ToString(),
             [SmartListField.NovelSummary] = b => b.Summary ?? string.Empty,
             [SmartListField.NovelStatus] = b => b.Status == BookReadingStatus.WantToRead ? "Want to read" : b.Status.ToString(),
-            // Every Genre and Tags value in one string, so "contains" finds a single tag.
             [SmartListField.NovelTag] = b => string.Join(", ", b.Tags.Select(t => t.Value)),
             [SmartListField.NovelPublisher] = b => b.Publisher ?? string.Empty,
             [SmartListField.NovelLanguage] = b => b.LanguageISO ?? string.Empty,

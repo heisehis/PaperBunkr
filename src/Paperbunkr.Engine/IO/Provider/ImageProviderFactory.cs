@@ -34,7 +34,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 
         protected override FileFormat GetActualSourceFormat(string source)
         {
-			//returns the actual file format based on the actual providers used.
             return CreateSourceProvider(source).DefaultFileFormat;
         }
     }

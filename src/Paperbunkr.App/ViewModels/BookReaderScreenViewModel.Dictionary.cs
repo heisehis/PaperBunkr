@@ -8,32 +8,24 @@ using Paperbunkr.App.Services.Dictionary;
 
 namespace Paperbunkr.App.ViewModels;
 
-// Dictionary look-up from the highlight popup (docs/superpowers/specs/2026-10-27-books-slice4b-dictionary-design.md §4): a single selected word
-// can be looked up in the offline WordNet file, with an optional online fallback that is off by default.
 public partial class BookReaderScreenViewModel
 {
     private string _selectedText = string.Empty;
     private bool _seedingLookUpSetting;
 
-    /// <summary>Where the offline dictionary lives; tests point it at a scratch path so a dictionary installed on the machine does not leak in.</summary>
     public DictionaryDataService DictionaryData { get; set; } = new();
 
-    /// <summary>Test seam: the offline lookup (word → result). The default opens the downloaded dictionary file for the call.</summary>
     internal Func<string, DictionaryResult?>? OfflineLookup { get; set; }
 
-    /// <summary>Test seam: the online lookup.</summary>
     internal Func<string, Task<DictionaryResult?>>? OnlineLookup { get; set; }
 
-    /// <summary>Test seam: the dictionary download.</summary>
     internal Func<IProgress<double>, Task>? DownloadDictionary { get; set; }
 
     public ObservableCollection<DictionaryPosGroup> LookUpGroups { get; } = new();
 
-    /// <summary>True while a brand-new single-word selection is waiting for a colour: the popup offers Look up.</summary>
     [ObservableProperty]
     private bool _canLookUp;
 
-    /// <summary>True while the popup shows the definition card instead of the colours.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotLookingUp))]
     private bool _isLookingUp;
@@ -61,7 +53,6 @@ public partial class BookReaderScreenViewModel
     [ObservableProperty]
     private bool _offerOnlineLookUp;
 
-    /// <summary>Global setting: ask dictionaryapi.dev for words the offline file does not have. Off by default.</summary>
     [ObservableProperty]
     private bool _lookUpOnline;
 
@@ -98,7 +89,6 @@ public partial class BookReaderScreenViewModel
         IsDownloadingDictionary = false;
     }
 
-    /// <summary>Called when a new selection opens the popup: only a single plausible word can be looked up.</summary>
     private void UpdateLookUpState(string selectedText)
     {
         ResetLookUp();
@@ -216,7 +206,6 @@ public partial class BookReaderScreenViewModel
     [RelayCommand]
     private void BackFromLookUp() => IsLookingUp = false;
 
-    /// <summary>The Look up shortcut: acts on the selection the popup is open for and declines when there is none.</summary>
     public bool TryLookUpSelection()
     {
         if (!IsHighlightPopupOpen || !CanLookUp)

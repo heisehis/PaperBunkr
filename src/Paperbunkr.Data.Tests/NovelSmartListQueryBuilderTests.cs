@@ -4,12 +4,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the Novel-target smart-list engine (docs/superpowers/specs/2026-08-30-smart-
-/// collections-design.md) against <see cref="Book"/> rows - a brand-new field catalog with no
-/// Issue-catalog precedent, so every field gets its own coverage, plus AND/OR/NOT tree combination
-/// mirroring <see cref="SmartListQueryBuilderTests"/>.
-/// </summary>
 public class NovelSmartListQueryBuilderTests : IDisposable
 {
     private readonly string _dbPath;

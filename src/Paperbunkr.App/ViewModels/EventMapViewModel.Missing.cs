@@ -16,17 +16,10 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>A "Possible gaps" row (M4 §5).</summary>
 public sealed record EventGapItem(int SeriesId, string Label);
 
-/// <summary>
-/// Continuity map M4 (docs/superpowers/specs/2026-11-11-continuity-map-completeness-design.md): ghost cards for the issues an event's
-/// saved provider list has that aren't members, Check for missing issues, Add to Wanted (with one confirmation and Undo), Add to event,
-/// and the gap check when there's no provider list. Ghosts are display-only; the one membership write is an explicit Add to event.
-/// </summary>
 public sealed partial class EventMapViewModel
 {
-    /// <summary>Show the provider list's missing issues; persisted as <c>AppSettings.EventMapShowMissing</c> (default off).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowMissingLabel))]
     private bool _showMissing;
@@ -42,10 +35,8 @@ public sealed partial class EventMapViewModel
 
     public ObservableCollection<EventGapItem> Gaps { get; } = new();
 
-    /// <summary>Confirms tracking new series before Add to Wanted; null in tests means "yes".</summary>
     public IDialogService? Dialogs { get; set; }
 
-    /// <summary>Test seams: the database work behind the M4 actions.</summary>
     internal Func<IReadOnlyList<int>, Task<MissingCheckResult>> CheckMissingRunner { get; set; } = ids => Task.Run(() =>
         EventMissingChecker.CheckAsync(ids, PaperbunkrDb.CreateContext, ReadingListSourceRegistry.Get, null, System.Threading.CancellationToken.None));
 
@@ -77,22 +68,18 @@ public sealed partial class EventMapViewModel
 
     public string ShowMissingLabel => ShowMissing ? "Hide missing" : "Show missing";
 
-    /// <summary>Every saved provider list on this map, per event.</summary>
     private IEnumerable<EventMissingData> MissingData => _continuityData is { } data
         ? data.Events.Where(e => !_hiddenEvents.Contains(e.Id)).Select(e => e.Missing).OfType<EventMissingData>()
         : _source?.Missing is { } m ? new[] { m } : Array.Empty<EventMissingData>();
 
-    /// <summary>The "Show missing" toggle shows once the map has a saved provider list (§3).</summary>
     public bool HasMissingSnapshot => MissingData.Any(m => m.HasSnapshot);
 
-    /// <summary>"Check for missing issues" needs a verified arc id somewhere on the map.</summary>
     public bool CanCheckMissing => MissingData.Any(m => m.HasArcIdentity) && !IsCheckingMissing;
 
     public int MissingCount => ShowMissing ? Cards.Count(c => c.IsMissingGhost) : MissingData.Sum(m => m.Ghosts.Count(g => g.Kind == EventGhostKind.Missing));
 
     public bool HasMissingIssues => MissingCount > 0;
 
-    /// <summary>"missing issues checked 41 days ago" once a list is over 30 days old (§3); empty otherwise.</summary>
     public string MissingStaleText
     {
         get
@@ -109,7 +96,6 @@ public sealed partial class EventMapViewModel
 
     public bool HasUndoWanted => LastWanted is { CreatedWantedIds.Count: > 0 } or { CreatedWatchedIds.Count: > 0 };
 
-    /// <summary>An issue the map has no file for can't be read or marked; a ghost can't either.</summary>
     public bool IsSelectedMember => SelectedCard is { IsMember: true };
 
     public bool IsSelectedGhost => SelectedCard is { IsGhost: true };
@@ -292,7 +278,6 @@ public sealed partial class EventMapViewModel
         _continuityData is { } data ? LoadContinuityAsync(data.ContinuityId, reselectIssueId)
         : StoryEventId is int id ? LoadAsync(id, reselectIssueId) : Task.CompletedTask;
 
-    /// <summary>The event map's rows with ghosts placed in, when Show missing is on.</summary>
     private EventMapSource SourceForLayout(EventMapSource source)
     {
         if (!ShowMissing || source.Missing is not { Ghosts.Count: > 0 } missing)
@@ -304,7 +289,6 @@ public sealed partial class EventMapViewModel
         return source with { Rows = FilterFeatured(EventGhostPlacement.Inject(source.Rows, missing.Ghosts, ref nextId, new Dictionary<string, int>())) };
     }
 
-    /// <summary>The continuity data with each event's ghosts placed in its members, when Show missing is on.</summary>
     private ContinuityMapData DataForLayout(ContinuityMapData data)
     {
         if (!ShowMissing || !data.Events.Any(e => e.Missing is { Ghosts.Count: > 0 }))
@@ -326,7 +310,6 @@ public sealed partial class EventMapViewModel
         return data with { Events = events, LooseIssues = FilterFeatured(data.LooseIssues) };
     }
 
-    /// <summary>Recomputes the missing counts and, with no provider list, the gap check (§5).</summary>
     private void RefreshMissing()
     {
         Gaps.Clear();

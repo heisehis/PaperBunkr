@@ -4,12 +4,6 @@ using System.Runtime.InteropServices;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// The <see cref="BootstrapDecision.GiveUp"/> notice - shown when even a software-rendering retry
-/// crashed during bootstrap, so Avalonia cannot be trusted to render anything
-/// (docs/superpowers/specs/2026-09-10-bootstrap-crash-sentinel-safe-mode-design.md §5.5). Uses the
-/// Win32 message box directly for that reason; nothing here touches Avalonia.
-/// </summary>
 internal static class SafeModeNotice
 {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -30,7 +24,6 @@ internal static class SafeModeNotice
         }
         catch
         {
-            // Opening the folder is a nicety, not a requirement.
         }
 
         try
@@ -46,7 +39,6 @@ internal static class SafeModeNotice
         }
         catch
         {
-            // If even MessageBox fails there is nothing left to do.
         }
     }
 }

@@ -4,11 +4,6 @@ using Paperbunkr.Data.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the one-time <c>AddReadingHistoryColumns</c> name-snapshot backfill (docs/superpowers/specs/
-/// 2026-09-29-insights-reading-history-design.md §1) by re-running <see cref="ReadingHistoryBackfill.Statements"/>
-/// - the same statements the migration runs - against a fresh schema.
-/// </summary>
 public class ReadingHistoryBackfillTests : IDisposable
 {
     private static readonly DateTime When = new(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc);
@@ -79,10 +74,10 @@ public class ReadingHistoryBackfillTests : IDisposable
                 Event(ReadingItemType.Comic, numbered, series.Id),
                 Event(ReadingItemType.Comic, volumeOnly, series.Id),
                 Event(ReadingItemType.Comic, titled, series.Id),
-                Event(ReadingItemType.Comic, 9999, series.Id),          // issue deleted before the backfill
+                Event(ReadingItemType.Comic, 9999, series.Id),
                 Event(ReadingItemType.Novel, inSeries, bookSeries.Id),
                 Event(ReadingItemType.Novel, standalone, null),
-                Event(ReadingItemType.Novel, 8888, null));              // book deleted before the backfill
+                Event(ReadingItemType.Novel, 8888, null));
             ctx.SaveChanges();
 
             RunBackfill(ctx);

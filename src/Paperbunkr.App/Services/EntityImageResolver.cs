@@ -4,29 +4,19 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Which image a character, team or creator tile shows.</summary>
 public enum EntityImageKind
 {
-    /// <summary>The user's own image.</summary>
     Custom,
 
-    /// <summary>The cached Metron or ComicVine image.</summary>
     Provider,
 
-    /// <summary>The cover of the first appearance in the library, cropped to the tile.</summary>
     FirstAppearanceCover,
 
-    /// <summary>Initials on a tinted square.</summary>
     Initials,
 }
 
-/// <summary>The image choice: a file path for <see cref="EntityImageKind.Custom"/>/<see cref="EntityImageKind.Provider"/>, an issue id for the cover, initials for the rest.</summary>
 public sealed record EntityImageChoice(EntityImageKind Kind, string? Path, int? CoverIssueId, string Initials);
 
-/// <summary>
-/// The display order from docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3: custom image, then the cached provider
-/// image, then the first appearance's cover, then initials. Pure apart from the two file-exists checks, which are passed in for tests.
-/// </summary>
 public static class EntityImageResolver
 {
     public static EntityImageChoice Choose(
@@ -58,7 +48,6 @@ public static class EntityImageResolver
 
     public static EntityImageChoice Choose(Creator c, int? firstAppearanceIssueId) => Choose(c.Name, c.CustomImagePath, c.ImageUrl, firstAppearanceIssueId);
 
-    /// <summary>Up to two letters: the first letters of the first and last words ("Kitty Pryde" → "KP", "X-Men" → "X").</summary>
     public static string Initials(string? name)
     {
         var words = (name ?? string.Empty)

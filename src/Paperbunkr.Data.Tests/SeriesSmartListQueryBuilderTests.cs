@@ -4,12 +4,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the Series-target smart-list engine (docs/superpowers/specs/2026-08-30-smart-
-/// collections-design.md) - the field catalog reading straight off <see cref="Series"/> (not
-/// through an <see cref="Issue"/> join), and AND/OR/NOT tree combination mirroring
-/// <see cref="SmartListQueryBuilderTests"/>'s existing Issue-kind coverage.
-/// </summary>
 public class SeriesSmartListQueryBuilderTests : IDisposable
 {
     private readonly string _dbPath;
@@ -94,8 +88,6 @@ public class SeriesSmartListQueryBuilderTests : IDisposable
     [Fact]
     public void Genre_ReadsSeriesOwnColumn_NotAggregatedFromIssues()
     {
-        // Approved design decision (docs/superpowers/specs/2026-08-30-smart-collections-design.md):
-        // Series-target Genre/Publisher read Series.Genre/Series.Publisher directly.
         var list = ListOf(SmartListGroupMode.And, Cond(SmartListField.Genre, SmartListOperator.Is, "Horror"));
         Assert.Equal([_alphaId], SeriesSmartListQueryBuilder.Build(_context, list).Select(s => s.Id));
     }

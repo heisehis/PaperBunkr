@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="LibraryDeletionHelper"/>'s removed-files blacklist upsert
-/// (docs/superpowers/specs/2026-09-06-scan-missing-file-handling-design.md) - the single choke
-/// point every removal path in the app already shares, so these tests cover <c>RemoveIssue</c>/
-/// <c>RemoveSeries</c> directly rather than every call site individually.
-/// </summary>
 public class LibraryDeletionHelperTests : IDisposable
 {
     private readonly string _dbPath;
@@ -66,7 +60,6 @@ public class LibraryDeletionHelperTests : IDisposable
         context.SaveChanges();
         var firstTimestamp = Assert.Single(context.RemovedFilePaths).RemovedAtUtc;
 
-        // Same path, a different Issue row (e.g. the file was re-added by a scan and then removed again).
         var second = new Issue { Series = series, FilePath = @"C:\comics\kilo-station-012.cbz", FileIsMissing = true };
         context.Issues.Add(second);
         context.SaveChanges();

@@ -256,7 +256,6 @@ public partial class EventSmartFillViewModel : ViewModelBase
     }
     private void PopulateCandidates(EventEnrichmentProposal proposal)
     {
-        // Calls follow awaited work; Post also protects commands that can complete synchronously in tests.
         ClearCandidates();
         foreach (var evidence in proposal.Evidence.DistinctBy(e => (e.Field, e.Value, e.Provider)))
         {
@@ -282,7 +281,7 @@ public partial class EventSmartFillViewModel : ViewModelBase
                 row.CoverPreview = StoryEventCoverCache.GetCandidate(cover.Url);
             }
             catch (OperationCanceledException) { return; }
-            catch (Exception) { /* A preview failure does not select or save the cover. */ }
+            catch (Exception) {  }
         }
     }
     private void ClearCandidates()

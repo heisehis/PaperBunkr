@@ -4,11 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="BookSeriesMaintenance.PruneIfEmpty"/> - silent removal of a <see cref="BookSeries"/>
-/// row once its last book leaves (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-
-/// design.md, component d).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookSeriesMaintenanceTests : IDisposable
 {
@@ -85,6 +80,5 @@ public class BookSeriesMaintenanceTests : IDisposable
         using var context = PaperbunkrDb.CreateContext();
         BookSeriesMaintenance.PruneIfEmpty(context, null);
         BookSeriesMaintenance.PruneIfEmpty(context, 999999);
-        // no throw
     }
 }

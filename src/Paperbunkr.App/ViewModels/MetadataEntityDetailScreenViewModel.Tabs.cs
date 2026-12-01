@@ -5,12 +5,10 @@ using Paperbunkr.App.ViewModels.EntityPages;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>The entity page's tab strip (redesign §3): the kind's tabs in order, empty ones hidden, the lead tab selected on every new entity.</summary>
 public partial class MetadataEntityDetailScreenViewModel
 {
     private readonly Dictionary<string, EntityPageTab> _tabById = new();
 
-    /// <summary>The kind's tabs, in order (hidden ones included: the view binds IsVisible).</summary>
     [ObservableProperty] private IReadOnlyList<EntityPageTab> _tabs = System.Array.Empty<EntityPageTab>();
 
     [ObservableProperty] private string _selectedTabId = EntityTabIds.Overview;
@@ -31,9 +29,6 @@ public partial class MetadataEntityDetailScreenViewModel
             OnPropertyChanged(property);
     }
 
-    // One property per tab for the view's fixed strip (the sliding underline needs the Button.tab controls as direct children of one panel, so
-    // the strip is declared in XAML in the order Overview, Career, Appearances, Credits, Series, Events, Continuities, Characters - every kind's
-    // order is a subsequence of it). A tab the kind doesn't have is a hidden placeholder.
     private static readonly EntityPageTab Absent = new("absent", string.Empty, _ => { }) { IsVisible = false };
     private EntityPageTab TabOrAbsent(string id) => _tabById.TryGetValue(id, out var tab) ? tab : Absent;
     public EntityPageTab OverviewTab => TabOrAbsent(EntityTabIds.Overview);
@@ -75,7 +70,6 @@ public partial class MetadataEntityDetailScreenViewModel
         OnSelectedTabIdChanged(SelectedTabId);
     }
 
-    /// <summary>Counts and visibility from the loaded data; falls back to the lead tab when the shown one emptied (a filter change).</summary>
     private void UpdateTabs()
     {
         if (_tabById.Count == 0) BuildTabs();

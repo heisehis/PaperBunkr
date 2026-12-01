@@ -4,11 +4,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The live spotlight tour's step sequencing (docs/superpowers/specs/2026-08-31-first-run-
-/// onboarding-design.md) - pure ViewModel logic, no Avalonia rendering involved (bounds/cutout
-/// geometry lives in WelcomeTourOverlay's own code-behind, out of scope for this test class).
-/// </summary>
 public class WelcomeTourOverlayViewModelTests
 {
     private int _homeCount;
@@ -90,7 +85,7 @@ public class WelcomeTourOverlayViewModelTests
         vm.BackCommand.Execute(null);
 
         Assert.Equal(0, vm.CurrentStepIndex);
-        Assert.Equal(1, _homeCount); // only from Open(), Back did nothing more
+        Assert.Equal(1, _homeCount);
     }
 
     [Fact]

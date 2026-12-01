@@ -8,7 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Edit Collection dialog's four icon sections (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class CollectionIconPickerTests : IDisposable
 {
@@ -82,8 +81,8 @@ public sealed class CollectionIconPickerTests : IDisposable
         Assert.Equal("publisher:Marvel", names[0]);
         Assert.True(vm.PublisherChoices[0].IsSuggested);
         Assert.Contains("publisher:DC Comics", names);
-        Assert.Contains("publisher:Image", names); // in the library, not in the collection
-        Assert.DoesNotContain("publisher:Nobody Press", names); // no logo
+        Assert.Contains("publisher:Image", names);
+        Assert.DoesNotContain("publisher:Nobody Press", names);
         Assert.Single(vm.PublisherChoices, c => c.IsSuggested);
         Assert.Equal(names.Skip(1).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase), names.Skip(1));
     }

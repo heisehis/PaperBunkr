@@ -12,10 +12,6 @@
              x:DataType="vm:HomeScreenViewModel"
              ClipToBounds="False">
 
-    <!-- Home's ordered, hideable sections (and the one-line note when every section is switched off). Its own control so that the built-in
-         Home layout and a theme's layout (the "Home.Sections" host component) show the very same list; HomeSectionSlot shows a single
-         section by key and shares these templates. Each section's template is its own file under Views/Home/, picked by key in the
-         code-behind. -->
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -33,7 +29,6 @@
     </UserControl.Resources>
 
     <StackPanel Spacing="28">
-        <!-- Every section switched off (I1): one line pointing at where to turn them back on. -->
         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding AllSectionsHidden}"
                     AutomationProperties.AutomationId="HomeAllHidden">
             <TextBlock Text="All Home sections are hidden." Classes="emptyState" VerticalAlignment="Center" />

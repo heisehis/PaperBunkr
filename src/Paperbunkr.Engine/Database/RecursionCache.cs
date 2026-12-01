@@ -30,9 +30,7 @@ namespace cYo.Projects.ComicRack.Engine.Database
 
         public void RemoveReference(Guid guid)
         {
-            //Remove all the cache for this list
             Items.Remove(guid);
-            //And all it's reference
             Items.Where(cacheItem => cacheItem.Value.ContainsKey(guid)).SafeForEach(x => x.Value.Remove(guid));
         }
     }

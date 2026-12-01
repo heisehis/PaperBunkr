@@ -5,15 +5,6 @@ using System.Threading.Tasks;
 
 namespace Paperbunkr.App.Services.Performance;
 
-/// <summary>
-/// Shrinks the cover caches when the whole system is short of memory (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md
-/// §4.2). There is no timer: <see cref="Check"/> is called from the cache add paths, which is exactly when the app is taking more
-/// memory, and it does nothing more often than every <see cref="CheckInterval"/>.
-///
-/// Two readings in a row at or above <see cref="ThresholdPercent"/> start a trim on a pool thread, never on the caller's: the caches
-/// drop to half their budget. It does not force a blocking collection. If the process's private memory did not fall, one
-/// non-blocking background collection is requested, at most once every <see cref="CollectInterval"/>.
-/// </summary>
 public sealed class MemoryPressureTrimmer
 {
     public const int ThresholdPercent = 85;
@@ -61,10 +52,8 @@ public sealed class MemoryPressureTrimmer
         _runInBackground = runInBackground;
     }
 
-    /// <summary>Trims started so far (diagnostics and tests).</summary>
     public int TrimCount { get; private set; }
 
-    /// <summary>Cheap enough to call on every cache add: usually one timestamp comparison under a lock.</summary>
     public void Check()
     {
         lock (_gate)

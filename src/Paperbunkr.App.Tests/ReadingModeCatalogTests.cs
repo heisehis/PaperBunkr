@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The one list of reading modes the reader, the Detail picker, the manga badge and Edit Series share.</summary>
 public class ReadingModeCatalogTests
 {
     [Fact]
@@ -45,7 +44,6 @@ public class ReadingModeCatalogTests
     [Fact]
     public void TheReadersNames_AreTheCatalogsNames()
     {
-        // These are the names the reader's palette and pill have always shown; the catalog must keep them.
         Assert.Equal("Left to Right", ReadingModeCatalog.LabelFor(ReadingMode.LeftToRight));
         Assert.Equal("Long Strip", ReadingModeCatalog.LabelFor(ReadingMode.Webtoon));
         Assert.Equal("Longstrip (gapped)", ReadingModeCatalog.LabelFor(ReadingMode.VerticalContinuous));

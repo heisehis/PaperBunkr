@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BookDetailScreenViewModel"/> (docs/superpowers/specs/2026-08-27-book-
-/// details-screen-design.md, Piece B1). Temp SQLite file via
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/>, same pattern as
-/// <see cref="BooksScreenViewModelTests"/>; runs under <see cref="AvaloniaTestCollection"/> since
-/// <see cref="BookCardSample"/> / cover-brush construction needs Avalonia.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookDetailScreenViewModelTests : IDisposable
 {
@@ -191,7 +184,7 @@ public class BookDetailScreenViewModelTests : IDisposable
         Assert.False(book.Finished);
         Assert.Equal(0, book.LastChapterIndex);
         Assert.Null(book.LastBlockId);
-        Assert.NotNull(book.LastOpenedTime); // history kept
+        Assert.NotNull(book.LastOpenedTime);
     }
 
     [Fact]
@@ -439,8 +432,6 @@ public class BookDetailScreenViewModelTests : IDisposable
         Assert.Equal(seriesId, captured);
     }
 
-    // --- Streaming redesign (docs/superpowers/specs/2026-08-28-detail-screens-streaming-redesign-design.md) ---
-
     [Fact]
     public void BookMode_BandHasNoMetadataGroups()
     {
@@ -449,7 +440,6 @@ public class BookDetailScreenViewModelTests : IDisposable
 
         Assert.Empty(vm.Band.Groups);
         Assert.Equal("A synopsis.", vm.Band.Summary);
-        // Format moved from the StatusText slot to a real Format mark (Part 2 §B).
         Assert.Equal(string.Empty, vm.Band.StatusText);
         Assert.Equal("EPUB", vm.Band.FormatText);
         Assert.Equal("N. Novelist", vm.Band.PublisherText);
@@ -470,12 +460,10 @@ public class BookDetailScreenViewModelTests : IDisposable
         Assert.Null(hero.TrackerProgress);
         Assert.Contains(hero.Actions, a => a.IsPrimary);
 
-        // Part 2 §B - hero action glyphs; books never get the reading-status picker.
         Assert.Equal(FluentIcons.Common.Symbol.Play, hero.Actions.First(a => a.IsPrimary).Icon);
         Assert.All(hero.Actions, a => Assert.NotNull(a.Icon));
         Assert.Null(hero.ReadingStatusPicker);
 
-        // Part 4 - book badge row: format mark + "Finished" chip (this book is finished:true).
         Assert.Contains(hero.MetaBadges.All, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Format);
         Assert.Contains(hero.MetaBadges.All, b => b.Text == "Finished");
     }

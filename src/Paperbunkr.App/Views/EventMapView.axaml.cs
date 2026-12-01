@@ -12,7 +12,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>Connects the drawn map to its view model and handles focused-item navigation.</summary>
 public partial class EventMapView : UserControl
 {
     private EventMapViewModel? _vm;
@@ -169,7 +168,6 @@ public partial class EventMapView : UserControl
     {
         switch (key)
         {
-            // A move that has nowhere to go is not used, so Left on the first card or Up on the top lane reaches the shell (the nav rail, the toolbar).
             case Key.Right:
                 return vm.MoveNext();
             case Key.Left:

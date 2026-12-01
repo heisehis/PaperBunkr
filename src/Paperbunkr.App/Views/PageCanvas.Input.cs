@@ -8,21 +8,11 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The canvas's side of the input service (docs/superpowers/specs/2026-10-03-input-service-design.md §6). Nothing here knows a physical key, wheel direction or controller
-/// button: the service resolves those to actions through the user's keymap and offers each to this control, which owns the state the view-state actions act on (zoom, pan,
-/// scroll position, page turns). Replaces the canvas's own <c>OnKeyDown</c>, its per-command gesture properties and its thumb-button and Ctrl+wheel special cases.
-/// </summary>
 public partial class PageCanvas
 {
-    /// <summary>The input service to register with; when unset, the application's (<see cref="InputServiceLocator.Current"/>), which the PDF reader's canvas relies on.</summary>
     public static readonly StyledProperty<IInputService?> InputServiceProperty =
         AvaloniaProperty.Register<PageCanvas, IInputService?>(nameof(InputService));
 
-    /// <summary>
-    /// Whether reading-order page turns (next/previous page, first/last page) apply here. Off by default so the Novels PDF reader, which shares this control and binds none of
-    /// the comic reader's commands, keeps ignoring PageDown, Space, the media keys and the controller's A/B.
-    /// </summary>
     public static readonly StyledProperty<bool> ReadingOrderTurnsEnabledProperty =
         AvaloniaProperty.Register<PageCanvas, bool>(nameof(ReadingOrderTurnsEnabled));
 
@@ -40,13 +30,8 @@ public partial class PageCanvas
         set => SetValue(ReadingOrderTurnsEnabledProperty, value);
     }
 
-    /// <summary>
-    /// Reports that an overlay which takes the keyboard and the controller for itself (the command palette, the bad-page reason picker) is open, in which case this canvas stands
-    /// down. Read each time input is resolved, so it needs no change notification; set by the hosting screen.
-    /// </summary>
     public Func<bool>? IsInputSuspended { get; set; }
 
-    /// <summary>Wires the property-changed handler for <see cref="InputService"/> once per type; called from the static constructor.</summary>
     private static void RegisterInputProperties() =>
         InputServiceProperty.Changed.AddClassHandler<PageCanvas>((canvas, _) => canvas.RefreshInputService());
 
@@ -62,7 +47,6 @@ public partial class PageCanvas
         }
     }
 
-    /// <summary>The reader state the service filters actions by: arrows mean "turn the page" unzoomed, "pan" zoomed in and "scroll" in continuous mode.</summary>
     private InputContext GetInputContext()
     {
         if (IsInputSuspended?.Invoke() == true)
@@ -75,7 +59,6 @@ public partial class PageCanvas
             return InputContext.Continuous;
         }
 
-        // CanPan reads the decoded page's size; with no page loaded there is nothing to pan.
         return Page is not null && CanPan() ? InputContext.PagedZoomed : InputContext.PagedUnzoomed;
     }
 
@@ -88,7 +71,6 @@ public partial class PageCanvas
 
         switch (e.Action.Id)
         {
-            // ----- Always-context commands: each simply runs the command the screen bound. -----
             case InputActionIds.ToggleFullscreen:
                 e.Handled = TryExecute(FullscreenToggleCommand);
                 break;
@@ -135,7 +117,6 @@ public partial class PageCanvas
                 e.Handled = TryExecute(ToggleAutoScrollCommand);
                 break;
 
-            // ----- Zoom and fit -----
             case InputActionIds.ZoomIn:
             case InputActionIds.ZoomOut:
                 e.Handled = HandleZoomAction(e);
@@ -156,7 +137,6 @@ public partial class PageCanvas
                 e.Handled = TryExecuteFit(ImageFitMode.BestFit);
                 break;
 
-            // ----- Reading-order turns (paged), and a screen's worth of scrolling (continuous). Both are what the mouse's side buttons and the controller's A/B do. -----
             case InputActionIds.NextPage:
                 e.Handled = HandleReadingOrderTurn(e, forward: true);
                 break;
@@ -170,7 +150,6 @@ public partial class PageCanvas
                 e.Handled = HandleScrollPage(e, forward: false);
                 break;
 
-            // ----- Spatial page turns (unzoomed paged reading) -----
             case InputActionIds.PageTurnLeft:
                 e.Handled = !PadIgnoresHorizontalTurn(e) && ExecuteTurn(forward: false);
                 break;
@@ -178,7 +157,6 @@ public partial class PageCanvas
                 e.Handled = !PadIgnoresHorizontalTurn(e) && ExecuteTurn(forward: true);
                 break;
 
-            // Vertical paged reading (docs/superpowers/specs/2026-08-27-vertical-paged-reading-mode-design.md §3): the up and down arrows turn the page; otherwise they stay free.
             case InputActionIds.PageTurnUp:
                 e.Handled = IsPagedVertical && ExecuteTurn(forward: false);
                 break;
@@ -186,7 +164,6 @@ public partial class PageCanvas
                 e.Handled = IsPagedVertical && ExecuteTurn(forward: true);
                 break;
 
-            // ----- Zoomed paged reading: the arrows pan, and at the edge of the page they turn it -----
             case InputActionIds.PanLeft:
                 e.Handled = HandleZoomedArrow(dx: -1, dy: 0);
                 break;
@@ -200,7 +177,6 @@ public partial class PageCanvas
                 e.Handled = HandleZoomedArrow(dx: 0, dy: 1);
                 break;
 
-            // ----- Continuous reading -----
             case InputActionIds.ScrollLeft:
                 e.Handled = HandleContinuousArrow(e, dx: -1, dy: 0);
                 break;
@@ -222,7 +198,6 @@ public partial class PageCanvas
                 e.Handled = true;
                 break;
 
-            // ----- The controller's analogue sticks and triggers: continuous values scaled by the frame time -----
             case InputActionIds.PanHorizontal:
                 GamepadAnalog(e.Value, 0, e.Elapsed);
                 e.Handled = true;
@@ -238,11 +213,6 @@ public partial class PageCanvas
         }
     }
 
-    /// <summary>
-    /// Zoom in or out. A wheel turn carries its amount and the cursor position, so it glides a cursor-anchored zoom (docs/superpowers/specs/2026-09-12-continuous-mode-cursor-
-    /// anchored-zoom-design.md section 4): the wheel moves a zoom goal and PageCanvas.Smooth.cs eases the view to it, solving the same anchor each frame so the content under the
-    /// cursor stays under it. Anything else (the Z key, a toolbar button, a mouse button) takes one step through the bound command.
-    /// </summary>
     private bool HandleZoomAction(InputActionEventArgs e)
     {
         if (e.Device == InputDevice.Mouse && e.WheelDelta.Y != 0)
@@ -265,10 +235,6 @@ public partial class PageCanvas
         return true;
     }
 
-    /// <summary>
-    /// Next or previous page in reading order, whichever way the book reads (design 2026-09-25 F1 section 2). Handled only where this canvas is a comic reader, and, for the mouse's
-    /// side buttons, only while <see cref="ExtraMouseButtonsTurnPages"/> is on (otherwise the press falls through to back/forward navigation).
-    /// </summary>
     private bool HandleReadingOrderTurn(InputActionEventArgs e, bool forward)
     {
         if (!ReadingOrderTurnsEnabled || !MouseButtonAllowed(e))
@@ -280,7 +246,6 @@ public partial class PageCanvas
         return ExecuteReadingOrderTurn(forward);
     }
 
-    /// <summary>A screen's worth of scrolling in continuous mode (PageDown, the controller's A/B, the mouse's side buttons).</summary>
     private bool HandleScrollPage(InputActionEventArgs e, bool forward)
     {
         if (!MouseButtonAllowed(e))
@@ -294,13 +259,10 @@ public partial class PageCanvas
         return true;
     }
 
-    /// <summary>The mouse side buttons act only while <see cref="ExtraMouseButtonsTurnPages"/> is on; every other device is unaffected.</summary>
     private bool MouseButtonAllowed(InputActionEventArgs e) => e.Device != InputDevice.Mouse || ExtraMouseButtonsTurnPages;
 
-    /// <summary>The controller's D-pad and left stick used to ignore the horizontal axis while pages turn vertically; the keys never did. Kept so a vertical book is not turned by an accidental sideways flick.</summary>
     private bool PadIgnoresHorizontalTurn(InputActionEventArgs e) => e.Device == InputDevice.Gamepad && IsPagedVertical;
 
-    /// <summary>Records media keys and the thumb buttons (which the OS or a driver may route elsewhere) for the perf overlay's "last input" line, so a device that never arrives is diagnosable.</summary>
     private static void NoteDeviceInput(InputActionEventArgs e)
     {
         var binding = e.Binding;
@@ -314,10 +276,6 @@ public partial class PageCanvas
         }
     }
 
-    /// <summary>
-    /// An arrow on a zoomed page (<paramref name="dx"/>, <paramref name="dy"/> each -1, 0 or 1; right and down positive): pans the page and, at its edge, turns it. In guided view
-    /// (the canvas has framed a panel) up and down step in reading order and left and right turn, as they always have.
-    /// </summary>
     private bool HandleZoomedArrow(int dx, int dy)
     {
         if (Page is null)
@@ -344,10 +302,6 @@ public partial class PageCanvas
         return ExecuteTurn(forward: dx > 0);
     }
 
-    /// <summary>
-    /// An arrow in continuous mode. A key scrolls only along the reading axis (Down/Up for a vertical strip, Right/Left for a horizontal one); the controller's D-pad also nudges the
-    /// cross axis, as its pan always has.
-    /// </summary>
     private bool HandleContinuousArrow(InputActionEventArgs e, int dx, int dy)
     {
         if (e.Device == InputDevice.Gamepad)

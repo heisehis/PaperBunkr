@@ -3,13 +3,10 @@ using SkiaSharp;
 
 namespace Paperbunkr.PanelHarness.Common;
 
-/// <summary>A box to draw on an overlay: where (page fractions), in which colour, and the label drawn in its top-left corner.</summary>
 internal readonly record struct OverlayBox(PanelRect Rect, SKColor Color, string? Label);
 
-/// <summary>Draws panel boxes over a page and saves it as a PNG. Regular pages are scaled to fit 1100 px; tall strips are cut into side-by-side columns.</summary>
 internal static class Overlay
 {
-    /// <summary>A detection result: green boxes when confident, red when not, numbered in reading order.</summary>
     public static void WriteResult(SKBitmap page, PagePanels result, string path)
     {
         var color = result.Confident ? SKColors.LimeGreen : SKColors.Red;
@@ -34,7 +31,6 @@ internal static class Overlay
         Save(surface, path);
     }
 
-    // A webtoon strip is drawn at width 300 and cut into side-by-side columns of 1500 px so it can be read on one image.
     private static void WriteTall(SKBitmap page, IReadOnlyList<OverlayBox> boxes, string path)
     {
         const int colW = 300, colH = 1500, gap = 12;

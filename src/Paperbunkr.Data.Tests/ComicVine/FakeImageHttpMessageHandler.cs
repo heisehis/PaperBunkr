@@ -2,9 +2,6 @@ using System.Net;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>Returns the same canned image bytes for every request, regardless of URL - stands in for
-/// <see cref="Paperbunkr.Data.ComicVine.Scraping.ScrapeOrchestrator.CoverHttp"/> (a static test seam)
-/// so the cover-hash auto-match gate never needs a live network call.</summary>
 internal sealed class FakeImageHttpMessageHandler : HttpMessageHandler
 {
     private readonly Func<string, byte[]> _bytesFor;
@@ -14,7 +11,6 @@ internal sealed class FakeImageHttpMessageHandler : HttpMessageHandler
         _bytesFor = _ => bytes;
     }
 
-    /// <summary>Different bytes per requested URL - for a test where a volume's series art and one issue's own cover must differ.</summary>
     public FakeImageHttpMessageHandler(Func<string, byte[]> bytesFor)
     {
         _bytesFor = bytesFor;

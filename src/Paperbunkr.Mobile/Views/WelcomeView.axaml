@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.Mobile.ViewModels"
+             xmlns:controls="using:Paperbunkr.Mobile.Controls"
+             x:Class="Paperbunkr.Mobile.Views.WelcomeView"
+             x:DataType="vm:WelcomeViewModel">
+  <!-- First launch only (design §5). Slice 1 offers single files; "Add a folder of comics" becomes the primary action when
+       library folders land in slice 2. -->
+  <Grid Background="{DynamicResource PbSurface1Brush}">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" Margin="16" Spacing="12">
+      <controls:PbIcon Classes="hero" Data="{StaticResource PbIconLibrary}" Foreground="{DynamicResource PbAccentBrush}"
+                       HorizontalAlignment="Center" />
+      <TextBlock Classes="pbTextHeading" Text="Welcome to Paperbunkr" TextAlignment="Center" TextWrapping="Wrap"
+                 AutomationProperties.HeadingLevel="1" />
+      <TextBlock Classes="pbTextMeta" Text="Pick a CBZ comic on this phone to start your library. Your files stay where they are."
+                 TextAlignment="Center" TextWrapping="Wrap" />
+      <Button Classes="primary" Content="Pick a comic" Command="{Binding PickSingleFileCommand}"
+              HorizontalAlignment="Stretch" IsEnabled="{Binding !IsBusy}" />
+      <TextBlock Classes="pbTextMeta" Text="{Binding StatusMessage}" TextWrapping="Wrap" TextAlignment="Center"
+                 IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 AutomationProperties.LiveSetting="Assertive" />
+    </StackPanel>
+  </Grid>
+</UserControl>

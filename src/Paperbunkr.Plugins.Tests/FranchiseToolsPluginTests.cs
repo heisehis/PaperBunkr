@@ -5,16 +5,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// End-to-end fixture test against the "Franchise Tools" sample plugin - the Plugin API v3
-/// (docs/superpowers/specs/2026-08-28-plugin-api-v3-data-manager-design.md) counterpart to
-/// <see cref="DuplicateFinderPluginTests"/>'s v2-era Duplicate Finder. Where Duplicate Finder only
-/// ever touches <see cref="IApplication"/>, this one exercises all three v3 additions to
-/// <see cref="IPluginEnvironment"/> - <see cref="IMetadataGraph"/> (read), <see cref="IMetadataWriter"/>
-/// + its <c>confirmWrites</c> gate (write), and <see cref="IRulesEngine"/> (query) - via real,
-/// discovered-and-compiled .csx scripts rather than the inline string-literal fixture
-/// Paperbunkr.App.Tests' PluginApiV3Tests builds for its own end-to-end case.
-/// </summary>
 public sealed class FranchiseToolsPluginTests
 {
     private static string PluginsRoot => Path.Combine(AppContext.BaseDirectory, "SamplePlugins", "FranchiseTools");
@@ -54,10 +44,10 @@ public sealed class FranchiseToolsPluginTests
         {
             Library = new List<Issue>
             {
-                new() { Id = 1, SeriesId = 10, Number = "1" }, // right-clicked book's own series
+                new() { Id = 1, SeriesId = 10, Number = "1" },
                 new() { Id = 2, SeriesId = 10, Number = "2" },
-                new() { Id = 3, SeriesId = 20, Number = "1" }, // in the family (sequel series)
-                new() { Id = 4, SeriesId = 30, Number = "1" }, // unrelated series, not in the family
+                new() { Id = 3, SeriesId = 20, Number = "1" },
+                new() { Id = 4, SeriesId = 30, Number = "1" },
             },
         };
         var graph = new StubMetadataGraph { FamilyBySeriesId = { [10] = new List<Series> { new() { Id = 20 } } } };
@@ -68,7 +58,7 @@ public sealed class FranchiseToolsPluginTests
 
         var result = Assert.Single(results);
         Assert.True(result.Success);
-        Assert.Equal(3, result.ReturnValue); // issues 1, 2 (series 10) and 3 (series 20) - not 4
+        Assert.Equal(3, result.ReturnValue);
         Assert.Single(app.AskedQuestions);
         Assert.Contains("3 issue(s) across 2 connected series", app.AskedQuestions[0].Question);
     }

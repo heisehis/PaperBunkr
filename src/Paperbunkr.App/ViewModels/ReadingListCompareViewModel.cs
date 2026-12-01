@@ -8,10 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Read-only side-by-side of two overlapping reading lists (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md
-/// §7, decision Q25): only in this list · in both · only in the other, each in its list's order. Merge is offered from the footer.
-/// </summary>
 public sealed class ReadingListCompareViewModel
 {
     public string ThisName { get; init; } = string.Empty;

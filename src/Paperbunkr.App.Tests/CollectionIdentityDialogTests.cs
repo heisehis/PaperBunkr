@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Edit Collection dialog identity fields (docs/superpowers/specs/2026-11-06-collection-identity-design.md): glyph, pin, cover style, cover member.</summary>
 public class CollectionIdentityDialogTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_collectionidentitydialog_{Guid.NewGuid():N}.db");

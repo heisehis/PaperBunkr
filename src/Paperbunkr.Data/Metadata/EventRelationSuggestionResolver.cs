@@ -6,15 +6,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>One "these two events look connected" candidate (docs/superpowers/specs/2026-08-27-metadata-model-phase4d-event-relations-design.md's deferred "extending suggestion logic to relations between events").</summary>
 public sealed record EventRelationSuggestion(StoryEvent Candidate, string Reason);
 
-/// <summary>
-/// Surfaces events that look like they should be connected to a given event, from three signals:
-/// a shared significant word in the name, overlapping/adjacent date ranges, and a shared member
-/// series. Propose-don't-assert, same as every other suggestion surface in this codebase - creates
-/// no <see cref="EventRelation"/>.
-/// </summary>
 public static class EventRelationSuggestionResolver
 {
     public static IReadOnlyList<EventRelationSuggestion> GetSuggestions(PaperbunkrDbContext context, int storyEventId)
@@ -64,7 +57,6 @@ public static class EventRelationSuggestionResolver
         return suggestions.OrderByDescending(s => s.Reason.Count(c => c == '·')).ThenBy(s => s.Candidate.Name).ToList();
     }
 
-    /// <summary>Words longer than 3 chars, original casing preserved, matched case-insensitively.</summary>
     private static HashSet<string> SignificantWords(string name) =>
         name.Split(new[] { ' ', '-', ':', '(', ')', '/', ',', '.' }, StringSplitOptions.RemoveEmptyEntries)
             .Where(w => w.Length > 3)
@@ -79,7 +71,6 @@ public static class EventRelationSuggestionResolver
 
     private static bool DateRangesOverlapOrAdjacent(StoryEvent a, StoryEvent b)
     {
-        // Needs at least one bounded range on each side to say anything.
         var af = EventEnrichment.EventPublicationDate.Effective(a, false);
         var al = EventEnrichment.EventPublicationDate.Effective(a, true);
         var bf = EventEnrichment.EventPublicationDate.Effective(b, false);
@@ -94,7 +85,6 @@ public static class EventRelationSuggestionResolver
         DateTime bStart = bf?.Lower ?? bAnchor;
         DateTime bEnd = bl?.Upper ?? bAnchor;
 
-        // Overlap, or within ~2 years of each other.
         var gap = TimeSpan.FromDays(365 * 2);
         return (aStart - bEnd) <= gap && (bStart - aEnd) <= gap;
     }

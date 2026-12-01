@@ -7,23 +7,16 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Books;
 
-/// <summary>Whether the Books spread shows the book being read or the next one to start.</summary>
 public enum BookSpreadMode
 {
     NowReading,
     UpNext,
 }
 
-/// <summary>
-/// Picks what the Books screen's spread and nightstand show (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §3.1).
-/// Pure functions over the cards the screen already has, plus the reading events for "This week", so each rule is testable on its own.
-/// </summary>
 public static class BooksSpreadResolver
 {
     public const int NightstandSize = 3;
 
-    /// <summary>The spread's book: the most recently opened Reading book; else the next book in a series being read; else the oldest
-    /// Want to read; else the newest book added that is not finished or abandoned. Null for an empty library.</summary>
     public static (BookCardSample Card, BookSpreadMode Mode)? PickSpread(IReadOnlyList<BookCardSample> cards)
     {
         var real = cards.Where(c => !c.IsGhost).ToList();
@@ -53,7 +46,6 @@ public static class BooksSpreadResolver
         return newest is null ? null : (newest, BookSpreadMode.UpNext);
     }
 
-    /// <summary>Up to <see cref="NightstandSize"/> books beside the spread: other Reading books by last opened, then next-in-series books.</summary>
     public static IReadOnlyList<BookCardSample> PickNightstand(IReadOnlyList<BookCardSample> cards, int? spreadBookId)
     {
         var real = cards.Where(c => !c.IsGhost).ToList();
@@ -74,7 +66,6 @@ public static class BooksSpreadResolver
         return picked;
     }
 
-    /// <summary>The pull quote: the saved excerpt, else the newest highlight, else the synopsis's first sentence; null when none exists.</summary>
     public static string? PickQuote(string? lastExcerpt, string? newestHighlight, string? summary)
     {
         if (!string.IsNullOrWhiteSpace(lastExcerpt))
@@ -90,7 +81,6 @@ public static class BooksSpreadResolver
         return QuoteExcerpt.Cut(FirstSentence(summary));
     }
 
-    /// <summary>"Ch. 9 · 37% · about 2h 10m left"; parts that are unknown drop out.</summary>
     public static string BuildMetaLine(int chapterNumber, int chapterCount, double progress, TimeSpan? timeLeft)
     {
         var parts = new List<string>(3);
@@ -112,13 +102,11 @@ public static class BooksSpreadResolver
         return string.Join(" · ", parts);
     }
 
-    /// <summary>The nightstand's one-line summary of the last seven days of book reading, or null when nothing was read.</summary>
     public static string? BuildThisWeekLine(IEnumerable<ReadingEvent> events, DateTime nowUtc)
     {
         DateTime since = nowUtc - TimeSpan.FromDays(7);
         var week = events.Where(e => e.ItemType == ReadingItemType.Novel && e.TimestampUtc > since && e.TimestampUtc <= nowUtc).ToList();
 
-        // A Finished row repeats its session's pages, so time and pages come from Opened rows only (BookReadingStatsResolver does the same).
         var opened = week.Where(e => e.Kind == ReadingEventKind.Opened).ToList();
         long seconds = opened.Sum(e => (long)(e.ActiveSeconds ?? 0));
         int pages = opened.Sum(e => e.PagesRead ?? 0);
@@ -147,7 +135,6 @@ public static class BooksSpreadResolver
         return string.Join(" · ", parts);
     }
 
-    /// <summary>"3h 20m", "45m", "2h" - the Detail dashboard's format.</summary>
     public static string FormatDuration(TimeSpan span)
     {
         int minutes = (int)Math.Round(span.TotalMinutes);
@@ -166,8 +153,6 @@ public static class BooksSpreadResolver
             .OrderByDescending(c => c.LastOpenedTime ?? DateTime.MinValue)
             .ThenBy(c => c.BookId);
 
-    /// <summary>For each series the reader has started (a Reading or Finished book in it), the lowest-numbered book still Unread or Want to
-    /// read, ordered by when that series was last opened.</summary>
     private static IEnumerable<BookCardSample> NextInSeries(IReadOnlyList<BookCardSample> cards) =>
         cards.Where(c => c.BookSeriesId is not null)
             .GroupBy(c => c.BookSeriesId!.Value)

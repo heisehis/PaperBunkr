@@ -1,10 +1,5 @@
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// The state machine behind eased wheel scrolling for one scroll viewer: accumulates notches into a target and steps the
-/// offset toward it, standing down when something else moves the offset. No Avalonia types, so it is unit-testable;
-/// <see cref="SmoothScrollViewer"/> feeds it wheel events and animation frames.
-/// </summary>
 public sealed class WheelScrollController
 {
     private double? _target;
@@ -14,7 +9,6 @@ public sealed class WheelScrollController
 
     public double? Target => _target;
 
-    /// <summary>Adds wheel notches (positive = up). A notch during an animation retargets from the <b>current target</b>, so rapid notches accumulate instead of restarting.</summary>
     public void AddNotches(double notches, double currentOffset, double maxOffset)
     {
         double basis = _target ?? currentOffset;
@@ -22,10 +16,6 @@ public sealed class WheelScrollController
         _lastSet = currentOffset;
     }
 
-    /// <summary>
-    /// One animation frame. Returns the offset to apply, or <see langword="null"/> when there is nothing to do (idle, or another actor
-    /// moved the offset and the animation was cancelled).
-    /// </summary>
     public double? Tick(double currentOffset, double dtSeconds, double maxOffset)
     {
         if (_target is not { } target)

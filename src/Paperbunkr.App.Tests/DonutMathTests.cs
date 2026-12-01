@@ -4,8 +4,6 @@ using Paperbunkr.App.Views.Stats;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Exercises <see cref="DonutMath"/>, the angle arithmetic the donut draws and hit-tests with
-/// (docs/superpowers/specs/2026-10-04-insights-goal-outcomes-and-chart-colour-design.md).</summary>
 public class DonutMathTests
 {
     [Fact]
@@ -30,7 +28,6 @@ public class DonutMathTests
         Assert.All(DonutMath.Sweeps(new[] { 0, 0 }), s => Assert.Equal(0, s));
     }
 
-    // A 100x100 donut: centre (50,50), outer radius 50, ring 14 wide.
     private static readonly Point Centre = new(50, 50);
 
     [Fact]
@@ -45,8 +42,7 @@ public class DonutMathTests
     [Fact]
     public void HitTest_FollowsTheSweepClockwise()
     {
-        var sweeps = DonutMath.Sweeps(new[] { 1, 1, 1, 1 }); // quarters
-        // 3 o'clock is the end of quarter 0 / start of quarter 1; sample inside each quarter.
+        var sweeps = DonutMath.Sweeps(new[] { 1, 1, 1, 1 });
         Assert.Equal(0, DonutMath.HitTest(sweeps, Centre, 50, 14, new Point(90, 20)));
         Assert.Equal(1, DonutMath.HitTest(sweeps, Centre, 50, 14, new Point(90, 80)));
         Assert.Equal(2, DonutMath.HitTest(sweeps, Centre, 50, 14, new Point(10, 80)));
@@ -58,7 +54,7 @@ public class DonutMathTests
     {
         var sweeps = DonutMath.Sweeps(new[] { 1, 1 });
 
-        Assert.Equal(-1, DonutMath.HitTest(sweeps, Centre, 50, 14, Centre)); // the hole
-        Assert.Equal(-1, DonutMath.HitTest(sweeps, Centre, 50, 14, new Point(0, 0))); // outside the circle
+        Assert.Equal(-1, DonutMath.HitTest(sweeps, Centre, 50, 14, Centre));
+        Assert.Equal(-1, DonutMath.HitTest(sweeps, Centre, 50, 14, new Point(0, 0)));
     }
 }

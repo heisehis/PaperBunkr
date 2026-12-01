@@ -6,29 +6,15 @@ using Avalonia.Threading;
 
 namespace Paperbunkr.App.Services.LibrarySearch;
 
-/// <summary>
-/// How Library view rebuilds are scheduled (docs/superpowers/specs/2026-09-19-library-search-perf-
-/// design.md §1). Two implementations share the contract "a newer request supersedes an older one":
-/// <see cref="InlineLibraryViewScheduler"/> (everything synchronous - the default, and what every
-/// existing test relies on) and <see cref="BackgroundLibraryViewScheduler"/> (debounce, worker-thread
-/// compute, generation-guarded UI swap - installed by <c>MainViewModel</c>).
-/// All members must be called on the UI thread.
-/// </summary>
 internal interface ILibraryViewScheduler
 {
-    /// <summary>Runs <paramref name="compute"/> (background in production) after <paramref name="debounce"/>, then
-    /// <paramref name="apply"/> on the UI thread - unless a newer <see cref="Schedule{T}"/>/<see cref="RunNow{T}"/> arrived first.</summary>
     void Schedule<T>(TimeSpan debounce, Func<CancellationToken, T> compute, Action<T> apply);
 
-    /// <summary>Synchronous compute + apply on the calling thread. Supersedes (cancels) any pending schedule.</summary>
     void RunNow<T>(Func<CancellationToken, T> compute, Action<T> apply);
 
-    /// <summary>Coalesces calls that share <paramref name="key"/>: runs <paramref name="action"/> once,
-    /// <paramref name="delay"/> after the last call, off the UI thread in production. Used for the search-text settings write.</summary>
     void Debounce(string key, TimeSpan delay, Action action);
 }
 
-/// <summary>Everything synchronous, no debounce. Default for <c>LibraryScreenViewModel</c> so construction, nav-in loads and tests behave exactly as before.</summary>
 internal sealed class InlineLibraryViewScheduler : ILibraryViewScheduler
 {
     public static readonly InlineLibraryViewScheduler Instance = new();
@@ -42,17 +28,6 @@ internal sealed class InlineLibraryViewScheduler : ILibraryViewScheduler
     public void Debounce(string key, TimeSpan delay, Action action) => action();
 }
 
-/// <summary>
-/// Debounce on a <see cref="DispatcherTimer"/>, compute on the thread pool, swap on the UI thread.
-/// Every <see cref="Schedule{T}"/>/<see cref="RunNow{T}"/> cancels the previous request's
-/// <see cref="CancellationTokenSource"/> <b>and</b> bumps a generation counter; the generation check at
-/// swap time is the correctness guard (a job that ignores its token and finishes anyway is still
-/// dropped), cancellation is what stops an abandoned job from burning a thread-pool thread.
-///
-/// The UI post and the timer are injectable (defaults: <c>Dispatcher.UIThread.Post</c> at Background
-/// priority, and a <see cref="DispatcherTimer"/>) so tests can drive the exact interleavings without a
-/// live dispatcher loop.
-/// </summary>
 internal sealed class BackgroundLibraryViewScheduler : ILibraryViewScheduler
 {
     private readonly Action<Action> _postToUi;
@@ -69,7 +44,6 @@ internal sealed class BackgroundLibraryViewScheduler : ILibraryViewScheduler
         _startTimer = startTimer ?? StartDispatcherTimer;
     }
 
-    /// <summary>Number of results dropped because a newer request superseded them - for tests/diagnostics.</summary>
     public int StaleResultsDropped { get; private set; }
 
     public void Schedule<T>(TimeSpan debounce, Func<CancellationToken, T> compute, Action<T> apply)

@@ -6,10 +6,6 @@ using Paperbunkr.App.Views.Home;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The pure half of the layout engine and of motion (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phases 4 and 5):
-/// what a theme's layout and motion JSON may and may not say. No controls are created here.
-/// </summary>
 public class ThemeLayoutValidatorTests
 {
     private static readonly ThemeLayoutContract Contract = HomeLayoutContract.Instance;
@@ -28,8 +24,6 @@ public class ThemeLayoutValidatorTests
 
     private static string Root(string children, string extra = "") =>
         $$"""{ "root": { "id": "root", "type": "Stack", {{extra}} "children": [ { "id": "m", "type": "Home.Masthead" }, { "id": "s", "type": "Home.Sections" } {{(children.Length > 0 ? "," + children : "")}} ] } }""";
-
-    // ===================== Structure =====================
 
     [Fact]
     public void AValidLayout_BecomesATree_WithItsPropertiesTyped()
@@ -94,7 +88,6 @@ public class ThemeLayoutValidatorTests
         Assert.Null(Validate($$"""{ "root": { "id": "root", "type": "Stack", "children": [ {{many}} ] } }""", out var diagnostics));
         Assert.Contains(diagnostics, d => d.Message.Contains("children; the limit"));
 
-        // 6 stacks of 39 spacers each = 240 nodes, every stack within its own child limit.
         string stacks = string.Join(",", Enumerable.Range(0, 6).Select(s =>
             $$"""{ "id": "s{{s}}", "type": "Stack", "children": [ {{string.Join(",", Enumerable.Range(0, 39).Select(i => $$"""{ "id": "s{{s}}c{{i}}", "type": "Spacer" }"""))}} ] }"""));
         Assert.Null(Validate(Root(stacks), out diagnostics));
@@ -119,8 +112,6 @@ public class ThemeLayoutValidatorTests
         Assert.Null(document);
         Assert.Contains(diagnostics, d => d.Message.Contains("no children"));
     }
-
-    // ===================== The screen stays usable =====================
 
     [Theory]
     [InlineData("""{ "root": { "id": "root", "type": "Stack", "children": [ { "id": "s", "type": "Home.Sections" } ] } }""", "Home.Masthead or Home.Search")]
@@ -162,8 +153,6 @@ public class ThemeLayoutValidatorTests
         Assert.Contains(unknown, d => d.Message.Contains("is not one of"));
         Assert.Contains(unknown, d => d.Message.Contains("needs a \"section\""));
     }
-
-    // ===================== Properties: a small mistake costs one property, not the layout =====================
 
     [Fact]
     public void AnUnknownProperty_IsIgnoredWithAWarning()
@@ -253,8 +242,6 @@ public class ThemeLayoutValidatorTests
         Assert.Contains(diagnostics, d => d.Message.Contains("newer version"));
     }
 
-    // ===================== Breakpoints and user patches =====================
-
     private const string WithBreakpoints = """
         { "root": { "id": "root", "type": "Stack", "spacing": 24, "children": [ { "id": "m", "type": "Home.Masthead" }, { "id": "s", "type": "Home.Sections", "margin": 24 } ] },
           "breakpoints": {
@@ -273,13 +260,13 @@ public class ThemeLayoutValidatorTests
         Assert.Equal(new[] { "compact", "narrow" }, document!.Breakpoints.Select(b => b.Name));
         Assert.Null(document.BreakpointFor(1400));
         Assert.Equal("narrow", document.BreakpointFor(800)!.Name);
-        Assert.Equal("compact", document.BreakpointFor(600)!.Name);                 // both match; declared first wins
+        Assert.Equal("compact", document.BreakpointFor(600)!.Name);
 
         var compact = document.RootFor(document.BreakpointFor(600));
         Assert.Equal(8, compact.Number("spacing"));
         Assert.Equal(8, compact.Children[1].Number("margin"));
-        Assert.Equal("Home.Sections", compact.Children[1].Type);                     // an override cannot change what a node is
-        Assert.Equal(24, document.Root.Number("spacing"));                           // the base tree is untouched
+        Assert.Equal("Home.Sections", compact.Children[1].Type);
+        Assert.Equal(24, document.Root.Number("spacing"));
 
         Assert.Contains(diagnostics, d => d.Message.Contains("cannot change 'type'"));
         Assert.Contains(diagnostics, d => d.Message.Contains("'ghost' no longer matches"));
@@ -308,8 +295,6 @@ public class ThemeLayoutValidatorTests
         Assert.Contains(diagnostics, d => d.Message.Contains("'removedInAnUpdate' no longer matches"));
         Assert.Contains(diagnostics, d => d.Message.Contains("cannot change 'id'"));
     }
-
-    // ===================== Motion definitions =====================
 
     private static ThemeMotionDefinition? Motion(string json, out List<ThemeDiagnostic> diagnostics)
     {

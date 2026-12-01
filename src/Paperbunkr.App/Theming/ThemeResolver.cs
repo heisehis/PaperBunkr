@@ -7,9 +7,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Theming;
 
-/// <summary>
-/// A theme variant with every value settled: what the runtime applies and what the inspector explains. Immutable; producing one touches no UI.
-/// </summary>
 public sealed class ResolvedTheme
 {
     internal ResolvedTheme(
@@ -42,7 +39,6 @@ public sealed class ResolvedTheme
 
     public string VariantId => Variant.Id;
 
-    /// <summary>The persisted key of this variant (see <see cref="ThemeDocument.ThemeKeyFor"/>).</summary>
     public string ThemeKey => Document.ThemeKeyFor(Variant);
 
     public string Mode => Variant.Mode;
@@ -71,7 +67,6 @@ public sealed class ResolvedTheme
 
     public JsonNode? Json(string path) => Token(path) is { Value.Kind: ThemeValueKind.Json } token ? token.Value.Json : null;
 
-    /// <summary>A component property in a state, falling back to the normal state when the state does not set it.</summary>
     public ResolvedToken? Component(string role, string state, string property) =>
         Token(ThemeTokenPaths.Component(role, state, property)) ?? (state == "normal" ? null : Token(ThemeTokenPaths.Component(role, "normal", property)));
 
@@ -80,12 +75,6 @@ public sealed class ResolvedTheme
     public IEnumerable<ThemeDiagnostic> Errors => Diagnostics.Where(d => d.Severity == ThemeDiagnosticSeverity.Error);
 }
 
-/// <summary>
-/// Turns a theme family, a chosen variant, the user's overrides and the environment into a <see cref="ResolvedTheme"/> (design doc section 6).
-/// Pure and deterministic: same inputs, same output, no application, no dispatcher. Precedence, lowest to highest: family base, variant, user
-/// global, user family, user variant (a component path in a user layer is a component-specific override), the explicit accessibility
-/// adjustment, then the legacy True Black transform. A value nothing sets is derived, and a derived value never beats an authored one.
-/// </summary>
 public static class ThemeResolver
 {
     private const int MaxReferenceDepth = 32;
@@ -107,7 +96,6 @@ public static class ThemeResolver
 
         var layers = BuildLayers(document, variant, overrides, environment);
 
-        // Pass 1: everything except the accessibility adjustment, which needs resolved colours to know what to adjust.
         var pass = new Pass(document, variant, layers, diagnostics);
         pass.ResolveAll();
 
@@ -116,7 +104,6 @@ public static class ThemeResolver
             var boost = BuildAccessibilityLayer(pass);
             if (boost.Count > 0)
             {
-                // Pass 2 re-derives whatever depended on the adjusted roles; authored values elsewhere are untouched.
                 diagnostics.RemoveAll(d => d.Code != ThemeDiagnosticCodes.MissingVariant);
 
                 layers.Insert(IndexBeforeTrueBlack(layers), new Layer(ThemeValueSource.Accessibility, boost));
@@ -135,7 +122,6 @@ public static class ThemeResolver
             trueBlackApplied: layers.Any(l => l.Source == ThemeValueSource.TrueBlack));
     }
 
-    /// <summary>Whether True Black is a transform for this variant: only a dark, non-OLED variant (a designed OLED variant keeps its own surface hierarchy).</summary>
     public static bool TrueBlackApplies(ThemeVariantDefinition variant, ThemeEnvironment environment) =>
         environment.TrueBlack && !variant.IsLight && variant.Kind != ThemeVariantKind.Oled;
 
@@ -150,7 +136,6 @@ public static class ThemeResolver
         var global = FromUser(overrides.Global);
         if (!string.IsNullOrWhiteSpace(environment.AccentOverrideHex) && ThemeColorMath.TryParse(environment.AccentOverrideHex, out _))
         {
-            // The pre-v2 global accent setting is the user-global value of the accent role.
             global["action.primary"] = new Raw(null, environment.AccentOverrideHex!.Trim(), "accent override");
         }
 
@@ -191,7 +176,6 @@ public static class ThemeResolver
         return result;
     }
 
-    /// <summary>The text roles raised to at least 4.5:1 on the canvas. Empty when they already pass, so an already-accessible theme is left alone.</summary>
     private static Dictionary<string, Raw> BuildAccessibilityLayer(Pass pass)
     {
         var result = new Dictionary<string, Raw>(StringComparer.Ordinal);
@@ -250,7 +234,6 @@ public static class ThemeResolver
         return merged;
     }
 
-    /// <summary>A raw value in a layer: a JSON node from a theme, or text from a user layer.</summary>
     private sealed record Raw(JsonNode? Node, string? Text, string Origin)
     {
         public string? RefTarget =>
@@ -289,7 +272,6 @@ public static class ThemeResolver
                 Get(role.Path);
             }
 
-            // Everything an author or the user named that is not a known role (palette entries, typography, component properties, custom tokens).
             foreach (string path in _layers.SelectMany(l => l.Values.Keys).Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal))
             {
                 Get(path);
@@ -371,7 +353,6 @@ public static class ThemeResolver
                     continue;
                 }
 
-                // A user accent supersedes the accent-tuned values a lower layer authored for the theme's own accent.
                 if (accentRank > i && _layers[accentRank].Source >= ThemeValueSource.UserGlobal && _layers[accentRank].Source <= ThemeValueSource.UserVariant)
                 {
                     return null;
@@ -385,8 +366,6 @@ public static class ThemeResolver
                 {
                     return token;
                 }
-
-                // An unusable value in this layer: fall through to a lower layer, then to derivation.
             }
 
             return null;

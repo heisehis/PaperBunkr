@@ -7,10 +7,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="FileWriteBackCoordinator"/>'s per-file "settled" signal the organizer waits on
-/// (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md Part 2).
-/// </summary>
 [Collection("FileWriteBackCoordinator")]
 public class FileWriteBackSettleTests : IDisposable
 {

@@ -19,11 +19,6 @@ internal sealed record ArcRefreshPlanResult(
     public bool Reordered => MovedCount > 0;
 }
 
-/// <summary>
-/// Reconciles source-backed rows without changing the shared reading-list reconciler used by
-/// Continuity rebuilds. A source entry's identity is separate from the issue it currently resolves
-/// to, so a changed automatic match can reuse its row and preserve its annotations.
-/// </summary>
 internal static class ArcReadingListRefreshPlanner
 {
     public static ArcRefreshPlanResult Apply(
@@ -62,8 +57,6 @@ internal static class ArcReadingListRefreshPlanner
             ReadingListItem? existing = FindExisting(oldSourceRows, usedOldRows, incoming.Entry.Source, resolved);
             if (reservedIssues.Contains(incoming.Entry.Issue.Id))
             {
-                // A hand-added or retained manual row already owns this issue. Keep the local row
-                // and do not manufacture a second source row for the same comic.
                 if (existing is not null)
                 {
                     usedOldRows.Add(existing);
@@ -127,7 +120,6 @@ internal static class ArcReadingListRefreshPlanner
             item.SortOrder = position++;
             if (!reservedIssues.Add(incoming.Entry.Issue.Id))
             {
-                // This is defensive; the resolver already removes duplicate target issues.
                 RemoveRow(context, list, item, removed, freedPlaceholders, ref removedRows, ref replacedPlaceholders);
                 continue;
             }
@@ -135,8 +127,6 @@ internal static class ArcReadingListRefreshPlanner
             members.Add((incoming.Arc, incoming.Entry.Issue, item));
         }
 
-        // Keep local additions and provider rows the user manually linked after the provider order.
-        // Do not let a local row lose its existing notes, role, group, or relative order.
         var retained = localRows.Concat(retainedMissingRows)
             .Distinct()
             .OrderBy(i => i.SortOrder)

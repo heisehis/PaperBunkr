@@ -13,18 +13,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Reader command palette (Ctrl+K), go-to-page (Ctrl+G) and the tap zone flash (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md sections 4-5).
-/// Kept in its own file so the already-large reader view model does not grow further; the palette state itself lives in <see cref="ReaderCommandPaletteViewModel"/>.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
     private ReaderCommandPaletteViewModel? _palette;
 
-    /// <summary>The Ctrl+K palette and Ctrl+G go-to-page prompt state, bound by the in-canvas overlay in <c>ReaderScreen.axaml</c>.</summary>
     public ReaderCommandPaletteViewModel Palette => _palette ??= new ReaderCommandPaletteViewModel(BuildPaletteEntries, () => PageCount, GoToPageFromPalette);
 
-    /// <summary>True while the palette or the bad-page reason picker is showing: both take the keyboard (and the controller) for themselves, so the reader's own shortcuts stand down.</summary>
     public bool IsKeyboardOverlayOpen => Palette.IsOpen || IsReportPickerOpen;
 
     public string CommandPaletteHint => GetShortcutHint(InputActionIds.CommandPalette);
@@ -44,7 +38,6 @@ public partial class ReaderScreenViewModel
         Palette.OpenGoToPage();
     }
 
-    /// <summary>A jump chosen in the palette: continuous mode scrolls to the page, paged mode goes through <see cref="JumpToPage"/> so a big jump shows the "Back to page N" chip.</summary>
     private void GoToPageFromPalette(int pageIndex)
     {
         if (PageCount <= 0)
@@ -63,7 +56,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Jumps to the first page (Home); false when there is nothing loaded to jump within.</summary>
     public bool GoToFirstPage()
     {
         if (PageCount <= 0)
@@ -75,7 +67,6 @@ public partial class ReaderScreenViewModel
         return true;
     }
 
-    /// <summary>Jumps to the last page (End); false when there is nothing loaded to jump within.</summary>
     public bool GoToLastPage()
     {
         if (PageCount <= 0)
@@ -99,20 +90,17 @@ public partial class ReaderScreenViewModel
         (ImageFitMode.BestFit, "Best fit"),
     ];
 
-    /// <summary>Every action the palette offers, in the order shown before anything is typed. Shortcuts shown are the current (possibly remapped) ones.</summary>
     internal IReadOnlyList<ReaderPaletteEntry> BuildPaletteEntries()
     {
         var entries = new List<ReaderPaletteEntry>();
 
         void Add(string title, string group, string? actionId, Action run)
         {
-            // The first keyboard binding reads best as a hint; an unbound action (or one with no action id) shows none.
             string? shortcut = actionId is null ? null : Input.ShortcutText(actionId);
 
             entries.Add(new ReaderPaletteEntry(title, group, shortcut, run));
         }
 
-        // Navigate
         Add("Next page", "Navigate", InputActionIds.NextPage, () => NextPageCommand.Execute(null));
         Add("Previous page", "Navigate", InputActionIds.PreviousPage, () => PreviousPageCommand.Execute(null));
         Add("Go to page…", "Navigate", InputActionIds.GoToPage, () => Palette.OpenGoToPage());
@@ -122,7 +110,6 @@ public partial class ReaderScreenViewModel
         Add("Next bookmark", "Navigate", InputActionIds.NextBookmark, () => NextBookmarkCommand.Execute(null));
         Add("Previous bookmark", "Navigate", InputActionIds.PreviousBookmark, () => PreviousBookmarkCommand.Execute(null));
 
-        // Reading
         Add("Toggle reading direction (left-to-right / right-to-left)", "Reading", null, () => ToggleReadingModeCommand.Execute(null));
         foreach (var (mode, label) in PaletteReadingModes)
         {
@@ -167,7 +154,6 @@ public partial class ReaderScreenViewModel
             Add($"Page transition: {style}", "Reading", null, () => SetPageTransitionStyleCommand.Execute(captured));
         }
 
-        // Profiles (design 2026-09-25 F2 section 3)
         Add("Profile: Standard", "Profile", InputActionIds.NextProfile, () => ApplySessionProfile(ReaderProfileSelector.StandardSessionId, "Standard"));
         foreach (var profile in _profileService.List(WorkspaceScreen.Reader))
         {
@@ -179,7 +165,6 @@ public partial class ReaderScreenViewModel
         Add("Use the current profile for this series", "Profile", null, () => UseProfileForSeriesCommand.Execute(null));
         Add("Use the current profile as my default", "Profile", null, () => UseProfileAsDefaultCommand.Execute(null));
 
-        // View
         Add("Toggle fullscreen", "View", InputActionIds.ToggleFullscreen, () => ToggleFullscreenCommand.Execute(null));
         Add("Toggle toolbar", "View", null, () => ToggleChromeCommand.Execute(null));
         Add("Toggle thumbnail rail", "View", null, () => ToggleRailCommand.Execute(null));
@@ -196,7 +181,6 @@ public partial class ReaderScreenViewModel
             Add("Toggle auto-scroll", "View", InputActionIds.ToggleAutoScroll, () => ToggleAutoScrollCommand.Execute(null));
         }
 
-        // Page
         Add("Rate this issue…", "Page", null, () => EndCardRateCommand.Execute(null));
         Add("Report a bad page…", "Page", InputActionIds.ReportBadPage, () => ReportBadPageCommand.Execute(null));
         Add("Toggle bookmark on this page", "Page", null, () => ToggleBookmarkCommand.Execute(null));
@@ -213,13 +197,10 @@ public partial class ReaderScreenViewModel
         Add("Toggle reading stats", "View", InputActionIds.ToggleSessionHud, () => ToggleSessionHudCommand.Execute(null));
         Add("Toggle warm tint", "View", InputActionIds.ToggleWarmShift, () => ToggleWarmShiftCommand.Execute(null));
 
-        // Leave
         Add("Back to the library", "Leave", null, () => GoBackCommand.Execute(null));
 
         return entries;
     }
-
-    // ===================== Tap zone flash (design 2026-09-25 F1 section 4): the zone overlay shown briefly over the page =====================
 
     private static readonly TimeSpan TapZoneFlashLifetime = TimeSpan.FromSeconds(3);
     private DispatcherTimer? _tapZoneFlashTimer;
@@ -227,14 +208,12 @@ public partial class ReaderScreenViewModel
     [ObservableProperty]
     private bool _isTapZoneFlashVisible;
 
-    /// <summary>The layout the flash draws: the paged or continuous one, whichever mode is showing.</summary>
     public TapZoneLayout TapZoneFlashLayout => IsContinuousMode ? ContinuousTapZoneLayout : PagedTapZoneLayout;
 
     public TapZoneInvert TapZoneFlashInvert => IsContinuousMode ? ContinuousTapZoneInvert : PagedTapZoneInvert;
 
     public bool TapZoneFlashIsRightToLeft => EffectiveReadingMode is ReadingMode.RightToLeft or ReadingMode.HorizontalContinuousRightToLeft;
 
-    /// <summary>Shows the current tap zone layout over the page for about three seconds (palette "Show tap zones", and a profile switch that changes the layout).</summary>
     public void ShowTapZoneFlash()
     {
         OnPropertyChanged(nameof(TapZoneFlashLayout));
@@ -252,7 +231,6 @@ public partial class ReaderScreenViewModel
         _tapZoneFlashTimer.Start();
     }
 
-    /// <summary>Test seam, same rationale as <see cref="OnSkippedPagesHintExpired"/>.</summary>
     internal void OnTapZoneFlashExpired(object? sender, EventArgs e)
     {
         _tapZoneFlashTimer?.Stop();

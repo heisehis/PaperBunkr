@@ -6,10 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The two type signals the content-type classifier needed that the providers never fetched (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md):
-/// AniList's <c>countryOfOrigin</c> and MangaDex's <c>originalLanguage</c>. Fake <see cref="HttpMessageHandler"/>, no network.
-/// </summary>
 public class ProviderTypeSignalTests
 {
     private sealed class StubHandler : HttpMessageHandler
@@ -73,7 +69,7 @@ public class ProviderTypeSignalTests
         Assert.Equal(ContentType.Manhwa, evidence!.Type);
         Assert.Equal("manhwa", evidence.Raw);
         Assert.Equal(1.0, evidence.Score);
-        Assert.Equal("2", evidence.ExternalId);   // the better-scoring search result, not the first
+        Assert.Equal("2", evidence.ExternalId);
     }
 
     [Fact]

@@ -8,16 +8,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Native;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 {
-	/// <summary>
-	/// PDF implementation of <see cref="IBookTextSource"/> (docs/superpowers/specs/
-	/// 2026-08-09-novels-epub-pdf-support-design.md §4/§9.1), via raw <see cref="PdfiumNative"/>
-	/// text-extraction entry points - <c>PDFiumSharpV2</c> (the wrapper already used for comic-page
-	/// PDF rendering) exposes no text APIs. Chapters come from the PDF's outline/bookmark tree if
-	/// present; a file with none becomes a single synthetic chapter spanning the whole document.
-	/// Paragraph breaks are a blank-line heuristic over the raw extracted text - PDF carries no
-	/// semantic reading order, so this is an accepted quality limitation (design spec §9.1), not a
-	/// bug to chase perfection on.
-	/// </summary>
 	public sealed class PdfBookSource : IBookTextSource
 	{
 		private static readonly object s_initLock = new object();
@@ -47,10 +37,10 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 				{
 					Title = FirstNonEmpty(GetMetaText(document, "Title"), Path.GetFileNameWithoutExtension(filePath)),
 					Author = GetMetaText(document, "Author"),
-					SeriesName = null, // No PDF equivalent of EPUB's calibre:series convention.
+					SeriesName = null,
 					Description = GetMetaText(document, "Subject"),
 					Tags = BookMetadataParsing.SplitKeywords(GetMetaText(document, "Keywords")),
-					CoverImageBytes = null, // Cover comes from rendering page 0 via the existing comic-PDF pipeline, not this text-extraction path.
+					CoverImageBytes = null,
 				};
 
 				var bookmarks = ReadBookmarkChapters(document, pageCount);
@@ -66,12 +56,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 
 		private static void EnsureInitialized()
 		{
-			// FPDF_InitLibrary is process-wide native state, not per-consumer - PDFiumSharpV2 (used
-			// elsewhere for comic-page PDF rendering) manages its own init internally against the
-			// same loaded pdfium.dll. Calling it again here is documented-safe/idempotent; never
-			// calling FPDF_DestroyLibrary avoids tearing down state the comic PDF pipeline might
-			// still depend on - same reasoning PdfiumNative's own doc comment gives for staying
-			// unwired from that pipeline.
 			lock (s_initLock)
 			{
 				if (!s_initialized)
@@ -134,7 +118,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			var paragraphs = new List<BookParagraph>();
 			foreach (string block in s_paragraphBreak.Split(text.ToString()))
 			{
-				// Single newlines within a block are PDF line wraps, not paragraph breaks.
 				string collapsed = Regex.Replace(block, @"\s*\n\s*", " ").Trim();
 				if (collapsed.Length > 0)
 				{
@@ -169,7 +152,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 						return string.Empty;
 					}
 
-					// FPDFText_GetText writes charCount characters plus a trailing NUL.
 					var buffer = new byte[(charCount + 1) * 2];
 					int written = PdfiumNative.FPDFText_GetText(textPage, 0, charCount, buffer);
 					int charsWritten = Math.Max(0, written - 1);
@@ -215,8 +197,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 
 		private static string DecodeUtf16WithTerminator(byte[] buffer)
 		{
-			// PDFium's string-returning size-probe APIs (FPDF_GetMetaText/FPDFBookmark_GetTitle)
-			// report the buffer length in bytes, including a trailing UTF-16 NUL - trim it off.
 			int usableBytes = buffer.Length >= 2 ? buffer.Length - 2 : 0;
 			return usableBytes > 0 ? Encoding.Unicode.GetString(buffer, 0, usableBytes) : string.Empty;
 		}
@@ -226,8 +206,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 
 		public void Dispose()
 		{
-			// Document/page/text-page handles are all opened and closed within the constructor's
-			// own scope above - nothing outlives it to release here.
 		}
 	}
 }

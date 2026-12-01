@@ -5,7 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #16 - chart hover text, colour contrast, and the reduced-motion donut sweep.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class InsightsChartPolishTests
 {
@@ -16,11 +15,11 @@ public class InsightsChartPolishTests
         => Assert.Equal("Feb: 9 finished", InsightsChartHover.DescribeBar(1.05, 4.0, Bars, "finished"));
 
     [Theory]
-    [InlineData(0.55, 2.0)]   // in the gutter between bars 0 and 1 (beyond 0.4 from either centre)
-    [InlineData(1.0, 12.0)]   // above the bar
-    [InlineData(1.0, -1.0)]   // below the baseline
-    [InlineData(-0.6, 1.0)]   // left of the first bar
-    [InlineData(3.0, 1.0)]    // right of the last bar
+    [InlineData(0.55, 2.0)]
+    [InlineData(1.0, 12.0)]
+    [InlineData(1.0, -1.0)]
+    [InlineData(-0.6, 1.0)]
+    [InlineData(3.0, 1.0)]
     public void Bar_HoverOffTheBar_ShowsNothing(double x, double y)
         => Assert.Null(InsightsChartHover.DescribeBar(x, y, Bars, "finished"));
 
@@ -62,7 +61,7 @@ public class InsightsChartPolishTests
         {
             var theme = service.LoadTheme(key);
             var bg = Color.Parse(theme.Colors.Bg);
-            foreach (string hex in new[] { theme.Colors.Accent, theme.Colors.ChartBlue, theme.Colors.Badge, theme.Colors.Success, theme.Colors.ChartViolet, "#D96C6C" /* PbDangerColor is app-wide, not skin-defined */ })
+            foreach (string hex in new[] { theme.Colors.Accent, theme.Colors.ChartBlue, theme.Colors.Badge, theme.Colors.Success, theme.Colors.ChartViolet, "#D96C6C"  })
             {
                 var c = Color.Parse(hex);
                 var adjusted = InsightsChartTheme.EnsureContrast(new ScottPlot.Color(c.R, c.G, c.B), bg);
@@ -81,7 +80,6 @@ public class InsightsChartPolishTests
         Assert.Equal(white, InsightsChartTheme.EnsureContrast(white, Colors.Black));
     }
 
-    /// <summary>Motion v2 D (Q23): no sweep - a data change crossfades the chart, and the ring is always drawn whole.</summary>
     [Fact]
     public void Donut_IsAlwaysFullyDrawn_NeverSweeps()
     {
@@ -104,10 +102,6 @@ public class InsightsChartPolishTests
 
         Assert.Equal(1.0, donut.SweepProgress);
     }
-
-    // --- TrendSparkline (docs/superpowers/specs/2026-09-22-insights-period-over-period-deltas-design.md) ----
-    // Same treatment as the CategoryDonut/EmptyIllustration checks above - construction/state/Measure only,
-    // no headless render pipeline (this codebase never invokes Control.Render(DrawingContext) directly in tests).
 
     [Fact]
     public void Sparkline_MeasuresToAFixedHeight_RegardlessOfPointCount()

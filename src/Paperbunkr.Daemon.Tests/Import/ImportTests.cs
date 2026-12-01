@@ -23,7 +23,6 @@ public abstract class ArchiveTestBase : IDisposable
 
     protected static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
-    /// <summary>Builds a zip with the given entries (name -> bytes) and returns its path.</summary>
     protected string Zip(string fileName, params (string Name, byte[] Data)[] entries)
     {
         var path = Path.Combine(Root, fileName);
@@ -60,10 +59,10 @@ public class ComicArchiveTests : ArchiveTestBase
         var (cbz, pages) = ComicArchive.PrepareCbz(source, Path.Combine(Root, "t1"), Info);
 
         Assert.Equal(3, pages);
-        Assert.Equal(new[] { "00001.png", "00002.jpg", "00003.jpg", "ComicInfo.xml" }, Names(cbz));   // page1, page2, page10 - not lexical order
+        Assert.Equal(new[] { "00001.png", "00002.jpg", "00003.jpg", "ComicInfo.xml" }, Names(cbz));
         using var zip = ZipFile.OpenRead(cbz);
         var xml = new StreamReader(zip.GetEntry("ComicInfo.xml")!.Open()).ReadToEnd();
-        Assert.Contains("<Series>Spawn &amp; Co</Series>", xml);                                       // escaped, not corrupt XML
+        Assert.Contains("<Series>Spawn &amp; Co</Series>", xml);
         Assert.Contains("<Title>Origins &lt;1&gt;</Title>", xml);
         Assert.Contains("<Number>263</Number>", xml);
         Assert.Contains("<Year>2026</Year>", xml);
@@ -198,7 +197,6 @@ public class ImportProcessorTests : CycleTestBase
         return path;
     }
 
-    /// <summary>A real library issue for the fake scanner to "add" (the wanted row's IssueId is a foreign key).</summary>
     private int SeedIssue(string number = "261")
     {
         using var context = NewContext();
@@ -227,7 +225,7 @@ public class ImportProcessorTests : CycleTestBase
         var outcome = await Processor(_ => scannedId).ImportAsync(ids[0], Download("Spawn 261 (1992)"), new[] { F("Spawn 261 (1992).cbz") }, CancellationToken.None);
 
         Assert.True(outcome.Success);
-        var expected = Path.Combine(Library, "Image", "Spawn (1992)", "Spawn #261.cbz");        // {publisher}/{series} ({volumeyear})/{series} #{number:000}
+        var expected = Path.Combine(Library, "Image", "Spawn (1992)", "Spawn #261.cbz");
         Assert.True(File.Exists(expected));
         Assert.Equal(new[] { expected }, _ingested);
         using (var zip = ZipFile.OpenRead(expected))
@@ -238,18 +236,18 @@ public class ImportProcessorTests : CycleTestBase
             Assert.Contains("<Month>9</Month>", xml);
         }
 
-        Assert.Equal(before, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(source))));   // the seeded file is byte-for-byte unchanged
+        Assert.Equal(before, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(source))));
         using var context = NewContext();
         var wanted = context.WantedIssues.Single();
         Assert.Equal(WantedIssueStatus.Imported, wanted.Status);
         Assert.Equal(scannedId, wanted.IssueId);
         Assert.NotNull(wanted.ImportedAt);
-        Assert.Equal(ScrapeStatus.Pending, wanted.ScrapeStatus);          // saved in the same step as Imported, so a crash can't leave a silent gap
+        Assert.Equal(ScrapeStatus.Pending, wanted.ScrapeStatus);
         Assert.Equal(0, wanted.ScrapeAttempts);
         Assert.Null(wanted.DownloadProgress);
         Assert.Equal(expected, Assert.IsType<IssueImportedEvent>(Drain().Single(e => e is IssueImportedEvent)).Path);
         Assert.False(outcome.RemoveTorrent);
-        Assert.False(Directory.Exists(Path.Combine(_root, "tmp")) && Directory.GetDirectories(Path.Combine(_root, "tmp")).Length > 0);   // temp work was cleaned up
+        Assert.False(Directory.Exists(Path.Combine(_root, "tmp")) && Directory.GetDirectories(Path.Combine(_root, "tmp")).Length > 0);
     }
 
     [Fact]
@@ -282,8 +280,8 @@ public class ImportProcessorTests : CycleTestBase
         using var check = NewContext();
         var relinked = check.ReadingListItems.Single(i => i.Id == itemId);
         Assert.Equal(newIssueId, relinked.IssueId);
-        Assert.Equal(3, relinked.SortOrder);                                       // same position in the list
-        Assert.DoesNotContain(check.Issues, i => i.Id == placeholderId);           // the placeholder is gone
+        Assert.Equal(3, relinked.SortOrder);
+        Assert.DoesNotContain(check.Issues, i => i.Id == placeholderId);
     }
 
     [Fact]
@@ -369,10 +367,10 @@ public class ImportProcessorTests : CycleTestBase
     public async Task APack_ImportsEachFileToItsOwnIssue_ReportsTheRest_AndNeverMapsTheFolderToOneIssue()
     {
         Settings(_ => { });
-        var ids = AddWanted((DateTime?)null, (DateTime?)null);            // wants #261 and #262
+        var ids = AddWanted((DateTime?)null, (DateTime?)null);
         MakeCbz("Spawn Pack/Spawn 262 (1992).cbz");
         MakeCbz("Spawn Pack/Spawn 261 (1992).cbz");
-        MakeCbz("Spawn Pack/Spawn 300 (1992).cbz");                       // not wanted
+        MakeCbz("Spawn Pack/Spawn 300 (1992).cbz");
         var files = new[] { F("Spawn Pack/Spawn 262 (1992).cbz"), F("Spawn Pack/Spawn 261 (1992).cbz"), F("Spawn Pack/Spawn 300 (1992).cbz") };
 
         var outcome = await Processor(_ => null).ImportAsync(ids[0], Download("Spawn v1-2 Complete"), files, CancellationToken.None);
@@ -390,7 +388,7 @@ public class ImportProcessorTests : CycleTestBase
     public async Task APackThatLacksTheGrabbedIssue_SettlesThatIssue_SoItIsNotReimportedForever()
     {
         Settings(_ => { });
-        var ids = AddWanted((DateTime?)null, (DateTime?)null);            // grabbed for #261, but the pack only holds #262
+        var ids = AddWanted((DateTime?)null, (DateTime?)null);
         MakeCbz("p/Spawn 262 (1992).cbz");
         MakeCbz("p/Spawn 999 (1992).cbz");
 

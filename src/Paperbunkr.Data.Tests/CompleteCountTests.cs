@@ -3,7 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary><see cref="CompleteCount"/> (docs/superpowers/specs/2026-10-11-series-checks-and-bulk-fixes-design.md §2), checked against what ComicRack's script does.</summary>
 public class CompleteCountTests
 {
     private static int _nextId;
@@ -133,12 +132,9 @@ public class CompleteCountTests
         Assert.Equal(9, counts[other.Id]);
     }
 
-    // --- Numbering jumps: a step of more than 12 issues per month of publication ---
-
     [Fact]
     public void ANumberingJump_GivesTheBooksBeforeItTheJumpPointAndTheOthersTheMax()
     {
-        // Issues 1..32 over three years, then a relaunch that continues at 900 two months later: 32 -> 900 is a jump.
         var series = Series();
         var early = Enumerable.Range(1, 32).Select(n => Book(series, n.ToString(), year: 2000 + n / 12, month: 1 + n % 12)).ToList();
         var relaunch = Book(series, "900", year: 2000 + 32 / 12, month: 1 + 32 % 12 + 1);

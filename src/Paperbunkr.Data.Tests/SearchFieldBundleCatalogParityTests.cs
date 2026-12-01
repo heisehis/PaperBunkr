@@ -3,17 +3,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Golden-list guard for <see cref="SearchFieldBundleCatalog"/>
-/// (docs/superpowers/specs/2026-08-28-smartlist-engine-v2-design.md §4/§5). The expected sets below
-/// are transcribed field-for-field from the pre-extraction <c>LibraryScreenViewModel.MatchesSearch</c>
-/// <c>s.Issues.Any(i =&gt; ...)</c> clauses. <c>MatchesSearch</c> now delegates to the catalog, so the
-/// two stay in lockstep by construction; this test pins the catalog so a later silent edit to
-/// either call site's field list fails here.
-/// </summary>
 public class SearchFieldBundleCatalogParityTests
 {
-    /// <summary>An <see cref="Issue"/> whose every searchable field carries its own name as its value.</summary>
     private static Issue Probe()
     {
         var issue = new Issue

@@ -9,7 +9,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The pure helpers the book reader and Preferences rely on: the DOM-key map and the display names.</summary>
 public class WebKeyMapTests
 {
     [Theory]
@@ -56,7 +55,7 @@ public class WebKeyMapTests
         Assert.Equal(Key.W, upper);
         Assert.False(WebKeyMap.TryFromJsKey("", out _));
         Assert.False(WebKeyMap.TryFromJsKey("Dead", out _));
-        Assert.False(WebKeyMap.TryFromJsKey("arrowleft", out _));   // multi-character names are exact, as the DOM reports them
+        Assert.False(WebKeyMap.TryFromJsKey("arrowleft", out _));
     }
 
     [Theory]
@@ -94,7 +93,6 @@ public class WebKeyMapTests
 
         var keys = WebKeyMap.NormalizedKeysFor(bindings);
 
-        // The original six, then Slice 3a's jump-back (Alt+Left), Slice 4b's look-up (L), Slice 4d's read aloud (T, Shift+T, Ctrl+Up / Down) and Slice 3b's ruler (R, Alt+Up/Down) and auto-scroll (A, period, comma).
         Assert.Equal(
             ["ArrowRight", "PageDown", " ", "ArrowLeft", "PageUp", "ctrl+shift+w", "alt+ArrowLeft", "l", "t", "shift+t", "ctrl+ArrowUp", "ctrl+ArrowDown", "r", "alt+ArrowUp", "alt+ArrowDown", "a", ".", ","],
             keys);
@@ -168,7 +166,6 @@ public class InputBindingDisplayTests
     }
 }
 
-/// <summary>The Avalonia-facing parts of the service, in a real (headless) window: the host's Tunnel hook, scope registration that follows visibility and focus, and the capture box.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class InputWiringTests
 {
@@ -186,8 +183,6 @@ public class InputWiringTests
         };
         window.KeyPress(key, modifiers, (PhysicalKey)Enum.Parse(typeof(PhysicalKey), physical), null);
     }
-
-    // ----- InputHost -----
 
     [Fact]
     public void TheHost_ForwardsKeysFromAnyFocusedControl_ToTheService()
@@ -225,10 +220,10 @@ public class InputWiringTests
         try
         {
             box.Focus();
-            Press(window, Key.Z, RawInputModifiers.Control);   // Undo: left to the text box (its own undo)
-            Press(window, Key.Q, RawInputModifiers.Control);   // Quit: ditto
-            Press(window, Key.Escape);                          // Escape works while typing
-            Press(window, Key.P, RawInputModifiers.Control);   // Quick open too
+            Press(window, Key.Z, RawInputModifiers.Control);
+            Press(window, Key.Q, RawInputModifiers.Control);
+            Press(window, Key.Escape);
+            Press(window, Key.P, RawInputModifiers.Control);
 
             Assert.Equal([InputActionIds.CloseCurrentView, InputActionIds.OpenQuickOpen], seen);
         }
@@ -264,8 +259,6 @@ public class InputWiringTests
         }
     }
 
-    // ----- AttachedInputRegistration -----
-
     [Fact]
     public void ARegistration_IsLiveWhileAttachedAndVisible_AndDormantWhenHidden_OrWhenDetached()
     {
@@ -274,7 +267,7 @@ public class InputWiringTests
         var owner = new Border();
         var window = new Window { Content = owner };
         using var registration = new AttachedInputRegistration(owner, InputScope.Library, e => { seen.Add(e.Action.Id); e.Handled = true; }, service: service);
-        Assert.False(registration.IsRegistered);   // not attached yet
+        Assert.False(registration.IsRegistered);
         window.Show();
         try
         {
@@ -282,12 +275,12 @@ public class InputWiringTests
             Assert.True(service.ProcessKey(Key.F5, KeyModifiers.None));
 
             owner.IsVisible = false;
-            Assert.False(service.ProcessKey(Key.F5, KeyModifiers.None));   // registered but dormant
+            Assert.False(service.ProcessKey(Key.F5, KeyModifiers.None));
 
             owner.IsVisible = true;
             Assert.True(service.ProcessKey(Key.F5, KeyModifiers.None));
 
-            window.Content = null;   // detached
+            window.Content = null;
             Assert.False(registration.IsRegistered);
             Assert.False(service.ProcessKey(Key.F5, KeyModifiers.None));
         }
@@ -376,8 +369,6 @@ public class InputWiringTests
             window.Close();
         }
     }
-
-    // ----- BindingCaptureBox -----
 
     private static (Window Window, BindingCaptureBox Box, List<InputBinding> Captured, Func<int> Cancels) NewCaptureWindow(InputService? service = null)
     {
@@ -484,11 +475,11 @@ public class InputWiringTests
         try
         {
             var inside = new Point(100, 50);
-            Press(window, Key.Q, RawInputModifiers.Control);   // would quit
-            window.MouseDown(inside, MouseButton.XButton1);    // would navigate back
+            Press(window, Key.Q, RawInputModifiers.Control);
+            window.MouseDown(inside, MouseButton.XButton1);
             window.MouseUp(inside, MouseButton.XButton1);
-            window.MouseWheel(inside, new Vector(-2, 0), RawInputModifiers.None);   // a swipe: would navigate back
-            Press(window, Key.Escape);                          // would close the current view
+            window.MouseWheel(inside, new Vector(-2, 0), RawInputModifiers.None);
+            Press(window, Key.Escape);
 
             Assert.Empty(acted);
             Assert.Contains(InputBinding.ForKey(Key.Q, KeyModifiers.Control), captured);

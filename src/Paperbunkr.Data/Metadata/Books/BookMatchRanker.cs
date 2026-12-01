@@ -5,13 +5,10 @@ namespace Paperbunkr.Data.Metadata.Books;
 
 public readonly record struct RankedBookMatch(BookProviderRecord Record, double Score);
 
-/// <summary>Scores provider candidates against a book (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §5): ISBN first, then title similarity, author and language.</summary>
 public static class BookMatchRanker
 {
-    /// <summary>At or above this a bulk run applies a single clear winner without asking.</summary>
     public const double ConfidentScore = 0.85;
 
-    /// <summary>A runner-up must trail the winner by at least this much for the winner to count as clear.</summary>
     public const double ClearMargin = 0.15;
 
     private static readonly Regex NonAlnum = new(@"[^\p{L}\p{N}]+", RegexOptions.Compiled);
@@ -34,7 +31,7 @@ public static class BookMatchRanker
 
         double titleScore = Math.Max(TokenSimilarity(title, c.Title), TokenSimilarity(title, string.IsNullOrWhiteSpace(c.Subtitle) ? c.Title : c.Title + " " + c.Subtitle));
 
-        double authorScore = 0.5; // unknown on either side: neutral, not a penalty
+        double authorScore = 0.5;
         if (!string.IsNullOrWhiteSpace(author) && c.Authors.Count > 0)
         {
             string lastName = LastName(author);
@@ -52,7 +49,6 @@ public static class BookMatchRanker
         return Math.Round(score, 4);
     }
 
-    /// <summary>The single candidate a bulk run may apply without asking: confident and clearly ahead of the rest. Null otherwise.</summary>
     public static BookProviderRecord? ClearWinner(IReadOnlyList<RankedBookMatch> ranked)
     {
         if (ranked.Count == 0 || ranked[0].Score < ConfidentScore)
@@ -85,7 +81,6 @@ public static class BookMatchRanker
 
     private static string LastName(string author)
     {
-        // "Herbert, Frank" (sort form) or "Frank Herbert".
         string a = author.Trim();
         int comma = a.IndexOf(',');
         string last = comma > 0 ? a[..comma] : a.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? a;

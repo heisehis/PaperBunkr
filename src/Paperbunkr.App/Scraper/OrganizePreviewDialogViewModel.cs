@@ -6,11 +6,6 @@ using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>
-/// Backs <see cref="OrganizePreviewDialogView"/>: what an Organize is about to do, shown before any file moves
-/// (docs/superpowers/specs/2026-09-25-library-organizer-audit-fixes-design.md, Phase 3). The plugin's own Simulate mode only wrote a log;
-/// here the same information is on screen first, with a Confirm/Cancel. A Simulate run shows this and offers Close only.
-/// </summary>
 public sealed partial class OrganizePreviewDialogViewModel
 {
     private readonly Action<bool> _resolve;

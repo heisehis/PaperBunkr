@@ -39,11 +39,8 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- The Releases tab: the weekly pull list as a cover shelf, one week per page, with a month calendar to jump to any date
-         (docs/superpowers/specs/2026-09-21-wanted-screen-redesign-design.md 2). -->
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <!-- Week navigator and filters -->
         <Grid Grid.Row="0" RowDefinitions="Auto,Auto" Margin="24,16,24,8" MaxWidth="1100" HorizontalAlignment="Stretch">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
                 <Button Classes="iconButton" Command="{Binding PreviousWeekCommand}" AutomationProperties.Name="Previous week">
@@ -83,7 +80,6 @@
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
 
-            <!-- Month calendar: dots mark days with releases (red) and days with releases from followed series (green) -->
             <Popup Grid.Row="0" IsOpen="{Binding IsCalendarOpen, Mode=TwoWay}" PlacementTarget="{Binding #DateButton}" Placement="BottomEdgeAlignedLeft" IsLightDismissEnabled="True">
                 <Border Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="12" Margin="0,6,0,0">
                     <StackPanel Spacing="8" Width="252">
@@ -165,7 +161,6 @@
                                                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
                                                 <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis"
                                                            IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                                <!-- Final order cutoff (docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md) - Metron-only, no existing slot to reuse -->
                                                 <TextBlock Text="{Binding FocDateText}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}"
                                                            IsVisible="{Binding HasFocDate}" />
                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2,0,0">

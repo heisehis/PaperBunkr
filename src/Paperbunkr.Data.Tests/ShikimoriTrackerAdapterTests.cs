@@ -173,7 +173,7 @@ public class ShikimoriTrackerAdapterTests : IDisposable
         await adapter.PushEntryAsync(context, new TrackingLink { ExternalId = "30013" }, payload, CancellationToken.None);
 
         using var doc = JsonDocument.Parse(capturedBody!);
-        Assert.Equal(9, doc.RootElement.GetProperty("user_rate").GetProperty("score").GetInt32()); // 4.5 * 2
+        Assert.Equal(9, doc.RootElement.GetProperty("user_rate").GetProperty("score").GetInt32());
     }
 
     [Fact]

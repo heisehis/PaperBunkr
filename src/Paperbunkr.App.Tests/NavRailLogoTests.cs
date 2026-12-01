@@ -4,7 +4,6 @@ using Avalonia.Platform;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The nav rail's top slot shows the Paperbunkr mark instead of the empty outlined box it used to hold.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class NavRailLogoTests
 {
@@ -34,7 +33,6 @@ public class NavRailLogoTests
         string xaml = File.ReadAllText(Path.Combine(dir!, "src", "Paperbunkr.App", "Views", "MainWindow.axaml"));
 
         Assert.Contains("avares://Paperbunkr.App/Assets/paperbunkr-logo-rail.png", xaml);
-        // The old placeholder: a 26x26 bordered square in the accent colour with no content.
         Assert.DoesNotContain("<Border Width=\"26\" Height=\"26\" CornerRadius=\"6\" BorderThickness=\"1.5\"", xaml);
     }
 }

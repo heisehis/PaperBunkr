@@ -2,12 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddPageSkipSettings</c> migration (docs/superpowers/specs/2026-09-21-comic-reader-page-
-/// intelligence-design.md §2): <c>AppSettings.SkipDeletedPages</c> (default on, CE parity) and
-/// <c>SkipAdvertisementPages</c> (default off). <c>Down</c> is a deliberate no-op, so - per the up-down-up
-/// antipattern note - only the migrate-to-HEAD defaults and round-trip are asserted.
-/// </summary>
 public class AddPageSkipSettingsMigrationTests : IDisposable
 {
     private readonly string _dbPath;

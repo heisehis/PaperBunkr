@@ -2,10 +2,6 @@ using Paperbunkr.App.Services.Covers;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="CoverCacheAttic"/> - the soft-delete holding area
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 2).
-/// </summary>
 public class CoverCacheAtticTests : IDisposable
 {
     private readonly string _root;
@@ -60,7 +56,6 @@ public class CoverCacheAtticTests : IDisposable
     [Fact]
     public void Prune_EvictsOldestFirst_WhenOverTheSizeCap()
     {
-        // Two ~300 MB entries in a 500 MB attic -> the older one must go.
         Directory.CreateDirectory(_attic);
         string older = Path.Combine(_attic, "1.100.jpg");
         string newer = Path.Combine(_attic, "2.200.jpg");
@@ -90,7 +85,7 @@ public class CoverCacheAtticTests : IDisposable
 
         Assert.True(restored);
         Assert.True(File.Exists(Path.Combine(_cache, "5.jpg")));
-        Assert.Equal(2, new FileInfo(Path.Combine(_cache, "5.jpg")).Length); // the newer one
+        Assert.Equal(2, new FileInfo(Path.Combine(_cache, "5.jpg")).Length);
     }
 
     [Fact]

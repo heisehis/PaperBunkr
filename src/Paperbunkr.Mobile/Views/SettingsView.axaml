@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.Mobile.ViewModels"
+             xmlns:controls="using:Paperbunkr.Mobile.Controls"
+             x:Class="Paperbunkr.Mobile.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel"
+             Background="{DynamicResource PbSurface1Brush}">
+  <Grid>
+    <Grid RowDefinitions="Auto,*">
+      <!-- Header: back + title. Android back does the same (navigation service). -->
+      <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4">
+        <Button Classes="iconButton" Command="{Binding CloseCommand}" AutomationProperties.Name="Back">
+          <controls:PbIcon Data="{StaticResource PbIconBack}" />
+        </Button>
+        <TextBlock Grid.Column="1" Classes="pbTextHeading" Text="Settings" Margin="4,0,0,0" VerticalAlignment="Center"
+                   AutomationProperties.HeadingLevel="1" />
+      </Grid>
+
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="16,0,16,24" Spacing="16">
+
+          <TextBlock Classes="pbTextMeta" Text="{Binding StatusMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                     IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+          <!-- Appearance -->
+          <StackPanel Spacing="4">
+            <TextBlock Classes="pbTextSection" Text="Appearance" Margin="16,0" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="card" Padding="4">
+              <Button Classes="listRow" Command="{Binding ChooseThemeCommand}"
+                      AutomationProperties.Name="{Binding ThemeText, StringFormat='Theme: {0}'}">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="pbTextBody" Text="Theme" />
+                    <TextBlock Classes="pbTextMeta" Text="{Binding ThemeText}" />
+                  </StackPanel>
+                  <controls:PbIcon Grid.Column="1" Classes="inline" Data="{StaticResource PbIconChevronRight}"
+                                   Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+            </Border>
+          </StackPanel>
+
+          <!-- Reader defaults -->
+          <StackPanel Spacing="4">
+            <TextBlock Classes="pbTextSection" Text="Reader" Margin="16,0" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="card" Padding="4">
+              <StackPanel>
+                <Button Classes="listRow" Command="{Binding ChooseDirectionCommand}"
+                        AutomationProperties.Name="{Binding DirectionText, StringFormat='Default reading direction: {0}'}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="pbTextBody" Text="Default reading direction" />
+                      <TextBlock Classes="pbTextMeta" Text="{Binding DirectionText}" />
+                    </StackPanel>
+                    <controls:PbIcon Grid.Column="1" Classes="inline" Data="{StaticResource PbIconChevronRight}"
+                                     Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+                <Button Classes="listRow" Command="{Binding ChooseFitCommand}"
+                        AutomationProperties.Name="{Binding FitText, StringFormat='Default page fit: {0}'}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="pbTextBody" Text="Default page fit" />
+                      <TextBlock Classes="pbTextMeta" Text="{Binding FitText}" />
+                    </StackPanel>
+                    <controls:PbIcon Grid.Column="1" Classes="inline" Data="{StaticResource PbIconChevronRight}"
+                                     Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+                <Button Classes="listRow" Command="{Binding ChoosePageTurnCommand}"
+                        AutomationProperties.Name="{Binding PageTurnText, StringFormat='Page turn animation: {0}'}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="pbTextBody" Text="Page turn animation" />
+                      <TextBlock Classes="pbTextMeta" Text="{Binding PageTurnText}" />
+                    </StackPanel>
+                    <controls:PbIcon Grid.Column="1" Classes="inline" Data="{StaticResource PbIconChevronRight}"
+                                     Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+                <CheckBox Margin="12,0" IsChecked="{Binding KeepScreenOn}">
+                  <TextBlock Classes="pbTextBody" Text="Keep the screen on while reading" TextWrapping="Wrap" />
+                </CheckBox>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- Storage -->
+          <StackPanel Spacing="4">
+            <TextBlock Classes="pbTextSection" Text="Storage" Margin="16,0" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="pbTextBody" Text="Cover thumbnails" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding CacheSizeText}" TextWrapping="Wrap" />
+                <Button Classes="secondary" Content="Clear thumbnails" Command="{Binding AskClearThumbnailsCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- About -->
+          <StackPanel Spacing="4">
+            <TextBlock Classes="pbTextSection" Text="About" Margin="16,0" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="pbTextBody" Text="{Binding AppVersion, StringFormat='Paperbunkr {0}'}" />
+                <TextBlock Classes="pbTextMeta" Text="Open-source software in this app:" />
+                <ItemsControl ItemsSource="{Binding Licences}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LicenceNotice">
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                        <TextBlock Classes="pbTextMeta" Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                        <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding Licence}" VerticalAlignment="Top" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Choice sheet (theme, direction, fit, page turn). -->
+    <controls:BottomSheet x:Name="ChoiceSheet" IsOpen="{Binding IsSheetOpen}" Title="{Binding Sheet.Title, FallbackValue=''}">
+      <ItemsControl ItemsSource="{Binding Sheet.Options, FallbackValue={x:Null}}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChoiceOptionViewModel">
+            <Button Classes="listRow" Command="{Binding ChooseCommand}" AutomationProperties.Name="{Binding Label}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="pbTextBody" Text="{Binding Label}" VerticalAlignment="Center" />
+                <controls:PbIcon Grid.Column="1" Classes="inline" Data="{StaticResource PbIconCheck}"
+                                 Foreground="{DynamicResource PbAccentTextBrush}" IsVisible="{Binding IsSelected}" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </controls:BottomSheet>
+
+    <!-- Confirm before clearing thumbnails (they take time to make again). -->
+    <controls:ConfirmCard x:Name="ClearConfirm" IsOpen="{Binding IsClearConfirmOpen}" Title="Clear thumbnails?">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="pbTextMeta" TextWrapping="Wrap"
+                   Text="Covers will be made again from your comics as they come into view. Your comics and your reading progress aren't touched." />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+          <Button Classes="ghost" Content="Cancel" Command="{Binding CancelClearThumbnailsCommand}" />
+          <Button Classes="primary" Content="Clear" Command="{Binding ConfirmClearThumbnailsCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </controls:ConfirmCard>
+  </Grid>
+</UserControl>

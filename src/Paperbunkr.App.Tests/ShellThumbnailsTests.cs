@@ -11,11 +11,6 @@ using thumbs::Paperbunkr.ShellThumbnails.Interop;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The File Explorer thumbnail handler's cover finders, renderers and COM class
-/// (docs/superpowers/specs/2026-09-30-explorer-cover-thumbnails-design.md), exercised as a plain managed assembly -
-/// the Native AOT build is the same code.
-/// </summary>
 public class ShellThumbnailsTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "pb-shellthumbs-" + Guid.NewGuid().ToString("N"));
@@ -23,7 +18,7 @@ public class ShellThumbnailsTests : IDisposable
     public ShellThumbnailsTests()
     {
         Directory.CreateDirectory(_dir);
-        CoInitializeEx(0, 0); // WIC needs COM on this thread; harmless if it's already initialised
+        CoInitializeEx(0, 0);
     }
 
     public void Dispose()
@@ -36,8 +31,6 @@ public class ShellThumbnailsTests : IDisposable
         {
         }
     }
-
-    // ---------- cover choice: same rule as the library (decision 5) ----------
 
     [Fact]
     public void PickCover_UsesNaturalSort_AndSkipsNonImagesAndMacJunk()
@@ -60,7 +53,6 @@ public class ShellThumbnailsTests : IDisposable
         string path = Path.Combine(_dir, "parity.cbz");
         using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
         {
-            // Deliberately out of order, with a folder and mixed case - the engine's natural sort decides.
             AddPng(zip, "Issue/p10.png", 30, 40);
             AddPng(zip, "Issue/P9.png", 31, 41);
             AddPng(zip, "Issue/p1b.png", 32, 42);
@@ -91,8 +83,6 @@ public class ShellThumbnailsTests : IDisposable
         using var stream = File.OpenRead(path);
         Assert.Null(ArchiveCoverFinder.FindCover(stream));
     }
-
-    // ---------- EPUB (decision 10) ----------
 
     [Fact]
     public void Epub_DeclaredCoverImage_IsUsed()
@@ -152,8 +142,6 @@ public class ShellThumbnailsTests : IDisposable
         Assert.Null(EpubCoverFinder.FindCover(stream));
     }
 
-    // ---------- MOBI (decisions 10-11, 15) ----------
-
     [Fact]
     public void Mobi_UsesTheExthCoverRecord()
     {
@@ -174,8 +162,6 @@ public class ShellThumbnailsTests : IDisposable
         using var stream = File.OpenRead(path);
         Assert.Null(MobiCoverFinder.FindCover(stream));
     }
-
-    // ---------- rendering ----------
 
     [Fact]
     public void Wic_ScalesToFitTheRequestedSquare()
@@ -241,10 +227,6 @@ public class ShellThumbnailsTests : IDisposable
         Assert.Equal(".mobi", FormatSniffer.Sniff(mobi));
     }
 
-    // ---------- COM surface ----------
-
-    /// <summary>Windows asks for these exact IIDs. A wrong one fails silently in the real surrogate while managed
-    /// calls still work - it happened once: IInitializeWithStream had IInitializeWithFile's IID (2026-09-30).</summary>
     [Fact]
     public void ComInterfaces_UseWindowsOwnIids()
     {
@@ -271,7 +253,7 @@ public class ShellThumbnailsTests : IDisposable
             Assert.Equal(0, provider.GetThumbnail(256, out nint bitmap, out int alpha));
 
             Assert.NotEqual(0, bitmap);
-            Assert.Equal(2, alpha); // WTSAT_ARGB
+            Assert.Equal(2, alpha);
             DeleteObject(bitmap);
         }
         finally
@@ -309,8 +291,6 @@ public class ShellThumbnailsTests : IDisposable
         Assert.NotEqual(0, instance);
         Marshal.Release(instance);
     }
-
-    // ---------- helpers ----------
 
     private static byte[] Png(int width, int height)
     {

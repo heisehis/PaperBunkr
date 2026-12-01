@@ -3,13 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.SmartLists;
 
-/// <summary>
-/// Evaluates a <see cref="SmartListTargetKind.Novel"/> list's condition tree against
-/// <see cref="Book"/> rows (docs/superpowers/specs/2026-08-30-smart-collections-design.md). Mirrors
-/// <see cref="SmartListQueryBuilder"/>/<see cref="SeriesSmartListQueryBuilder"/>'s shape — see
-/// <see cref="SeriesSmartListQueryBuilder"/>'s doc comment for why the group-combination logic is
-/// copied per kind while leaf evaluation is shared.
-/// </summary>
 internal static class NovelSmartListQueryBuilder
 {
     public sealed class NovelSnapshot

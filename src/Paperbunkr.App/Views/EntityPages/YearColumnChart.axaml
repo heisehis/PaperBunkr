@@ -3,8 +3,6 @@
              xmlns:ep="using:Paperbunkr.App.ViewModels.EntityPages"
              x:Class="Paperbunkr.App.Views.EntityPages.YearColumnChart"
              x:DataType="ep:YearChartModel">
-    <!-- Appearances by year as columns (entity pages redesign §5.4): one column per dated year, the first and last years under the axis,
-         undated issues as a note. Not interactive and not animated (motion rules: no chart sweeps). -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
     </UserControl.Styles>

@@ -6,10 +6,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Smart features S5 (docs/superpowers/specs/2026-10-06-smart-features-design.md §7): shared-character continuity suggestions, the
-/// reading-list chronology check, the series status event raised by the context, and continuity / story-event completion.
-/// </summary>
 public class ContinuitySmartFeaturesTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 10, 6, 12, 0, 0, DateTimeKind.Utc);
@@ -117,8 +113,6 @@ public class ContinuitySmartFeaturesTests : IDisposable
         return list;
     }
 
-    // ----- Which other continuities a series is in (the shared-character suggestions that used to live beside this were dropped 2026-10-12) -----
-
     [Fact]
     public void OtherContinuityLines_NameTheOtherContinuitiesASeriesIsIn()
     {
@@ -134,16 +128,13 @@ public class ContinuitySmartFeaturesTests : IDisposable
         Assert.False(lines.ContainsKey(lone.Id));
     }
 
-    // ----- Chronology check -----
-
     [Fact]
     public void Chronology_FlagsEntriesWhoseEventsAreTheWrongWayRound_AndReorderFixesOnlyThose()
     {
         var series = AddSeries("Crisis", issues: 4);
         var first = AddEvent("First Crisis", series.Issues[0]);
         var second = AddEvent("Second Crisis", series.Issues[1]);
-        Relate(first, second, RelationType.Prequel);                       // First comes before Second
-        // The list has the Second Crisis issue before the First Crisis one; issues 3 and 4 belong to no event.
+        Relate(first, second, RelationType.Prequel);
         var list = AddList("Mixed up", series.Issues[2], series.Issues[1], series.Issues[3], series.Issues[0]);
 
         var result = ReadingListChronologyCheck.Check(_context, list.Id);
@@ -160,7 +151,7 @@ public class ContinuitySmartFeaturesTests : IDisposable
         Assert.True(ReadingListChronologyCheck.ReorderToChronology(_context, list.Id));
 
         var order = _context.ReadingListItems.AsNoTracking().Where(i => i.ReadingListId == list.Id).OrderBy(i => i.SortOrder).Select(i => i.IssueId).ToList();
-        Assert.Equal([series.Issues[2].Id, series.Issues[0].Id, series.Issues[3].Id, series.Issues[1].Id], order);     // unranked entries did not move
+        Assert.Equal([series.Issues[2].Id, series.Issues[0].Id, series.Issues[3].Id, series.Issues[1].Id], order);
         Assert.False(ReadingListChronologyCheck.Check(_context, list.Id)!.HasFindings);
     }
 
@@ -228,13 +219,9 @@ public class ContinuitySmartFeaturesTests : IDisposable
         Assert.Equal([1, 2, 3], Assert.Single(cycles));
     }
 
-    // ----- Series status event -----
-
     [Fact]
     public void ChangingAnExistingSeriesStatus_LogsItAndRaisesTheEventOnce_ButCreatingASeriesWithOneDoesNot()
     {
-        // The context raises on the app-wide hub, which other test classes running in parallel share - so listen for this series' own
-        // unique name, not for an id another test's database could also hand out.
         string name = $"Status test {Guid.NewGuid():N}";
         var raised = new List<SeriesStatusChangedEvent>();
         void Handler(SeriesStatusChangedEvent e)
@@ -251,14 +238,14 @@ public class ContinuitySmartFeaturesTests : IDisposable
         LibraryEvents.Default.SeriesStatusChanged += Handler;
         try
         {
-            var series = new Series { Name = name, Status = SeriesStatus.Ongoing };     // created with a status: not a change
+            var series = new Series { Name = name, Status = SeriesStatus.Ongoing };
             _context.Series.Add(series);
             _context.SaveChanges();
             Assert.Empty(raised);
 
             series.Status = SeriesStatus.Completed;
             _context.SaveChanges();
-            series.Status = SeriesStatus.Completed;                                         // unchanged: nothing
+            series.Status = SeriesStatus.Completed;
             series.Summary = "edited";
             _context.SaveChanges();
 
@@ -274,8 +261,6 @@ public class ContinuitySmartFeaturesTests : IDisposable
         }
     }
 
-    // ----- Completion -----
-
     [Fact]
     public void FinishingTheLastUnreadIssue_CompletesTheContinuityOnce_AndNewIssuesReArmIt()
     {
@@ -286,10 +271,8 @@ public class ContinuitySmartFeaturesTests : IDisposable
         _context.SaveChanges();
         var continuity = AddContinuity("Earth-616", done, almost);
 
-        // Not complete yet: finishing an issue of Done does nothing.
         Assert.Empty(CollectionCompletion.OnIssueFinished(_context, done.Issues[0].Id, Now));
 
-        // The finish is announced before the position save lands, so the row still says unread here.
         var completed = Assert.Single(CollectionCompletion.OnIssueFinished(_context, last.Id, Now));
         Assert.Equal(CompletedCollectionKind.Continuity, completed.Kind);
         Assert.Equal(continuity.Id, completed.Id);
@@ -297,9 +280,8 @@ public class ContinuitySmartFeaturesTests : IDisposable
 
         last.LastPageRead = 19;
         _context.SaveChanges();
-        Assert.Empty(CollectionCompletion.OnIssueFinished(_context, last.Id, Now));     // a re-read does not announce it again
+        Assert.Empty(CollectionCompletion.OnIssueFinished(_context, last.Id, Now));
 
-        // A scan brings a new issue: the continuity is unfinished again, and finishing that issue completes it again.
         var fresh = new Issue { SeriesId = almost.Id, Number = "3", PageCount = 20, FilePath = "C:\\x\\Almost-3.cbz" };
         _context.Issues.Add(fresh);
         _context.SaveChanges();

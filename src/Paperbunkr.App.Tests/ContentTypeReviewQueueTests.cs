@@ -6,11 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Library Health's Content Type queue after the tracker-driven classifier (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md):
-/// suggestion rows, rows a person already decided dropping out, the four row actions, bulk accept, and the recently-auto-classified list with Undo.
-/// Same DatabasePathOverride approach as <see cref="NeedsReviewViewModelTests"/> (the view model has no context-factory seam).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContentTypeReviewQueueTests : IDisposable
 {
@@ -87,7 +82,7 @@ public class ContentTypeReviewQueueTests : IDisposable
         Assert.Equal("97%", suggested.ConfidenceLabel);
         Assert.True(suggested.IsHighConfidence);
         Assert.Equal("MangaBaka: manhwa", Assert.Single(suggested.Chips).Text);
-        Assert.False(vm.ContentTypeItems[1].IsHighConfidence); // 80% is the review tier, not the auto tier
+        Assert.False(vm.ContentTypeItems[1].IsHighConfidence);
     }
 
     [Fact]
@@ -143,7 +138,7 @@ public class ContentTypeReviewQueueTests : IDisposable
         var vm = CreateViewModel();
 
         vm.AcceptContentTypeCommand.Execute(vm.ContentTypeItems.Single());
-        TestDispatcher.Drain(); // the list refresh is deferred one dispatcher tick
+        TestDispatcher.Drain();
 
         Assert.Empty(vm.ContentTypeItems);
         using var verify = Ctx();
@@ -171,7 +166,7 @@ public class ContentTypeReviewQueueTests : IDisposable
         using var verify = Ctx();
         var kept = verify.Series.Single(s => s.Id == keep);
         Assert.True(kept.ContentTypeLocked);
-        Assert.Equal(ContentType.Unknown, kept.ContentType); // Keep changes nothing but the lock
+        Assert.Equal(ContentType.Unknown, kept.ContentType);
         var skipped = verify.Series.Single(s => s.Id == skip);
         Assert.True(skipped.ContentTypeLocked);
         Assert.Equal(ContentTypeCheck.Skipped, skipped.ContentTypeCheck);
@@ -198,8 +193,8 @@ public class ContentTypeReviewQueueTests : IDisposable
         var vm = CreateViewModel();
         Assert.Equal(1, vm.HighConfidenceCount);
 
-        vm.AcceptAllHighConfidenceConfirm.TriggerCommand.Execute(null);   // arms
-        vm.AcceptAllHighConfidenceConfirm.TriggerCommand.Execute(null);   // commits
+        vm.AcceptAllHighConfidenceConfirm.TriggerCommand.Execute(null);
+        vm.AcceptAllHighConfidenceConfirm.TriggerCommand.Execute(null);
         TestDispatcher.Drain();
 
         using var verify = Ctx();
@@ -236,6 +231,6 @@ public class ContentTypeReviewQueueTests : IDisposable
         Assert.Equal(ContentType.Unknown, series.ContentType);
         Assert.Equal(ReadingMode.LeftToRight, series.ReadingMode);
         Assert.True(series.ContentTypeLocked);
-        Assert.DoesNotContain(vm.ContentTypeItems, i => i.SeriesId == recent); // locked: it does not come back as an unknown series
+        Assert.DoesNotContain(vm.ContentTypeItems, i => i.SeriesId == recent);
     }
 }

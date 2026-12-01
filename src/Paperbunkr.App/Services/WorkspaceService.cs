@@ -7,14 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// CRUD for saved <see cref="Workspace"/> rows (docs/superpowers/specs/2026-09-03-library-saved-
-/// workspaces-design.md). Same no-DI, own-context-per-call, <see cref="Func{PaperbunkrDbContext}"/>
-/// test-seam shape as the former KeyBindingService.
-///
-/// <see cref="Workspace.IsBuiltIn"/> is enforced here, not just in the UI - a stale command or a
-/// test can't rename / re-point / delete a seeded starter.
-/// </summary>
 public class WorkspaceService
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -24,13 +16,11 @@ public class WorkspaceService
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal WorkspaceService(Func<PaperbunkrDbContext> contextFactory)
     {
         _contextFactory = contextFactory;
     }
 
-    /// <summary>Every workspace for one screen, built-ins first, then by manual <see cref="Workspace.SortOrder"/>, then id.</summary>
     public IReadOnlyList<Workspace> List(WorkspaceScreen screen)
     {
         using var context = _contextFactory();
@@ -59,7 +49,6 @@ public class WorkspaceService
         return workspace;
     }
 
-    /// <summary>Re-snapshots a user workspace's captured state. No-op for a built-in.</summary>
     public void UpdateState(int id, string stateJson)
     {
         using var context = _contextFactory();
@@ -73,7 +62,6 @@ public class WorkspaceService
         context.SaveChanges();
     }
 
-    /// <summary>No-op for a built-in.</summary>
     public void Rename(int id, string name)
     {
         using var context = _contextFactory();
@@ -87,10 +75,6 @@ public class WorkspaceService
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// No-op for a built-in. Deleting a reader profile also clears <see cref="AppSettings.DefaultReaderProfileId"/> when it pointed at it (series pointers are left and simply fall through
-    /// on read, docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md section 4).
-    /// </summary>
     public void Delete(int id)
     {
         using var context = _contextFactory();
@@ -113,8 +97,6 @@ public class WorkspaceService
         context.SaveChanges();
     }
 
-    /// <summary>Assigns <see cref="Workspace.SortOrder"/> = position in <paramref name="orderedIds"/>,
-    /// for the user (non-built-in) rows named. Ids not on this screen, or built-in, are skipped.</summary>
     public void Reorder(WorkspaceScreen screen, IReadOnlyList<int> orderedIds)
     {
         using var context = _contextFactory();
@@ -131,14 +113,6 @@ public class WorkspaceService
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// Idempotently inserts the read-only starter workspaces (design's tables). Keyed on
-    /// <c>(Screen, Name, IsBuiltIn)</c> - re-running touches nothing, and a user's own
-    /// identically-named workspace neither blocks a starter nor is disturbed by one. A Library
-    /// starter whose definition changed since it was seeded is rewritten in place (starters are
-    /// read-only, so there is no user edit to lose): "Currently reading" became the Reading lens
-    /// (docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 1).
-    /// </summary>
     public void EnsureBuiltInsSeeded()
     {
         using var context = _contextFactory();
@@ -152,9 +126,6 @@ public class WorkspaceService
 
         int order;
 
-        // --- Library ---
-        // (Every view mode virtualizes as of 2026-09-03, so these are free to pick any of them;
-        // sort/group is one shared pool now - IssueListSortField/GroupField for both granularities.)
         var library = new (string Name, LibraryWorkspaceState State)[]
         {
             ("All comics", new LibraryWorkspaceState()),
@@ -196,7 +167,6 @@ public class WorkspaceService
             order++;
         }
 
-        // --- Books ---
         var books = new (string Name, BooksWorkspaceState State)[]
         {
             ("All books", new BooksWorkspaceState()),
@@ -222,7 +192,6 @@ public class WorkspaceService
             order++;
         }
 
-        // --- Reader profiles (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md section 2). Each sets only what it needs; the rest stays the user's own settings. ---
         var reader = new (string Name, ReaderProfileState State)[]
         {
             ("Manga night", new ReaderProfileState(

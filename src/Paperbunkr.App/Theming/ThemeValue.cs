@@ -5,7 +5,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Theming;
 
-/// <summary>The type of a theme token. A role in <see cref="ThemeVocabulary"/> declares the kind it expects, so a number where a colour belongs is a diagnostic, not a crash.</summary>
 public enum ThemeValueKind
 {
     Color,
@@ -13,14 +12,9 @@ public enum ThemeValueKind
     Text,
     Flag,
 
-    /// <summary>A structured value kept as JSON (gradient stops, glyph lists).</summary>
     Json,
 }
 
-/// <summary>
-/// Where a resolved value came from, lowest precedence first (design doc section 6.3). Recorded on every resolved token so tests, the
-/// inspector and "reset to theme" can explain a value instead of guessing.
-/// </summary>
 public enum ThemeValueSource
 {
     BuiltInFallback = 0,
@@ -32,14 +26,11 @@ public enum ThemeValueSource
     UserComponent = 6,
     Accessibility = 7,
 
-    /// <summary>Computed from other tokens because nothing set it. Not a precedence level: a derived value is used only when no layer has one.</summary>
     Derived = 20,
 
-    /// <summary>The True Black transform (a legacy whole-surface override applied after everything else).</summary>
     TrueBlack = 21,
 }
 
-/// <summary>One typed theme value. Exactly one of the payload fields is meaningful, chosen by <see cref="Kind"/>.</summary>
 public readonly record struct ThemeValue
 {
     private ThemeValue(ThemeValueKind kind, Color color, double number, string? text, bool flag, JsonNode? json)
@@ -74,10 +65,6 @@ public readonly record struct ThemeValue
 
     public static ThemeValue OfJson(JsonNode json) => new(ThemeValueKind.Json, default, 0, null, false, json);
 
-    /// <summary>
-    /// Reads a literal the way an author writes it: a string starting with '#' (or a colour name) is a colour when <paramref name="expected"/> allows,
-    /// a JSON number is a number, a JSON bool a flag, any other string text. Returns null when the node is not a literal (an object or array).
-    /// </summary>
     public static ThemeValue? FromLiteral(JsonNode? node, ThemeValueKind? expected = null)
     {
         if (node is not JsonValue value)
@@ -103,7 +90,6 @@ public readonly record struct ThemeValue
         return null;
     }
 
-    /// <summary>Reads a value typed as text (a user override stored as a string): "#RRGGBB", "7", "true", or plain text.</summary>
     public static ThemeValue FromText(string text, ThemeValueKind? expected = null)
     {
         string trimmed = text.Trim();
@@ -139,13 +125,11 @@ public readonly record struct ThemeValue
     };
 }
 
-/// <summary>A token after resolution: its value, which layer supplied it, and (for a derived or adjusted value) a short note saying how.</summary>
 public sealed record ResolvedToken(string Path, ThemeValue Value, ThemeValueSource Source, string? Note = null)
 {
     public bool IsDerived => Source == ThemeValueSource.Derived;
 }
 
-/// <summary>How serious a <see cref="ThemeDiagnostic"/> is: an error means the value or package was rejected, a warning means it works with a caveat.</summary>
 public enum ThemeDiagnosticSeverity
 {
     Information,
@@ -153,10 +137,6 @@ public enum ThemeDiagnosticSeverity
     Error,
 }
 
-/// <summary>
-/// One finding about a theme (design doc section 13.2): a rejected value, a fallback that was used, a contrast pair below its target.
-/// Report-only by design - nothing here ever rewrites what an author wrote.
-/// </summary>
 public sealed record ThemeDiagnostic(
     ThemeDiagnosticSeverity Severity,
     string Code,
@@ -174,7 +154,6 @@ public sealed record ThemeDiagnostic(
         $"{Severity} {Code}{(PropertyPath is null ? string.Empty : $" [{PropertyPath}]")}: {Message}";
 }
 
-/// <summary>Stable diagnostic codes, so tests and logs can match on something other than wording.</summary>
 public static class ThemeDiagnosticCodes
 {
     public const string InvalidJson = "TH001";

@@ -3,11 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace Paperbunkr.App.Services.Performance;
 
-/// <summary>
-/// Installed RAM and how much of it the whole system is using right now (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md
-/// §4.1/§4.2). Windows answers through <c>GlobalMemoryStatusEx</c>; anywhere else, or if the call fails, the runtime's own
-/// figures from the last garbage collection are used (slightly stale, good enough to size a cache).
-/// </summary>
 public static class SystemMemory
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -46,7 +41,6 @@ public static class SystemMemory
         }
     }
 
-    /// <summary>Installed physical memory in bytes.</summary>
     public static long TotalPhysicalBytes
     {
         get
@@ -60,7 +54,6 @@ public static class SystemMemory
         }
     }
 
-    /// <summary>Share of physical memory in use across the whole system, 0-100.</summary>
     public static int LoadPercent
     {
         get

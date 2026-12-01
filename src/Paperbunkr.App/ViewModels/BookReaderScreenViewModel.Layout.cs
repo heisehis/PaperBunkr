@@ -14,14 +14,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Reading units, paged/scroll layout and book pages (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md). A unit is one
-/// contents entry's slice of a file; <see cref="_position"/> still stores the file index and a block id, so every saved position, bookmark and
-/// highlight keeps working, and the unit is derived from it.
-/// </summary>
 public partial class BookReaderScreenViewModel
 {
-    /// <summary>Passed to <see cref="PositionRestoreRequested"/> to land on the last page of the unit (going back into the previous chapter).</summary>
     public const string LastPageAnchor = "pb:last";
 
     private BookUnitSet _units = new(Array.Empty<BookUnit>(), Array.Empty<int>());
@@ -32,7 +26,6 @@ public partial class BookReaderScreenViewModel
     private int _pageMapGeneration;
     private bool _seedingLayout;
 
-    /// <summary>Completes when the book page map for the open book is ready (tests wait on it, then run the dispatcher).</summary>
     public Task PageMapReady { get; private set; } = Task.CompletedTask;
 
     [ObservableProperty]
@@ -42,7 +35,6 @@ public partial class BookReaderScreenViewModel
 
     public bool IsPaged => Layout == BookReaderLayout.Paged;
 
-    /// <summary>The screen page within the unit (0-based) and how many there are, reported by the page in paged mode.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProgressLabel))]
     private int _screenPage;
@@ -57,15 +49,12 @@ public partial class BookReaderScreenViewModel
     [ObservableProperty]
     private string _goToPageError = string.Empty;
 
-    /// <summary>"of 640" beside the Go to page field; empty until the page map is ready.</summary>
     public string GoToPageTotalText => TotalPagesLabel is { } total ? $"of {total}" : string.Empty;
 
-    /// <summary>The unit on screen (index into every unit of the book).</summary>
     public int CurrentUnitIndex => _unitIndex;
 
     public int UnitCount => _units.Units.Count;
 
-    /// <summary>The block at the top of the screen (or the element a jump landed on), so a layout switch can come back to it.</summary>
     public string? CurrentBlockId => _position.BlockId;
 
     private void SeedLayout(AppSettings appSettings)
@@ -79,7 +68,7 @@ public partial class BookReaderScreenViewModel
     {
         if (value == BookReaderLayout.Paged)
         {
-            IsAutoScrolling = false; // auto-scroll is a scroll-mode aid (spec §5.5)
+            IsAutoScrolling = false;
         }
 
         ScreenPage = 0;
@@ -93,14 +82,12 @@ public partial class BookReaderScreenViewModel
     [RelayCommand]
     private void SetLayout(BookReaderLayout layout) => Layout = layout;
 
-    /// <summary>The page reports which screen page of the unit is showing (paged mode).</summary>
     public void OnScreenPage(int page, int count)
     {
         ScreenPageCount = Math.Max(0, count);
         ScreenPage = Math.Clamp(page, 0, Math.Max(0, count - 1));
     }
 
-    /// <summary>Cuts every file into units and prepares the print page marks; called once per book, right after the source opens.</summary>
     private void BuildUnits(IBookTextSource source)
     {
         _injectedFiles = source.Chapters.Select(c => c.Html is null ? null : BlockIdInjector.Inject(c.Html)).ToArray();
@@ -126,7 +113,6 @@ public partial class BookReaderScreenViewModel
         _printMarks = marks.OrderBy(m => m.Item1).ThenBy(m => m.Item2).ToList();
     }
 
-    /// <summary>Builds the word-count page map off the UI thread; the footer shows unit and screen page until it lands.</summary>
     private void StartPageMap(int minWords, int maxWords)
     {
         _pageMap = null;
@@ -157,22 +143,18 @@ public partial class BookReaderScreenViewModel
         }, TaskScheduler.Default);
     }
 
-    /// <summary>The unit a (file, block) position is in.</summary>
     private int UnitOfPosition(BookPosition position) =>
         position.ChapterIndex >= 0 && position.ChapterIndex < _injectedFiles.Length
             ? _units.UnitOf(position.ChapterIndex, _injectedFiles[position.ChapterIndex], position.BlockId)
             : 0;
 
-    /// <summary>The current unit's markup, cut out of its file.</summary>
     private string? CurrentUnitHtml() =>
         _unitIndex < _units.Units.Count ? _units.Units[_unitIndex].Slice(_injectedFiles[_units.Units[_unitIndex].FileIndex]) : null;
 
-    /// <summary>Where a unit opens, as a position (its file and the element it starts with).</summary>
     private BookPosition StartOf(int unitIndex) => new(_units.Units[unitIndex].FileIndex, _units.Units[unitIndex].Fragment);
 
     private bool HasPrintPages => _printMarks.Count > 0;
 
-    /// <summary>Book page number for the top of the screen: the print label when the file has a page list, else the word-count page (1-based).</summary>
     private string? CurrentPageLabel
     {
         get
@@ -210,7 +192,6 @@ public partial class BookReaderScreenViewModel
     private string? TotalPagesLabel =>
         HasPrintPages ? _printMarks[^1].Label : _pageMap is { Count: > 0 } map ? map.Count.ToString(CultureInfo.InvariantCulture) : null;
 
-    /// <summary>Bottom-bar label (spec §6.3): "p. 214 of 640 · Nine · 3 / 12" paged, "p. 214 of 640 · Nine · 37%" scroll.</summary>
     public string ProgressLabel
     {
         get
@@ -223,7 +204,6 @@ public partial class BookReaderScreenViewModel
         }
     }
 
-    /// <summary>The thin progress bar: book page over total once the page map is ready, else the old within-unit fraction.</summary>
     public double ProgressFraction
     {
         get
@@ -249,12 +229,8 @@ public partial class BookReaderScreenViewModel
         OnPropertyChanged(nameof(PartTicks));
     }
 
-    // --- books redesign §5.1-5.2: the page cluster and the folio ---
-
-    /// <summary>Left of the page cluster's progress line: "p. 214", or "37%" before the page map is ready.</summary>
     public string ClusterLeftLabel => CurrentPageLabel is { } page ? $"p. {page}" : $"{ProgressPercent:F0}%";
 
-    /// <summary>Right of the progress line: "of 640", plus the screen page of this unit in paged mode.</summary>
     public string ClusterRightLabel
     {
         get
@@ -265,13 +241,10 @@ public partial class BookReaderScreenViewModel
         }
     }
 
-    /// <summary>The faint page number at the foot of the paper.</summary>
     public string? FolioLabel => CurrentPageLabel;
 
-    /// <summary>The file the reader is in (highlights store it), for the margin notes.</summary>
     public int CurrentFileIndex => _position.ChapterIndex;
 
-    /// <summary>Where each part begins, as a fraction of the book's files, for the page cluster's ticks.</summary>
     public IReadOnlyList<double> PartTicks
     {
         get
@@ -289,7 +262,6 @@ public partial class BookReaderScreenViewModel
         }
     }
 
-    /// <summary>Go to page (spec §6.5): a print label when the book has a page list, else a word-count page number.</summary>
     [RelayCommand]
     private void GoToPage()
     {
@@ -327,7 +299,6 @@ public partial class BookReaderScreenViewModel
         _history.Push(_position);
         _position = position;
         NoteJump(_history.Peek(), _position);
-        // Deferred: this runs from the field's Enter inside the contents drawer (routed-event rule, CLAUDE.md).
         Dispatcher.UIThread.Post(() => IsTocOpen = false);
         RecomputeCurrentPage();
         PersistPosition();

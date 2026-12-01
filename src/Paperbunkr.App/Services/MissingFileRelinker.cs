@@ -4,17 +4,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Relinks a missing library entry to the entry that now holds its file (docs/superpowers/specs/2026-10-06-smart-features-design.md
-/// §5.1). The old entry is the one kept - it carries the read history, ratings, list memberships and edits - and the newer duplicate
-/// entry is removed. The file itself is never touched.
-/// </summary>
 public static class MissingFileRelinker
 {
-    /// <summary>
-    /// Points <paramref name="missingIssueId"/> at <paramref name="candidateIssueId"/>'s file, clears its missing flags the way a manual
-    /// relink does, and removes the candidate entry. False (nothing changed) if either entry is gone or the candidate has no file.
-    /// </summary>
     public static bool RelinkToCandidate(PaperbunkrDbContext context, int missingIssueId, int candidateIssueId)
     {
         if (missingIssueId == candidateIssueId)
@@ -39,7 +30,6 @@ public static class MissingFileRelinker
         missing.MissingVerificationCount = 0;
         missing.MissingAcknowledged = false;
 
-        // If the re-imported copy was read further than the old entry, that reading happened to this same issue: keep it.
         if ((candidate.LastPageRead ?? 0) > (missing.LastPageRead ?? 0))
         {
             missing.LastPageRead = candidate.LastPageRead;
@@ -52,8 +42,6 @@ public static class MissingFileRelinker
 
         missing.OpenCount += candidate.OpenCount;
 
-        // Saved first, so the removal below sees the file as still used by another entry: it then leaves the file where it is and does
-        // not add its path to the "do not re-import" list (which would hide the relinked entry's own file from the next scan).
         context.SaveChanges();
 
         LibraryDeletionHelper.RemoveIssue(context, candidate, deleteFile: false);

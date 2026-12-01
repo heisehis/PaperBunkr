@@ -6,13 +6,6 @@ using System.Xml.Serialization;
 
 namespace cYo.Common.Windows.Forms
 {
-	// Ported from ComicRackCE's cYo.Common.Windows/Forms -- see ItemViewMode.cs for the rationale.
-	// TODO(Paperbunkr): the original also had a GroupsStatus (ItemViewGroupsStatus) property
-	// tracking which ListView group headers are collapsed, keyed off GroupHeaderInformation/
-	// IViewableItem -- genuine live-UI state, and IViewableItem pulls in the excluded
-	// cYo.Common.Windows.Forms ListView item-model chain. Dropped here rather than porting that
-	// whole chain for a config record; group-collapse state will need a new home once there's an
-	// Avalonia grouped view to track it for.
 	[Serializable]
 	public class ItemViewConfig
 	{

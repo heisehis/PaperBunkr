@@ -2,8 +2,6 @@ using Paperbunkr.App.Services.Reader.Panels;
 
 namespace Paperbunkr.PanelHarness.Scoring;
 
-/// <summary>How one detected page compares with its hand-labelled truth (docs/superpowers/specs/2026-11-07-panel-model-retraining-design.md, Scorer).</summary>
-/// <param name="OrderRight">Whether the detected order equals the true order. Only meaningful when <paramref name="BoxesRight"/>; null when the true order is unknown.</param>
 internal sealed record PageScore(int Truth, int Detected, int Matched, int Missed, int Extra, bool BoxesRight, bool? OrderRight)
 {
     public bool PageRight => BoxesRight && OrderRight == true;
@@ -27,9 +25,6 @@ internal static class PanelMatcher
         return union <= 0 ? 0 : inter / union;
     }
 
-    /// <summary>
-    /// Greedy one-to-one matching, highest overlap first. Returns, for each detected box, the index of the true box it matched, or -1 for an extra box.
-    /// </summary>
     public static int[] Match(IReadOnlyList<PanelRect> truth, IReadOnlyList<PanelRect> detected, double threshold = IouThreshold)
     {
         var pairs = new List<(double Iou, int T, int D)>();
@@ -59,11 +54,6 @@ internal static class PanelMatcher
         return detectedToTruth;
     }
 
-    /// <summary>
-    /// Scores one page. <paramref name="trueOrder"/> lists the true boxes' indices in reading order (null when unknown).
-    /// A page with no true panels (a text page, an ad) is right only when the pipeline gave up and shows the whole page.
-    /// An unconfident result is scored as its whole-page box, so a splash page labelled as one box around the art is right when the pipeline falls back.
-    /// </summary>
     public static PageScore Score(IReadOnlyList<PanelRect> truth, IReadOnlyList<int>? trueOrder, PagePanels result)
     {
         if (truth.Count == 0)

@@ -14,7 +14,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>A tracked ComicVine or Metron series on the Series tab.</summary>
 public sealed partial class WatchedSeriesRowViewModel : ObservableObject
 {
     public WatchedSeriesRowViewModel(bool watchFutureReleases) => _watchFutureReleases = watchFutureReleases;
@@ -41,7 +40,6 @@ public sealed partial class WatchedSeriesRowViewModel : ObservableObject
     public bool CanOpen => SeriesId is not null;
     public string CountsText => $"{MissingCount} missing · {WantedCount} wanted";
 
-    /// <summary>"Follow": request future issues automatically. The initial value is set through the field, so loading never fires <see cref="FollowChanged"/>.</summary>
     [ObservableProperty]
     private bool _watchFutureReleases;
 
@@ -57,7 +55,6 @@ public sealed partial class WatchedSeriesRowViewModel : ObservableObject
         }
     }
 
-    /// <summary>Takes what the database says now without firing <see cref="FollowChanged"/> (a reload must never look like the user flipping the switch).</summary>
     internal void Update(string name, string? subtitle, int? seriesId, bool isMetron, string? coverUrl, int missing, int wanted, bool follow)
     {
         Name = name;
@@ -84,7 +81,6 @@ public sealed partial class WatchedSeriesRowViewModel : ObservableObject
     }
 }
 
-/// <summary>A series found by the "track a series" search.</summary>
 public sealed class VolumeResultViewModel
 {
     public required ComicVineVolume Volume { get; init; }
@@ -92,16 +88,13 @@ public sealed class VolumeResultViewModel
     public string Subtitle => $"{Volume.Publisher ?? "Unknown publisher"} · {Volume.CountOfIssues} issues";
     public bool IsTracked { get; init; }
 
-    /// <summary>The top-ranked result, worth a nudge when the list is long.</summary>
     public bool IsBestMatch { get; init; }
 
     public RemoteCoverSource Cover { get; init; } = new(null);
 
-    /// <summary>How many ranked results a picker shows at first.</summary>
     public const int PageSize = 15;
 }
 
-/// <summary>The Series tab: what is tracked and followed, and the search that tracks more.</summary>
 public sealed partial class WantedScreenViewModel
 {
     public ObservableCollection<WatchedSeriesRowViewModel> SeriesRows { get; } = new();
@@ -110,7 +103,6 @@ public sealed partial class WantedScreenViewModel
     public bool HasNoSeries => SeriesRows.Count == 0;
     public bool HasSearchResults => SearchResults.Count > 0;
 
-    /// <summary>Which source "Track a series" searches ("ComicVine" or "Metron").</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SeriesSearchWatermark), nameof(HasSeriesProviderCredentials))]
     private string _seriesProviderText = "ComicVine";
@@ -131,7 +123,6 @@ public sealed partial class WantedScreenViewModel
     [ObservableProperty]
     private string _seriesSearchText = string.Empty;
 
-    /// <summary>What the search flyout says about the last search (no results, a bad key). Lives in the flyout, where the user is looking, not in a toast behind it.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSeriesSearchMessage))]
     private string _seriesSearchMessage = string.Empty;
 
@@ -143,7 +134,6 @@ public sealed partial class WantedScreenViewModel
         var desired = new List<WatchedSeriesRowViewModel>();
         var all = context.WatchedSeries.OrderBy(w => w.Name).ToList();
 
-        // A series with no cover of its own borrows its first wanted issue's, then (for Metron, which has none) one from the weekly list's cache.
         var issueCovers = context.WantedIssues.Where(w => w.CoverImageUrl != null).OrderBy(w => w.Id).AsEnumerable()
             .GroupBy(w => w.WatchedSeriesId).ToDictionary(g => g.Key, g => g.First().CoverImageUrl);
         var cachedCovers = PullListService.CachedCovers(context, all.Where(w => w.Provider == ComicProvider.Metron).Select(w => w.ExternalVolumeId));
@@ -208,11 +198,9 @@ public sealed partial class WantedScreenViewModel
 
         try
         {
-            // Ranked by name match (there is no local series to compare with here), and more than ComicVine's first 25 by issue count.
             var volumes = await VolumeSearchService.SearchAndRankAsync(_createProvider(provider), query, new LocalSeriesHints(query), cancellationToken);
             if (provider == ComicProvider.Metron && volumes.Count > 0)
             {
-                // Metron has no series covers: borrow one from the weekly list's cache where the series is in it.
                 using var coverContext = _createContext();
                 var covers = PullListService.CachedCovers(coverContext, volumes.Take(VolumeResultViewModel.PageSize).Select(r => r.Volume.Id));
                 volumes = volumes.Select(r => covers.TryGetValue(r.Volume.Id, out var url) ? r with { Volume = r.Volume with { ImageUrl = url } } : r).ToList();
@@ -228,11 +216,9 @@ public sealed partial class WantedScreenViewModel
         }
     }
 
-    /// <summary>Starts tracking a volume (not following it) and caches its issue list so its missing issues can be shown.</summary>
     [RelayCommand]
     private async Task TrackVolumeAsync(VolumeResultViewModel result, CancellationToken cancellationToken)
     {
-        // Results are only ever shown for the source that was searched, so the selector still names the right one.
         var provider = ComicProviderFactory.Parse(SeriesProviderText);
         using (var check = _createContext())
         {
@@ -256,7 +242,6 @@ public sealed partial class WantedScreenViewModel
                 missing = WantedService.GetMissing(context, watched).Count;
             }
 
-            // The Track button is inside the results list this replaces, and it may still be routing its click.
             _post(() =>
             {
                 Refresh();
@@ -270,7 +255,6 @@ public sealed partial class WantedScreenViewModel
         }
     }
 
-    /// <summary>Stops tracking a series: it, its wants and its cached issue list are removed. Issues already in the library are untouched.</summary>
     [RelayCommand]
     private async Task UntrackSeriesAsync(WatchedSeriesRowViewModel row)
     {

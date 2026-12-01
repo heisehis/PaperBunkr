@@ -5,8 +5,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Insights Today redesign's logic (docs/superpowers/specs/2026-10-20-insights-today-redesign-design.md): the spotlight source rules, the
-/// short subtitle under a shelf cover, and the responsive tile columns.</summary>
 public class InsightsTodayTests : IDisposable
 {
     private readonly string? _originalOverride;
@@ -71,7 +69,6 @@ public class InsightsTodayTests : IDisposable
         var vm = NewVm(goReader: id => opened = id);
         vm.ContinueRows.Add(new AttentionRow("Convergence", "0 of 9 read", 42, 7, "key"));
 
-        // The property change comes from a refresh in the app; reading the properties directly is what the view's bindings do after it.
         Assert.True(vm.HasSpotlight);
         Assert.True(vm.SpotlightIsContinue);
         Assert.Equal("CONTINUE READING", vm.SpotlightHeading);
@@ -85,12 +82,12 @@ public class InsightsTodayTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1240, 3, 3)]    // plenty of room and three tiles: three across
-    [InlineData(1240, 2, 2)]    // two visible tiles share the row instead of leaving a gap
+    [InlineData(1240, 3, 3)]
+    [InlineData(1240, 2, 2)]
     [InlineData(1240, 1, 1)]
-    [InlineData(700, 3, 2)]     // only two 340 px columns fit in 700
+    [InlineData(700, 3, 2)]
     [InlineData(500, 3, 1)]
-    [InlineData(2400, 8, 3)]    // never past MaxColumns
+    [InlineData(2400, 8, 3)]
     public void Columns_FollowTheWidth_NeverMoreThanTheTilesOrTheMaximum(double width, int tiles, int expected) =>
         Assert.Equal(expected, ResponsiveColumnsPanel.ColumnsFor(width, 340, 12, 3, tiles));
 

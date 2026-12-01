@@ -22,7 +22,6 @@ public partial class SmartScreen : UserControl
 
     private readonly AttachedInputRegistration _screenInput;
 
-    /// <summary>The input service this screen's actions arrive through: the application's, unless a test supplies its own.</summary>
     public IInputService InputService
     {
         get => _screenInput.Service;
@@ -34,21 +33,14 @@ public partial class SmartScreen : UserControl
         InitializeComponent();
         _screenInput = ScreenInput.Attach(this, InputScope.SmartLists, new Dictionary<string, Func<bool>>
         {
-            // Each of these rewrites the lists the sidebar and the result grids are bound to, so they run once the key press has finished routing.
-            // Ctrl+N opens the template gallery (smart features §3.2); "Blank list" is its first card.
             [InputActionIds.NewItem] = () => _viewModel is { } vm && ScreenInput.Deferred(() => vm.OpenGalleryCommand.Execute(null)),
             [InputActionIds.Save] = () => _viewModel is { CanSaveList: true } vm && ScreenInput.Deferred(() => vm.SaveCommand.Execute(null)),
             [InputActionIds.SmartDuplicate] = () => _viewModel is { CanDuplicateList: true } vm && ScreenInput.Deferred(() => vm.DuplicateCommand.Execute(null)),
             [InputActionIds.Refresh] = () => _viewModel is { } vm && ScreenInput.Deferred(vm.RefreshSidebar),
         });
-        // Type-ahead (docs/superpowers/specs/2026-09-12-grid-typeahead-rangeselect-quit-design.md) -
-        // no multi-select here to clear (this screen is read-only browse, unlike Library/Books), so
-        // the clear-selection callback is a no-op.
         AddHandler(TextInputEvent, OnScreenTextInput, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnScreenKeyDownForBackspace, RoutingStrategies.Tunnel);
 
-        // Keyboard reach: the three result grids swap by IsVisible and are cleared-and-refilled in place on every list switch or run, which
-        // detaches whichever card held focus. See FocusReclaimer.
         _focus = new FocusReclaimer(this, () => _viewModel is { HasResults: true }, FocusFirstResult);
         KeyDown += (_, e) => e.Handled = FocusReclaimer.TryMoveDirectionally(this, e);
         DataContextChanged += (_, _) =>
@@ -105,7 +97,6 @@ public partial class SmartScreen : UserControl
             return;
         }
 
-        // The Grouped Review overlay is a modal: focus goes into it when it opens and back to where it was when it closes.
         if (_viewModel.IsGroupedReviewOpen)
         {
             _focusBeforeGroupedReview = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
@@ -193,7 +184,6 @@ public partial class SmartScreen : UserControl
         }
     }
 
-    /// <summary>Backdrop click-to-close for the Grouped Review overlay (docs/superpowers/specs/2026-09-05-plugin-grouped-review-and-scan-alerts-design.md §3) - same pattern as LibraryScreen's Add-issue overlay backdrop.</summary>
     private void OnGroupedReviewBackdropPressed(object? sender, PointerPressedEventArgs e)
     {
         if (DataContext is SmartScreenViewModel vm)
@@ -202,13 +192,6 @@ public partial class SmartScreen : UserControl
         }
     }
 
-    /// <summary>
-    /// Spatial arrow-key navigation across the virtualized results grid (docs/superpowers/specs/
-    /// 2026-08-31-keyboard-operability-design.md). <see cref="GridKeyboardNavigation.TryHandleArrowKey"/>
-    /// now handles virtualized panels itself (generalized from this handler's own original
-    /// implementation, once Library's main card grid turned out to need the exact same fix - see
-    /// that method's own doc comment), so this is just the standard wiring every other grid uses.
-    /// </summary>
     private void OnResultCardKeyDown(object? sender, KeyEventArgs e)
     {
         if (sender is not Control fromControl ||

@@ -5,12 +5,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="EventsCardContextMenuBuilder"/> (docs/superpowers/specs/2026-08-31-
-/// keyboard-operability-design.md) - a new menu for the Events &amp; Continuity sidebar rows, which
-/// had none before. Lives on <see cref="MainViewModel"/> (see the builder's own doc comment for why).
-/// Same DB-redirect fixture shape as <see cref="MainViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class EventsCardContextMenuBuilderTests : IDisposable
 {

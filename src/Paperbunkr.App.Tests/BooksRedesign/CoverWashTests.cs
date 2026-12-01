@@ -3,7 +3,6 @@ using Paperbunkr.App.Controls.Books;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The Books colour wash (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §2).</summary>
 public class CoverWashTests
 {
     private static readonly Color Accent = Color.FromRgb(0xC9, 0x80, 0x3F);

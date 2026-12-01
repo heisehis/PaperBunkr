@@ -2,14 +2,8 @@ using Paperbunkr.ShellThumbnails.Interop;
 
 namespace Paperbunkr.ShellThumbnails;
 
-/// <summary>
-/// File type → cover → scaled BGRA pixels. Returns null whenever there's nothing to show (no image in the
-/// file, encrypted/DRM, damaged, unsupported codec, out of time) - Windows then keeps its normal icon
-/// (design decisions 9, 14, 15). Never throws for a bad file; only programming errors escape.
-/// </summary>
 internal static class ThumbnailRenderer
 {
-    /// <summary>The extensions this handler draws, as the design lists them (decision 2, 11).</summary>
     public static readonly IReadOnlyList<string> Extensions = new[]
     {
         ".cbz", ".cbr", ".cb7", ".cbt", ".pdf", ".djvu", ".epub", ".mobi", ".azw", ".azw3",

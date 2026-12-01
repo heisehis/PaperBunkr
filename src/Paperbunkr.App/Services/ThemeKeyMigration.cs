@@ -4,15 +4,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>What <see cref="ThemeKeyMigration.Apply"/> changed: whether anything did, and the one Activity Center note to show (null when the user's look did not move).</summary>
 public sealed record ThemeKeyMigrationResult(bool Changed, string? Notice);
 
-/// <summary>
-/// Moves saved theme keys off the themes retired by the 2026-11-09 roster work (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md
-/// "Migration"): a removed theme becomes its nearest kept theme with the old accent carried over, an OLED variant becomes its family's dark variant
-/// with True black on (True black is what selects the OLED variant now), and a bare key of a family that has since gained variants is written out
-/// in full. Pure and idempotent: running it again changes nothing.
-/// </summary>
 public static class ThemeKeyMigration
 {
     private sealed record Retired(string OldName, string NewKey, string NewName, string Accent);
@@ -33,15 +26,11 @@ public static class ThemeKeyMigration
         ["graphite:oled"] = ("graphite:dark", "Graphite"),
     };
 
-    /// <param name="settings">Edited in place.</param>
-    /// <param name="fullKeyOf">The full <c>family:variant</c> key a bare family key now stands for (its first variant) when that family has several
-    /// variants, else null. Supplied by the catalog so this class stays pure.</param>
     public static ThemeKeyMigrationResult Apply(AppSettings settings, Func<string, string?> fullKeyOf)
     {
         bool changed = false;
         string? notice = null;
 
-        // The active key first: it alone can carry its accent or switch True black on, and it alone gets a note.
         string active = settings.ActiveThemeKey;
         if (RetiredThemes.TryGetValue(active, out var retired))
         {
@@ -67,7 +56,6 @@ public static class ThemeKeyMigration
         return new ThemeKeyMigrationResult(changed, changed ? notice : null);
     }
 
-    /// <summary>A remembered Auto-switch key: retired → its replacement, OLED → dark, bare → full. No accent or True black side effects.</summary>
     private static string? Remembered(string? key, Func<string, string?> fullKeyOf)
     {
         if (string.IsNullOrEmpty(key))

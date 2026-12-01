@@ -3,12 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddComicMetadataEntities</c> migration (docs/superpowers/specs/2026-09-23-metron-
-/// api-utilization-design.md) applies cleanly on a full migrate and that the new schema round-trips.
-/// A full down-migrate is deliberately not tested here, same reasoning as
-/// <see cref="AddReadingGoalsMigrationTests"/>/<see cref="AddLibrarySnapshotsMigrationTests"/>.
-/// </summary>
 public class AddComicMetadataEntitiesMigrationTests : IDisposable
 {
     private readonly string _dbPath;

@@ -11,10 +11,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The "New Smart List" gallery (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.2): kind tabs, "Blank list" first, a
-/// template makes an ordinary editable list with no link back, and the dialog behaves as a modal on the real Smart screen.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SmartTemplateGalleryTests : IDisposable
 {
@@ -123,7 +119,7 @@ public class SmartTemplateGalleryTests : IDisposable
         Assert.Equal(2, list.RootGroup.Conditions.Count);
         Assert.False(vm.Gallery.IsOpen);
         Assert.Equal("Almost finished", vm.ListName);
-        Assert.True(vm.CanSaveList);     // an ordinary user list: editable, not read-only
+        Assert.True(vm.CanSaveList);
     }
 
     [Fact]

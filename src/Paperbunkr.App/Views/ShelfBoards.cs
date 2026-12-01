@@ -7,11 +7,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The shelf boards behind the bookshelf view's spines (Cosmetics pitch #19): one board across the full width at the foot of every row of
-/// <see cref="SpineMetrics.CellHeight"/>. It sits in the same scrolling grid as the spine panel with the same margin, so it scrolls with the spines and
-/// every row lines up exactly. Three flat rectangles per row, so even a 2,000-item library (about a hundred rows) is trivial to draw.
-/// </summary>
 public sealed class ShelfBoards : Control
 {
     public ShelfBoards()

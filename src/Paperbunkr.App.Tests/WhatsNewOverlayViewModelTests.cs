@@ -5,10 +5,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="WhatsNewOverlayViewModel"/> - the "entries since last run" selection and the two
-/// display modes (docs/superpowers/specs/2026-09-09-startup-onboarding-whats-new-design.md).
-/// </summary>
 public class WhatsNewOverlayViewModelTests
 {
     private static readonly IReadOnlyList<ChangelogEntry> Entries =

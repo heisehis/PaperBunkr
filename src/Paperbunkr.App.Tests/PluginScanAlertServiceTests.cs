@@ -6,14 +6,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="PluginScanAlertService"/> (docs/superpowers/specs/2026-09-05-plugin-
-/// grouped-review-and-scan-alerts-design.md §4) - proactive Activity Center alerts when a
-/// <c>CreateBookList</c> command's grouped result count grows. Same
-/// <c>PluginPaths.RootDirectory</c>-redirect seam <c>PluginScreenViewModelTests</c> already uses,
-/// and the same synchronous-dispatch <see cref="ActivityService"/> construction
-/// <c>ActivityServiceTests</c> already uses - no Avalonia platform needed.
-/// </summary>
 public sealed class PluginScanAlertServiceTests : IDisposable
 {
     private readonly string _originalRoot;
@@ -34,7 +26,6 @@ public sealed class PluginScanAlertServiceTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
     }
 
-    /// <summary>One command per library book, grouped - group count tracks <see cref="TestPluginApplication.Library"/>'s size directly, so a test can just resize the library instead of writing new fixture scripts per scenario.</summary>
     private void WriteGroupedPlugin()
     {
         string dir = Path.Combine(_root, "scan-alert-probe");
@@ -93,7 +84,7 @@ public sealed class PluginScanAlertServiceTests : IDisposable
         await service.CheckForNewGroupsAsync();
         await service.CheckForNewGroupsAsync();
 
-        Assert.Single(activity.Alerts); // dedupe keeps repeats to one row, but this also proves no *new* growth was seen
+        Assert.Single(activity.Alerts);
     }
 
     [Fact]
@@ -120,11 +111,11 @@ public sealed class PluginScanAlertServiceTests : IDisposable
         await service.CheckForNewGroupsAsync();
         Assert.Equal("2 possible duplicates found", Assert.Single(activity.Alerts).Title);
 
-        _app.Library = new List<Issue> { new() { Id = 1 } }; // shrinks - no alert (count did not grow)
+        _app.Library = new List<Issue> { new() { Id = 1 } };
         await service.CheckForNewGroupsAsync();
-        Assert.Equal("2 possible duplicates found", Assert.Single(activity.Alerts).Title); // unchanged, no new alert
+        Assert.Equal("2 possible duplicates found", Assert.Single(activity.Alerts).Title);
 
-        _app.Library = new List<Issue> { new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 } }; // regrows past 2
+        _app.Library = new List<Issue> { new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 } };
         await service.CheckForNewGroupsAsync();
         Assert.Equal("3 possible duplicates found", Assert.Single(activity.Alerts).Title);
     }

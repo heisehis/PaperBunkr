@@ -6,9 +6,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.ViewModels;
 
-// Reading aids: the line ruler and auto-scroll (docs/superpowers/specs/2026-10-27-books-slice3b-reader-typography-aids-design.md §4).
-// The ruler's on/off state and the auto-scroll speed are remembered globally; auto-scroll itself always starts off. The drawing and the
-// requestAnimationFrame loop live in the page (BookReaderScreen.axaml.cs), which follows these properties.
 public partial class BookReaderScreenViewModel
 {
     private bool _seedingAids;
@@ -22,13 +19,10 @@ public partial class BookReaderScreenViewModel
     [ObservableProperty]
     private int _autoScrollSpeed = BookAutoScrollMath.DefaultSpeed;
 
-    /// <summary>Raised with -1 / +1 when the ruler should move a line; the page applies it.</summary>
     public event Action<int>? RulerMoveRequested;
 
-    /// <summary>Pixels the page scrolls each second at the current speed and line height.</summary>
     public double AutoScrollPixelsPerSecond => BookAutoScrollMath.PixelsPerSecond(AutoScrollSpeed, Settings.LineHeightPixels);
 
-    /// <summary>The font sheet's switch binds straight to <see cref="IsAutoScrolling"/>, so paged mode refuses here too, not only in the command.</summary>
     partial void OnIsAutoScrollingChanged(bool value)
     {
         if (value && IsPaged)
@@ -102,7 +96,7 @@ public partial class BookReaderScreenViewModel
     {
         if (!IsAutoScrolling && IsPaged)
         {
-            return; // a scroll-mode aid: paged mode turns pages instead (paged/scroll spec §5.5)
+            return;
         }
 
         IsAutoScrolling = !IsAutoScrolling;
@@ -123,6 +117,5 @@ public partial class BookReaderScreenViewModel
         _activity.NoteInput();
     }
 
-    /// <summary>The page stopped scrolling on its own (end of the chapter, or the reader touched the page).</summary>
     public void OnAutoScrollStoppedByPage() => IsAutoScrolling = false;
 }

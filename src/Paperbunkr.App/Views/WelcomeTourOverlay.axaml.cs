@@ -9,12 +9,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Live spotlight tour overlay (docs/superpowers/specs/2026-08-31-first-run-onboarding-design.md) -
-/// draws its own full-window dimmed scrim with a rectangular cutout around the current step's rail
-/// button, plus a callout positioned near it. Bounds lookup is a UI-tree concern kept in code-behind
-/// rather than <see cref="WelcomeTourOverlayViewModel"/>, which only knows step data/sequencing.
-/// </summary>
 public partial class WelcomeTourOverlay : UserControl
 {
     private const double CutoutPadding = 6;
@@ -59,12 +53,6 @@ public partial class WelcomeTourOverlay : UserControl
         }
     }
 
-    /// <summary>
-    /// Resolves the current step's target rail button by name and repositions the scrim cutout +
-    /// callout around it. If the target can't be found (shouldn't happen - every target is a
-    /// permanently-present rail button, not conditionally rendered), the step is skipped rather than
-    /// rendering a broken frame, per the design's error-handling posture.
-    /// </summary>
     private void UpdateHighlight()
     {
         if (_scrimPath is null || _callout is null || _viewModel is null || !IsEffectivelyVisible)
@@ -100,8 +88,6 @@ public partial class WelcomeTourOverlay : UserControl
             Geometry2 = new RectangleGeometry(cutout),
         };
 
-        // Callout sits to the right of the cutout with a little breathing room, clamped so it never
-        // renders off the right edge of the window at any nav-rail width (collapsed 64px/expanded 200px).
         double calloutX = Math.Min(cutout.Right + 16, Math.Max(0, Bounds.Width - _callout.Bounds.Width - 16));
         double calloutY = Math.Max(0, origin.Value.Y);
         Canvas.SetLeft(_callout, calloutX);

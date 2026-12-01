@@ -8,13 +8,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// A plugin's story-arc source as an <see cref="IReadingListSource"/> (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-
-/// pitch-completion-design.md §C), so the CBL source picker, list creation and Refresh treat it like any built-in source. Every call goes
-/// through <see cref="PluginProviderRegistry.CallAsync{T}"/>; a failure or timeout surfaces as the <see cref="ReadingListSourceException"/>
-/// the existing flows already show as a status line. <see cref="Unavailable"/> stands in for a source whose plugin is gone, so a list
-/// imported from it still opens and its Refresh says why it can't.
-/// </summary>
 public sealed class PluginReadingListSource : IReadingListSource
 {
     private readonly PluginProviderRegistry _registry;
@@ -53,7 +46,6 @@ public sealed class PluginReadingListSource : IReadingListSource
     private ReadingListSourceException Unanswered() =>
         new(DisplayName, $"{DisplayName} didn't answer (the plugin's log says why).");
 
-    /// <summary>What a <c>plugin:</c> key resolves to when its plugin isn't registered: every call says so.</summary>
     public sealed class Unavailable : IReadingListSource
     {
         public Unavailable(string sourceKey) => SourceKey = sourceKey;
@@ -76,7 +68,6 @@ public sealed class PluginReadingListSource : IReadingListSource
         public Task<ArcOverviewInfo?> GetArcOverviewAsync(string arcId, CancellationToken cancellationToken) => Task.FromResult<ArcOverviewInfo?>(null);
     }
 
-    /// <summary>Wires <see cref="ReadingListSourceRegistry"/>'s extension hooks to <paramref name="registry"/>. Called once by the host.</summary>
     public static void Install(PluginProviderRegistry registry)
     {
         ReadingListSourceRegistry.ExtraSources = () => registry.ArcSources

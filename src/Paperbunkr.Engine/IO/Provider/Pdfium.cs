@@ -28,14 +28,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
             return FromBitmap(Image.FromFile(path) as Bitmap);
         }
 
-        /// <summary>
-        /// Renders the page to a <see cref="Bitmap"/>
-        /// </summary>
-        /// <param name="page">The page which is to be rendered.</param>
-        /// <param name="renderTarget">The bitmap to which the page is to be rendered.</param>
-        /// <param name="rectDest">The destination rectangle in <paramref name="renderTarget"/>.</param>
-        /// <param name="orientation">The orientation at which the page is to be rendered.</param>
-        /// <param name="flags">The flags specifying how the page is to be rendered.</param>
         public static void Render(this PdfPage page, Bitmap renderTarget, (int left, int top, int width, int height) rectDest, PageOrientations orientation = PageOrientations.Normal, RenderingFlags flags = RenderingFlags.None)
         {
             if (renderTarget == null)
@@ -53,13 +45,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
             renderTarget.UnlockBits(data);
         }
 
-        /// <summary>
-        /// Renders the page to a <see cref="Bitmap"/>
-        /// </summary>
-        /// <param name="page">The page which is to be rendered.</param>
-        /// <param name="bitmap">The bitmap to which the page is to be rendered.</param>
-        /// <param name="orientation">The orientation at which the page is to be rendered.</param>
-        /// <param name="flags">The flags specifying how the page is to be rendered.</param>
         public static void Render(this PdfPage page, Bitmap bitmap, PageOrientations orientation = PageOrientations.Normal, RenderingFlags flags = RenderingFlags.None)
         {
             page.Render(bitmap, (0, 0, bitmap.Width, bitmap.Height), orientation, flags);

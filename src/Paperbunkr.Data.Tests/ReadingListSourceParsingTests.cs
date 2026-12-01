@@ -3,15 +3,8 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises each Tier-2 adapter's pure HTML/JSON-LD parsing (docs/superpowers/specs/2026-08-22-cbl-
-/// manager-arc-lookup-design.md §6) against literal fixtures shaped like the real markup documented
-/// in <c>_reference/CBLManager/docs/api-notes.md</c> - no live network.
-/// </summary>
 public class ReadingListSourceParsingTests
 {
-    // --- ReadThingsRightSource: range expansion, half-issues, year splitting ---
-
     [Fact]
     public void ReadThingsRight_ExpandsIssueRangeIntoOneArcIssuePerNumber()
     {
@@ -42,10 +35,8 @@ public class ReadingListSourceParsingTests
         string html = "<ul><li>Issue #13 picks up where the 1999 Annual leaves off, setting up the next arc.</li></ul>";
         var issues = ReadThingsRightSource.ParseIssuesFromHtml(html);
 
-        Assert.Empty(issues); // trailing prose after the number fails the end-of-string anchor
+        Assert.Empty(issues);
     }
-
-    // --- ComicBookReadingOrdersSource: dual markup styles ---
 
     [Fact]
     public void ComicBookReadingOrders_ParsesParagraphWrappedIssues()
@@ -81,8 +72,6 @@ public class ReadingListSourceParsingTests
         Assert.Equal("Real Series", issue.Series);
     }
 
-    // --- ReadingOrdersNetSource: RSC-payload regex, no year extraction ---
-
     [Fact]
     public void ReadingOrdersNet_ExtractsSeriesAndNumberFromEscapedTitleField()
     {
@@ -92,10 +81,8 @@ public class ReadingListSourceParsingTests
         var issue = Assert.Single(issues);
         Assert.Equal("Avengers", issue.Series);
         Assert.Equal("14", issue.Number);
-        Assert.Equal(0, issue.Year); // deliberately never extracted - see the source's own doc comment
+        Assert.Equal(0, issue.Year);
     }
-
-    // --- ComicArcSource: schema.org JSON-LD ItemList ---
 
     [Fact]
     public void ComicArc_ParsesItemListIssuesInOrder()

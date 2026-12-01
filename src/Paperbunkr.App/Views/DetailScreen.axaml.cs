@@ -10,7 +10,6 @@ public partial class DetailScreen : UserControl
 {
     private readonly AttachedInputRegistration _screenInput;
 
-    /// <summary>The input service this screen's actions arrive through: the application's, unless a test supplies its own.</summary>
     public IInputService InputService
     {
         get => _screenInput.Service;

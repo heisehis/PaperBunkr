@@ -13,7 +13,6 @@ public sealed record OpdsLink(string Rel, string Href, string? Type, string? Tit
 
     public bool IsThumbnail => Rel.Equals("http://opds-spec.org/image/thumbnail", StringComparison.OrdinalIgnoreCase) || Rel.Equals("x-stanza-cover-image-thumbnail", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A link to another OPDS feed (navigation), judged by its media type.</summary>
     public bool IsFeed => Type is not null && Type.Contains("atom+xml", StringComparison.OrdinalIgnoreCase);
 }
 
@@ -33,7 +32,6 @@ public sealed record OpdsEntry(
 
     public bool IsAcquisition => Acquisitions.Count > 0;
 
-    /// <summary>The feed a navigation entry opens: its first link that points at another feed.</summary>
     public OpdsLink? NavigationLink => IsAcquisition ? null : Links.FirstOrDefault(l => l.IsFeed && !l.Rel.Equals("self", StringComparison.OrdinalIgnoreCase)) ?? Links.FirstOrDefault(l => l.IsFeed);
 
     public OpdsLink? Thumbnail => Links.FirstOrDefault(l => l.IsThumbnail) ?? Links.FirstOrDefault(l => l.IsImage);
@@ -43,9 +41,6 @@ public sealed record OpdsEntry(
 
 public sealed record OpdsFeed(string Title, IReadOnlyList<OpdsEntry> Entries, Uri? Next, Uri? Search, bool SearchIsTemplate, Uri? Start, Uri? Up);
 
-/// <summary>
-/// Parses OPDS 1.2 (Atom) feeds (docs/superpowers/specs/2026-10-27-books-slice4c-opds-design.md §2). Relative links are resolved against the feed's own address.
-/// </summary>
 public static class OpdsFeedParser
 {
     private static readonly XNamespace Atom = "http://www.w3.org/2005/Atom";
@@ -116,7 +111,6 @@ public static class OpdsFeedParser
                 continue;
             }
 
-            // A search template ("/search?q={searchTerms}") must stay a template, so build it against the base without escaping the braces.
             Uri resolved = Uri.TryCreate(baseUri, href, out var uri) ? uri : new Uri(baseUri, "/");
             list.Add(new OpdsLink((string?)link.Attribute("rel") ?? "alternate", resolved.OriginalString, (string?)link.Attribute("type"), (string?)link.Attribute("title")));
         }
@@ -124,7 +118,6 @@ public static class OpdsFeedParser
         return list;
     }
 
-    /// <summary>Atom text may be plain or XHTML (<c>type="xhtml"</c>); either way the summary is plain text.</summary>
     private static string? Text(XElement? element)
     {
         if (element is null)
@@ -138,7 +131,6 @@ public static class OpdsFeedParser
         return text.Length == 0 ? null : text;
     }
 
-    /// <summary>Finds the Atom search template in an OpenSearch description document, or null.</summary>
     public static string? ParseOpenSearchTemplate(string xml)
     {
         var root = XDocument.Parse(xml).Root;

@@ -12,28 +12,7 @@
              x:Class="Paperbunkr.App.Views.ReaderSettingsSheet"
              x:Name="Root">
 
-    <!-- Font & Theme sheet, redesigned into grouped mini-cards rather than 8 flat stacked sections
-         (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md). The approved
-         design's original "controls stay a bottom sheet" call didn't hold up once seen on-screen
-         (real user feedback after the first on-screen pass), so it became a drawer - originally on
-         the right, deliberately opposite ReaderListDrawer's left (TOC/Bookmarks/Highlights/Search),
-         but commit fbaa4de (2026-09-05) later flipped it to the left too, "matching every other
-         reader drawer's now-consistent side" - this comment previously went stale on that point,
-         fixed 2026-09-16.
-
-         Hosted in a real, separately-owned Window (OverlayWindowController, wired from
-         ReaderSettingsSheet.axaml.cs) rather than a Popup - Popup + ShouldUseOverlayLayer="False"
-         alone does NOT reliably keep this sheet above the reading pane's native WebView in this
-         app: Program.cs's Win32PlatformOptions.OverlayPopups = true overrides it app-wide (see the
-         detailed airspace-problem note above BookReaderScreen.axaml's own NativeWebView element). A
-         real Window isn't subject to OverlayPopups at all. This Grid is UserControl.Content only
-         nominally - the code-behind detaches it immediately in the constructor and re-parents it
-         into/out of a real Window as IsOpen changes, so it never actually renders inline here. -->
     <Grid x:Name="OverlayRoot" Width="{Binding #Root.OverlayReference.Bounds.Width}" Height="{Binding #Root.OverlayReference.Bounds.Height}">
-        <!-- Local styles declared here (not UserControl.Styles) so they travel with this Grid when
-             it's reparented into the overlay Window - Avalonia resolves Styles by walking up from
-             the styled element's own current logical parent, and once this Grid is re-parented, the
-             UserControl above stops being an ancestor. -->
         <Grid.Styles>
             <Style Selector="TextBlock.cardTitle">
                 <Setter Property="FontSize" Value="12" />
@@ -43,14 +22,12 @@
             </Style>
         </Grid.Styles>
         <Border Background="{DynamicResource PbReaderScrimBrush}" PointerPressed="OnScrimPointerPressed" />
-            <!-- A floating card under the actions cluster (books redesign §5.3), its tokens re-tinted from the book theme in code-behind. -->
             <Border x:Name="SheetCard" HorizontalAlignment="Right" Width="360" Margin="0,72,16,16" Background="{DynamicResource PbChromeBrush}"
                     BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusLg}"
                     BoxShadow="{StaticResource PbElevationShadow}" Padding="16">
                 <ScrollViewer>
                 <StackPanel Spacing="14">
 
-                    <!-- Paged or scroll (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §5): app-wide, remembered. -->
                     <Border Classes="card" IsVisible="{Binding #Root.HasReadingAids}">
                         <StackPanel Spacing="14">
                             <TextBlock Classes="cardTitle" Text="LAYOUT" Foreground="{Binding #Root.SheetForeground}" />
@@ -115,8 +92,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Slice 3b (docs/superpowers/specs/2026-10-27-books-slice3b-reader-typography-aids-design.md §3). Justify and
-                         hyphenation are per-book (global default + override); the book's-own-styling switch and the installed font are global. -->
                     <Border Classes="card" IsVisible="{Binding #Root.HasTypographyControls}">
                         <StackPanel Spacing="14">
                             <TextBlock Classes="cardTitle" Text="TEXT" Foreground="{Binding #Root.SheetForeground}" />
@@ -205,8 +180,6 @@
                     <Border Classes="card">
                         <StackPanel Spacing="14">
                             <TextBlock Classes="cardTitle" Text="THEME" Foreground="{Binding #Root.SheetForeground}" />
-                            <!-- The active theme's swatch carries an accent ring (books redesign §5.3). -->
-                            <!-- Tag carries the sheet: the content is moved into its own window when open, so the template cannot find the sheet as an ancestor. -->
                             <ItemsControl ItemsSource="{Binding #Root.ThemeOptions}" Tag="{Binding #Root}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>

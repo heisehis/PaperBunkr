@@ -6,14 +6,8 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>One row of a book's table of contents: the spine file it lives in, the element id to jump to inside it, and how much text it covers.</summary>
 public sealed record BookTocEntry(int ChapterIndex, string Title, string? Fragment, string? PartTitle, long Length);
 
-/// <summary>
-/// Flattens a book's chapters into the table-of-contents rows the reader drawer and the Detail Chapters tab show. A spine file is not a chapter: a real EPUB can hold 26
-/// chapters in 6 files, and its own contents page lists all 26. So each file contributes one row per entry the book's nav gives it (<see cref="BookChapter.Sections"/>), or a
-/// single row for itself when the nav has nothing there (a cover, an unlisted file).
-/// </summary>
 public static class BookTocBuilder
 {
     private static readonly Regex Tags = new("<[^>]+>", RegexOptions.Compiled);
@@ -43,10 +37,6 @@ public static class BookTocBuilder
         return entries;
     }
 
-    /// <summary>
-    /// The row the reader is in: the last row of the current file whose target is at or before the current block, else that file's first row. <paramref name="currentHtml"/> is the markup
-    /// the block id belongs to (with the reader's ids injected); returns -1 when the file has no row.
-    /// </summary>
     public static int ActiveIndex(IReadOnlyList<BookTocEntry> entries, int chapterIndex, string? currentHtml, string? blockId)
     {
         int first = -1;

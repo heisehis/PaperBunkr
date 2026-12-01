@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="NeedsReviewViewModel"/>'s "Duplicate Files" section (docs/superpowers/specs/
-/// 2026-09-05-duplicate-files-review-design.md) - the fifth of its five current sections. Same
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/> + <see cref="AvaloniaTestCollection"/>
-/// approach <see cref="NeedsReviewViewModelTests"/> already established, kept in its own file rather
-/// than folded into that one (which is scoped to Metadata Proposals).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DuplicateFilesReviewTests : IDisposable
 {
@@ -54,7 +47,6 @@ public class DuplicateFilesReviewTests : IDisposable
 
     private PaperbunkrDbContext OpenContext() => new(_dbOptions);
 
-    /// <summary>Seeds a duplicate pair (same series+number, different file/size) - the larger sorts first per <c>BuildDuplicateGroups</c>.</summary>
     private (int LargerId, int SmallerId) SeedDuplicatePair(string number = "12", bool acknowledged = false)
     {
         using var context = OpenContext();
@@ -106,7 +98,7 @@ public class DuplicateFilesReviewTests : IDisposable
 
         Assert.True(vm.HasDuplicateFileItems);
         var group = Assert.Single(vm.DuplicateGroupItems);
-        Assert.Equal(3, group.Candidates.Count); // both previously-dismissed members reappear alongside the new one
+        Assert.Equal(3, group.Candidates.Count);
     }
 
     [Fact]
@@ -162,7 +154,7 @@ public class DuplicateFilesReviewTests : IDisposable
 
         Assert.False(vm.HasDuplicateFileItems);
         using var verifyContext = OpenContext();
-        Assert.Equal(2, verifyContext.Issues.Count()); // one survivor per pair
+        Assert.Equal(2, verifyContext.Issues.Count());
         Assert.All(verifyContext.Issues, i => Assert.Equal(50_000_000, i.FileSize));
     }
 
@@ -178,7 +170,7 @@ public class DuplicateFilesReviewTests : IDisposable
 
         Assert.False(vm.HasDuplicateFileItems);
         using var verifyContext = OpenContext();
-        Assert.Equal(4, verifyContext.Issues.Count()); // dismissing never removes a row
+        Assert.Equal(4, verifyContext.Issues.Count());
         Assert.All(verifyContext.Issues, i => Assert.True(i.DuplicateAcknowledged));
     }
 

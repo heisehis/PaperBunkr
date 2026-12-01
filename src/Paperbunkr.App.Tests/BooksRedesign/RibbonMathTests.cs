@@ -2,7 +2,6 @@ using Paperbunkr.App.Services.Books;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The chapter ribbon's widths (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §2).</summary>
 public class RibbonMathTests
 {
     [Fact]
@@ -14,7 +13,6 @@ public class RibbonMathTests
     {
         var weights = RibbonMath.Weights([1000, 1000, 1]);
 
-        // average 667, floor 35% of it = 233.4
         Assert.True(weights[2] > 200 && weights[2] < 240, $"floor was {weights[2]}");
         Assert.Equal(1000, weights[0]);
     }

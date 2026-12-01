@@ -18,10 +18,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 {
     public static class HeifAvifImage
     {
-        // Written fresh for Paperbunkr (docs/onboarding.md §2/§4): the DllImport target below
-        // was already the portable bare-name pattern in CE (no baked-in path/extension), so this
-        // mainly adds the explicit resolver registration used consistently across all five native
-        // shims instead of relying only on default OS search-path behavior.
         public static class NativeMethods
         {
             static NativeMethods()
@@ -32,9 +28,9 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
             public enum heif_filetype_result
             {
                 heif_filetype_no,
-                heif_filetype_yes_supported,   // it is heif and can be read by libheif
-                heif_filetype_yes_unsupported, // it is heif, but cannot be read by libheif
-                heif_filetype_maybe // not sure whether it is an heif, try detection with more input data
+                heif_filetype_yes_supported,
+                heif_filetype_yes_unsupported,
+                heif_filetype_maybe
             };
 
             [DllImport("libheif", CallingConvention = CallingConvention.Cdecl)]
@@ -91,12 +87,10 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 			if (data.Length < 12 || !Environment.Is64BitProcess)
 				return false;
 
-			// Check bytes 4 to 7
 			string typeTag = Encoding.ASCII.GetString(data, 4, 4);
 			if (typeTag != "ftyp")
 				return false;
 
-			// Check bytes 8 to 11
 			string fileType = Encoding.ASCII.GetString(data, 8, 4);
 			var supportedTypes = new[] { "heic", "heix", "avif", "jpeg", "j2ki" };
 
@@ -194,10 +188,10 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
                             }
                             else if (alpha == 0xff)
                             {
-                                dstScan0[dstPos + 0] = srcScan0[srcPos + 2];//B
-                                dstScan0[dstPos + 1] = srcScan0[srcPos + 1];//G
-                                dstScan0[dstPos + 2] = srcScan0[srcPos + 0];//R
-                                dstScan0[dstPos + 3] = 0xff;// srcScan0[pos + 0];//A
+                                dstScan0[dstPos + 0] = srcScan0[srcPos + 2];
+                                dstScan0[dstPos + 1] = srcScan0[srcPos + 1];
+                                dstScan0[dstPos + 2] = srcScan0[srcPos + 0];
+                                dstScan0[dstPos + 3] = 0xff;
                             }
                             else
                             {
@@ -259,7 +253,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 
             try
             {
-                HeifChroma chroma = HeifChroma.InterleavedRgba32;//It seems all output are 32bit anyway, and the CopyRgba assumes destination is 32bit
+                HeifChroma chroma = HeifChroma.InterleavedRgba32;
 
                 temp = new HeifImage(image.Width, image.Height, colorspace, chroma);
                 temp.AddPlane(HeifChannel.Interleaved, image.Width, image.Height, 8);
@@ -317,14 +311,14 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
             {
                 for (int x = 0; x < width; x++)
                 {
-                    int srcBitDepth = inputHasAlpha ? 4 : 3;//Input bit depth
+                    int srcBitDepth = inputHasAlpha ? 4 : 3;
                     int srcPos = y * srcStride + x * srcBitDepth;
-                    int dstPos = y * dstStride + x * 4;//Change to 3 if output isnt 32bit
+                    int dstPos = y * dstStride + x * 4;
 
-                    dstScan0[dstPos + 0] = srcScan0[srcPos + 2];//B
-                    dstScan0[dstPos + 1] = srcScan0[srcPos + 1];//G
-                    dstScan0[dstPos + 2] = srcScan0[srcPos + 0];//R
-                    dstScan0[dstPos + 3] = inputHasAlpha ? srcScan0[srcPos + 3] : (byte)0xff;//A //Remove if output isn't 32bit
+                    dstScan0[dstPos + 0] = srcScan0[srcPos + 2];
+                    dstScan0[dstPos + 1] = srcScan0[srcPos + 1];
+                    dstScan0[dstPos + 2] = srcScan0[srcPos + 0];
+                    dstScan0[dstPos + 3] = inputHasAlpha ? srcScan0[srcPos + 3] : (byte)0xff;
                 }
             }
         } 

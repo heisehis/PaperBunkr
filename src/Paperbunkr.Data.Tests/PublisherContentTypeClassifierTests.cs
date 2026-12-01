@@ -42,12 +42,6 @@ public class PublisherContentTypeClassifierTests
         Assert.Equal(default, readingMode);
     }
 
-    /// <summary>
-    /// Dark Horse publishes both Western comics and licensed manga; Tapas is a mixed-content
-    /// webtoon/manhwa platform. Both are deliberately excluded from the lookup table (design doc's
-    /// "Deliberately excluded" list) rather than guessed at, since a confident-looking wrong answer
-    /// is worse than staying Unknown.
-    /// </summary>
     [Theory]
     [InlineData("Dark Horse Comics")]
     [InlineData("Tapas")]

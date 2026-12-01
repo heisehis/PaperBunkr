@@ -39,10 +39,6 @@ namespace cYo.Projects.ComicRack.Engine
                 && GetAttribute(x).Properties.FirstOrDefault() == tag.PropertyName);
 		}
 
-		/// <summary>
-		/// Finds the IVirtualTag based on the Hint Attribute & the corresponding IVirtualTag.
-		/// Returns an alternate string for the Description used in SmartLists
-		/// </summary>
 		public override string DescriptionNeutral
 		{
 			get

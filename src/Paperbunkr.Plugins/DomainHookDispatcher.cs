@@ -3,46 +3,17 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins;
 
-/// <summary>What went wrong with a domain-hook invocation - reported to the host at most once per command per session.</summary>
 public enum DomainHookProblemKind
 {
-    /// <summary>The command threw.</summary>
     Failed,
 
-    /// <summary>The command was still running after the timeout; its cancellation token was tripped.</summary>
     TimedOut,
 
-    /// <summary>The command's queue was full, so the oldest waiting event was dropped.</summary>
     EventsDropped,
 }
 
-/// <summary>One problem worth telling the user about. <see cref="Message"/> is human-readable.</summary>
 public sealed record DomainHookProblem(Command Command, string Hook, DomainHookProblemKind Kind, string Message);
 
-/// <summary>
-/// Runs the Plugin API 4.1 domain-event hooks safely (docs/superpowers/specs/2026-09-20-plugin-api-4-1-
-/// design.md §5.1). These hooks fire from places that must never wait on a plugin - the reader
-/// finishing a book, a library scan ending - so:
-/// <list type="bullet">
-/// <item><b>Fire-and-forget.</b> <see cref="Dispatch{TGlobals}"/> returns immediately; the plugin runs on
-/// the thread pool. The return value is ignored (these hooks are notification-only).</item>
-/// <item><b>One invocation at a time per command, with a bounded queue.</b> Each command owns a serial
-/// lane with room for <see cref="DefaultQueueCapacity"/> waiting events; when it's full the <em>oldest</em>
-/// waiting event is dropped. Queue rather than coalesce: a <c>BookRead</c> or <c>MissingFileDetected</c>
-/// event is individually meaningful, so keeping only the latest would lose reads. This bound, not the
-/// token, is what protects the thread pool from a plugin that hangs.</item>
-/// <item><b>A cooperative cancellation token and a timeout.</b> Every invocation gets a
-/// <see cref="CancellationToken"/> (on <see cref="PluginGlobals.CancellationToken"/>) that is tripped
-/// after <see cref="DefaultTimeout"/>. A plugin that ignores it, or blocks synchronously, keeps running -
-/// cancellation cannot abort a thread. So a command still running after its timeout is treated as
-/// <b>hung</b>: it gets no new invocation until that call returns, and its queue keeps filling and
-/// dropping as above. A hung plugin therefore costs at most one blocked thread and a bounded queue.</item>
-/// <item><b>Failures are reported, not thrown, and not repeated.</b> Each kind of problem is reported
-/// once per command per session via the callback, so a plugin that fails on every event doesn't spam
-/// alerts.</item>
-/// </list>
-/// Only enabled, non-broken commands run (<see cref="PluginEngine.GetCommands"/>).
-/// </summary>
 public sealed class DomainHookDispatcher
 {
     public const int DefaultQueueCapacity = 16;
@@ -57,9 +28,6 @@ public sealed class DomainHookDispatcher
     private readonly HashSet<(Command, DomainHookProblemKind)> _reported = new();
     private readonly object _reportedGate = new();
 
-    /// <param name="onProblem">Called at most once per (command, problem kind) per session. Never throws into the dispatcher.</param>
-    /// <param name="timeout">Test seam - production uses <see cref="DefaultTimeout"/>.</param>
-    /// <param name="queueCapacity">Test seam - production uses <see cref="DefaultQueueCapacity"/>.</param>
     public DomainHookDispatcher(PluginEngine engine, Action<DomainHookProblem> onProblem, TimeSpan? timeout = null, int queueCapacity = DefaultQueueCapacity)
     {
         _engine = engine;
@@ -68,11 +36,6 @@ public sealed class DomainHookDispatcher
         _capacity = queueCapacity;
     }
 
-    /// <summary>
-    /// Queues <paramref name="hook"/> for every enabled command registered on it and returns
-    /// immediately. <paramref name="globalsFactory"/> builds the typed globals per command, from that
-    /// command's own environment; the dispatcher then sets <see cref="PluginGlobals.CancellationToken"/>.
-    /// </summary>
     public void Dispatch<TGlobals>(string hook, Func<IPluginEnvironment, TGlobals> globalsFactory)
         where TGlobals : PluginGlobals
     {
@@ -94,10 +57,8 @@ public sealed class DomainHookDispatcher
         }
     }
 
-    /// <summary>True while no command has a running or queued invocation.</summary>
     public bool IsIdle => _lanes.Values.All(l => l.IsIdle);
 
-    /// <summary>Test seam: waits until <see cref="IsIdle"/>, or returns false after <paramref name="timeout"/>.</summary>
     public async Task<bool> WaitForIdleAsync(TimeSpan timeout)
     {
         DateTime deadline = DateTime.UtcNow + timeout;
@@ -114,10 +75,8 @@ public sealed class DomainHookDispatcher
         return true;
     }
 
-    /// <summary>Whether <paramref name="command"/> is currently past its timeout and still running.</summary>
     public bool IsHung(Command command) => _lanes.TryGetValue(command, out Lane? lane) && lane.Hung;
 
-    /// <summary>How many events are waiting behind <paramref name="command"/>'s running invocation.</summary>
     public int QueuedCount(Command command) => _lanes.TryGetValue(command, out Lane? lane) ? lane.QueuedCount : 0;
 
     private void Report(Command command, string hook, DomainHookProblemKind kind, string message)
@@ -136,7 +95,6 @@ public sealed class DomainHookDispatcher
         }
         catch (Exception)
         {
-            // Reporting a problem must never become a problem.
         }
     }
 
@@ -237,8 +195,6 @@ public sealed class DomainHookDispatcher
             Task<object?> invocation;
             try
             {
-                // On the thread pool, so a plugin that blocks synchronously before its first await
-                // occupies a pool thread rather than this loop.
                 invocation = Task.Run(() => work.Run(cancellation.Token));
             }
             catch (Exception ex)
@@ -265,12 +221,10 @@ public sealed class DomainHookDispatcher
 
             try
             {
-                // Held here even after a timeout: this lane starts nothing new until the call returns.
                 await invocation.ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (timedOut)
             {
-                // The expected way for a cooperative plugin to honour the cancellation we just asked for.
             }
             catch (Exception ex)
             {

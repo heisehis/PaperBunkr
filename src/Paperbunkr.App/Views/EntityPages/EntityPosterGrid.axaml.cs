@@ -14,14 +14,12 @@ public partial class EntityPosterGrid : UserControl
 
     public EntityPosterGrid() => InitializeComponent();
 
-    /// <summary><c>EntityPosterItem</c>s.</summary>
     public IEnumerable? Items
     {
         get => GetValue(ItemsProperty);
         set => SetValue(ItemsProperty, value);
     }
 
-    /// <summary>The grid's accessible name ("Appearances", "Series").</summary>
     public string? Label
     {
         get => GetValue(LabelProperty);

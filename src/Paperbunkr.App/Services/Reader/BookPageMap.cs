@@ -5,15 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>Where a book page starts: the unit, the block and how many words into that block (0 unless a long paragraph was split).</summary>
 public sealed record BookPageStart(int UnitIndex, string BlockId, int WordOffset);
 
-/// <summary>
-/// Book pages numbered by word count, the same at every font size and window size (docs/superpowers/specs/2026-10-27-books-reader-paged-
-/// scroll-modes-design.md §6.1). A page closes at the first paragraph end once it holds <c>min</c> words, or before a paragraph that would
-/// take it past <c>max</c> once it holds half of <c>min</c> (so a long paragraph does not make a 500-word page, nor a short one a 60-word page).
-/// A paragraph longer than <c>max</c> is split at sentence ends. Every unit starts a new page.
-/// </summary>
 public sealed class BookPageMap
 {
     private static readonly Regex SentenceEnd = new(@"(?<=[.!?…][""'”’)\]]?)\s+", RegexOptions.Compiled);
@@ -30,7 +23,6 @@ public sealed class BookPageMap
 
     public int Count => Pages.Count;
 
-    /// <param name="units">Each unit's blocks in reading order (<see cref="BookBlockReader.Read"/> of the unit's markup).</param>
     public static BookPageMap Build(IReadOnlyList<IReadOnlyList<BookBlock>> units, int minWords, int maxWords)
     {
         maxWords = Math.Max(maxWords, minWords + 1);
@@ -61,7 +53,6 @@ public sealed class BookPageMap
 
             if (!unitStarted)
             {
-                // A unit with no readable text (a cover, an image page) still takes a page, as it does on paper.
                 pages.Add(new BookPageStart(unit, string.Empty, 0));
             }
         }
@@ -69,7 +60,6 @@ public sealed class BookPageMap
         return new BookPageMap(pages, pageOfBlock);
     }
 
-    /// <summary>The page holding the start of a block; for a unit's block that is unknown (or null), the unit's first page. -1 for an unknown unit.</summary>
     public int PageOf(int unitIndex, string? blockId)
     {
         if (blockId is not null && _pageOfBlock.TryGetValue((unitIndex, blockId), out int page))
@@ -88,7 +78,6 @@ public sealed class BookPageMap
         return -1;
     }
 
-    /// <summary>A paragraph as (word offset, word count) pieces: itself when it fits, else sentence runs of at most <paramref name="maxWords"/> words (a sentence longer than that stays whole).</summary>
     private static IEnumerable<(int WordOffset, int Words)> Segments(string text, int maxWords)
     {
         int total = CountWords(text);

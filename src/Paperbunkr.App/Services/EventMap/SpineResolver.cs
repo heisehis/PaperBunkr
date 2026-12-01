@@ -3,16 +3,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>
-/// Chooses the Event Map's trunk series (docs/superpowers/specs/2026-09-25-event-map-design.md §1 "Choosing the spine").
-/// A saved choice that is still a member wins; the sentinel 0 forces relay; otherwise a member series whose name matches
-/// the event's (volume/year ignored) is used, preferring the one with most rows, then the one that appears first.
-/// A spine is never chosen just because a series has the most issues - that drew whole crossover chapters as tie-ins.
-/// The name rule lives in <see cref="EventSpineResolver"/>, shared with the series connector.
-/// </summary>
 public static class SpineResolver
 {
-    /// <summary>Stored in <c>StoryEvent.SpineSeriesId</c> to mean "never use a spine for this event".</summary>
     public const int ForceRelay = EventSpineResolver.ForceRelay;
 
     public static SpineChoice Resolve(EventMapSource source)

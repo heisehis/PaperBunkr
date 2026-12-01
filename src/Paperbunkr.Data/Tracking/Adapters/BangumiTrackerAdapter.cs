@@ -14,20 +14,10 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tracking.Adapters;
 
-/// <summary>
-/// Bangumi (bgm.tv) adapter (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-design.md) -
-/// deliberately no OAuth flow at all, unlike the other three. Bangumi's OAuth token exchange is
-/// documented (community reports) as returning HTTP 500 roughly 10-20% of the time, and its
-/// app-registration/redirect requirements were never confirmed even after direct research - a
-/// Personal Access Token the user generates on bgm.tv's own site and pastes in sidesteps the flaky
-/// endpoint and the unconfirmed unknowns entirely. Stored as a plain <see cref="CredentialKind.ApiKey"/>,
-/// not an OAuth token kind.
-/// </summary>
 public sealed class BangumiTrackerAdapter : ITrackerSearchProvider, ITrackerAdapter, ITrackerDetailedPush
 {
     private const string ApiBase = "https://api.bgm.tv/v0";
 
-    // Bangumi's API guidelines require a descriptive User-Agent identifying the calling application.
     private const string UserAgent = "Paperbunkr/1.0 (+https://github.com/paperbunkr/paperbunkr)";
 
     private readonly HttpClient _httpClient;
@@ -39,9 +29,6 @@ public sealed class BangumiTrackerAdapter : ITrackerSearchProvider, ITrackerAdap
 
     public TrackingService Service => TrackingService.Bangumi;
 
-    /// <summary>Sanitized first (<see cref="TrackerCredentialSanitizer.SanitizeToken"/>) - no
-    /// exchange call for a pasted PAT to catch a stray "Bearer " prefix or trailing whitespace
-    /// early, so it would otherwise fail silently at push time instead.</summary>
     public static void CompleteConnect(PaperbunkrDbContext context, string personalAccessToken) =>
         CredentialStore.Set(context, nameof(TrackingService.Bangumi), CredentialKind.ApiKey, TrackerCredentialSanitizer.SanitizeToken(personalAccessToken));
 
@@ -99,13 +86,6 @@ public sealed class BangumiTrackerAdapter : ITrackerSearchProvider, ITrackerAdap
     public async Task<bool> PushEntryAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken) =>
         (await PushEntryDetailedAsync(context, link, payload, cancellationToken).ConfigureAwait(false)).Success;
 
-    /// <summary>Same as <see cref="PushEntryAsync"/> but returns Bangumi's real error body instead
-    /// of collapsing every failure into a bare <see langword="false"/> - extends the detailed-error
-    /// pattern already shipped this session for MangaBaka/MangaDex to this adapter. <c>rate</c>
-    /// rides the same collection-update call as status/progress - confirmed live via the real
-    /// fetched Bangumi OpenAPI v0 spec (docs/superpowers/specs/2026-09-18-per-tracker-score-and-
-    /// finish-date-design.md); no finish-date field exists on this service at all, confirmed absent
-    /// from that same spec.</summary>
     public async Task<(bool Success, string? ErrorDetail)> PushEntryDetailedAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken)
     {
         string? token = CredentialStore.Get(context, nameof(TrackingService.Bangumi), CredentialKind.ApiKey);
@@ -123,6 +103,11 @@ public sealed class BangumiTrackerAdapter : ITrackerSearchProvider, ITrackerAdap
             body["ep_status"] = chapters;
         }
 
+        if (payload.VolumeProgress is int volumes)
+        {
+            body["vol_status"] = volumes;
+        }
+
         if (payload.UpdateScore)
         {
             body["rate"] = payload.Score is decimal localScore and > 0 ? Math.Clamp((int)Math.Round((double)localScore * 2), 0, 10) : 0;
@@ -131,9 +116,6 @@ public sealed class BangumiTrackerAdapter : ITrackerSearchProvider, ITrackerAdap
         var (succeeded, error) = await SendCollectionRequestDetailedAsync(HttpMethod.Post, token, link.ExternalId, body, cancellationToken).ConfigureAwait(false);
         if (!succeeded)
         {
-            // Bangumi's own community-reported flakiness isn't limited to token exchange (which this
-            // adapter avoids entirely via PAT) - one retry-with-backoff on the actual collection call
-            // before surfacing failure, per the design spec's error-handling section.
             await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
             (succeeded, error) = await SendCollectionRequestDetailedAsync(HttpMethod.Patch, token, link.ExternalId, body, cancellationToken).ConfigureAwait(false);
         }
@@ -141,10 +123,6 @@ public sealed class BangumiTrackerAdapter : ITrackerSearchProvider, ITrackerAdap
         return (succeeded, succeeded ? null : error);
     }
 
-    /// <summary>Uses the same <c>-</c> self-alias as <see cref="PushEntryAsync"/>'s own collection
-    /// endpoint (Bangumi API v0 convention) rather than fetching the real username first - Mihon's
-    /// own <c>statusLibManga</c> uses the real username instead, but nothing else in this adapter
-    /// needs it, and the alias avoids an extra <c>GET /v0/me</c> round trip.</summary>
     public async Task<TrackerRemoteEntry?> GetEntryAsync(PaperbunkrDbContext context, TrackingLink link, CancellationToken cancellationToken)
     {
         var result = await GetEntryOutcomeAsync(context, link, cancellationToken).ConfigureAwait(false);
@@ -241,27 +219,19 @@ public sealed class BangumiTrackerAdapter : ITrackerSearchProvider, ITrackerAdap
     }
 }
 
-/// <summary><see cref="ReadingStatus"/> -&gt; Bangumi's <c>SubjectCollectionType</c> numeric enum.
-/// Only 5 states exist on this service at all, shared across every subject type - no re-reading
-/// concept anywhere, so <see cref="ReadingStatus.ReReading"/> collapses into <c>Doing</c> (3), the
-/// same value as plain <see cref="ReadingStatus.Reading"/>. Permanent, accepted information loss for
-/// this service specifically (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-design.md).</summary>
 public static class BangumiCollectionTypeMapper
 {
     public static int ToCollectionType(ReadingStatus status) => status switch
     {
-        ReadingStatus.Planned => 1,   // Wish
-        ReadingStatus.Completed => 2, // Done
-        ReadingStatus.Reading => 3,   // Doing
-        ReadingStatus.Paused => 4,    // OnHold
-        ReadingStatus.Dropped => 5,   // Dropped
-        ReadingStatus.ReReading => 3, // Doing - collapsed, see summary above
+        ReadingStatus.Planned => 1,
+        ReadingStatus.Completed => 2,
+        ReadingStatus.Reading => 3,
+        ReadingStatus.Paused => 4,
+        ReadingStatus.Dropped => 5,
+        ReadingStatus.ReReading => 3,
         _ => 1,
     };
 
-    /// <summary>Reverse of <see cref="ToCollectionType"/> - <see cref="ReadingStatus.ReReading"/>
-    /// never comes back from this service (collapsed into <c>Doing</c>/3 on the push side already),
-    /// so pulling a 3 always resolves to plain <see cref="ReadingStatus.Reading"/>, never ReReading.</summary>
     public static ReadingStatus FromCollectionType(int type) => type switch
     {
         1 => ReadingStatus.Planned,

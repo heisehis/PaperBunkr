@@ -44,9 +44,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <!-- Reveal motion (docs/superpowers/specs/2026-10-20-motion-system-v2-foundation-overlays-design.md §5.2). The host's
-             controls:Reveal.IsOpen (MainWindow.axaml) owns visibility and puts .open / .closing on this view; the drawer rises 20 px with
-             the damped spring (panel arrival) and fades on the Reveal tokens, and leaves faster on the exit token and curve. -->
         <Style Selector="Border#DrawerRoot">
             <Setter Property="Transitions">
                 <Transitions>
@@ -78,7 +75,6 @@
             CornerRadius="10,10,0,0" BoxShadow="0 -6 24 0 #66000000">
         <Grid RowDefinitions="Auto,Auto,*">
 
-            <!-- Tab strip -->
             <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="8,8,8,0">
                 <Button Grid.Column="0" Classes="tab" Classes.active="{Binding IsActiveTab}"
                         Command="{Binding ShowActiveTabCommand}">
@@ -105,7 +101,6 @@
 
             <Border Grid.Row="1" Height="1" Background="{DynamicResource PbBorderBrush}" />
 
-            <!-- Active tab -->
             <ScrollViewer Grid.Row="2" Padding="12" IsVisible="{Binding IsActiveTab}">
                 <StackPanel Spacing="2">
                     <StackPanel IsVisible="{Binding HasTrackerRetries}" Margin="0,4,0,8">
@@ -138,8 +133,6 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                    <!-- Flat list of jobs + section headings (ActivityJobGrouping) - flat so each job row's commands still bind to this
-                         view model through the one ItemsControl. -->
                     <ItemsControl ItemsSource="{Binding RunningJobsGrouped}">
                         <ItemsControl.DataTemplates>
                             <DataTemplate DataType="models:ActivityGroupHeader">
@@ -175,7 +168,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- History tab -->
             <Grid Grid.Row="2" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsHistory}">
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" Margin="12,10" ColumnSpacing="8">
                     <TextBox Grid.Column="0" Classes="searchBox" Text="{Binding HistorySearch}" PlaceholderText="Search history…"
@@ -204,7 +196,6 @@
                         IsVisible="{Binding HistoryHasMore}" />
             </Grid>
 
-            <!-- Scheduled tab (read-only "up next"; config lives in Preferences → Automation) -->
             <Grid Grid.Row="2" RowDefinitions="*,Auto" IsVisible="{Binding IsScheduled}">
                 <ScrollViewer Grid.Row="0" Padding="12">
                     <StackPanel Spacing="2">

@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="StoryArcGroupingResolver"/> (docs/superpowers/specs/2026-09-17-storyevent-
-/// continuity-autopopulate-design.md, Phase 1) against a real SQLite database.
-/// </summary>
 public class StoryArcGroupingResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -88,7 +84,6 @@ public class StoryArcGroupingResolverTests : IDisposable
 
         Assert.Equal(2, candidates.Count);
         Assert.Contains(candidates, c => c.Publisher == "Marvel");
-        // "DC Comics" normalizes to "DC" - proves the alias map ran, not just a pass-through.
         Assert.Contains(candidates, c => c.Publisher == "DC");
     }
 
@@ -109,7 +104,6 @@ public class StoryArcGroupingResolverTests : IDisposable
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesId = SeedSeries(context, "Avengers");
-        // One issue tags two arcs at once, in the real ComicInfo.xml multi-arc convention.
         SeedIssue(context, seriesId, "1", "Civil War, Secret Invasion", "3, 1", publisher: "Marvel");
         SeedIssue(context, seriesId, "2", "Civil War", "4", publisher: "Marvel");
         SeedIssue(context, seriesId, "3", "Secret Invasion", "2", publisher: "Marvel");
@@ -132,8 +126,6 @@ public class StoryArcGroupingResolverTests : IDisposable
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesId = SeedSeries(context, "Avengers");
-        // Issue 1 tags two arcs but only has one StoryArcNumber token - Secret Invasion's position
-        // is missing (ragged), not misaligned onto Civil War's slot.
         SeedIssue(context, seriesId, "1", "Civil War, Secret Invasion", "3", publisher: "Marvel");
         SeedIssue(context, seriesId, "2", "Civil War", publisher: "Marvel");
         SeedIssue(context, seriesId, "3", "Secret Invasion", publisher: "Marvel");
@@ -179,15 +171,10 @@ public class StoryArcGroupingResolverTests : IDisposable
         context.EventMemberships.Add(new EventMembership { StoryEventId = storyEvent.Id, IssueId = issue1.Id, Position = 0, Role = EventMembershipRole.Core });
         context.SaveChanges();
 
-        // Issue 1 is already tracked under "Civil War" - the remaining 2 untracked issues still
-        // form a valid (>=2) candidate group.
         var candidate = Assert.Single(StoryArcGroupingResolver.GetCandidates(context));
         Assert.Equal(2, candidate.Members.Count);
         Assert.DoesNotContain(candidate.Members, m => m.Issue.Id == issue1.Id);
     }
-
-    // ===================== Punctuation-variant folding (docs/superpowers/specs/2026-09-17-series-
-    // name-matching-and-empty-row-cleanup-design.md) =====================
 
     [Fact]
     public void PunctuationVariantArcNames_AreGroupedTogether_DisplayNameIsMajoritySpelling()
@@ -200,7 +187,7 @@ public class StoryArcGroupingResolverTests : IDisposable
 
         var candidate = Assert.Single(StoryArcGroupingResolver.GetCandidates(context));
 
-        Assert.Equal("Cataclysm - The Ultimates", candidate.ArcName); // 2 of 3 issues use this spelling
+        Assert.Equal("Cataclysm - The Ultimates", candidate.ArcName);
         Assert.Equal(3, candidate.Members.Count);
     }
 

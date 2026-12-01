@@ -12,9 +12,6 @@
              x:DataType="vm:PreferencesScreenViewModel">
 
     <UserControl.Styles>
-        <!-- Connections service gallery (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md). A tile is a real Button:
-             brand mark + name, then a status dot + text. A connected tile keeps the soft accent tint the 2026-09-07 redesign introduced; the
-             tile whose pane is open gets an accent border. Pb* tokens only, so every theme applies. -->
         <Style Selector="Button.clickCard">
             <Setter Property="Width" Value="156" />
             <Setter Property="Margin" Value="0,0,8,8" />
@@ -33,8 +30,6 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <!-- One tile template for all three groups (and the two non-account tiles): brand mark + name, then status. The whole tile opens that
-             service's inline pane; there is no modal any more. -->
         <DataTemplate x:Key="ConnectionTileTemplate" x:DataType="models:ConnectionProviderRow">
             <Button Classes="clickCard" Padding="12,8" Classes.connConnected="{Binding StatusIsGood}" Classes.active="{Binding IsSelected}"
                     Command="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).OpenConnectionDialogCommand}"
@@ -66,7 +61,6 @@
                                AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
 
-                <!-- Attention strip: only when a saved account failed its last check. -->
                 <Border IsVisible="{Binding HasAttention}" Background="{DynamicResource PbBadgeSoftBrush}" BorderBrush="{DynamicResource PbBadgeBrush}"
                         BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,8">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
@@ -94,7 +88,6 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <!-- Download automation (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md 7) -->
                 <StackPanel Tag="connections.downloadAutomation" Spacing="8">
                     <TextBlock Classes="settingsGroupCaption" Text="DOWNLOADS" Margin="0" />
                     <ItemsControl ItemsSource="{Binding DownloadTiles}" ItemTemplate="{StaticResource ConnectionTileTemplate}">
@@ -102,12 +95,10 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <!-- The inline pane for whichever tile is selected (replaces the old modal; IsConnectionDialogOpen is true while a tile is selected). -->
                 <Border IsVisible="{Binding IsConnectionDialogOpen}" Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
                         BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="18" AutomationProperties.Name="Connection settings">
                     <StackPanel Spacing="14">
 
-                        <!-- Header, help and the per-kind forms: bound to the selected row. -->
                         <StackPanel Spacing="12" DataContext="{Binding SelectedConnectionProvider}" x:DataType="models:ConnectionProviderRow">
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
@@ -133,7 +124,6 @@
                                     </StackPanel>
                                 </Button>
 
-                                <!-- Two-step inline Disconnect (TwoStepConfirm): the first press arms "Confirm disconnect?" for 3 seconds. -->
                                 <Button Grid.Column="2" Classes="ghost" Foreground="{DynamicResource PbDangerBrush}"
                                         IsVisible="{Binding CanDisconnect}" Command="{Binding DisconnectConfirm.TriggerCommand}"
                                         AutomationProperties.AutomationId="ConnectionDisconnect">
@@ -152,7 +142,6 @@
 
                             <TextBlock Text="{Binding HelpText}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
 
-                            <!-- OAuth shape: AniList, MyAnimeList, Shikimori -->
                             <StackPanel Spacing="10" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ConnectionDialogKind.OAuth}}">
                                 <TextBlock Classes="fieldLabel" Text="CLIENT ID" Margin="0,4,0,0" />
                                 <TextBox AutomationProperties.Name="Client ID" Text="{Binding ClientId}" PlaceholderText="Client ID" />
@@ -165,7 +154,6 @@
                                         Command="{Binding CompleteCommand}" HorizontalAlignment="Left" />
                             </StackPanel>
 
-                            <!-- Token shape: Bangumi, MangaBaka, ComicVine -->
                             <StackPanel Spacing="10" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ConnectionDialogKind.Token}}">
                                 <TextBlock Classes="fieldLabel" Text="ACCESS TOKEN OR API KEY" Margin="0,4,0,0" />
                                 <TextBox AutomationProperties.Name="Personal Access Token or API Key" Text="{Binding SecretValue}" PlaceholderText="Personal Access Token / API Key" PasswordChar="•" />
@@ -173,7 +161,6 @@
                                         Command="{Binding SaveCommand}" HorizontalAlignment="Left" />
                             </StackPanel>
 
-                    <!-- Prowlarr: address + API key. Fields live on the acquisition view-model (one source of truth), reached through the section's DataContext. -->
                     <StackPanel Spacing="10" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ConnectionDialogKind.Prowlarr}}">
                         <TextBox Text="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).Acquisition.ProwlarrUrl}" PlaceholderText="http://localhost:9696"
                                  AutomationProperties.Name="Prowlarr address" AutomationProperties.AutomationId="ConnectionProwlarrUrl" />
@@ -196,7 +183,6 @@
                                    FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource PbSuccessBrush}" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
 
-                    <!-- qBittorrent: web UI address, username, password, category. -->
                     <StackPanel Spacing="10" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ConnectionDialogKind.QBittorrent}}">
                         <TextBox Text="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).Acquisition.QBittorrentUrl}" PlaceholderText="http://localhost:8080"
                                  AutomationProperties.Name="qBittorrent web UI address" AutomationProperties.AutomationId="ConnectionQBittorrentUrl" />
@@ -223,9 +209,7 @@
                                    FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource PbSuccessBrush}" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
 
-                            <!-- Credential shape: Metron (under its Account tab), MangaUpdates, Kitsu -->
                             <StackPanel Spacing="10" IsVisible="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).ShowCredentialBody}">
-                                <!-- Metron's API token (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md); its old login is the collapsed section below. -->
                                 <StackPanel Spacing="10" IsVisible="{Binding IsMetron}">
                                     <TextBlock Classes="fieldLabel" Text="API TOKEN" Margin="0,4,0,0" />
                                     <TextBox AutomationProperties.Name="Metron API token" AutomationProperties.AutomationId="ConnectionMetronToken"
@@ -257,7 +241,6 @@
                                 </Grid>
                             </StackPanel>
 
-                            <!-- Credential + own app registration shape: MangaDex only - Client ID/Secret (its own Personal Client, no shared public client) plus username/password. -->
                             <StackPanel Spacing="10" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ConnectionDialogKind.CredentialWithClient}}">
                                 <TextBlock Classes="fieldLabel" Text="CLIENT ID" Margin="0,4,0,0" />
                                 <TextBox AutomationProperties.Name="Client ID" Text="{Binding ClientId}" PlaceholderText="Client ID" />
@@ -271,7 +254,6 @@
                                         Command="{Binding PrimaryCommand}" HorizontalAlignment="Left" />
                             </StackPanel>
 
-                            <!-- Metron's Activity tab -->
                             <StackPanel Spacing="6" IsVisible="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).ShowMetronActivityBody}">
                                 <TextBlock Text="{Binding ActivityText}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 <TextBlock Text="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).MetronSync.StatusText}"
@@ -280,11 +262,8 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Metron's tabs (Account is the credential form above) -->
                         <pref:SettingsTabStrip Tabs="{Binding MetronTabs}" IsVisible="{Binding IsMetronSelected}" AutomationProperties.Name="Metron tabs" />
 
-                        <!-- Grand Comics Database data (docs/superpowers/specs/2026-09-27-gcd-data-design.md §2): an optional download. Nothing goes online
-                             until Download / Check for update is clicked; the credit and licence are always visible (CC BY-SA 4.0). -->
                         <StackPanel Tag="connections.gcdData" IsVisible="{Binding ShowGcdBody}">
                             <StackPanel Margin="0" Spacing="6" DataContext="{Binding GcdData}" x:DataType="vm:GcdDataSettingsViewModel">
                             <pref:SettingsRow Icon="DatabaseLink" Title="Series continuity, event metadata and dates"
@@ -345,8 +324,6 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Metron account sync (docs/superpowers/specs/2026-10-05-metron-account-sync-design.md): the only place the app sends reading
-                             data anywhere, so everything is off until the master switch is on and each row says what it sends. -->
                         <StackPanel Tag="connections.metronSync" IsVisible="{Binding ShowMetronSyncBody}">
                             <StackPanel DataContext="{Binding MetronSync}" x:DataType="vm:MetronSyncSettingsViewModel">
                             <pref:SettingsRow Icon="ArrowSync" Title="Sync with my Metron account"
@@ -418,8 +395,6 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Tracking behavior (docs/superpowers/specs/2026-09-18-tracker-behavior-settings-design.md) - global toggles modeled on Komikku's
-                             Settings -> Tracking. Each is read fresh at the moment it applies, so a change takes effect without a restart. -->
                         <StackPanel Tag="connections.trackingBehavior" IsVisible="{Binding ShowBehaviorBody}">
                             <pref:SettingsRow Icon="Link" Title="Open the tracker link panel automatically"
                                                Description="The first time you open a manga that has a metadata source link and a connected tracker account, jump to its tracker link panel. Once per series.">
@@ -435,7 +410,6 @@
                                                   AutomationProperties.AutomationId="AskBeforeClassifying" AutomationProperties.Name="Ask before changing a content type" />
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                            <!-- docs/superpowers/specs/2026-10-06-smart-features-design.md §7.3 -->
                             <pref:SettingsRow Icon="ArrowSync" Title="Refresh provider data when a series is marked completed"
                                                Description="When a series linked to a metadata source becomes Completed, fetch its data from that source once more. Series with no link are never looked up. Shows as a job in the Activity Center.">
                                 <pref:SettingsRow.SettingsContent>
@@ -474,7 +448,6 @@
                             </pref:SettingsRow>
                         </StackPanel>
 
-                        <!-- One-line activity for every account except Metron (which has its Activity tab). -->
                         <TextBlock Text="{Binding SelectedConnectionProvider.ActivityText}" IsVisible="{Binding ShowAccountActivity}" FontSize="12"
                                    Foreground="{DynamicResource PbTextMutedBrush}" />
 

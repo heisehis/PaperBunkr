@@ -100,7 +100,7 @@ public class BookMatchDialogViewModelTests : IDisposable
 
         Assert.True(vm.HasSelection);
         var fields = vm.DiffRows.ToDictionary(r => r.Field);
-        Assert.True(fields[BookFields.Publisher].IsChecked); // empty on the book: pre-ticked
+        Assert.True(fields[BookFields.Publisher].IsChecked);
         fields[BookFields.Isbn].IsChecked = false;
 
         await vm.ApplyCommand.ExecuteAsync(null);

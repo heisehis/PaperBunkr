@@ -4,11 +4,6 @@
                     xmlns:home="using:Paperbunkr.App.ViewModels.Home"
                     xmlns:controls="using:Paperbunkr.App.Controls">
 
-    <!--
-        Needs Attention (docs/superpowers/specs/2026-09-28-home-improvements-design.md I3): the single most useful item from
-        Insights - almost done, then stalled, then a gap - as a slim banner with the series cover (round-3 mockup option B).
-        HomeScreenViewModel leaves this section out of the list entirely when there's nothing to show.
-    -->
     <DataTemplate x:Key="HomeSection.needsAttention" DataType="home:NeedsAttentionSectionViewModel">
         <StackPanel Spacing="10" controls:ScrollReveal.Enabled="True">
             <Grid ColumnDefinitions="*,Auto">

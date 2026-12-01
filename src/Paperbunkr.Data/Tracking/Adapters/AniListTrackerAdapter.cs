@@ -10,37 +10,21 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tracking.Adapters;
 
-/// <summary>
-/// AniList push half of tracker sync (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-
-/// design.md) - search is already covered by <see cref="AniListMetadataProvider"/> implementing
-/// <see cref="ITrackerSearchProvider"/> directly. Uses a fresh, per-request <c>Authorization</c>
-/// header rather than mutating <see cref="AniListHttpClient"/>'s shared instance's default headers -
-/// the read-only metadata provider must stay usable with zero AniList account connected, so an
-/// authenticated write call must never leak onto the shared client's anonymous search/get calls.
-/// </summary>
 public sealed class AniListTrackerAdapter : ITrackerAdapter, ITrackerDetailedPush
 {
     private const string Endpoint = "https://graphql.anilist.co";
     private const string AuthorizeEndpoint = "https://anilist.co/api/v2/oauth/authorize";
 
     private const string SaveMediaListEntryMutation = """
-        mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int, $score: Float, $completedAt: FuzzyDateInput) {
-          SaveMediaListEntry(mediaId: $mediaId, status: $status, progress: $progress, score: $score, completedAt: $completedAt) {
+        mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int, $progressVolumes: Int, $score: Float, $completedAt: FuzzyDateInput) {
+          SaveMediaListEntry(mediaId: $mediaId, status: $status, progress: $progress, progressVolumes: $progressVolumes, score: $score, completedAt: $completedAt) {
             id
           }
         }
         """;
 
-    /// <summary>Fetched once per push/pull (docs/superpowers/specs/2026-09-18-per-tracker-score-
-    /// and-finish-date-design.md) - a user could change their AniList display format on AniList's
-    /// own site between syncs, so this is never persisted locally.</summary>
     private const string GetScoreFormatQuery = "query { Viewer { mediaListOptions { scoreFormat } } }";
 
-    /// <summary><c>mediaListEntry</c> on <c>Media</c> resolves to the authenticated viewer's own list
-    /// entry for that media (confirmed live against AniList's own API docs, docs.anilist.co/guide/
-    /// graphql/queries/media-list) - no separate numeric AniList user id needed, unlike Mihon's own
-    /// <c>findLibManga</c> (which queries <c>Page.mediaList(userId:, mediaId:)</c> and therefore has
-    /// to look up the viewer's id first). Null when unauthenticated or the media has no entry yet.</summary>
     private const string GetMediaListEntryQuery = """
         query ($mediaId: Int) {
           Media(id: $mediaId) {
@@ -63,26 +47,15 @@ public sealed class AniListTrackerAdapter : ITrackerAdapter, ITrackerDetailedPus
 
     public TrackingService Service => TrackingService.AniList;
 
-    /// <summary>Implicit-grant authorize URL - the user's own registered Client ID, pasted into
-    /// Preferences. AniList returns the access token directly in the redirect URL's fragment, no
-    /// exchange call needed (unlike MyAnimeList/Shikimori's authorization-code flows).</summary>
     public static string BuildAuthorizationUrl(string clientId) =>
         $"{AuthorizeEndpoint}?client_id={Uri.EscapeDataString(clientId)}&response_type=token";
 
-    /// <summary>Stores the pasted-back token - sanitized first (<see cref="TrackerCredentialSanitizer.SanitizeFragmentToken"/>)
-    /// since there's no exchange/validation call for the implicit grant to catch a bad paste early;
-    /// a raw, uncleaned paste otherwise fails silently at push time with AniList's generic "Invalid
-    /// token" 400, indistinguishable from a genuinely revoked token.</summary>
     public static void CompleteConnect(PaperbunkrDbContext context, string accessToken) =>
         CredentialStore.Set(context, nameof(TrackingService.AniList), CredentialKind.OAuthAccessToken, TrackerCredentialSanitizer.SanitizeFragmentToken(accessToken));
 
     public async Task<bool> PushEntryAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken) =>
         (await PushEntryDetailedAsync(context, link, payload, cancellationToken).ConfigureAwait(false)).Success;
 
-    /// <summary>Same as <see cref="PushEntryAsync"/> but returns AniList's real error body instead
-    /// of collapsing every failure into a bare <see langword="false"/> - extends the detailed-error
-    /// pattern already shipped this session for MangaBaka/MangaDex to this adapter
-    /// (docs/superpowers/specs/2026-09-18-per-tracker-score-and-finish-date-design.md).</summary>
     public async Task<(bool Success, string? ErrorDetail)> PushEntryDetailedAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken)
     {
         string? accessToken = CredentialStore.Get(context, nameof(TrackingService.AniList), CredentialKind.OAuthAccessToken);
@@ -98,20 +71,14 @@ public sealed class AniListTrackerAdapter : ITrackerAdapter, ITrackerDetailedPus
 
         string status = AniListStatusMapper.ToMediaListStatus(payload.Status);
 
-        // Dictionary, not an anonymous object - omitting a key (rather than sending it as JSON
-        // null) leaves that field untouched on AniList's side, so an ordinary status/progress-only
-        // sync (payload.UpdateScore/UpdateFinishDate both false by default) never risks clearing a
-        // score/date the user set independently, matching Shikimori's own same fix in this file's
-        // sibling adapter. `progress` itself also needs this same omit-don't-null treatment -
-        // confirmed live 2026-09-18 that sending explicit JSON `"progress":null` (which happens
-        // whenever payload.ChapterProgress is null - e.g. the per-tracker panel's push when nothing
-        // was pulled/entered yet) gets rejected with a real 400 "The progress must be an integer",
-        // not silently accepted as "leave unchanged" the way completedAt/score's own null handling
-        // works elsewhere in this file.
         var variables = new Dictionary<string, object?> { ["mediaId"] = mediaId, ["status"] = status };
         if (payload.ChapterProgress is int progress)
         {
             variables["progress"] = progress;
+        }
+        if (payload.VolumeProgress is int volumes)
+        {
+            variables["progressVolumes"] = volumes;
         }
         if (payload.UpdateScore)
         {
@@ -170,10 +137,6 @@ public sealed class AniListTrackerAdapter : ITrackerAdapter, ITrackerDetailedPus
         }
     }
 
-    /// <summary>Fetches the viewer's own AniList score-display format - never persisted, a fresh
-    /// read every call since it can change on AniList's own site between syncs. Defaults to
-    /// <c>POINT_10</c> (the format-conversion mapper's own safe fallback) on any failure, rather
-    /// than blocking the whole push over a secondary query.</summary>
     private async Task<string> GetScoreFormatAsync(string accessToken, CancellationToken cancellationToken)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)
@@ -282,8 +245,6 @@ public sealed class AniListTrackerAdapter : ITrackerAdapter, ITrackerDetailedPus
     }
 }
 
-/// <summary><see cref="ReadingStatus"/> -&gt; AniList's <c>MediaListStatus</c> enum - clean 1:1, no
-/// lossy case (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-design.md).</summary>
 public static class AniListStatusMapper
 {
     public static string ToMediaListStatus(ReadingStatus status) => status switch
@@ -297,9 +258,6 @@ public static class AniListStatusMapper
         _ => "PLANNING",
     };
 
-    /// <summary>Reverse of <see cref="ToMediaListStatus"/> - clean 1:1 both ways, unlike services
-    /// whose push side is already lossy. Unrecognized/null resolves to <see cref="ReadingStatus.Unknown"/>
-    /// rather than guessing.</summary>
     public static ReadingStatus FromMediaListStatus(string? status) => status switch
     {
         "PLANNING" => ReadingStatus.Planned,
@@ -390,10 +348,6 @@ internal sealed class AniListMediaListOptionsDto
     public string? ScoreFormat { get; set; }
 }
 
-/// <summary>Converts Paperbunkr's canonical 0-5 <see cref="Series.Rating"/> scale to/from AniList's
-/// own per-user configurable <c>scoreFormat</c> (docs/superpowers/specs/2026-09-18-per-tracker-
-/// score-and-finish-date-design.md) - sending a raw number blind would silently misdisplay on
-/// AniList's own site.</summary>
 public static class AniListScoreFormatMapper
 {
     public static double ToAniListScore(decimal localScore0To5, string format) => format switch
@@ -403,7 +357,7 @@ public static class AniListScoreFormatMapper
         "POINT_10" => Math.Round((double)localScore0To5 * 2),
         "POINT_5" => Math.Round((double)localScore0To5),
         "POINT_3" => Math.Round((double)localScore0To5 / 5 * 3),
-        _ => Math.Round((double)localScore0To5 * 2), // unrecognized format - fall back to POINT_10's shape
+        _ => Math.Round((double)localScore0To5 * 2),
     };
 
     public static decimal FromAniListScore(double aniListScore, string format) => format switch

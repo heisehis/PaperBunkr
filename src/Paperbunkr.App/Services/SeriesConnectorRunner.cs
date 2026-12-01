@@ -10,12 +10,6 @@ using Paperbunkr.Data.Metadata.SeriesConnector;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Runs the series connector (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5.2). The full run, used by the weekly
-/// "Find related series" task and the Related tab's "Find relations" button: save the local rules, ask Metron about associated series
-/// (when Metron is connected), then save again so what Metron said lands. The local run, used after a scan or a scrape: no network, seconds.
-/// Both honour Preferences › Library › "Find related series automatically".
-/// </summary>
 public static class SeriesConnectorRunner
 {
     public const string TurnedOff = "Turned off in Preferences";
@@ -26,11 +20,9 @@ public static class SeriesConnectorRunner
         return IsEnabled(context);
     }
 
-    /// <summary>Reads the switch without creating the settings row (a background reader must not race the UI to create it). No row = the default, on.</summary>
     public static bool IsEnabled(PaperbunkrDbContext context) =>
         context.AppSettings.AsNoTracking().Select(a => (bool?)a.FindRelatedSeriesAutomatically).FirstOrDefault() ?? true;
 
-    /// <param name="metron">Null = the saved Metron login, if any; tests pass a fake.</param>
     public static async Task<string> RunFullAsync(
         Func<PaperbunkrDbContext> contextFactory,
         IActivityJobHandle? job,
@@ -66,7 +58,6 @@ public static class SeriesConnectorRunner
         return fetch.Failed > 0 ? $"{total.Text} · Metron didn't answer for {fetch.Failed} series (retried next run)" : total.Text;
     }
 
-    /// <summary>The no-network part, for after a scan or a scrape. Null when turned off.</summary>
     public static SeriesConnectorSummary? RunLocal(Func<PaperbunkrDbContext> contextFactory) =>
         IsEnabled(contextFactory) ? SeriesConnectorSweep.Run(contextFactory) : null;
 }

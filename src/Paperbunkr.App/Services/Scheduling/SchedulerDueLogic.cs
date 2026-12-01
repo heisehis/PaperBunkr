@@ -3,23 +3,13 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Scheduling;
 
-/// <summary>What the scheduler should do with a task at a given moment.</summary>
 public enum DueDecision
 {
-    /// <summary>Not enabled, or not yet time.</summary>
     NotDue,
 
-    /// <summary>Due now - enqueue it.</summary>
     Run,
 }
 
-/// <summary>
-/// Pure "is this task due?" logic
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 1) -
-/// no I/O, no clock of its own, so the whole matrix is unit-testable. Level-triggered: "due" is a
-/// function of <see cref="ScheduledTaskState.LastRunUtc"/> / "ran today", never a count of missed
-/// windows, so a long gap produces exactly one run.
-/// </summary>
 public static class SchedulerDueLogic
 {
     public static DueDecision Evaluate(ScheduledTaskState state, DateTimeOffset nowUtc)
@@ -58,7 +48,7 @@ public static class SchedulerDueLogic
 
         if (localNow < todaysTarget)
         {
-            return DueDecision.NotDue; // the scheduled time hasn't arrived today
+            return DueDecision.NotDue;
         }
 
         if (state.LastRunUtc is not DateTime last)
@@ -67,14 +57,9 @@ public static class SchedulerDueLogic
         }
 
         DateTime lastLocalDate = DateTime.SpecifyKind(last, DateTimeKind.Utc).ToLocalTime().Date;
-        return lastLocalDate < localNow.Date ? DueDecision.Run : DueDecision.NotDue; // once per calendar day
+        return lastLocalDate < localNow.Date ? DueDecision.Run : DueDecision.NotDue;
     }
 
-    /// <summary>
-    /// The next time <paramref name="state"/> will become due, for the Automation tab's "Next run"
-    /// column. Null when it would run on the next check point (interval task that's already overdue
-    /// or never run).
-    /// </summary>
     public static DateTimeOffset? NextRun(ScheduledTaskState state, DateTimeOffset nowUtc)
     {
         if (!state.Enabled)

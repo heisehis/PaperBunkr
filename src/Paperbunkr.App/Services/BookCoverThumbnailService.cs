@@ -14,19 +14,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Generates cover thumbnails for Books (docs/superpowers/specs/
-/// 2026-08-09-novels-epub-pdf-support-design.md §3), mirroring <see cref="CoverThumbnailService"/>
-/// for comics. Reflowable-format covers come from the book's embedded cover image; PDF reuses the
-/// <see cref="PageImageDecoder"/> page-0 pipeline.
-///
-/// <para>
-/// Cache files are named <c>{bookId}.jpg</c> (docs/superpowers/specs/2026-09-06-scheduled-tasks-
-/// and-cover-durability-design.md). A cover is only ever moved to the attic when its id matches no
-/// book row; a path change never touches it. User-picked covers live in
-/// <see cref="CustomBookCoverPaths"/> and are never swept.
-/// </para>
-/// </summary>
 public class BookCoverThumbnailService
 {
     private const int ThumbnailLongestEdge = 400;
@@ -39,17 +26,11 @@ public class BookCoverThumbnailService
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal BookCoverThumbnailService(Func<PaperbunkrDbContext> contextFactory)
     {
         _contextFactory = contextFactory;
     }
 
-    /// <summary>
-    /// Generates and caches <paramref name="bookId"/>'s cover at <c>{bookId}.jpg</c>. Returns false
-    /// (without throwing) for a missing/unsupported/corrupt file or a book with no embedded cover.
-    /// <paramref name="force"/> skips the presence check.
-    /// </summary>
     public bool TryGenerateThumbnail(int bookId, string filePath, BookFormat format, bool force = false)
     {
         string destPath = BookCoverThumbnailPaths.GetCachePath(bookId);
@@ -111,11 +92,6 @@ public class BookCoverThumbnailService
         }
     }
 
-    /// <summary>
-    /// Overrides <paramref name="bookId"/>'s displayed cover with a user-picked local image, written
-    /// to <see cref="CustomBookCoverPaths"/> - its own directory, never swept. Any generated
-    /// <c>{id}.jpg</c> is removed so the custom art wins cleanly.
-    /// </summary>
     public bool TrySetCustomCover(int bookId, string sourceImagePath)
     {
         string destPath = CustomBookCoverPaths.GetCachePath(bookId);
@@ -137,10 +113,6 @@ public class BookCoverThumbnailService
         }
     }
 
-    /// <summary>
-    /// Reverts a custom cover: deletes the custom + generated file and the in-memory entry, then
-    /// regenerates the auto cover. EPUB gets its embedded cover back; PDF goes blank.
-    /// </summary>
     public void ResetCover(int bookId, string? filePath, BookFormat format)
     {
         BookCoverImageCache.Invalidate(bookId);
@@ -169,7 +141,6 @@ public class BookCoverThumbnailService
         return true;
     }
 
-    /// <summary>Generates thumbnails for every Book with no cached cover, then attics files whose id matches no book.</summary>
     public async Task GenerateAllAsync(IProgress<(int Done, int Total)> progress, CancellationToken ct = default)
     {
         await Task.Run(
@@ -201,7 +172,6 @@ public class BookCoverThumbnailService
                     }
                     catch
                     {
-                        // One bad file doesn't stop the batch.
                     }
 
                     progress.Report((++done, total));
@@ -212,10 +182,6 @@ public class BookCoverThumbnailService
             ct);
     }
 
-    /// <summary>
-    /// Re-derives a Book's cover from source only when the source file changed since the cover was
-    /// made (mtime-smart), then runs the same id-based attic + prune.
-    /// </summary>
     public async Task VerifyAllAsync(IProgress<(int Done, int Total)> progress, CancellationToken ct = default)
     {
         await Task.Run(
@@ -245,7 +211,6 @@ public class BookCoverThumbnailService
                     }
                     catch
                     {
-                        // One bad file doesn't stop the batch.
                     }
 
                     progress.Report((++done, total));
@@ -256,7 +221,6 @@ public class BookCoverThumbnailService
             ct);
     }
 
-    /// <summary>Regenerates covers only for books with no cover (generated or custom) and a readable source.</summary>
     public async Task RepairMissingAsync(IProgress<(int Done, int Total)> progress, CancellationToken ct = default)
     {
         await Task.Run(

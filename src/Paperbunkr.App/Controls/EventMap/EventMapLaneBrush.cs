@@ -5,12 +5,6 @@ using Avalonia.Controls;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>
-/// <c>em:EventMapLaneBrush.ColorIndex="{Binding ColorIndex}"</c> on a <see cref="Border"/> binds its background to the
-/// lane's skin brush (<see cref="EventMapPalette"/>) as a live resource observable - the equivalent of a
-/// <c>DynamicResource</c> whose key comes from data, which XAML can't express directly. Keeps lane colours following
-/// the runtime skin system instead of a converter's one-time lookup.
-/// </summary>
 public static class EventMapLaneBrush
 {
     public static readonly AttachedProperty<int?> ColorIndexProperty =

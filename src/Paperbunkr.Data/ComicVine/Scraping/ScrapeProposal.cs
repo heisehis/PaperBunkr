@@ -4,13 +4,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.ComicVine.Scraping;
 
-/// <summary>One field a match would change: <see cref="Before"/> to <see cref="After"/>, both as shown to the user.</summary>
 public sealed record ScrapeFieldChange(string Field, string Before, string After, bool IsSeriesField);
 
-/// <summary>
-/// What applying one comic's match would do, worked out by a dry run without saving (docs/superpowers/specs/2026-10-21-scraper-organizer-c-
-/// automation-ux-design.md section 3). Carries the decided volume and issue details, so applying it later asks nothing again.
-/// </summary>
 public sealed record ScrapeProposal(
     int IssueId,
     string BookLabel,
@@ -19,7 +14,6 @@ public sealed record ScrapeProposal(
     ComicVineIssueDetails? Details,
     IReadOnlyList<ScrapeFieldChange> Changes)
 {
-    /// <summary>The changes a dry run left pending in <paramref name="context"/> (issue and series columns), in a stable order.</summary>
     public static IReadOnlyList<ScrapeFieldChange> Collect(PaperbunkrDbContext context)
     {
         var changes = new List<ScrapeFieldChange>();
@@ -27,7 +21,6 @@ public sealed record ScrapeProposal(
         foreach (EntityEntry entry in context.ChangeTracker.Entries().Where(e => e.State == EntityState.Modified && e.Entity is Issue or Series))
         {
             bool series = entry.Entity is Series;
-            // A move to another series is reported by the orchestrator in words; the raw key would read as a number.
             foreach (var property in entry.Properties.Where(p => p.IsModified && p.Metadata.Name != nameof(Issue.SeriesId)))
             {
                 string before = Show(property.OriginalValue);

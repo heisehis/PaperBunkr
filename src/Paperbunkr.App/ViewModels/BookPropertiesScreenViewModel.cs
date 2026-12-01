@@ -16,18 +16,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Book Properties editor overlay (docs/superpowers/specs/2026-08-27-book-properties-editor-
-/// design.md, Piece B2) - the first in-app editor for book metadata (every field is scan-derived
-/// and read-only otherwise). A modal popup composited in MainWindow, same buffered
-/// Load/edit/Save/Cancel shape as <see cref="ReadingListPropertiesScreenViewModel"/>, plus the
-/// <see cref="MetadataEditHistoryService"/> undo/redo hook <see cref="IssuePropertiesScreenViewModel"/>
-/// established.
-///
-/// Undo/redo covers the book row only (title/author/summary/published/series-membership); the
-/// series-level Author/SortName fields edit a shared <see cref="BookSeries"/> row and cover changes
-/// are a file-cache write - both outside the "this book's history" model, see the design doc.
-/// </summary>
 public partial class BookPropertiesScreenViewModel : ViewModelBase
 {
     private readonly Action _goBack;
@@ -40,14 +28,11 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
     private BookFormat _format;
     private string _filePath = string.Empty;
 
-    /// <summary>Buffered until Save - a picked image never touches disk until then, so Cancel discards it for free.</summary>
     private string? _pendingCoverImagePath;
     private bool _resetCoverRequested;
 
-    /// <summary>The book-row values as of <see cref="Load"/> - the "before" half of the undo entry <see cref="Save"/> records.</summary>
     private Dictionary<string, string?> _beforeSnapshot = new();
 
-    /// <summary>Field buffer as of <see cref="Load"/>, for <see cref="HasUnsavedChanges"/>.</summary>
     private string _loadSignature = string.Empty;
 
     public BookPropertiesScreenViewModel(Action goBack, Action<string, string>? notify = null, MetadataEditHistoryService? history = null)
@@ -55,7 +40,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal BookPropertiesScreenViewModel(Action goBack, Func<PaperbunkrDbContext> contextFactory, Action<string, string>? notify = null, MetadataEditHistoryService? history = null, Func<int, Task>? writeBack = null)
     {
         _writeBack = writeBack;
@@ -93,8 +77,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
     [ObservableProperty]
     private string _seriesSortName = string.Empty;
 
-    // --- Books slice 1 fields (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §6) ---
-
     [ObservableProperty]
     private string _subtitle = string.Empty;
 
@@ -107,18 +89,15 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
     [ObservableProperty]
     private string _isbn = string.Empty;
 
-    /// <summary>Position within the series, typed as text so "2.5" and blank both work. Only meaningful with a series name.</summary>
     [ObservableProperty]
     private string _seriesIndexText = string.Empty;
 
-    /// <summary>0-5 in half steps (the <c>StarRating</c> control's value); null = unrated.</summary>
     [ObservableProperty]
     private double? _rating;
 
     [ObservableProperty]
     private string _statusLabel = BookStatusLabels.ToLabel(BookReadingStatus.Unread);
 
-    /// <summary>Comma-separated, edited by a multi-value SuggestBox.</summary>
     [ObservableProperty]
     private string _genres = string.Empty;
 
@@ -130,7 +109,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
     [ObservableProperty]
     private BookVocabulary _vocabulary = BookVocabulary.Empty;
 
-    /// <summary>"Dune Chronicles #2" when the title looks like it belongs to a series the book is not in yet; never applied until accepted.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSuggestedSeries))]
     private string? _suggestedSeriesText;
@@ -139,7 +117,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
 
     public bool HasSuggestedSeries => !string.IsNullOrEmpty(SuggestedSeriesText);
 
-    /// <summary>Where each recorded value came from, for the read-only provenance chips.</summary>
     [ObservableProperty]
     private IReadOnlyList<BookSourceChip> _sourceChips = Array.Empty<BookSourceChip>();
 
@@ -147,10 +124,8 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
 
     partial void OnSourceChipsChanged(IReadOnlyList<BookSourceChip> value) => OnPropertyChanged(nameof(HasSourceChips));
 
-    /// <summary>The loaded values as text, per <see cref="BookFields"/> key - compared with the saved ones to find which fields the user changed (those become Manual).</summary>
     private Dictionary<string, string> _loadedFieldValues = new();
 
-    /// <summary>Live preview only - the pending local pick (once chosen), the book's cached cover, or null after a Reset. Nothing is written until Save.</summary>
     [ObservableProperty]
     private Bitmap? _coverPreview;
 
@@ -213,7 +188,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
         Subtitle, Publisher, LanguageIso, Isbn, SeriesIndexText,
         Rating?.ToString(CultureInfo.InvariantCulture) ?? string.Empty, StatusLabel, Genres, Tags);
 
-    /// <summary>The descriptive fields as comparable text, keyed by <see cref="BookFields"/>.</summary>
     private Dictionary<string, string> FieldValues() => new()
     {
         [BookFields.Subtitle] = Subtitle.Trim(),
@@ -353,7 +327,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
         ResolveSeries(context, book);
         book.SeriesIndex = book.BookSeries is null ? null : seriesIndex;
 
-        // Whatever the user changed is theirs from now on: no file refresh or provider match will overwrite it.
         var after = FieldValues();
         BookMetadataApplier.MarkManual(book, after.Where(kv => _loadedFieldValues.GetValueOrDefault(kv.Key) != kv.Value).Select(kv => kv.Key), DateTime.UtcNow);
 
@@ -365,8 +338,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
             _ = _writeBack(_bookId);
         }
 
-        // Detaching or reassigning may have emptied the old series
-        // (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-design.md, component d).
         if (previousSeriesId != book.BookSeriesId)
         {
             BookSeriesMaintenance.PruneIfEmpty(context, previousSeriesId);
@@ -377,13 +348,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
         _goBack();
     }
 
-    /// <summary>
-    /// Series membership + shared-row fields (docs/superpowers/specs/2026-08-27-book-properties-
-    /// editor-design.md): blank name detaches to standalone; a name matching an existing
-    /// <see cref="BookSeries"/> (case-insensitive) reuses it; an unmatched name creates one. The name
-    /// box never renames the book's current series. <see cref="SeriesAuthor"/>/<see cref="SeriesSortName"/>
-    /// are written onto whichever row the book ends up in (so they affect its siblings too).
-    /// </summary>
     private void ResolveSeries(PaperbunkrDbContext context, Book book)
     {
         string name = SeriesName.Trim();
@@ -394,8 +358,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
             return;
         }
 
-        // Match in memory (case-insensitive) - same "load once, compare with OrdinalIgnoreCase"
-        // approach BookFolderScanService.ScanAll uses for its seriesByName lookup.
         var series = context.BookSeries.ToList()
             .FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
 
@@ -430,7 +392,6 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
-/// <summary>One read-only "Publisher · file" provenance chip in Book Properties.</summary>
 public sealed record BookSourceChip(string Field, string Origin)
 {
     public string Text => $"{Field} · {Origin}";

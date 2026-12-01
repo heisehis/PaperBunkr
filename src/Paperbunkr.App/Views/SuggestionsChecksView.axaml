@@ -10,14 +10,11 @@
              x:Class="Paperbunkr.App.Views.SuggestionsChecksView"
              x:DataType="vm:SuggestionsChecksViewModel">
 
-    <!-- Suggestions & checks (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md): the three review queues that
-         used to sit in the sidebar - "propose, don't assert": nothing is created until Accept, and a dismissal is remembered. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
     </UserControl.Styles>
 
     <StackPanel Margin="24,24,24,40" Spacing="18" MaxWidth="900" HorizontalAlignment="Left">
-        <!-- Header + the two checks -->
         <StackPanel Spacing="10">
             <TextBlock Classes="pbTextHeading" Text="Suggestions &amp; checks" />
             <TextBlock Text="New story events found in your issues' story-arc fields, events that may be the same arc, and series that may share a universe."
@@ -57,14 +54,12 @@
                          IsVisible="{Binding IsStoryEventBatchRunning}" />
         </StackPanel>
 
-        <!-- Nothing to review -->
         <StackPanel Spacing="10" HorizontalAlignment="Center" Margin="0,24,0,0" IsVisible="{Binding IsEmpty}">
             <controls:EmptyIllustration Kind="Timeline" HorizontalAlignment="Center" />
             <TextBlock Text="Nothing to review" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Center" />
             <TextBlock Text="Run Check story events or Check Metron above to look for more." Classes="csFaint" HorizontalAlignment="Center" />
         </StackPanel>
 
-        <!-- New story-event suggestions -->
         <StackPanel Spacing="8" IsVisible="{Binding !HasNoNewStoryEventCandidates}">
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <TextBlock Classes="csSection" Text="New story events" />
@@ -104,7 +99,6 @@
             </ItemsControl>
         </StackPanel>
 
-        <!-- Possible duplicates -->
         <StackPanel Spacing="8" IsVisible="{Binding HasPossibleDuplicates}" IsEnabled="{Binding CanChangeStoryEvents}">
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <TextBlock Classes="csSection" Text="Possible duplicates" />
@@ -132,7 +126,6 @@
             </ItemsControl>
         </StackPanel>
 
-        <!-- Shared-universe suggestions -->
         <StackPanel Spacing="8" IsVisible="{Binding !HasNoNewContinuitySuggestions}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <StackPanel Orientation="Horizontal" Spacing="6">

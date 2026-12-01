@@ -3,12 +3,6 @@ using cYo.Common.Xml;
 
 namespace cYo.Projects.ComicRack.Engine
 {
-	/// <summary>
-	/// Paperbunkr's additions to CE's generated <c>MetronInfo.cs</c> (docs/superpowers/specs/2026-10-05-
-	/// metroninfo-write-back-design.md). Kept in this partial so the generated file stays CE's own v1.0
-	/// copy: the two elements MetronInfo v1.1 added (both optional, so a document without them is still
-	/// valid v1.0), and the serialization CE never needed because it only reads the format.
-	/// </summary>
 	public partial class MetronInfo
 	{
 		[System.Xml.Serialization.XmlElementAttribute("AlternativeNumber")]
@@ -26,7 +20,6 @@ namespace cYo.Projects.ComicRack.Engine
 			}
 		}
 
-		/// <summary>Returns null for anything that does not parse as a MetronInfo document.</summary>
 		public static MetronInfo TryRead(Stream inStream)
 		{
 			try

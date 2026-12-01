@@ -12,12 +12,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library's lens tabs end to end through <see cref="LibraryScreenViewModel"/> (docs/superpowers/specs/
-/// 2026-10-04-library-redesign-design.md, Slice 1): what each lens shows in both granularities, that the counts add up
-/// and follow the search and the chips, that the lens persists and travels with a Workspace, and that the toolbar's
-/// tabs answer <see cref="TabStrip.Step"/>. Same temp-database isolation as <see cref="LibraryWorkspaceTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryLensTests : IDisposable
 {
@@ -47,7 +41,6 @@ public class LibraryLensTests : IDisposable
         }
     }
 
-    /// <summary>One issue per entry: null = never opened, otherwise the last page read of a 20-page issue (19 = finished).</summary>
     private static void Seed(string name, string publisher, params int?[] lastPagesRead)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -71,7 +64,6 @@ public class LibraryLensTests : IDisposable
         context.SaveChanges();
     }
 
-    /// <summary>"Fresh" is untouched, "Midway" has one finished, one half-read and one unopened issue, "Done" is finished.</summary>
     private static void SeedThreeSeries()
     {
         Seed("Fresh", "DC", null, null);
@@ -119,7 +111,6 @@ public class LibraryLensTests : IDisposable
 
         Assert.Equal(new[] { expected }, CardNames(vm));
         Assert.Equal("1 series", vm.ResultSummary);
-        // The other tabs keep their numbers: a count never depends on which lens is selected.
         Assert.Equal(3, vm.LensAllCount);
     }
 
@@ -129,7 +120,6 @@ public class LibraryLensTests : IDisposable
         SeedThreeSeries();
         var vm = CreateVm(LibraryContentGranularity.Issue);
 
-        // Fresh: 2 unread. Midway: 1 read, 1 in progress, 1 unread. Done: 1 read.
         Assert.Equal(6, vm.LensAllCount);
         Assert.Equal(1, vm.LensReadingCount);
         Assert.Equal(3, vm.LensUnreadCount);
@@ -171,7 +161,6 @@ public class LibraryLensTests : IDisposable
 
         vm.FilterUnreadOnly = true;
 
-        // "Has unread" is anything with an unopened issue: the untouched series and the half-read one.
         Assert.Equal(new[] { "Fresh", "Midway" }, CardNames(vm));
         Assert.Equal(LibraryLens.All, vm.ActiveLens);
     }
@@ -287,7 +276,6 @@ public class LibraryLensTests : IDisposable
         window.Close();
     }
 
-    /// <summary>Not an assertion: renders the real toolbar with the app's styles and logs each control's vertical box, when PB_RENDER_OUT is set.</summary>
     [Fact]
     public void RenderToolbar()
     {
@@ -315,7 +303,6 @@ public class LibraryLensTests : IDisposable
                 lines.Add($"{c.GetType().Name,-12} [{string.Join(' ', c.Classes)}] x={p.Value.X:0} top={p.Value.Y:0} h={c.Bounds.Height:0} mid={p.Value.Y + c.Bounds.Height / 2:0.0} w={c.Bounds.Width:0} va={c.VerticalAlignment} m={c.Margin} name={c.Name}");
             }
             File.WriteAllLines(Path.Combine(outDir, "toolbar-boxes.txt"), lines);
-            // PB_RENDER_SCALE (1.25, 1.5) renders as Windows display scaling would (2026-10-20 UI polish SP5 Q4).
             double scale = double.TryParse(Environment.GetEnvironmentVariable("PB_RENDER_SCALE"), System.Globalization.CultureInfo.InvariantCulture, out double sc) ? sc : 1;
             var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize((int)(width * scale), (int)(140 * scale)), new Avalonia.Vector(96 * scale, 96 * scale));
             rtb.Render(window);

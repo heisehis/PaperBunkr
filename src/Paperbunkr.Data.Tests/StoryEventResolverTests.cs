@@ -3,7 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Exercises <see cref="StoryEventResolver.GetOrCreate"/> against a real SQLite database.</summary>
 public class StoryEventResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -60,7 +59,6 @@ public class StoryEventResolverTests : IDisposable
         Assert.Equal(first.Id, second.Id);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-17-series-name-matching-and-empty-row-cleanup-design.md - a punctuation-only difference reuses the existing row instead of creating a near-duplicate.</summary>
     [Fact]
     public void GetOrCreate_PunctuationVariant_ReturnsExistingRow()
     {

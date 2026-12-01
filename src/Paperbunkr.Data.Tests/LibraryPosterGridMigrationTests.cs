@@ -4,12 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the hand-edited <c>LibraryPosterGridConsolidation</c> migration's raw-SQL remap
-/// (docs/superpowers/specs/2026-08-27-library-browsing-4a-poster-grid-design.md §3) against a real
-/// SQLite database carrying a pre-migration <c>AppSettings</c> row with a legacy
-/// <c>LibraryViewMode</c> string - same shape as <see cref="AddIssueTagsMigrationTests"/>.
-/// </summary>
 public class LibraryPosterGridMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260827035758_AddRenderingBackendSettings";
@@ -47,15 +41,9 @@ public class LibraryPosterGridMigrationTests : IDisposable
             var migrator = context.GetService<IMigrator>();
             migrator.Migrate(PriorMigration);
 
-            // The singleton settings row isn't seeded by migrations - insert one with the legacy
-            // view mode; every other NOT NULL column has a DB-level default from earlier migrations.
             context.Database.ExecuteSqlRaw(
                 $"INSERT INTO AppSettings (Id, LibraryViewMode) VALUES (1, '{legacyValue}');");
 
-            // Pinned to this migration specifically, not latest - a later migration
-            // (ConsolidateLibraryViewModes, 2026-09-14) further remaps PosterGrid/List, so migrating
-            // to latest here would assert against that migration's output, not this one's. This test
-            // verifies LibraryPosterGridConsolidation's own remap in isolation.
             migrator.Migrate("20260827045244_LibraryPosterGridConsolidation");
         }
 
@@ -94,8 +82,6 @@ public class LibraryPosterGridMigrationTests : IDisposable
     [Fact]
     public void Migration_NonGridMode_IsUnchanged()
     {
-        // "List" survives every later migration untouched (unlike "IssueList", which a still-later
-        // migration remaps to "Details" - see RemoveComicListViewModeMigrationTests).
         var (viewMode, showTitles) = MigrateWithSeededViewMode("List");
 
         Assert.Equal("List", viewMode);

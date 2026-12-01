@@ -3,11 +3,6 @@ using Xunit;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="TrackerCredentialSanitizer"/> - confirmed live 2026-09-18 that a
-/// malformed/garbage AniList access token produces the exact same generic <c>400 "Invalid token"</c>
-/// error as a genuinely revoked one, so a corrupted paste fails silently at push time.
-/// </summary>
 public class TrackerCredentialSanitizerTests
 {
     [Fact]

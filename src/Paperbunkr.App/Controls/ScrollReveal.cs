@@ -11,12 +11,6 @@ using Paperbunkr.App.Theming.Motion;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Fades and lifts an element in the first time it scrolls into view (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md,
-/// "Scroll-reveal" - the landing site's <c>Reveal.astro</c> brought into the app). One-shot per element: once revealed it stays
-/// revealed. An element already on screen at its first layout reveals instantly, so the first paint is never delayed on top of
-/// the card stagger. Reduced Motion: no hidden start state at all, so there is nothing to reveal.
-/// </summary>
 public static class ScrollReveal
 {
     private const double RiseDistance = 12;
@@ -58,7 +52,6 @@ public static class ScrollReveal
         });
     }
 
-    /// <summary>Whether <paramref name="control"/> has been revealed (true when it was never hidden) - exposed for tests.</summary>
     public static bool IsRevealed(Control control) => !States.TryGetValue(control, out var state) || state.Revealed;
 
     private static void OnEffectiveViewportChanged(object? sender, EffectiveViewportChangedEventArgs e)

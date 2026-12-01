@@ -3,32 +3,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data;
 
-/// <summary>
-/// The single shared definition of CE's "search across a curated field bundle" concept
-/// (docs/superpowers/specs/2026-08-28-smartlist-engine-v2-design.md §4). One dictionary keyed by
-/// <see cref="SearchMode"/>, each value the exact per-<see cref="Issue"/> field list that mode
-/// searches — transcribed field-for-field from <c>LibraryScreenViewModel.MatchesSearch</c>'s
-/// <c>s.Issues.Any(i =&gt; ...)</c> clauses, which in turn match CE's
-/// <c>ComicBookAllPropertiesMatcher.MatcherOption</c> field sets.
-///
-/// Two call sites use it, both <see cref="SearchMode"/>-driven:
-/// <list type="bullet">
-/// <item><c>LibraryScreenViewModel.MatchesSearch</c> — its per-issue clauses (the Series-level
-/// <c>s.Name</c>/<c>s.Publisher</c>/<c>s.Genre</c>/title checks stay hand-written, they have no
-/// per-Issue equivalent).</item>
-/// <item><see cref="SmartLists.SmartListQueryBuilder"/> — <see cref="SmartListField.AllProperties"/>
-/// conditions, scoped by <see cref="SmartListCondition.SearchMode"/> (null ⇒ <see cref="SearchMode.All"/>).</item>
-/// </list>
-/// Editing one call site's field list without the other is caught by
-/// <c>SearchFieldBundleCatalogParityTests</c>.
-/// </summary>
 public static class SearchFieldBundleCatalog
 {
-    /// <summary>
-    /// Per-<see cref="Issue"/> field selectors, one entry per <see cref="SearchMode"/>. A selector
-    /// yields the raw field values (nulls kept — callers apply their own null/empty handling) that
-    /// mode matches the query against.
-    /// </summary>
     public static readonly IReadOnlyDictionary<SearchMode, Func<Issue, IEnumerable<string?>>> IssueFieldSelectors =
         new Dictionary<SearchMode, Func<Issue, IEnumerable<string?>>>
         {
@@ -74,7 +50,6 @@ public static class SearchFieldBundleCatalog
             },
         };
 
-    /// <summary>Selector for <paramref name="mode"/>, falling back to <see cref="SearchMode.All"/> for a null/unknown mode.</summary>
     public static Func<Issue, IEnumerable<string?>> For(SearchMode? mode) =>
         mode is { } m && IssueFieldSelectors.TryGetValue(m, out var selector) ? selector : IssueFieldSelectors[SearchMode.All];
 }

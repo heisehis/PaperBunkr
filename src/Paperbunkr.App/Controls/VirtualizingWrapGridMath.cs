@@ -2,10 +2,8 @@ using System;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>Pure uniform-grid layout math extracted out of <see cref="VirtualizingWrapPanel"/> for direct testing - same "extract the math, keep the Avalonia-touching caller thin" precedent as <c>ZoomPanMath</c>/<c>GridKeyboardNavigation</c>.</summary>
 public readonly record struct WrapGridLayout(int ItemsPerRow, int TotalRows, double TotalHeight);
 
-/// <summary>Inclusive index range that should be realized, or (-1, -1) if nothing should be.</summary>
 public readonly record struct RealizedRange(int FirstIndex, int LastIndex)
 {
     public bool IsEmpty => FirstIndex < 0;
@@ -47,12 +45,6 @@ public static class VirtualizingWrapGridMath
         return new RealizedRange(firstIndex, lastIndex);
     }
 
-    /// <summary>
-    /// How many extra rows to keep realized on each side of the viewport (docs/superpowers/specs/
-    /// 2026-09-19-library-scroll-smoothness-design.md §5): at least <see cref="MinBufferRows"/>, and half a screen
-    /// of rows on a tall viewport, so a fast fling finds containers already realized instead of realizing a whole
-    /// screen inside one frame.
-    /// </summary>
     public static int ComputeBufferRows(double viewportHeight, double itemHeight, double lineSpacing)
     {
         double rowStride = itemHeight + lineSpacing;

@@ -3,7 +3,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The unified gesture value (docs/superpowers/specs/2026-10-03-input-service-design.md §5.3): text form, parsing, equality.</summary>
 public class InputBindingTests
 {
     public static TheoryData<InputBinding, string> RoundTrips => new()
@@ -100,7 +99,6 @@ public class InputBindingTests
         Assert.Equal(InputBinding.ForKey(Key.A, KeyModifiers.Control), InputBinding.ForKey(Key.A, KeyModifiers.Control));
         Assert.NotEqual(InputBinding.ForKey(Key.A), InputBinding.ForKey(Key.A, KeyModifiers.Control));
 
-        // Key.Left (the arrow) and the mouse Left button are different inputs, though both are called "Left".
         Assert.NotEqual(InputBinding.ForKey(Key.Left), InputBinding.ForMouseButton(MouseButton.Left));
         Assert.NotEqual(InputBinding.ForMouseButton(MouseButton.Left), InputBinding.ForMouseButton(MouseButton.Left, clicks: 2));
         Assert.NotEqual(InputBinding.ForWheel(WheelDirection.Left), InputBinding.ForKey(Key.Left));

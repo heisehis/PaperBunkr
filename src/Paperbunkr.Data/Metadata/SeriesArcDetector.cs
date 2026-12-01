@@ -12,7 +12,6 @@ public sealed record SeriesArc(string Name, string Source, IReadOnlyList<Issue> 
     public string Range => $"#{Issues[0].EffectiveNumber()}–#{Issues[^1].EffectiveNumber()}";
 }
 
-/// <summary>Display-only arcs. Explicit metadata wins; title inference never changes stored metadata.</summary>
 public static class SeriesArcDetector
 {
     private const string Numbers = @"\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty";
@@ -46,7 +45,6 @@ public static class SeriesArcDetector
         }
         if (contentType is not (ContentType.Manga or ContentType.Manhwa or ContentType.Manhua))
         {
-            // Find adjacent increasing part sequences; the final pass reunites segments with the same named arc.
             for (int start = 0; start < issues.Count; start++)
             {
                 if (used.Contains(issues[start].Id)) continue;
@@ -74,7 +72,6 @@ public static class SeriesArcDetector
                 }
                 if (name.Length == 0)
                 {
-                    // Bare markers get a name only from an actual shared neighboring title prefix.
                     var neighboringPrefixes = issues.Skip(Math.Max(0, start - 1)).Take(sequence.Count + 2)
                         .Select(i => Prefix(i.Title ?? string.Empty)).Where(s => s.Length > 0).ToList();
                     name = neighboringPrefixes.GroupBy(s => s, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 2).Select(g => g.Key).FirstOrDefault() ?? string.Empty;
@@ -99,8 +96,6 @@ public static class SeriesArcDetector
             }
         }
         var positions = issues.Select((issue, index) => (issue.Id, index)).ToDictionary(x => x.Id, x => x.index);
-        // A named arc can have explicit metadata on some issues and only a title on others. Keep one section and honest provenance;
-        // missing owned parts or an unrelated issue between parts must not produce several identically named arc headers.
         return result.GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase).Select(group =>
         {
             var sources = group.Select(r => r.Source).Distinct().ToList();

@@ -4,11 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One Library Health "Reported pages" row (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-
-/// design.md §4): a page the reader flagged as bad, with three actions - open it in the reader, tag it Deleted
-/// (so page skipping passes over it), or dismiss the report. Reports are never resolved automatically.
-/// </summary>
 public partial class PageReportRowViewModel : ViewModelBase
 {
     private readonly Action<PageReportRowViewModel> _onOpen;
@@ -39,10 +34,8 @@ public partial class PageReportRowViewModel : ViewModelBase
 
     public int IssueId { get; }
 
-    /// <summary>0-based, as stored.</summary>
     public int PageNumber { get; }
 
-    /// <summary>"Series #N · page P" (page is 1-based for display).</summary>
     public string DisplayLabel { get; }
 
     public string ReasonLabel { get; }

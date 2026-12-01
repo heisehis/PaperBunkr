@@ -11,17 +11,10 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The Details table header's two drags (docs/superpowers/specs/2026-10-04-list-layouts-design.md §8): the grip at a
-/// column's right edge resizes it, and dragging the header itself moves the column. Both have a keyboard path in List
-/// Options (the width field, Move Up / Move Down), so neither is the only way.
-/// </summary>
 public partial class LibraryScreen
 {
-    /// <summary>A header cell is its column's width plus this gap (<c>Button.detailsHeader</c>'s right margin, where the grip sits).</summary>
     private const double DetailsHeaderGap = 10;
 
-    /// <summary>How far the pointer must travel before a press on a header becomes a move instead of a click-to-sort.</summary>
     private const double HeaderDragThreshold = 8;
 
     private DetailsColumn? _headerPressColumn;
@@ -30,7 +23,6 @@ public partial class LibraryScreen
 
     private void AttachDetailsHeaderDrag()
     {
-        // Tunnel: a Button swallows a left press (Avalonia 12), so a handler on the header button itself never sees it.
         DetailsHeaderItems.AddHandler(PointerPressedEvent, OnDetailsHeaderPointerPressed, RoutingStrategies.Tunnel);
         DetailsHeaderItems.AddHandler(PointerMovedEvent, OnDetailsHeaderPointerMoved, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         DetailsHeaderItems.AddHandler(PointerReleasedEvent, OnDetailsHeaderPointerReleased, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
@@ -84,7 +76,6 @@ public partial class LibraryScreen
 
         if (Math.Abs(e.GetPosition(DetailsHeaderItems).X - _headerPressPoint.X) >= HeaderDragThreshold)
         {
-            // Taking the capture off the header button is also what stops its Click (the sort) firing on release.
             _headerDragging = true;
             e.Pointer.Capture(DetailsHeaderItems);
             DetailsHeaderItems.Cursor = new Cursor(StandardCursorType.SizeWestEast);
@@ -111,7 +102,6 @@ public partial class LibraryScreen
         DetailsHeaderItems.Cursor = null;
     }
 
-    /// <summary>The visible column whose header cell covers <paramref name="x"/> (header coordinates); the first or last one when x is outside them.</summary>
     internal static DetailsColumn? DetailsHeaderColumnAt(LibraryScreenViewModel vm, double x)
     {
         var visible = vm.DetailsColumns.Where(c => c.IsVisible).ToList();

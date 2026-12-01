@@ -16,12 +16,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The "New Reading List" dialog (docs/superpowers/specs/2026-08-28-reading-lists-screen-redesign-
-/// design.md → v2 revisions). Name + one of four build methods. On a successful create it invokes
-/// <c>onCreated(listId)</c>, which <see cref="MainViewModel"/> wires to close the overlay and load
-/// the new list.
-/// </summary>
 public partial class NewReadingListViewModel : ViewModelBase
 {
     public Func<PreparedImport, Task>? RequestImportReview { get; set; }
@@ -48,7 +42,6 @@ public partial class NewReadingListViewModel : ViewModelBase
     [RelayCommand]
     private void Cancel() => _onCancel();
 
-    /// <summary>Resets the dialog to its initial state each time it's opened.</summary>
     public void Reset()
     {
         Name = DefaultName;
@@ -103,7 +96,6 @@ public partial class NewReadingListViewModel : ViewModelBase
     [ObservableProperty]
     private string? _statusMessage;
 
-    /// <summary>The Create button is inert for Arc (each result has its own "Use") - it drives Blank/Import/Event.</summary>
     public bool CanCreate => SelectedMethod is BuildMethod.Blank or BuildMethod.Import
         || (SelectedMethod == BuildMethod.Event && SelectedStoryEvent is not null);
 
@@ -174,11 +166,9 @@ public partial class NewReadingListViewModel : ViewModelBase
         }
         else
         {
-            // A .cbl is a reading list or a ComicRack smart list; the content decides.
             CblImportResult imported = CblImport.ImportAny(context, path);
             if (imported.Kind == CblFileKind.SmartList)
             {
-                // No reading list was made, so there is nothing to open: say what happened here and keep the dialog up.
                 ReportSmartListImport(imported);
                 return;
             }
@@ -196,7 +186,6 @@ public partial class NewReadingListViewModel : ViewModelBase
         _onCreated(listId);
     }
 
-    /// <summary>The message and the one alert for a smart list imported (or refused) through this dialog.</summary>
     private void ReportSmartListImport(CblImportResult imported)
     {
         var notes = imported.Warnings.Select(w => w.ToString()).ToList();
@@ -246,7 +235,6 @@ public partial class NewReadingListViewModel : ViewModelBase
             list.Items.Add(new ReadingListItem
             {
                 IssueId = member.IssueId, SortOrder = sortOrder++, Role = member.Role,
-                // A detected role stays labelled as detected when it is copied onto the list; a null source (older members) stays the user's.
                 RoleSource = member.RoleSource, RoleReason = member.RoleReason,
                 SuggestedRole = member.SuggestedRole, SuggestedReason = member.SuggestedReason, RoleSuggestionDismissed = member.RoleSuggestionDismissed,
             });
@@ -254,14 +242,10 @@ public partial class NewReadingListViewModel : ViewModelBase
 
         context.ReadingLists.Add(list);
 
-        // A list created from a story event arrives with its members already in it - membership
-        // gained, so the ReadingListChanged hook hears about it (as Added; it isn't an external import).
         ReadingListManager.RecordCreatedWithItems(context, list, Paperbunkr.Data.Events.ReadingListChangeKind.Added);
         context.SaveChanges();
         _onCreated(list.Id);
     }
-
-    // --- Story event picker ---
 
     public ObservableCollection<StoryEventOption> StoryEventOptions { get; } = new();
 
@@ -271,9 +255,6 @@ public partial class NewReadingListViewModel : ViewModelBase
 
     partial void OnSelectedStoryEventChanged(StoryEventOption? value) => OnPropertyChanged(nameof(CanCreate));
 
-    // --- SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-
-    // plan.md). Story-event names are user-defined and may collide - first match by name wins
-    // (accepted; see the plan doc). Empty text clears the picker.
     public IReadOnlyList<string> StoryEventNames => StoryEventOptions.Select(o => o.DisplayLabel).ToList();
 
     public string SelectedStoryEventText
@@ -281,8 +262,6 @@ public partial class NewReadingListViewModel : ViewModelBase
         get => SelectedStoryEvent?.DisplayLabel ?? string.Empty;
         set => SelectedStoryEvent = StoryEventOptions.FirstOrDefault(o => o.DisplayLabel == value || o.Name == value);
     }
-
-    // --- Story arc search (its own minimal copy - screen-state on ReadingListPageViewModel isn't reusable here) ---
 
     public ArcSourceOption[] ArcSourceOptions { get; }
 

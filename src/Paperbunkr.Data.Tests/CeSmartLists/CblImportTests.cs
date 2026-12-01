@@ -5,10 +5,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests.CeSmartLists;
 
-/// <summary>
-/// <see cref="CblFile.Detect"/> and <see cref="CblImport.ImportAny"/> (docs/superpowers/specs/2026-10-04-smart-list-cbl-import-design.md): a ComicRack smart list
-/// becomes a native Smart List that matches the same books, and a reading list still goes through the existing import.
-/// </summary>
 public class CblImportTests : IDisposable
 {
     private const string Header = "<?xml version=\"1.0\"?><ReadingList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
@@ -53,8 +49,6 @@ public class CblImportTests : IDisposable
     private string SmartListFile(string name, params string[] matchers) =>
         Write(name + ".cbl", $"{Header}<Name>{name}</Name><Books /><Matchers>{string.Concat(matchers)}</Matchers></ReadingList>");
 
-    // --- Detect ---
-
     [Fact]
     public void Detect_ARealSmartListFile_IsASmartList()
     {
@@ -91,8 +85,6 @@ public class CblImportTests : IDisposable
         Assert.Equal(CblFileKind.Invalid, CblFile.Detect(Path.Combine(_dir, "missing.cbl")));
     }
 
-    // --- Import ---
-
     [Fact]
     public void ImportAny_ASmartList_IsSavedAndMatchesTheSameBooksAsTheRules()
     {
@@ -112,7 +104,6 @@ public class CblImportTests : IDisposable
         Assert.NotNull(result.SmartList);
         Assert.Empty(result.Warnings);
 
-        // Read it back through a fresh context, the way the Smart screen does.
         using var fresh = new PaperbunkrDbContext(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options);
         SmartList saved = SmartListTreeLoader.LoadWithTree(fresh, result.SmartList!.Id)!;
         Assert.Equal("DC but not TPB", saved.Name);

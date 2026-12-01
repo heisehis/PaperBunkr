@@ -26,7 +26,6 @@ public partial class LegalDocumentViewerOverlay : UserControl
         }
     }
 
-    // A newly opened document (from a row, or a link inside another document) starts at its top, not wherever the last one was left.
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PreferencesScreenViewModel.SelectedLegalDocumentBlocks))

@@ -9,7 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>The personalization values the theme engine folds into every apply (docs/superpowers/specs/2026-11-06-personalization-design.md).</summary>
 public sealed record PersonalizationState(int FontScale, string? HeadingFont, int CardElevation, int FocusThickness, SidebarStyle SidebarStyle)
 {
     public static PersonalizationState Default { get; } = new(100, null, 1, 1, SidebarStyle.Standard);
@@ -22,10 +21,6 @@ public sealed record PersonalizationState(int FontScale, string? HeadingFont, in
         Enum.IsDefined(settings.SidebarStyle) ? settings.SidebarStyle : SidebarStyle.Standard);
 }
 
-/// <summary>
-/// The sidebar style as an observable the shell binds to (a class on the sidebar host), so switching it never removes a <c>Style</c> at runtime
-/// (that leaves stale values on template parts - see the theme system v2 notes).
-/// </summary>
 public sealed partial class PersonalizationRuntime : ObservableObject
 {
     public static PersonalizationRuntime Instance { get; } = new();
@@ -40,17 +35,10 @@ public sealed partial class PersonalizationRuntime : ObservableObject
     public bool IsSidebarTint => SidebarStyle == SidebarStyle.Tint;
 }
 
-/// <summary>
-/// Personalization (docs/superpowers/specs/2026-11-06-personalization-design.md): text scale, heading font, card elevation and focus-ring thickness are
-/// written into the same apply transaction as the theme, so a theme switch keeps them and a default value reproduces the old resources exactly.
-/// The sidebar style is not a resource; it is published through <see cref="PersonalizationRuntime"/>.
-/// </summary>
 public partial class ThemeService
 {
-    /// <summary>Process-wide, like the glow tier: tests reset it with <see cref="ResetPersonalizationForTests"/>.</summary>
     private static PersonalizationState _personal = PersonalizationState.Default;
 
-    /// <summary>The app's own type scale (AppTokens.axaml) for the size keys a theme may leave unset.</summary>
     private static readonly (string Key, double Default)[] FontSizeKeys =
     {
         ("PbFontSizeMicro", 10), ("PbFontSizeOverline", 10), ("PbFontSizeCaption", 11), ("PbFontSizeMeta", 12),
@@ -66,7 +54,6 @@ public partial class ThemeService
         PersonalizationRuntime.Instance.SidebarStyle = SidebarStyle.Standard;
     }
 
-    /// <summary>Spread multiplier for the focus/hover ring: Thin 0.75, Normal 1, Thick 1.5.</summary>
     private static double FocusThicknessFactor => PersonalizationMath.FocusRingStroke(_personal.FocusThickness) / 2.0;
 
     private static void LoadPersonalization(AppSettings settings)
@@ -75,14 +62,12 @@ public partial class ThemeService
         PersonalizationRuntime.Instance.SidebarStyle = _personal.SidebarStyle;
     }
 
-    /// <summary>The persisted personalization values.</summary>
     public PersonalizationState GetPersonalization()
     {
         using var context = _contextFactory();
         return PersonalizationState.From(context.GetOrCreateAppSettings());
     }
 
-    /// <summary>Changes personalization settings, persists them and re-applies the active theme with them (live).</summary>
     public void ApplyPersonalization(Action<AppSettings> change)
     {
         using (var context = _contextFactory())
@@ -98,10 +83,6 @@ public partial class ThemeService
 
     private static readonly string[] RadiusOverridePaths = { "metrics.radius", "metrics.radiusSm", "metrics.radiusLg" };
 
-    /// <summary>
-    /// The five look values in effect (docs/superpowers/specs/2026-11-06-looks-and-presets-design.md). Corners is read back from the three Global radius overrides
-    /// (50 when none is set; null when they are off the slider's curve).
-    /// </summary>
     public LookValues GetLook()
     {
         var state = GetPersonalization();
@@ -125,11 +106,6 @@ public partial class ThemeService
             Parse(values[2], PersonalizationMath.DefaultRadiusLg));
     }
 
-    /// <summary>
-    /// Applies a whole look - corners, card depth, sidebar selection, ring width and strength - with <b>one</b> theme re-apply, so the window does not flash through
-    /// intermediate looks. Leaves the accent, the fonts and the text size alone. Returns the look that was in effect before (for Undo).
-    /// A null <see cref="LookValues.Corners"/> leaves the radius overrides as they are.
-    /// </summary>
     public LookValues ApplyLook(LookValues look)
     {
         var previous = GetLook();
@@ -174,7 +150,6 @@ public partial class ThemeService
 
     private static string Number(double value) => value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Called inside the theme's apply plan: the text scale and the heading font.</summary>
     private static void ProjectPersonalization(ThemeApplyPlan plan)
     {
         int scale = _personal.FontScale;
@@ -190,7 +165,6 @@ public partial class ThemeService
             }
             else if (!themeSetsIt && key is "PbFontSizeSection" or "PbFontSizeTitle")
             {
-                // Back to AppTokens' own value after a scaled apply (the theme projector never writes these two).
                 plan.Removals.Add(key);
             }
         }
@@ -203,10 +177,6 @@ public partial class ThemeService
         }
     }
 
-    /// <summary>
-    /// The cover shadows for the card-elevation setting. Soft reproduces the literals the styles used before this setting existed; Flat drops the depth
-    /// (hover keeps its accent edge); Lifted deepens it. Hover edges now follow the theme's glow colour instead of a fixed orange.
-    /// </summary>
     internal static IReadOnlyDictionary<string, BoxShadows> BuildCardShadows(Color glow, int elevation)
     {
         var edge2 = new BoxShadow { Spread = 2, Color = Color.FromArgb(0x66, glow.R, glow.G, glow.B) };

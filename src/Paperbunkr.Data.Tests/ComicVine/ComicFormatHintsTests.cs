@@ -2,7 +2,6 @@ using Paperbunkr.Data.ComicVine.Scraping;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary><see cref="ComicFormatHints"/>: formats and file-name hints for matching (asked for 2026-10-21).</summary>
 public class ComicFormatHintsTests
 {
     [Theory]
@@ -13,10 +12,10 @@ public class ComicFormatHintsTests
     [InlineData(null, @"C:\Comics\X-Men\Uncanny X-Men Omnibus v01.cbz", ComicFormatKind.Omnibus)]
     [InlineData(null, @"C:\Comics\Misc\Spawn One-Shot (1999).cbz", ComicFormatKind.OneShot)]
     [InlineData(null, @"C:\Comics\FCBD\Free Comic Book Day 2024 - Spider-Man.cbz", ComicFormatKind.FreeComicBookDay)]
-    [InlineData(null, @"C:\Comics\Lobo Annual\001.cbz", ComicFormatKind.Annual)]                 // the folder says it
+    [InlineData(null, @"C:\Comics\Lobo Annual\001.cbz", ComicFormatKind.Annual)]
     [InlineData(null, @"C:\Comics\Batman Beyond\Batman_Beyond_Neo-Gothic_(2023-)_#1.cbz", ComicFormatKind.Regular)]
-    [InlineData(null, @"C:\Comics\Absolute Batman\Absolute Batman 001.cbz", ComicFormatKind.Regular)] // an ongoing series, not a format
-    [InlineData("Annual", @"C:\Comics\Lobo\Lobo 001.cbz", ComicFormatKind.Annual)]               // the Format field wins
+    [InlineData(null, @"C:\Comics\Absolute Batman\Absolute Batman 001.cbz", ComicFormatKind.Regular)]
+    [InlineData("Annual", @"C:\Comics\Lobo\Lobo 001.cbz", ComicFormatKind.Annual)]
     [InlineData("Series", @"C:\Comics\Lobo Annual\001.cbz", ComicFormatKind.Regular)]
     public void Detects_the_format_from_the_field_file_name_or_folder(string? format, string path, ComicFormatKind expected) =>
         Assert.Equal(expected, ComicFormatHints.Detect(format, path));
@@ -42,7 +41,6 @@ public class ComicFormatHintsTests
         Assert.True(ComicFormatHints.Agreement(ComicFormatKind.Annual, "Lobo Annual") > ComicFormatHints.Agreement(ComicFormatKind.Annual, "Lobo"));
         Assert.True(ComicFormatHints.Agreement(ComicFormatKind.Regular, "Lobo") > ComicFormatHints.Agreement(ComicFormatKind.Regular, "Lobo Annual"));
         Assert.Equal(0, ComicFormatHints.Agreement(ComicFormatKind.Regular, "Lobo"));
-        // A collected edition named exactly like its series is only nudged, not ruled out.
         Assert.Equal(-5, ComicFormatHints.Agreement(ComicFormatKind.TradePaperback, "Saga"));
     }
 

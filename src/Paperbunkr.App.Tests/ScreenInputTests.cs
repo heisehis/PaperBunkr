@@ -14,11 +14,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The shared and per-screen shortcuts on Home, Books and Smart Lists (docs/superpowers/specs/2026-10-03-input-service-design.md §14), driven the way MainWindow drives them: a real
-/// input service, attached to the window, with the screen registered against it. A "Global spy" stands in for the shell's fallback so each test can tell whether the screen took the
-/// action or let it through.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ScreenInputTests : IDisposable
 {
@@ -51,7 +46,6 @@ public class ScreenInputTests : IDisposable
         }
     }
 
-    /// <summary>A window with a real service attached and a Global handler that records which actions fell through to it.</summary>
     private sealed class Stage : IDisposable
     {
         private readonly InputHost _host;
@@ -114,8 +108,6 @@ public class ScreenInputTests : IDisposable
         context.SaveChanges();
         return list.Id;
     }
-
-    // ----- Books -----
 
     private static BooksScreenViewModel NewBooksVm(Action<IReadOnlyList<int>>? bulkEdit = null) =>
         new(_ => { }, _ => { }, _ => { }, bulkEdit ?? (_ => { }), _ => { }, () => { });
@@ -201,8 +193,6 @@ public class ScreenInputTests : IDisposable
         });
     }
 
-    // ----- Home -----
-
     private static HomeScreenViewModel NewHomeVm() => new(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
 
     [Fact]
@@ -237,8 +227,6 @@ public class ScreenInputTests : IDisposable
             Assert.DoesNotContain(InputActionIds.TabPrevious, stage.FellThrough);
         });
     }
-
-    // ----- Smart lists -----
 
     [Fact]
     public void SmartLists_CtrlN_CreatesAList_CtrlD_DuplicatesTheOpenOne_CtrlS_SavesAUserList()
@@ -277,7 +265,7 @@ public class ScreenInputTests : IDisposable
 
             stage.Press(Key.S, RawInputModifiers.Control, PhysicalKey.S);
 
-            Assert.Contains(InputActionIds.Save, stage.FellThrough);     // nothing editable, so the screen declined
+            Assert.Contains(InputActionIds.Save, stage.FellThrough);
         });
     }
 
@@ -300,14 +288,12 @@ public class ScreenInputTests : IDisposable
             Assert.Equal(before, CountLists());
             Assert.DoesNotContain(InputActionIds.NewItem, stage.FellThrough);
 
-            vm.Gallery.CreateCommand.Execute(null);     // "Blank list" is the selected card
+            vm.Gallery.CreateCommand.Execute(null);
 
             Assert.False(vm.Gallery.IsOpen);
             Assert.Equal(before + 1, CountLists());
         });
     }
-
-    // ----- Tab strips -----
 
     private sealed class RecordingCommand : System.Windows.Input.ICommand
     {
@@ -344,7 +330,7 @@ public class ScreenInputTests : IDisposable
         var log = new List<string>();
         var strip = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal };
         strip.Children.Add(Tab("Issues", false, log));
-        strip.Children.Add(Tab("Specials", false, log, visible: false));      // hidden when the series has none
+        strip.Children.Add(Tab("Specials", false, log, visible: false));
         strip.Children.Add(Tab("Related", true, log));
         strip.Children.Add(Tab("Details", false, log));
         var window = new Window { Content = strip, Width = 600, Height = 100 };
@@ -353,9 +339,8 @@ public class ScreenInputTests : IDisposable
 
         Assert.True(TabStrip.Step(strip, 1));
         Assert.True(TabStrip.Step(strip, -1));
-        Assert.Equal(["Details", "Issues"], log);       // before Related is Issues (Specials is hidden)
+        Assert.Equal(["Details", "Issues"], log);
 
-        // From the last tab, forwards wraps to the first.
         log.Clear();
         var wrap = new StackPanel();
         wrap.Children.Add(Tab("A", false, log));
@@ -416,8 +401,6 @@ public class ScreenInputTests : IDisposable
         });
     }
 
-    // ----- Detail -----
-
     [Fact]
     public void Detail_CtrlEnter_ContinuesReading_AndCtrlI_EditsTheSeries()
     {
@@ -449,15 +432,13 @@ public class ScreenInputTests : IDisposable
             Assert.Equal(issueId, readerTarget);
 
             stage.Press(Key.I, RawInputModifiers.Control, PhysicalKey.I);
-            Assert.Null(propertiesTarget);     // nothing selected, so nothing to edit
+            Assert.Null(propertiesTarget);
 
             vm.Tabs.ToggleIssueSelection(vm.Tabs.Issues.Single(), isShiftHeld: false);
             stage.Press(Key.I, RawInputModifiers.Control, PhysicalKey.I);
             Assert.Equal(issueId, propertiesTarget);
         });
     }
-
-    // ----- Every wired screen: built with no data, it must register without trouble and decline everything -----
 
     public static IEnumerable<object[]> WiredScreens() =>
     [
@@ -501,7 +482,6 @@ public class ScreenInputTests : IDisposable
             }
 
             TestDispatcher.Drain();
-            // A data-less screen cannot save or create anything, so it must leave those Global actions for the fallback. (Tab and search actions may be claimed: a strip or box can exist without data; the screen-specific actions are only ever delivered to their own scope, and just must not throw.)
             foreach (string id in new[] { InputActionIds.Save, InputActionIds.NewItem })
             {
                 Assert.Contains(id, stage.FellThrough);

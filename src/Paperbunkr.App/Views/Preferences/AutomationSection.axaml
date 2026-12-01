@@ -14,10 +14,6 @@
              x:DataType="vm:PreferencesScreenViewModel">
 
     <UserControl.Styles>
-        <!-- Automation redesign (docs/superpowers/specs/2026-09-08-automation-tasks-redesign-
-             design.md) - a running/queued task gets a soft accent tint on top of its badge, same
-             "badge plus additional card-level weight, not badge-replaces-tint" reasoning the
-             Connections redesign used for its connected-row tint. -->
         <Style Selector="Border.scheduledTaskCard.scheduledTaskActive">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         </Style>

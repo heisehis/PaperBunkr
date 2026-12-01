@@ -2,14 +2,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="TwoStepConfirm"/> (docs/superpowers/specs/2026-08-22-delete-functionality-
-/// design.md) - the shared destructive-delete confirm pattern extracted out of
-/// <see cref="MissingFileRowViewModel"/>. Needs <see cref="AvaloniaTestCollection"/> since
-/// constructing a <c>DispatcherTimer</c> requires an initialized Avalonia dispatcher. Doesn't wait
-/// out the real 3-second auto-revert window (too slow/flaky for a unit test) - only the immediate
-/// arm/confirm/cancel state transitions.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class TwoStepConfirmTests
 {

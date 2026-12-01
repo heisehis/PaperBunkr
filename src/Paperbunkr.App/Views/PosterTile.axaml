@@ -10,25 +10,6 @@
              x:Name="ThisControl"
              Padding="6,10,6,6">
 
-    <!-- The padding is the focus ring's gutter: Avalonia only repaints inside a control's own bounds, so the ring (PbGlowRing's 4px
-         spread plus the focus lift and scale) has to fit inside the tile. The top needs 10px for the upward lift. The Home shelves
-         take the gutter back out of their margins and spacing, so covers stay where they were. -->
-
-    <!--
-        PosterTile primitive (docs/superpowers/specs/2026-08-24-design-language-foundation-design.md),
-        restyled "cover-forward" for the Home redesign (2026-08-28-home-screen-redesign-design.md
-        §4): no surface panel or border, the art fills the card with a soft drop shadow, a gold pill
-        badge over the art, the progress bar floats inset near the bottom, serif title + a muted
-        second line below. Root is a Border (Classes="posterTile", Focusable="True"), not a Button -
-        see PosterTile.axaml.cs for why. All internal bindings go through #ThisControl (the
-        UserControl's own x:Name), since this control's DataContext is whatever the consumer sets it
-        to, not this control's own StyledProperties.
-    -->
-    <!-- "shelfCard" (docs/superpowers/specs/2026-09-08-home-navrail-visual-v2-design.md §6) scopes
-         the widened Kinetic Rail hover glow to Home's own cards without touching the shared
-         Border.posterTile/posterCover class names LibraryScreen.axaml's separately-authored card
-         templates also use - PosterTile is Home-only (per this file's own header comment), so it's
-         safe to hardcode here rather than make every consumer opt in. -->
     <Border x:Name="Root" Classes="posterTile shelfCard" Focusable="True" FocusAdorner="{x:Null}" AutomationProperties.AutomationId="PosterTileCard"
             AutomationProperties.Name="{Binding #ThisControl.TitleText}">
         <Grid RowDefinitions="*,Auto" Width="140">
@@ -37,11 +18,9 @@
                     <Image Source="{Binding #ThisControl.CoverSource}" Stretch="UniformToFill"
                            IsVisible="{Binding #ThisControl.ShowSingleCover}" />
 
-                    <!-- Fanned stack (docs/superpowers/specs/2026-11-06-collection-identity-design.md) - Collections cards with the Fan style. -->
                     <controls:FanCoverStack Sources="{Binding #ThisControl.FanSources}"
                                             IsVisible="{Binding #ThisControl.FanSources, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
 
-                    <!-- 2x2 collage (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md C6) - Collections cards only. -->
                     <ItemsControl ItemsSource="{Binding #ThisControl.MosaicSources}"
                                   IsVisible="{Binding #ThisControl.MosaicSources, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
                         <ItemsControl.ItemsPanel>
@@ -56,7 +35,6 @@
 
                     <Border Classes="posterScrim" />
 
-                    <!-- Collection read-progress ring (docs/superpowers/specs/2026-11-06-collection-identity-design.md) - opt-in, Collections cards only. -->
                     <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8" Padding="3" CornerRadius="{DynamicResource PbRadiusChip}"
                             Background="{DynamicResource PbSurface2Brush}"
                             IsVisible="{Binding #ThisControl.RingFraction, Converter={x:Static conv:ObjectConverters.IsNotNull}}"
@@ -65,8 +43,6 @@
                                                Foreground="{DynamicResource PbAccentBrush}" TrackBrush="{DynamicResource PbBorderBrush}" />
                     </Border>
 
-                    <!-- "NEW" corner ribbon (C5). Top-left: the badge below already owns top-right. Clipped by the cover's own
-                         ClipToBounds, so only the diagonal band inside the corner shows. -->
                     <Border Classes="newRibbon" IsVisible="{Binding #ThisControl.ShowNewRibbon}"
                             HorizontalAlignment="Left" VerticalAlignment="Top" Width="92" Margin="-26,14,0,0">
                         <Border.RenderTransform>
@@ -83,15 +59,12 @@
                                    Foreground="{DynamicResource PbBadgeTextBrush}" />
                     </Border>
 
-                    <!-- Book marker in the merged Continue Reading row (I2). -->
                     <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="4,4"
                             CornerRadius="{StaticResource PbRadiusChip}" Background="#99000000"
                             IsVisible="{Binding #ThisControl.ShowBookGlyph}" ToolTip.Tip="Book">
                         <fi:SymbolIcon Symbol="Book" FontSize="12" Foreground="#F0ECE7DB" />
                     </Border>
 
-                    <!-- "Not interested" (I5): hover-only, top-left (the count badge owns top-right), and a real Button so its own press never
-                         reaches the tile's open handler. -->
                     <Button Classes="posterDismiss" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Focusable="False"
                             IsVisible="{Binding #ThisControl.DismissCommand, Converter={x:Static conv:ObjectConverters.IsNotNull}}"
                             Command="{Binding #ThisControl.DismissCommand}" CommandParameter="{Binding #ThisControl.CommandParameter}"
@@ -100,8 +73,6 @@
                         <fi:SymbolIcon Symbol="Dismiss" FontSize="11" />
                     </Button>
 
-                    <!-- Inset progress (C4): squircle track, and a fill that grows in once when the tile first appears
-                         (PosterTile.axaml.cs) - a ScaleX render transform, never an animated Width. -->
                     <Border x:Name="ProgressTrack" VerticalAlignment="Bottom" Margin="8,0,8,8" Height="3"
                             CornerRadius="{StaticResource PbRadiusChip}" ClipToBounds="True" Background="#59000000"
                             IsVisible="{Binding #ThisControl.ShowProgress}">
@@ -111,8 +82,6 @@
                 </Grid>
             </Border>
 
-            <!-- Hover/focus ring: PbGlowRing (so it follows the glow-tier setting), on its own overlay because the cover clips to bounds and
-                 already carries the drop shadow. Hidden until the tile is hovered or keyboard-focused (Primitives.axaml). -->
             <Border Grid.Row="0" Classes="tileRing" Height="196" IsHitTestVisible="False"
                     CornerRadius="{DynamicResource PbRadiusSm}" />
 

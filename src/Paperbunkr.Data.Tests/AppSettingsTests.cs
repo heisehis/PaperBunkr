@@ -2,10 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the <see cref="Entities.AppSettings"/> singleton-row pattern
-/// (docs/superpowers/specs/2026-08-07-preferences-skin-system-design.md §1).
-/// </summary>
 public class AppSettingsTests : IDisposable
 {
     private readonly string _dbPath;
@@ -47,13 +43,6 @@ public class AppSettingsTests : IDisposable
         Assert.True(settings.HighQualityPageDisplay);
     }
 
-    /// <summary>
-    /// New columns from migration <c>AddReaderPolishSettings</c> (docs/superpowers/specs/
-    /// 2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md §11) round-trip with
-    /// their CE-verified defaults - the standard "existing rows come back with new columns at their
-    /// defaults" migration test (spec §13), same shape as the other `GetOrCreateAppSettings_*` cases
-    /// above rather than a separate file, since this is the same singleton row/pattern.
-    /// </summary>
     [Fact]
     public void GetOrCreateAppSettings_ReaderPolishFields_DefaultToCeVerifiedValues()
     {
@@ -113,12 +102,6 @@ public class AppSettingsTests : IDisposable
         Assert.False(reloaded.HighQualityPageDisplay);
     }
 
-    /// <summary>
-    /// New columns from migration <c>AddPageTransitionSettings</c> (docs/superpowers/specs/
-    /// 2026-08-13-reader-page-transition-animations-design.md §2) round-trip with their defaults -
-    /// same "existing row comes back with new columns at their defaults" shape as
-    /// <see cref="GetOrCreateAppSettings_ReaderPolishFields_DefaultToCeVerifiedValues"/> above.
-    /// </summary>
     [Fact]
     public void GetOrCreateAppSettings_PageTransitionFields_DefaultToNoneAnd250()
     {
@@ -143,10 +126,6 @@ public class AppSettingsTests : IDisposable
         Assert.Equal(400, reloaded.PageTransitionDurationMs);
     }
 
-    /// <summary>
-    /// New column from migration <c>AddPageLayoutModeSettings</c> (docs/superpowers/specs/
-    /// 2026-08-15-reader-double-page-spread-design.md §2) round-trips with its default.
-    /// </summary>
     [Fact]
     public void GetOrCreateAppSettings_PageLayoutModeField_DefaultsToSingle()
     {
@@ -168,12 +147,6 @@ public class AppSettingsTests : IDisposable
         Assert.Equal(Entities.PageLayoutMode.Double, reloaded.DefaultPageLayoutMode);
     }
 
-    /// <summary>
-    /// New columns from migration <c>AddRenderingBackendSettings</c> (docs/superpowers/specs/
-    /// 2026-08-27-hardware-accelerated-rendering-design.md) round-trip with their defaults - the
-    /// standard "existing rows come back with new columns at their defaults" migration test, same
-    /// shape as the other <c>GetOrCreateAppSettings_*</c> cases above.
-    /// </summary>
     [Fact]
     public void GetOrCreateAppSettings_RenderingBackendFields_DefaultToAutoAndFalse()
     {
@@ -198,10 +171,6 @@ public class AppSettingsTests : IDisposable
         Assert.True(reloaded.PreferNativeOpenGl);
     }
 
-    /// <summary>
-    /// New columns from migration <c>AddAutoBackupSettings</c> (docs/superpowers/specs/
-    /// 2026-08-29-db-corruption-safeguards-design.md §2) round-trip with their defaults.
-    /// </summary>
     [Fact]
     public void GetOrCreateAppSettings_AutoBackupFields_DefaultToEnabledAndFourHours()
     {

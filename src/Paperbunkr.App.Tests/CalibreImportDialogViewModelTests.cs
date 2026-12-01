@@ -9,7 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Import from Calibre dialog's state machine (docs/superpowers/specs/2026-10-27-books-slice4a-calibre-import-design.md §5).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CalibreImportDialogViewModelTests : IDisposable
 {
@@ -115,7 +114,7 @@ public class CalibreImportDialogViewModelTests : IDisposable
         vm.LibraryFolder = _root;
 
         Assert.True(vm.CanImport);
-        Assert.Equal(["None", "read"], vm.StatusColumns); // the integer column is not offered
+        Assert.Equal(["None", "read"], vm.StatusColumns);
     }
 
     [Fact]

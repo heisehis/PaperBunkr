@@ -3,10 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Books;
 
-/// <param name="Sessions">How many times the book was opened.</param>
-/// <param name="ActiveTime">Total active reading time across sessions that recorded it.</param>
-/// <param name="CharsPerMinute">Reading pace from sessions long enough to count; null until at least two qualify.</param>
-/// <param name="TimeLeft">Estimated time to finish, rounded to 5 minutes; null when it cannot be told honestly.</param>
 public sealed record BookReadingStats(
     int Sessions,
     TimeSpan ActiveTime,
@@ -20,11 +16,6 @@ public sealed record BookReadingStats(
     public bool HasAny => Sessions > 0;
 }
 
-/// <summary>
-/// The Book Detail reading dashboard's numbers (docs/superpowers/specs/2026-10-27-books-slice2b-detail-design.md §4), computed from a book's
-/// <see cref="ReadingEvent"/> rows. Only <b>Opened</b> rows are sessions (a Finished row repeats the same session's pages). A session counts toward pace
-/// only with at least a minute of active time and some pages read; the estimate needs two such sessions and a known length, so it is never shown on a guess.
-/// </summary>
 public static class BookReadingStatsResolver
 {
     public const int MinSessionSeconds = 60;

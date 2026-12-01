@@ -2,13 +2,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="SeriesConflictRowViewModel.ApplyBulkAction"/> (docs/superpowers/specs/
-/// 2026-08-06-migration-ux-polish-design.md §3) against plain in-memory rows - the same object
-/// both <see cref="Paperbunkr.App.ViewModels.MigrationViewModel"/> and
-/// <see cref="Paperbunkr.App.ViewModels.NeedsReviewViewModel"/> wire their own Merge/KeepSeparate
-/// callbacks into, so this test only needs to verify which rows get touched and how.
-/// </summary>
 public class SeriesConflictRowViewModelTests
 {
     [Fact]

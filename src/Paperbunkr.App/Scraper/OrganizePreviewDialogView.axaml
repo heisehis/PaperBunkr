@@ -11,7 +11,6 @@
     <UserControl.Styles>
     </UserControl.Styles>
 
-    <!-- No card chrome here - the host's NativePluginModalHost Border owns it (same as FileConflictDialogView). -->
     <StackPanel Spacing="12" Width="520">
         <TextBlock Classes="dialogTitle" Text="{Binding Title}" TextWrapping="Wrap" />
         <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />

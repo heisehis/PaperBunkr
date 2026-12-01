@@ -13,7 +13,6 @@ public sealed record ReviewChange(ReviewEntry Before, ReviewSource? After, int T
 public sealed record ReviewUndoRow(ReviewChange Change, string? Conflict);
 public sealed record ReviewUndoPreview(string BatchId, IReadOnlyList<ReviewUndoRow> Rows);
 
-/// <summary>Staging reads never write. Apply and history are committed together; undo owns only link/source state.</summary>
 public static class ReadingListReviewService
 {
     public static IReadOnlyList<ReviewEntry> Load(PaperbunkrDbContext db, IReadOnlyCollection<int> listIds, int? itemId = null)
@@ -133,7 +132,6 @@ public static class ReadingListReviewService
     {
         using var tx = db.Database.BeginTransaction();
         var current = PreviewUndo(db, preview.BatchId);
-        // A confirmation applies only to the exact preview, never to newly eligible rows.
         var ids = preview.Rows.Where(r => r.Conflict is null).Select(r => r.Change.Before.ItemId).ToHashSet();
         var changes = current.Rows.Select(r => r.Change).ToList();
         var placeholders = new Dictionary<int, Issue>();
@@ -168,7 +166,6 @@ public static class ReadingListReviewService
             count++;
         }
         db.SaveChanges();
-        // Remember recreated identities for rows left conflicted, so a later partial undo shares the same placeholder.
         changes = changes.Select(c => placeholders.TryGetValue(c.Before.IssueId, out var restoredIssue)
             ? c with { RestoredIssueId = restoredIssue.Id } : c).ToList();
         var batch = db.Set<ReadingListReviewBatch>().First(b => b.Id == preview.BatchId);

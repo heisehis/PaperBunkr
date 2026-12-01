@@ -5,10 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The dismissal table behind "Not a gap" / "This is intended" (docs/superpowers/specs/2026-10-06-smart-features-design.md §2): the
-/// migration applies on top of the prior one, rolls back cleanly, and re-applies; and <see cref="HealthDismissals"/> is idempotent.
-/// </summary>
 public class AddHealthFindingDismissalsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261006044237_AddContentTypeProvenance";

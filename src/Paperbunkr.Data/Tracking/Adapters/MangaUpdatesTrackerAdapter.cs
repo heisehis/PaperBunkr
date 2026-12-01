@@ -14,16 +14,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tracking.Adapters;
 
-/// <summary>
-/// MangaUpdates (mangaupdates.com) adapter (docs/superpowers/specs/2026-08-23-tracker-write-back-
-/// sync-design.md's per-service pattern, extended to the 5th of the 6 originally-scoped services -
-/// see docs/tracker-manga-ui-research.md §1.3). Unlike the OAuth2 four and unlike MangaBaka/Bangumi's
-/// pasted Personal Access Token, MangaUpdates uses its own username/password -&gt; session-token login
-/// (<c>PUT /v1/account/login</c>, confirmed against Mihon's real <c>MangaUpdatesApi.kt</c> source since
-/// MangaUpdates publishes no public API reference docs) - the password itself is never stored, only
-/// the returned session token, via <see cref="CredentialKind.OAuthAccessToken"/> (semantically a
-/// bearer session token, same storage kind AniList/Shikimori use for their own bearer tokens).
-/// </summary>
 public sealed class MangaUpdatesTrackerAdapter : ITrackerSearchProvider, ITrackerAdapter, ITrackerDetailedPush
 {
     private const string ApiBase = "https://api.mangaupdates.com/v1";
@@ -127,21 +117,9 @@ public sealed class MangaUpdatesTrackerAdapter : ITrackerSearchProvider, ITracke
         }
     }
 
-    /// <summary>Pushes status + chapter progress. MangaUpdates' own API splits this into two calls -
-    /// <c>POST /lists/series</c> to add a series to a list for the first time (no status payload
-    /// accepted on that call, confirmed from Mihon's <c>addSeriesToList</c>) and
-    /// <c>POST /lists/series/update</c> to set list/chapter on an entry already on some list - so a
-    /// not-yet-tracked series costs two requests here, matching the real API's own shape rather than
-    /// guessing a combined endpoint exists.</summary>
     public async Task<bool> PushEntryAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken) =>
         (await PushEntryDetailedAsync(context, link, payload, cancellationToken).ConfigureAwait(false)).Success;
 
-    /// <summary>Same as <see cref="PushEntryAsync"/> but returns MangaUpdates' real error detail
-    /// instead of collapsing every failure into a bare <see langword="false"/> - extends the
-    /// detailed-error pattern already shipped this session for MangaBaka/MangaDex to this adapter
-    /// (docs/superpowers/specs/2026-09-18-per-tracker-score-and-finish-date-design.md). Score lives
-    /// on a separate resource (<c>PUT/DELETE /v1/series/{id}/rating</c>), confirmed live via the
-    /// real MangaUpdates OpenAPI spec - not the list-entry call above.</summary>
     public async Task<(bool Success, string? ErrorDetail)> PushEntryDetailedAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken)
     {
         string? token = CredentialStore.Get(context, nameof(TrackingService.MangaUpdates), CredentialKind.OAuthAccessToken);
@@ -174,7 +152,7 @@ public sealed class MangaUpdatesTrackerAdapter : ITrackerSearchProvider, ITracke
         var (updated, updateError) = await SendListRequestDetailedAsync(
             $"{ApiBase}/lists/series/update",
             token,
-            new[] { new { series = new { id = seriesId }, list_id = listId, status = new { chapter = payload.ChapterProgress } } },
+            new[] { new { series = new { id = seriesId }, list_id = listId, status = MangaUpdatesStatus(payload) } },
             cancellationToken).ConfigureAwait(false);
         if (!updated)
         {
@@ -183,10 +161,6 @@ public sealed class MangaUpdatesTrackerAdapter : ITrackerSearchProvider, ITracke
 
         if (!payload.UpdateScore)
         {
-            // Rating lives on a separate resource (PUT/DELETE /v1/series/{id}/rating) - only touch
-            // it when this push explicitly means to; otherwise an ordinary status/progress-only sync
-            // (UpdateScore defaults false) would issue a real DELETE and wipe a rating the user set
-            // independently on mangaupdates.com, since payload.Score is always null for that call shape.
             return (true, null);
         }
 
@@ -300,11 +274,6 @@ public sealed class MangaUpdatesTrackerAdapter : ITrackerSearchProvider, ITracke
         }
     }
 
-    /// <summary>404 (or any non-success) reads as "not on any list yet" - matches every other
-    /// adapter's "unavailable, not exceptional" idiom rather than throwing on a routine 404. Shared by
-    /// <see cref="PushEntryAsync"/> (which only needs to know whether an entry exists, to decide
-    /// POST-then-update vs. update-only) and <see cref="GetEntryAsync"/> (which needs the full
-    /// list_id/status too) - one HTTP call serves both instead of two near-identical round trips.</summary>
     private async Task<MangaUpdatesListItemDto?> FindListEntryAsync(string token, long seriesId, CancellationToken cancellationToken)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, $"{ApiBase}/lists/series/{seriesId}");
@@ -360,13 +329,19 @@ public sealed class MangaUpdatesTrackerAdapter : ITrackerSearchProvider, ITracke
             return (false, $"{(int)response.StatusCode}: {rawBody}");
         }
     }
+
+    internal static Dictionary<string, object?> MangaUpdatesStatus(TrackerPushPayload payload)
+    {
+        var status = new Dictionary<string, object?> { ["chapter"] = payload.ChapterProgress };
+        if (payload.VolumeProgress is int volumes)
+        {
+            status["volume"] = volumes;
+        }
+
+        return status;
+    }
 }
 
-/// <summary><see cref="ReadingStatus"/> -&gt; MangaUpdates' own list_id (its five named lists: Reading
-/// List=0, Wish List=1, Complete List=2, Unfinished List=3, On Hold List=4 - confirmed against Mihon's
-/// <c>MangaUpdates.kt</c> companion constants). No dedicated re-reading list exists on this service
-/// (Mihon's own <c>getRereadingStatus()</c> returns -1, i.e. unsupported) - collapses into Reading
-/// List, same lossy-collapse precedent as <see cref="BangumiCollectionTypeMapper"/>.</summary>
 public static class MangaUpdatesListMapper
 {
     public static long ToListId(ReadingStatus status) => status switch
@@ -380,9 +355,6 @@ public static class MangaUpdatesListMapper
         _ => 1L,
     };
 
-    /// <summary>Reverse of <see cref="ToListId"/> - a pulled 0 (Reading List) always resolves to plain
-    /// <see cref="ReadingStatus.Reading"/>, never ReReading, same "collapsed on the push side already"
-    /// precedent as every other lossy-mapped service in this file.</summary>
     public static ReadingStatus FromListId(long listId) => listId switch
     {
         0L => ReadingStatus.Reading,

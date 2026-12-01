@@ -10,14 +10,13 @@ using static Paperbunkr.App.Tests.Theming.FoundationStyleTests;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Motion v2 reader pieces (docs/superpowers/specs/2026-10-20-motion-system-v2-reader-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderMotionTests
 {
     [Theory]
     [InlineData((int)PageTransitionDirection.Right, false, true)]
     [InlineData((int)PageTransitionDirection.Left, false, false)]
-    [InlineData((int)PageTransitionDirection.Left, true, true)]                                  // right-to-left reads forward leftward
+    [InlineData((int)PageTransitionDirection.Left, true, true)]
     [InlineData((int)PageTransitionDirection.Right, true, false)]
     [InlineData((int)PageTransitionDirection.Down, false, true)]
     [InlineData((int)PageTransitionDirection.Up, false, false)]
@@ -31,8 +30,8 @@ public class ReaderMotionTests
         var (_, end) = PageTransitionMath.BookOffset(PageTransitionDirection.Right, forwardReading: true, progress: 1, mainAxisExtent: 1000);
 
         Assert.True(newMoves);
-        Assert.Equal(1000, start);                                                            // starts off the trailing edge
-        Assert.Equal(0, end);                                                                 // lands in place
+        Assert.Equal(1000, start);
+        Assert.Equal(0, end);
     }
 
     [Fact]
@@ -60,14 +59,12 @@ public class ReaderMotionTests
         Assert.True(mirroredNormal.X < 0, "right-to-left folds from the bottom-left corner");
     }
 
-    /// <summary>On a spread only the outer leaf turns, pivoting on the spine: by the end the fold has passed the leaf's inner edge (the
-    /// whole leaf is over), and its folded-back corner lands on the facing page's outer edge.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Curl_OnASpreadLeaf_EndsWithTheWholeLeafTurnedOverTheSpine(bool rightToLeft)
     {
-        var leaf = rightToLeft ? new Rect(0, 0, 400, 600) : new Rect(400, 0, 400, 600);       // the later page: right LTR, left RTL
+        var leaf = rightToLeft ? new Rect(0, 0, 400, 600) : new Rect(400, 0, 400, 600);
         double spine = rightToLeft ? leaf.Right : leaf.Left;
         var (on, normal, active) = PageTransitionMath.CurlFold(leaf, 1, mirrored: rightToLeft);
 
@@ -93,7 +90,6 @@ public class ReaderMotionTests
         Assert.Contains(page.TopLeft, flat);
         Assert.Equal(page.Width * page.Height, Area(turned) + Area(flat), precision: 3);
 
-        // The fold is a mirror: reflecting a point twice returns it.
         var p = new Point(320, 510);
         var back = PageTransitionMath.Reflect(PageTransitionMath.Reflect(p, on, normal), on, normal);
         Assert.Equal(p.X, back.X, precision: 6);
@@ -103,7 +99,7 @@ public class ReaderMotionTests
     [Theory]
     [InlineData(0, 0, 0, 0)]
     [InlineData(100, -50, -4, 2)]
-    [InlineData(5000, -5000, -12, 12)]                                                       // capped
+    [InlineData(5000, -5000, -12, 12)]
     public void Parallax_DriftsAgainstThePage_Capped(double x, double y, double expectedX, double expectedY)
     {
         var offset = AmbientBackdrop.ParallaxOffset(new Vector(x, y));
@@ -126,19 +122,19 @@ public class ReaderMotionTests
                 var second = new LinearGradientBrush();
 
                 backdrop.Brush = first;
-                Assert.Same(first, backdrop.FrontLayer.Background);                           // the first brush just appears
+                Assert.Same(first, backdrop.FrontLayer.Background);
 
                 backdrop.Brush = second;
-                Assert.Same(second, backdrop.BackLayer.Background);                           // the next fades in over it
+                Assert.Same(second, backdrop.BackLayer.Background);
                 Assert.Same(first, backdrop.FrontLayer.Background);
                 Assert.NotNull(backdrop.BackLayer.Transitions);
 
                 backdrop.ParallaxSource = new Vector(200, 0);
-                Assert.Equal(0, backdrop.ParallaxShift.X);                                    // Ambient motion off: no parallax, no drift
+                Assert.Equal(0, backdrop.ParallaxShift.X);
                 Assert.False(backdrop.IsDrifting);
                 backdrop.MotionEnabled = true;
                 Assert.Equal(-8, backdrop.ParallaxShift.X, precision: 6);
-                Assert.Equal(MotionPolicy.AllowsContinuous(), backdrop.IsDrifting);           // drift only where continuous decoration is allowed
+                Assert.Equal(MotionPolicy.AllowsContinuous(), backdrop.IsDrifting);
                 backdrop.MotionEnabled = false;
                 Assert.False(backdrop.IsDrifting);
                 window.Close();
@@ -185,7 +181,7 @@ public class ReaderMotionTests
     public void WheelGlide_CoversItsShareOfTheDistance_AndSnapsAtTheEnd()
     {
         double next = PageCanvas.StepScrollTowards(0, 1000, PageCanvas.ScrollSmoothingSeconds);
-        Assert.InRange(next, 630, 635);                                                       // 1 - 1/e of the way after one time constant
+        Assert.InRange(next, 630, 635);
         Assert.Equal(1000, PageCanvas.StepScrollTowards(999.7, 1000, 0.016));
     }
 
@@ -200,17 +196,17 @@ public class ReaderMotionTests
     public void AJumpFurtherThanThreeScreens_DoesNotGlide() => Assert.Null(PageCanvas.JumpGlideSeconds(3500, 1000));
 
     [Theory]
-    [InlineData(0.0, false, 1, 6)]                                                            // start: thin read stack on the left
+    [InlineData(0.0, false, 1, 6)]
     [InlineData(1.0, false, 6, 1)]
     [InlineData(0.5, false, 4, 3)]
-    [InlineData(0.0, true, 6, 1)]                                                             // right-to-left: read pages pile on the right
+    [InlineData(0.0, true, 6, 1)]
     public void PageStackEdges_FollowReadingProgress(double progress, bool rtl, int left, int right) =>
         Assert.Equal((left, right), ReaderPageVisualHandler.PageStackSheets(progress, rtl));
 
     [Theory]
     [InlineData(PageTransitionStyle.Curl, 250, 420)]
     [InlineData(PageTransitionStyle.Book, 250, 420)]
-    [InlineData(PageTransitionStyle.Curl, 600, 600)]                                          // a slower saved speed still wins
+    [InlineData(PageTransitionStyle.Curl, 600, 600)]
     [InlineData(PageTransitionStyle.Slide, 250, 250)]
     public void PhysicalTurns_NeverRunShorterThan420ms(PageTransitionStyle style, int saved, int expected) =>
         Assert.Equal(TimeSpan.FromMilliseconds(expected), PageCanvas.EffectiveTurnDuration(style, saved));
@@ -228,7 +224,7 @@ public class ReaderMotionTests
         byte Luma(int x) => bitmap.GetPixel(x, 100).Red;
         Assert.True(Luma(209) < Luma(110) - 40, "the spine is clearly darker than the page middle");
         Assert.True(Luma(110) > 250, "the page middle is left alone");
-        Assert.NotEqual(SkiaSharp.SKColors.White, bitmap.GetPixel(7, 100));                   // stack edges outside the left page
+        Assert.NotEqual(SkiaSharp.SKColors.White, bitmap.GetPixel(7, 100));
     }
 
     [Fact]

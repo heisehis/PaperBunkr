@@ -3,10 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="FormatSignalCatalog"/> (docs/superpowers/specs/2026-08-27-metadata-model-
-/// phase4e-format-signal-suggestions-design.md) - pure classification, no database.
-/// </summary>
 public class FormatSignalCatalogTests
 {
     [Theory]
@@ -20,7 +16,6 @@ public class FormatSignalCatalogTests
     [InlineData("King", FormatSignalStrength.Weak, null)]
     [InlineData("1/2", FormatSignalStrength.Weak, null)]
     [InlineData("Preview", FormatSignalStrength.Weak, null)]
-    // CE defaults that are packaging/edition only - no event signal.
     [InlineData("Black & White", FormatSignalStrength.None, null)]
     [InlineData("Director's Cut", FormatSignalStrength.None, null)]
     [InlineData("Sketch", FormatSignalStrength.None, null)]

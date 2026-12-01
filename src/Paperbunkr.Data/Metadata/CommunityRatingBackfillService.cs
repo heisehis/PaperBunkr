@@ -8,25 +8,13 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>What one <see cref="CommunityRatingBackfillService.RunAsync"/> pass did.</summary>
-/// <param name="Stored">Community ratings written.</param>
-/// <param name="NoScore">Series the provider had no score for (unrated there), so nothing was written.</param>
-/// <param name="StoppedEarly">The provider rate-limited or went offline; what was fetched is kept and a later run continues.</param>
 public sealed record CommunityBackfillResult(int Total, int Stored, int NoScore, bool StoppedEarly);
 
-/// <summary>
-/// Fills in the community ratings the "You vs Community" card compares against (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md
-/// Part 2): for each series <b>you have rated</b> that is linked to AniList, MangaBaka or MangaDex but has no stored rating from that provider, fetch the
-/// provider's score and keep it as an <see cref="ExternalRating"/>. One request per series, spaced by the providers' own rate limiters.
-/// Comics are not fetched here: an issue doesn't remember its Metron issue id, so a comic's community rating arrives through the normal scrape
-/// (<see cref="ScrapeField.CommunityRating"/>, on by default) rather than by id.
-/// </summary>
 public static class CommunityRatingBackfillService
 {
     private static readonly ExternalMetadataProvider[] RatingProviders =
         { ExternalMetadataProvider.AniList, ExternalMetadataProvider.MangaBaka, ExternalMetadataProvider.MangaDex };
 
-    /// <summary>The (series, provider, external id) triples a run would fetch: rated series with a link and no rating from that provider yet.</summary>
     public static IReadOnlyList<(int SeriesId, ExternalMetadataProvider Provider, string ExternalId)> Candidates(PaperbunkrDbContext context)
     {
         var ratedIds = context.Series.Where(s => s.Rating != null && s.Rating > 0).Select(s => s.Id).ToList().ToHashSet();
@@ -47,7 +35,6 @@ public static class CommunityRatingBackfillService
             .ToList();
     }
 
-    /// <param name="providerFor">The fetcher for a provider, or null when the app has none (that link is skipped).</param>
     public static async Task<CommunityBackfillResult> RunAsync(
         Func<PaperbunkrDbContext> contextFactory,
         Func<ExternalMetadataProvider, IMetadataProvider?> providerFor,

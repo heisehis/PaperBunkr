@@ -12,14 +12,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The 2026-10-19 UI polish foundation's shared field, popup and tooltip looks (docs/superpowers/specs/2026-10-19-ui-polish-foundation-
-/// design.md §4-5, §8). Loads the real AppTokens.axaml, FluentBridge.axaml, FormControls.axaml and Overlays.axaml over the stock Fluent theme
-/// (the test assembly never builds FluentAvaloniaTheme; see FocusTestHarness.LoadAppResources for why). Stock Fluent and FluentAvalonia draw a
-/// TextBox from the same TextControl* keys, so the bridge is exercised either way; BridgeKeysExistInFluentAvalonia separately pins every key
-/// to the FluentAvalonia build the app actually ships.
-/// Set PB_RENDER_OUT to a folder to also write a form sample per theme as PNG for a visual check.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FoundationStyleTests
 {
@@ -78,7 +70,6 @@ public class FoundationStyleTests
             var window = Host(box);
             var border = Part<Border>(box, "PART_BorderElement");
 
-            // What ThemeRuntimeApplier.SetColor does on a theme switch: rewrite the Pb*Color (and a fresh Pb*Brush) in Application.Resources.
             ApplyTheme("matrix");
             RunLayout(window);
 
@@ -118,7 +109,6 @@ public class FoundationStyleTests
         });
     }
 
-    /// <summary>Not an assertion: writes the form sample in Default, Daylight and Matrix for a human look when PB_RENDER_OUT is set.</summary>
     [Fact]
     public void RenderFormSamples()
     {
@@ -171,8 +161,6 @@ public class FoundationStyleTests
         }
     }
 
-    // --------------------------------------------------------------------------------------------------------------------------------
-
     private static readonly string[] ThemeColorKeys =
         ["bg", "chrome", "border", "text", "textMuted", "textFaint", "accent", "accentText", "accentSoft", "surface0", "surface1", "surface2", "surface3", "success", "badge", "badgeText"];
 
@@ -206,9 +194,6 @@ public class FoundationStyleTests
             app.Styles.Add(s);
         }
 
-        // A real ThemeService apply in an earlier test writes theme values (e.g. a component role's PbButtonGhostBorder) straight into
-        // app.Resources, where they beat the token dictionaries merged above - so this test would see that theme's colours, not the foundation's.
-        // Set those leftovers aside for the body and put them back after.
         var setAside = new Dictionary<object, object?>();
         foreach (var d in dictionaries)
         {
@@ -253,7 +238,6 @@ public class FoundationStyleTests
         }
     }
 
-    /// <summary>Writes a v1 theme's colours the way ThemeRuntimeApplier.SetColor does (Pb*Color plus a fresh Pb*Brush) and returns the keys.</summary>
     internal static IEnumerable<string> ApplyTheme(string theme)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppRoot(), "Assets", "Skins", theme, "theme.json")));

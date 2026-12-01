@@ -2,12 +2,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="ComicAgeCatalog"/> (docs/superpowers/specs/2026-08-27-metadata-model-
-/// phase4g-age-progression-design.md) - pure classification, no database. The 1980-84 disputed
-/// window is covered by <see cref="BookAgeResolverTests"/> (the catalog itself has no confidence
-/// concept).
-/// </summary>
 public class ComicAgeCatalogTests
 {
     [Theory]

@@ -12,12 +12,6 @@ using Paperbunkr.App.Services.EventMap;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>
-/// The continuity Atlas (docs/superpowers/specs/2026-11-11-continuity-list-atlas-views-design.md §2): one bar per event against a pinned
-/// year axis, thickness by issue count, the read part solid, relation connectors between bars and a loose-issue density band at the bottom.
-/// One focus stop; Left/Right step bars in chronological order, Up/Down move to the nearest bar in the row above or below, Enter opens.
-/// Zoom is horizontal only (Ctrl+wheel, <see cref="Fit"/>). Colours are skin tokens resolved at render time.
-/// </summary>
 public sealed class ContinuityAtlasCanvas : Control
 {
     public static readonly StyledProperty<ContinuityAtlas?> AtlasProperty =
@@ -31,7 +25,6 @@ public sealed class ContinuityAtlasCanvas : Control
     private int _focused = -1;
     private int? _hovered;
 
-    /// <summary>Raised with the event id when a bar is clicked or activated with Enter.</summary>
     public event Action<int>? OpenEvent;
 
     internal event Action? ViewportChanged;
@@ -52,7 +45,6 @@ public sealed class ContinuityAtlasCanvas : Control
     internal int FocusedBar => _focused;
     internal Vector Offset => new(_offsetX, _offsetY);
 
-    /// <summary>Fits the whole span into the width (at least 1 px per month; longer continuities scroll).</summary>
     public void Fit()
     {
         if (Atlas is not { MonthSpan: > 0 } atlas || Bounds.Width <= 2 * Pad)
@@ -175,7 +167,6 @@ public sealed class ContinuityAtlasCanvas : Control
         for (int i = 0; i < atlas.Bars.Count; i++)
         {
             var rect = BarRect(atlas.Bars[i]);
-            // A thin bar gets the whole row height as its target.
             var target = new Rect(rect.X, Axis + atlas.Bars[i].Row * RowHeight - _offsetY, rect.Width, RowHeight);
             if (target.Contains(p))
             {
@@ -229,7 +220,6 @@ public sealed class ContinuityAtlasCanvas : Control
 
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
-            // Zoom about the pointer: the month under it stays put.
             double pointer = e.GetPosition(this).X;
             double month = (pointer - Pad + _offsetX) / _monthWidth;
             _monthWidth = Math.Clamp(_monthWidth * (e.Delta.Y > 0 ? 1.1 : 1 / 1.1), MinMonthWidth, MaxMonthWidth);
@@ -308,7 +298,6 @@ public sealed class ContinuityAtlasCanvas : Control
         var accent = Brush("PbAccentColor");
         var typeface = Typeface.Default;
 
-        // Year grid lines, under everything.
         int firstYear = atlas.FirstMonth / 12, lastYear = atlas.LastMonth / 12;
         int step = YearStep(_monthWidth);
         for (int year = firstYear - firstYear % step; year <= lastYear + 1; year += step)
@@ -320,7 +309,6 @@ public sealed class ContinuityAtlasCanvas : Control
             }
         }
 
-        // Loose-issue density band along the bottom.
         if (atlas.LooseByYear.Count > 0)
         {
             int max = atlas.LooseByYear.Values.Max();
@@ -334,7 +322,6 @@ public sealed class ContinuityAtlasCanvas : Control
             }
         }
 
-        // Connectors (earlier bar's end → later bar's start): solid for yours, dashed otherwise.
         var byId = atlas.Bars.Select((b, i) => (b, i)).ToDictionary(t => t.b.EventId, t => t.i);
         using (context.PushClip(new Rect(0, Axis, Bounds.Width, Math.Max(0, Bounds.Height - Axis))))
         {
@@ -345,8 +332,6 @@ public sealed class ContinuityAtlasCanvas : Control
                     continue;
                 }
 
-                // Connectors leave from under the earlier bar's end and arrive under the later bar's start, dipping below the row,
-                // so they never run through a bar's label (labels sit to the right of their bar, on its centre line).
                 var a = BarRect(atlas.Bars[from]);
                 var b = BarRect(atlas.Bars[to]);
                 var start = new Point(a.Right - 3, a.Bottom);
@@ -367,7 +352,6 @@ public sealed class ContinuityAtlasCanvas : Control
                 context.DrawGeometry(null, pen, geometry);
             }
 
-            // Bars: the read part solid, the rest the same colour at 30 %.
             for (int i = 0; i < atlas.Bars.Count; i++)
             {
                 var bar = atlas.Bars[i];
@@ -398,7 +382,6 @@ public sealed class ContinuityAtlasCanvas : Control
                     context.DrawRectangle(null, new Pen(accent, 2), rect.Inflate(3), radius + 2, radius + 2);
                 }
 
-                // The label sits to the right of the bar, trimmed before the next bar in the row.
                 double labelX = rect.Right + 6;
                 double limit = atlas.Bars.Where(o => o.Row == bar.Row && o.StartMonth > bar.EndMonth)
                     .Select(o => BarRect(o).X - 6).DefaultIfEmpty(Bounds.Width - 4).Min();
@@ -411,7 +394,6 @@ public sealed class ContinuityAtlasCanvas : Control
             }
         }
 
-        // Pinned year axis.
         context.FillRectangle(Brush("PbChromeColor"), new Rect(0, 0, Bounds.Width, Axis));
         context.DrawLine(new Pen(border, 1), new Point(0, Axis - 0.5), new Point(Bounds.Width, Axis - 0.5));
         double firstLabelX = double.MaxValue;
@@ -428,7 +410,6 @@ public sealed class ContinuityAtlasCanvas : Control
             label.Draw(context, new Point(x + 3, (Axis - label.Height) / 2));
         }
 
-        // The year at the left edge, whose own grid line is scrolled (or starts) off screen, is pinned there so the axis always says when.
         int leftYear = (int)Math.Floor((atlas.FirstMonth + ((_offsetX - Pad) / _monthWidth)) / 12);
         if (firstLabelX > 56)
         {
@@ -437,7 +418,6 @@ public sealed class ContinuityAtlasCanvas : Control
         }
     }
 
-    /// <summary>Years between axis labels, so labels thin out as the axis compresses (about 56 px apart at least).</summary>
     internal static int YearStep(double monthWidth)
     {
         foreach (int step in new[] { 1, 2, 5, 10, 20, 50 })

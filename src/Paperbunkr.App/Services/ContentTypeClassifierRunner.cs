@@ -7,19 +7,12 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Wires the tracker-driven content-type classifier (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md) to the real providers
-/// and the user's settings. The scheduled task, Preferences' "Classify library" and the Library's "Classify selected" all run through here.
-/// </summary>
 public static class ContentTypeClassifierRunner
 {
-    /// <summary>Searches per scheduled run. AniList is throttled to one request per two seconds, so this keeps a run to a few minutes; the next run resumes where it stopped.</summary>
     public const int ScheduledBudget = 150;
 
-    /// <summary>Searches for a "Classify library" press or a "Classify selected" - larger than a scheduled run since a person asked for it.</summary>
     public const int ManualBudget = 400;
 
-    // One AniList instance for the process: its 30-requests-a-minute throttle is per instance (see MangaBakaMetadataProvider.Shared).
     private static readonly AniListMetadataProvider AniList = new(AniListHttpClient.Shared);
 
     public static ContentTypeClassificationService CreateService() => new(new IContentTypeEvidenceSource[]
@@ -49,7 +42,6 @@ public static class ContentTypeClassifierRunner
             .ConfigureAwait(false);
     }
 
-    /// <summary>One line for the Activity Center and the scheduler's history.</summary>
     public static string Summarize(ContentTypeBatchResult result)
     {
         if (result.Applied + result.Queued + result.NoMatch + result.Skipped == 0)

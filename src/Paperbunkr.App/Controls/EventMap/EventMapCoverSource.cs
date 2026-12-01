@@ -9,7 +9,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>Viewport-bounded, asynchronously decoded map covers. Shared cache hits are never disposed here.</summary>
 internal sealed class EventMapCoverSource : IDisposable
 {
     private const int Capacity = 200;
@@ -25,8 +24,6 @@ internal sealed class EventMapCoverSource : IDisposable
     private readonly Func<string, int, Bitmap?> _decode;
     private readonly Action<Action> _post;
 
-    /// <param name="synchronous">Decode on the calling thread and keep everything (no LRU): for an off-screen export, which needs every
-    /// cover in its single render. The export caps how many covers it asks for.</param>
     public EventMapCoverSource(Action invalidate, Func<string, Bitmap?>? cached = null,
         Func<string, int, Bitmap?>? decode = null, Action<Action>? post = null, bool synchronous = false)
     {

@@ -6,19 +6,14 @@ using System.Speech.Synthesis;
 
 namespace Paperbunkr.App.Services.Speech;
 
-/// <summary>The text-to-speech engine the reader uses (docs/superpowers/specs/2026-10-27-books-slice4d-read-aloud-design.md §2), behind an interface so the reader is tested with a fake.</summary>
 public interface ISpeechEngine : IDisposable
 {
-    /// <summary>Names of the voices installed on this machine.</summary>
     IReadOnlyList<string> Voices { get; }
 
-    /// <summary>The voice to use; an unknown or null name keeps the system default.</summary>
     string? VoiceName { get; set; }
 
-    /// <summary>SAPI speed, -10 (slowest) to +10 (fastest); applied from the next <see cref="Speak"/>.</summary>
     int Rate { get; set; }
 
-    /// <summary>Raised when an utterance ends; true when it was cut short by <see cref="Stop"/> rather than finished.</summary>
     event Action<bool>? Completed;
 
     void Speak(string text);
@@ -30,7 +25,6 @@ public interface ISpeechEngine : IDisposable
     void Stop();
 }
 
-/// <summary>The Windows speech engine (<c>System.Speech</c>, the voices installed in Windows); the app targets plain net10.0, so this is only created where <see cref="OperatingSystem.IsWindows"/>.</summary>
 [SupportedOSPlatform("windows")]
 public sealed class SystemSpeechEngine : ISpeechEngine
 {
@@ -55,7 +49,7 @@ public sealed class SystemSpeechEngine : ISpeechEngine
         }
         catch (Exception)
         {
-            return null; // no speech platform on this machine
+            return null;
         }
     }
 

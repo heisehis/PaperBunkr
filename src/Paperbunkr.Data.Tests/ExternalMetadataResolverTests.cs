@@ -4,12 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="ExternalMetadataResolver"/> (docs/superpowers/specs/2026-08-17-metadata-
-/// model-phase5a-external-metadata-schema-design.md) against a real SQLite database - same
-/// rationale as <see cref="MediaRelationResolverTests"/>/<see cref="ContinuityResolverTests"/>.
-/// Read-only resolver, no adapter exists yet, so all rows here are seeded directly.
-/// </summary>
 public class ExternalMetadataResolverTests : IDisposable
 {
     private readonly string _dbPath;

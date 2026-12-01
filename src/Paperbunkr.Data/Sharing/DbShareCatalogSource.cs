@@ -10,21 +10,6 @@ using Paperbunkr.Sharing.Server;
 
 namespace Paperbunkr.Data.Sharing;
 
-/// <summary>
-/// The host's <see cref="IShareCatalogSource"/> over the EF context (docs/superpowers/specs/
-/// 2026-09-19-remote-library-sharing-design.md §4/§5). It resolves the host's <see cref="ShareScope"/>
-/// into one immutable snapshot - the in-scope issues, their series, the shared lists, and a content
-/// hash used as the catalog <c>ETag</c> - and pages that snapshot by issue id.
-/// </summary>
-/// <remarks>
-/// <para>Only issues that are actually servable are ever candidates: a real <see cref="Issue.FilePath"/>,
-/// not a reading-list placeholder, not flagged missing. That test also keeps a future mirror of
-/// another host's library (whose rows carry no local path) from being re-shared. Every page/cover
-/// request is re-checked against the snapshot via <see cref="IsIssueSharedAsync"/>.</para>
-/// <para>The snapshot is cached briefly so a multi-page pull is consistent and cheap, and rebuilt
-/// after <see cref="Invalidate"/> (call it when the scope changes) or when the TTL lapses. The scope
-/// is read through a delegate on every rebuild, so narrowing it takes effect within one TTL at most.</para>
-/// </remarks>
 public sealed class DbShareCatalogSource : IShareCatalogSource
 {
     public const string ReadingListKind = "ReadingList";
@@ -61,7 +46,6 @@ public sealed class DbShareCatalogSource : IShareCatalogSource
         _ttl = snapshotTtl ?? TimeSpan.FromSeconds(10);
     }
 
-    /// <summary>Drops the cached snapshot so the next request re-resolves the scope.</summary>
     public void Invalidate()
     {
         lock (_gate)
@@ -84,7 +68,6 @@ public sealed class DbShareCatalogSource : IShareCatalogSource
         Snapshot snapshot = GetSnapshot();
         int afterId = ParseCursor(cursor);
 
-        // Issues are ordered by id, so "after the last id I saw" is a stable, gap-free cursor.
         var page = snapshot.Issues.Where(i => i.Id > afterId).Take(pageSize + 1).ToList();
         bool hasMore = page.Count > pageSize;
         if (hasMore)
@@ -171,7 +154,6 @@ public sealed class DbShareCatalogSource : IShareCatalogSource
             builtAt);
     }
 
-    /// <summary>Union of every issue reachable from the selected reading lists, collections and (issue-target) smart lists; fills <paramref name="lists"/> with the ones that still exist.</summary>
     private static HashSet<int> ResolveSelectedIssueIds(PaperbunkrDbContext context, ShareScope scope, List<SharedListDto> lists)
     {
         var ids = new HashSet<int>();
@@ -216,8 +198,6 @@ public sealed class DbShareCatalogSource : IShareCatalogSource
 
     private static string ComputeVersion(IReadOnlyList<CatalogIssueDto> issues, IEnumerable<CatalogSeriesDto> series, IReadOnlyList<SharedListDto> lists)
     {
-        // Hashes exactly what a client would see, so any visible change - a metadata edit, a tag, a
-        // scope change - produces a new version, and anything invisible (read progress, ratings) doesn't.
         byte[] payload = JsonSerializer.SerializeToUtf8Bytes(new { issues, series = series.OrderBy(s => s.Id), lists }, HashJson);
         return Convert.ToHexString(SHA256.HashData(payload))[..16].ToLowerInvariant();
     }
@@ -238,11 +218,6 @@ public sealed class DbShareCatalogSource : IShareCatalogSource
             .ToList(),
         ContentStamp(i));
 
-    /// <summary>
-    /// An opaque identity of what is behind this issue: a short hash of its file size, modified time and page count, so a client can
-    /// tell "the host replaced this book" from "same book" without the host disclosing any of those values or a path. Null when the
-    /// host has no file facts for it.
-    /// </summary>
     public static string? ContentStamp(Issue i)
     {
         if (i.FileSize is null && i.FileModifiedTime is null)

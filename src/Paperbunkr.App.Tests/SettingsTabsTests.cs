@@ -8,9 +8,6 @@ using Paperbunkr.App.Views.Preferences;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// docs/superpowers/specs/2026-09-26-preferences-reader-organize-tabs-design.md - the shared tab state and the strip bound to it.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SettingsTabsTests
 {
@@ -55,7 +52,6 @@ public class SettingsTabsTests
     [Fact]
     public void NoTabs_IsRejected() => Assert.Throws<ArgumentException>(() => new SettingsTabs(Array.Empty<SettingsTabItem>()));
 
-    /// <summary>Runs <paramref name="check"/> against a shown window hosting a strip bound to <paramref name="tabs"/>, with the Fluent theme applied.</summary>
     private static void WithStrip(SettingsTabs tabs, Action<SettingsTabStrip, TabStrip> check)
     {
         var theme = new Avalonia.Themes.Fluent.FluentTheme();
@@ -104,9 +100,9 @@ public class SettingsTabsTests
         WithStrip(tabs, (_, tabStrip) =>
         {
             tabs.Select("c");
-            Assert.Same(tabs.Items[2], tabStrip.SelectedItem); // a search hit selects a tab from code
+            Assert.Same(tabs.Items[2], tabStrip.SelectedItem);
 
-            tabStrip.SelectedItem = tabs.Items[1]; // the user clicks (or arrows to) a tab
+            tabStrip.SelectedItem = tabs.Items[1];
             Assert.Equal("b", tabs.SelectedKey);
         });
     }
@@ -115,7 +111,7 @@ public class SettingsTabsTests
     public void Strip_BoundLateToAModelOnALaterTab_DoesNotResetItToTheFirstTab()
     {
         var tabs = Make();
-        tabs.Select("c"); // e.g. a deep link picked the tab before the section was ever shown
+        tabs.Select("c");
 
         var theme = new Avalonia.Themes.Fluent.FluentTheme();
         Application.Current!.Styles.Add(theme);
@@ -127,7 +123,7 @@ public class SettingsTabsTests
             try
             {
                 window.UpdateLayout();
-                strip.Tabs = tabs; // whatever the TabStrip selects by default while taking the list must not reach the model
+                strip.Tabs = tabs;
                 window.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
 

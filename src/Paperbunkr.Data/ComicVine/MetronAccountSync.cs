@@ -6,7 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.ComicVine;
 
-/// <summary>What one sync run did, for the Activity Center line and the tests.</summary>
 public sealed record MetronSyncReport
 {
     public int PullListAdded { get; init; }
@@ -20,10 +19,8 @@ public sealed record MetronSyncReport
     public int RatingsSent { get; init; }
     public int Requests { get; init; }
 
-    /// <summary>Why the run ended before everything was sent; null when it finished. What was left is still a gap, so the next run picks it up.</summary>
     public string? StoppedBecause { get; init; }
 
-    /// <summary>True when <see cref="StoppedBecause"/> is something the user has to act on (a refused login, Metron down) rather than the routine budget or rate limit.</summary>
     public bool Failed { get; init; }
 
     public string Summary
@@ -69,17 +66,6 @@ public sealed record MetronImportReport(int Matched, int RatingsFilled, int Mark
     }
 }
 
-/// <summary>
-/// Keeps the user's Metron account in step with the library (docs/superpowers/specs/2026-10-05-metron-account-
-/// sync-design.md). It reconciles rather than reacts: each run compares what the database says should be on
-/// Metron with the <see cref="MetronSyncLink"/> ledger of what has been sent, and makes the calls that close the
-/// gap. Follows, wants, reads and ratings change in a dozen view models and in the daemon process; none of them
-/// needs to know this exists, and a run cut short by the rate limit or a dropped connection loses nothing.
-///
-/// A run spends at most <c>requestBudget</c> requests, at background priority, cheapest and most visible areas
-/// first (pull list, reads, wish list) with the bulk collection upload taking what is left - a large library's
-/// first upload is spread over many runs on purpose.
-/// </summary>
 public sealed class MetronAccountSync(
     Func<PaperbunkrDbContext> createContext,
     IMetronAccount account,
@@ -87,7 +73,6 @@ public sealed class MetronAccountSync(
     Func<DateTime>? now = null,
     int requestBudget = MetronAccountSync.DefaultRequestBudget)
 {
-    /// <summary>Six minutes of Metron's 20-a-minute allowance: enough to be useful every hour, not enough to crowd out anything else.</summary>
     public const int DefaultRequestBudget = 120;
 
     private const int ImportPageBudget = 60;
@@ -96,21 +81,15 @@ public sealed class MetronAccountSync(
     private readonly Dictionary<int, int?> _resolved = new();
     private int _requests;
 
-    /// <summary>Ends a run. Not an error to the caller: whatever was not sent is still a gap for the next run.</summary>
     private sealed class StopRun(string reason, bool failed) : Exception(reason)
     {
         public bool Failed { get; } = failed;
     }
 
-    /// <summary>Metron answered that this one thing can't be done (no such issue, a bad request). Retrying won't change that.</summary>
     private sealed class Rejected : Exception;
 
     public const string AlreadyRunningMessage = "another sync with Metron is already running; this one was not started";
 
-    /// <summary>
-    /// One sync at a time, process-wide. The hourly task and the Sync now button can land together, and two runs reconciling the same ledger both try to
-    /// record the same row (and send the same request twice). The second one is turned away rather than queued: the first is already doing its work.
-    /// </summary>
     private static readonly SemaphoreSlim RunGate = new(1, 1);
 
     public async Task<MetronSyncReport> RunAsync(CancellationToken cancellationToken)
@@ -169,17 +148,13 @@ public sealed class MetronAccountSync(
         }
         catch (StopRun stop)
         {
-            // Each area hands its counts back through Current as it goes, so a stop keeps what was done.
             report = Current with { StoppedBecause = stop.Message, Failed = stop.Failed };
         }
 
         return report with { Requests = _requests };
     }
 
-    /// <summary>The report as it stands, kept up to date by every area so a <see cref="StopRun"/> mid-area still reports what was sent before it.</summary>
     private MetronSyncReport Current { get; set; } = new();
-
-    // ---- Pull list ----------------------------------------------------------------------------------
 
     private async Task<MetronSyncReport> SyncPullListAsync(MetronSyncReport report, CancellationToken cancellationToken)
     {
@@ -194,7 +169,6 @@ public sealed class MetronAccountSync(
         var linkByLocal = links.ToDictionary(l => l.LocalId);
         var followedIds = followed.Select(w => w.Id).ToHashSet();
 
-        // Unfollowed here since it was sent: take it off Metron too. One the user already removed there is just forgotten.
         foreach (var link in links.Where(l => !followedIds.Contains(l.LocalId)).ToList())
         {
             if (link.State == MetronSyncState.Synced && remoteIds.Contains(link.RemoteId))
@@ -213,7 +187,6 @@ public sealed class MetronAccountSync(
         {
             if (linkByLocal.TryGetValue(watched.Id, out var link))
             {
-                // Sent before, gone from Metron now: the user removed it there. Not pushed back, and the follow here stays.
                 if (link.State == MetronSyncState.Synced && !onMetronAtStart.Contains(link.RemoteId))
                 {
                     link.State = MetronSyncState.RemovedRemotely;
@@ -234,7 +207,6 @@ public sealed class MetronAccountSync(
             context.SaveChanges();
         }
 
-        // On Metron and not followed here: follow it. Costs no request - the list already named it.
         var knownRemote = context.MetronSyncLinks.Where(l => l.Kind == MetronSyncKind.PullListSeries).Select(l => l.RemoteId).ToHashSet();
         foreach (var series in remote.Where(r => remoteIds.Contains(r.SeriesId) && !knownRemote.Contains(r.SeriesId)))
         {
@@ -246,8 +218,6 @@ public sealed class MetronAccountSync(
 
         return Current;
     }
-
-    // ---- Reading ------------------------------------------------------------------------------------
 
     private async Task<MetronSyncReport> SyncReadingAsync(MetronSyncReport report, CancellationToken cancellationToken)
     {
@@ -265,7 +235,6 @@ public sealed class MetronAccountSync(
                 .ToList();
             if (batch.Count == 0)
             {
-                // Nothing left to send: step over whatever else was recorded (opens, novels) so it isn't scanned again.
                 int newest = context.ReadingEvents.Max(e => (int?)e.Id) ?? 0;
                 if (newest > settings.MetronSyncReadingEventId)
                 {
@@ -280,7 +249,6 @@ public sealed class MetronAccountSync(
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                // A read this app imported *from* Metron is already there; sending it back would double it.
                 var imported = context.MetronSyncLinks.FirstOrDefault(l => l.Kind == MetronSyncKind.ImportedRead && l.LocalId == read.Id);
                 if (imported is not null)
                 {
@@ -297,18 +265,14 @@ public sealed class MetronAccountSync(
                     }
                     catch (Rejected)
                     {
-                        // Metron has no such issue any more. Nothing to retry.
                     }
                 }
 
-                // Sent, already there, or never sendable (no Metron id): in every case this read is dealt with.
                 settings.MetronSyncReadingEventId = read.Id;
                 context.SaveChanges();
             }
         }
     }
-
-    // ---- Wish list ----------------------------------------------------------------------------------
 
     private async Task<MetronSyncReport> SyncWishListAsync(MetronSyncReport report, CancellationToken cancellationToken)
     {
@@ -336,7 +300,6 @@ public sealed class MetronAccountSync(
                 }
                 catch (Rejected)
                 {
-                    // The item is gone from the wish list; there is nothing left to mark.
                 }
 
                 link.State = MetronSyncState.Acquired;
@@ -377,14 +340,11 @@ public sealed class MetronAccountSync(
     private static bool IsOpen(WantedIssueStatus status) =>
         status is WantedIssueStatus.Wanted or WantedIssueStatus.Snatched or WantedIssueStatus.Downloading or WantedIssueStatus.Failed;
 
-    // ---- Collection ---------------------------------------------------------------------------------
-
     private async Task<MetronSyncReport> SyncCollectionAsync(MetronSyncReport report, CancellationToken cancellationToken)
     {
         Current = report;
         using var context = createContext();
 
-        // Rating changes first: one small request each, and the part of this the user can see.
         var rated = (from link in context.MetronSyncLinks
                      where link.Kind == MetronSyncKind.CollectionItem && link.State == MetronSyncState.Synced
                      join issue in context.Issues on link.LocalId equals issue.Id
@@ -404,7 +364,6 @@ public sealed class MetronAccountSync(
             }
             catch (Rejected)
             {
-                // The item was deleted on Metron. Leave it deleted: nothing here ever re-adds what the user removed.
                 row.Link.State = MetronSyncState.RemovedRemotely;
             }
 
@@ -413,7 +372,6 @@ public sealed class MetronAccountSync(
             context.SaveChanges();
         }
 
-        // Then every issue with a file that isn't in the collection yet. Only ids are loaded up front: the list can be the whole library.
         var done = context.MetronSyncLinks.Where(l => l.Kind == MetronSyncKind.CollectionItem).Select(l => l.LocalId);
         var pending = context.Issues
             .Where(i => !i.IsPlaceholder && !i.FileIsMissing && i.FilePath != null && !done.Contains(i.Id))
@@ -427,7 +385,6 @@ public sealed class MetronAccountSync(
             cancellationToken.ThrowIfCancellationRequested();
             if (await ResolveIssueIdAsync(context, issueId, cancellationToken).ConfigureAwait(false) is not int metronIssueId)
             {
-                // Its only id is one Metron doesn't know. Remembered, so the lookup isn't repeated every run.
                 context.MetronSyncLinks.Add(NewLink(MetronSyncKind.CollectionItem, issueId, 0, MetronSyncState.Rejected));
                 context.SaveChanges();
                 continue;
@@ -450,12 +407,6 @@ public sealed class MetronAccountSync(
         return Current;
     }
 
-    // ---- Import from Metron (manual) ----------------------------------------------------------------
-
-    /// <summary>
-    /// Fills in what the account knows and the library doesn't: a rating on an unrated issue, a read on an unread one. It never overwrites, and the reads
-    /// it records are marked so reading sync doesn't send them straight back. Runs only when the user asks, regardless of the area switches.
-    /// </summary>
     public async Task<MetronImportReport> ImportAsync(CancellationToken cancellationToken)
     {
         if (!await RunGate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
@@ -505,7 +456,6 @@ public sealed class MetronAccountSync(
                         ratings++;
                     }
 
-                    // Whatever the account has is what was "sent": a rating we just took from it must not go back as a change.
                     UpsertCollectionLink(context, issue.Id, item.ItemId, Stars(issue.Rating) == item.Rating ? item.Rating : null, keepExistingRating: true);
 
                     if (item.IsRead && !issue.HasBeenRead())
@@ -548,30 +498,21 @@ public sealed class MetronAccountSync(
         return new MetronImportReport(matched, ratings, reads, stopped);
     }
 
-    // ---- Shared -------------------------------------------------------------------------------------
-
-    /// <summary>Old history is sent only when asked for: turning reading sync on starts from the newest read there is.</summary>
     public static void StartReadingFromNow(PaperbunkrDbContext context)
     {
         context.GetOrCreateAppSettings().MetronSyncReadingEventId = context.ReadingEvents.Max(e => (int?)e.Id) ?? 0;
         context.SaveChanges();
     }
 
-    /// <summary>"Send my reading history": the next runs work through every finished read from the beginning, within their budgets.</summary>
     public static void SendReadingHistory(PaperbunkrDbContext context)
     {
         context.GetOrCreateAppSettings().MetronSyncReadingEventId = 0;
         context.SaveChanges();
     }
 
-    /// <summary>A 0-5 rating as the 1-5 stars Metron takes; unrated (or zero) is no rating at all.</summary>
     internal static int? Stars(float? rating) =>
         rating is > 0f ? Math.Clamp((int)Math.Round(rating.Value, MidpointRounding.AwayFromZero), 1, 5) : null;
 
-    /// <summary>
-    /// The Metron id of a local issue: its own link, or - for a book only ever matched on ComicVine - one <c>cv_id</c> lookup, kept as a link so it is never
-    /// asked twice. Null when the issue has neither, or Metron doesn't know the ComicVine id.
-    /// </summary>
     private async Task<int?> ResolveIssueIdAsync(PaperbunkrDbContext context, int issueId, CancellationToken cancellationToken)
     {
         if (_resolved.TryGetValue(issueId, out int? known))
@@ -625,10 +566,6 @@ public sealed class MetronAccountSync(
     private MetronSyncLink NewLink(MetronSyncKind kind, int localId, int remoteId, MetronSyncState state = MetronSyncState.Synced, int? pushedRating = null) =>
         new() { Kind = kind, LocalId = localId, RemoteId = remoteId, State = state, PushedRating = pushedRating, SyncedAt = _now() };
 
-    /// <summary>
-    /// Every request goes through here: it counts against the run's budget, yields to interactive use when the day's quota is nearly gone, and turns Metron's
-    /// answers into the two things a run can do about them - stop (rate limit, login, an outage) or skip this one item (<see cref="Rejected"/>).
-    /// </summary>
     private async Task<T> Call<T>(Func<Task<T>> call, bool budgeted = true)
     {
         if (budgeted && _requests >= requestBudget)

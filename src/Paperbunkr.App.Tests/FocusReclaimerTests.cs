@@ -4,7 +4,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Semantics of <see cref="FocusReclaimer"/>'s three reclaim variants (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FocusReclaimerTests
 {

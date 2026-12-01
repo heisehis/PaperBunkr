@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="EventMembershipResolver"/> (docs/superpowers/specs/2026-08-17-metadata-
-/// model-phase4b-story-events-design.md) against a real SQLite database - same rationale as
-/// <see cref="MediaRelationResolverTests"/>/<see cref="ContinuityResolverTests"/>.
-/// </summary>
 public class EventMembershipResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -173,7 +168,7 @@ public class EventMembershipResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesAId = SeedSeries(context, "Green Lantern");
         int seriesBId = SeedSeries(context, "Green Lantern Corps");
-        int seriesCId = SeedSeries(context, "Batman"); // not in the event
+        int seriesCId = SeedSeries(context, "Batman");
         int issueA = SeedIssue(context, seriesAId, "13");
         int issueB = SeedIssue(context, seriesBId, "13");
         int eventId = SeedEvent(context, "Rise of the Third Army");
@@ -190,8 +185,6 @@ public class EventMembershipResolverTests : IDisposable
     [Fact]
     public void GetOtherSeriesInSharedEvents_SameSeriesDifferentIssuesSameEvent_ExcludesSelf()
     {
-        // Two issues from the SAME series in the same event with different roles - the resolver
-        // must not report the series as "another" series sharing the event with itself.
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesAId = SeedSeries(context, "Green Lantern");
         int issueA1 = SeedIssue(context, seriesAId, "13");
@@ -241,10 +234,6 @@ public class EventMembershipResolverTests : IDisposable
         int eventId = SeedEvent(context, "Rise of the Third Army");
         EventMembershipResolver.AddMember(context, eventId, issueId, EventMembershipRole.Core);
 
-        // Restrict is enforced client-side (fail-fast, before ever reaching the database) once
-        // both the principal (Issue) and the Restrict-configured dependent (EventMembership) are
-        // tracked in the same context - EF can neither null the required FK nor cascade, so
-        // Remove() itself throws InvalidOperationException rather than waiting for SaveChanges.
         context.EventMemberships.Load();
         Assert.Throws<InvalidOperationException>(() => context.Issues.Remove(context.Issues.Single()));
     }

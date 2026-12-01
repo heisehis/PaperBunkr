@@ -7,13 +7,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Report + Restart/Exit/Continue dialog shown from <see cref="DiagnosticsService"/>'s unhandled-
-/// exception hooks. A plain <see cref="Window"/>, not this app's usual borderless-overlay pattern
-/// (MigrationOverlay/ReadingListPropertiesOverlay/etc.) - those render inside MainWindow's own
-/// visual tree, which may itself be the thing that just crashed. See docs/superpowers/specs/
-/// 2026-08-23-app-chrome-crash-reporter-and-tray-design.md §2.
-/// </summary>
 public partial class CrashReportWindow : Window
 {
     private readonly string _report;
@@ -83,17 +76,6 @@ public partial class CrashReportWindow : Window
         Close();
     }
 
-    /// <summary>
-    /// Shows this dialog modally via a nested <see cref="DispatcherFrame"/> and blocks the calling
-    /// thread (which must already be the UI thread) until it closes - deliberately not
-    /// <c>ShowDialog</c>/<c>await</c>, since the callers here are synchronous exception-handler
-    /// event methods that must have the user's choice in hand before they return (the CLR
-    /// terminates the process the instant an <c>AppDomain.UnhandledException</c> handler returns,
-    /// so there is no "come back to this later" option). <see cref="Dispatcher.PushFrame"/> is
-    /// explicitly designed to nest like this - it keeps pumping dispatcher jobs (including this
-    /// window's own rendering and button clicks) until <see cref="DispatcherFrame.Continue"/> is
-    /// set false, regardless of whether it's called from within another dispatcher callback.
-    /// </summary>
     public static CrashOutcome ShowModal(string report, bool allowContinue)
     {
         var window = new CrashReportWindow(report, allowContinue);

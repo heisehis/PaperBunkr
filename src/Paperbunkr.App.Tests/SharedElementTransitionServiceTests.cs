@@ -12,35 +12,12 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="SharedElementTransitionService"/>'s control flow and cleanup (docs/
-/// superpowers/specs/2026-09-04-navigation-transition-system-design.md) - NOT the actual eased
-/// motion, which is manual/on-screen only per this project's standing no-unattended-GUI-automation
-/// caveat ([[feedback_no_computer_use]]).
-///
-/// Two headless-testing gotchas this file works around, both confirmed the hard way (not assumed):
-/// 1. Headless mode has no running dispatcher loop, so <c>Bounds</c>/<c>TransformToVisual</c> don't
-///    update after a tree mutation on their own - <see cref="Layout"/> forces a synchronous
-///    <c>LayoutManager.ExecuteLayoutPass()</c> after every mutation instead. Deliberately not
-///    <c>Dispatcher.UIThread.RunJobs()</c> - a documented source of cross-thread flakiness in this
-///    project's headless suite (see ReaderScreenViewModelTests' own note on it); a layout pass needs
-///    no such thread affinity.
-/// 2. A bare <c>async Task</c> xUnit test has no captured <see cref="SynchronizationContext"/>, so
-///    any <c>await</c> resumes on an arbitrary thread-pool thread - which then trips Avalonia's
-///    compositor "calling thread doesn't own this object" check the instant it touches a visual
-///    again (confirmed via a live repro: every test crashed inside
-///    <c>Compositor.RegisterForSerialization</c>/<c>VerifyAccess</c> right after its first real
-///    <c>await</c>, even ones that mutate nothing async). <see cref="RunSync"/> installs a minimal
-///    single-threaded <see cref="SynchronizationContext"/> so every continuation resumes on the same
-///    OS thread the test started on - the one Avalonia's headless platform actually owns.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SharedElementTransitionServiceTests
 {
     private static readonly Easing Easing = new LinearEasing();
     private static readonly TimeSpan ShortDuration = TimeSpan.FromMilliseconds(20);
 
-    /// <summary>Runs <paramref name="testBody"/> to completion on the calling thread, pumping its own <c>await</c> continuations instead of letting the thread pool steal them - see the class doc's gotcha #2.</summary>
     private static void RunSync(Func<Task> testBody)
     {
         var previous = SynchronizationContext.Current;
@@ -125,7 +102,6 @@ public class SharedElementTransitionServiceTests
         service.Register("cover:1", source, () => ((Image)source.Child!).Source);
         service.CaptureOutgoing("cover:1");
 
-        // Simulate the screen swap: the outgoing cover leaves, the incoming one (a different size/position) arrives.
         Remove(window, screenHost, source);
         var destination = AddCover(window, screenHost, x: 200, y: 40, width: 300, height: 160, image: CreateStubImage());
         service.Register("cover:1", destination, () => ((Image)destination.Child!).Source);
@@ -149,7 +125,6 @@ public class SharedElementTransitionServiceTests
         service.CaptureOutgoing("cover:missing");
         Remove(window, screenHost, source);
         service.Unregister("cover:missing", source);
-        // Nothing ever registers as the destination.
 
         var result = await service.FlyToIncomingAsync("cover:missing", ShortDuration, Easing, CancellationToken.None);
 
@@ -194,8 +169,6 @@ public class SharedElementTransitionServiceTests
         window.Close();
     });
 
-    /// <summary>Motion v2 navigation §3.3: only one cover is ever on screen - the real source is hidden from capture, and whatever
-    /// happens (here a cancel) it comes back.</summary>
     [Fact]
     public void Capture_HidesTheRealSourceCover_AndCancelBringsItBack() => RunSync(() =>
     {
@@ -227,7 +200,7 @@ public class SharedElementTransitionServiceTests
         service.Register("cover:pair", destination, () => ((Image)destination.Child!).Source);
 
         var flight = service.FlyToIncomingAsync("cover:pair", TimeSpan.FromSeconds(5), Easing, CancellationToken.None);
-        Assert.Single(overlay.Children);                                                 // the clone is flying
+        Assert.Single(overlay.Children);
         Assert.Equal(0, destination.Opacity);
         Assert.Equal(0, source.Opacity);
 
@@ -251,7 +224,7 @@ public class SharedElementTransitionServiceTests
         Remove(window, screenHost, source);
 
         var flight = service.FlyToIncomingAsync("cover:late", ShortDuration, Easing, CancellationToken.None);
-        Assert.Empty(overlay.Children);                                                  // nothing to fly to yet
+        Assert.Empty(overlay.Children);
 
         var destination = new Border
         {
@@ -261,7 +234,7 @@ public class SharedElementTransitionServiceTests
         };
         service.Register("cover:late", destination, () => ((Image)destination.Child!).Source);
         screenHost.Children.Add(destination);
-        Layout(window);                                                                  // the layout pass that resolves it
+        Layout(window);
 
         Assert.True(await flight);
         window.Close();
@@ -280,12 +253,9 @@ public class SharedElementTransitionServiceTests
         var newElement = AddCover(window, screenHost, 100, 100, 50, 50, CreateStubImage());
         service.Register("cover:reused", newElement, () => ((Image)newElement.Child!).Source);
 
-        // The old element's own detach handler fires after the new one already registered - must not evict it.
         service.Unregister("cover:reused", oldElement);
         service.CaptureOutgoing("cover:reused");
 
-        // If the newer registration had been wrongly evicted, CaptureOutgoing above would have
-        // captured nothing and this fly would return false even though a real destination shows up.
         Remove(window, screenHost, newElement);
         var destination = AddCover(window, screenHost, 400, 400, 80, 80, CreateStubImage());
         service.Register("cover:reused", destination, () => ((Image)destination.Child!).Source);

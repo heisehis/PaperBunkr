@@ -6,10 +6,6 @@ using Paperbunkr.Data.Tests.Acquisition;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>
-/// Exercises <see cref="ComicProviderAdopt"/> (docs/superpowers/specs/2026-09-23-metron-api-
-/// utilization-design.md) against fake providers and a real SQLite database.
-/// </summary>
 public class ComicProviderAdoptTests : AcquisitionTestBase
 {
     private sealed class FakeSource(Func<int, ComicVineIssueDetails?> respond) : IComicVineIssueDetailsSource
@@ -74,7 +70,7 @@ public class ComicProviderAdoptTests : AcquisitionTestBase
             issueId, metronIssueId: 900, comicVineIssueId: null, CancellationToken.None);
 
         Assert.Equal(ScrapeResultKind.Scraped, outcome.Kind);
-        Assert.Equal(0, comicVineSource.Calls);   // never called - no id supplied
+        Assert.Equal(0, comicVineSource.Calls);
         Assert.Null(Context.Issues.AsNoTracking().Single(i => i.Id == issueId).Locations);
     }
 

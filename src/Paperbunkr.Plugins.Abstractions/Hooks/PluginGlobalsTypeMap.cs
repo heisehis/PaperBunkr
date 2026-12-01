@@ -1,6 +1,5 @@
 namespace Paperbunkr.Plugins.Hooks;
 
-/// <summary>Resolves which <see cref="PluginGlobals"/> subtype a hook's script compiles against (docs/superpowers/specs/2026-08-24-plugin-api-v2-design.md §3).</summary>
 public static class PluginGlobalsTypeMap
 {
     private static readonly IReadOnlyDictionary<string, Type> Map = new Dictionary<string, Type>

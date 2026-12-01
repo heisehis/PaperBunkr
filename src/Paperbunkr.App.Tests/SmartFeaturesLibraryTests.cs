@@ -10,11 +10,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Smart features S3-S5 on the App side (docs/superpowers/specs/2026-10-06-smart-features-design.md §5-§7): relinking a missing entry
-/// to its re-imported file, the duplicate "Recommended" badge, the scheduled genre task, shared-character suggestions, and the app's
-/// reactions to a finished continuity and a completed series.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SmartFeaturesLibraryTests : IDisposable
 {
@@ -43,8 +38,6 @@ public class SmartFeaturesLibraryTests : IDisposable
         {
         }
     }
-
-    // ----- Relink (§5.1) -----
 
     [Fact]
     public void RelinkToCandidate_KeepsTheOldEntryAndItsHistory_TakesTheNewFile_AndRemovesTheDuplicateEntry()
@@ -85,11 +78,11 @@ public class SmartFeaturesLibraryTests : IDisposable
         Assert.False(kept.FileIsMissing);
         Assert.Equal(0, kept.MissingVerificationCount);
         Assert.False(kept.MissingAcknowledged);
-        Assert.Equal(4, kept.Rating);                 // the old entry's own data
-        Assert.Equal(20, kept.LastPageRead);          // ...plus the further reading done on the re-imported copy
+        Assert.Equal(4, kept.Rating);
+        Assert.Equal(20, kept.LastPageRead);
         Assert.Equal(3, kept.OpenCount);
         Assert.Equal(missingId, verify.ReadingListItems.Single(i => i.ReadingListId == listId).IssueId);
-        Assert.Empty(verify.RemovedFilePaths);        // the file is still in use, so it is not put on the do-not-re-import list
+        Assert.Empty(verify.RemovedFilePaths);
     }
 
     [Fact]
@@ -137,8 +130,6 @@ public class SmartFeaturesLibraryTests : IDisposable
         Assert.Same(exact, relinked);
     }
 
-    // ----- Duplicate keeper (§5.2) -----
-
     [Fact]
     public void ADuplicateGroup_BadgesTheRecommendedCopy_WithoutChangingWhichOneIsSelected()
     {
@@ -147,14 +138,12 @@ public class SmartFeaturesLibraryTests : IDisposable
 
         var group = new DuplicateGroupRowViewModel("Saga #13", [first, better], _ => { }, _ => { });
 
-        Assert.True(group.Candidates[0].IsKeep);                    // the default selection is untouched
+        Assert.True(group.Candidates[0].IsKeep);
         Assert.False(group.Candidates[0].IsRecommended);
         Assert.True(group.Candidates[1].IsRecommended);
         Assert.Equal("Most pages: 28 vs 24", group.Candidates[1].RecommendedReason);
         Assert.Null(group.Candidates[0].RecommendedReason);
     }
-
-    // ----- Scheduled genre suggestions (§6.2) -----
 
     [Fact]
     public void TheGenreSuggestionTask_IsInTheCatalog_OffByDefault_WithItsOwnPriority()
@@ -165,8 +154,6 @@ public class SmartFeaturesLibraryTests : IDisposable
         Assert.Equal(TimeSpan.FromDays(1), task.DefaultInterval);
         Assert.Equal(ScheduledTaskCatalog.All.Count, ScheduledTaskCatalog.All.Select(t => t.Priority).Distinct().Count());
     }
-
-    // ----- Reactions: completion (§7.4) and a completed series (§7.3) -----
 
     private static Task Inline(Func<Task> work) => work();
 
@@ -197,7 +184,7 @@ public class SmartFeaturesLibraryTests : IDisposable
         using var reactions = new SmartLibraryReactions(recorder, events, activity, (_, _) => Task.FromResult("ok"), (_, _) => false, run: Inline);
 
         recorder.RecordFinished(ReadingItemType.Comic, lastIssueId, seriesId: null, publisher: null, primaryGenre: null, pagesRead: 20);
-        recorder.RecordFinished(ReadingItemType.Comic, lastIssueId, seriesId: null, publisher: null, primaryGenre: null, pagesRead: 20);     // a re-read
+        recorder.RecordFinished(ReadingItemType.Comic, lastIssueId, seriesId: null, publisher: null, primaryGenre: null, pagesRead: 20);
 
         var e = Assert.Single(completed);
         Assert.Equal(CompletedCollectionKind.Continuity, e.Kind);
@@ -223,7 +210,7 @@ public class SmartFeaturesLibraryTests : IDisposable
         events.Raise(new SeriesStatusChangedEvent(7, "Saga", SeriesStatus.Ongoing, SeriesStatus.Completed));
         Assert.Equal([7], refreshed);
 
-        events.Raise(new SeriesStatusChangedEvent(8, "Hiatus", SeriesStatus.Ongoing, SeriesStatus.Hiatus));     // not Completed
+        events.Raise(new SeriesStatusChangedEvent(8, "Hiatus", SeriesStatus.Ongoing, SeriesStatus.Hiatus));
         linked = false;
         events.Raise(new SeriesStatusChangedEvent(9, "Unlinked", SeriesStatus.Ongoing, SeriesStatus.Completed));
         linked = true;
@@ -253,7 +240,7 @@ public class SmartFeaturesLibraryTests : IDisposable
         events.Raise(new SeriesStatusChangedEvent(7, "Saga", SeriesStatus.Ongoing, SeriesStatus.Completed));
         events.Raise(new SeriesStatusChangedEvent(7, "Saga", SeriesStatus.Ongoing, SeriesStatus.Completed));
 
-        Assert.Equal(2, attempts);     // not retried on its own; the second is a second status change
+        Assert.Equal(2, attempts);
         Assert.All(activity.RecentJobs, job => Assert.Equal(ActivityJobStatus.Failed, job.Status));
     }
 }

@@ -5,10 +5,6 @@ using Avalonia.Media.Imaging;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Windows taskbar overlay icon (Cosmetics pitch #24) through <c>ITaskbarList3.SetOverlayIcon</c>. Best effort like every
-/// native wrapper here: off Windows, or if any COM call fails, it silently does nothing.
-/// </summary>
 public sealed class TaskbarBadgeService : IDisposable
 {
     private readonly Window _window;
@@ -35,8 +31,6 @@ public sealed class TaskbarBadgeService : IDisposable
 
             _taskbar ??= CreateTaskbar();
             var list = (ITaskbarList3)_taskbar;
-            // Re-send the overlay every time: Windows drops it when Explorer restarts or the button is recreated, and the old
-            // "skip when the count is unchanged" guard then left it gone. Only the icon itself is cached (rebuilt on a new count or a skin change).
             IntPtr icon = _currentIcon;
             if (count != _shownCount || rerender || icon == IntPtr.Zero)
             {
@@ -61,7 +55,6 @@ public sealed class TaskbarBadgeService : IDisposable
         }
         catch
         {
-            // Overlay is cosmetic; never let it break the shell.
         }
     }
 
@@ -97,7 +90,6 @@ public sealed class TaskbarBadgeService : IDisposable
             handle.Free();
         }
 
-        // Avalonia hands back premultiplied alpha; icon colour bitmaps want straight alpha.
         for (int i = 0; i < pixels.Length; i += 4)
         {
             byte a = pixels[i + 3];
@@ -145,7 +137,6 @@ public sealed class TaskbarBadgeService : IDisposable
     [DllImport("gdi32.dll")]
     private static extern bool DeleteObject(IntPtr obj);
 
-    // Vtable order matters: ITaskbarList, ITaskbarList2, then ITaskbarList3 up to SetOverlayIcon. Unused slots keep placeholder signatures.
     [ComImport, Guid("ea1afb91-9e28-4b86-90e9-9e9f8a5eefaf"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface ITaskbarList3
     {

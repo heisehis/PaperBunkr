@@ -14,14 +14,8 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>What a "Check for missing issues" run did.</summary>
 public sealed record MissingCheckResult(int Checked, int Saved, int WithoutIdentity, IReadOnlyList<string> Failures);
 
-/// <summary>
-/// "Check for missing issues" (docs/superpowers/specs/2026-11-11-continuity-map-completeness-design.md §1): fetches each event's provider
-/// list for its <b>verified</b> arc id only (the stored Metron arc id, or the ComicVine arc id when there's no identity conflict) and saves
-/// it with <see cref="EventArcSnapshots.Save"/>. Never matches by name, never touches memberships. At most <see cref="MaxEvents"/> per run.
-/// </summary>
 public static class EventMissingChecker
 {
     public const int MaxEvents = 20;
@@ -78,18 +72,10 @@ public static class EventMissingChecker
     }
 }
 
-/// <summary>What one Add to Wanted did, kept so it can be undone.</summary>
 public sealed record WantedRequestResult(int Requested, IReadOnlyList<string> Unmatched, IReadOnlyList<int> CreatedWantedIds, IReadOnlyList<int> CreatedWatchedIds);
 
-/// <summary>
-/// Add to Wanted for missing issues (§4). A ghost is requested through its provider's issue id under the <see cref="WatchedSeries"/> for its
-/// provider series id, which is created when the series isn't tracked yet (the caller confirms that first, see
-/// <see cref="SeriesToTrack"/>). An entry without provider ids can't be matched and is reported. Everything created is recorded for
-/// <see cref="Undo"/>; nothing half-made is left behind.
-/// </summary>
 public static class EventWantedRequester
 {
-    /// <summary>Names of the series a request would start tracking (for the one confirmation).</summary>
     public static IReadOnlyList<string> SeriesToTrack(PaperbunkrDbContext context, IReadOnlyList<EventGhost> ghosts)
     {
         var names = new List<string>();
@@ -140,7 +126,6 @@ public static class EventWantedRequester
         return new WantedRequestResult(requested, unmatched, createdWanted, createdWatched);
     }
 
-    /// <summary>Removes exactly what <see cref="Request"/> created (wants that already existed stay).</summary>
     public static void Undo(PaperbunkrDbContext context, WantedRequestResult result)
     {
         context.WantedIssues.RemoveRange(context.WantedIssues.Where(w => result.CreatedWantedIds.Contains(w.Id)));

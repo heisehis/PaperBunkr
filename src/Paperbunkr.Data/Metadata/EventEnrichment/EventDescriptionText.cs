@@ -28,7 +28,6 @@ public static class EventDescriptionText
             result.Add(line);
         }
         string value = string.Join('\n', result).Trim();
-        // Short title/link lists in unrecognized languages are not automatically treated as prose.
         bool prose = result.Any(line => Regex.IsMatch(line, @"[.!?。！？]$") || Regex.Matches(line, @"\S+").Count >= 8);
         return value.Length == 0 || !prose ? null : value;
     }

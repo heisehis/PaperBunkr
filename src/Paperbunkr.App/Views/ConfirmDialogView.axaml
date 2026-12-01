@@ -10,9 +10,6 @@
              x:DataType="vm:ConfirmDialogViewModel">
 
     <UserControl.Styles>
-        <!-- Same shape as MainWindow.axaml's discardConfirm button styles - this is the app's
-             other existing confirm/cancel pattern; kept local to this view since ConfirmDialogView
-             is hosted inside a shared OverlayShell, not inside MainWindow's own Window.Styles scope. -->
         <Style Selector="Button.confirmDialog">
             <Setter Property="Padding" Value="14,8" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
@@ -24,7 +21,6 @@
 
     <controls:DialogCard Title="{Binding Title}" Size="Small">
         <StackPanel Spacing="12">
-            <!-- A Grid, not a horizontal StackPanel: a StackPanel gives the message unlimited width, so it never wrapped. -->
             <Grid ColumnDefinitions="Auto,*">
                 <fi:SymbolIcon Symbol="Warning" FontSize="{StaticResource PbIconSizeLg}" Foreground="{DynamicResource PbDangerBrush}"
                                VerticalAlignment="Top" Margin="0,0,8,0" IsVisible="{Binding IsDestructive}" />

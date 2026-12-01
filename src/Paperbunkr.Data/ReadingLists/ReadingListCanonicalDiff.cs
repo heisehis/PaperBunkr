@@ -5,30 +5,15 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>One entry of a provider's canonical order: its 0-based position, the provider's issue, and the library issue it matched (if any).</summary>
 public sealed record CanonicalEntry(int Position, ArcIssue Arc, int? LocalIssueId);
 
-/// <summary>
-/// A reading list compared with a provider's canonical order. <see cref="Missing"/> are provider entries not in the list, in provider order;
-/// <see cref="OutOfOrderCount"/> is how many of the list's provider-known items would have to move to match (list length minus the
-/// longest run already in provider order).
-/// </summary>
 public sealed record CanonicalDiff(string SourceKey, string SourceName, int ListId, IReadOnlyList<CanonicalEntry> Entries, IReadOnlyList<CanonicalEntry> Missing, int OutOfOrderCount)
 {
     public bool Matches => Missing.Count == 0 && OutOfOrderCount == 0;
 }
 
-/// <summary>
-/// "Check against ComicVine/Metron" for a list linked to a Story Event (docs/superpowers/specs/2026-09-28-reading-lists-build-from-events-
-/// design.md §3). Compute only matches issues already in the library (<see cref="ReadingListMatcher.FindExisting"/>) and changes nothing;
-/// <see cref="InsertMissing"/> and <see cref="ReorderToMatch"/> are the only writes, and neither ever removes an item (decision Q20).
-/// </summary>
 public static class ReadingListCanonicalDiff
 {
-    /// <summary>
-    /// Which provider to check a list against: the linked event must carry that provider's arc id and the provider must be usable
-    /// (credentials set). ComicVine is preferred unless <paramref name="preferMetron"/>. Null when neither qualifies.
-    /// </summary>
     public static (IReadingListSource Source, string ArcId)? ChooseSource(StoryEvent storyEvent, Func<string, IReadingListSource?> getSource, bool preferMetron = false)
     {
         var candidates = new List<(string Key, string? ArcId)> { ("ComicVine", storyEvent.ComicVineArcId), ("Metron", storyEvent.MetronArcId) };
@@ -48,7 +33,6 @@ public static class ReadingListCanonicalDiff
         return null;
     }
 
-    /// <summary>The providers a list could be checked against, in preference order - for the "Use Metron instead" switch.</summary>
     public static IReadOnlyList<string> AvailableSourceKeys(StoryEvent storyEvent, Func<string, IReadingListSource?> getSource) =>
         new[] { ("ComicVine", storyEvent.ComicVineArcId), ("Metron", storyEvent.MetronArcId) }
             .Where(c => !string.IsNullOrEmpty(c.Item2) && getSource(c.Item1) is not null)
@@ -58,10 +42,8 @@ public static class ReadingListCanonicalDiff
     public static async Task<IReadOnlyList<ArcIssue>> FetchAsync(IReadingListSource source, string arcId, CancellationToken cancellationToken) =>
         await source.GetArcIssuesInOrderAsync(arcId, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Compares the list with an already fetched provider order. Read-only.</summary>
     public static CanonicalDiff Compute(PaperbunkrDbContext context, int listId, string sourceKey, IReadOnlyList<ArcIssue> providerOrder)
     {
-        // One library read for the whole order; a provider id the source supplied is used before series and number.
         var local = Matching.ReadingListResolver.FindExisting(context, providerOrder.Select(arc => arc.ToReference(sourceKey)).ToList());
         var entries = providerOrder
             .Select((arc, position) => new CanonicalEntry(position, arc, local[position]))
@@ -75,7 +57,7 @@ public static class ReadingListCanonicalDiff
         var positionOf = FirstPositions(entries);
 
         var missing = entries.Where(e => e.LocalIssueId is not int id || !inList.Contains(id))
-            .GroupBy(e => e.LocalIssueId ?? -1 - e.Position)      // one entry per local issue; unmatched entries stay distinct
+            .GroupBy(e => e.LocalIssueId ?? -1 - e.Position)
             .Select(g => g.First())
             .ToList();
 
@@ -85,10 +67,6 @@ public static class ReadingListCanonicalDiff
         return new CanonicalDiff(sourceKey, ReadingListSourceRegistry.GetDisplayName(sourceKey), listId, entries, missing, outOfOrder);
     }
 
-    /// <summary>
-    /// Inserts every missing entry at its provider position: right after the list item holding the nearest earlier provider position (at
-    /// the top when none does). An entry not in the library becomes a placeholder issue. Returns how many were inserted.
-    /// </summary>
     public static int InsertMissing(PaperbunkrDbContext context, CanonicalDiff diff, LibraryEvents? events = null)
     {
         var list = context.ReadingLists.Include(r => r.Items).First(r => r.Id == diff.ListId);
@@ -132,10 +110,6 @@ public static class ReadingListCanonicalDiff
         return added.Count;
     }
 
-    /// <summary>
-    /// Puts the items the provider knows into provider order, within the slots those items already occupy; items the provider doesn't
-    /// list stay where they are. Nothing is added or removed. Returns how many items moved.
-    /// </summary>
     public static int ReorderToMatch(PaperbunkrDbContext context, CanonicalDiff diff, LibraryEvents? events = null)
     {
         var list = context.ReadingLists.Include(r => r.Items).First(r => r.Id == diff.ListId);
@@ -144,7 +118,7 @@ public static class ReadingListCanonicalDiff
         var ordered = list.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).ToList();
         var positionOf = FirstPositions(diff.Entries);
         var slots = Enumerable.Range(0, ordered.Count).Where(k => positionOf.ContainsKey(ordered[k].IssueId)).ToList();
-        var known = slots.Select(k => ordered[k]).OrderBy(i => positionOf[i.IssueId]).ToList();     // OrderBy is stable
+        var known = slots.Select(k => ordered[k]).OrderBy(i => positionOf[i.IssueId]).ToList();
 
         int moved = 0;
         for (int s = 0; s < slots.Count; s++)
@@ -181,7 +155,6 @@ public static class ReadingListCanonicalDiff
         return positionOf;
     }
 
-    /// <summary>Length of the longest strictly increasing subsequence (patience sorting, O(n log n)).</summary>
     internal static int LongestIncreasingRun(IReadOnlyList<int> values)
     {
         var tails = new List<int>();

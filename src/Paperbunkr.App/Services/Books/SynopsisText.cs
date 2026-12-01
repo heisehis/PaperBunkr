@@ -3,11 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.App.Services.Books;
 
-/// <summary>
-/// Turns a book description as metadata sources deliver it (Markdown from Open Library, HTML from Google Books and EPUB OPF files) into
-/// plain readable text for Book Detail's flap copy and the Books spread's quote: headings keep their words, emphasis loses its markers,
-/// links keep their text, reference lines ("[1]: https://…") go, bullets become "•". Never throws; text without markup comes back trimmed.
-/// </summary>
 public static partial class SynopsisText
 {
     public static string Clean(string? text)
@@ -19,7 +14,6 @@ public static partial class SynopsisText
 
         string s = text.Replace("\r\n", "\n").Replace('\r', '\n');
 
-        // HTML: line breaks and block ends become newlines, every other tag goes, entities decode.
         if (HtmlTag().IsMatch(s))
         {
             s = HtmlBreak().Replace(s, "\n");
@@ -38,7 +32,7 @@ public static partial class SynopsisText
         s = Rule().Replace(s, string.Empty);
         s = Bullet().Replace(s, "• ");
         s = Emphasis().Replace(s, "${inner}");
-        s = Emphasis().Replace(s, "${inner}"); // nested, e.g. "***x***" read as "**" around "*x*"
+        s = Emphasis().Replace(s, "${inner}");
         s = Underscores().Replace(s, "${inner}");
         s = Backslash().Replace(s, "${ch}");
 
@@ -80,8 +74,6 @@ public static partial class SynopsisText
     [GeneratedRegex(@"^[ \t]*[-*+][ \t]+", RegexOptions.Multiline)]
     private static partial Regex Bullet();
 
-    // One to three asterisks around a run that neither starts nor ends with a space; the markers must not touch a word on the outside,
-    // so "2*3*4" stays as it is.
     [GeneratedRegex(@"(?<![\w*])(?<m>\*{1,3})(?<inner>[^\s*](?:[^\n]*?[^\s*])?)\k<m>(?![\w*])")]
     private static partial Regex Emphasis();
 

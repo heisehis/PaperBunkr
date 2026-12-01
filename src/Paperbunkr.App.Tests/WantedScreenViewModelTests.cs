@@ -83,7 +83,6 @@ public class WantedScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>A tracked "Spawn" volume linked to a local series, with due, upcoming and candidate-bearing wanted issues.</summary>
     private (int WatchedId, int SeriesId) Seed()
     {
         using var context = NewContext();
@@ -117,7 +116,6 @@ public class WantedScreenViewModelTests : IDisposable
 
         vm.Refresh();
 
-        // The series needs the user (candidates to review), so its group opens on its own.
         Assert.Equal(new[] { "Spawn #261", "Spawn #262", "Spawn #263" }, Issues(vm).Select(r => r.Title));
         var upcoming = Issues(vm).Single(r => r.Stage == QueueStage.Upcoming);
         Assert.Equal("Spawn #263", upcoming.Title);
@@ -125,7 +123,7 @@ public class WantedScreenViewModelTests : IDisposable
         Assert.Equal("Upcoming", upcoming.StatusText);
         Assert.Equal(3, vm.QueueCount);
         Assert.Equal(3, Issues(vm).Single(r => r.Title == "Spawn #261").CandidateCount);
-        Assert.Equal(new[] { 3, 2, 1, 1, 0, 0, 0 }, vm.QueueChips.Select(c => c.Count));   // All, Wanted, Upcoming, Has candidates, Downloading, Failed, Needs details
+        Assert.Equal(new[] { 3, 2, 1, 1, 0, 0, 0 }, vm.QueueChips.Select(c => c.Count));
         Assert.False(vm.HasNoQueue);
     }
 
@@ -143,12 +141,12 @@ public class WantedScreenViewModelTests : IDisposable
         Assert.Equal("2.0 GB · 9 seeders", issue.Candidates[2].Detail);
         Assert.True(issue.HasCandidateChip);
         Assert.False(Issues(vm).Single(r => r.Title == "Spawn #262").HasCandidateChip);
-        Assert.DoesNotContain(vm.QueueItems, i => i is CandidateRowViewModel);            // collapsed until asked
+        Assert.DoesNotContain(vm.QueueItems, i => i is CandidateRowViewModel);
 
         vm.ToggleCandidatesCommand.Execute(issue);
 
         int at = vm.QueueItems.IndexOf(issue);
-        Assert.Equal(issue.Candidates, vm.QueueItems.Skip(at + 1).Take(3));               // right under the issue, best first
+        Assert.Equal(issue.Candidates, vm.QueueItems.Skip(at + 1).Take(3));
         Assert.True(issue.IsExpanded);
     }
 
@@ -163,7 +161,7 @@ public class WantedScreenViewModelTests : IDisposable
         Assert.Equal("Spawn", row.Name);
         Assert.Equal("Image · 1992", row.Subtitle);
         Assert.Equal(seriesId, row.SeriesId);
-        Assert.Equal(1, row.MissingCount);                 // #264 is neither owned nor wanted
+        Assert.Equal(1, row.MissingCount);
         Assert.Equal(3, row.WantedCount);
         Assert.Equal("1 missing · 3 wanted", row.CountsText);
         Assert.False(row.WatchFutureReleases);
@@ -178,7 +176,7 @@ public class WantedScreenViewModelTests : IDisposable
         Assert.True(vm.HasNoQueue);
         Assert.True(vm.HasNoSeries);
         Assert.False(vm.IsEnabled);
-        Assert.True(vm.ShowSearchOffBanner);               // the persistent problem worth a banner
+        Assert.True(vm.ShowSearchOffBanner);
 
         vm.DismissSearchOffBannerCommand.Execute(null);
         Assert.False(vm.ShowSearchOffBanner);
@@ -210,7 +208,7 @@ public class WantedScreenViewModelTests : IDisposable
         vm.IgnoreCommand.Execute(Issues(vm).First(r => r.Title == "Spawn #261"));
 
         Assert.Equal(2, vm.QueueCount);
-        Assert.Empty(Issues(vm));                                          // the candidates went with #261, so the group no longer needs attention and closes
+        Assert.Empty(Issues(vm));
         vm.ToggleGroupCommand.Execute(vm.QueueItems.OfType<QueueGroupViewModel>().Single());
         Assert.Equal(new[] { "Spawn #262", "Spawn #263" }, Issues(vm).Select(r => r.Title));
         using var context = NewContext();
@@ -251,14 +249,14 @@ public class WantedScreenViewModelTests : IDisposable
     {
         var vm = Create();
         vm.Refresh();
-        Seed();                                            // a candidate appears "during" the search
+        Seed();
         Assert.True(vm.HasNoQueue);
 
         await vm.SearchNowCommand.ExecuteAsync(null);
 
         Assert.Equal(1, _searchNowCalls);
         Assert.False(vm.IsSearching);
-        Assert.False(vm.HasNoQueue);                       // refreshed afterwards
+        Assert.False(vm.HasNoQueue);
     }
 
     [Fact]
@@ -289,7 +287,7 @@ public class WantedScreenViewModelTests : IDisposable
         Seed();
         var vm = Create();
         vm.Refresh();
-        vm.Refresh();                                      // a reload must not flip anything
+        vm.Refresh();
 
         using (var context = NewContext())
         {
@@ -309,7 +307,7 @@ public class WantedScreenViewModelTests : IDisposable
         var vm = Create();
         vm.SeriesSearchText = "Spawn";
         await vm.SearchSeriesCommand.ExecuteAsync(null);
-        Assert.True(vm.HasSeriesSearchMessage);            // shown in the flyout, where the user is looking
+        Assert.True(vm.HasSeriesSearchMessage);
         Assert.Empty(vm.SearchResults);
 
         using (var context = NewContext())
@@ -352,8 +350,8 @@ public class WantedScreenViewModelTests : IDisposable
 
         using var check = NewContext();
         var watched = check.WatchedSeries.Single();
-        Assert.False(watched.WatchFutureReleases);         // tracking is not following
-        Assert.NotNull(watched.SeriesId);                  // "Boys" matched the local "The Boys"
+        Assert.False(watched.WatchFutureReleases);
+        Assert.NotNull(watched.SeriesId);
         Assert.Equal(2, check.CatalogIssues.Count());
         Assert.Equal("Boys", vm.SeriesRows.Single().Name);
         Assert.Contains(_toasts, t => t.Message.Contains("2 of 2 issues missing"));
@@ -378,7 +376,7 @@ public class WantedScreenViewModelTests : IDisposable
         await vm.TrackVolumeCommand.ExecuteAsync(new VolumeResultViewModel { Volume = new ComicVineVolume(1, "X", null, null, 0, null) });
         Assert.True(vm.HasSeriesSearchMessage);
         using var check = NewContext();
-        Assert.Empty(check.WatchedSeries);                  // nothing half-tracked
+        Assert.Empty(check.WatchedSeries);
     }
 
     [Fact]
@@ -436,9 +434,9 @@ public class WantedScreenViewModelTests : IDisposable
         using (var context = NewContext())
         {
             var retried = context.WantedIssues.Single(w => w.Id == one);
-            Assert.Equal(ScrapeStatus.Pending, retried.ScrapeStatus);          // back in the sweep's queue right now
+            Assert.Equal(ScrapeStatus.Pending, retried.ScrapeStatus);
             Assert.False(retried.ScrapeFailureIsTerminal);
-            Assert.Equal(WantedIssueStatus.Imported, retried.Status);          // the imported issue is untouched
+            Assert.Equal(WantedIssueStatus.Imported, retried.Status);
         }
 
         Assert.Equal(2, vm.ScrapeReviewRows.Count);
@@ -468,7 +466,6 @@ public class WantedScreenViewModelTests : IDisposable
         Assert.Equal(0, context.WantedIssues.Count(w => w.ScrapeStatus == ScrapeStatus.Pending));
     }
 
-    /// <summary>Proves the screen's compiled XAML was woven (see CLAUDE.md, "adding a new Avalonia View").</summary>
     [Fact]
     public void TheScreenView_Constructs_AndBindsToTheViewModel()
     {
@@ -482,7 +479,6 @@ public class WantedScreenViewModelTests : IDisposable
         Assert.NotNull(view.Content);
     }
 
-    /// <summary>A big backfill (an arc, a long-running series) can produce thousands of wants; only the visible rows may be realized.</summary>
     [Fact]
     public void TheQueueList_VirtualizesLongLists()
     {
@@ -501,6 +497,6 @@ public class WantedScreenViewModelTests : IDisposable
         int RealizedRows() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
             .OfType<Avalonia.Controls.TextBlock>().Count(t => t.IsEffectivelyVisible && t.Text is { } x && x.StartsWith('#'));
 
-        Assert.InRange(RealizedRows(), 1, 100);        // 3000 wants, one screenful realized
+        Assert.InRange(RealizedRows(), 1, 100);
     }
 }

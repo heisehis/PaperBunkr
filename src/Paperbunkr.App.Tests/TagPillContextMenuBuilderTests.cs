@@ -3,12 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="TagPillContextMenuBuilder"/> (docs/superpowers/specs/2026-08-31-keyboard-
-/// operability-design.md) - ports a menu formerly dead in two places (<c>ReadingScreen.axaml</c>'s
-/// tag pills and the shared <c>DetailBand.axaml</c>'s tag chips), found during a broader sweep for
-/// dead menus beyond the original four.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class TagPillContextMenuBuilderTests
 {

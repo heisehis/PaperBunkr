@@ -15,7 +15,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.EntityPages;
 
-/// <summary>Entity pages redesign (docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md): view model behaviour on a seeded library.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class EntityPageViewModelTests : IDisposable
 {
@@ -249,7 +248,6 @@ public class EntityPageViewModelTests : IDisposable
                 bitmap.Save(Path.Combine(folder, $"entity-{kind.ToString().ToLowerInvariant()}-{theme}.png"));
                 if (kind == ComicMetadataEntityKind.Character)
                 {
-                    // The ⋯ Manage button is a plain menu; the 460 px image picker opens in its own flyout (it overflowed the menu, 2026-11-12 screenshot).
                     var manage = view.FindControl<Button>("ManageButton")!;
                     var menu = Assert.IsType<MenuFlyout>(manage.Flyout);
                     Assert.Contains(menu.Items.OfType<MenuItem>(), m => (string?)m.Header == "Change image…");

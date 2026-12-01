@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <c>AddEventMapProgressLine</c> (docs/superpowers/specs/2026-11-11-continuity-map-polish-design.md §1): forward-only on a synthetic
-/// database (no up-down-up, see the CharacterCount antipattern). An existing settings row reads the progress line as on.
-/// </summary>
 public sealed class AddEventMapProgressLineMigrationTests
 {
     [Fact]

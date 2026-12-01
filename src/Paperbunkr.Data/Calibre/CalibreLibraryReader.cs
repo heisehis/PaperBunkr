@@ -3,10 +3,8 @@ using Microsoft.Data.Sqlite;
 
 namespace Paperbunkr.Data.Calibre;
 
-/// <summary>One format file of a Calibre book: <c>data.format</c> (EPUB, PDF...) and <c>data.name</c> (the file name without extension).</summary>
 public sealed record CalibreFormat(string Format, string FileName);
 
-/// <summary>A Calibre book as stored in <c>metadata.db</c> (docs/superpowers/specs/2026-10-27-books-slice4a-calibre-import-design.md §2).</summary>
 public sealed record CalibreBook(
     int Id,
     string Title,
@@ -27,10 +25,6 @@ public sealed record CalibreBook(
 
 public sealed record CalibreCustomColumn(int Id, string Label, string Name, string DataType);
 
-/// <summary>
-/// Reads a Calibre library's <c>metadata.db</c> without ever writing to it: opened read-only, falling back to a temporary copy when Calibre has
-/// the database locked. Everything is read in a handful of bulk queries (one per table) and joined in memory.
-/// </summary>
 public sealed class CalibreLibraryReader : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -38,7 +32,6 @@ public sealed class CalibreLibraryReader : IDisposable
 
     public string LibraryRoot { get; }
 
-    /// <summary><c>library_id.uuid</c>, or the folder path when the table is missing.</summary>
     public string LibraryId { get; }
 
     private CalibreLibraryReader(string root, SqliteConnection connection, string? tempCopy)
@@ -65,7 +58,6 @@ public sealed class CalibreLibraryReader : IDisposable
         }
         catch (SqliteException)
         {
-            // Locked or otherwise unreadable in place: read a private copy instead.
             string copy = Path.Combine(Path.GetTempPath(), $"paperbunkr_calibre_{Guid.NewGuid():N}.db");
             using (var source = new FileStream(db, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             using (var dest = new FileStream(copy, FileMode.Create, FileAccess.Write))
@@ -90,7 +82,6 @@ public sealed class CalibreLibraryReader : IDisposable
             connection.Open();
             using (var probe = connection.CreateCommand())
             {
-                // Fails here (not later) when Calibre has the database locked, so Open can fall back to a copy.
                 probe.CommandText = "select count(*) from books";
                 probe.ExecuteScalar();
             }
@@ -123,7 +114,6 @@ public sealed class CalibreLibraryReader : IDisposable
         return list;
     }
 
-    /// <param name="readStatusColumnLabel">The label of a bool or text custom column to read as "has been read", or null.</param>
     public IReadOnlyList<CalibreBook> ReadBooks(string? readStatusColumnLabel = null)
     {
         var authors = Multi("select l.book, a.name from books_authors_link l join authors a on a.id = l.author order by l.id");
@@ -185,7 +175,6 @@ public sealed class CalibreLibraryReader : IDisposable
         return books;
     }
 
-    /// <summary>Calibre stores "no date" as year 101 or 0101; anything before 1000 is treated as unknown.</summary>
     internal static DateTime? ParsePubDate(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw) || raw.Length < 10)

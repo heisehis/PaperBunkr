@@ -6,10 +6,6 @@ using Paperbunkr.Data.Tests.StoryEventIdentity;
 
 namespace Paperbunkr.Data.Tests.SeriesConnector;
 
-/// <summary>
-/// <see cref="SeriesConnectorSweep"/> end to end on a temp SQLite database (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5):
-/// saving, idempotence, pruning, the evidence it owns and the evidence it must never touch, dismissals and Metron associations. No network.
-/// </summary>
 public class SeriesConnectorSweepTests : IdentityTestDb
 {
     private int Series(string name, params int[] years)
@@ -87,7 +83,6 @@ public class SeriesConnectorSweepTests : IdentityTestDb
         var relation = Assert.Single(Relations());
         Assert.Equal(new[] { RelationEvidenceProvider.Inferred, RelationEvidenceProvider.Gcd }, relation.Evidence.Select(e => e.Provider).OrderBy(p => p));
 
-        // The inferred half goes away when its reason does; the GCD half and the relation stay.
         using (var context = NewContext())
         {
             context.Series.Single(s => s.Id == old).Name = "Superboy (2011)";
@@ -179,7 +174,6 @@ public class SeriesConnectorSweepTests : IdentityTestDb
     [Fact]
     public void MetronMapping_TwoLocalSeriesWithTheSameGcdId_IsNoMatch()
     {
-        // A Metron or ComicVine id belongs to one local series (unique index); a GCD id can sit on both halves of a split series.
         int superman = Series("Superman", 2023);
         int a = Series("Action Comics", 2023);
         int b = Series("Action Comics (2023)", 2023);

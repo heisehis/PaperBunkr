@@ -2,7 +2,6 @@ using Paperbunkr.App.ViewModels.EntityPages;
 
 namespace Paperbunkr.App.Tests.EntityPages;
 
-/// <summary>docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §1 bugs: "1 appearances", "2013 · · 1 issue", "CoverArtist".</summary>
 public class EntityPageTextTests
 {
     [Theory]

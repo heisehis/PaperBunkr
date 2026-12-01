@@ -8,12 +8,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Drag-to-reorder for the member rows of the Edit Collection dialog (docs/superpowers/specs/2026-11-06-collection-dialog-polish-design.md),
-/// modelled on <see cref="Home.HomeSectionRowDrag"/>: put <c>Handle</c> on the grip and <c>Owner</c> on the row; the row's DataContext is a
-/// <see cref="CollectionMemberRowViewModel"/> and <c>Owner</c> is the <see cref="CollectionPropertiesScreenViewModel"/>. Rule-matched rows
-/// never start a drag and are never a drop target (they have no place in the manual order); the chevrons stay as the keyboard path.
-/// </summary>
 public static class CollectionMemberRowDrag
 {
     private static readonly DataFormat<CollectionMemberRowViewModel> RowFormat =
@@ -109,7 +103,6 @@ public static class CollectionMemberRowDrag
         target.IsDropTarget = false;
         if (GetOwner(control) is { } owner && e.DataTransfer.TryGetValue(RowFormat) is { } dragged)
         {
-            // The drop is still routing through the row it will move: reorder after it has finished (CLAUDE.md routed-event rule).
             Dispatcher.UIThread.Post(() => owner.MoveMemberTo(dragged, target));
             e.Handled = true;
         }

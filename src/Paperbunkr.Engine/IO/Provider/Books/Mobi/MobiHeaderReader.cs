@@ -7,25 +7,14 @@ using System.Text;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books.Mobi
 {
-	/// <summary>
-	/// Parses record 0 of a MOBI/AZW3 file (docs/superpowers/specs/2026-09-01-books-format-ingestion-
-	/// fb2-mobi-design.md - MOBI/AZW3 foundation layer): the 16-byte PalmDOC header, the MOBI header,
-	/// and (if present) the EXTH metadata block. Byte offsets verified directly against the MobileRead
-	/// Wiki's MOBI article and the 766b/mobi Go reference implementation, not recalled from memory -
-	/// this format has enough near-miss offsets in circulation online that guessing wasn't worth the
-	/// risk of a silently-wrong parse.
-	/// </summary>
 	internal sealed class MobiHeaderReader
 	{
-		// PalmDOC header (bytes 0-15 of record 0).
 		private const int CompressionTypeOffset = 0;
 		private const int TextLengthOffset = 4;
 		private const int TextRecordCountOffset = 8;
 		private const int TextRecordSizeOffset = 10;
 		private const int EncryptionTypeOffset = 12;
 
-		// MOBI header (starts at byte 16 of record 0) - these offsets are already record-0-absolute,
-		// not relative to the MOBI header's own start.
 		private const int MobiHeaderStart = 16;
 		private const int MobiIdentifierOffset = 16;
 		private const int MobiHeaderLengthOffset = 20;
@@ -44,32 +33,26 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books.Mobi
 
 		public int TextRecordSize { get; }
 
-		/// <summary>Windows code page from the MOBI header's text-encoding field (65001=UTF-8, 1252=CP1252/WinLatin1) - defaults to UTF-8 (65001) when absent or unrecognized.</summary>
 		public int TextEncodingCodePage { get; } = 65001;
 
 		public string? Title { get; }
 
 		public string? Author { get; }
 
-		/// <summary>PDB record index holding the cover image (EXTH cover-offset tag added to the MOBI header's first-image-record index), or null if neither is present.</summary>
 		public int? CoverRecordIndex { get; }
 
-		/// <summary>EXTH tag 121 ("KF8 Boundary") - the PDB record index where the KF8 part of a combined MOBI6+KF8 file begins, or null for a MOBI6-only file. Consumed by the (separate, time-boxed) KF8 skeleton reconstruction spike.</summary>
+		public int? FirstImageRecordIndex { get; }
+
 		public int? Kf8BoundaryRecordIndex { get; }
 
-		/// <summary>EXTH 101 (publisher).</summary>
 		public string? Publisher { get; }
 
-		/// <summary>EXTH 103 (description / blurb).</summary>
 		public string? Description { get; }
 
-		/// <summary>EXTH 104 (ISBN) raw text; callers normalise it.</summary>
 		public string? Isbn { get; }
 
-		/// <summary>EXTH 524 (language).</summary>
 		public string? Language { get; }
 
-		/// <summary>EXTH 105 (subjects), one entry per record.</summary>
 		public IReadOnlyList<string> Subjects { get; }
 
 		public MobiHeaderReader(byte[] record0)
@@ -148,40 +131,40 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books.Mobi
 
 							switch (type)
 							{
-								case 100: // EXTH_AUTHOR - can repeat for multiple authors.
+								case 100:
 									string a = Encoding.UTF8.GetString(record0, pos + 8, dataLength);
 									author = author is null ? a : $"{author}; {a}";
 									break;
 
-								case 101: // EXTH_PUBLISHER
+								case 101:
 									publisher = Encoding.UTF8.GetString(record0, pos + 8, dataLength).Trim();
 									break;
 
-								case 103: // EXTH_DESCRIPTION
+								case 103:
 									description = Encoding.UTF8.GetString(record0, pos + 8, dataLength).Trim();
 									break;
 
-								case 104: // EXTH_ISBN
+								case 104:
 									isbn = Encoding.UTF8.GetString(record0, pos + 8, dataLength).Trim();
 									break;
 
-								case 105: // EXTH_SUBJECT - can repeat.
+								case 105:
 									subjects.Add(Encoding.UTF8.GetString(record0, pos + 8, dataLength).Trim());
 									break;
 
-								case 524: // EXTH_LANGUAGE
+								case 524:
 									language = Encoding.UTF8.GetString(record0, pos + 8, dataLength).Trim();
 									break;
 
-								case 503: // EXTH_UPDATEDTITLE - overrides the PalmDOC full name when present.
+								case 503:
 									title = Encoding.UTF8.GetString(record0, pos + 8, dataLength);
 									break;
 
-								case 201 when dataLength == 4: // EXTH_COVEROFFSET - add to first-image-record index.
+								case 201 when dataLength == 4:
 									coverIndex = (int)PalmDbReader.ReadUInt32BE(record0, pos + 8);
 									break;
 
-								case 121 when dataLength == 4: // EXTH_KF8BOUNDARY
+								case 121 when dataLength == 4:
 									kf8Boundary = (int)PalmDbReader.ReadUInt32BE(record0, pos + 8);
 									break;
 							}
@@ -192,6 +175,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books.Mobi
 				}
 
 				CoverRecordIndex = coverIndex.HasValue && firstImageIndex >= 0 ? firstImageIndex + coverIndex.Value : null;
+				FirstImageRecordIndex = firstImageIndex > 0 ? firstImageIndex : null;
 			}
 
 			Title = title;

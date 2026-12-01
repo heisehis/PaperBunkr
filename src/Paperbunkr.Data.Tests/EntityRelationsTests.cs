@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §6.</summary>
 public class EntityRelationsTests : IDisposable
 {
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection = new("Data Source=:memory:");

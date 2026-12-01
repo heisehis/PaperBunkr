@@ -5,18 +5,10 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Very slow drifting dots behind the splash emblem (docs/superpowers/specs/2026-09-21-cosmetics-pitch-
-/// design.md #6). Frame-driven from <see cref="TopLevel.RequestAnimationFrame"/> (same approach as
-/// <c>SmoothScrollViewer</c>), started explicitly by <c>SplashWindow</c> only after the window has opened
-/// and only when motion is allowed, and stopped when the splash closes. Never hit-testable. The motion is a
-/// pure function of time (<see cref="DotAt"/>), so it allocates nothing per frame beyond the brush cache.
-/// </summary>
 public sealed class AmbientDotsOverlay : Control
 {
     public const int DotCount = 14;
 
-    /// <summary>Extra travel above/below the bounds so a dot wraps while fully off-screen, never popping in view.</summary>
     private const double WrapMargin = 12;
 
     private double _startSeconds;
@@ -25,7 +17,6 @@ public sealed class AmbientDotsOverlay : Control
     private IBrush[]? _brushes;
     private Color _color = Color.FromRgb(0xC9, 0x80, 0x3F);
 
-    /// <summary>The dot tint - the splash passes the persisted theme's accent.</summary>
     public Color DotColor
     {
         get => _color;
@@ -43,14 +34,13 @@ public sealed class AmbientDotsOverlay : Control
         IsHitTestVisible = false;
     }
 
-    /// <summary>Pure drift function: where dot <paramref name="index"/> is after <paramref name="seconds"/>, its radius, and its opacity.</summary>
     public static (Point Center, double Radius, double Opacity) DotAt(int index, double seconds, double width, double height)
     {
         static double Frac(double v) => v - Math.Floor(v);
 
         double span = height + (2 * WrapMargin);
         double baseX = Frac((index + 1) * 0.6180339887) * width;
-        double speed = 4 + (6 * Frac(index * 0.37));          // px per second, upward
+        double speed = 4 + (6 * Frac(index * 0.37));
         double startY = Frac(index * 0.7548776662) * span;
         double travelled = Frac((startY + (speed * seconds)) / span) * span;
         double y = height + WrapMargin - travelled;
@@ -60,7 +50,6 @@ public sealed class AmbientDotsOverlay : Control
         return (new Point(x, y), radius, opacity);
     }
 
-    /// <summary>Starts the drift. No-op when already running or not attached to a <see cref="TopLevel"/>.</summary>
     public void Start()
     {
         if (_running || TopLevel.GetTopLevel(this) is not { } topLevel)

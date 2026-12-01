@@ -19,33 +19,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Novels reflowable reader (docs/superpowers/specs/2026-08-09-novels-epub-pdf-support-design.md
-/// §5, Phase 2; rebuilt on a WebView per docs/superpowers/specs/2026-09-02-books-reflow-reader-
-/// webview-redesign-design.md) - immersive chrome, TOC navigation, font/theme controls. Reading
-/// content itself is a real HTML document (<see cref="CurrentChapterHtml"/>, from the chapter's own
-/// <c>Html</c>) rendered by <c>BookReaderScreen.axaml.cs</c>'s <c>NativeWebView</c> - this ViewModel
-/// no longer paginates or measures text itself; pagination is chapter-granular
-/// (<see cref="_position"/>, a <see cref="BookPosition"/>) with within-chapter page-turns and
-/// progress handled by the WebView's own scroll (see <c>OnNextPageButtonClick</c>/
-/// <c>ApplyScrollResult</c> in the code-behind). <see cref="BookPaginator"/>'s character-offset math
-/// (<c>ComputeParagraphOffsets</c>/<c>FindParagraphIndex</c>) is still used here, but only for
-/// bookmark excerpts and in-book search - not for rendering.
-///
-/// "Previous page" is a navigation-history stack, not true backward pagination - reverses whatever
-/// this session's own forward navigation did. Simpler and more robust than exact backward-fill
-/// measurement, at the cost of "Previous" being a no-op before any "Next"/chapter jump has
-/// happened yet (matches how a lot of readers already behave for in-session "back").
-///
-/// Phase 3 (design spec §6/§7): resume position, bookmarks, in-book search. Resume/bookmarks are
-/// persisted via <see cref="Book.LastChapterIndex"/>/<see cref="Book.LastBlockId"/>/
-/// <see cref="BookBookmark"/> - same "open a fresh context, write, SaveChanges" shape
-/// <c>ReaderScreenViewModel.GoToPage</c> already uses for <c>Issue.LastPageRead</c>. Position is only
-/// persisted on an actual navigation (chapter/page/bookmark/search jump), not from
-/// <see cref="RecomputeCurrentPage"/> itself, since that also runs on every font/theme change and a
-/// slider drag would otherwise fire a DB write per tick. Search is a linear scan over the
-/// already-parsed in-memory chapters (design spec §7) - no persistent index.
-/// </summary>
 public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 {
     private readonly Action _goBack;
@@ -55,48 +28,20 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
     private Book? _book;
     private BookPosition _position;
 
-    /// <summary>Excerpt text of whichever block <see cref="_position"/>'s <c>BlockId</c> currently
-    /// points at, kept in lockstep by <see cref="OnPositionCaptured"/> - lets <see cref="ToggleBookmark"/>
-    /// build a bookmark's excerpt without its own JS round-trip (docs/superpowers/specs/2026-09-07-
-    /// books-reader-pagination-and-position-fix-design.md).</summary>
     private string _currentBlockExcerpt = string.Empty;
 
     private Size _viewportSize;
     private readonly Stack<BookPosition> _history = new();
 
-    // Chrome auto-hide (docs/superpowers/specs/2026-09-01-books-reader-ergonomics-and-annotations-
-    // design.md §"Chrome auto-hide") - AutoHideChromeToggle (below) mirrors the global
-    // AppSettings.BookReaderAutoHideChrome column directly; not a per-book override, unlike
-    // Settings' own font/spacing/theme values.
-    private const double AutoHideDelaySeconds = 3; // books redesign §5.2: the clusters fade after 3 s idle
+    private const double AutoHideDelaySeconds = 3;
     private readonly DispatcherTimer _autoHideTimer;
 
-    /// <summary>
-    /// True only while <see cref="LoadBook"/>'s settings-resolution block is assigning
-    /// <see cref="Settings"/> properties from the AppSettings/Book-override chain. Real bug found
-    /// after this shipped: each of those 8 assignments fires the constructor's own
-    /// <c>Settings.PropertyChanged -&gt; RecomputeCurrentPage</c> subscription below, and on any
-    /// LoadBook call after the very first one in this VM's lifetime, <c>_source</c> is non-null but
-    /// already <em>disposed</em> (<c>_source?.Dispose()</c> at the top of <see cref="LoadBook"/> never
-    /// nulled the field) while <c>_viewportSize</c> is already valid (this app's screens are
-    /// constructed and attached eagerly at startup) - so <see cref="RecomputeCurrentPage"/>'s
-    /// <c>_source is null</c> guard doesn't actually stop it, and it goes on to read a disposed
-    /// <see cref="IBookTextSource"/> from inside a property-changed handler, which fails silently
-    /// (no crash dialog, just a permanently blank reading pane - confirmed via manual testing).
-    /// </summary>
     private bool _isSeedingSettings;
 
-    /// <summary>
-    /// Reading-event log (docs/superpowers/specs/2026-09-05-insights-dashboard-design.md §5). Null
-    /// for the test/design-time ctor - every call is null-guarded. "Pages" for a reflowed novel are
-    /// estimated at <see cref="Paperbunkr.Data.Metadata.ReadingPageMath.EpubCharsPerPage"/> chars
-    /// per page (design §6).
-    /// </summary>
     private readonly IReadingEventRecorder? _readingEventRecorder;
     private long _sessionStartCharOffset;
     private bool _finishedEmittedThisSession;
 
-    /// <summary>Active reading time for the open book, stored with the session's page delta (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.1).</summary>
     internal Services.Reader.ReaderActivityTracker _activity = new();
 
     public BookReaderScreenViewModel(Action goBack, IReadingEventRecorder? readingEventRecorder = null)
@@ -104,17 +49,10 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         _goBack = goBack;
         _readingEventRecorder = readingEventRecorder;
 
-        // Any settings change re-runs RecomputeCurrentPage (cheap - it no longer measures text, just
-        // re-derives chapter title/progress/bookmark state; the WebView's own typography CSS
-        // re-injection is a separate PropertyChanged subscription in BookReaderScreen.axaml.cs).
-        // Skipped entirely while LoadBook is seeding Settings from the AppSettings/Book-override
-        // chain (see _isSeedingSettings) - that's not a real navigation to react to, and recomputing
-        // then can hit a disposed _source (see that field's doc comment).
         Settings.PropertyChanged += (_, e) =>
         {
             if (!_isSeedingSettings)
             {
-                // Choosing an installed font switches the family option to "Custom" so the choice takes effect.
                 if (e.PropertyName == nameof(BookReaderSettings.CustomFont) && !string.IsNullOrWhiteSpace(Settings.CustomFont))
                 {
                     Settings.FontFamilyOption = BookFontFamilyOption.Custom;
@@ -135,16 +73,8 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         };
     }
 
-    /// <summary>Chrome (and any auto-hide countdown) must stay put while a drawer/sheet is open - same set the pre-existing <see cref="ToggleChrome"/>/<see cref="CloseAllOverlays"/> logic already checks, extended here as a shared property rather than duplicating the condition a third time.</summary>
     public bool IsAnyDrawerOpen => IsTocOpen || IsFontSheetOpen || IsBookmarksOpen || IsHighlightsOpen || IsSearchOpen;
 
-    /// <summary>
-    /// Called from <c>BookReaderScreen.axaml.cs</c> on every pointer move over the reading canvas.
-    /// <paramref name="nearTopEdge"/> is the one thing that can *reveal* already-hidden chrome (per
-    /// the design spec - general pointer movement elsewhere only resets the hide countdown while
-    /// chrome is already visible, matching the design's "reappears on pointer-move-to-top-edge or any
-    /// key press" wording rather than any movement anywhere).
-    /// </summary>
     public void NotifyPointerActivity(bool nearTopEdge)
     {
         if (IsAnyDrawerOpen)
@@ -152,7 +82,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             return;
         }
 
-        // Books redesign §5.2: an edge always brings the clusters back, auto-hide or not ("Keep toolbar visible" only stops the fade).
         if (!IsChromeVisible)
         {
             if (nearTopEdge)
@@ -173,7 +102,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         }
     }
 
-    /// <summary>Any key press also reveals hidden chrome, same as <see cref="NotifyPointerActivity"/>'s near-top-edge case - called from <c>BookReaderScreen.axaml.cs</c>'s existing key handling.</summary>
     public void NotifyKeyActivity()
     {
         if (IsAnyDrawerOpen || IsChromeVisible)
@@ -199,8 +127,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
     private bool _pointerOverChrome;
 
-    /// <summary>The clusters live in their own windows, so the page sees no pointer moves while the pointer rests on one. They must not fade from
-    /// under the pointer: the countdown pauses while it is over a cluster and starts again when it leaves.</summary>
     public void SetPointerOverChrome(bool over)
     {
         _pointerOverChrome = over;
@@ -218,21 +144,8 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
     public ObservableCollection<BookChapterSummary> TableOfContents { get; } = new();
 
-    /// <summary>TOC drawer's grouped view of <see cref="TableOfContents"/> (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md) - rebuilt alongside it by <see cref="RebuildTocGroups"/>, never mutated directly.</summary>
     public ObservableCollection<BookTocGroup> TocGroups { get; } = new();
 
-    /// <summary>
-    /// Groups <see cref="TableOfContents"/> into consecutive runs sharing the same
-    /// <see cref="BookChapterSummary.PartTitle"/> - a chapter with a null PartTitle still gets its own
-    /// single-chapter group (see <see cref="BookTocGroup"/>'s own doc comment for why), always expanded
-    /// (there's no header to toggle it from, so it must never end up collapsed-and-hidden). Reuses each
-    /// *grouped* part's existing <see cref="BookTocGroup.IsExpanded"/> before rebuilding, keyed by its
-    /// first chapter's <see cref="BookChapterSummary.Index"/> (not the part title string - two
-    /// different parts could share a title, e.g. two "Appendix" sections, which would collide as a
-    /// dictionary key; a chapter index never collides) - a user-collapsed group doesn't silently
-    /// re-expand every time this runs (on every page/chapter change, since <see cref="TableOfContents"/>
-    /// items are replaced wholesale each time to refresh their <c>IsActive</c> flag).
-    /// </summary>
     private void RebuildTocGroups()
     {
         var previousExpandedByFirstChapterIndex = TocGroups
@@ -264,10 +177,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
     private int _activeTocEntry = -1;
 
-    /// <summary>
-    /// Marks the contents row the reader is in (the last entry of this file at or before the current block). The rows are replaced wholesale to refresh their flag, so unless the file
-    /// just changed (<paramref name="force"/>) this only rebuilds when the active row actually moved.
-    /// </summary>
     private void RefreshTocActive(bool force)
     {
         int active = _units.Units.Count > 0 ? _units.RowOf(_unitIndex) : BookTocBuilder.ActiveIndex(_tocEntries, _position.ChapterIndex, CurrentChapterHtml, _position.BlockId);
@@ -297,7 +206,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
     public ObservableCollection<BookHighlightSummary> Highlights { get; } = new();
 
-    /// <summary>Highlights belonging to whichever chapter is currently displayed - <c>BookReaderScreen.axaml.cs</c> re-renders these into the WebView (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-redesign-design.md) after every chapter load and whenever <see cref="Highlights"/> changes.</summary>
     public IReadOnlyList<BookHighlightSummary> GetCurrentChapterHighlights() =>
         Highlights.Where(h => h.ChapterIndex == _position.ChapterIndex).ToList();
 
@@ -310,27 +218,17 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
     [NotifyPropertyChangedFor(nameof(ProgressLabel))]
     private string _chapterTitle = string.Empty;
 
-    /// <summary>Current chapter's real markup (docs/superpowers/specs/2026-09-02-books-reflow-reader-
-    /// webview-redesign-design.md) - <see cref="Views.BookReaderScreen.axaml.cs"/> pushes this into
-    /// the <c>NativeWebView</c> via <c>NavigateToString</c> whenever it changes. Null for PDF.</summary>
     [ObservableProperty]
     private string? _currentChapterHtml;
 
-    /// <summary>The open book's language code, declared on the chapter document so hyphenation can pick a dictionary.</summary>
     public string? BookLanguage { get; private set; }
 
     [ObservableProperty]
     private bool _isChromeVisible;
 
-    /// <summary>Font-sheet-bound mirror of <see cref="AppSettings.BookReaderAutoHideChrome"/> - global, not per-book, unlike <see cref="Settings"/>' font/spacing/theme values, so this writes straight through to <see cref="AppSettings"/> on every toggle rather than batching via <see cref="PersistSettingsOverride"/>.</summary>
     [ObservableProperty]
     private bool _autoHideChromeToggle = true;
 
-    // NotifyPropertyChangedFor(IsAnyDrawerOpen) on all 5: IsAnyDrawerOpen (below) is a computed
-    // getter, not its own [ObservableProperty] - without this, nothing bound to IsAnyDrawerOpen
-    // (ReaderWebView's IsVisible, docs/superpowers/specs/2026-09-16-webview-drawer-airspace-fix-
-    // design.md) ever gets a change notification when one of these 5 flip, and would just freeze at
-    // whatever value it read once at binding time.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAnyDrawerOpen))]
     private bool _isTocOpen;
@@ -351,26 +249,18 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
     [NotifyPropertyChangedFor(nameof(IsAnyDrawerOpen))]
     private bool _isSearchOpen;
 
-    // --- Highlight color/note popup (docs/superpowers/specs/2026-09-01-books-reader-ergonomics-and-
-    // annotations-design.md §"Highlight selection UX") - kept directly on this view model rather than
-    // a separate HighlightPopupViewModel, same pattern this class already uses for the font sheet's
-    // own transient state (IsFontSheetOpen etc.) instead of a child view model. ---
-
     [ObservableProperty]
     private bool _isHighlightPopupOpen;
 
-    /// <summary>True when the popup is editing an existing highlight (shows Delete); false for a brand-new selection (color pick only).</summary>
     [ObservableProperty]
     private bool _isEditingExistingHighlight;
 
     [ObservableProperty]
     private string _highlightPopupNote = string.Empty;
 
-    /// <summary>Anchor rect for the popup's <c>PlacementRect</c>, in <c>RootGrid</c>'s coordinate space - set by <c>BookReaderScreen.axaml.cs</c>'s <c>OnReaderWebMessageReceived</c>, which is the one place with the visual-tree access needed to translate a WebView-local rect (via <c>ReaderWebView.TranslatePoint</c>) into it.</summary>
     [ObservableProperty]
     private Rect _highlightPopupAnchorRect;
 
-    /// <summary>A just-completed WebView text selection awaiting a color pick (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-redesign-design.md) - null when the popup is instead editing an existing highlight (see <see cref="_editingHighlightId"/>).</summary>
     private (string BlockId, int StartOffset, int Length, string Excerpt)? _pendingHighlightSelection;
     private int? _editingHighlightId;
 
@@ -385,20 +275,9 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
     [NotifyPropertyChangedFor(nameof(ProgressLabel))]
     private double _progressPercent;
 
-    // ProgressLabel / ProgressFraction (the bottom bar) live in BookReaderScreenViewModel.Layout.cs: book page, unit title, screen page or percent.
-
     [ObservableProperty]
     private bool _canGoPrevious;
 
-    /// <summary>
-    /// Screen-reader live-region text (docs/superpowers/specs/2026-09-01-books-reader-screen-reader-
-    /// accessibility-design.md) - bound in <c>BookReaderScreen.axaml</c> to a hidden
-    /// <c>AutomationProperties.LiveSetting="Polite"</c> TextBlock. Updated on every page-turn/chapter
-    /// change by <see cref="RecomputeCurrentPage"/> (a short chapter-title announcement) and on
-    /// <c>Ctrl+Shift+W</c> by <see cref="AnnounceReadingPosition"/> (the fuller "Chapter N of M"
-    /// heading trail) - both write the same property rather than two separate live regions, per that
-    /// spec's decision.
-    /// </summary>
     [ObservableProperty]
     private string _readingPositionAnnouncement = string.Empty;
 
@@ -417,33 +296,19 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         context.SaveChanges();
     }
 
-    /// <param name="startAt">When non-null, the reader opens here (a chapter jump or a bookmark
-    /// from the Book Details screen - docs/superpowers/specs/2026-08-27-book-details-screen-design.md)
-    /// instead of resuming from <see cref="Book.LastChapterIndex"/>/<see cref="Book.LastBlockId"/>.
-    /// Nothing new is persisted until the reader itself navigates.</param>
     public void LoadBook(int bookId, BookPosition? startAt = null)
     {
-        // Reused-instance edge case: if the font sheet is still open from a previously-loaded book
-        // in this same reader (e.g. a chapter jump into the next book without formally closing the
-        // sheet first), persist that book's pending override before _bookId gets reassigned below -
-        // otherwise PersistSettingsOverride would silently write the old book's Settings values onto
-        // the new book's row.
         if (IsFontSheetOpen && _bookId != 0)
         {
             PersistSettingsOverride();
         }
 
         _source?.Dispose();
-        // Nulled explicitly, not left pointing at the disposed instance - RecomputeCurrentPage's own
-        // "_source is null" guard depends on this being genuinely null, not just stale (see
-        // _isSeedingSettings' doc comment for the real bug this fixes).
         _source = null;
         _history.Clear();
         SearchResults.Clear();
         SearchQuery = string.Empty;
 
-        // Close out the previous book's reading session in the event log before _bookId moves
-        // (docs/superpowers/specs/2026-09-05-insights-dashboard-design.md §5).
         EndReadingSession();
 
         _bookId = bookId;
@@ -451,11 +316,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         using var context = PaperbunkrDb.CreateContext();
         _book = context.Books.Include(b => b.Bookmarks).Include(b => b.Highlights).Single(b => b.Id == bookId);
 
-        // Reader ergonomics resolution chain (docs/superpowers/specs/2026-09-01-books-reader-
-        // ergonomics-and-annotations-design.md §"Per-book override") - same null-coalescing fallback
-        // shape as Issue.PageFitModeOverride ?? AppSettings.DefaultPageFitMode elsewhere in this
-        // codebase. _isSeedingSettings suppresses RecomputeCurrentPage for these 8 assignments - see
-        // that field's doc comment for the real (silently-blank-reader) bug this guards against.
         _isSeedingSettings = true;
         var appSettings = context.GetOrCreateAppSettings();
         Settings.FontSize = _book.FontSizeOverride ?? appSettings.BookReaderFontSize;
@@ -476,10 +336,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         SeedSpeech(appSettings);
         SeedLayout(appSettings);
         _isSeedingSettings = false;
-        // Via the property, not the backing field directly, so the font sheet's bound checkbox
-        // picks up the loaded value - OnAutoHideChromeToggleChanged firing here re-saves the same
-        // value it just read, a harmless redundant write traded for not needing a manual
-        // OnPropertyChanged call to keep the UI in sync.
         AutoHideChromeToggle = appSettings.BookReaderAutoHideChrome;
         _autoHideTimer.Stop();
 
@@ -516,10 +372,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             Highlights.Add(ToSummary(highlight));
         }
 
-        // Resume position (design spec §6, anchor reworked by docs/superpowers/specs/2026-09-07-books-
-        // reader-pagination-and-position-fix-design.md): clamp the stored chapter index in case the
-        // book changed on disk since it was last saved - a stale/unresolvable BlockId is handled later
-        // by the restore script itself (falls back to ProgressionFraction, then chapter start).
         if (startAt is { } start)
         {
             int clamped = Math.Clamp(start.ChapterIndex, 0, Math.Max(0, _source.Chapters.Count - 1));
@@ -532,18 +384,11 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         }
 
         _book.LastOpenedTime = DateTime.UtcNow;
-        // Lazy-populate ChapterCount (feeds Home's progress bar) + un-finish a re-read
-        // (docs/superpowers/specs/2026-08-27-books-screen-chrome-and-home-strip-design.md).
         _book.ChapterCount = _source.Chapters.Count;
-        // Lazy-populate CharacterCount too - feeds the Insights dashboard's "pages" estimate for
-        // reflowed novels (docs/superpowers/specs/2026-09-05-insights-dashboard-design.md §6).
         _book.CharacterCount = (int)Math.Min(int.MaxValue, TotalSourceChars());
-        // Opening moves any status (Unread, WantToRead, Abandoned, or a Finished re-read) to Reading
-        // (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §3.2).
         _book.Status = BookReadingStatus.Reading;
         context.SaveChanges();
 
-        // Reading-event log: one Opened row, session char-delta baseline captured now.
         _sessionStartCharOffset = CharOffsetOf(_position);
         _finishedEmittedThisSession = false;
         _readingEventRecorder?.RecordOpened(ReadingItemType.Novel, _book.Id, _book.BookSeriesId, publisher: null, primaryGenre: FirstGenre(context, _book.Id));
@@ -555,7 +400,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         IsHighlightsOpen = false;
         IsSearchOpen = false;
         IsHighlightPopupOpen = false;
-        // Books redesign §5.2: the clusters show when a book opens, so they can be found, then fade after 3 s (or stay, with "Keep toolbar visible").
         IsChromeVisible = true;
         if (AutoHideChromeToggle)
         {
@@ -623,12 +467,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
     [RelayCommand]
     private void CloseToc() => IsTocOpen = false;
 
-    /// <summary>
-    /// "Where am I?" heading trail (docs/superpowers/specs/2026-09-01-books-reader-screen-reader-
-    /// accessibility-design.md), bound to <c>Ctrl+Shift+W</c> in <c>BookReaderScreen.axaml</c>. Pure
-    /// announcement, no visual UI - writes the same live-region property
-    /// <see cref="RecomputeCurrentPage"/> already updates on every page-turn/chapter-change.
-    /// </summary>
     [RelayCommand]
     private void AnnounceReadingPosition()
     {
@@ -637,7 +475,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             return;
         }
 
-        // Counted in contents entries, the chapters the reader sees, not in files.
         string title = _unitIndex < _units.Units.Count ? _units.Units[_unitIndex].Title : _source.Chapters[_position.ChapterIndex].Title;
         ReadingPositionAnnouncement = $"Chapter {_unitIndex + 1} of {Math.Max(1, _units.Units.Count)}: {title}";
     }
@@ -657,7 +494,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         IsFontSheetOpen = false;
     }
 
-    /// <summary>Mirrors <c>BookDetailScreenViewModel.ExportAnnotations</c> - same command, same rationale for constructing <see cref="FilePickerService"/> fresh rather than injecting it.</summary>
     [RelayCommand]
     private async Task ExportAnnotations()
     {
@@ -685,13 +521,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         }
     }
 
-    /// <summary>
-    /// Writes the current in-memory <see cref="Settings"/> values back to <see cref="_book"/>'s
-    /// override columns - called when the font sheet closes (not from <c>Settings.PropertyChanged</c>
-    /// directly), same "explicit action, not every intermediate tick" rationale
-    /// <see cref="PersistPosition"/> already uses elsewhere in this class - a slider drag while the
-    /// sheet is open would otherwise fire a DB write per tick.
-    /// </summary>
     private void PersistSettingsOverride()
     {
         if (_bookId == 0)
@@ -717,7 +546,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         book.JustifyOverride = Settings.Justify;
         book.HyphenateOverride = Settings.Hyphenate;
 
-        // The book's-own-styling switch and the installed-font choice are global, not per book.
         var appSettings = context.GetOrCreateAppSettings();
         appSettings.BookReaderUsePublisherStyles = Settings.UsePublisherStyles;
         appSettings.BookReaderCustomFont = Settings.CustomFont;
@@ -755,8 +583,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         _history.Push(_position);
         _position = new BookPosition(highlight.ChapterIndex, highlight.BlockId);
         NoteJump(_history.Peek(), _position);
-        // Deferred: same reason as GoToChapter above - this command runs from a row Button.Click
-        // still routing through the Highlights drawer's own Popup content.
         Dispatcher.UIThread.Post(() => IsHighlightsOpen = false);
         RecomputeCurrentPage();
         PersistPosition();
@@ -779,24 +605,10 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             context.SaveChanges();
         }
 
-        // Deferred: this command runs from the row's own "Remove" Button.Click still routing
-        // through the Highlights ItemsControl - removing the item here detaches that same row's
-        // visual tree mid-route, which crashes Avalonia's detach walk with an
-        // ArgumentOutOfRangeException (see Paperbunkr.App.Controls.SuggestBox.Commit for the fully
-        // diagnosed case).
         Dispatcher.UIThread.Post(() => Highlights.Remove(highlight));
         RecomputeCurrentPage();
     }
 
-    /// <summary>
-    /// A WebView text selection just completed (docs/superpowers/specs/2026-09-02-books-reflow-
-    /// reader-webview-redesign-design.md) - opens the color-palette popup for a brand-new highlight.
-    /// <paramref name="anchorRectInRootGrid"/> is already translated to <c>RootGrid</c>'s coordinate
-    /// space by the caller (<c>BookReaderScreen.axaml.cs</c>'s <c>WebMessageReceived</c> handler),
-    /// the one place with the visual-tree access needed to do that translation. Single-block
-    /// selections only - a selection spanning multiple <c>BlockIdInjector</c> blocks is a real,
-    /// documented limitation of the JS selection-capture script, not silently mishandled here.
-    /// </summary>
     public void OnWebViewSelectionCompleted(string blockId, int startOffset, int length, string excerpt, Rect anchorRectInRootGrid)
     {
         _pendingHighlightSelection = (blockId, startOffset, length, Truncate(excerpt, 140));
@@ -809,7 +621,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         IsHighlightPopupOpen = true;
     }
 
-    /// <summary>Tapping an existing highlight span in the WebView reopens the same popup pre-filled, for edit/delete instead of a new selection.</summary>
     public void OnWebViewHighlightTapped(int highlightId, Rect anchorRectInRootGrid)
     {
         var summary = Highlights.FirstOrDefault(h => h.Id == highlightId);
@@ -828,18 +639,11 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         IsHighlightPopupOpen = true;
     }
 
-    /// <summary>
-    /// The WebView reported a new topmost-visible block (docs/superpowers/specs/2026-09-07-books-
-    /// reader-pagination-and-position-fix-design.md) - fired on every page-turn and from a debounced
-    /// scroll/page-move JS listener, and once right after a chapter finishes loading so
-    /// <see cref="_position"/>'s <c>BlockId</c> is never left stale from before the chapter change.
-    /// Persists immediately: this is already debounced upstream in JS, not a per-scroll-tick DB write.
-    /// </summary>
     public void OnPositionCaptured(string blockId, double progressionFraction, string excerpt)
     {
         if (!IsAutoScrolling)
         {
-            _activity.NoteInput(); // the position only moves when the reader scrolls or turns a page (auto-scroll moves it by itself, so it must not keep a session alive)
+            _activity.NoteInput();
         }
 
         if (_source is null)
@@ -897,9 +701,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             Highlights.Insert(0, ToSummary(entity));
         }
 
-        // Deferred: this command (and the two below) run from a swatch/action Button.Click still
-        // routing through the highlight-color Popup's own content - see GoToChapter above for the
-        // fully diagnosed crash this avoids.
         Dispatcher.UIThread.Post(() => IsHighlightPopupOpen = false);
         _pendingHighlightSelection = null;
         _editingHighlightId = null;
@@ -954,31 +755,15 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         _history.Push(_position);
         _position = new BookPosition(chapter.Index, chapter.Fragment);
         NoteJump(_history.Peek(), _position);
-        // Deferred: this command runs from a row Button.Click still routing through the TOC
-        // drawer's own Popup content. Closing it synchronously here detaches that same row's
-        // visual tree mid-route, which crashes Avalonia's detach walk with an
-        // ArgumentOutOfRangeException (see Paperbunkr.App.Controls.SuggestBox.Commit for the fully
-        // diagnosed case).
         Dispatcher.UIThread.Post(() => IsTocOpen = false);
         RecomputeCurrentPage();
         PersistPosition();
         if (chapter.Fragment is not null)
         {
-            // A contents row can point into the middle of a file: scroll to its element once the chapter is showing (same hand-off a bookmark jump uses).
             PositionRestoreRequested?.Invoke(chapter.Fragment);
         }
     }
 
-    /// <summary>
-    /// Advances one whole chapter (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-
-    /// redesign-design.md, Step 5) - "page" no longer means a paragraph-fitted screenful the way it
-    /// did under the old <c>BookPaginator</c> pipeline, since CSS multi-column layout inside the
-    /// WebView now owns within-chapter pagination entirely (<c>BookReaderScreen.axaml.cs</c>'s
-    /// <c>OnNextPageButtonClick</c> scrolls the WebView directly and only falls back to this command
-    /// once it reports there's no further column to scroll to). Kept as a real command (not folded
-    /// entirely into code-behind) so it stays independently callable - keyboard shortcuts, tests -
-    /// without needing a live WebView.
-    /// </summary>
     [RelayCommand]
     private void NextPage()
     {
@@ -991,15 +776,12 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         StopSpeaking();
         _history.Push(_position);
 
-        // By reading unit (a contents entry), not by file: a file can hold several chapters (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §4).
         if (_unitIndex + 1 < _units.Units.Count)
         {
             _position = StartOf(_unitIndex + 1);
         }
         else
         {
-            // Already at the end of the book - nothing to move to, don't record a no-op history
-            // entry, but do mark it finished so it leaves Home's Continue Reading — Books row.
             _history.Pop();
             PersistPosition(markFinished: true);
             return;
@@ -1009,10 +791,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         PersistPosition();
     }
 
-    /// <summary>
-    /// Goes back into the previous reading unit and lands on its last page (spec §5.2), the way turning back a page in a printed book does. Called when
-    /// the page reports it is already at the unit's start.
-    /// </summary>
     [RelayCommand]
     private void PreviousPage()
     {
@@ -1045,14 +823,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
     [RelayCommand]
     private void SetTheme(BookTheme theme) => Settings.Theme = theme;
 
-    /// <summary>
-    /// Toggles a bookmark at the currently-tracked block. Matches (and creates) by
-    /// <c>(ChapterIndex, BlockId)</c> (docs/superpowers/specs/2026-09-07-books-reader-pagination-and-
-    /// position-fix-design.md) - restores the pre-WebView-redesign ability to have multiple bookmarks
-    /// in one chapter. <see cref="_position"/>'s <c>BlockId</c>/excerpt stay fresh via
-    /// <see cref="OnPositionCaptured"/> (fired on every page-turn and from a debounced WebView scroll
-    /// listener), so this reads synchronously without its own JS round-trip.
-    /// </summary>
     [RelayCommand]
     private void ToggleBookmark()
     {
@@ -1061,9 +831,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             return;
         }
 
-        // _position.BlockId is nullable (no capture has happened yet, e.g. in a test harness with no
-        // live WebView); BookBookmark.BlockId is a required non-null column. Normalized to "" here so
-        // the two compare consistently everywhere below, rather than null-vs-"" silently mismatching.
         string blockId = _position.BlockId ?? string.Empty;
 
         var existing = Bookmarks.FirstOrDefault(b => b.ChapterIndex == _position.ChapterIndex && b.BlockId == blockId);
@@ -1109,8 +876,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             context.SaveChanges();
         }
 
-        // Deferred: same reason as DeleteHighlight above - this command runs from the row's own
-        // "Remove" Button.Click still routing through the Bookmarks ItemsControl.
         Dispatcher.UIThread.Post(() => Bookmarks.Remove(bookmark));
         if (bookmark.ChapterIndex == _position.ChapterIndex && bookmark.BlockId == (_position.BlockId ?? string.Empty))
         {
@@ -1118,15 +883,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         }
     }
 
-    /// <summary>
-    /// Raised whenever the ViewModel wants the reading pane scrolled/paged to a specific block -
-    /// resume-on-load, bookmark jumps, highlight jumps (docs/superpowers/specs/2026-09-07-books-
-    /// reader-pagination-and-position-fix-design.md). <c>BookReaderScreen.axaml.cs</c> handles the
-    /// timing: if the target chapter is already loaded, it scrolls immediately; if a chapter change is
-    /// also in flight (<see cref="CurrentChapterHtml"/> just changed), it waits for the WebView's
-    /// navigation-completed event first. A null/empty argument means "no specific block - land at the
-    /// chapter start" and is a no-op for the handler.
-    /// </summary>
     public event Action<string?>? PositionRestoreRequested;
 
     [RelayCommand]
@@ -1140,8 +896,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         _history.Push(_position);
         _position = new BookPosition(bookmark.ChapterIndex, bookmark.BlockId);
         NoteJump(_history.Peek(), _position);
-        // Deferred: same reason as GoToChapter above - this command runs from a row Button.Click
-        // still routing through the Bookmarks drawer's own Popup content.
         Dispatcher.UIThread.Post(() => IsBookmarksOpen = false);
         RecomputeCurrentPage();
         PersistPosition();
@@ -1157,26 +911,18 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         }
 
         _history.Push(_position);
-        // BookPosition no longer carries a raw character offset (docs/superpowers/specs/2026-09-07-
-        // books-reader-pagination-and-position-fix-design.md) - search results still land at the
-        // chapter start only, same practical behavior as before this fix (the old CharacterOffset was
-        // never actually wired to a WebView scroll target either, just carried in the position value).
-        // Converting search to a BlockId anchor is explicitly deferred - see that design doc's
-        // Background section.
-        _position = new BookPosition(result.ChapterIndex);
+        _position = new BookPosition(result.ChapterIndex, result.BlockId);
         NoteJump(_history.Peek(), _position);
-        // Deferred: same reason as GoToChapter above - this command runs from a row Button.Click
-        // still routing through the Search drawer's own Popup content.
         Dispatcher.UIThread.Post(() => IsSearchOpen = false);
         SearchQuery = string.Empty;
         RecomputeCurrentPage();
         PersistPosition();
+        if (result.BlockId is not null)
+        {
+            PositionRestoreRequested?.Invoke(result.BlockId);
+        }
     }
 
-    /// <summary>
-    /// Linear substring scan over the already-parsed chapters (design spec §7) - no persistent
-    /// index. Capped so a common word in a long novel doesn't produce thousands of rows.
-    /// </summary>
     private void RunSearch(string query)
     {
         SearchResults.Clear();
@@ -1188,6 +934,8 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             {
                 var chapter = _source.Chapters[chapterIndex];
                 int[] offsets = BookPaginator.ComputeParagraphOffsets(chapter.Paragraphs);
+                IReadOnlyList<(string Id, string Text)>? blocks = null;
+                int lastBlock = -1;
 
                 for (int p = 0; p < chapter.Paragraphs.Count && SearchResults.Count < maxResults; p++)
                 {
@@ -1198,10 +946,20 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
                         continue;
                     }
 
+                    blocks ??= chapterIndex < _injectedFiles.Length && _injectedFiles[chapterIndex] is { } injected
+                        ? BlockIdInjector.Blocks(injected)
+                        : Array.Empty<(string Id, string Text)>();
+                    int block = FindSearchBlock(blocks, text, matchIndex, query.Length, lastBlock);
+                    if (block >= 0)
+                    {
+                        lastBlock = block;
+                    }
+
                     SearchResults.Add(new BookSearchResult
                     {
                         ChapterIndex = chapterIndex,
                         CharacterOffset = offsets[p],
+                        BlockId = block >= 0 ? blocks[block].Id : null,
                         ChapterTitle = chapter.Title,
                         Excerpt = BuildSearchExcerpt(text, matchIndex, query.Length),
                     });
@@ -1212,8 +970,34 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         OnPropertyChanged(nameof(HasNoSearchResults));
     }
 
-    /// <summary>Drives the "No matches" empty state - only true once the user has actually typed something searchable.</summary>
     public bool HasNoSearchResults => SearchQuery.Trim().Length >= 2 && SearchResults.Count == 0;
+
+    internal static int FindSearchBlock(IReadOnlyList<(string Id, string Text)> blocks, string paragraph, int matchIndex, int matchLength, int afterBlock)
+    {
+        int from = Math.Max(0, matchIndex - 24);
+        int to = Math.Min(paragraph.Length, matchIndex + matchLength + 24);
+        string window = BlockIdInjector.CollapseWhitespace(paragraph.Substring(from, to - from));
+        int fallback = -1;
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            if (!blocks[i].Text.Contains(window, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (i > afterBlock)
+            {
+                return i;
+            }
+
+            if (fallback < 0)
+            {
+                fallback = i;
+            }
+        }
+
+        return fallback;
+    }
 
     private static string BuildSearchExcerpt(string text, int matchIndex, int matchLength)
     {
@@ -1268,12 +1052,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         };
     }
 
-    /// <summary>
-    /// Reopens a fresh context per write, same shape as <c>ReaderScreenViewModel.GoToPage</c>'s
-    /// <c>Issue.LastPageRead</c> persistence - called from explicit navigation only (chapter/page/
-    /// bookmark/search jumps), never from <see cref="RecomputeCurrentPage"/> itself, so a font-size
-    /// slider drag doesn't fire a DB write per tick.
-    /// </summary>
     private void PersistPosition(bool markFinished = false)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -1288,8 +1066,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         book.LastProgressionFraction = _position.ProgressionFraction;
         book.LastOpenedTime = DateTime.UtcNow;
 
-        // The Books spread's pull quote (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §6.1). An empty excerpt (no block
-        // reported yet) keeps the previous quote rather than blanking it.
         if (Paperbunkr.App.Services.Books.QuoteExcerpt.Cut(_currentBlockExcerpt) is { } quote)
         {
             book.LastExcerpt = quote;
@@ -1311,7 +1087,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         }
     }
 
-    /// <summary>The book's first Genre tag, frozen into the reading event for Insights (novels used to write null).</summary>
     private static string? FirstGenre(Paperbunkr.Data.PaperbunkrDbContext context, int bookId) =>
         context.BookTags
             .Where(t => t.BookId == bookId && t.Field == BookTagField.Genre)
@@ -1319,7 +1094,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             .Select(t => t.Value)
             .FirstOrDefault();
 
-    /// <summary>Total character count across every parsed chapter/paragraph of the open source (design §6).</summary>
     private long TotalSourceChars()
     {
         if (_source is null)
@@ -1347,8 +1121,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         return total;
     }
 
-    /// <summary>Cumulative characters up to a reading position: every chapter before it in full, plus
-    /// the clamped in-chapter offset. Used as the per-session "pages read" delta baseline (design §6).</summary>
     private long CharOffsetOf(BookPosition position)
     {
         if (_source is null)
@@ -1365,11 +1137,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
         if (chapterIndex < _source.Chapters.Count)
         {
-            // BookPosition no longer carries a raw character offset (docs/superpowers/specs/2026-09-
-            // 07-books-reader-pagination-and-position-fix-design.md) - ProgressionFraction (0-1, within
-            // the current chapter) scaled by the chapter's own char count is the closest equivalent for
-            // this "pages read" estimate, and a real one now that ProgressionFraction is actually
-            // tracked (unlike the pre-fix CharacterOffset, which stayed 0 through most navigation paths).
             long chapterChars = ChapterChars(_source.Chapters[chapterIndex]);
             total += (long)(Math.Clamp(position.ProgressionFraction, 0, 1) * chapterChars);
         }
@@ -1377,8 +1144,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         return total;
     }
 
-    /// <summary>Fills the open session's estimated page delta onto its <c>Opened</c> log row (design §5).
-    /// Called when leaving a book - from <see cref="LoadBook"/> before switching, and from <see cref="Close"/>.</summary>
     private void EndReadingSession()
     {
         if (_bookId == 0 || _source is null)
@@ -1402,25 +1167,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             return;
         }
 
-        // Real EPUBs commonly lead with a cover/title-page spine item that has no prose at all
-        // (confirmed against a real file: its own <guide> metadata tags that exact spine entry as
-        // "cover") - landing there and stopping left the reader permanently blank. Skip forward to
-        // the first chapter that actually has paragraphs, same as most e-readers already do for a
-        // blank cover page. If literally nothing in the book has text, stay put - CurrentChapterHtml
-        // ends up whatever that chapter's (empty) markup is, which is the honest state for a book
-        // with no readable content anywhere.
-        //
-        // Real regression found 2026-09-02, after EpubBookSource started correctly inlining SVG-
-        // wrapped cover images (Dune/Ender's Game/Red Queen from a real user library, all confirmed):
-        // this check only looked at Paragraphs, so a cover page whose only content is that now-working
-        // image still had zero paragraphs and got skipped anyway - on every RecomputeCurrentPage call,
-        // not just the initial load, so even an explicit TOC click on "Chapter 1" bounced straight back
-        // off it. The image pipeline was never broken; the user just could never reach a page that had
-        // one. Now only true dead weight (no text AND no *resolved* image) gets skipped - checking for
-        // "data:image" rather than a bare "<img"/"<image" tag deliberately, since a chapter can carry
-        // an unresolved reference to a file that was never actually embedded (EpubBookSource leaves
-        // that src untouched rather than inventing a broken data URI) - that's still nothing real to
-        // show, same as no image reference at all.
         bool CurrentChapterHasNothingToShow(int index)
         {
             var chapter = _source.Chapters[index];
@@ -1430,7 +1176,6 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
         if (CurrentChapterHasNothingToShow(_position.ChapterIndex))
         {
-            // The nearest file with something to show, forward first (a blank file met by turning pages must not bounce back to the book's start).
             int count = _source.Chapters.Count;
             int withContent = Enumerable.Range(_position.ChapterIndex, count - _position.ChapterIndex).Concat(Enumerable.Range(0, _position.ChapterIndex).Reverse())
                 .FirstOrDefault(i => !CurrentChapterHasNothingToShow(i), -1);
@@ -1446,27 +1191,13 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         ChapterTitle = title;
         ReadingPositionAnnouncement = title;
         CanGoPrevious = _unitIndex > 0;
-        // Books reflow reader WebView redesign (docs/superpowers/specs/2026-09-02-books-reflow-
-        // reader-webview-redesign-design.md, Step 4) - drives BookReaderScreen.axaml.cs's
-        // NativeWebView.NavigateToString via a PropertyChanged subscription. Null for PDF (which has
-        // no Html) or a source that hasn't populated it yet.
-        // Every block gets its stable "pb-p<n>" id here: highlights, bookmarks, the saved reading position, the jump-back chip and read aloud all anchor to it, and
-        // nothing else in the pipeline assigns them (BlockIdInjector had no production caller before 2026-10-27; deterministic, so stored anchors stay valid).
-        // The page shows one reading unit, cut out of the file after the ids are assigned over the whole file (paged/scroll spec §4).
         CurrentChapterHtml = CurrentUnitHtml();
 
         RefreshTocActive(force: true);
 
-        // Chapter-start fraction only - within-chapter progress is the WebView's own concern now
-        // (BookReaderScreen.axaml.cs's ApplyScrollResult overwrites this from real scrollTop/
-        // scrollHeight once the page has actually rendered and the user starts scrolling/paging).
-        // Within-unit fraction: the page overwrites it as it scrolls/pages (ApplyScrollResult); the bar itself follows book pages (Layout partial).
         ProgressPercent = 0;
         RefreshFooter();
 
-        // (ChapterIndex, BlockId) match (docs/superpowers/specs/2026-09-07-books-reader-pagination-
-        // and-position-fix-design.md) - a real value only once OnPositionCaptured has fired for this
-        // chapter; until then this correctly reads as "not bookmarked" rather than guessing.
         IsCurrentPositionBookmarked = Bookmarks.Any(b => b.ChapterIndex == _position.ChapterIndex && b.BlockId == (_position.BlockId ?? string.Empty));
     }
 }

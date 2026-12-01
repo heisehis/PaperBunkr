@@ -11,26 +11,16 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// "My Rating ▸" (CE's <c>RatingEditor.SetRating</c>, <c>MainForm.cs:133-143</c>) and the shared undoable-edit helper that Paste Data, Clear
-/// Data and Re-read also use (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §2).
-/// </summary>
 public partial class LibraryScreenViewModel
 {
     private MetadataEditHistoryService _history = MetadataEditHistoryService.Shared;
 
-    /// <summary>Undo/redo stack the bulk metadata actions record into - <see cref="MetadataEditHistoryService.Shared"/> unless a test swaps it.</summary>
     internal MetadataEditHistoryService History
     {
         get => _history;
         set => _history = value;
     }
 
-    /// <summary>
-    /// Sets the same whole-star rating on every targeted local book, whatever each one had (CE parity), as one undo step. Per book, like
-    /// Quick Rate: the file write-back is queued when the rating actually changes what goes into the file, and a <c>RatingChanged</c>
-    /// activity entry is logged. <c>Stars</c> null clears the rating.
-    /// </summary>
     [RelayCommand]
     private void SetRating((LibraryTarget Target, int? Stars) args)
     {
@@ -68,7 +58,6 @@ public partial class LibraryScreenViewModel
         }
     }
 
-    /// <summary>The rating every row in <paramref name="issueIds"/> shares (0 = unrated), or null when they differ - drives the ✓.</summary>
     internal int? CommonRating(IReadOnlyList<int> issueIds)
     {
         var rows = VisibleIssueRows.Where(r => issueIds.Contains(r.Id)).ToList();
@@ -81,11 +70,6 @@ public partial class LibraryScreenViewModel
         return values.Count == 1 ? values[0] : null;
     }
 
-    /// <summary>
-    /// Applies <paramref name="apply"/> to every local issue in <paramref name="issueIds"/> as one undo step: history snapshot before, save,
-    /// snapshot after, one <see cref="MetadataEditHistoryService.Record"/>; then queues the file write-back for each book whose file-bound
-    /// fields changed, and refreshes the Library. Returns the number of books edited. Remote books are skipped (with the usual toast).
-    /// </summary>
     internal int EditIssuesWithHistory(string description, IReadOnlyList<int> issueIds, Action<Issue> apply)
     {
         var local = LocalIssuesOnly(issueIds);
@@ -137,7 +121,6 @@ public partial class LibraryScreenViewModel
             _enqueueMetadataWriteBack(id, false);
         }
 
-        // Deferred: these commands run from a menu item or a bar flyout still routing its click (CLAUDE.md's detach-while-routing rule).
         Avalonia.Threading.Dispatcher.UIThread.Post(() => LoadFromDatabase());
         return before.Count;
     }

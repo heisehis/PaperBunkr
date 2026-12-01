@@ -2,7 +2,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Exercises <see cref="TitleMatchScorer"/> (docs/superpowers/specs/2026-08-19-metadata-model-anilist-search-and-link-design.md).</summary>
 public class TitleMatchScorerTests
 {
     [Fact]

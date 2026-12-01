@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="CharacterResolver"/> (docs/superpowers/specs/2026-08-27-metadata-model-
-/// phase4g-age-progression-design.md) against a real SQLite database.
-/// </summary>
 public class CharacterResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -78,7 +74,7 @@ public class CharacterResolverTests : IDisposable
         CharacterResolver.SyncFromIssue(context, issueId);
 
         Assert.Single(context.CharacterAppearances.Where(a => a.IssueId == issueId));
-        Assert.Single(context.Characters); // "Robin" pruned
+        Assert.Single(context.Characters);
         Assert.Equal("Batman", context.Characters.Single().Name);
     }
 
@@ -91,7 +87,7 @@ public class CharacterResolverTests : IDisposable
 
         CharacterResolver.RebuildAll(context);
 
-        Assert.Equal(3, context.Characters.Count()); // Batman, Robin, Superman
+        Assert.Equal(3, context.Characters.Count());
         Assert.Equal(4, context.CharacterAppearances.Count());
     }
 
@@ -101,7 +97,7 @@ public class CharacterResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         int batmanIssue = SeedIssue(context, "Batman", "Batman, Alfred");
         int supermanIssue = SeedIssue(context, "Superman", "Superman, Batman");
-        SeedIssue(context, "Spawn", "Spawn"); // no overlap
+        SeedIssue(context, "Spawn", "Spawn");
         CharacterResolver.RebuildAll(context);
 
         int batmanSeriesId = context.Issues.Find(batmanIssue)!.SeriesId;
@@ -133,7 +129,6 @@ public class CharacterResolverTests : IDisposable
         context.Series.Add(series);
         context.SaveChanges();
 
-        // Iron Man appears in all 3 issues, Thor in 2, Hulk in 1.
         context.Issues.Add(new Issue { SeriesId = series.Id, Number = "1", Characters = "Iron Man, Thor, Hulk" });
         context.Issues.Add(new Issue { SeriesId = series.Id, Number = "2", Characters = "Iron Man, Thor" });
         context.Issues.Add(new Issue { SeriesId = series.Id, Number = "3", Characters = "Iron Man" });

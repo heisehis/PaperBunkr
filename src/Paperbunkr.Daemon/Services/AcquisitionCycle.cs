@@ -9,13 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Daemon.Services;
 
-/// <summary>
-/// One pass of the acquisition loop (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §5), slice-1 form:
-/// refresh followed volumes from ComicVine (low priority), promote due upcoming issues, search Prowlarr for every due
-/// <c>Wanted</c> issue, and store scored <see cref="ReleaseCandidate"/>s for the user to approve. <b>It never contacts a
-/// download client</b> - grabbing arrives in slice 2. Kept separate from the timer (<see cref="AcquisitionService"/>) so it can be
-/// driven one tick at a time in tests.
-/// </summary>
 public sealed class AcquisitionCycle(
     Func<PaperbunkrDbContext> createContext,
     Func<string, string, IIndexerClient> createIndexer,
@@ -32,21 +25,17 @@ public sealed class AcquisitionCycle(
     public const string ComicVineAlert = "acquisition-comicvine";
     public const string MetronAlert = "acquisition-metron";
 
-    /// <summary>Volumes refreshed per cycle at most: each costs one or more ComicVine requests from a 200/hour budget shared with the UI.</summary>
     internal const int MaxVolumeRefreshesPerCycle = 15;
     internal const int MaxSearchesPerCycle = 25;
     internal const int MaxCandidatesPerIssue = 10;
     internal static readonly TimeSpan CatalogRefreshAge = TimeSpan.FromHours(12);
 
-    /// <summary>However quiet a change sweep says a series is, its issue list is re-read at least this often.</summary>
     internal static readonly TimeSpan FullCatalogFetchAge = TimeSpan.FromDays(7);
 
-    /// <summary>Slack for the two clocks (ours and the provider's) not agreeing to the second.</summary>
     internal static readonly TimeSpan SweepMargin = TimeSpan.FromMinutes(5);
 
     private readonly Func<DateTime> _now = now ?? (() => DateTime.UtcNow);
 
-    /// <summary>How many cycles in a row ended because an indexer was unreachable; the service backs off on this.</summary>
     public int ConsecutiveIndexerFailures { get; private set; }
 
     public async Task RunAsync(bool manual, CancellationToken cancellationToken)
@@ -90,7 +79,6 @@ public sealed class AcquisitionCycle(
         }
         catch (Exception ex)
         {
-            // A cycle must never take the daemon down.
             events.Publish(new CycleFailedEvent($"Acquisition failed: {ex.Message}"));
         }
     }
@@ -99,7 +87,6 @@ public sealed class AcquisitionCycle(
     {
         var today = _now().Date;
 
-        // Anything the library already owns (added by hand, by a scan, by another download) is closed first; an unfinished duplicate torrent is dropped.
         foreach (var closed in WantedService.CloseOwned(context))
         {
             if (grabService is not null)
@@ -126,7 +113,6 @@ public sealed class AcquisitionCycle(
             PreferCbz = settings.PreferCbz,
         }, BlocklistService.Load(context));
 
-        // A scheduled cycle skips issues searched within the poll interval; "Search now" (manual) searches everything that is due.
         var recheckBefore = manual ? _now().AddMinutes(1) : _now() - TimeSpan.FromMinutes(Math.Max(15, settings.PollIntervalMinutes));
         var due = WantedService.Due(context, today)
             .Include(w => w.WatchedSeries)
@@ -148,7 +134,6 @@ public sealed class AcquisitionCycle(
             var stored = StoreCandidates(context, wanted, results);
             searched++;
 
-            // Auto-grab (off by default): the best non-pack candidate, if it clears the user's score bar. Otherwise the user decides.
             if (settings.AutoGrab && grabService is not null && await TryAutoGrabAsync(stored, settings.AutoGrabMinScore, cancellationToken).ConfigureAwait(false))
             {
                 continue;
@@ -168,10 +153,6 @@ public sealed class AcquisitionCycle(
             searched, found));
     }
 
-    /// <summary>
-    /// Refreshes the cached issue lists of followed, unpaused volumes that are stale, oldest first, within the per-cycle cap. Each series is refreshed through its own provider
-    /// (ComicVine or Metron); a provider whose credentials aren't saved is simply skipped, and each provider has its own alert so a bad Metron login never hides a ComicVine problem.
-    /// </summary>
     private async Task RefreshFollowedVolumesAsync(PaperbunkrDbContext context, CancellationToken cancellationToken)
     {
         var staleBefore = _now() - CatalogRefreshAge;
@@ -223,7 +204,7 @@ public sealed class AcquisitionCycle(
 
             if (client is null)
             {
-                continue; // no credentials for this provider: its catalogs simply aren't refreshed; searching still works for what's already wanted
+                continue;
             }
 
             touched.Add(provider);
@@ -241,7 +222,6 @@ public sealed class AcquisitionCycle(
             }
             catch (ComicVineException ex)
             {
-                // Rate limit (107) or a hiccup: stop refreshing this provider for this cycle, keep going with what's already cached.
                 events.Publish(new DaemonAlertEvent(alert, DaemonAlertSeverity.Info, $"{name} updates are paused", ex.Message));
                 stopped.Add(provider);
             }
@@ -253,11 +233,6 @@ public sealed class AcquisitionCycle(
         }
     }
 
-    /// <summary>
-    /// The due series a provider can vouch for without their issue lists being re-read (docs/superpowers/specs/2026-10-05-metron-api-efficiency-and-matching-design.md
-    /// section 1): one "what changed since" request covers all of them. Only series fetched for real inside <see cref="FullCatalogFetchAge"/> qualify, so a missed change
-    /// can't outlive a week, and it takes two of them to be worth the request. Any failure just means nothing is vouched for and everything is fetched as before.
-    /// </summary>
     private async Task<HashSet<int>> FindUnchangedAsync(PaperbunkrDbContext context, List<WatchedSeries> due, Dictionary<ComicProvider, IComicVineClient?> clients, CancellationToken cancellationToken)
     {
         var unchanged = new HashSet<int>();
@@ -290,7 +265,7 @@ public sealed class AcquisitionCycle(
             }
             catch (ComicVineException)
             {
-                continue; // the per-series fetches that follow report whatever is wrong, with the alerts they already have
+                continue;
             }
 
             if (changed is null)
@@ -310,11 +285,6 @@ public sealed class AcquisitionCycle(
         return unchanged;
     }
 
-    /// <summary>
-    /// The weekly pull list: refetched about twice a day (an hour apart at the soonest for "Search now"). It comes from Metron when its login is saved (it lists by date across all
-    /// publishers); otherwise from ComicVine when its key is saved, at a smaller scale because ComicVine's hourly budget is small; with neither, nothing is fetched. A failure never
-    /// stops the cycle - the wants already made and the cached list stay as they are.
-    /// </summary>
     private async Task RefreshPullListAsync(PaperbunkrDbContext context, bool manual, CancellationToken cancellationToken)
     {
         if (!PullListService.IsDue(context, _now(), manual))
@@ -357,7 +327,6 @@ public sealed class AcquisitionCycle(
         }
     }
 
-    /// <summary>The background (low-priority) client for a provider, or <c>null</c> when its credentials aren't saved.</summary>
     private IComicVineClient? ClientFor(PaperbunkrDbContext context, ComicProvider provider)
     {
         if (provider == ComicProvider.Metron)
@@ -379,12 +348,11 @@ public sealed class AcquisitionCycle(
         }
 
         var result = await grabService!.GrabAsync(best.Id, automatic: true, cancellationToken).ConfigureAwait(false);
-        return result.Success;   // a failed grab (client down...) just leaves the candidates for the user
+        return result.Success;
     }
 
     private List<ReleaseCandidate> StoreCandidates(PaperbunkrDbContext context, WantedIssue wanted, IReadOnlyList<ScoredRelease> results)
     {
-        // Replace, not append: the latest search is the truth, and stale candidates would be offered for grabbing.
         var old = context.ReleaseCandidates.Where(c => c.WantedIssueId == wanted.Id).ToList();
         context.ReleaseCandidates.RemoveRange(old);
 

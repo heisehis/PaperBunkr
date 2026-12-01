@@ -13,7 +13,6 @@ namespace cYo.Common.Text.FunctionParser.Functions.Text
     {
         protected override Func<SubStringFunctionParameters, string> Function => param => Param.text.Substring(Param.startIndex, Param.length);
 
-        //This is to intercept the args validity check, to change them to actual int type instead of th eincoming text
         protected override bool AreValid(params object[] args)
         {
             bool isValid = base.AreValid(args);
@@ -30,7 +29,6 @@ namespace cYo.Common.Text.FunctionParser.Functions.Text
                 if (startInt < 0 || startInt + 1 >= theText.Length)
                     return false;
 
-                //Set the max length if it's -1 or longer than the text
                 if (lengthInt < 0 || (lengthInt - startInt) > (theText.Length - startInt))
                     lengthInt = theText.Length - startInt;
 

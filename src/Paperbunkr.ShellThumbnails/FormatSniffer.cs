@@ -3,11 +3,6 @@ using System.Text;
 
 namespace Paperbunkr.ShellThumbnails;
 
-/// <summary>
-/// Picks which cover finder to use. The name Windows reports for the stream is normally the file name, so its
-/// extension decides; when there's no usable name, the first bytes do (a misnamed archive is fine either
-/// way - SharpCompress detects the real archive format itself).
-/// </summary>
 internal static class FormatSniffer
 {
     private static readonly byte[] SevenZipSignature = { 0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C };

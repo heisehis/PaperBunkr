@@ -205,7 +205,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers
 			try
 			{
 				WebComic webComic = Load(base.Source);
-				webComic.Info = comicInfo.GetInfo(); // For now just force to be ComicInfo, it would create an error when it's a ComicBook
+				webComic.Info = comicInfo.GetInfo();
 				using (FileStream s = File.Create(base.Source))
 				{
 					XmlUtility.Store(s, webComic, compressed: false);

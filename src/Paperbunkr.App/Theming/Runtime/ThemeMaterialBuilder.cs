@@ -9,15 +9,6 @@ using Avalonia.Media.Imaging;
 
 namespace Paperbunkr.App.Theming.Runtime;
 
-/// <summary>
-/// Turns a theme's named materials into brushes (design doc section 7.4): solid, linear and radial gradients, and packaged images or textures.
-/// Every material has a solid fallback colour, which is what the Performance quality tier uses and what a material that cannot be built
-/// (a missing or undecodable image) degrades to. Images come only from the theme's own package - never from a URL.
-///
-/// Two things this deliberately does not do. A window backdrop (Mica / Acrylic) is an operating-system feature of the whole window, set by
-/// <c>settings.windowBackdrop</c>, not a brush a card can have. And there is no per-element blur: the framework has no general backdrop blur for
-/// an arbitrary element, so an <c>acrylic</c> material resolves to its tint colour.
-/// </summary>
 public sealed class ThemeMaterialBuilder
 {
     public const string MaterialPrefix = "material:";
@@ -38,11 +29,9 @@ public sealed class ThemeMaterialBuilder
 
     public List<ThemeDiagnostic> Diagnostics { get; } = new();
 
-    /// <summary>The material name in a <c>material:paper</c> value, or null when the text is not a material reference.</summary>
     public static string? MaterialName(string? text) =>
         text is not null && text.StartsWith(MaterialPrefix, StringComparison.OrdinalIgnoreCase) ? text[MaterialPrefix.Length..].Trim() : null;
 
-    /// <summary>The brush for a named material, or null when the theme does not define it.</summary>
     public IBrush? Build(string name)
     {
         if (_built.TryGetValue(name, out var cached))
@@ -60,7 +49,6 @@ public sealed class ThemeMaterialBuilder
         return brush;
     }
 
-    /// <summary>The solid colour a material degrades to: its <c>fallback</c>, else its first stop / colour.</summary>
     public Color? FallbackColor(string name)
     {
         if (!_theme.Materials.TryGetValue(name, out var definition))
@@ -79,7 +67,6 @@ public sealed class ThemeMaterialBuilder
 
         IBrush? Solid() => fallback is { } color ? new SolidColorBrush(color, opacity) : null;
 
-        // The Performance tier keeps every surface a flat colour.
         if (_quality == ThemeEffectQuality.Performance)
         {
             return Solid();
@@ -90,7 +77,7 @@ public sealed class ThemeMaterialBuilder
             switch (type.ToLowerInvariant())
             {
                 case "solid":
-                case "acrylic": // no per-element blur exists; the tint is the honest fallback
+                case "acrylic":
                     return Solid();
 
                 case "lineargradient":
@@ -214,7 +201,6 @@ public sealed class ThemeMaterialBuilder
         }
     }
 
-    /// <summary>CSS angle convention: 0 = to the top, 90 = to the right, 180 = to the bottom (the default).</summary>
     private static (RelativePoint Start, RelativePoint End) AnglePoints(double degrees)
     {
         double radians = degrees * Math.PI / 180;
@@ -249,7 +235,6 @@ public sealed class ThemeMaterialBuilder
         return stops;
     }
 
-    /// <summary>A colour literal, or a <c>{ "ref": "..." }</c> to any colour token of the theme.</summary>
     private Color? ReadColor(JsonNode? node)
     {
         if (node is JsonObject { Count: 1 } reference && reference["ref"] is JsonValue target && target.TryGetValue(out string? path))

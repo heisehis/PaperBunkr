@@ -6,10 +6,8 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>Result of <see cref="ArcReadingListBuilder.RefreshAsync"/> - shown to the user via the screen's existing <c>StatusMessage</c> (docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-design.md §4).</summary>
 public sealed record ArcRefreshResult(ReadingList List, int AddedCount, int ReplacedPlaceholderCount, int StillMissingCount, RoleDetectionSummary? Roles = null)
 {
-    /// <summary>What became of every entry the source returned (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.7).</summary>
     public ImportReport? Report { get; init; }
 
     public int RetainedLocalCount { get; init; }
@@ -19,13 +17,8 @@ public sealed record ArcRefreshResult(ReadingList List, int AddedCount, int Repl
     public int RelinkedCount { get; init; }
 }
 
-/// <summary>A list just built from a source, and what became of every entry.</summary>
 public sealed record ArcCreateResult(ReadingList List, ImportReport Report);
 
-/// <summary>
-/// Create-from-arc and Refresh (docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-design.md
-/// §4). Entries are matched through <see cref="ReadingListResolver"/>, which uses a provider id the source supplied before anything else.
-/// </summary>
 public static class ArcReadingListBuilder
 {
     public static async Task<PreparedReadingList> PrepareAsync(IReadingListSource source, ArcSearchResult arc, CancellationToken cancellationToken)
@@ -80,19 +73,15 @@ public static class ArcReadingListBuilder
             created.Add((arcIssue, entry.Issue, item));
         }
 
-        // Roles the source's own words (or the issues' titles and formats) make certain are applied as automatic; weaker guesses wait as
-        // suggestions. The user's own edits are never touched (docs/superpowers/specs/2026-09-25-reading-list-role-detection-design.md).
         DetectRoles(created);
 
         context.ReadingLists.Add(list);
-        // Lands at the end of the top level; the Reading screen moves it into the folder the user has selected (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §2).
         ReadingListFolders.PlaceNewList(context, list, null);
         ReadingListManager.RecordCreatedWithItems(context, list);
         context.SaveChanges();
         return new ArcCreateResult(list, resolution.Report(fetched.SkippedLines, fetched.ReportedCount));
     }
 
-    /// <param name="sourceOverride">Test-only seam - when provided, skips <see cref="ReadingListSourceRegistry"/> resolution entirely so tests can exercise reconciliation against a fake <see cref="IReadingListSource"/> without registering a real one.</param>
     public static async Task<ArcRefreshResult> RefreshAsync(
         PaperbunkrDbContext context, int readingListId, CancellationToken cancellationToken, IReadingListSource? sourceOverride = null)
     {
@@ -121,8 +110,6 @@ public static class ArcReadingListBuilder
 
         var overview = await TryGetOverviewAsync(source, arcId, cancellationToken).ConfigureAwait(false);
 
-        // No network work is done while holding the database write transaction. Drop the pre-fetch
-        // snapshot and reload inside the transaction so changes made during the fetch are not lost.
         context.ChangeTracker.Clear();
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var current = await context.ReadingLists
@@ -136,17 +123,13 @@ public static class ArcReadingListBuilder
             throw new InvalidOperationException("This reading list's source changed while it was refreshing. No changes were made; try again.");
         }
 
-        // The existing conservative healer joins this transaction. Entries still waiting for a comic
-        // are rechecked before the provider's latest order is resolved.
         int healed = ReadingListHealer.RecheckList(context, current.Id).Relinked;
 
-        // Two arc entries can resolve to the same local Issue (e.g. a punctuation-variant series name
-        // folding to the same series) - the first wins and later entries are reported as duplicates.
         var (resolution, resolved) = Resolve(context, source.SourceKey, fetched.Issues);
-        context.SaveChanges(); // allocate IDs for new placeholders while still inside the transaction
+        context.SaveChanges();
 
         var planned = ArcReadingListRefreshPlanner.Apply(context, current, resolved);
-        context.SaveChanges(); // persist the complete new order before checking whether old placeholders are orphaned
+        context.SaveChanges();
 
         foreach (int placeholderId in planned.FreedPlaceholderIds.Distinct())
         {
@@ -177,7 +160,6 @@ public static class ArcReadingListBuilder
         };
     }
 
-    /// <summary>The source's entries matched against the library in one pass, each kept entry paired with the arc issue it came from.</summary>
     private static (Resolution Resolution, List<(ArcIssue Arc, ResolvedItem Entry)> Resolved) Resolve(
         PaperbunkrDbContext context, string sourceKey, IReadOnlyList<ArcIssue> arcIssues)
     {
@@ -209,8 +191,6 @@ public static class ArcReadingListBuilder
         }
         catch (ReadingListSourceException)
         {
-            // Best-effort enrichment only, per IReadingListSource's own contract - never blocks
-            // list creation/refresh.
             return null;
         }
     }

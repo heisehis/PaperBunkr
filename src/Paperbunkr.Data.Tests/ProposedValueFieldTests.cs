@@ -3,7 +3,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>The <see cref="SmartListField.HasProposedValue"/> smart-list field (docs/superpowers/specs/2026-10-11-proposed-values-design.md), evaluated over a hand-built snapshot.</summary>
 public class ProposedValueFieldTests
 {
     private static Issue Book(string label, params (MetadataProposalField Field, string Value, MetadataProposalStatus Status)[] proposals)

@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Books bookshelf view (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §5).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookshelfViewTests : IDisposable
 {
@@ -34,13 +33,13 @@ public class BookshelfViewTests : IDisposable
     {
         double thin = BookSpineWidth.For(null, BookFormat.Epub);
         double pdf = BookSpineWidth.For(900_000, BookFormat.Pdf);
-        double mid = BookSpineWidth.For(180_000, BookFormat.Epub);   // ~100 pages
-        double fat = BookSpineWidth.For(1_800_000, BookFormat.Epub); // ~1000 pages
+        double mid = BookSpineWidth.For(180_000, BookFormat.Epub);
+        double fat = BookSpineWidth.For(1_800_000, BookFormat.Epub);
 
         Assert.Equal(thin, pdf);
         Assert.True(mid > thin);
         Assert.True(fat > mid);
-        Assert.Equal(54, fat); // the Library's issue-spine ceiling
+        Assert.Equal(54, fat);
         Assert.True(BookSpineWidth.For(0, BookFormat.Epub) >= SpineMetrics.MinWidth);
     }
 
@@ -57,7 +56,7 @@ public class BookshelfViewTests : IDisposable
         Assert.Equal("#2.5", card.SpineNumber);
         Assert.Equal(BookSpineWidth.For(500_000, BookFormat.Epub), card.SpineWidth);
         Assert.Equal(SpineMetrics.HeightFor(42), card.SpineHeight);
-        Assert.Equal("book:42", card.CoverKey); // never the bare number, which would read the comic cover with the same id
+        Assert.Equal("book:42", card.CoverKey);
         Assert.Equal(0.4, card.ReadFraction);
         Assert.False(card.IsFinished);
         Assert.False(card.IsRightToLeft);

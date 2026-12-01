@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The cover card's one-badge rule and its status caption (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §2).</summary>
 public class BookCardStatusTests
 {
     [Fact]

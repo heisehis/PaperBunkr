@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>
-/// A Metron scrape's exact-id step and its use of Metron's published cover hash (docs/superpowers/specs/
-/// 2026-10-05-metron-api-efficiency-and-matching-design.md sections 2 and 3), through the real
-/// <see cref="ScrapeOrchestrator"/> with a scripted source.
-/// </summary>
 [Collection("ScrapeOrchestratorStatics")]
 public sealed class MetronExactMatchTests : IDisposable
 {
@@ -151,7 +146,6 @@ public sealed class MetronExactMatchTests : IDisposable
         Assert.Equal(0, source.Searches);
         Assert.Equal("Story 7003", Saved().Title);
 
-        // The Metron id is kept, so the next scrape needs no lookup at all.
         using var context = CreateDbContext();
         Assert.Equal("7003", context.ComicMetadataExternalIds.Single(e => e.EntityKind == ComicMetadataEntityKind.Issue && e.Provider == ComicProvider.Metron).ExternalId);
     }
@@ -171,8 +165,8 @@ public sealed class MetronExactMatchTests : IDisposable
     }
 
     [Theory]
-    [InlineData("12345")]            // too short to be a barcode
-    [InlineData("7619413059360O311")] // not all digits
+    [InlineData("12345")]
+    [InlineData("7619413059360O311")]
     public async Task SomethingThatIsNotABarcode_IsNeverSent(string upc)
     {
         var issue = Seed(i => i.Upc = upc);

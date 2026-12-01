@@ -11,31 +11,11 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// A virtualizing wrap panel for <b>variable-width</b>, uniform-height tiles - the sibling of
-/// <see cref="VirtualizingWrapPanel"/> (which stays deliberately uniform-cell, the fast path the
-/// four fixed Library/Books density grids use). This one exists for the Panorama grid, whose whole
-/// reason to exist is that each cover renders at its true aspect ratio: landscape covers wide,
-/// portrait covers narrow, side by side. Each item supplies its own width via
-/// <see cref="IVariableWidthTile.PreferredWidth"/>, so row packing is known from the data without
-/// realizing every container to measure it - the exact eager-realize this whole virtualization
-/// effort removed.
-///
-/// Same realize/recycle protocol as <see cref="VirtualizingWrapPanel"/> (container generation via
-/// <see cref="ItemContainerGenerator"/>, <c>EffectiveViewportChanged</c>-driven virtualization,
-/// <see cref="INavigableContainer"/> for arrow-key nav). The one structural difference: the packed
-/// layout (<see cref="VariableWrapLayout"/>) is cached and only recomputed when the item set or
-/// the available width actually changes - a vertical scroll just re-runs the O(rows) viewport-range
-/// math against the cached layout, allocating nothing. Every current caller repopulates its source
-/// collection via full Clear()+re-Add(), so a plain re-pack on any collection change is both
-/// correct and no more expensive than real usage needs.
-/// </summary>
 public class VirtualizingVariableWrapPanel : VirtualizingPanel
 {
     public static readonly StyledProperty<double> ItemHeightProperty =
         AvaloniaProperty.Register<VirtualizingVariableWrapPanel, double>(nameof(ItemHeight));
 
-    /// <summary>Pack by <see cref="ISpineSource.SpineWidth"/> instead of <see cref="IVariableWidthTile.PreferredWidth"/> (the Library bookshelf view, Cosmetics pitch #19).</summary>
     public static readonly StyledProperty<bool> UseSpineWidthsProperty =
         AvaloniaProperty.Register<VirtualizingVariableWrapPanel, bool>(nameof(UseSpineWidths));
 
@@ -45,8 +25,6 @@ public class VirtualizingVariableWrapPanel : VirtualizingPanel
     public static readonly StyledProperty<double> LineSpacingProperty =
         AvaloniaProperty.Register<VirtualizingVariableWrapPanel, double>(nameof(LineSpacing));
 
-    /// <summary>Extra rows kept realized beyond the viewport on each side - a small buffer hides
-    /// pop-in and container churn during smooth scrolling.</summary>
     private const int BufferRows = 2;
 
     private static readonly AttachedProperty<object?> RecycleKeyProperty =
@@ -146,10 +124,6 @@ public class VirtualizingVariableWrapPanel : VirtualizingPanel
 
     protected override void OnItemsChanged(IReadOnlyList<object?> items, NotifyCollectionChangedEventArgs e)
     {
-        // Every caller repopulates via full Clear()+re-Add() (see the class doc comment), including
-        // Panorama's aspect-ratio reflow, which rebuilds the card instances so their PreferredWidth
-        // changes. A full re-pack on any change is correct for that and far simpler than porting
-        // index-shifting logic nothing exercises.
         _layoutValid = false;
         DerealizeAll();
         InvalidateMeasure();
@@ -225,9 +199,6 @@ public class VirtualizingVariableWrapPanel : VirtualizingPanel
     protected override Control? ContainerFromIndex(int index) =>
         _realizedByIndex.TryGetValue(index, out var element) ? element : null;
 
-    /// <summary>Walks up from whatever control has focus to the realized container that actually
-    /// carries <see cref="ItemIndexProperty"/> - same fix (and reason) as
-    /// <see cref="VirtualizingWrapPanel.IndexFromContainer"/>.</summary>
     protected override int IndexFromContainer(Control container)
     {
         for (Control? current = container; current is not null; current = current.GetVisualParent() as Control)
@@ -246,8 +217,6 @@ public class VirtualizingVariableWrapPanel : VirtualizingPanel
         return -1;
     }
 
-    /// <summary>Public forwarder for <see cref="ScrollIntoView(int)"/> - see
-    /// <see cref="VirtualizingWrapPanel.ScrollToIndex"/>'s identical doc comment.</summary>
     public Control? ScrollToIndex(int index) => ScrollIntoView(index);
 
     protected override Control? ScrollIntoView(int index)

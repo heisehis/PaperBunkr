@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Data.ComicVine.Scraping;
 
-/// <summary>The publishing format a comic (or a candidate series) is, as far as names can tell.</summary>
 public enum ComicFormatKind
 {
     Regular,
@@ -16,14 +15,6 @@ public enum ComicFormatKind
     FreeComicBookDay,
 }
 
-/// <summary>
-/// Format and filename hints for matching (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 5, with the
-/// formats the user asked for on 2026-10-21). CE only lets a format count when the comic's Format field is filled in, and then only as one
-/// more word in the name comparison; most files have no Format, so an annual or a trade was scored like a regular issue. Here the format is
-/// read from the Format field, else the file name, else its folder, and a candidate series of the same format is preferred
-/// (<see cref="Agreement"/>) - a deliberate deviation from CE's scorer, which this adds to rather than changes. The same hints clean a raw
-/// file-style series name ("Batman_Beyond_Neo-Gothic_(2023-)") into a query and give a year when the comic has none.
-/// </summary>
 public static class ComicFormatHints
 {
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant;
@@ -45,7 +36,6 @@ public static class ComicFormatHints
     private static readonly Regex IssueTail = new(@"\s*#\s*[\w.]+\s*$", Options);
     private static readonly Regex Spaces = new(@"\s{2,}", Options);
 
-    /// <summary>The comic's format: its Format field when that names one, else its file name, else the folder it is in.</summary>
     public static ComicFormatKind Detect(string? format, string? filePath)
     {
         var fromField = FromText(format);
@@ -65,11 +55,9 @@ public static class ComicFormatHints
             return fromFile;
         }
 
-        // A folder named "Lobo Annual" or "Trades" says it for every file in it.
         return FromText(Path.GetFileName(Path.GetDirectoryName(filePath)));
     }
 
-    /// <summary>The format a name spells out ("Lobo Annual", "Saga TPB"), or Regular.</summary>
     public static ComicFormatKind FromText(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -89,11 +77,6 @@ public static class ComicFormatHints
         return ComicFormatKind.Regular;
     }
 
-    /// <summary>
-    /// Added to a candidate's score: the same non-regular format as the comic +15; an annual or other special format for a regular comic, or a
-    /// regular series for an annual, -15. A trade, hardcover or omnibus matched against a series without the word in its name gets only -5,
-    /// because sources often name a collected edition exactly like its series.
-    /// </summary>
     public static double Agreement(ComicFormatKind book, string? candidateName)
     {
         var candidate = FromText(candidateName);
@@ -113,10 +96,6 @@ public static class ComicFormatHints
             : -15;
     }
 
-    /// <summary>
-    /// A series name fit to search with: underscores to spaces, bracketed scanner tags and years ("(2023-)", "[Digital]") and a trailing
-    /// "#1" removed. A clean name comes back unchanged.
-    /// </summary>
     public static string CleanQuery(string seriesName)
     {
         string cleaned = seriesName.Replace('_', ' ');
@@ -126,7 +105,6 @@ public static class ComicFormatHints
         return cleaned.Length == 0 ? seriesName.Trim() : cleaned;
     }
 
-    /// <summary>The start year a file-style name carries ("(2023-)", "(1990)"), from the series name or else the file name.</summary>
     public static int? YearHint(string? seriesName, string? filePath)
     {
         foreach (var text in new[] { seriesName, string.IsNullOrEmpty(filePath) ? null : Path.GetFileNameWithoutExtension(filePath) })
@@ -144,11 +122,6 @@ public static class ComicFormatHints
     private static readonly Regex TrailingYear = new(@"\s*\b(19|20)\d{2}\b\s*$", Options);
     private static readonly Regex NumberLike = new(@"^[\d.,/½-]+[a-z]?$", Options);
 
-    /// <summary>
-    /// What a file name calls the issue when it is words, not a number: "The_Amazing_Spider-Man_(2025-)_#Halloween_Special_2026.cbz" -> "Halloween
-    /// Special" (reported 2026-10-22: such a special is its own series at the source, which a search for the main series buries). Null for a number
-    /// ("#37", "#001", "#1.5") or when there is no "#".
-    /// </summary>
     public static string? IssueDesignation(string? filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
@@ -170,11 +143,6 @@ public static class ComicFormatHints
 
     private static readonly Regex TrailingIssueNumber = new(@"\s+(no\.?\s*)?\d+(\.\d+)?[a-z]?\s*$", Options);
 
-    /// <summary>
-    /// The series title a comic's file name gives, without the issue number, year and bracketed tags: "Secret_Wars_2099_001 (2015).cbz" -> "Secret
-    /// Wars 2099". Null when there is no file or nothing is left. Used where a library series holds comics of more than one source series
-    /// (reported 2026-10-22: "Secret Wars" holding "Secret Wars 2099").
-    /// </summary>
     public static string? FileTitle(string? filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
@@ -195,14 +163,9 @@ public static class ComicFormatHints
         return name.Length < 2 ? null : name;
     }
 
-    /// <summary>Two titles name the same series, ignoring case, punctuation, "The"/"and", a volume marker and a "(year)".</summary>
     public static bool SameTitle(string a, string b) =>
         Metadata.TitleNormalizer.NamesMatch(StripYearSuffix(CleanQuery(a)), StripYearSuffix(CleanQuery(b)));
 
-    /// <summary>
-    /// The name to search and score with: the file's title when it extends the library series name ("Secret Wars 2099" under "Secret Wars"),
-    /// else the series name. A file title that merely restates the series, or says something unrelated, changes nothing.
-    /// </summary>
     public static string SearchName(string seriesName, string? filePath)
     {
         string? fileTitle = FileTitle(filePath);

@@ -7,10 +7,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Preferences › Appearance › Home (docs/superpowers/specs/2026-09-28-home-improvements-design.md I1/I5, cosmetics C10): reorder,
-/// hide, reset, the seasonal switch and Unhide all persist to the database immediately.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomePreferencesViewModelTests : IDisposable
 {
@@ -75,7 +71,7 @@ public class HomePreferencesViewModelTests : IDisposable
     {
         var vm = Loaded();
 
-        vm.MoveDownCommand.Execute(vm.Sections[0]);   // spotlight below needs attention
+        vm.MoveDownCommand.Execute(vm.Sections[0]);
         TestDispatcher.Drain();
         vm.Sections.Single(s => s.Key == HomeSectionKey.Collections).IsVisible = false;
 

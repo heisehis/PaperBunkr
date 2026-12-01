@@ -8,10 +8,6 @@ using Paperbunkr.Data.Metadata.ScanCredits;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library's "Find scanner from file name" action and the scanner lists in Preferences (docs/superpowers/specs/2026-10-11-scan-credits-design.md). The database path override
-/// also moves <c>scan-credits.json</c>, so the user's lists are read from the test folder.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FindScannerActionTests : IDisposable
 {
@@ -157,8 +153,6 @@ public class FindScannerActionTests : IDisposable
 
         Assert.Contains(entries.Single(e => e.Header == "Tidy up").Children!, e => e.Header == "Find scanner from file name");
     }
-
-    // --- Preferences ---
 
     [Fact]
     public void Preferences_SaveWritesTheLists_AndLoadReadsThemBack()

@@ -4,10 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Books;
 
-/// <summary>
-/// Google Books (googleapis.com/books/v1): works without a key at a low daily quota; a key the user pastes into
-/// Preferences &gt; Connections lifts it. <see cref="BookProviderRecord.Id"/> is the volume id. Ratings are already 0-5.
-/// </summary>
 public sealed class GoogleBooksProvider : BookProviderBase, IBookMetadataProvider
 {
     private const string Base = "https://www.googleapis.com/books/v1";
@@ -106,7 +102,6 @@ public sealed class GoogleBooksProvider : BookProviderBase, IBookMetadataProvide
             CoverUrl: cover?.Replace("http://", "https://", StringComparison.Ordinal));
     }
 
-    /// <summary>Google categories look like "Fiction / Science Fiction / General": split on the slash and keep the distinct parts, dropping "General".</summary>
     private static IReadOnlyList<string> Categories(IReadOnlyList<string> raw) =>
         raw.SelectMany(c => c.Split('/'))
             .Select(p => p.Trim())

@@ -16,11 +16,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.Tests.ReadingLists;
 
-/// <summary>
-/// Headless checks that the redesigned Reading Lists views load and show real data (docs/superpowers/specs/2026-09-28-reading-lists-
-/// redesign-design.md, "Testing"): the gallery, the list page in reading mode, the cover wall, Edit mode and the drawer, and that a long
-/// list stays virtualized. A build alone doesn't prove XAML loads (CLAUDE.md).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingListsScreenViewTests : IDisposable
 {
@@ -57,7 +52,6 @@ public class ReadingListsScreenViewTests : IDisposable
         public Task SetClipboardTextAsync(string text) => Task.CompletedTask;
     }
 
-    /// <summary>The Fluent theme and the app tokens the views' StaticResources need (App.axaml isn't loaded headless).</summary>
     private static void WithThemeAndTokens(Action body)
     {
         TestAppBuilder.EnsureInitialized();
@@ -70,8 +64,6 @@ public class ReadingListsScreenViewTests : IDisposable
             ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
             ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
             ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-            // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-            // shared app resources (a transition caught mid-flight then reads as the wrong colour).
             ["PbMotionFast"] = TimeSpan.Zero,
             ["PbMotionStandard"] = TimeSpan.Zero,
             ["PbMotionLarge"] = TimeSpan.Zero,
@@ -96,7 +88,6 @@ public class ReadingListsScreenViewTests : IDisposable
             ["PbAccentBrush"] = Brushes.OrangeRed,
             ["PbGlowRing"] = Avalonia.Media.BoxShadows.Parse("0 0 0 4 #99E0995A"),
         };
-        // Always override: an earlier test in the full suite can leave a real PbAccentBrush behind, which the ring assertions would then see.
         var previous = tokens.Keys.ToDictionary(k => k, k => resources.TryGetResource(k, null, out var v) ? v : null);
         var hadKey = tokens.Keys.ToDictionary(k => k, k => resources.ContainsKey(k));
         foreach (var key in tokens.Keys)
@@ -189,12 +180,6 @@ public class ReadingListsScreenViewTests : IDisposable
         });
     }
 
-    /// <summary>
-    /// The gallery is one of two views that stay attached side by side in <see cref="ReadingListsScreen"/> (only IsVisible/opacity toggles),
-    /// so - like the list page before its own fix - nothing ever put focus back inside it when shown, and arrow keys silently went nowhere
-    /// without a prior click. Also checks the tile's ring shows (the same BorderBrush-resolution technique as the row test), since the ring
-    /// selector direction bug that hit rows could just as easily hit tiles.
-    /// </summary>
     [Fact]
     public void Gallery_FocusesATile_WithNoPriorClick_AndArrowsMoveWithARing()
     {
@@ -225,7 +210,7 @@ public class ReadingListsScreenViewTests : IDisposable
     {
         WithThemeAndTokens(() =>
         {
-            SeedList("Saga", 4, 1);              // in progress, so the Continue Reading card shows
+            SeedList("Saga", 4, 1);
             SeedList("Annihilation", 6, 0);
             var (vm, window) = Show();
             vm.Gallery.Refresh();
@@ -249,9 +234,6 @@ public class ReadingListsScreenViewTests : IDisposable
         });
     }
 
-    /// <summary>The reported gap: opening a folder resets Tiles in place while the gallery stays visible the whole time, so the folder tile
-    /// that had focus is detached along with the old content - and without <c>OnTilesChanged</c> wiring it into <see cref="FocusReclaimer"/>,
-    /// nothing takes its place (focus fell back to whatever the window considers next, observed as the app's nav rail).</summary>
     [Fact]
     public void OpeningAFolder_KeepsFocusInsideTheGallery()
     {
@@ -301,7 +283,7 @@ public class ReadingListsScreenViewTests : IDisposable
             vm.List.BeginEditCommand.Execute(null);
             texts = VisibleTexts(window);
             Assert.Contains("Editing Crisis", texts);
-            Assert.Contains(window.GetVisualDescendants().OfType<Control>(), c => c.Classes.Contains("rlHandle") && c.IsEffectivelyVisible); // the drag handle (a SymbolIcon)
+            Assert.Contains(window.GetVisualDescendants().OfType<Control>(), c => c.Classes.Contains("rlHandle") && c.IsEffectivelyVisible);
 
             vm.List.EndEditCommand.Execute(null);
             vm.List.ToggleAddIssuesCommand.Execute(null);
@@ -355,12 +337,10 @@ public class ReadingListsScreenViewTests : IDisposable
             Press(window, Key.Enter);
             Assert.Single(opened);
 
-            // Headless double-click detection is timing-sensitive, so raise the gesture itself from where the click landed.
             Assert.NotNull(press);
             ((Interactive)press!.Source!).RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, press));
             Assert.Equal(2, opened.Count);
 
-            // ...but not from a button inside the card (the ⋯ here): that only opens its own thing.
             var more = card.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("rlMore"));
             more.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, press));
             Assert.Equal(2, opened.Count);
@@ -378,12 +358,10 @@ public class ReadingListsScreenViewTests : IDisposable
             vm.LoadReadingList(list, triggerEntrance: true);
             VisibleTexts(window);
 
-            // Opening lands on Up next (the first item here); Up from the top of the path goes to the hero's main action.
             Assert.True(IsInside(Focused(window), "PathList"), $"focus on {Focused(window)}");
             Press(window, Key.Up);
             Assert.True(IsInside(Focused(window), "HeroActions"), $"focus on {Focused(window)}");
 
-            // Up walks the hero's rows; at the top row more Up / PageUp stays put rather than escaping.
             for (int i = 0; i < 6; i++)
             {
                 Press(window, Key.Up);
@@ -395,7 +373,6 @@ public class ReadingListsScreenViewTests : IDisposable
             Press(window, Key.PageUp);
             Assert.Same(top, Focused(window));
 
-            // Left off the start of a row goes to the cover rail; Up there stays in the rail; Right comes back into the path.
             Press(window, Key.Left);
             Assert.True(IsInside(Focused(window), "CoverRail"), $"focus on {Focused(window)}");
             Press(window, Key.Up);
@@ -404,7 +381,6 @@ public class ReadingListsScreenViewTests : IDisposable
             Press(window, Key.Right);
             Assert.True(IsInside(Focused(window), "PathList"), $"focus on {Focused(window)}");
 
-            // Left from a row goes to the rail too - never anywhere outside the page.
             Press(window, Key.Down);
             Press(window, Key.Left);
             Assert.True(IsInside(Focused(window), "CoverRail"), $"focus on {Focused(window)}");
@@ -412,11 +388,6 @@ public class ReadingListsScreenViewTests : IDisposable
         });
     }
 
-    /// <summary>
-    /// A row is one Button.rlCard wrapping Border.rlRow - Border.rlRow is the button's CHILD, not its container, so a style rule written as
-    /// "Border.rlRow:focus-within" can never match (self-or-descendant only) and was a real regression: focus moved correctly but the ring
-    /// never showed. This checks the resolved BorderBrush, not just which element holds focus, so it would have caught that.
-    /// </summary>
     [Fact]
     public void FocusRings_AreNotClipped_InTheGalleryAndAList()
     {

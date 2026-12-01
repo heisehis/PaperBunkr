@@ -9,12 +9,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Plugin settings storage and the settings overlay's view-model (docs/superpowers/specs/2026-09-20-
-/// plugin-api-4-1-design.md §6): what a plugin sees, what's persisted, secrets encrypted at rest, and what the
-/// overlay shows, accepts and refuses. Real SQLite, a fake secret protector (the real DPAPI round-trip is
-/// covered in Paperbunkr.Data.Tests), real manifests through the real engine.
-/// </summary>
 public sealed class PluginSettingsTests : IDisposable
 {
     private const string Key = "sync-plugin";
@@ -78,7 +72,6 @@ public sealed class PluginSettingsTests : IDisposable
         </Settings>
         """;
 
-    /// <summary>Discovers a real plugin declaring <paramref name="settingsXml"/> and returns access wired to its schema, the way the host does.</summary>
     private PluginSettingsAccess AccessFor(string settingsXml = DeclaresEverything)
     {
         string dir = Path.Combine(_pluginsRoot, Key);
@@ -108,8 +101,6 @@ public sealed class PluginSettingsTests : IDisposable
         context.PluginSettingStates.Add(new Paperbunkr.Data.Entities.PluginSettingState { PluginKey = Key, Key = key, Value = value });
         context.SaveChanges();
     }
-
-    // ================================================================ what a plugin sees
 
     [Fact]
     public void An_undeclared_key_is_read_and_written_verbatim_exactly_as_before()
@@ -142,7 +133,7 @@ public sealed class PluginSettingsTests : IDisposable
         Assert.Equal("fast", access.Get(Key, "mode"));
         Assert.Equal("10", access.Get(Key, "limit"));
         Assert.Equal("true", access.Get(Key, "enabled"));
-        Assert.Null(access.Get(Key, "token"));   // a secret has no default
+        Assert.Null(access.Get(Key, "token"));
     }
 
     [Fact]
@@ -157,10 +148,10 @@ public sealed class PluginSettingsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("limit", "999", "10")]            // out of range
-    [InlineData("limit", "abc", "10")]            // not a number
-    [InlineData("mode", "slow", "fast")]          // not an offered choice
-    [InlineData("enabled", "maybe", "true")]      // not a boolean
+    [InlineData("limit", "999", "10")]
+    [InlineData("limit", "abc", "10")]
+    [InlineData("mode", "slow", "fast")]
+    [InlineData("enabled", "maybe", "true")]
     public void A_stored_value_that_violates_the_schema_reads_as_the_default_but_is_never_rewritten(string key, string bad, string expectedDefault)
     {
         var access = AccessFor();
@@ -168,7 +159,6 @@ public sealed class PluginSettingsTests : IDisposable
 
         Assert.Equal(expectedDefault, access.Get(Key, key));
 
-        // The read did not "repair" it: the raw string is still there for the UI to show.
         Assert.Equal(bad, Stored(key));
         Assert.Equal(bad, access.GetRaw(Key, key));
         Assert.Equal(expectedDefault, access.Get(Key, key));
@@ -185,8 +175,6 @@ public sealed class PluginSettingsTests : IDisposable
         Assert.Equal("5000", Stored("limit"));
         Assert.Equal("10", access.Get(Key, "limit"));
     }
-
-    // ================================================================ secrets
 
     [Fact]
     public void A_secret_is_encrypted_at_rest_and_decrypted_for_the_plugin()
@@ -234,7 +222,7 @@ public sealed class PluginSettingsTests : IDisposable
         string after = Stored("token")!;
         Assert.True(_protector.IsProtected(after));
         Assert.DoesNotContain("legacy-plain-key", after);
-        Assert.Equal("legacy-plain-key", access.Get(Key, "token"));   // and still readable
+        Assert.Equal("legacy-plain-key", access.Get(Key, "token"));
     }
 
     [Fact]
@@ -266,8 +254,6 @@ public sealed class PluginSettingsTests : IDisposable
         Assert.Null(access.Get("some-other-plugin", "url"));
     }
 
-    // ================================================================ what the overlay edits
-
     [Fact]
     public void GetForEditing_shows_an_invalid_stored_value_as_is_so_the_user_can_correct_it()
     {
@@ -298,7 +284,7 @@ public sealed class PluginSettingsTests : IDisposable
         Assert.Equal("hunter2", access.GetForEditing(Key, token, out bool unreadable));
         Assert.False(unreadable);
 
-        StoreRaw("other", "x");   // (unrelated row - just proving the lookup is per key)
+        StoreRaw("other", "x");
         using (var context = NewContext())
         {
             context.PluginSettingStates.Single(s => s.Key == "token").Value = "bad:from-elsewhere";
@@ -308,8 +294,6 @@ public sealed class PluginSettingsTests : IDisposable
         Assert.Equal("", access.GetForEditing(Key, token, out unreadable));
         Assert.True(unreadable);
     }
-
-    // ================================================================ the real environment delegates to it
 
     [Fact]
     public void The_real_environment_reads_and_writes_through_the_schema_aware_access()
@@ -324,12 +308,11 @@ public sealed class PluginSettingsTests : IDisposable
             PluginKey = Key,
         };
 
-        Assert.Equal("10", environment.GetSetting("limit"));       // default via the schema
+        Assert.Equal("10", environment.GetSetting("limit"));
         environment.SetSetting("token", "hunter2");
-        Assert.NotEqual("hunter2", Stored("token"));               // encrypted via the schema
+        Assert.NotEqual("hunter2", Stored("token"));
         Assert.Equal("hunter2", environment.GetSetting("token"));
 
-        // A clone (one per command) shares the same access and resolves its own plugin key.
         var clone = (PaperbunkrPluginEnvironment)environment.Clone();
         Assert.Equal("hunter2", clone.GetSetting("token"));
     }
@@ -337,19 +320,16 @@ public sealed class PluginSettingsTests : IDisposable
     [Fact]
     public void The_host_resolves_schemas_from_the_engines_current_discovery()
     {
-        AccessFor();   // writes the plugin to disk
+        AccessFor();
         var host = new Paperbunkr.App.Plugins.PluginHostService { ContextFactory = NewContext };
         host.Engine.Discover(_pluginsRoot, new TestPluginEnvironment());
 
         Assert.Equal("10", host.Settings.Get(Key, "limit"));
 
-        // A re-discovery that no longer has the plugin drops the schema, and reads become verbatim again.
         Directory.Delete(Path.Combine(_pluginsRoot, Key), recursive: true);
         host.Engine.Discover(_pluginsRoot, new TestPluginEnvironment());
         Assert.Null(host.Settings.Get(Key, "limit"));
     }
-
-    // ================================================================ the overlay's view-model
 
     private PluginSettingsSchemaViewModel ViewModel(PluginSettingsAccess access) =>
         new(Key, "Sync Plugin", access.SchemaFor(Key)!, access);
@@ -387,7 +367,7 @@ public sealed class PluginSettingsTests : IDisposable
         var vm = ViewModel(access);
 
         Assert.Equal("https://default.example", Row(vm, "url").Text);
-        Assert.Equal("Fast", Row(vm, "mode").Text);            // the default's label, not its value
+        Assert.Equal("Fast", Row(vm, "mode").Text);
         Assert.Equal("42", Row(vm, "limit").Text);
         Assert.True(Row(vm, "enabled").IsOn);
         Assert.Equal("", Row(vm, "token").Text);
@@ -517,11 +497,11 @@ public sealed class PluginSettingsTests : IDisposable
 
         var vm = ViewModel(access);
 
-        Assert.Equal("5000", Row(vm, "limit").Text);            // shown as it is, so the user can fix it
+        Assert.Equal("5000", Row(vm, "limit").Text);
         Assert.True(Row(vm, "limit").HasError);
         Assert.Contains("'5000' isn't valid", Row(vm, "limit").Error);
-        Assert.Contains("default ('10')", Row(vm, "limit").Error);   // and says what the plugin is using meanwhile
-        Assert.Equal("5000", Stored("limit"));                  // opening the overlay never repairs it
+        Assert.Contains("default ('10')", Row(vm, "limit").Error);
+        Assert.Equal("5000", Stored("limit"));
     }
 
     [Fact]
@@ -557,7 +537,7 @@ public sealed class PluginSettingsTests : IDisposable
         Assert.True(vm.HasSecretsUnavailableNote);
         Assert.True(Row(vm, "url").IsEnabled);
 
-        Row(vm, "token").Text = "hunter2";     // even if it somehow changes, nothing is stored in plain text
+        Row(vm, "token").Text = "hunter2";
         Assert.Null(Stored("token"));
     }
 

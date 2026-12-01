@@ -19,7 +19,6 @@ public enum BookShelfKind
     Collection,
 }
 
-/// <summary>One entry of the Books "Shelves" menu. <see cref="Id"/> is the smart list / collection id.</summary>
 public sealed record BookShelf(string Key, string Name, BookShelfKind Kind, int? Id = null)
 {
     public string Section => Kind switch
@@ -32,13 +31,8 @@ public sealed record BookShelf(string Key, string Name, BookShelfKind Kind, int?
     public bool IsBuiltIn => Kind is BookShelfKind.Favorites or BookShelfKind.Unfinished or BookShelfKind.NotRated;
 }
 
-/// <summary>
-/// The Books "Shelves" menu's contents and what each shelf contains (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §4):
-/// built-ins, the user's novel smart lists, and Collections that hold books. A shelf resolves to the set of book ids it allows.
-/// </summary>
 public sealed class BookShelfService
 {
-    /// <summary>"Favorites" is a rating of 4 or more (CE defines its Favorites list as a rating above 3).</summary>
     public const float FavoriteMinRating = 4f;
 
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -66,7 +60,6 @@ public sealed class BookShelfService
             shelves.Add(new BookShelf($"smart-{list.Id}", list.Name, BookShelfKind.SmartList, list.Id));
         }
 
-        // Only collections that actually hold a book (manually, or through a rule) - an all-comics collection would be an empty shelf.
         foreach (var collection in context.Collections.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToList())
         {
             if (CollectionResolver.GetMembers(context, collection.Id).Any(m => m.Kind == CollectionMemberKind.Book))
@@ -78,7 +71,6 @@ public sealed class BookShelfService
         return shelves;
     }
 
-    /// <summary>The ids of the books on <paramref name="shelf"/> right now.</summary>
     public IReadOnlySet<int> Resolve(BookShelf shelf)
     {
         using var context = _contextFactory();
@@ -92,7 +84,6 @@ public sealed class BookShelfService
                 return context.Books.Where(b => b.Rating == null || b.Rating <= 0f).Select(b => b.Id).ToHashSet();
 
             case BookShelfKind.Unfinished:
-                // Started and not done: Reading, or any saved progress that is not Finished/Abandoned.
                 return context.Books
                     .Where(b => b.Status != BookReadingStatus.Finished && b.Status != BookReadingStatus.Abandoned
                                 && (b.Status == BookReadingStatus.Reading || b.LastChapterIndex > 0 || b.LastBlockId != null))

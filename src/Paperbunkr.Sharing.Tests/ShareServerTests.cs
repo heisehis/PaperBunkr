@@ -183,7 +183,6 @@ public sealed class ShareServerTests : IAsyncLifetime
             await _http.PostAsJsonAsync("/v1/session", new SessionRequest("nope"));
         }
 
-        // Even the correct password is refused while locked out.
         var blocked = await _http.PostAsJsonAsync("/v1/session", new SessionRequest(Password));
 
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
@@ -270,9 +269,9 @@ public sealed class ShareServerTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("?w=1", 16)]          // clamped up
+    [InlineData("?w=1", 16)]
     [InlineData("?w=500", 500)]
-    [InlineData("?w=999999", 4096)]   // clamped down
+    [InlineData("?w=999999", 4096)]
     public async Task Page_WidthParameter_IsClampedBeforeReachingTheProvider(string query, int expected)
     {
         await _http.SendAsync(await AuthedAsync("/v1/issues/1/pages/0" + query));

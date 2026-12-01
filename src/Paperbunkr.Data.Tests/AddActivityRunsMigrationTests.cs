@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddActivityRuns</c> migration (docs/superpowers/specs/2026-09-03-activity-
-/// center-design.md) - a single new <c>ActivityRuns</c> table with a <c>StartedUtc</c> index, no
-/// data fix. Guards against the scaffolder emitting anything other than a clean
-/// <c>CreateTable</c>/<c>DropTable</c> and confirms a clean round-trip / reversal.
-/// </summary>
 public class AddActivityRunsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260903211057_AddMetadataWriteBackSettings";
@@ -81,7 +75,6 @@ public class AddActivityRunsMigrationTests : IDisposable
             Assert.Equal("LibrarySavedFilter", run.ResultLinkKind);
             Assert.Equal(12, run.ItemsFailed);
 
-            // Enum columns are stored as their string name (this context's convention).
             var kindText = context.Database
                 .SqlQueryRaw<string>("SELECT Kind AS Value FROM ActivityRuns LIMIT 1")
                 .Single();

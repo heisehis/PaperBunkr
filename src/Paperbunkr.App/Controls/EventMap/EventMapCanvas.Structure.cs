@@ -13,10 +13,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>
-/// M5 on the drawn map (docs/superpowers/specs/2026-11-11-continuity-map-structure-links-design.md): Featuring dimming, Colour by bars,
-/// character faces and the creator-run / story-arc brackets under each lane.
-/// </summary>
 public sealed partial class EventMapCanvas
 {
     public static readonly StyledProperty<IReadOnlySet<int>?> FeatureSetProperty =
@@ -31,7 +27,6 @@ public sealed partial class EventMapCanvas
     private readonly Dictionary<string, Bitmap?> _faces = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _facesPending = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Raised when a run bracket is clicked (its creator id), to highlight that creator.</summary>
     public event Action<int>? BracketCreatorPressed;
 
     public IReadOnlySet<int>? FeatureSet { get => GetValue(FeatureSetProperty); set => SetValue(FeatureSetProperty, value); }
@@ -42,10 +37,8 @@ public sealed partial class EventMapCanvas
 
     internal int BracketsDrawn { get; private set; }
 
-    /// <summary>Featuring and creator highlighting dim cards outside the set, on top of selection dimming.</summary>
     private double FeatureOpacity(int index) => FeatureSet is { } keep && !keep.Contains(index) ? 0.25 : 1;
 
-    /// <summary>The card's bar brush under Colour by, or null for its lane colour.</summary>
     private IBrush? BarBrush(int index)
     {
         if (BarColors is not { } colors || index >= colors.Count)
@@ -64,7 +57,6 @@ public sealed partial class EventMapCanvas
         return new SolidColorBrush(key is null ? EventMapPalette.ResolveColor(this, colors[index]) : EventMapPalette.ResolveColor(this, key));
     }
 
-    /// <summary>The face at a card's corner (§2): Standard 18 px top-right, Covers 24 px bottom-left over the cover with a 1 px ring.</summary>
     private void DrawFace(DrawingContext context, EventMapCardViewModel card, Rect rect, EventMapCardLook look)
     {
         if (look < EventMapCardLook.Standard || card.FacePath is not { } path || Face(path) is not { } face)
@@ -90,7 +82,6 @@ public sealed partial class EventMapCanvas
         }
     }
 
-    /// <summary>A face image decoded at 48 px off the UI thread and kept per canvas; nothing is downloaded.</summary>
     private Bitmap? Face(string path)
     {
         if (_faces.TryGetValue(path, out var bitmap))
@@ -136,10 +127,6 @@ public sealed partial class EventMapCanvas
         _facesPending.Clear();
     }
 
-    /// <summary>
-    /// Brackets sit in the gap under a lane's cards, at Standard and larger: a run 2 px in its creator's colour 6 px below the cards (label at
-    /// its start, trimmed), an arc 1.5 px in muted ink just under it (label only when there's no run on that lane).
-    /// </summary>
     private void DrawBrackets(DrawingContext context, EventMapLayoutResult layout, EventMapMetrics m, EventMapCardLook look, EventMapVisibleRange range, Typeface typeface)
     {
         BracketsDrawn = 0;
@@ -176,7 +163,6 @@ public sealed partial class EventMapCanvas
         }
     }
 
-    /// <summary>Content-space line for a bracket: from the first card's left to the last card's right, under the cards.</summary>
     private (double X1, double X2, double Y) BracketLine(MapBracketSpan bracket, EventMapMetrics m)
     {
         double inset = (m.SlotWidth - m.CardWidth) / 2;
@@ -188,7 +174,6 @@ public sealed partial class EventMapCanvas
         return (x1, x2, y);
     }
 
-    /// <summary>The bracket under a content-space point (for the hover tooltip and a run click), or null.</summary>
     internal MapBracketSpan? BracketAt(Point content)
     {
         if (Brackets is not { Count: > 0 } brackets || EventMapCardLooks.For(Metrics.CardWidth) < EventMapCardLook.Standard)
@@ -209,7 +194,6 @@ public sealed partial class EventMapCanvas
         return null;
     }
 
-    /// <summary>Hover over a bracket shows its tooltip; a click on a run bracket highlights its creator. Called from the input partial.</summary>
     internal bool HandleBracketPointer(Point viewPoint, bool pressed)
     {
         var content = new Point(viewPoint.X - RailWidth + Offset.X, viewPoint.Y - RulerHeight + Offset.Y);

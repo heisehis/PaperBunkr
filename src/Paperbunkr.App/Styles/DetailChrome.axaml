@@ -1,14 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!--
-        Shared detail-screen chrome (docs/superpowers/specs/2026-08-28-detail-screens-streaming-
-        redesign-design.md). The tab-strip styles below were previously duplicated verbatim in
-        DetailTabs.axaml and MangaDetailScreen.axaml; lifted here so all three detail screens share
-        one definition. Also carries the DetailBand metadata-group label / "+N more" styles and the
-        cinematic hero action-button styles.
-    -->
 
-    <!-- ============ Tab strip ============ -->
     <Style Selector="TextBlock.tabCount">
         <Setter Property="FontFamily" Value="Consolas,monospace" />
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeOverline}" />
@@ -17,7 +9,6 @@
         <Setter Property="Padding" Value="6,1" />
     </Style>
 
-    <!-- ============ Hero action buttons ============ -->
     <Style Selector="Button.detailAction">
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
@@ -26,7 +17,6 @@
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
-    <!-- ============ Back link ============ -->
     <Style Selector="Button.backLink">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -37,7 +27,6 @@
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
-    <!-- ============ DetailBand metadata groups ============ -->
     <Style Selector="TextBlock.detailGroupLabel">
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeOverline}" />
         <Setter Property="FontWeight" Value="Bold" />
@@ -54,7 +43,6 @@
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
-    <!-- Flat clickable credit-name (Writer/Artist in the band, all roles in the Details tab). -->
     <Style Selector="Button.creditName">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -65,10 +53,4 @@
         <Setter Property="TextDecorations" Value="Underline" />
     </Style>
 
-    <!-- ============ Card wrapper (docs/superpowers/specs/2026-09-13-detail-screens-redesign-
-         design.md §3/§4/§6) - shared by DetailTabs.axaml's Details/Related tabs and
-         MangaDetailScreen.axaml's Chapters-tab volume groups, same "lift shared chrome here"
-         rationale as the tab-strip styles above. ============ -->
-
-    <!-- ============ Details tab inner sub-tab strip (Info/Linking) ============ -->
 </Styles>

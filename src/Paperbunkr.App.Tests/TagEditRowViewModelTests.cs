@@ -3,9 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>First test coverage for <see cref="TagEditRowViewModel"/> - previously had none.
-/// Exercises <see cref="TagEditRowViewModel.SetWeightCommand"/>, added for the segmented Weight
-/// picker (docs/superpowers/specs/2026-09-14-metadata-editors-redesign-design.md §6).</summary>
 public class TagEditRowViewModelTests
 {
     [Fact]

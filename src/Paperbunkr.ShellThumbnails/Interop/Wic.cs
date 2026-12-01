@@ -2,18 +2,10 @@ using System.Runtime.InteropServices;
 
 namespace Paperbunkr.ShellThumbnails.Interop;
 
-/// <summary>A top-down 32bpp BGRA image (stride = width * 4), straight (non-premultiplied) alpha.</summary>
 internal sealed record BgraImage(int Width, int Height, byte[] Pixels);
 
-/// <summary>
-/// Windows Imaging Component, called through raw vtables (see <see cref="ComPtr"/>): decode an encoded image
-/// from memory, scale it to fit the requested thumbnail size and convert to 32bpp BGRA - Microsoft's own
-/// thumbnail-provider sample pipeline. Codecs are whatever Windows has: JPEG/PNG/GIF/BMP/TIFF built in,
-/// WebP/HEIF/AVIF/JPEG XL only with their Store extensions (design decision 16).
-/// </summary>
 internal static unsafe partial class Wic
 {
-    /// <summary>WINCODEC_ERR_COMPONENTNOTFOUND - no installed codec understands the bytes.</summary>
     public const int ComponentNotFound = unchecked((int)0x88982F50);
 
     private static readonly Guid ClsidImagingFactory = new("cacaf262-9370-4615-a13b-9f5539da4c0a");
@@ -24,26 +16,21 @@ internal static unsafe partial class Wic
     private const int DecodeMetadataCacheOnDemand = 0;
     private const int InterpolationFant = 3;
 
-    // IWICImagingFactory
     private const int FactoryCreateDecoderFromStream = 4;
     private const int FactoryCreateFormatConverter = 10;
     private const int FactoryCreateBitmapScaler = 11;
 
-    // IWICBitmapDecoder
     private const int DecoderGetFrame = 13;
 
-    // IWICBitmapSource (and derived IWICBitmapScaler / IWICFormatConverter)
     private const int SourceGetSize = 3;
     private const int SourceCopyPixels = 7;
     private const int SourceInitialize = 8;
 
-    /// <summary>Decodes <paramref name="encoded"/> and scales it to fit a <paramref name="maxSide"/> square, never enlarging.</summary>
     public static BgraImage DecodeScaled(byte[] encoded, int maxSide)
     {
         using var factory = CreateFactory();
         using var stream = CreateMemoryStream(encoded);
 
-        // Out-parameters need an addressable local; each is then moved into a `using` owner.
         var decoder = new ComPtr();
         ComPtr.Check(((delegate* unmanaged[Stdcall]<nint, nint, Guid*, int, nint*, int>)factory.Slot(FactoryCreateDecoderFromStream))(
             factory.Pointer, stream.Pointer, null, DecodeMetadataCacheOnDemand, &decoder.Pointer));
@@ -80,7 +67,6 @@ internal static unsafe partial class Wic
         return new BgraImage(targetW, targetH, pixels);
     }
 
-    /// <summary>Largest size with the same aspect ratio that fits a <paramref name="maxSide"/> square; never upscales.</summary>
     public static (int Width, int Height) FitWithin(int width, int height, int maxSide)
     {
         if (width <= 0 || height <= 0)
@@ -110,7 +96,7 @@ internal static unsafe partial class Wic
         nint stream;
         fixed (byte* p = data)
         {
-            stream = SHCreateMemStream(p, (uint)data.Length); // copies the bytes
+            stream = SHCreateMemStream(p, (uint)data.Length);
         }
 
         if (stream == 0)

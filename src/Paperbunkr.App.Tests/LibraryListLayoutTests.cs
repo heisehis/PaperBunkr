@@ -11,11 +11,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// List layouts on the Library and Books view models (docs/superpowers/specs/2026-10-04-list-layouts-design.md): every
-/// list remembers its own layout, a named layout is copied onto a list rather than linked, and the List Options draft
-/// writes back columns, caption lines and tile elements. Same temp-database isolation as <see cref="LibraryWorkspaceTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryListLayoutTests : IDisposable
 {
@@ -97,7 +92,6 @@ public class LibraryListLayoutTests : IDisposable
 
         vm.SelectContentTypeCommand.Execute(Manga);
 
-        // A list with no layout of its own shows the default, not whatever the previous list had.
         Assert.Equal("content:Manga", vm.LayoutSelectionKey);
         Assert.Equal(LibraryViewMode.PosterGrid, vm.ViewMode);
         Assert.Equal(IssueListSortField.Added, vm.IssueList.SortField);
@@ -185,12 +179,10 @@ public class LibraryListLayoutTests : IDisposable
         Assert.Equal(IssueListSortField.Title, vm.IssueList.SortField);
         Assert.NotNull(Assignment("content:Manga"));
 
-        // Changing the list afterwards leaves the named layout as it was saved.
         vm.IssueList.SortField = IssueListSortField.Writer;
         var named = new ListLayoutService().ListNamed(WorkspaceScreen.Library).Single();
         Assert.Equal(IssueListSortField.Title, ListLayoutStateJson.Deserialize(named.StateJson).SortField);
 
-        // Deleting the named layout leaves the list as it is.
         vm.ListLayouts.DeleteLayoutCommand.Execute(id);
         Assert.Equal(IssueListSortField.Writer, ListLayoutStateJson.Deserialize(Assignment("content:Manga")).SortField);
     }
@@ -259,8 +251,6 @@ public class LibraryListLayoutTests : IDisposable
         Assert.Equal("content:Manga", vm.LayoutSelectionKey);
         Assert.Equal(LibraryViewMode.DetailsTable, ListLayoutStateJson.Deserialize(Assignment("content:Manga")).ViewMode);
     }
-
-    // --- List Options ---
 
     [Fact]
     public void ListOptions_Apply_WritesColumnsCaptionsAndTileElements()
@@ -347,8 +337,6 @@ public class LibraryListLayoutTests : IDisposable
             ListLayoutText.TileSecondLine(new[] { TileTextElement.Title, TileTextElement.Series, TileTextElement.Publisher, TileTextElement.Writer }, row));
     }
 
-    // --- Books ---
-
     private static BooksScreenViewModel CreateBooksVm() =>
         new(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, () => { }, promptForName: (_, cb) => cb("By author"));
 
@@ -363,7 +351,6 @@ public class LibraryListLayoutTests : IDisposable
         vm.ListLayouts.ApplyLayoutCommand.Execute(vm.ListLayouts.Layouts.Single().Id);
         Assert.Equal(BooksSortField.Author, vm.SortField);
 
-        // Books layouts and Library layouts are separate lists.
         Assert.Empty(new ListLayoutService().ListNamed(WorkspaceScreen.Library));
 
         var restarted = CreateBooksVm();

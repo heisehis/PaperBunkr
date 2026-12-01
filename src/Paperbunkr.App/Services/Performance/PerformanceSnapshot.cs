@@ -4,18 +4,6 @@ using System.Text;
 
 namespace Paperbunkr.App.Services.Performance;
 
-/// <summary>
-/// One reading of where the process's memory is (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md §4.1). The
-/// three memory figures are kept apart because they answer different questions:
-/// <list type="bullet">
-///   <item><see cref="ManagedBytes"/>: what the .NET heap holds.</item>
-///   <item><see cref="PrivateBytes"/>: memory committed to this process alone, the real footprint. Native buffers (decoded
-///   bitmaps, the panel-detection model) show up here and not in the managed figure.</item>
-///   <item><see cref="WorkingSetBytes"/>: what Task Manager shows. It also counts file-backed pages Windows can take back, so it
-///   can be high without anything being wrong.</item>
-/// </list>
-/// <see cref="NativeEstimateBytes"/> (private minus managed) is what tells a managed leak from native growth.
-/// </summary>
 public sealed record PerformanceSnapshot(
     long ManagedBytes,
     long PrivateBytes,
@@ -65,7 +53,6 @@ public sealed record PerformanceSnapshot(
             PressureTrims: MemoryPressureTrimmer.Shared.TrimCount);
     }
 
-    /// <summary>The snapshot as aligned "label : value" lines, the same shape as the crash report's program-info block.</summary>
     public string Describe()
     {
         var sb = new StringBuilder();

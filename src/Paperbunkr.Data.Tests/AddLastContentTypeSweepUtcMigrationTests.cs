@@ -4,12 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>LastContentTypeSweepUtc</c> migration (docs/superpowers/specs/
-/// 2026-08-30-publisher-content-type-classification-design.md) - a plain nullable column add, no
-/// data fix. Guards against the scaffolder emitting anything other than a clean
-/// <c>AddColumn</c>/<c>DropColumn</c>.
-/// </summary>
 public class AddLastContentTypeSweepUtcMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260902131056_AddFb2MobiBookFormat";
@@ -43,7 +37,6 @@ public class AddLastContentTypeSweepUtcMigrationTests : IDisposable
     [Fact]
     public void Migration_AddsNullableColumn_ThatRoundTrips_AndIsReversible()
     {
-        // Up to HEAD: the singleton settings row gets a nullable LastContentTypeSweepUtc, default null.
         using (var context = CreateContext())
         {
             context.Database.Migrate();
@@ -59,7 +52,6 @@ public class AddLastContentTypeSweepUtcMigrationTests : IDisposable
             Assert.Equal(new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Utc), context.GetOrCreateAppSettings().LastContentTypeSweepUtc);
         }
 
-        // Down one step: the column is dropped, the singleton row survives SQLite's table rebuild.
         using (var context = CreateContext())
         {
             context.GetService<IMigrator>().Migrate(PriorMigration);

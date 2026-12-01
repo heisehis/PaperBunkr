@@ -4,14 +4,6 @@ using Avalonia.Platform;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Thin wrapper around Avalonia's <see cref="TrayIcon"/> for minimize-to-tray (docs/superpowers/
-/// specs/2026-08-23-app-chrome-crash-reporter-and-tray-design.md §4), following this codebase's
-/// existing "thin native-wrapping service, no direct unit tests" precedent (e.g.
-/// <c>FilePickerService</c>) - callers (<see cref="Views.MainWindow"/>) decide when to show/hide
-/// based on the persisted <c>AppSettings.MinimizeToTray</c> preference; this class owns only the
-/// tray icon itself and its two actions (Restore/Exit).
-/// </summary>
 public sealed class TrayIconService : IDisposable
 {
     private readonly TrayIcon _trayIcon;
@@ -46,7 +38,6 @@ public sealed class TrayIconService : IDisposable
 
     private bool? _dotShown;
 
-    /// <summary>Swaps in the accent-dotted tray logo while there are new releases (Cosmetics pitch #24); a no-op when unchanged.</summary>
     public void SetAccentDot(bool show, bool rerender = false)
     {
         if (_dotShown == show && !rerender)
@@ -61,7 +52,6 @@ public sealed class TrayIconService : IDisposable
         }
         catch
         {
-            // Keep whatever icon is showing.
         }
     }
 

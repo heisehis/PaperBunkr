@@ -4,10 +4,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The user publisher-icon folder (docs/superpowers/specs/2026-10-04-publisher-icons-user-folder-and-gaps-design.md): files in
-/// <c>%APPDATA%\Paperbunkr\publisher-icons</c> are indexed with the CE filename rules and consulted before every bundled mark.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MarkResolverUserIconTests : IDisposable
 {
@@ -35,7 +31,7 @@ public class MarkResolverUserIconTests : IDisposable
         string dir = subfolder is null ? IconsFolder : Path.Combine(IconsFolder, subfolder);
         Directory.CreateDirectory(dir);
         string path = Path.Combine(dir, fileName);
-        File.WriteAllBytes(path, new byte[] { 0x89, 0x50, 0x4E, 0x47 }); // a stand-in: resolving never decodes the image
+        File.WriteAllBytes(path, new byte[] { 0x89, 0x50, 0x4E, 0x47 });
         return path;
     }
 
@@ -67,7 +63,7 @@ public class MarkResolverUserIconTests : IDisposable
         string path = Drop("Marvel.png");
         var resolver = new MarkResolver();
 
-        var spec = resolver.ResolvePublisher("Marvel Comics"); // alias of the curated Marvel SVG
+        var spec = resolver.ResolvePublisher("Marvel Comics");
 
         Assert.Equal(MarkKind.Raster, spec.Kind);
         Assert.Equal(path, spec.AssetPath);
@@ -92,7 +88,7 @@ public class MarkResolverUserIconTests : IDisposable
     {
         string nested = Drop("Nested Press.jpg", subfolder: "extras");
         Drop("notes.txt");
-        Drop("Doc House.svg"); // SVG is not a supported user format
+        Drop("Doc House.svg");
         var resolver = new MarkResolver();
 
         Assert.Equal(nested, resolver.ResolvePublisher("Nested Press").AssetPath);

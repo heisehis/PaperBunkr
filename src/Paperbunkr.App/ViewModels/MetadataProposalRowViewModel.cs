@@ -4,21 +4,6 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One filename-inferred field proposal, shown in the Needs Review queue's "Metadata Proposals"
-/// section (docs/superpowers/specs/2026-08-17-metadata-model-phase2a-metadata-proposals-design.md).
-/// Same pattern as <see cref="SeriesConflictRowViewModel"/> - deliberately unaware of the underlying
-/// <c>MetadataProposal</c> entity, the caller supplies display strings plus Accept/Reject
-/// callbacks. Deliberately no bulk-action static helper (unlike <c>SeriesConflictRowViewModel.
-/// ApplyBulkAction</c>) - proposal volume per scan is small and each is a distinct field/value
-/// judgment, not a repeatable yes/no pattern, per the design doc's own scope note.
-///
-/// Unlike <see cref="SeriesConflictRowViewModel"/>, <see cref="IsAlreadyAccepted"/> does NOT set
-/// <see cref="IsResolved"/> at construction - an Automatic-policy proposal arrives already
-/// Accepted, but that's "applied, still auditable/correctable," not "done." Accept/Reject stay
-/// actionable either way; <see cref="IsResolved"/> only flips once the user explicitly clicks one
-/// of them this session, same as every other Needs Review row.
-/// </summary>
 public partial class MetadataProposalRowViewModel : ViewModelBase
 {
     private readonly Action<MetadataProposalRowViewModel> _onAccept;
@@ -54,7 +39,6 @@ public partial class MetadataProposalRowViewModel : ViewModelBase
 
     public string SourceLabel { get; }
 
-    /// <summary>True when this row was already <c>Accepted</c> (the <c>Automatic</c> policy's default) before the user did anything this session - informational only, doesn't affect whether Accept/Reject are clickable.</summary>
     public bool IsAlreadyAccepted { get; }
 
     [ObservableProperty]

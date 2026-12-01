@@ -6,7 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Detail header's Undo for an automatically classified series, and the manual picker locking it (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DetailContentTypeUndoTests : IDisposable
 {
@@ -42,7 +41,7 @@ public class DetailContentTypeUndoTests : IDisposable
         using var context = Ctx();
         var series = new Series { Name = "Solo Leveling" };
         series.Issues.Add(new Issue { FilePath = "/x/sl.cbz", Number = "1" });
-        SeriesContentTypeEditor.ApplyAuto(series, ContentType.Manhwa, 0.97, null, DateTime.UtcNow.AddDays(-90)); // long past the queue's 30-day window
+        SeriesContentTypeEditor.ApplyAuto(series, ContentType.Manhwa, 0.97, null, DateTime.UtcNow.AddDays(-90));
         context.Series.Add(series);
         context.SaveChanges();
         return series.Id;

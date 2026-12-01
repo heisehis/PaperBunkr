@@ -10,11 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Preferences → Connections → "Metron account" (docs/superpowers/specs/2026-10-05-metron-account-sync-design.md): the master
-/// switch, one switch per area, and the three things the user can ask for by hand. Every switch starts off, and the area
-/// switches do nothing while the master is off - this is the only part of the app that sends reading data anywhere.
-/// </summary>
 public sealed partial class MetronSyncSettingsViewModel : ObservableObject
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -23,8 +18,6 @@ public sealed partial class MetronSyncSettingsViewModel : ObservableObject
     private readonly Func<Func<Task>, Task> _runInBackground;
     private bool _loading;
 
-    /// <param name="createSync">Default <see cref="MetronAccountSyncRunner.Create"/>; null from it means no login is saved.</param>
-    /// <param name="runInBackground">Tests pass <c>work => work()</c> so nothing hops threads.</param>
     public MetronSyncSettingsViewModel(
         Func<PaperbunkrDbContext> contextFactory,
         IActivityService activity,
@@ -57,7 +50,6 @@ public sealed partial class MetronSyncSettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanRun))]
     private bool _isBusy;
 
-    /// <summary>What the last hand-started action did, or why it couldn't.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     private string? _statusText;
@@ -66,7 +58,6 @@ public sealed partial class MetronSyncSettingsViewModel : ObservableObject
 
     public bool CanRun => !IsBusy;
 
-    /// <summary>Re-reads the switches (the section is opened, or settings were restored).</summary>
     public void Refresh()
     {
         using var context = _contextFactory();
@@ -86,10 +77,6 @@ public sealed partial class MetronSyncSettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Turns the hourly "Sync with Metron" task on and off with the master switch. The task ships disabled so a library that never uses
-    /// account sync doesn't get an hourly "sync is off" line in its activity history. Set by <c>PreferencesScreenViewModel.AttachScheduler</c>.
-    /// </summary>
     public Action<bool>? SetScheduledTaskEnabled { get; set; }
 
     partial void OnIsEnabledChanged(bool value)
@@ -121,7 +108,6 @@ public sealed partial class MetronSyncSettingsViewModel : ObservableObject
         context.SaveChanges();
         if (value)
         {
-            // Reads from before the switch was turned on stay private until "Send my reading history" says otherwise.
             MetronAccountSync.StartReadingFromNow(context);
         }
     }
@@ -150,7 +136,6 @@ public sealed partial class MetronSyncSettingsViewModel : ObservableObject
         return (report.Summary, report.Failed);
     });
 
-    /// <summary>Queues every finished read from the start; they go out over the following syncs, each within its request budget.</summary>
     [RelayCommand]
     private Task SendReadingHistory() => RunAsync("Sending reading history to Metron", async (sync, ct) =>
     {
@@ -214,7 +199,6 @@ public sealed partial class MetronSyncSettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            // The innermost message is the one that says what went wrong; EF's outer one only says to go and look for it.
             string message = ex.GetBaseException().Message;
             StatusText = message;
             job.Fail(message, ex: ex);

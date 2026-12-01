@@ -13,19 +13,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Insights screen (docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-design.md §5, revised
-/// after the first on-screen pass to keep Stats a *tab* on this screen rather than a separate
-/// nav-rail destination - matches this project's established "discrete section switching over
-/// scattering related content across destinations" preference; tabs renamed Overview/Stats -> Today/
-/// Trends per docs/superpowers/specs/2026-09-23-insights-redesign-design.md). Two tabs sharing one
-/// nav-rail entry: **Today** (READING attention cards + Collection health - unchanged) and **Trends**
-/// (the MangaBaka-style analytics, hosted by <see cref="Stats"/>), plus **History** (Mihon-style reading
-/// history, <see cref="History"/> - docs/superpowers/specs/2026-09-29-insights-reading-history-design.md)
-/// and the seasonal **Recap** (<see cref="Recap"/>). All computation is in
-/// <see cref="InsightsResolver"/>/<see cref="StatsResolver"/>; this class is presentation glue + the
-/// session cache for the Today tab (Stats owns its own cache).
-/// </summary>
 public partial class InsightsScreenViewModel : ViewModelBase
 {
     private readonly Action<int> _goReaderForIssue;
@@ -71,9 +58,7 @@ public partial class InsightsScreenViewModel : ViewModelBase
             readingEventRecorder.ReadingEventRecorded += () =>
             {
                 _cache = null;
-                _refreshGeneration++; // a load already running was built from the old events
-                // Cheap: only recompute if the screen is the one on show. The shell calls Refresh()
-                // on navigation anyway, so a stale cache while elsewhere is harmless.
+                _refreshGeneration++;
                 if (IsActive)
                 {
                     Refresh();
@@ -82,30 +67,16 @@ public partial class InsightsScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Set by the shell while the Insights screen is the visible lateral screen.</summary>
     public bool IsActive { get; set; }
 
-    /// <summary>Used only by the Recap tab's export flow to report a render/save failure
-    /// (docs/superpowers/specs/2026-09-23-insights-year-in-review-recap-design.md's Error handling
-    /// section) - null in tests, where export isn't exercised.</summary>
     public IActivityService? Activity { get; }
 
-    /// <summary>The Stats tab's own view-model - separate cache/range from the Overview tab above,
-    /// since most of its tiles are range-aware and none of Overview's are.</summary>
     public StatsScreenViewModel Stats { get; }
 
-    /// <summary>The Recap tab's own view-model - separate cache/year from Overview and Stats
-    /// (docs/superpowers/specs/2026-09-23-insights-year-in-review-recap-design.md).</summary>
     public RecapViewModel Recap { get; }
 
-    /// <summary>Reading-goal cards on the Overview tab (docs/superpowers/specs/2026-09-23-insights-
-    /// reading-goals-design.md) - unlike <see cref="Stats"/>/<see cref="Recap"/>, refreshed unconditionally
-    /// alongside Overview's own content rather than only while a specific tab is selected, since the goal
-    /// cards live on Overview itself.</summary>
     public GoalsViewModel Goals { get; }
 
-    /// <summary>The History tab's own view-model (docs/superpowers/specs/2026-09-29-insights-reading-history-
-    /// design.md §3) - its own cache, loaded only while the tab is selected.</summary>
     public HistoryTabViewModel History { get; }
 
     [RelayCommand]
@@ -171,8 +142,6 @@ public partial class InsightsScreenViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsTodayTabSelected));
     }
 
-    /// <summary>True when none of Trends / History / Recap is selected - the implicit default state
-    /// of what used to be a plain <c>!IsTrendsTabSelected</c> 2-way toggle.</summary>
     public bool IsTodayTabSelected => !IsTrendsTabSelected && !IsHistoryTabSelected && !IsRecapTabSelected;
 
     [RelayCommand]
@@ -181,14 +150,13 @@ public partial class InsightsScreenViewModel : ViewModelBase
         IsTrendsTabSelected = false;
         IsHistoryTabSelected = false;
         IsRecapTabSelected = false;
-        _pluginWidgets = null;   // rebuilt on the way in, so a plugin's card shows current numbers
+        _pluginWidgets = null;
         OnPropertyChanged(nameof(PluginWidgets));
         OnPropertyChanged(nameof(HasPluginWidgets));
     }
 
     private IReadOnlyList<Paperbunkr.App.Plugins.PluginView>? _pluginWidgets;
 
-    /// <summary>Native plugins' Insights cards (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §E), shown at the bottom of Today.</summary>
     public IReadOnlyList<Paperbunkr.App.Plugins.PluginView> PluginWidgets =>
         _pluginWidgets ??= Paperbunkr.App.Plugins.PluginHostService.Current?.GetInsightsWidgets() ?? Array.Empty<Paperbunkr.App.Plugins.PluginView>();
 
@@ -209,10 +177,6 @@ public partial class InsightsScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Recap is a once-a-year "Wrapped"-style moment, not a daily-use tab - visible only in the
-    /// last 3 calendar days of the year (Dec 29-31, local time), hidden the rest of the year. The tab
-    /// button itself is hidden when this is false (see <c>InsightsScreen.axaml</c>), and
-    /// <see cref="SelectRecapTab"/> also guards entry directly in case something else ever calls it.</summary>
     public bool IsRecapAvailable => IsWithinYearEndWindow(_nowUtc());
 
     internal static bool IsWithinYearEndWindow(DateTime nowUtc)
@@ -224,9 +188,6 @@ public partial class InsightsScreenViewModel : ViewModelBase
     [ObservableProperty]
     private InsightsSnapshot? _snapshot;
 
-    /// <summary>The "Because you finished X" section on the Overview tab (docs/superpowers/specs/2026-09-23-
-    /// insights-recommendations-surface-design.md) - null seed name / empty collection hides the whole
-    /// section, no empty-state placeholder.</summary>
     [ObservableProperty]
     private string? _recommendationsSeedName;
 
@@ -234,9 +195,6 @@ public partial class InsightsScreenViewModel : ViewModelBase
 
     public bool HasRecommendations => Recommendations.Count > 0;
 
-    /// <summary>The Today hero row's single recommendation pick (docs/superpowers/specs/2026-09-23-
-    /// insights-redesign-design.md). The rest move to <see cref="SecondaryRecommendations"/>, a compact
-    /// list below the hero row.</summary>
     public InsightsRecommendationCard? PrimaryRecommendation => Recommendations.Count > 0 ? Recommendations[0] : null;
 
     public IReadOnlyList<InsightsRecommendationCard> SecondaryRecommendations => Recommendations.Skip(1).ToList();
@@ -258,19 +216,11 @@ public partial class InsightsScreenViewModel : ViewModelBase
     public bool DiveInEmpty => DiveInCount == 0;
     public bool GapEmpty => GapCount == 0;
 
-    /// <summary>Nothing to read-next in any of the three "Reading" cards (gaps live in Collection health, not here).</summary>
     public bool ReadingAllClear => ContinueEmpty && AlmostDoneEmpty && DiveInEmpty;
 
-    /// <summary>Nothing left in the "READING" section specifically - Continue moved into the hero row
-    /// (docs/superpowers/specs/2026-09-23-insights-redesign-design.md), so this section's own all-clear
-    /// state no longer depends on it the way <see cref="ReadingAllClear"/> still does.</summary>
     public bool ReadingSectionEmpty => AlmostDoneEmpty && DiveInEmpty;
 
-    /// <summary>The Today hero row's continue-reading pick.</summary>
     public AttentionRow? PrimaryContinueRow => ContinueRows.Count > 0 ? ContinueRows[0] : null;
-
-    // --- The Today spotlight (docs/superpowers/specs/2026-10-20-insights-today-redesign-design.md): the series being continued, or - only when there
-    // is nothing to continue - the top recommendation. ---
 
     public bool HasSpotlight => PrimaryContinueRow is not null || PrimaryRecommendation is not null;
 
@@ -301,29 +251,21 @@ public partial class InsightsScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>True once the hero row has nothing left to show in any of its three tiles - the row
-    /// itself collapses rather than showing an empty placeholder (docs/superpowers/specs/2026-09-23-
-    /// insights-redesign-design.md's Today tab section).</summary>
     public bool HeroRowEmpty => !Goals.HasGoals && ContinueEmpty && !HasRecommendations;
 
     public string GapLine => GapCount == 0
         ? "No near-complete runs with holes."
         : $"{GapCount} near-complete {(GapCount == 1 ? "run has" : "runs have")} a few issues missing.";
 
-    // --- Drop-off watch (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.3) ---
-
     private DropOffWatch? _dropOffCache;
 
-    /// <summary>Series now one issue short of where the reader usually stops. Empty hides the card.</summary>
     public ObservableCollection<AttentionRow> DropOffRows { get; } = new();
 
     public bool HasDropOff => DropOffRows.Count > 0;
 
-    /// <summary>"You often stop after about 3 issues. 4 series are at issue 2."</summary>
     [ObservableProperty]
     private string _dropOffHeadline = string.Empty;
 
-    // A row opens through OpenContinueCommand: its next issue in the reader when it has one, else its series.
     private void PopulateDropOff(TodayLoad load)
     {
         DropOffRows.Clear();
@@ -341,7 +283,6 @@ public partial class InsightsScreenViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasDropOff));
     }
 
-    /// <summary>Everything the Today tab reads from the database for one refresh, built by <see cref="BuildToday"/>.</summary>
     private sealed record TodayLoad(
         InsightsSnapshot Snapshot,
         DropOffWatch? DropOff,
@@ -349,19 +290,14 @@ public partial class InsightsScreenViewModel : ViewModelBase
         string? RecommendationsSeedName,
         IReadOnlyList<InsightsRecommendationCard> Recommendations);
 
-    // Bumped by every refresh and by a cache invalidation, so a background load that was overtaken is dropped.
     private int _refreshGeneration;
 
-    /// <summary>Reloads the screen synchronously on the calling thread. Prefer <see cref="RefreshAsync"/> on navigation.</summary>
     public void Refresh()
     {
         _refreshGeneration++;
         ApplyToday(BuildToday(_cache, _dropOffCache, _nowUtc()));
     }
 
-    /// <summary>Same as <see cref="Refresh"/>, but the queries and card mapping run on a thread-pool thread; only the
-    /// collection repopulation touches the UI thread. What the screen showed last stays up until the new data lands.
-    /// Logs and falls back to a synchronous load on failure.</summary>
     public async Task RefreshAsync()
     {
         int generation = ++_refreshGeneration;
@@ -386,9 +322,6 @@ public partial class InsightsScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Every database read for one Today refresh, safe off the UI thread: no observable state touched.
-    /// <paramref name="cachedSnapshot"/> non-null means the session cache is still good and only the recommendations and
-    /// cover keys are read again.</summary>
     private static TodayLoad BuildToday(InsightsSnapshot? cachedSnapshot, DropOffWatch? cachedDropOff, DateTime nowUtc)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -404,15 +337,12 @@ public partial class InsightsScreenViewModel : ViewModelBase
             }
             catch (Exception ex)
             {
-                // A nudge, never worth failing the Today tab over.
                 dropOff = null;
                 DiagnosticsService.LogMilestone($"Insights: drop-off watch failed ({ex.GetType().Name}: {ex.Message}).");
             }
         }
 
         Dictionary<int, string?> coverKeys;
-        // One query for every series named anywhere on the tab (docs/superpowers/specs/2026-09-23-insights-redesign-
-        // design.md's global cover rule), reusing SeriesCardSample.FromSeries's own cover-issue logic.
         var seriesIds = snapshot.Continue.Select(s => s.SeriesId)
             .Concat(snapshot.AlmostDone.Select(s => s.SeriesId))
             .Concat(snapshot.DiveIn.Select(s => s.SeriesId))
@@ -557,7 +487,6 @@ public partial class InsightsScreenViewModel : ViewModelBase
 
 public sealed record AttentionRow(string Title, string Subtitle, int? ResumeIssueId, int SeriesId, string? CoverKey)
 {
-    /// <summary>The part of <see cref="Subtitle"/> before its first " · " ("own 100 issues · #1-100, never opened" -> "own 100 issues"): what fits under a cover on a shelf.</summary>
     public string ShortSubtitle
     {
         get
@@ -570,7 +499,4 @@ public sealed record AttentionRow(string Title, string Subtitle, int? ResumeIssu
 
 public sealed record GapRow(string Title, string Missing, int SeriesId, string? CoverKey);
 
-/// <summary>One tile in the "Because you finished X" section (docs/superpowers/specs/2026-09-23-insights-
-/// recommendations-surface-design.md) - <see cref="Card"/> reuses the same <c>SeriesCardSample</c>
-/// cover/title/badge mapping <c>HomeScreenViewModel</c>'s own "Because You Read" rows already use.</summary>
 public sealed record InsightsRecommendationCard(SeriesCardSample Card, string Explanation);

@@ -3,21 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Daemon.Indexers;
 
-/// <summary>One round of queries. <see cref="Sanitized"/> is false for the strict (exact-name) pass.</summary>
 public sealed record QueryPass(bool Sanitized, IReadOnlyList<string> Queries);
 
-/// <summary>
-/// Builds the search text for a wanted issue (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-
-/// design.md §5). Two passes, tried in order by <see cref="ReleaseSearcher"/>:
-/// <list type="number">
-///   <item><b>Strict</b> - the exact series name, punctuation intact, so "X-Men", "Spider-Man" and "+Anima"
-///   are searched as written.</item>
-///   <item><b>Sanitized</b> - a Mylar-style alias with punctuation and stopwords stripped; only used when the
-///   strict pass finds nothing acceptable, and only when it actually differs from the strict text.</item>
-/// </list>
-/// Each pass crosses the name with the issue-number variants (unpadded, 2- and 3-digit zero padding), then a
-/// year form and a volume form.
-/// </summary>
 public static class QueryBuilder
 {
     private static readonly Regex Punctuation = new(@"[:,'’""!?.()\[\]+]", RegexOptions.Compiled);
@@ -40,7 +27,6 @@ public static class QueryBuilder
         return passes;
     }
 
-    /// <summary>"5" -> 5, 05, 005; "005" -> the same; "1.5" and "Annual 1" are left exactly as given.</summary>
     public static IReadOnlyList<string> NumberVariants(string issueNumber)
     {
         var text = issueNumber.Trim().TrimStart('#').Trim();

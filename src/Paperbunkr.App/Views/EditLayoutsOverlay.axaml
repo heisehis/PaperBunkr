@@ -8,8 +8,6 @@
              x:Class="Paperbunkr.App.Views.EditLayoutsOverlay"
              x:DataType="vm:ListLayoutsViewModel">
 
-    <!-- Edit Layouts (docs/superpowers/specs/2026-10-04-list-layouts-design.md §8) - CE's ListEditorDialog for
-         Settings.ListConfigurations: rename, delete, reorder, set on the current list, set on all lists. -->
     <UserControl.Styles>
         <Style Selector="Button.rowAction">
             <Setter Property="Padding" Value="8,4" />

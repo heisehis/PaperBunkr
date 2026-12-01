@@ -5,10 +5,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="DetailMetaBadge.Build"/> - the ordered hero badge set
-/// (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-design.md Part 4).
-/// </summary>
 public class DetailMetaBadgeTests
 {
     [Fact]
@@ -84,7 +80,7 @@ public class DetailMetaBadgeTests
         var mark = new DetailMetaBadge(string.Empty, Mark: MarkFamily.Publisher, MarkValue: "X");
         Assert.True(mark.IsMark);
         Assert.Equal(MarkFamily.Publisher, mark.MarkOrDefault);
-        Assert.Equal(Symbol.Circle, mark.IconGlyph); // default when Icon unset
+        Assert.Equal(Symbol.Circle, mark.IconGlyph);
 
         var glyph = new DetailMetaBadge("2024", Icon: Symbol.Calendar);
         Assert.False(glyph.IsMark);

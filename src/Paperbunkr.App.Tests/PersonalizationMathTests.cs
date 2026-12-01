@@ -2,7 +2,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Corners curve, text scale and focus stroke (docs/superpowers/specs/2026-11-06-personalization-design.md).</summary>
 public class PersonalizationMathTests
 {
     [Fact]
@@ -55,7 +54,7 @@ public class PersonalizationMathTests
     [InlineData(13, 90, 11.5)]
     [InlineData(10, 90, 9)]
     [InlineData(8, 90, 8)]
-    [InlineData(13, 125, 13)] // an unsupported scale falls back to 100
+    [InlineData(13, 125, 13)]
     public void ScaleFontSize_RoundsToHalfPoints_AndNeverGoesTooSmall(double size, int percent, double expected)
     {
         Assert.Equal(expected, PersonalizationMath.ScaleFontSize(size, percent));

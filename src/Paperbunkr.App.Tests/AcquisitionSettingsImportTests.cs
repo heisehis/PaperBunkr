@@ -16,7 +16,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Preferences → Acquisition, the qBittorrent / import / automatic-download settings (slices 2-4).</summary>
 public class AcquisitionSettingsImportTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_acqprefs2_{Guid.NewGuid():N}.db");
@@ -66,7 +65,7 @@ public class AcquisitionSettingsImportTests : IDisposable
         vm.QBittorrentUrl = " http://qbit.local:8080 ";
         vm.QBittorrentUsername = " admin ";
         vm.QBittorrentPassword = "hunter2";
-        vm.QBittorrentCategory = "   ";               // blank is never allowed: Paperbunkr only touches torrents in its own category
+        vm.QBittorrentCategory = "   ";
 
         vm.SaveCommand.Execute(null);
 
@@ -79,7 +78,7 @@ public class AcquisitionSettingsImportTests : IDisposable
         var raw = context.ProviderCredentials.Single(c => c.Provider == "qBittorrent" && c.Kind == CredentialKind.Password).Value;
         Assert.True(CredentialStore.IsEncrypted(raw));
         Assert.DoesNotContain("hunter2", raw);
-        Assert.Equal(string.Empty, vm.QBittorrentPassword);                 // write-only
+        Assert.Equal(string.Empty, vm.QBittorrentPassword);
         Assert.True(vm.HasSavedQBittorrentPassword);
         Assert.Equal("Saved — leave blank to keep it", vm.QBittorrentPasswordWatermark);
     }
@@ -115,7 +114,7 @@ public class AcquisitionSettingsImportTests : IDisposable
         Assert.True(vm.HasInfoStatus);
         using (var context = NewContext())
         {
-            Assert.DoesNotContain(context.ProviderCredentials, c => c.Provider == "qBittorrent");   // testing never saves
+            Assert.DoesNotContain(context.ProviderCredentials, c => c.Provider == "qBittorrent");
         }
 
         vm.SaveCommand.Execute(null);
@@ -149,7 +148,7 @@ public class AcquisitionSettingsImportTests : IDisposable
 
         Assert.True(vm.HasErrorStatus);
         using var context = NewContext();
-        Assert.Equal(AcquisitionSettings.DefaultRenameTemplate, context.GetOrCreateAcquisitionSettings().RenameTemplate);   // nothing was written
+        Assert.Equal(AcquisitionSettings.DefaultRenameTemplate, context.GetOrCreateAcquisitionSettings().RenameTemplate);
     }
 
     [Fact]
@@ -252,7 +251,7 @@ public class AcquisitionSettingsImportTests : IDisposable
         vm.RenameTemplate = "{<series>} #{<number3>}";
         vm.SaveCommand.Execute(null);
 
-        Assert.False(vm.HasTemplateUpgradeNotice);           // saving is the explicit act that retires the original
+        Assert.False(vm.HasTemplateUpgradeNotice);
         using var check = NewContext();
         var saved = check.GetOrCreateAcquisitionSettings();
         Assert.Null(saved.RenameTemplateOriginal);
@@ -282,9 +281,9 @@ public class AcquisitionSettingsImportTests : IDisposable
         vm.QBittorrentUrl = "http://qbit:8080";
         vm.QBittorrentUsername = "admin";
         vm.QBittorrentPassword = "hunter2";
-        vm.RenameTemplate = "{<colour>}";                        // invalid, and a full Save would refuse it
+        vm.RenameTemplate = "{<colour>}";
         vm.MinSizeMb = 900;
-        vm.MaxSizeMb = 10;                                       // also invalid
+        vm.MaxSizeMb = 10;
 
         vm.SaveConnectionsCommand.Execute(null);
 
@@ -293,7 +292,7 @@ public class AcquisitionSettingsImportTests : IDisposable
         var saved = context.GetOrCreateAcquisitionSettings();
         Assert.Equal("http://prowlarr:9696", saved.ProwlarrUrl);
         Assert.Equal("http://qbit:8080", saved.QBittorrentUrl);
-        Assert.Equal(AcquisitionSettings.DefaultRenameTemplate, saved.RenameTemplate);     // untouched
+        Assert.Equal(AcquisitionSettings.DefaultRenameTemplate, saved.RenameTemplate);
         Assert.Equal(0, saved.MinSizeMb);
         Assert.Equal("KEY", CredentialStore.Get(context, "Prowlarr", CredentialKind.ApiKey));
         Assert.Equal("admin", CredentialStore.Get(context, "qBittorrent", CredentialKind.Username));

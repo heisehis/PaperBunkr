@@ -8,15 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Stats screen (docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-design.md §6-7) - the
-/// curiosity/analytics content split out of Insights: lifetime totals, streaks, pace, highlights,
-/// activity heatmap, library growth, breakdowns, ratings, and top-N lists. Same shape as
-/// <see cref="InsightsScreenViewModel"/>: holds one <see cref="StatsSnapshot"/> per range for the
-/// session, rebuilt on first view of a range and dropped whenever a reading event fires while the
-/// app is running. All computation is in <see cref="StatsResolver"/>; this class is presentation
-/// glue + the session cache.
-/// </summary>
 public partial class StatsScreenViewModel : ViewModelBase
 {
     private readonly Action<string> _goLibraryWithSearch;
@@ -46,7 +37,6 @@ public partial class StatsScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Set by the shell while the Stats screen is the visible lateral screen.</summary>
     public bool IsActive { get; set; }
 
     [ObservableProperty]
@@ -55,9 +45,6 @@ public partial class StatsScreenViewModel : ViewModelBase
     [ObservableProperty]
     private StatsSnapshot? _snapshot;
 
-    /// <summary>Delta badge + sparkline display state for the three range-scoped Reading Activity tiles
-    /// (docs/superpowers/specs/2026-09-22-insights-period-over-period-deltas-design.md) - null hides the badge
-    /// and sparkline entirely (All time range, or not enough history for a full prior window).</summary>
     [ObservableProperty]
     private TrendDisplay? _finishedTrend;
 
@@ -67,13 +54,6 @@ public partial class StatsScreenViewModel : ViewModelBase
     [ObservableProperty]
     private TrendDisplay? _avgToFinishTrend;
 
-    /// <summary>Library Growth chart's Measure toggle (design §6.4) - pure view state, not part of the
-    /// cached <see cref="StatsSnapshot"/>: <see cref="StatsResolver"/> hands back raw
-    /// <see cref="GrowthPoint"/>s once per range, and the chart re-buckets them cumulatively whenever
-    /// this changes, so switching Issues/Series never needs a re-query. The chart's former Stack-by
-    /// toggle (Reading state/Media type/Content rating, each as an overlaid line) was removed
-    /// 2026-09-24 - composition breakdowns belong in their own donut/bar cards, not squeezed into a
-    /// growth-over-time line chart with a wrapping multi-category legend.</summary>
     [ObservableProperty]
     private GrowthMeasure _growthMeasure = GrowthMeasure.Issues;
 
@@ -95,6 +75,36 @@ public partial class StatsScreenViewModel : ViewModelBase
 
     partial void OnGrowthMeasureChanged(GrowthMeasure value) => RaiseChartsChangedIfReady();
 
+    [ObservableProperty]
+    private BacklogScope _burnDownScope = BacklogScope.Comics;
+
+    public IReadOnlyList<BacklogScopeOption> BurnDownScopeOptions { get; } = new[]
+    {
+        new BacklogScopeOption(BacklogScope.Comics, "Comics") { IsActive = true },
+        new BacklogScopeOption(BacklogScope.Books, "Books"),
+        new BacklogScopeOption(BacklogScope.All, "All"),
+    };
+
+    [RelayCommand]
+    private void SetBurnDownScope(BacklogScope value)
+    {
+        BurnDownScope = value;
+        foreach (var option in BurnDownScopeOptions)
+        {
+            option.IsActive = option.Value == value;
+        }
+    }
+
+    partial void OnBurnDownScopeChanged(BacklogScope value)
+    {
+        OnPropertyChanged(nameof(HasBurnDownData));
+        OnPropertyChanged(nameof(BurnDownStatusText));
+        RaiseChartsChangedIfReady();
+    }
+
+    public BurnDownData? BurnDownFor(StatsSnapshot? snapshot) =>
+        snapshot?.BurnDownByScope is { } byScope && byScope.TryGetValue(BurnDownScope, out var scoped) ? scoped : snapshot?.BurnDown;
+
     private void RaiseChartsChangedIfReady()
     {
         if (Snapshot is { } snap)
@@ -114,11 +124,6 @@ public partial class StatsScreenViewModel : ViewModelBase
     [RelayCommand]
     private void SetRange(InsightsRange value) => Range = value;
 
-    /// <summary>The Trends tab's pill sub-nav (docs/superpowers/specs/2026-09-23-insights-redesign-
-    /// design.md) - a pure display-side partition of the same fifteen cards this tab already had, no
-    /// resolver/data change. Same enum+option-list+command+changed-handler shape as <see cref="Range"/>
-    /// above, plus one boolean per group so the XAML can gate each group's container without a
-    /// converter, matching this codebase's existing preference (e.g. <c>IsTodayTabSelected</c>).</summary>
     [ObservableProperty]
     private TrendsGroup _selectedTrendsGroup = TrendsGroup.Activity;
 
@@ -153,15 +158,9 @@ public partial class StatsScreenViewModel : ViewModelBase
 
     public bool HasPaceData => Snapshot?.Pace.Any(b => b.Finished > 0 || b.Pages > 0) == true;
 
-    /// <summary>Whether the Backlog burn-down card should show its chart at all - true for both the
-    /// cleared and the trend-line states, false only for the pure "not enough history yet" empty state
-    /// (docs/superpowers/specs/2026-09-22-insights-backlog-burndown-design.md).</summary>
-    public bool HasBurnDownData => Snapshot?.BurnDown is { IsCleared: true } or { HasEnoughHistory: true };
+    public bool HasBurnDownData => BurnDownFor(Snapshot) is { IsCleared: true } or { HasEnoughHistory: true };
 
-    /// <summary>The Backlog burn-down card's status line - the cleared/projected-date/not-trending-down
-    /// three states (the empty-state message itself is handled directly in XAML via
-    /// <see cref="HasBurnDownData"/>, not here).</summary>
-    public string BurnDownStatusText => Snapshot?.BurnDown switch
+    public string BurnDownStatusText => BurnDownFor(Snapshot) switch
     {
         { IsCleared: true } => "No backlog - all caught up",
         { ProjectedClearDate: { } date } => $"Projected clear: {date:MMM d, yyyy}",
@@ -230,8 +229,6 @@ public partial class StatsScreenViewModel : ViewModelBase
         ChartsChanged?.Invoke(snap);
     }
 
-    /// <summary>Raised after <see cref="Refresh"/> so the view's code-behind can re-render the
-    /// ScottPlot charts (pace, publication year) - imperative API, no binding.</summary>
     public event Action<StatsSnapshot>? ChartsChanged;
 
     [RelayCommand]
@@ -268,10 +265,6 @@ public partial class StatsScreenViewModel : ViewModelBase
     }
 }
 
-/// <summary>Bindable delta-badge + sparkline state for one Reading Activity tile (docs/superpowers/specs/2026-
-/// 09-22-insights-period-over-period-deltas-design.md), mapped from <see cref="TileTrend"/> by
-/// <see cref="StatsScreenViewModel.ToDisplay"/>. <see cref="IsUp"/> picks the arrow glyph (independent of
-/// <see cref="IsGood"/>, which picks the brush) and is always true when <see cref="Text"/> is "new".</summary>
 public sealed record TrendDisplay(bool IsUp, string Text, bool IsGood, IReadOnlyList<double> Sparkline);
 
 public sealed partial class RangeOption : ObservableObject
@@ -290,9 +283,6 @@ public sealed partial class RangeOption : ObservableObject
     private bool _isActive;
 }
 
-/// <summary>What one point on the Library Growth chart counts as (design §6.4). <c>Series</c>
-/// counts each series once (at its earliest-added issue's date) plus each standalone book;
-/// <c>Issues</c> counts every individual issue/book file.</summary>
 public enum GrowthMeasure { Series, Issues }
 
 public sealed partial class GrowthMeasureOption : ObservableObject
@@ -311,8 +301,22 @@ public sealed partial class GrowthMeasureOption : ObservableObject
     private bool _isActive;
 }
 
-/// <summary>The Trends tab's pill sub-nav groups (docs/superpowers/specs/2026-09-23-insights-redesign-
-/// design.md) - purely a display-side partition of the tab's existing fifteen cards.</summary>
+public sealed partial class BacklogScopeOption : ObservableObject
+{
+    public BacklogScopeOption(BacklogScope value, string label)
+    {
+        Value = value;
+        Label = label;
+    }
+
+    public BacklogScope Value { get; }
+
+    public string Label { get; }
+
+    [ObservableProperty]
+    private bool _isActive;
+}
+
 public enum TrendsGroup { Activity, Composition, TopLists }
 
 public sealed partial class TrendsGroupOption : ObservableObject

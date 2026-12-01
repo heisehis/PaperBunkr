@@ -13,21 +13,7 @@
              x:Name="Hero"
              x:DataType="vm:IDetailHeaderSource">
 
-    <!--
-        Full-bleed cinematic hero shared by all three detail screens and the Home spotlight
-        (docs/superpowers/specs/2026-08-28-detail-screens-streaming-redesign-design.md +
-        2026-08-28-home-screen-redesign-design.md §3). Blurred cover backdrop (pre-rendered by
-        BackdropBlurRenderer, supplied as IDetailHeaderSource.BackdropImage) + a top->bottom
-        vignette so the title stays legible over any art. Foreground content is pinned bottom-left;
-        a tracker progress badge floats bottom-right for a linked manga series.
-
-        Opt-in extras: Synopsis (a body line, DataContext-bound, null hides it) and MutedBackdrop
-        (an extra scrim for Home's calmer look).
-    -->
     <UserControl.Styles>
-        <!-- Kavita-style meta badge chip (docs/superpowers/specs/2026-09-04-detail-screen-icons-
-             and-glyphs-design.md Part 4). A veil of the theme's own text colour, and the
-             hero's text below uses the theme's text brushes: on a light theme HeroWash lightens the backdrop, so none of it can be fixed light-on-dark. -->
         <Style Selector="Border.heroBadge">
             <Setter Property="Background">
                 <SolidColorBrush Color="{DynamicResource PbTextColor}" Opacity="0.15" />
@@ -41,13 +27,9 @@
 
     <Border Height="{Binding #Hero.HeroHeight}" ClipToBounds="True" Background="{Binding CoverBrush}">
         <Grid>
-            <!-- Scroll parallax done properly (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md C9): ParallaxBackdrop draws
-                 the blurred cover with spare image above and below and drifts it within that margin, so the edge never shows - the
-                 2026-09-07 version (a plain UniformToFill Image) had no spare image and was removed for exactly that. -->
             <controls:ParallaxBackdrop x:Name="Backdrop" Source="{Binding BackdropImage}"
                                        IsVisible="{Binding BackdropImage, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
 
-            <!-- Home's extra muted scrim, now a per-theme-mode token (C1): lighter on light themes so the hero stops reading as a slab. -->
             <Border IsVisible="{Binding #Hero.MutedBackdrop}">
                 <Border.Background>
                     <SolidColorBrush Color="{DynamicResource PbHeroScrimColor}" />
@@ -64,16 +46,9 @@
                 </Border.Background>
             </Border>
 
-            <!-- A light theme's text is dark and the blurred cover is dark: veil the art and its fade with the theme background (invisible on a dark theme). -->
             <controls:HeroWash Background="{DynamicResource PbBgBrush}" />
 
-            <!-- Foreground -->
             <Grid Margin="24,0,24,20" VerticalAlignment="Bottom" ColumnDefinitions="Auto,*,Auto">
-                <!-- Shared-element cover flight destination/source (docs/superpowers/specs/2026-09-04-
-                     navigation-transition-system-design.md) - the same visual object a Library series
-                     card's own SharedElement.Key registers under, forward (Library -> here) and back
-                     (here -> Library). Null SharedElementKey (BookDetail, Home spotlight) means this
-                     element is simply never registered - no participation, no error. -->
                 <Border Grid.Column="0" Width="142" Height="206" CornerRadius="{DynamicResource PbRadiusSm}"
                         ClipToBounds="True" VerticalAlignment="Bottom"
                         BorderThickness="1" BorderBrush="#40FFFFFF" Background="{Binding CoverBrush}"
@@ -89,9 +64,6 @@
                     <TextBlock Text="{Binding SecondaryTitle}" FontSize="11" Foreground="{DynamicResource PbTextBrush}" Opacity="0.82"
                                IsVisible="{Binding SecondaryTitle, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
                     <controls:SplitText Text="{Binding HeaderTitle}" FontSize="32" Foreground="{DynamicResource PbTextBrush}" />
-                    <!-- Meta badge row (Part 4): reading-status picker + Kavita-style icon chips
-                         (publisher / status / year / format / age-rating / language), falling back
-                         to the plain MetaLine string only when there are no badges (Home spotlight). -->
                     <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
                         <views:ReadingStatusPicker DataContext="{Binding ReadingStatusPicker}" Margin="0,0,8,4" VerticalAlignment="Center"
                                                    IsVisible="{Binding #Hero.((vm:IDetailHeaderSource)DataContext).ReadingStatusPicker, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
@@ -103,7 +75,6 @@
                                 <DataTemplate x:DataType="models:DetailMetaBadge">
                                     <Border Classes="heroBadge">
                                         <Panel>
-                                            <!-- Series status: the shared colour + icon chip (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #10). -->
                                             <controls:SeriesStatusChip Status="{Binding StatusKind}" IsVisible="{Binding IsStatus}" VerticalAlignment="Center" />
                                             <controls:BrandMark Family="{Binding MarkOrDefault}" Value="{Binding MarkValue}" Year="{Binding MarkYear}" ShowText="True"
                                                                 MarkSize="15" VerticalAlignment="Center" IsVisible="{Binding IsMark}"
@@ -118,8 +89,6 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <!-- Badge overflow toggle (docs/superpowers/specs/2026-09-13-detail-screens-
-                             redesign-design.md §1) - caps the row at 3 visible badges. -->
                         <Border Classes="heroBadge" IsVisible="{Binding MetaBadges.HasOverflow}">
                             <Button Command="{Binding MetaBadges.ToggleExpandCommand}" Background="Transparent" BorderThickness="0" Padding="0"
                                     Cursor="Hand">
@@ -129,9 +98,6 @@
                         <TextBlock Text="{Binding MetaLine}" FontSize="12" Foreground="{DynamicResource PbAccentTextBrush}"
                                    VerticalAlignment="Center" IsVisible="{Binding !HasMetaBadges}" />
                     </WrapPanel>
-                    <!-- Plain-text "N issues · M unread" line (Part 4 revision, user direction) -
-                         under the badge row, above the action buttons; same styling the original
-                         MetaLine text used. -->
                     <TextBlock Text="{Binding IssueSummaryLine}" FontSize="12" Foreground="{DynamicResource PbAccentTextBrush}"
                                Margin="0,4,0,0" IsVisible="{Binding IssueSummaryLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Text="{Binding Synopsis}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" Opacity="0.8" Margin="0,4,0,0"
@@ -145,7 +111,6 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:DetailHeroAction">
                                 <Panel>
-                                    <!-- Plain command button - Continue/Edit and any future non-picker action. -->
                                     <Button Classes="detailAction" Classes.primary="{Binding IsPrimary}" Classes.ghost="{Binding !IsPrimary}"
                                             Command="{Binding Command}" IsEnabled="{Binding IsEnabled}"
                                             AutomationProperties.AutomationId="{Binding Label}"
@@ -156,9 +121,6 @@
                                             <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
-                                    <!-- Flyout-hosting button (docs/superpowers/specs/2026-09-17-reader-save-page-and-cover-
-                                         picker-design.md) - "Change Cover" opens the cover picker instead of running a command
-                                         directly. Button.Flyout, never MenuFlyout/ContextMenu (see ReadingStatusPicker.axaml). -->
                                     <Button Classes="detailAction ghost" IsEnabled="{Binding IsEnabled}"
                                             AutomationProperties.AutomationId="{Binding Label}"
                                             IsVisible="{Binding HasFlyout}">
@@ -179,7 +141,6 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <!-- Tracker progress badge (manga, when linked) -->
                 <Border Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,2"
                         IsVisible="{Binding TrackerProgress, Converter={x:Static conv:ObjectConverters.IsNotNull}}"
                         CornerRadius="{StaticResource PbRadiusChip}" BorderThickness="2" BorderBrush="{DynamicResource PbAccentBrush}"

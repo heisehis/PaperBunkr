@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>Scans the local library for series whose identified Metron issues name a universe. No membership or metadata is written during discovery.</summary>
 public static class ContinuityMetronSuggestionResolver
 {
     public static async Task<IReadOnlyList<ContinuitySuggestion>> GetSuggestionsAsync(

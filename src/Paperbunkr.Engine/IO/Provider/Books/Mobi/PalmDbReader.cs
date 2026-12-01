@@ -5,17 +5,6 @@ using System.Text;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books.Mobi
 {
-	/// <summary>
-	/// Parses a Palm OS "PDB" container's fixed 78-byte header and record-offset table into raw
-	/// per-record byte slices (docs/superpowers/specs/2026-09-01-books-format-ingestion-fb2-mobi-
-	/// design.md - MOBI/AZW3 foundation layer). Byte layout verified against the MobileRead Wiki's
-	/// PDB article and the 766b/mobi Go reference implementation (both consulted directly, not
-	/// recalled from memory, given how easy this format is to get subtly wrong): 32-byte name, then
-	/// ten 2/4-byte fields up to a 2-byte record count at offset 76, then one 8-byte
-	/// (4-byte offset + 1-byte attributes + 3-byte unique ID) entry per record starting at offset 78.
-	/// Only the record offsets are used here - attributes/unique ID/every PDB header field besides
-	/// name and record count are irrelevant to reading MOBI/AZW3 content.
-	/// </summary>
 	internal sealed class PalmDbReader
 	{
 		private const int HeaderSize = 78;

@@ -4,10 +4,6 @@ using Paperbunkr.Data.SmartLists.CeImport;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The <see cref="SmartListField.SameXDifferentY"/> condition inside a smart list, and how the ComicRack script maps onto it
-/// (docs/superpowers/specs/2026-10-11-series-checks-and-bulk-fixes-design.md §1).
-/// </summary>
 public class SameXDifferentYFieldTests
 {
     private const string Header = "<?xml version=\"1.0\"?><ReadingList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
@@ -66,7 +62,6 @@ public class SameXDifferentYFieldTests
     [Fact]
     public void ItCombinesWithTheOtherConditionsOfTheList_AsAnAndOverTheWholeLibraryGroups()
     {
-        // The shape of "7.1 Dupe with Comicvine_issue": the groups are found over the whole library, then the other rule filters.
         var processed = Book("A", "1", "TPB", ("comicvine_issue", "9"), ("datamanager_processed", "yes"));
         var unprocessed = Book("A", "1", "TPB", ("comicvine_issue", "9"));
         var other = Book("B", "1", "TPB", ("comicvine_issue", "5"), ("datamanager_processed", "yes"));
@@ -85,8 +80,6 @@ public class SameXDifferentYFieldTests
         Assert.Equal(["A#1", "A#2"], Match(library, SameX("Series", string.Empty), SameX("Format", string.Empty)));
         Assert.Equal(["A#1", "A#2", "B#1", "C#1"], Match(library, SameX("Format", string.Empty)));
     }
-
-    // --- Import ---
 
     private static CeSmartListDraft Read(string matchers) =>
         new CeSmartListReader().Read(new MemoryStream(System.Text.Encoding.UTF8.GetBytes($"{Header}<Name>t</Name><Books /><Matchers>{matchers}</Matchers></ReadingList>")), "t");

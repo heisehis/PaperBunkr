@@ -7,10 +7,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// The App half of docs/superpowers/specs/2026-10-12-continuity-sources-design.md: "Check story events" with the new reading-order sources,
-/// the map's event order from CBRO ranks, the designation on the continuity page. No network.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContinuitySourcesAppTests : ContinuityScreenTestBase
 {
@@ -153,7 +149,7 @@ public class ContinuitySourcesAppTests : ContinuityScreenTestBase
         using (var context = PaperbunkrDb.CreateContext())
         {
             context.Continuities.Single(c => c.Id == named).Designation = "Earth-616";
-            context.Continuities.Single(c => c.Id == plain).Designation = string.Empty;       // asked Metron, it has none
+            context.Continuities.Single(c => c.Id == plain).Designation = string.Empty;
             context.SaveChanges();
         }
 

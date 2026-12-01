@@ -4,23 +4,19 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="GridCoverCache"/>: byte-budget LRU of display-size cover bitmaps (docs/superpowers/specs/
-/// 2026-09-19-library-scroll-smoothness-design.md section 3.1). Bitmaps are 1x1 stand-ins; sizes are passed explicitly.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class GridCoverCacheTests
 {
     private static Bitmap Tiny() => new WriteableBitmap(new PixelSize(1, 1), new Vector(96, 96));
 
     [Theory]
-    [InlineData(150, 1.0, 192)]   // 150 px -> 3 * 64
-    [InlineData(150, 1.5, 256)]   // 225 px -> 4 * 64
-    [InlineData(150, 2.0, 320)]   // 300 px -> 5 * 64
-    [InlineData(48, 1.0, 96)]     // tiny thumb -> floor
-    [InlineData(400, 2.0, 320)]   // huge -> ceiling (source thumbs are 400 px on the long edge, about 267 wide)
+    [InlineData(150, 1.0, 192)]
+    [InlineData(150, 1.5, 256)]
+    [InlineData(150, 2.0, 320)]
+    [InlineData(48, 1.0, 96)]
+    [InlineData(400, 2.0, 320)]
     [InlineData(64, 1.0, 96)]
-    [InlineData(193, 1.0, 256)]   // just over a step rounds up, never down (no upscaling from the bucket)
+    [InlineData(193, 1.0, 256)]
     public void BucketFor_RoundsUpToAStep_WithinTheClamp(double dip, double scaling, int expected)
     {
         Assert.Equal(expected, GridCoverCache.BucketFor(dip, scaling));
@@ -69,7 +65,7 @@ public class GridCoverCacheTests
         cache.Add("b", 96, Tiny(), 100);
         cache.Add("c", 96, Tiny(), 100);
 
-        Assert.True(cache.TryGet("a", 96, out _)); // touch a: b is now the least recently used
+        Assert.True(cache.TryGet("a", 96, out _));
 
         cache.Add("d", 96, Tiny(), 100);
 
@@ -92,9 +88,6 @@ public class GridCoverCacheTests
         Assert.False(cache.TryGet("small", 96, out _));
         Assert.Equal(1, cache.Count);
     }
-
-    // Leases (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md section 4.2). Touching a disposed bitmap throws
-    // ObjectDisposedException, which is how these tell a freed bitmap from a live one.
 
     [Fact]
     public void Eviction_NeverDisposesALeasedBitmap_BecauseARealizedImageIsShowingIt()
@@ -132,7 +125,7 @@ public class GridCoverCacheTests
         cache.Add("new", 96, Tiny(), 100);
 
         cache.Release(first!);
-        Assert.Equal(new PixelSize(1, 1), first!.PixelSize); // one image still shows it
+        Assert.Equal(new PixelSize(1, 1), first!.PixelSize);
 
         cache.Release(first);
         Assert.Throws<ObjectDisposedException>(() => first.PixelSize);
@@ -171,7 +164,7 @@ public class GridCoverCacheTests
         cache.Add("b", 96, Tiny(), 100);
         cache.Add("c", 96, Tiny(), 100);
         Assert.True(cache.TryLease("b", 96, out var shown));
-        Assert.True(cache.TryGet("c", 96, out _)); // order, most recent first: c, b, a
+        Assert.True(cache.TryGet("c", 96, out _));
 
         cache.Trim(100);
 

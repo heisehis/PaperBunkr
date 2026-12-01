@@ -5,7 +5,6 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Provider links, locks and candidates for a manga series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §11, acceptance E).</summary>
 public class MangaSourcesTests : IDisposable
 {
     private readonly MangaTestDb _db = new();
@@ -116,7 +115,6 @@ public class MangaSourcesTests : IDisposable
 
         using var verify = _db.CreateContext();
         var series = verify.Series.Include(s => s.SeriesTags).Single();
-        // Additive: the series keeps the "Action" it already had and gains the provider's genres.
         Assert.Equal(new[] { "Action", "Adventure", "Fantasy" }, series.SeriesTags.Where(t => t.Field == IssueTagField.Genre).Select(t => t.Value).OrderBy(v => v).ToArray());
         var chapters = verify.Issues.Include(i => i.Tags).OrderBy(i => i.Id).ToList();
         Assert.Equal(new[] { "Mine" }, chapters[0].Tags.Where(t => t.Field == IssueTagField.Genre).Select(t => t.Value).ToArray());
@@ -155,8 +153,6 @@ public class MangaSourcesTests : IDisposable
         Assert.All(context.Issues.Include(i => i.Tags), i => Assert.Contains(i.Tags, t => t.Value == "Fantasy"));
     }
 
-    // ---------- candidates ----------
-
     private MangaSourceCandidates Candidates() => new(_db.Factory, Service());
 
     [Fact]
@@ -190,7 +186,6 @@ public class MangaSourcesTests : IDisposable
         Assert.Equal("Provider summary", context.Series.Single().Summary);
         Assert.Equal(MetadataProposalStatus.Accepted, context.MetadataProposals.Single(p => p.Id == candidate.ProposalId).Status);
         Assert.Empty(Candidates().List(id).Where(c => c.Field == MetadataProposalField.Summary));
-        // The accepted value came from the provider, so it stays updatable by a later refresh, unlike one the user typed.
         Assert.DoesNotContain("Summary", MangaFieldLocks.Parse(context.Series.Single().LockedFields).Where(k => k == "Summary").Skip(1));
         Assert.True(result.Saved);
     }

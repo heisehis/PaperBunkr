@@ -5,15 +5,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the <c>AddNavRailHoverExpandEnabled</c> migration (docs/superpowers/specs/2026-09-05-
-/// nav-rail-hover-toggle-and-undo-redo-removal-design.md) - same shape as
-/// <see cref="AddBehaviorSettingsBatch2MigrationTests"/>'s first test, confirming the column's
-/// <c>HasDefaultValue(true)</c> (set in <c>PaperbunkrDbContext.OnModelCreating</c>) actually reaches
-/// the generated SQL, not just the CLR default - an existing row's column must backfill to
-/// <see langword="true"/> (preserving today's hover-expand behavior for existing installs), not
-/// SQLite's bare 0/false.
-/// </summary>
 public class AddNavRailHoverExpandEnabledMigrationTests : IDisposable
 {
     private readonly string _dbPath;

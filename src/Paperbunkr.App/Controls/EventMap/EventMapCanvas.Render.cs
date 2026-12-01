@@ -125,7 +125,6 @@ public sealed partial class EventMapCanvas
                 }
                 context.DrawGeometry(null, border, _gridGeometry);
             }
-            // The "read so far" line (M6b §1): edges into read cards draw solid accent, the rest thin and faded.
             var readEdges = ReadEdges(layout);
             var edges = layout.Edges;
             for (int e = 0; e < edges.Count; e++)
@@ -145,7 +144,6 @@ public sealed partial class EventMapCanvas
                     {
                         1 => new Pen(new ImmutableSolidColorBrush(EventMapPalette.ResolveColor(this, "PbAccentColor")), emphasised ? 2.75 : 2),
                         2 => new Pen(new ImmutableSolidColorBrush(color, 0.35), emphasised ? 1.5 : 1),
-                        // A chain into or out of a missing issue (M4): dashed, in muted ink.
                         3 => new Pen(new ImmutableSolidColorBrush(EventMapPalette.ResolveColor(this, "PbTextMutedColor"), 0.6), 1, new DashStyle(new double[] { 3, 3 }, 0)),
                         _ => new Pen(new ImmutableSolidColorBrush(color), emphasised ? 2.25 : 1.5),
                     };
@@ -153,7 +151,6 @@ public sealed partial class EventMapCanvas
                 Geometry? geometry;
                 if (TraceEdge(edge) is { } trace)
                 {
-                    // Trace on select (M6b §3): the edge draws in from the end nearer the selected card.
                     if (trace.Fraction <= 0) continue;
                     IReadOnlyList<Point> points = layout.EdgePoints(edge, m);
                     if (trace.Reverse) points = points.Reverse().ToArray();

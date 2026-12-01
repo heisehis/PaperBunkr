@@ -10,7 +10,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels.Home;
 
-/// <summary>One row of the Home section list in Preferences.</summary>
 public sealed partial class HomeSectionRow : ObservableObject
 {
     private readonly Action _changed;
@@ -32,15 +31,8 @@ public sealed partial class HomeSectionRow : ObservableObject
     partial void OnIsVisibleChanged(bool value) => _changed();
 }
 
-/// <summary>One "Not interested" series, listed so it can be unhidden.</summary>
 public sealed record HiddenRecommendationRow(int SeriesId, string SeriesName, string DismissedText);
 
-/// <summary>
-/// Preferences › Appearance › Home (docs/superpowers/specs/2026-09-28-home-improvements-design.md I1/I5, cosmetics C10): section
-/// order and visibility, the seasonal flourish switch, and the hidden-recommendations list. Its own class so the (already very
-/// large) <see cref="PreferencesScreenViewModel"/> only gains one property. Every change saves immediately, like Library layouts;
-/// Home re-reads it on its next load.
-/// </summary>
 public sealed partial class HomePreferencesViewModel : ObservableObject
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -120,7 +112,6 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
             return;
         }
 
-        // Deferred: the ↑/↓ buttons live inside the row being moved (CLAUDE.md, routed-event detach rule).
         Dispatcher.UIThread.Post(() =>
         {
             Sections.Move(from, to);
@@ -128,8 +119,6 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
         });
     }
 
-    /// <summary>Drag-reorder drop: puts <paramref name="dragged"/> where <paramref name="target"/> is (before it when moving up,
-    /// after it when moving down - the usual list feel).</summary>
     public void MoveTo(HomeSectionRow dragged, HomeSectionRow target)
     {
         int from = Sections.IndexOf(dragged);
@@ -139,7 +128,6 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
             return;
         }
 
-        // Deferred: the drop is still routing through the target row's own container.
         Dispatcher.UIThread.Post(() =>
         {
             Sections.Move(from, to);
@@ -182,8 +170,6 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
         context.SaveChanges();
     }
 
-    /// <summary>Unhide: the removal is deferred a tick - the Unhide button lives inside the very row being removed (CLAUDE.md,
-    /// routed-event detach rule).</summary>
     [RelayCommand]
     private void Unhide(HiddenRecommendationRow? row)
     {

@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Covers <see cref="MetadataEditHistoryService"/>'s book path added for the Book Properties editor
-/// (docs/superpowers/specs/2026-08-27-book-properties-editor-design.md) - <c>RecordBookEdit</c> +
-/// the <see cref="MetadataEditTarget.Book"/> branch in <c>Apply</c>, plus a mixed book/issue stack.
-/// Temp SQLite via <see cref="PaperbunkrDbContext.DatabasePathOverride"/> - shares
-/// <see cref="AvaloniaTestCollection"/> so it doesn't race other tests over that process-global.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MetadataEditHistoryServiceTests : IDisposable
 {
@@ -161,7 +154,6 @@ public class MetadataEditHistoryServiceTests : IDisposable
 
         var history = new MetadataEditHistoryService();
 
-        // Issue edit recorded first.
         using (var context = PaperbunkrDb.CreateContext())
         {
             var issue = context.Issues.Include(i => i.Series).Include(i => i.Tags).Single(i => i.Id == issueId);
@@ -171,7 +163,6 @@ public class MetadataEditHistoryServiceTests : IDisposable
             history.Record("issue", new() { [issueId] = b }, new() { [issueId] = MetadataEditHistoryService.CaptureSnapshot(issue) });
         }
 
-        // Book edit recorded second.
         using (var context = PaperbunkrDb.CreateContext())
         {
             var book = context.Books.Single(x => x.Id == bookId);
@@ -181,7 +172,6 @@ public class MetadataEditHistoryServiceTests : IDisposable
             history.RecordBookEdit("book", bookId, b, BookMetadataSnapshot.Capture(book));
         }
 
-        // LIFO: book undoes first.
         Assert.Equal("book", history.Undo(PaperbunkrDb.CreateContext));
         using (var context = PaperbunkrDb.CreateContext())
         {

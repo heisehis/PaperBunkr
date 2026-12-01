@@ -3,10 +3,6 @@ using Paperbunkr.PanelHarness.Scoring;
 
 namespace Paperbunkr.PanelHarness.Modes;
 
-/// <summary>
-/// Checks the scoring rules on hand-built cases (the harness has no test project). Exits non-zero when any case fails.
-/// Run after any change under Scoring/: PanelHarness --selftest
-/// </summary>
 internal static class SelfTest
 {
     private static int _failed;
@@ -32,9 +28,8 @@ internal static class SelfTest
         var extra = PanelMatcher.Score(truth, order, new PagePanels([left, right, bottom, new PanelRect(0.4, 0.4, 0.2, 0.2)], true));
         Check("extra box", !extra.BoxesRight && extra.Extra == 1 && extra.Missed == 0);
 
-        // IoU against a 0.4 x 0.4 box: shifting it right by s keeps an overlap of (0.4 - s) x 0.4, so IoU = (0.4 - s) / (0.4 + s).
-        var justOver = new PanelRect(left.X + 0.1305, left.Y, 0.4, 0.4); // IoU ~0.508
-        var justUnder = new PanelRect(left.X + 0.1395, left.Y, 0.4, 0.4); // IoU ~0.483
+        var justOver = new PanelRect(left.X + 0.1305, left.Y, 0.4, 0.4);
+        var justUnder = new PanelRect(left.X + 0.1395, left.Y, 0.4, 0.4);
         Check("IoU just over 0.5 matches", PanelMatcher.Iou(left, justOver) > 0.5 && PanelMatcher.Match([left], [justOver])[0] == 0);
         Check("IoU just under 0.5 does not match", PanelMatcher.Iou(left, justUnder) < 0.5 && PanelMatcher.Match([left], [justUnder])[0] == -1);
 
@@ -49,7 +44,6 @@ internal static class SelfTest
 
         Check("unknown order leaves page-right false", PanelMatcher.Score(truth, null, new PagePanels([left, right, bottom], true)) is { BoxesRight: true, OrderRight: null, PageRight: false });
 
-        // Two tile halves of one tall panel, overlapping in the seam band, merge into one; a panel beside it in another column does not.
         var top = new PanelRect(0.1, 0.10, 0.5, 0.20);
         var lower = new PanelRect(0.12, 0.25, 0.48, 0.15);
         var aside = new PanelRect(0.7, 0.12, 0.25, 0.2);
@@ -83,10 +77,9 @@ internal static class SelfTest
         return _failed == 0 ? 0 : 1;
     }
 
-    /// <summary>The order sheet's typed sequences: overlay numbers (1-based, in the app's order) become true box indices.</summary>
     private static void ApplyOrderCases(string dir)
     {
-        List<int> appOrder = [2, 0, 1]; // the app reads box 2 first, then 0, then 1
+        List<int> appOrder = [2, 0, 1];
         Check("'ok' keeps the app order", OrderSheetMode.Resolve("ok", appOrder) is [2, 0, 1]);
         Check("typed sequence maps overlay numbers to boxes", OrderSheetMode.Resolve("2 1 3", appOrder) is [0, 2, 1]);
         Check("a sequence that is not a permutation is rejected", OrderSheetMode.Resolve("1 1 3", appOrder) is null && OrderSheetMode.Resolve("1 2", appOrder) is null);

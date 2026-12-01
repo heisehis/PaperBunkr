@@ -73,7 +73,6 @@ public class ShareSettingsStoreTests : IDisposable
     [Fact]
     public void SettingsFile_NeverContainsAPlaintextPassword()
     {
-        // The store only ever holds what it is given - guard the contract that callers hand it a hash.
         var store = new ShareSettingsStore(SettingsPath);
         var settings = store.Load();
         settings.PasswordHash = Server.PasswordHasher.Hash("plain-secret-value", 1_000);

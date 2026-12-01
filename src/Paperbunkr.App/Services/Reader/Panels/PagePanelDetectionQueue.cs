@@ -8,7 +8,6 @@ namespace Paperbunkr.App.Services.Reader.Panels;
 
 internal readonly record struct PagePanelDetectionKey(int IssueId, int PageIndex, bool RightToLeft);
 
-/// <summary>Serializes panel inference, shares work for the same page, and drops queued work after its page leaves the reader.</summary>
 internal sealed class PagePanelDetectionQueue
 {
     private readonly object _gate = new();
@@ -53,8 +52,6 @@ internal sealed class PagePanelDetectionQueue
             if (_pending.TryGetValue(key, out var existing))
             {
                 existing.KeepWhenStale |= keepWhenStale;
-                // If a report joins work that is still queued, use its owned bitmap snapshot so
-                // navigating away cannot dispose the analyzer's input before the worker starts.
                 if (keepWhenStale && !existing.Started)
                 {
                     existing.Page = page;
@@ -83,8 +80,6 @@ internal sealed class PagePanelDetectionQueue
             Pending? pending;
             lock (_gate)
             {
-                // Prefer the visible page over an older retained report request. Stale ordinary
-                // work is discarded here as well as in SetCurrent to close the selection race.
                 var node = _queue.First;
                 while (node is not null)
                 {

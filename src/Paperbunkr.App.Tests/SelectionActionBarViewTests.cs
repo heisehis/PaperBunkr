@@ -12,11 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Headless checks for the icon-only Library selection bar and the bulk-action shortcuts (docs/superpowers/specs/2026-09-29-library-bulk-
-/// actions-design.md §1/§5): one button per bar action, each with a tooltip and an accessible name; Alt+Shift+3 rates the selection; Ctrl+C
-/// typed in the search box stays a text copy. Harness as in <c>LibraryScreenViewTests</c>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SelectionActionBarViewTests : IDisposable
 {
@@ -66,8 +61,6 @@ public class SelectionActionBarViewTests : IDisposable
             ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
             ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
             ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-            // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-            // shared app resources (a transition caught mid-flight then reads as the wrong colour).
             ["PbMotionFast"] = TimeSpan.Zero,
             ["PbMotionStandard"] = TimeSpan.Zero,
             ["PbMotionLarge"] = TimeSpan.Zero,
@@ -129,7 +122,6 @@ public class SelectionActionBarViewTests : IDisposable
             History = new MetadataEditHistoryService(),
             MetadataClipboard = new MetadataClipboardService(),
         };
-        // Keys reach the Library through the input service, so attach a real one the way MainWindow does.
         var input = ReaderTestInput.Create();
         var window = new Window { Content = new LibraryScreen { DataContext = vm, InputService = input }, Width = 1400, Height = 900 };
         Services.Input.InputHost.Attach(window, input);
@@ -211,7 +203,6 @@ public class SelectionActionBarViewTests : IDisposable
             RunLayout(window);
             Assert.Empty(vm.Selection.SelectedIds);
 
-            // A Button marks a left press handled before instance handlers run, so this only works because the screen tunnels the press first.
             var cards = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("card") && b.IsVisible).Take(2).ToList();
             foreach (var card in cards)
             {
@@ -225,7 +216,6 @@ public class SelectionActionBarViewTests : IDisposable
             Assert.Equal(cards.Count, vm.Selection.SelectedIds.Count);
             Assert.True(cards.Count >= 2);
 
-            // Ctrl+click on a selected tile takes it out again.
             var first = cards[0].TranslatePoint(new Point(cards[0].Bounds.Width / 2, cards[0].Bounds.Height / 2), window)!.Value;
             window.MouseDown(first, MouseButton.Left, RawInputModifiers.Control);
             window.MouseUp(first, MouseButton.Left, RawInputModifiers.Control);

@@ -6,7 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>docs/superpowers/specs/2026-10-22-scrape-series-split-and-series-fields-design.md: a match to another source series splits, not renames.</summary>
 [Collection("ScrapeOrchestratorStatics")]
 public sealed class SeriesSplitTests : IDisposable
 {
@@ -29,7 +28,6 @@ public sealed class SeriesSplitTests : IDisposable
         return context;
     }
 
-    /// <summary>"Secret Wars" with #1 and #2, the series linked to Metron series 100.</summary>
     private (int SeriesId, int First, int Second) Seed(bool keepTogether = false)
     {
         using var context = CreateDbContext();
@@ -127,13 +125,12 @@ public sealed class SeriesSplitTests : IDisposable
         var series = context.Series.Include(s => s.Titles).Single(s => s.Id == seriesId);
         Assert.Equal("Secret Wars (2015)", series.Name);
         Assert.Equal("Secret Wars", SeriesSplit.NameBeforeScrape(series));
-        Assert.Equal("Marvel", series.Publisher); // series-level field filled by the owning match
+        Assert.Equal("Marvel", series.Publisher);
     }
 
     [Fact]
     public async Task An_unlinked_mixed_series_is_sorted_in_one_scrape()
     {
-        // Reported 2026-10-22 ("it doesn't work all the time"): "Secret Wars" holding Secret Wars and Secret Wars 2099, never scraped before.
         int seriesId, plain, nine;
         using (var context = CreateDbContext())
         {
@@ -148,7 +145,7 @@ public sealed class SeriesSplitTests : IDisposable
         List<Issue> books;
         using (var context = CreateDbContext())
         {
-            books = context.Issues.Include(i => i.Series).OrderByDescending(i => i.Id).ToList(); // the 2099 comic first: the old "first match owns it" trap
+            books = context.Issues.Include(i => i.Series).OrderByDescending(i => i.Id).ToList();
         }
 
         var source = new TwoSeries();
@@ -157,8 +154,8 @@ public sealed class SeriesSplitTests : IDisposable
             (label, query, candidates, search, ct) => Task.FromResult<ComicVineVolumeSearchResult?>(candidates[0].Volume), CreateDbContext);
 
         using var check = CreateDbContext();
-        Assert.Contains("Secret Wars 2099", source.Queries);                             // the 2099 comic searched for itself
-        Assert.Equal("Secret Wars", check.Series.Single(s => s.Id == seriesId).Name);   // never renamed to 2099
+        Assert.Contains("Secret Wars 2099", source.Queries);
+        Assert.Equal("Secret Wars", check.Series.Single(s => s.Id == seriesId).Name);
         Assert.Equal(seriesId, check.Issues.Single(i => i.Id == plain).SeriesId);
         var moved = check.Issues.Include(i => i.Series).Single(i => i.Id == nine);
         Assert.Equal("Secret Wars 2099", moved.Series!.Name);

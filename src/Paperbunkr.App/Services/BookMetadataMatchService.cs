@@ -14,7 +14,6 @@ using Paperbunkr.Data.Metadata.Books;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>One line of the match dialog's per-field diff. <see cref="Field"/> is a <see cref="BookFields"/> key.</summary>
 public sealed record BookFieldDiff(string Field, string Label, string Current, string Proposed, bool DefaultChecked);
 
 public sealed record BookMatchCandidate(BookProviderRecord Record, double Score);
@@ -34,12 +33,6 @@ public sealed record BookBulkMatchResult(int Matched, int NeedsReview, int NoMat
     }
 }
 
-/// <summary>
-/// Looks books up in the public catalogues and applies what the user accepts
-/// (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §5). The dialog uses <see cref="SearchAsync"/> /
-/// <see cref="BuildDiff"/> / <see cref="Apply"/>; the bulk action uses <see cref="RunBulkAsync"/>, which only ever applies a
-/// single clear winner and only fills empty fields.
-/// </summary>
 public sealed class BookMetadataMatchService
 {
     public const string GoogleBooksCredentialProvider = "GoogleBooks";
@@ -66,7 +59,6 @@ public sealed class BookMetadataMatchService
         _writeBack = writeBack;
     }
 
-    /// <summary>The catalogues the user left switched on, using the saved Google Books key if there is one.</summary>
     public static IReadOnlyList<IBookMetadataProvider> ProvidersFromSettings()
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -111,7 +103,6 @@ public sealed class BookMetadataMatchService
         }
     }
 
-    /// <summary>Candidates from every enabled catalogue, best first. Throws <see cref="BookProviderException"/> only when <i>every</i> catalogue failed.</summary>
     public async Task<IReadOnlyList<BookMatchCandidate>> SearchAsync(int bookId, string? titleOverride, string? authorOverride, CancellationToken ct)
     {
         using var context = _contextFactory();
@@ -156,7 +147,6 @@ public sealed class BookMetadataMatchService
             .ToList();
     }
 
-    /// <summary>The candidate with its description / subjects filled in from the catalogue's detail record.</summary>
     public async Task<BookProviderRecord> GetFullAsync(BookProviderRecord candidate, CancellationToken ct)
     {
         var provider = _providers().FirstOrDefault(p => p.Kind == candidate.Source);
@@ -172,7 +162,7 @@ public sealed class BookMetadataMatchService
         }
         catch (BookProviderException)
         {
-            return candidate; // the search record is still good enough to apply
+            return candidate;
         }
 
         return detail is null ? candidate : Merge(candidate, detail);
@@ -190,7 +180,6 @@ public sealed class BookMetadataMatchService
         CoverUrl = search.CoverUrl ?? detail.CoverUrl,
     };
 
-    /// <summary>Current vs proposed for every field the record could change. Only differing, non-empty proposals appear; empty current values are pre-ticked.</summary>
     public IReadOnlyList<BookFieldDiff> BuildDiff(int bookId, BookProviderRecord record)
     {
         using var context = _contextFactory();
@@ -233,7 +222,6 @@ public sealed class BookMetadataMatchService
         return diffs;
     }
 
-    /// <summary>Writes the accepted <paramref name="fields"/> (overriding what is there, Manual or not), records provenance, optionally replaces the cover.</summary>
     public async Task<IReadOnlyList<string>> ApplyAsync(int bookId, BookProviderRecord record, ISet<string> fields, bool applyCover, CancellationToken ct)
     {
         IReadOnlyList<string> changed;
@@ -301,10 +289,6 @@ public sealed class BookMetadataMatchService
         }
     }
 
-    /// <summary>
-    /// Bulk "Match metadata…": for each book that is not skip-forever, applies a single clear winner (fill-empty only, never overwriting).
-    /// Ambiguous books are counted and left for the per-book dialog; a rate-limited catalogue stops the run.
-    /// </summary>
     public async Task<BookBulkMatchResult> RunBulkAsync(IReadOnlyList<int> bookIds, IProgress<(int Done, int Total)>? progress, CancellationToken ct)
     {
         int matched = 0, review = 0, none = 0, skipped = 0, failed = 0, done = 0;

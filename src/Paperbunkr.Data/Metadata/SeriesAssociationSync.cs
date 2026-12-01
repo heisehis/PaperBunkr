@@ -5,15 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Upserts <see cref="SeriesAssociation"/> rows for one series from Metron's <c>associated</c> field
-/// (docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md). Idempotent - re-running with
-/// the same data changes nothing.
-///
-/// Called by the series connector's weekly fetch (<see cref="SeriesConnector.MetronAssociationFetch"/>;
-/// docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5). Rows that stay are updated in place, so the
-/// ComicVine/GCD ids the connector looked up for them survive a re-sync.
-/// </summary>
 public static class SeriesAssociationSync
 {
     public static void Sync(PaperbunkrDbContext context, int seriesId, IReadOnlyList<ComicVineIdName> associated)

@@ -16,7 +16,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Wanted screen inside the real main window (the shell's own key handlers and the real input service), reached the way a keyboard user reaches it: from the nav rail.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class WantedInMainWindowTests : IDisposable
 {
@@ -73,8 +72,6 @@ public class WantedInMainWindowTests : IDisposable
     [InlineData("series")]
     public void FromTheRail_RightEntersWanted_AndDownWalksTheRowsWithoutLosingFocusOrLeavingForTheRail(string tab)
     {
-        // The Wanted lists are virtualizing ItemsControls: Avalonia's own arrow handling on an ItemsControl dropped focus between the screen's tunnel and bubble phases, which only shows in the
-        // real window (a bare screen in a test window moved fine), so this walks the real thing.
         WithThemeAndTokens(() =>
         {
             using var styles = AppStyles();

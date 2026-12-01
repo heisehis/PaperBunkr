@@ -3,10 +3,6 @@ using Paperbunkr.App.ContextMenus;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Right-click, Menu key and the tiles' "…" button all ask here (<see cref="Controls.ContextMenuHost"/>): the same actions the visible buttons offer, for whichever row
-/// the pointer or focus is on.
-/// </summary>
 public sealed partial class WantedScreenViewModel : IContextMenuProvider
 {
     public IReadOnlyList<ContextMenuEntry>? BuildContextMenu(object? target) => target switch

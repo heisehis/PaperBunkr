@@ -70,9 +70,9 @@ namespace cYo.Projects.ComicRack.Engine
             value = value ?? string.Empty;
             switch (MatchOperator)
             {
-                case OperatorEquals://is
+                case OperatorEquals:
                     return string.Equals(value, GetMatchValue(comicBook), sc);
-                case OperatorContains://contains
+                case OperatorContains:
                     {
                         string matchValue = GetMatchValue(comicBook);
                         if (!string.IsNullOrEmpty(matchValue))
@@ -81,19 +81,19 @@ namespace cYo.Projects.ComicRack.Engine
                         }
                         return true;
                     }
-                case OperatorContainsAny://contains any of
+                case OperatorContainsAny:
                     if (parsedMatchValues.Length != 0)
                     {
                         return parsedMatchValues.Any((string s) => value.IndexOf(s, sc) != -1);
                     }
                     return true;
-                case OperatorContainsAll://contains all of
+                case OperatorContainsAll:
                     if (!string.IsNullOrEmpty(value))
                     {
                         return parsedMatchValues.All((string s) => value.IndexOf(s, sc) != -1);
                     }
                     return false;
-                case OperatorStartsWith://starts with
+                case OperatorStartsWith:
                     {
                         string matchValue2 = GetMatchValue(comicBook);
                         if (!string.IsNullOrEmpty(matchValue2))
@@ -102,7 +102,7 @@ namespace cYo.Projects.ComicRack.Engine
                         }
                         return true;
                     }
-                case OperatorEndsWith://ends with
+                case OperatorEndsWith:
                     {
                         string matchValue3 = GetMatchValue(comicBook);
                         if (!string.IsNullOrEmpty(matchValue3))
@@ -111,13 +111,13 @@ namespace cYo.Projects.ComicRack.Engine
                         }
                         return true;
                     }
-                case OperatorListContains://list contains
+                case OperatorListContains:
                     if (rxList != null)
                     {
                         return rxList.Match(value).Success;
                     }
                     return false;
-                case OperatorRegex://regular expression
+                case OperatorRegex:
                     if (rxMatch != null)
                     {
                         return rxMatch.Match(value).Success;

@@ -8,29 +8,18 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Filter for the Activity Center's History tab (docs/superpowers/specs/2026-09-03-activity-center-
-/// design.md). All fields optional - the default value is "no filter".
-/// </summary>
 public sealed record ActivityHistoryFilter(
     string? Search = null,
     ActivityJobKind? Kind = null,
     TimeSpan? MaxAge = null,
     bool FailuresOnly = false);
 
-/// <summary>
-/// Reads, writes and prunes the persisted <see cref="ActivityRun"/> history. Every call opens a
-/// fresh short-lived context (this app's convention - <c>PaperbunkrDb.CreateContext</c>). Static:
-/// no state of its own, same shape as <c>PaperbunkrDb</c>.
-/// </summary>
 public static class ActivityHistoryStore
 {
-    /// <summary>Keep the newer of "this many rows" / "younger than <see cref="MaxRetentionAge"/>".</summary>
     public const int MinRowsRetained = 200;
 
     public static readonly TimeSpan MaxRetentionAge = TimeSpan.FromDays(30);
 
-    /// <summary>Persist one settled job. Called from <see cref="ActivityService"/> on the terminal transition.</summary>
     public static void Record(ActivityRun run)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -38,7 +27,6 @@ public static class ActivityHistoryStore
         context.SaveChanges();
     }
 
-    /// <summary>One page of history, newest first. <paramref name="skip"/>/<paramref name="take"/> page it.</summary>
     public static IReadOnlyList<ActivityRun> Query(ActivityHistoryFilter filter, int skip, int take)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -70,10 +58,6 @@ public static class ActivityHistoryStore
         return q.Skip(skip).Take(take).ToList();
     }
 
-    /// <summary>
-    /// Startup prune: delete everything past the retention window. Best-effort - swallows its own
-    /// failure the same way the auto-backup / content-type sweep triggers in <c>App.axaml.cs</c> do.
-    /// </summary>
     public static void PruneOnStartup()
     {
         try
@@ -87,12 +71,6 @@ public static class ActivityHistoryStore
 
             var ageCutoff = DateTime.UtcNow - MaxRetentionAge;
 
-            // The Nth-newest row's timestamp - nothing at or after it is ever pruned, so we keep at
-            // least MinRowsRetained even when they are all older than the age cutoff. Successful
-            // *scheduled* runs are excluded from this floor (docs/superpowers/specs/2026-09-06-
-            // scheduled-tasks-and-cover-durability-design.md): they vastly outnumber manual runs and
-            // would otherwise evict real "what did I do last week" history - they are kept by age
-            // only (30 days). Manual runs and every failure keep the row-count floor.
             var nthNewestStarted = context.ActivityRuns
                 .Where(r => !(r.Trigger == ActivityTrigger.Scheduled && r.Status == ActivityRunStatus.Succeeded))
                 .OrderByDescending(r => r.StartedUtc)
@@ -108,7 +86,6 @@ public static class ActivityHistoryStore
         }
         catch
         {
-            // A prune failure must never block startup.
         }
     }
 }

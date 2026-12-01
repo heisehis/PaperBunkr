@@ -13,39 +13,21 @@ using Paperbunkr.Sharing.Client;
 
 namespace Paperbunkr.App.Services.Sharing;
 
-/// <summary>Where a remote library currently stands, for the UI's status badge. In-memory: the next sync re-detects it.</summary>
 public enum RemoteSourceState
 {
-    /// <summary>Not checked yet this session.</summary>
     Unknown,
     Syncing,
     Online,
-    /// <summary>Unreachable; the mirror stays visible with an Offline badge and cached pages stay readable.</summary>
     Offline,
-    /// <summary>The host presented a different certificate than the one trusted. Blocked until the user re-trusts it explicitly.</summary>
     CertificateChanged,
     AuthFailed,
     LockedOut,
-    /// <summary>The address now belongs to a different instance (its library was rebuilt/reset). Needs Relink, Add-as-new, or Remove.</summary>
     HostChanged,
     ProtocolMismatch,
 }
 
-/// <param name="PresentedFingerprint">For <see cref="RemoteSourceState.CertificateChanged"/>: what the host showed this time, so the re-trust dialog can display old vs new.</param>
 public sealed record RemoteSourceStatus(RemoteSourceState State, string? Detail = null, string? PresentedFingerprint = null);
 
-/// <summary>
-/// The client side of remote sharing for the running app (docs/superpowers/specs/2026-09-19-remote-
-/// library-sharing-design.md §6/§7/§9): add a library (probe, explicit trust of the certificate
-/// fingerprint, password), keep its mirror fresh, and handle every way that can go wrong - each with a
-/// typed <see cref="RemoteSourceStatus"/> and an Activity Center job/alert rather than ad-hoc UI.
-/// </summary>
-/// <remarks>
-/// Security stance: a changed certificate is never accepted silently. <see cref="SyncAsync"/> stops at
-/// <see cref="RemoteSourceState.CertificateChanged"/>; only <see cref="RetrustAsync"/> - which the UI calls
-/// after showing the old and new fingerprints and getting an explicit confirmation - updates the pin.
-/// Nothing here deletes a mirror row except the user's explicit <see cref="Remove"/>.
-/// </remarks>
 public sealed class RemoteLibraryService : IDisposable
 {
     private readonly Func<bool, PaperbunkrDbContext> _contextFactory;
@@ -61,11 +43,6 @@ public sealed class RemoteLibraryService : IDisposable
     private readonly ConcurrentDictionary<int, ShareClient> _clients = new();
     private readonly ConcurrentDictionary<string, Guid> _alerts = new();
 
-    /// <param name="contextFactory">Creates a context; the bool is <c>includeRemote</c> (the mirror sync needs to see its own rows).</param>
-    /// <param name="onSourceRemoved">Called after a source and its mirror are deleted, with the source id and the <em>local</em> ids of the issues that went, so caches (pages, covers) can be purged.</param>
-    /// <param name="afterSync">Called after every successful sync/add/relink (the mirror is current) - the place to download covers. Failures are ignored: a missing cover is only a placeholder.</param>
-    /// <param name="onContentInvalidated">Cached pages may now be wrong: (sourceId, null) means every id of the source was re-keyed (Relink); (sourceId, ids) lists host issue ids whose page count changed, i.e. the book behind them was replaced.</param>
-    /// <param name="passwordFor">Test hook; defaults to the DPAPI-protected saved password, then the in-memory session password.</param>
     public RemoteLibraryService(
         Func<bool, PaperbunkrDbContext> contextFactory,
         IActivityService activity,
@@ -82,10 +59,8 @@ public sealed class RemoteLibraryService : IDisposable
         _passwordFor = passwordFor ?? DefaultPasswordFor;
     }
 
-    /// <summary>Raised whenever a source's status changes.</summary>
     public event Action? Changed;
 
-    /// <summary>Raised (with the source id) whenever the mirrored books of a library changed - added, updated, relinked or removed - so a view showing them can reload.</summary>
     public event Action<int>? MirrorChanged;
 
     public IReadOnlyList<RemoteSource> List()
@@ -97,14 +72,9 @@ public sealed class RemoteLibraryService : IDisposable
     public RemoteSourceStatus StatusOf(int sourceId) =>
         _status.TryGetValue(sourceId, out RemoteSourceStatus? s) ? s : new RemoteSourceStatus(RemoteSourceState.Unknown);
 
-    /// <summary>First contact: the host's identity and the certificate fingerprint to put in front of the user. Nothing secret is sent.</summary>
     public Task<ProbeResult> ProbeAsync(string host, int port, CancellationToken cancellationToken = default) =>
         ShareClient.ProbeAsync(host, port, cancellationToken: cancellationToken);
 
-    /// <summary>
-    /// Adds a library the user has just trusted. The password is verified by pulling the catalog before
-    /// anything is kept: a wrong password leaves no source behind. Returns the saved source.
-    /// </summary>
     public async Task<RemoteSource> AddAsync(string host, int port, string password, ProbeResult trusted, bool savePassword, CancellationToken cancellationToken = default)
     {
         using (PaperbunkrDbContext existing = _contextFactory(true))
@@ -115,7 +85,6 @@ public sealed class RemoteLibraryService : IDisposable
             }
         }
 
-        // Verify credentials + fetch the catalog before persisting anything.
         using var client = new ShareClient(host, port, trusted.Fingerprint, password);
         CatalogPull pull = await client.GetCatalogAsync(null, cancellationToken: cancellationToken).ConfigureAwait(false);
 
@@ -152,21 +121,19 @@ public sealed class RemoteLibraryService : IDisposable
     public Task<MirrorSyncResult?> SyncAsync(int sourceId, ActivityTrigger trigger = ActivityTrigger.Manual, CancellationToken cancellationToken = default) =>
         SyncCoreAsync(sourceId, trigger, cancellationToken);
 
-    /// <summary>Syncs every source that isn't blocked (host changed / certificate changed). Used at launch and by "Refresh all".</summary>
     public async Task SyncAllAsync(ActivityTrigger trigger, CancellationToken cancellationToken = default)
     {
         foreach (RemoteSource source in List().Where(s => !s.HostChanged))
         {
             if (StatusOf(source.Id).State == RemoteSourceState.CertificateChanged)
             {
-                continue; // stays blocked until the user re-trusts it
+                continue;
             }
 
             await SyncCoreAsync(source.Id, trigger, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    /// <summary>Supplies the password for a source that has none saved (or whose saved one was rejected), optionally saving it protected.</summary>
     public void SetPassword(int sourceId, string password, bool save)
     {
         _sessionPasswords[sourceId] = password;
@@ -186,10 +153,6 @@ public sealed class RemoteLibraryService : IDisposable
         SetStatus(sourceId, new RemoteSourceStatus(RemoteSourceState.Unknown));
     }
 
-    /// <summary>
-    /// The user reviewed the old and new fingerprints and explicitly accepted the new certificate.
-    /// Overwrites the pin in place - the mirror and every bit of local reading data are untouched - then syncs.
-    /// </summary>
     public async Task RetrustAsync(int sourceId, string newFingerprint, CancellationToken cancellationToken = default)
     {
         using (PaperbunkrDbContext context = _contextFactory(true))
@@ -205,12 +168,6 @@ public sealed class RemoteLibraryService : IDisposable
         await SyncCoreAsync(sourceId, ActivityTrigger.Manual, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Relink after a "Host changed" (spec §7.1): the user says the library at this address is the same
-    /// logical one. Binds the new instance id to the existing source, re-keys the existing mirror rows by
-    /// stable metadata so reading progress follows the books, then refreshes. Rows with no unambiguous
-    /// counterpart are kept (orphaned, unreadable) and reported, never deleted.
-    /// </summary>
     public async Task<RelinkResult> RelinkAsync(int sourceId, ProbeResult trusted, string password, CancellationToken cancellationToken = default)
     {
         using var client = new ShareClient(
@@ -242,13 +199,12 @@ public sealed class RemoteLibraryService : IDisposable
         DropClient(sourceId);
         DismissAlert(sourceId, "host");
         _sessionPasswords[sourceId] = password;
-        _onContentInvalidated?.Invoke(sourceId, null);   // every host id was re-keyed: nothing cached under the old ids can be trusted
+        _onContentInvalidated?.Invoke(sourceId, null);
         SetStatus(sourceId, new RemoteSourceStatus(RemoteSourceState.Online));
         await AfterMirrorChangedAsync(sourceId).ConfigureAwait(false);
         return result;
     }
 
-    /// <summary>Deletes the source and its whole mirror (rows cascade), then lets the caller purge caches. Local libraries are never touched.</summary>
     public void Remove(int sourceId)
     {
         List<int> goneIssueIds;
@@ -256,9 +212,7 @@ public sealed class RemoteLibraryService : IDisposable
         {
             goneIssueIds = context.Issues.Where(i => i.RemoteSourceId == sourceId).Select(i => i.Id).ToList();
 
-            // The FK cascade does the work; make sure it is actually enforced on this connection.
             context.Database.ExecuteSqlRaw("PRAGMA foreign_keys = ON;");
-            // Series.CoverIssueId is Restrict, so release it before the issues go.
             context.Series.Where(s => s.RemoteSourceId == sourceId && s.CoverIssueId != null)
                 .ExecuteUpdate(u => u.SetProperty(s => s.CoverIssueId, (int?)null));
             context.Issues.Where(i => i.RemoteSourceId == sourceId).ExecuteDelete();
@@ -279,10 +233,6 @@ public sealed class RemoteLibraryService : IDisposable
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// A long-lived, pinned, authenticated client for reading pages/covers from <paramref name="sourceId"/>.
-    /// Cached so the reader reuses one session; dropped on remove, re-trust, relink or a new password.
-    /// </summary>
     public ShareClient GetClient(int sourceId)
     {
         return _clients.GetOrAdd(sourceId, id =>
@@ -309,14 +259,12 @@ public sealed class RemoteLibraryService : IDisposable
         _syncGates.Clear();
     }
 
-    // ---------------------------------------------------------------------------------------------
-
     private async Task<MirrorSyncResult?> SyncCoreAsync(int sourceId, ActivityTrigger trigger, CancellationToken cancellationToken)
     {
         SemaphoreSlim gate = _syncGates.GetOrAdd(sourceId, _ => new SemaphoreSlim(1, 1));
         if (!await gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
         {
-            return null; // a sync of this source is already running
+            return null;
         }
 
         RemoteSource source = GetSource(sourceId);
@@ -388,7 +336,6 @@ public sealed class RemoteLibraryService : IDisposable
                 MirrorChanged?.Invoke(sourceId);
             }
 
-            // Covers are fetched even when the catalog was unchanged: an earlier fetch may have been cut short.
             await AfterMirrorChangedAsync(sourceId, raise: false).ConfigureAwait(false);
             job.Succeed(result is null ? $"{source.DisplayName} is up to date" : $"{source.DisplayName}: {result.IssuesAdded} new, {result.IssuesUpdated} refreshed, {result.IssuesRemoved} removed",
                 itemsProcessed: result is null ? 0 : result.IssuesAdded + result.IssuesUpdated);
@@ -464,7 +411,6 @@ public sealed class RemoteLibraryService : IDisposable
         }
         catch (Exception)
         {
-            // Best effort: a cover that couldn't be fetched is a placeholder until the next sync.
         }
     }
 

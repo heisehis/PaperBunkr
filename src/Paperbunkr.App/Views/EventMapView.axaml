@@ -12,13 +12,7 @@
              x:Class="Paperbunkr.App.Views.EventMapView"
              x:DataType="vm:EventMapViewModel">
 
-    <!-- The Event Map (docs/superpowers/specs/2026-09-25-event-map-design.md §3-§4). Toolbar, then a 2×2 grid: corner
-         label / pinned ruler / pinned lane headers / two-axis ScrollViewer holding the virtualized surface, with the
-         340 px inspector drawer on the right. Colours are skin tokens only - no hex. -->
-
     <UserControl.Resources>
-        <!-- Card themes, one per density stop; EventMapSurface assigns EventMapCard{Density}Theme. The shared states
-             (:selected, :dimmed, :missing, :focus-visible, hover) live on the base theme. -->
         <ControlTheme x:Key="EventMapCardBaseTheme" TargetType="em:EventMapCard">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Transitions">
@@ -36,8 +30,6 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
                 <Setter Property="BorderThickness" Value="2" />
             </Style>
-            <!-- Keyboard focus is the app-wide glow ring (the adorner). A selected card that also has focus drops its accent border back to the
-                 resting one, so the two never stack into a double ring; the card keeps the same 2px footprint so nothing shifts. -->
             <Style Selector="^:selected:focus-visible /template/ Border#PART_Frame">
                 <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
             </Style>
@@ -162,10 +154,8 @@
 
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Save as image renders off screen through this host (it's in the live tree, so styles and the theme apply); never shown. -->
         <Panel Name="ExportHost" Grid.RowSpan="2" Opacity="0" IsHitTestVisible="False" ClipToBounds="True" />
 
-        <!-- ===== Toolbar ===== -->
         <WrapPanel Grid.Row="0" Margin="24,0,24,10" Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
             <Border Classes="segGroup" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
@@ -207,7 +197,6 @@
             </Border>
 
             <Button Classes="secondary" Content="{Binding HideReadLabel}" Command="{Binding ToggleHideReadCommand}" />
-            <!-- M5: Featuring, Colour by and Arcs (docs/superpowers/specs/2026-11-11-continuity-map-structure-links-design.md) -->
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding HasFeaturingChoices}">
                 <TextBlock Text="Featuring" Classes="pbTextMeta" VerticalAlignment="Center" />
                 <controls:SuggestBox MinWidth="200" IsStrict="True" AutomationProperties.Name="Featuring character or team"
@@ -281,7 +270,6 @@
                 </Button.Flyout>
             </Button>
 
-            <!-- Continuity map: hide whole events (docs/superpowers/specs/2026-09-27-continuity-map-design.md §4) -->
             <Button Classes="secondary" VerticalAlignment="Center" IsVisible="{Binding HasEventChoices}"
                     AutomationProperties.Name="Choose which events to show">
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -356,7 +344,6 @@
                     <TextBlock Text="{Binding PendingDuplicatesText}" FontSize="11" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <!-- Colour by legend (M5 §3): click a creator to dim everyone else -->
             <ItemsControl ItemsSource="{Binding Legend}" VerticalAlignment="Center" IsVisible="{Binding HasLegend}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="4" /></ItemsPanelTemplate>
@@ -375,12 +362,10 @@
             </ItemsControl>
         </WrapPanel>
 
-        <!-- ===== Map + inspector ===== -->
         <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto">
             <em:EventMapRollCallPanel Grid.Column="0" controls:Reveal.IsOpen="{Binding IsRollCallOpen}" controls:Reveal.ReturnFocusTo="{Binding #SeriesButton}" />
             <Border Grid.Column="1" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0">
                 <Panel>
-                    <!-- The map -->
                     <Grid RowDefinitions="Auto,*" IsVisible="{Binding HasMap}">
                         <em:EventMatrixCanvas Grid.RowSpan="2" Name="MatrixCanvas" Matrix="{Binding Matrix}" Cards="{Binding Cards}" Covers="{Binding MatrixCovers}" SelectedIndex="{Binding SelectedIndex}" IsVisible="{Binding IsMatrixMode}" AutomationProperties.Name="Event matrix" />
                         <views:EventListView Grid.RowSpan="2" Name="ListView" IsVisible="{Binding IsListMode}" controls:Replace.On="{Binding IsListMode}" />
@@ -407,7 +392,6 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- No members -->
                     <StackPanel Spacing="10" Margin="24,40" HorizontalAlignment="Center" VerticalAlignment="Top" IsVisible="{Binding IsEmpty}">
                         <controls:EmptyIllustration Kind="Stack" HorizontalAlignment="Center" />
                         <TextBlock Text="{Binding EmptyText}" FontSize="13" HorizontalAlignment="Center"
@@ -416,7 +400,6 @@
                                 IsVisible="{Binding IsAddIssuesVisible}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Add issues" VerticalAlignment="Center" /></StackPanel></Button>
                     </StackPanel>
 
-                    <!-- Load failure (also raised as an Activity Center alert) -->
                     <StackPanel Spacing="8" Margin="24,40" HorizontalAlignment="Center" VerticalAlignment="Top" IsVisible="{Binding HasError}">
                         <fi:SymbolIcon Symbol="Warning" FontSize="{StaticResource PbIconSizeLg}" Foreground="{DynamicResource PbDangerBrush}" HorizontalAlignment="Center" />
                         <TextBlock Text="{Binding ErrorText}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
@@ -429,7 +412,6 @@
             </Border>
 
             <Border Grid.Column="2" Width="340" IsVisible="{Binding IsInspectorDockedOpen}" />
-            <!-- ===== Inspector drawer ===== -->
             <Border Grid.Column="1" Grid.ColumnSpan="2" Width="340" Margin="12" HorizontalAlignment="Right" Classes="floatingPanel" controls:Reveal.IsOpen="{Binding IsInspectorOpen}" controls:Reveal.ReturnFocusTo="{Binding #MapCanvas}">
                 <Grid RowDefinitions="Auto,*">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="16,10,8,0">
@@ -451,7 +433,6 @@
                                 <TextBlock Text="{Binding SelectedCard.CoverDate}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
                                            IsVisible="{Binding SelectedCard.HasCoverDate}" />
                             </StackPanel>
-                            <!-- A missing issue (M4): where it came from and what you can do with it -->
                             <StackPanel Spacing="8" IsVisible="{Binding SelectedCard.IsGhost}">
                                 <Border Classes="pbChip" HorizontalAlignment="Left">
                                     <TextBlock Classes="pbTextCaption" Text="{Binding SelectedCard.GhostLabel}" />

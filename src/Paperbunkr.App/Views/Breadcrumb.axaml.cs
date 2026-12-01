@@ -41,8 +41,6 @@ public partial class Breadcrumb : UserControl
         }
     }
 
-    /// <summary>Rebuilds the segment row from scratch - cheap enough (a handful of controls, only on
-    /// an actual navigation) that a diffing update isn't worth the complexity.</summary>
     private void Rebuild()
     {
         var segments = this.FindControl<StackPanel>("Segments");
@@ -51,8 +49,6 @@ public partial class Breadcrumb : UserControl
             return;
         }
 
-        // Trail entrance (Motion v2 navigation, Q18; styles in Breadcrumb.axaml) - drop "entered" now, re-add on the next dispatcher
-        // tick (post-rebuild) so the transitions observe a real false->true flip instead of coalescing within one synchronous call.
         segments.Classes.Remove("entered");
 
         segments.Children.Clear();

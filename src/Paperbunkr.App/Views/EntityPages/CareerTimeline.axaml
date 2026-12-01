@@ -4,8 +4,6 @@
              xmlns:ep="using:Paperbunkr.App.ViewModels.EntityPages"
              x:Class="Paperbunkr.App.Views.EntityPages.CareerTimeline"
              x:Name="ThisControl">
-    <!-- A creator's runs across their active years (redesign §4.3): one row per run, its bar placed along the years. A bar opens a small flyout
-         with the run's range, how much is read, and Read this run / Save as reading list. Writer runs are solid, artist runs outlined. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
     </UserControl.Styles>

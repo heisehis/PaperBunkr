@@ -4,8 +4,6 @@ using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Implementation plan (docs/superpowers/specs/2026-09-13-cluster-scraper-ui-redesign-plan.md)
-/// Step 7 verification.</summary>
 public sealed class ScraperScrapeBatchHeaderViewModelTests
 {
     [Fact]
@@ -22,9 +20,6 @@ public sealed class ScraperScrapeBatchHeaderViewModelTests
     [Fact]
     public void ProgressLabel_reflects_the_two_auto_choose_phases_separately()
     {
-        // 2026-09-25 grilling round (Two labeled phases, Recommended) - a two-phase auto-choose run's
-        // Reviewing phase gets its own distinct label and its own separate count, not a continuation
-        // of AutoMatching's total (which would make the total visibly shrink, looking like a glitch).
         var vm = new ScrapeBatchHeaderViewModel(10, () => { });
 
         vm.ReportProgress(ScrapePhase.AutoMatching, 10, 4, "Batman #4", null);

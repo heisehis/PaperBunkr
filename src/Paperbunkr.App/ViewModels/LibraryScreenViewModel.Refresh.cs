@@ -14,26 +14,18 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// "Refresh ▸" (CE's <c>RefreshInformation</c>, <c>ComicBrowserControl.cs:2594-2618</c>; docs/superpowers/specs/2026-09-29-library-bulk-
-/// actions-design.md §2): CE's plain Refresh only rebuilds thumbnails and its Ctrl+Refresh re-reads the file - here those are two visible
-/// entries. Both run as Activity Center jobs over an id list captured at start.
-/// </summary>
 public partial class LibraryScreenViewModel
 {
-    /// <summary>One re-read at a time: a second one waits, shown as Queued, until the first settles.</summary>
     private readonly SemaphoreSlim _rereadGate = new(1, 1);
 
     private CoverThumbnailService? _coverThumbnails;
 
-    /// <summary>Cover generation for "Refresh thumbnails" - the real service unless a test swaps it.</summary>
     internal CoverThumbnailService CoverThumbnails
     {
         get => _coverThumbnails ??= new CoverThumbnailService();
         set => _coverThumbnails = value;
     }
 
-    /// <summary>"Refresh thumbnails": re-derives each targeted book's cover from its file. Books with a custom cover keep it.</summary>
     [RelayCommand]
     private async Task RefreshThumbnails(LibraryTarget target)
     {
@@ -79,7 +71,6 @@ public partial class LibraryScreenViewModel
             return (d, f);
         });
 
-        // The in-memory cover cache is UI-thread state - drop the refreshed entries here, after the worker is done.
         foreach (var (id, _, _) in books)
         {
             CoverImageCache.InvalidateMemoryOnly(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -95,10 +86,6 @@ public partial class LibraryScreenViewModel
         LoadFromDatabase();
     }
 
-    /// <summary>
-    /// "Re-read info from file…": after a confirmation, each targeted book's metadata is replaced by its file's ComicInfo.xml
-    /// (<see cref="IssueFileRescanService"/>). One undo step for the whole batch; cancelling keeps - and the undo covers - the books already done.
-    /// </summary>
     [RelayCommand]
     private async Task RereadFromFile(LibraryTarget target)
     {
@@ -163,7 +150,6 @@ public partial class LibraryScreenViewModel
         int NoInfo,
         int Failed);
 
-    /// <summary>Worker half of <see cref="RereadFromFile"/>: one context, saved once at the end so a cancel keeps exactly the finished books.</summary>
     private static RereadResult Reread(IReadOnlyList<int> ids, IActivityJobHandle job, CancellationToken token)
     {
         var before = new Dictionary<int, Dictionary<string, string?>>();
@@ -172,8 +158,6 @@ public partial class LibraryScreenViewModel
 
         using var context = PaperbunkrDb.CreateContext();
         var issues = context.Issues.Include(i => i.Series).Include(i => i.Tags).Where(i => ids.Contains(i.Id)).ToList();
-        // Re-reading a file must not undo what the user confirmed on a manga series: the series' values go back on top of whatever the file said
-        // (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §5), except on chapters with an override.
         var inheritanceBySeries = new Dictionary<int, Paperbunkr.Data.Metadata.Manga.MangaSeriesInheritance?>();
         var overrides = Paperbunkr.Data.Metadata.Manga.MangaSeriesInheritance.LoadOverrides(context, issues.Select(i => i.Id));
         foreach (var issue in issues)
@@ -215,7 +199,6 @@ public partial class LibraryScreenViewModel
         }
 
         context.SaveChanges();
-        // The re-read may have changed characters, teams, locations or credits (docs/superpowers/specs/2026-11-10-series-structure-and-discovery-plan.md D1.1).
         Services.LibraryFolderScanner.SyncEntityIndexes(context, after.Keys);
         return new RereadResult(before, after, updated, noInfo, failed);
     }

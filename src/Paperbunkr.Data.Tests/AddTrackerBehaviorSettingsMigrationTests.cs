@@ -3,12 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddTrackerBehaviorSettings</c> migration (docs/superpowers/specs/2026-09-18-
-/// tracker-behavior-settings-design.md §2): five <c>AppSettings</c> columns plus
-/// <c>Series.TrackerPromptShown</c>. <c>Down</c> is a deliberate no-op, so - per the up-down-up
-/// antipattern note - only the migrate-to-HEAD defaults and round-trip are asserted.
-/// </summary>
 public class AddTrackerBehaviorSettingsMigrationTests : IDisposable
 {
     private readonly string _dbPath;

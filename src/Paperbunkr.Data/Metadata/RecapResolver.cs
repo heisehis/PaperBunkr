@@ -6,19 +6,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Read-only query/compute layer for the Insights screen's "Recap" tab (docs/superpowers/specs/2026-09-23-
-/// insights-year-in-review-recap-design.md) - a calendar-year-scoped "Wrapped"-style summary. Deliberately
-/// separate from <see cref="StatsResolver"/>: <see cref="InsightsRange"/>'s rolling windows (30d/90d/12mo/
-/// AllTime) and "a specific calendar year" are incompatible range models, and none of the tiles here need
-/// <see cref="StatsResolver"/>'s private journey-duration machinery. Same shape as <see cref="StatsResolver.Build"/>
-/// otherwise: a pure function of (context, year, now), no persistence, no caching of its own.
-/// </summary>
 public static class RecapResolver
 {
-    /// <summary>Distinct years with at least one <see cref="ReadingEvent"/>, newest first, bucketed by
-    /// local calendar year (matching <see cref="StatsResolver.ComputeStreak"/>/<c>ComputeHeatmap</c>'s own
-    /// local-time convention). Always includes the current year once it has &gt;=1 event, even mid-year.</summary>
     public static IReadOnlyList<int> AvailableYears(PaperbunkrDbContext context, DateTime nowUtc)
     {
         return context.ReadingEvents.AsNoTracking()
@@ -79,10 +68,6 @@ public static class RecapResolver
             MostRereadItem: ComputeMostRereadItem(finished, issueById));
     }
 
-    /// <summary>Longest run of consecutive local calendar days with >=1 event, capped at the year's own
-    /// boundaries (the caller already filtered <paramref name="yearEvents"/> to one calendar year, so a run
-    /// can never reach into the prior/next year) - same scan shape as <see cref="StatsResolver.ComputeStreak"/>'s
-    /// "longest" loop, minus that method's separate "current streak" tracking (meaningless for a past year).</summary>
     private static int ComputeYearStreak(List<ReadingEvent> yearEvents)
     {
         var days = yearEvents.Select(e => e.TimestampUtc.ToLocalTime().Date).ToHashSet();
@@ -133,15 +118,9 @@ public static class RecapResolver
         int max = bySeries.Max(x => x.Count);
         var tied = bySeries.Where(x => x.Count == max).ToList();
         var names = tied.Select(x => x.Series.Name).ToList();
-        // First tied series (docs/superpowers/specs/2026-09-23-insights-redesign-design.md) - matches
-        // HighlightGroup.DisplayTitle's own "Titles[0] and N others" convention of privileging the
-        // first tied entry, so the cover shown always matches the name shown.
         return new HighlightGroup(names, $"{max} finished", SeriesId: tied[0].Series.Id);
     }
 
-    /// <summary>Comma-split/trim/per-issue-distinct exactly like <see cref="StatsResolver.ComputeTopCreators"/>,
-    /// plus <see cref="Book.Author"/> for novels folded into the same tally (a novel's Author reads as a
-    /// writer-equivalent role).</summary>
     private static HighlightGroup? ComputeTopWriter(List<Issue> finishedComicIssues, List<Book> finishedBooks)
     {
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -233,10 +212,6 @@ public static class RecapResolver
             .Where(issueById.ContainsKey)
             .ToList();
         var names = tiedComicIssueIds.Select(id => issueById[id].Series?.Name).Where(n => n is not null).Select(n => n!).ToList();
-        // First tied comic issue's own id, not a series id - "Most reread" is about one specific
-        // issue/printing, unlike Top Series/Highest Rated above (docs/superpowers/specs/2026-09-23-
-        // insights-redesign-design.md). Book rereads still get no cover, matching this function's
-        // existing Comic-only name-resolution behavior above.
         return names.Count == 0 ? null : new HighlightGroup(names, $"{max} rereads", IssueId: tiedComicIssueIds[0]);
     }
 }

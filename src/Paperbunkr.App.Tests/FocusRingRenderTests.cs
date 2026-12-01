@@ -9,10 +9,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The keyboard focus ring on Home is Paperbunkr's glow ring, drawn outside the control (docs/superpowers/specs/
-/// 2026-09-29-keyboard-focus-reclaim-detail-home-smart-design.md). Renders a real frame with the app's own style files and looks for glow
-/// pixels just outside the focused control: the tile ring element was once hidden by a locally-set IsVisible, and Fluent buttons clip their
-/// own shadow, so both failed silently.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FocusRingRenderTests
 {
@@ -75,8 +71,6 @@ public class FocusRingRenderTests
         });
     }
 
-    /// <summary>The app-wide focus adorner (Primitives.axaml) replaces the theme's white/black frame with the glow ring on any control -
-    /// here a plain Button on no particular screen.</summary>
     [Fact]
     public void AnyFocusedButton_ShowsTheGlowRingNotTheThemeFrame()
     {
@@ -92,7 +86,6 @@ public class FocusRingRenderTests
             Assert.Same(button, Focused(window));
             var after = PixelOutside(window, button, -3, 20);
 
-            // The glow is the accent hue (red well above blue); the theme frame it replaces is white/black (red == blue).
             Assert.True(after.Red > before.Red + 40 && after.Red > after.Blue + 40, $"before R{before.Red}G{before.Green}B{before.Blue}, after R{after.Red}G{after.Green}B{after.Blue}");
             window.Close();
         });
@@ -120,11 +113,6 @@ public class FocusRingRenderTests
         });
     }
 
-    /// <summary>Same shape as Home's shelves (Views/Home/*Section.axaml): a horizontal scroller whose first tile sits flush with its edge. The
-    /// ring must still show on that tile's outer side - the scroller clips its content, so the room has to be inside the content.</summary>
-    /// <summary>The Library lesson (2026-09-26): Avalonia only repaints inside a control's own bounds when its state changes, so a ring painted
-    /// outside the tile shows partly or not at all - and a full-frame render test can't see that. The focused tile's ring (the tileRing
-    /// overlay plus its PbGlowRing spread, with the focus pop applied) must therefore fit inside the PosterTile's own bounds.</summary>
     [Fact]
     public void FocusedTile_PaintsItsRingInsideItsOwnBounds()
     {
@@ -211,8 +199,6 @@ public class FocusRingRenderTests
         });
     }
 
-    /// <summary>The shelf scroller with the Margin/Padding the Home section template actually declares (read from the .axaml, so the test
-    /// follows the real markup rather than a copy of it).</summary>
     private static ScrollViewer ShelfAsDeclared()
     {
         var section = File.ReadAllText(Path.Combine(SourceDir(), "..", "Paperbunkr.App", "Views", "Home", "RecentlyAddedSection.axaml"));
@@ -237,7 +223,6 @@ public class FocusRingRenderTests
 
     private static string SourceDir([System.Runtime.CompilerServices.CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
-    /// <summary>HomeStyles.axaml reaches only what sits under a HomeScreen, so the button test hangs its button beneath one.</summary>
     private sealed class HomeStylesHost : ContentControl
     {
         public HomeStylesHost() => Styles.Add(new StyleInclude(new Uri("avares://Paperbunkr.App/")) { Source = new Uri("avares://Paperbunkr.App/Views/Home/HomeStyles.axaml") });

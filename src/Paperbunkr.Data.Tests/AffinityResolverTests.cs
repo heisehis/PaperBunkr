@@ -9,7 +9,6 @@ public class AffinityResolverTests
 
     private static AffinityCredit Credit(int creator, string name, string role, AffinityIssue issue) => new(creator, name, role, issue);
 
-    /// <summary>Three series, three rated issues: just clears both gates.</summary>
     private static List<AffinityIssue> Qualifying(int baseId, float rating, bool read)
         => Enumerable.Range(0, 3).Select(i => Issue(baseId + i, baseId + i, rating, read)).ToList();
 
@@ -35,9 +34,7 @@ public class AffinityResolverTests
     [Fact]
     public void CreatorsBelowTheGatesAreHidden()
     {
-        // Two series only.
         var twoSeries = new[] { Issue(1, 1, 5f, true), Issue(2, 1, 5f, true), Issue(3, 2, 5f, true) };
-        // Three series but only two rated issues.
         var fewRated = new[] { Issue(4, 3, 5f, true), Issue(5, 4, 5f, true), Issue(6, 5, null, true) };
         var credits = twoSeries.Select(i => Credit(1, "A", "Writer", i)).Concat(fewRated.Select(i => Credit(2, "B", "Writer", i))).ToList();
 

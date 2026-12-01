@@ -7,13 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="RecapViewModel"/> - the session cache, named tile accessors, and year switching
-/// (docs/superpowers/specs/2026-09-23-insights-year-in-review-recap-design.md, grid layout revision in
-/// 2026-09-23-insights-redesign-design.md). Tile computation itself is covered by
-/// <c>RecapResolverTests</c> (Paperbunkr.Data.Tests). Same fixture shape as
-/// <see cref="StatsScreenViewModelTests"/>.
-/// </summary>
 public class RecapViewModelTests : IDisposable
 {
     private readonly string? _originalOverride;
@@ -123,12 +116,8 @@ public class RecapViewModelTests : IDisposable
         var vm = NewVm();
         vm.Refresh();
 
-        // docs/superpowers/specs/2026-09-23-insights-redesign-design.md's global cover rule - CoverKey
-        // is the cover issue's own id per CoverFingerprint.Stem, same as InsightsScreenViewModelTests'
-        // equivalent assertion.
         Assert.Equal(issueId.ToString(), vm.TopSeriesTile.CoverKey);
 
-        // ITEMS FINISHED has no coverable identity.
         Assert.Null(vm.ItemsFinishedTile.CoverKey);
     }
 

@@ -12,25 +12,6 @@ using Avalonia.VisualTree;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// A free-text field with a suggestion drop-down, built entirely from a <see cref="TextBox"/> + a
-/// disclosure <see cref="Button"/> + a plain <see cref="Popup"/> of clickable rows - the same
-/// idiom <c>LibraryToolbar</c>'s own dropdowns use, which is proven to work on this project's
-/// runtime target.
-///
-/// <para><b>Why this exists instead of <c>ComboBox</c>/<c>AutoCompleteBox</c>:</b> on the
-/// Win11 IoT LTSC target (degraded render stack), opening either of those permanently froze the
-/// UI thread - <c>Popup.Open()</c> re-entered a <c>bool</c> <c>TemplateBinding</c> that oscillates
-/// between the control's <c>IsDropDownOpen</c> and the template popup's <c>IsOpen</c>, amplified by
-/// <c>ComboBox.PopupOpened</c>'s ancestor-<c>IsVisible</c> subscriptions and native popup-window
-/// teardown. Freeze stacks 2026-09-10; see <c>Services/FluentAvaloniaWorkarounds</c>. This control
-/// has no cross-property two-way binding on the popup (the theme binds
-/// <c>Popup.IsOpen="{TemplateBinding IsDropDownOpen}"</c> one-way; code owns the closes) and no
-/// per-open ancestor subscriptions.</para>
-///
-/// Code-only <see cref="TemplatedControl"/> - the template is an implicit <c>ControlTheme</c> in
-/// <c>Styles/FormControls.axaml</c> (the <c>BrandMark</c> pattern).
-/// </summary>
 public class SuggestBox : TemplatedControl
 {
     public static readonly StyledProperty<string?> TextProperty =
@@ -43,13 +24,9 @@ public class SuggestBox : TemplatedControl
     public static readonly StyledProperty<string?> WatermarkProperty =
         AvaloniaProperty.Register<SuggestBox, string?>(nameof(Watermark));
 
-    /// <summary>Complete only the segment after the last comma, splicing the rest back in - for
-    /// list fields (Writer, Genre, Characters, ...). Mirrors the old <c>MultiValueAutoComplete</c>.</summary>
     public static readonly StyledProperty<bool> IsMultiValueProperty =
         AvaloniaProperty.Register<SuggestBox, bool>(nameof(IsMultiValue));
 
-    /// <summary>Text is not user-editable - the drop-down is the only way to set it (closed enums
-    /// like Color Mode). The field still shows the current value and opens the full list on click.</summary>
     public static readonly StyledProperty<bool> IsStrictProperty =
         AvaloniaProperty.Register<SuggestBox, bool>(nameof(IsStrict));
 
@@ -206,8 +183,6 @@ public class SuggestBox : TemplatedControl
 
     private void OnTextBoxGotFocus(object? sender, FocusChangedEventArgs e)
     {
-        // Read-only field: clicking into it is a request to pick from the list. Keyboard focus is not: arrowing or tabbing through a form must not pop each dropdown open as it passes (the
-        // keyboard opens it with Enter, Space or Alt+Down below).
         if (IsStrict && e.NavigationMethod == NavigationMethod.Pointer)
         {
             SetCurrentValue(IsDropDownOpenProperty, true);
@@ -220,7 +195,6 @@ public class SuggestBox : TemplatedControl
         switch (e.Key)
         {
             case Key.Down:
-                // A closed box leaves Down alone, so the arrow keys keep moving through the screen; Alt+Down opens it (the usual dropdown shortcut). Once open, Down goes into the list.
                 if (!IsDropDownOpen)
                 {
                     if (!e.KeyModifiers.HasFlag(KeyModifiers.Alt))
@@ -262,7 +236,6 @@ public class SuggestBox : TemplatedControl
                 }
                 else if (IsStrict)
                 {
-                    // A read-only field has no text to type into, so Enter and Space are how the keyboard asks for its list.
                     SetCurrentValue(IsDropDownOpenProperty, true);
                     Repopulate();
                     e.Handled = true;
@@ -284,7 +257,6 @@ public class SuggestBox : TemplatedControl
 
     private void OnPopupClosed(object? sender, EventArgs e)
     {
-        // Light-dismiss / programmatic close - keep our own flag in step without a two-way binding.
         SetCurrentValue(IsDropDownOpenProperty, false);
     }
 
@@ -314,15 +286,6 @@ public class SuggestBox : TemplatedControl
 
     private void Commit(string picked)
     {
-        // Do none of this synchronously: we're called *inside* the PointerReleased/KeyDown handler
-        // that the list item itself raised. Setting Text here is TwoWay-bound to the VM, whose
-        // setter can synchronously repopulate the bound Suggestions collection - which (see
-        // OnPropertyChanged below) calls Repopulate() and mutates the ListBox's own items while
-        // that same ListBoxItem's click is still routing through it. That reentrant mutation, plus
-        // the later Popup close it leaves in an inconsistent state, both throw
-        // ArgumentOutOfRangeException out of Avalonia's detach walk
-        // (OnDetachedFromVisualTreeCore -> SetVisualParent -> AvaloniaList<T>.Remove). Defer the
-        // whole commit to the next dispatcher cycle so the click finishes routing first.
         Dispatcher.UIThread.Post(() =>
         {
             if (!this.IsAttachedToVisualTree())
@@ -355,17 +318,6 @@ public class SuggestBox : TemplatedControl
         return $"{prefix}{picked.Trim()}, ";
     }
 
-    /// <summary>
-    /// The suggestion list a popup-open should show. <see cref="IsStrict"/> fields render an
-    /// <c>IsReadOnly</c> <c>TextBox</c> (see the <c>ControlTheme</c> in FormControls.axaml) - the
-    /// user can never type into one, so <see cref="Text"/> there is never "what's being typed to
-    /// filter," it's always the already-committed value. Filtering by it (as the non-strict path
-    /// does) means a strict field's own current selection is the only thing that can ever match
-    /// itself, permanently hiding every other option the moment a value is set - found 2026-09-11
-    /// when the reader's "Canvas background" picker (Auto/Color/Texture) could only ever show
-    /// "Auto" once that was the set value. Strict fields always get the unfiltered full list;
-    /// only the free-typing (non-strict, e.g. multi-value tag) path filters by what's typed.
-    /// </summary>
     internal static List<string> FilterSuggestions(IEnumerable<string>? suggestions, string? text, bool isStrict, bool multiValue, int maxRows)
     {
         var source = suggestions ?? Array.Empty<string>();
@@ -394,7 +346,6 @@ public class SuggestBox : TemplatedControl
     {
         var wanted = FilterSuggestions(Suggestions, Text, IsStrict, IsMultiValue, MaxRows);
 
-        // In-place update so the ListBox doesn't churn its whole container set each keystroke.
         FilteredItems.Clear();
         foreach (string s in wanted)
         {
@@ -404,7 +355,6 @@ public class SuggestBox : TemplatedControl
         bool has = FilteredItems.Count > 0;
         SetAndRaise(HasFilteredItemsProperty, ref _hasFilteredItems, has);
 
-        // Nothing to show and the user is typing free text -> don't leave an empty popup floating.
         if (!has && !IsStrict)
         {
             SetCurrentValue(IsDropDownOpenProperty, false);

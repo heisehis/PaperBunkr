@@ -6,10 +6,6 @@ using static Paperbunkr.Data.Tests.StoryEventIdentity.StoryEventIdCompletionTest
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>
-/// The sweep end to end, and the "never re-create a merged duplicate" rules in <see cref="StoryEventResolver"/> and
-/// <see cref="StoryArcGroupingResolver"/> (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §4, Q8/Q11).
-/// </summary>
 public class StoryEventIdentitySweepTests : IdentityTestDb
 {
     [Fact]
@@ -18,7 +14,7 @@ public class StoryEventIdentitySweepTests : IdentityTestDb
         var hulk = AddSeries("Hulk", "92", "93");
         var tieIn = AddSeries("Incredible Hulk Annual", "1");
         int cvEvent = AddEvent("Hulk: Planet Hulk", StoryEventOrigin.Provider, hulk, comicVineId: "4512");
-        int metronEvent = AddEvent("Planet Hulk", StoryEventOrigin.Provider, tieIn, metronId: "77");   // no shared issues: only the ids can prove it
+        int metronEvent = AddEvent("Planet Hulk", StoryEventOrigin.Provider, tieIn, metronId: "77");
         var metron = new FakeSource(ComicProvider.Metron);
         metron.CvIdByArc["77"] = "4512";
         var sources = new Dictionary<ComicProvider, IArcIdentitySource> { [ComicProvider.Metron] = metron, [ComicProvider.ComicVine] = new FakeSource(ComicProvider.ComicVine) };
@@ -93,7 +89,7 @@ public class StoryEventIdentitySweepTests : IdentityTestDb
         {
             foreach (var issue in context.Issues)
             {
-                issue.StoryArc = "Hulk: Planet Hulk";      // the ComicVine spelling on the issues
+                issue.StoryArc = "Hulk: Planet Hulk";
                 issue.Publisher = "Marvel";
             }
 

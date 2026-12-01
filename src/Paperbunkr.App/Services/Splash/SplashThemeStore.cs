@@ -8,10 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Splash;
 
-/// <summary>
-/// Reads and writes <c>splash-theme.json</c> next to the database, like <c>insights.json</c> and <c>keymap.json</c>. A missing, unreadable or
-/// malformed file reads as null and is never fatal; saving is best-effort. Construct with no path for an in-memory instance (tests).
-/// </summary>
 public sealed class SplashThemeStore
 {
     private const int Version = 1;
@@ -20,7 +16,6 @@ public sealed class SplashThemeStore
 
     public SplashThemeStore(string? path = null) => _path = path;
 
-    /// <summary>The default location: the database's folder, so a database-path override moves it too.</summary>
     public static string DefaultPath() =>
         Path.Combine(Path.GetDirectoryName(Paperbunkr.Data.PaperbunkrDbContext.GetDefaultDatabasePath()) ?? ".", "splash-theme.json");
 
@@ -78,7 +73,6 @@ public sealed class SplashThemeStore
         return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    /// <summary>Null when the text is not a usable snapshot (bad JSON, unknown version, no usable current palette).</summary>
     internal static SplashThemeSnapshot? Parse(string json)
     {
         try

@@ -12,14 +12,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Renders <see cref="MdBlock"/>s from <see cref="MarkdownLite"/> (docs/superpowers/specs/2026-09-26-about-polish-design.md §2): the
-/// changelog and the legal viewer both use it. Each block is one <see cref="SelectableTextBlock"/> built from inline runs, so a
-/// paragraph wraps as one piece of text and can be selected and copied - the old renderers laid runs out as separate text blocks,
-/// which is what broke sentences mid-line. Links are small inline buttons (keyboard-reachable) that run <see cref="LinkCommand"/>
-/// with the link's target. Every brush is a theme resource, so skins and live theme switches apply. Built in code (no .axaml), so
-/// it needs no XAML weave.
-/// </summary>
 public sealed class MarkdownView : Border
 {
     public static readonly StyledProperty<IReadOnlyList<MdBlock>?> BlocksProperty =
@@ -28,7 +20,6 @@ public sealed class MarkdownView : Border
     public static readonly StyledProperty<double> BaseFontSizeProperty =
         AvaloniaProperty.Register<MarkdownView, double>(nameof(BaseFontSize), 13);
 
-    /// <summary>Resource key of the body text brush. Headings always use <c>PbTextBrush</c>.</summary>
     public static readonly StyledProperty<string> BodyBrushKeyProperty =
         AvaloniaProperty.Register<MarkdownView, string>(nameof(BodyBrushKey), "PbTextBrush");
 
@@ -97,7 +88,6 @@ public sealed class MarkdownView : Border
         _links.Clear();
         _panel.Children.Clear();
 
-        // Inherited by every text block below, so body text needs no binding of its own.
         _bindings.Add(this.Bind(TextElement.ForegroundProperty, this.GetResourceObservable(BodyBrushKey)));
 
         var blocks = Blocks;
@@ -153,8 +143,6 @@ public sealed class MarkdownView : Border
             }
 
             case MdBlockKind.Preformatted:
-                // Wraps rather than scrolling sideways: a nested horizontal ScrollViewer would swallow the wheel inside the outer
-                // vertical one. LICENSE's 80-column lines fit the viewer's width anyway.
                 return new SelectableTextBlock
                 {
                     Text = block.PlainText,

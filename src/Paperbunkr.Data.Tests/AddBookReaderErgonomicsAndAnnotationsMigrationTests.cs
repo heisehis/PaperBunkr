@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddBookReaderErgonomicsAndAnnotations</c> migration (docs/superpowers/specs/
-/// 2026-09-01-books-reader-ergonomics-and-annotations-design.md) - 8 nullable override columns on
-/// Books, 9 columns with defaults on AppSettings, and two new tables (BookHighlights,
-/// BookAnnotationImages). Same shape as <see cref="AddBooksBrowseStateMigrationTests"/>.
-/// </summary>
 public class AddBookReaderErgonomicsAndAnnotationsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260901054450_AddCheckForUpdatesOnStartup";

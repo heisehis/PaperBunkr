@@ -121,8 +121,6 @@ public class EntityProfileCompletionTests : IDisposable
         Assert.Null(context.Characters.Single().ImageCheckedAt);
     }
 
-    // ---- manga creators (AniList, then MangaDex, via the series they are credited on) and locations (ComicVine) ----
-
     private sealed class Staff(Func<ExternalMetadataProvider, string, string, EntityProfile?> find) : Paperbunkr.Data.Metadata.IMangaStaffSource
     {
         public List<(ExternalMetadataProvider Provider, string SeriesId, string Name)> Calls { get; } = new();
@@ -193,8 +191,6 @@ public class EntityProfileCompletionTests : IDisposable
         Assert.Null(check.Creators.Single(c => c.Id == other).ImageUrl);
     }
 
-    // ---- id discovery for entities with no provider id (2026-11-12: most of the user's unlinked creators got one this way) ----
-
     private sealed class IssueAwareSource(Func<int, ComicVineIssueDetails?> issue, Func<string, EntityProfile?> profile) : IEntityProfileSource, IComicVineIssueDetailsSource
     {
         public List<int> IssueCalls { get; } = new();
@@ -254,7 +250,7 @@ public class EntityProfileCompletionTests : IDisposable
             new Staff((_, _, _) => null));
         Assert.Equal(EntityProfileOutcome.Failed, await failing.CompleteAsync(ComicMetadataEntityKind.Creator, withIssue, default));
         using var verify = Context();
-        Assert.Null(verify.Creators.Single(c => c.Id == withIssue).ImageCheckedAt); // retried next time
+        Assert.Null(verify.Creators.Single(c => c.Id == withIssue).ImageCheckedAt);
     }
 
     [Fact]

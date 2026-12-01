@@ -3,14 +3,6 @@ using Avalonia.Logging;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Forwards Avalonia's own platform/rendering log events (GPU init failures, "falling back to
-/// software", D3D/ANGLE/WGL context errors) into the existing <c>startup.log</c> via
-/// <see cref="DiagnosticsService.LogMilestone"/>, so the backend that actually won - and any
-/// silent fallback - is visible after the fact (docs/superpowers/specs/2026-08-27-hardware-
-/// accelerated-rendering-design.md §5). Warning-and-above only, and only for the three areas
-/// where graphics-stack messages land.
-/// </summary>
 public sealed class DiagnosticsLogSink : ILogSink
 {
     private static readonly string[] Areas = { LogArea.Platform, LogArea.Win32Platform, LogArea.Visual };
@@ -40,15 +32,9 @@ public sealed class DiagnosticsLogSink : ILogSink
         }
         catch
         {
-            // Diagnostics must never throw into the code path they observe.
         }
     }
 
-    /// <summary>
-    /// Substitutes Avalonia's <c>{Named}</c> template holes with the positional property values,
-    /// left to right. Not a faithful structured-logging renderer - these messages are rare and
-    /// diagnostic, so approximate substitution is enough.
-    /// </summary>
     private static string Format(string template, object?[]? values)
     {
         if (values is null || values.Length == 0)

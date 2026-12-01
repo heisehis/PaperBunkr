@@ -50,7 +50,6 @@ public class MilestoneResolverTests
             events.Add(Finish(i, Day0.AddDays(i)));
         }
 
-        // Re-reading item 1 later must not count as an 11th item or move the first-finish date.
         events.Add(Finish(1, Day0.AddDays(40)));
 
         var data = Run(events);
@@ -72,7 +71,6 @@ public class MilestoneResolverTests
             events.Add(Open(1, Day0.AddDays(d)));
         }
 
-        // A gap, then a shorter run that must not earn anything.
         events.Add(Open(1, Day0.AddDays(20)));
         events.Add(Open(1, Day0.AddDays(21)));
 
@@ -91,8 +89,8 @@ public class MilestoneResolverTests
         {
             [1] = new(1, 10, "Saga", ContentType.Comic, false),
             [2] = new(2, 10, "Saga", ContentType.Comic, false),
-            [3] = new(3, 10, "Saga", ContentType.Comic, true),   // placeholder: not owned, not required
-            [4] = new(4, 20, "One-shot", ContentType.Comic, false), // single issue: not a "run"
+            [3] = new(3, 10, "Saga", ContentType.Comic, true),
+            [4] = new(4, 20, "One-shot", ContentType.Comic, false),
         };
         var events = new[]
         {
@@ -100,7 +98,6 @@ public class MilestoneResolverTests
             Open(2, Day0.AddDays(2)), Finish(2, Day0.AddDays(3)),
             Open(4, Day0), Finish(4, Day0),
         };
-        // Item 4 is an Open+Finish at one instant, i.e. backfill-shaped, so also exercise the real path with a distinct open.
         events = events.Where(e => e.ItemId != 4).Concat(new[] { Open(4, Day0.AddHours(-2)), Finish(4, Day0) }).ToArray();
 
         var data = Run(events, issues);
@@ -130,7 +127,6 @@ public class MilestoneResolverTests
         Assert.Equal(DateOnly.FromDateTime(Day0.AddDays(2)), data.Earned.Single(m => m.Id == "first-manga-volume").Date);
         Assert.Equal("Dune", data.Earned.Single(m => m.Id == "first-book").Detail);
         Assert.Equal(new DateOnly(2026, 11, 1), data.Earned.Single(m => m.Id == "first-goal").Date);
-        // Newest first.
         Assert.Equal("first-goal", data.Earned[0].Id);
     }
 

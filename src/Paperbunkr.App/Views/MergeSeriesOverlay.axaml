@@ -10,8 +10,6 @@
              x:Class="Paperbunkr.App.Views.MergeSeriesOverlay"
              x:DataType="vm:MergeSeriesScreenViewModel">
 
-    <!-- Merge series (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §3): pick the series that stays; the warning counts the
-         duplicate rows the merge would remove before anything happens. -->
     <UserControl.Styles>
         <Style Selector="Border.candidateRow">
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -25,7 +23,6 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- The candidate list has its own scroller, so the dialog body doesn't scroll as well. -->
     <controls:DialogCard Title="{Binding Title}" Subtitle="Choose the series to keep. The issues of the other series move into it."
                          Size="Small" IsBodyScrollable="False" CloseCommand="{Binding CancelCommand}">
         <StackPanel Spacing="12">

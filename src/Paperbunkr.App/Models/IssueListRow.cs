@@ -11,28 +11,8 @@ using Paperbunkr.Data.VirtualTags;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// One row in the Comic List screen (docs/superpowers/specs/2026-08-18-issue-list-pluggable-sort-
-/// group-design.md) - a flat, cross-series projection of one <see cref="Paperbunkr.Data.Entities.Issue"/>,
-/// same rationale as <see cref="SeriesCardSample"/>: avoid holding live EF-tracked entities for a
-/// potentially-library-wide list, and precompute the one cross-entity field (<see cref="SeriesName"/>)
-/// once instead of re-joining per sort click.
-///
-/// <para>
-/// An <see cref="ObservableObject"/> (was a plain init-only POCO) since <see cref="IsSelected"/>
-/// (docs/superpowers/specs/2026-08-24-library-multiselect-slice1-design.md) needs live change
-/// notification for a tile's selected-state visuals - identical rationale to
-/// <see cref="IssueCardSample"/>'s own earlier conversion. Every other property stays exactly as it
-/// was: <c>init</c>-only, rebuilt fresh on every reload/re-sort/re-group by
-/// <c>IssueListScreenViewModel.Render</c> - which is also why that method must re-stamp
-/// <see cref="IsSelected"/> from the live selection set on every rebuild, or a re-sort would silently
-/// wipe the visible selection.
-/// </para>
-/// </summary>
 public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IVariableWidthTile, ICoverKeyProvider, ITileProgressSource, IPlaceholderCoverSource
 {
-    /// <summary>Panorama's variable-width virtualizing panel packs rows against this - the same
-    /// value the tile's DataTemplate binds its own <c>Width</c> to.</summary>
     double IVariableWidthTile.PreferredWidth => PanoramaCellWidth;
 
     public int Id { get; init; }
@@ -59,8 +39,6 @@ public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IV
     public bool IsMissing { get; init; }
     public required IBrush CoverBrush { get; init; }
 
-    // --- Slice 1 CE-catalog fields (docs/superpowers/specs/2026-08-18-library-book-centric-
-    // redesign-design.md) - the remaining real CE comparer/grouper columns not covered above. ---
     public string? Volume { get; init; }
     public float? VolumeSortKey { get; init; }
     public string? Penciller { get; init; }
@@ -104,56 +82,29 @@ public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IV
     public string? ScanInformation { get; init; }
     public int BookmarkCount { get; init; }
 
-    // --- Slice 3 fields (docs/superpowers/specs/2026-08-18-library-book-centric-redesign-design.md) -
-    // Library's card templates retargeted from SeriesCardSample to this type need these. ---
-
     public string? ContentTypeLabel { get; init; }
 
-    /// <summary>Series-level current values, for the tile context menu's radio ✓ marks (mirrors
-    /// <see cref="ContentTypeLabel"/>). Raw enum names, e.g. "Ongoing" / "Reading" / "RightToLeft".</summary>
     public string? SeriesStatusLabel { get; init; }
     public string? ReadingStatusLabel { get; init; }
     public string? ReadingDirectionLabel { get; init; }
 
-    /// <summary>Gates the tile context menu's Reading Direction submenu, same rationale as the old
-    /// <c>SeriesCardSample.IsMangaFamily</c> - only meaningful once the issue's series is classified
-    /// as manga-family.</summary>
     public bool IsMangaFamily => ContentTypeLabel is "Manga" or "Manhua" or "Manhwa";
 
-    /// <summary>True for a book mirrored from another Paperbunkr's shared library (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md section 7.2). It has no local file, but it is readable.</summary>
     public bool IsRemote { get; init; }
 
-    /// <summary>The remote library's display name, when <see cref="IsRemote"/>.</summary>
     public string? RemoteSourceName { get; init; }
 
-    /// <summary>"Readable content exists": a local file, or a remote book whose pages the host serves.</summary>
     public bool HasFile => !string.IsNullOrEmpty(FilePath) || IsRemote;
 
-    /// <summary>Cache-file stem for this issue's current file identity - what
-    /// <c>CoverImageConverter</c> binds against (docs/superpowers/specs/2026-08-27-cover-thumbnail-
-    /// identity-validation-design.md).</summary>
     public string CoverKey => CoverFingerprint.Stem(Id, FilePath, FileSize);
     public bool HasPublisher => !string.IsNullOrWhiteSpace(Publisher);
     public bool HasLanguage => !string.IsNullOrWhiteSpace(LanguageIso);
 
-    /// <summary>docs/superpowers/specs/2026-09-13-preferences-cosmetic-toggles-design.md -
-    /// NumericRatingThumbnails' hover-reveal badge only makes sense once the issue actually has a
-    /// rating.</summary>
     public bool HasRating => Rating.HasValue;
 
-    /// <summary>docs/superpowers/specs/2026-09-13-preferences-cosmetic-toggles-design.md - the real
-    /// "has custom thumbnail" check the cover-art-override feature uses; <c>Issue.CustomThumbnailKey</c>
-    /// is a dead/unused column, not this.</summary>
     public bool HasCustomCover { get; init; }
 
-    /// <summary>Gate for the <c>DogEarThumbnails</c> hover/selected page-2 peek - mirrors CE's own
-    /// condition exactly (<see cref="DogEarEligibility"/>).</summary>
     public bool DogEarEligible => DogEarEligibility.IsEligible(PageCount, IsMissing, HasCustomCover) && HasFile;
-
-    // --- ShowToolTips hover-tooltip content (docs/superpowers/specs/2026-09-13-preferences-cosmetic-
-    // toggles-design.md) - CE's own tooltip fields: caption/title, artist info, summary, file size,
-    // format. This codebase splits credits into separate Writer/Penciller fields rather than CE's one
-    // combined line, so WriterAndPenciller joins the two non-null ones with ", ".
 
     private const int SummaryExcerptMaxLength = 150;
 
@@ -167,18 +118,14 @@ public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IV
 
     public bool HasSummaryExcerpt => !string.IsNullOrEmpty(SummaryExcerpt);
 
-    // ---- Library preview panel display strings (docs/superpowers/specs/2026-09-26-library-preview-panel-v2-design.md §3) ----
-
     public bool HasSummary => !string.IsNullOrWhiteSpace(Summary);
 
-    /// <summary>"#7 · Sinister Dealings" - number and title, whichever exist.</summary>
     public string PreviewSubtitle => string.Join(" · ", new[]
     {
         string.IsNullOrWhiteSpace(Number) ? null : $"#{Number}",
         string.IsNullOrWhiteSpace(Title) || string.Equals(Title, SeriesName, StringComparison.OrdinalIgnoreCase) ? null : Title,
     }.Where(s => s is not null));
 
-    /// <summary>"Mar 2026 · 32 pages" - release date (else year) and page count, whichever exist.</summary>
     public string PreviewDateAndPages => string.Join(" · ", new[]
     {
         ReleasedTime is { } released ? released.ToString("MMM yyyy", System.Globalization.CultureInfo.CurrentCulture) : Year?.ToString(),
@@ -208,22 +155,18 @@ public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IV
 
     public bool HasStory => HasStoryArc || HasCharacters || HasTeams || HasLocations || HasGenre;
 
-    /// <summary>One-line hint shown while Story is collapsed: the arc, else the first few characters.</summary>
     public string? StoryHint => HasStoryArc ? StoryArc : HasCharacters ? Characters : Genre;
 
-    /// <summary>The file's container format (CBZ, PDF…), falling back to the metadata Format.</summary>
     public string? PreviewFormat => !string.IsNullOrWhiteSpace(FileFormat) ? FileFormat : Format;
 
     public bool HasFileSection => HasFileSizeDisplay || !string.IsNullOrWhiteSpace(PreviewFormat) || !string.IsNullOrWhiteSpace(FileName);
 
-    /// <summary>One-line hint shown while File is collapsed: "CBZ · 84 MB · Silk 007.cbz".</summary>
     public string FileHint => string.Join(" · ", new[] { PreviewFormat, FileSizeDisplay, FileName }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
     public bool HasFileName => !string.IsNullOrWhiteSpace(FileName);
 
     public bool HasPageCount => PageCount is > 0;
 
-    /// <summary>"32" - the pages line of the File section.</summary>
     public string? PageCountDisplay => PageCount?.ToString();
 
     public bool HasReleaseDate => ReleasedTime is not null || Year is not null;
@@ -236,7 +179,6 @@ public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IV
 
     public bool HasFormat => !string.IsNullOrWhiteSpace(Format);
 
-    /// <summary>Known edition labels from structured Format metadata only; ordinary or unknown values remain unbadged.</summary>
     public string? EditionRibbonLabel => Format?.Trim().ToLowerInvariant() switch
     {
         "annual" => "ANNUAL",
@@ -251,54 +193,30 @@ public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IV
 
     public bool HasEditionRibbon => EditionRibbonLabel is not null;
 
-    /// <summary>Panorama grid's per-tile width, same <see cref="SeriesCardSample.ComputePanoramaWidth"/>
-    /// math as the old series-card version - just fed by this issue's own cover instead of a
-    /// series' chosen "cover issue".</summary>
     public double PanoramaWidth { get; init; }
 
-    /// <summary>Full cell width - cover plus the ring gutter each side (see <see cref="SeriesCardSample.PanoramaRingGutter"/>).</summary>
     public double PanoramaCellWidth => PanoramaWidth + (2 * SeriesCardSample.PanoramaRingGutter);
 
-    /// <summary>Preview panel hero cover height at <see cref="SeriesCardSample.HeroCoverWidth"/>, from this cover's own aspect ratio.</summary>
     public double HeroCoverHeight => PanoramaWidth > 0 ? SeriesCardSample.HeroCoverWidth * SeriesCardSample.PanoramaHeight / PanoramaWidth : SeriesCardSample.HeroCoverWidth * 1.5;
 
-    // --- Series-level aggregates (2026-09-03 sort/group pool unification) - the issue's own
-    // series' totals, so IssueListSortField.SeriesIssueCount / SeriesUnreadCount resolve on a
-    // per-issue row too, and so a per-series card's RepresentativeRow carries them. ---
     public int SeriesIssueCount { get; init; }
     public int SeriesUnreadCount { get; init; }
 
-    // --- ITileProgressSource (docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md #1/#2).
-    // ReadPercentage is 0-100 (Issue.ReadPercentage(), same scale Home divides by 100). ---
-    /// <summary>Text for the generated placeholder cover (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #18).</summary>
     public string? CoverTitle => SeriesName;
     public bool IsCoverFileMissing => IsMissing;
     public double ReadFraction => IsRead ? 1.0 : Math.Clamp(ReadPercentage / 100.0, 0.0, 1.0);
     public bool IsFinished => IsRead;
     public bool IsRightToLeft => ReadingDirectionLabel == "RightToLeft";
 
-    // --- docs/superpowers/specs/2026-09-12-library-sort-group-axes-design.md. ---
     public bool? IsFinalIssue { get; init; }
     public bool HasPendingProposal { get; init; }
     public int PendingProposalCount { get; init; }
 
-    /// <summary>Evaluated <c>VirtualTagDefinition.CaptionFormat</c> result per enabled tag, keyed by
-    /// <c>VirtualTagDefinition.Id</c> - only populated when <see cref="FromIssue"/> is given a
-    /// non-empty <c>virtualTags</c> list. Empty otherwise, never null, so
-    /// <c>GetValueOrDefault</c> callers don't need a null check.</summary>
     public IReadOnlyDictionary<int, string> VirtualTagValues { get; init; } = new Dictionary<int, string>();
 
     [ObservableProperty]
     private bool _isSelected;
 
-    /// <summary>
-    /// Pure projection of one <see cref="Issue"/> into a flat, non-EF-tracked row. Extracted from
-    /// <c>IssueListScreenViewModel.ToRow</c> so <see cref="SeriesCardSample.FromSeries"/> can build
-    /// a series' representative row from the same code (2026-09-03 sort/group pool unification).
-    /// <paramref name="series"/> is passed explicitly rather than read off <c><paramref name="issue"/>.Series</c>
-    /// - a cover issue reached through a series' <c>Issues</c> collection may have its back-ref
-    /// navigation unset.
-    /// </summary>
     public static IssueListRow FromIssue(Issue issue, Series series, Func<int, bool>? isSelected = null,
         IReadOnlyList<VirtualTagDefinition>? virtualTags = null) => new()
     {

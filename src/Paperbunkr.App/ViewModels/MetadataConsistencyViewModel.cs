@@ -11,7 +11,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One series + check with its outlying issues, as a Library Health row.</summary>
 public sealed class ConsistencyFindingRow
 {
     public ConsistencyFindingRow(ConsistencyFinding finding)
@@ -31,20 +30,13 @@ public sealed class ConsistencyFindingRow
         _ => "Age rating",
     };
 
-    /// <summary>What most of the series has, in words.</summary>
     public string ExpectedLabel => Finding.Check == ConsistencyCheck.Year ? $"Most issues are around {Finding.Expected}" : $"Most issues have {Finding.Expected}";
 
     public IReadOnlyList<ConsistencyOutlierRow> Outliers { get; }
 }
 
-/// <summary>One outlying issue: what it has, and the issue to open in the editor.</summary>
 public sealed record ConsistencyOutlierRow(int IssueId, string Label);
 
-/// <summary>
-/// Library Health's "Metadata consistency" section (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.4): issues whose year,
-/// publisher or age rating disagrees with the rest of their series. Report-only - each outlier opens in the issue editor. Results are
-/// held for the session and recomputed on Rescan. "This is intended" dismisses one series + check.
-/// </summary>
 public sealed partial class MetadataConsistencyViewModel : ObservableObject
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -56,10 +48,8 @@ public sealed partial class MetadataConsistencyViewModel : ObservableObject
         _defer = defer ?? (action => Dispatcher.UIThread.Post(action));
     }
 
-    /// <summary>Opens a series' Detail page. Set by the shell.</summary>
     public Action<int>? OpenSeries { get; set; }
 
-    /// <summary>Opens the issue editor on one issue. Set by the shell.</summary>
     public Action<int>? OpenIssueEditor { get; set; }
 
     public ObservableCollection<ConsistencyFindingRow> Rows { get; } = new();
@@ -130,7 +120,6 @@ public sealed partial class MetadataConsistencyViewModel : ObservableObject
         }
     }
 
-    /// <summary>"This is intended": remembers the dismissal now, removes the row one tick later (its own button is still raising the click).</summary>
     [RelayCommand]
     private void Intended(ConsistencyFindingRow? row)
     {

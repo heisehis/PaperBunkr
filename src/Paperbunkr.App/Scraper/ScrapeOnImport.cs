@@ -12,11 +12,6 @@ using Paperbunkr.Data.Events;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>
-/// Scrape on import (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 9): comics a library scan just added
-/// are scraped in the background, unattended, when "Scrape new files automatically" is on and Metron is connected. It never blocks the import:
-/// confident matches apply, the rest wait in the review list. Manga is left to its own sources.
-/// </summary>
 public sealed class ScrapeOnImport : IDisposable
 {
     private readonly LibraryEvents _events;
@@ -35,7 +30,6 @@ public sealed class ScrapeOnImport : IDisposable
 
     public void Dispose() => _events.LibraryScanCompleted -= OnScanCompleted;
 
-    /// <summary>The comics of <paramref name="addedIds"/> this feature should scrape now (empty when it is off or Metron isn't connected).</summary>
     public IReadOnlyList<int> Eligible(IReadOnlyList<int> addedIds)
     {
         if (addedIds.Count == 0)
@@ -72,7 +66,6 @@ public sealed class ScrapeOnImport : IDisposable
             }
             catch (Exception)
             {
-                // Best effort: the comics stay unmatched, and "Scrape all unmatched" or the scheduled scrape picks them up.
             }
         });
     }

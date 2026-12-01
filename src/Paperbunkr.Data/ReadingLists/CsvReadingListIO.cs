@@ -6,15 +6,8 @@ using Paperbunkr.Data.ReadingLists.Matching;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>
-/// CSV import (docs/superpowers/specs/2026-08-06-reading-lists-design.md §5). Paperbunkr-defined —
-/// no CE or CBLManager precedent (CBLManager only ever did CBL) — deliberately symmetric with CBL's
-/// match-key fields so it shares <see cref="ReadingListMatcher"/> with <see cref="CblReadingListIO"/>.
-/// Header row: <c>Series,Number,Volume,Year,Format</c> — only Series/Number required, rest optional.
-/// </summary>
 public static class CsvReadingListIO
 {
-    /// <summary>Stored on <see cref="ReadingListItemSource.SourceKey"/> for entries that came from a .csv file.</summary>
     public const string SourceKey = "csv";
 
     public static CsvImportResult Import(PaperbunkrDbContext context, string filePath, string? listName = null)
@@ -87,11 +80,6 @@ public static class CsvReadingListIO
         return new PreparedReadingList(list.Name, references) { Skipped = skippedRows };
     }
 
-    /// <summary>
-    /// CSV export (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §6): the import's columns plus
-    /// <c>Read</c>, <c>Owned</c> and <c>Note</c>. <see cref="Import"/> finds columns by header name, so an exported file re-imports as-is.
-    /// A note's line breaks become spaces - the importer reads one record per line.
-    /// </summary>
     public static string Write(PaperbunkrDbContext context, int readingListId)
     {
         var list = context.ReadingLists.AsNoTracking()
@@ -126,7 +114,6 @@ public static class CsvReadingListIO
 
     private static string? Field(List<string> fields, int index) => index >= 0 && index < fields.Count ? fields[index] : null;
 
-    /// <summary>Minimal RFC4180-style line splitter: handles quoted fields, embedded commas, and doubled-quote escaping. No external CSV dependency for a five-column format.</summary>
     private static List<string> ParseLine(string line)
     {
         var fields = new List<string>();
@@ -175,9 +162,7 @@ public static class CsvReadingListIO
     }
 }
 
-/// <summary>OwnedCount/PlaceholderCount reflect the resolved issues' current state (whether the placeholder was created just now or already existed from an earlier import), not strictly "created this run" — matching what CBLManager's own import summary reported.</summary>
 public record CsvImportResult(ReadingList List, int OwnedCount, int PlaceholderCount, List<string> SkippedRows)
 {
-    /// <summary>What became of every row (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.7).</summary>
     public ImportReport? Report { get; init; }
 }

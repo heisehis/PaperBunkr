@@ -4,17 +4,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>What <see cref="PageReportService.Upsert"/> replaced, so the reader's "Undo" can put it back.</summary>
 public sealed record PageReportUndo(int IssueId, int PageNumber, bool WasNew, PageReportReason PreviousReason, bool PreviousAcknowledged);
 
-/// <summary>
-/// Reads and writes <see cref="PageReport"/> rows (docs/superpowers/specs/2026-09-21-comic-reader-page-
-/// intelligence-design.md §4). Each method saves its own change, so callers (the reader, Library Health) stay
-/// one-liners.
-/// </summary>
 public static class PageReportService
 {
-    /// <summary>Creates the report for the page, or - if it is already reported - updates its reason and un-dismisses it.</summary>
     public static PageReportUndo Upsert(PaperbunkrDbContext context, int issueId, int pageNumber, PageReportReason reason)
     {
         var existing = context.PageReports.FirstOrDefault(r => r.IssueId == issueId && r.PageNumber == pageNumber);
@@ -38,7 +31,6 @@ public static class PageReportService
         return undo;
     }
 
-    /// <summary>Reverses an <see cref="Upsert"/>: deletes a report that upsert created, or restores the reason and dismissed state it overwrote.</summary>
     public static void Undo(PaperbunkrDbContext context, PageReportUndo undo)
     {
         var report = context.PageReports.FirstOrDefault(r => r.IssueId == undo.IssueId && r.PageNumber == undo.PageNumber);
@@ -60,7 +52,6 @@ public static class PageReportService
         context.SaveChanges();
     }
 
-    /// <summary>Library Health's Dismiss: hides the report without deleting it, so a later re-report can bring it back.</summary>
     public static void Acknowledge(PaperbunkrDbContext context, int reportId)
     {
         var report = context.PageReports.Find(reportId);
@@ -73,7 +64,6 @@ public static class PageReportService
         context.SaveChanges();
     }
 
-    /// <summary>Removes a report outright (used when its page is tagged Deleted from Library Health).</summary>
     public static void Remove(PaperbunkrDbContext context, int reportId)
     {
         var report = context.PageReports.Find(reportId);

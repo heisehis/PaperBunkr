@@ -3,14 +3,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Startup's move off the themes retired on 2026-11-09 (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md "Migration"): each retired
-/// theme lands on its nearest kept theme with its accent carried, an OLED variant becomes dark + True black, bare keys of families that gained
-/// variants are written in full, and a second run changes nothing.
-/// </summary>
 public class ThemeKeyMigrationTests
 {
-    // The catalog's answer in slice 3: these families gained a second variant, so their bare key stands for the first one.
     private static string? FullKeyOf(string family) => family switch
     {
         "windows_11" => "windows_11:light",
@@ -76,7 +70,7 @@ public class ThemeKeyMigrationTests
         Assert.Equal("reading_room:lamplight", settings.LastDarkThemeKey);
         Assert.Equal("nordic_frost:light", settings.LastLightThemeKey);
         Assert.Null(settings.AccentOverrideHex);
-        Assert.Null(result.Notice);                     // the look on screen did not move, so there is nothing to say
+        Assert.Null(result.Notice);
     }
 
     [Fact]

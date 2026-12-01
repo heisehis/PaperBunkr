@@ -3,15 +3,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises every derived value in <see cref="IssueMetadataExtensions"/> (docs/superpowers/specs/
-/// 2026-08-17-metadata-model-phase1-canonical-metadata-design.md) - all resolved dynamically, none
-/// stored. <see cref="NumberType_ClassifiesExamples"/> covers the exact example set from this
-/// phase's design doc §71, taken verbatim.
-/// </summary>
 public class IssueMetadataExtensionsTests
 {
-    /// <summary>docs/superpowers/specs/2026-08-28-series-detail-specials-tab-design.md - Format-only, raw field not EffectiveFormat (a pending proposal shouldn't move an issue in/out of Specials).</summary>
     [Fact]
     public void IsSpecial_FormatValue_DelegatesToSpecialFormatCatalog()
     {
@@ -33,7 +26,6 @@ public class IssueMetadataExtensionsTests
         Assert.False(issue.IsSpecial());
     }
 
-    // CE formula: 0 when LastPageRead <= 0 or PageCount unknown, else (LastPageRead+1)*100/PageCount clamped to 1..100.
     [Theory]
     [InlineData(null, 0, 0)]
     [InlineData(null, 100, 0)]
@@ -41,8 +33,8 @@ public class IssueMetadataExtensionsTests
     [InlineData(1, 100, 2)]
     [InlineData(49, 100, 50)]
     [InlineData(99, 100, 100)]
-    [InlineData(150, 100, 100)] // clamped, defensive against bad data
-    [InlineData(9, 10, 100)] // a short issue reaches 100% at its last page (no longer 90%)
+    [InlineData(150, 100, 100)]
+    [InlineData(9, 10, 100)]
     [InlineData(18, 20, 95)]
     public void ReadPercentage_UsesCeFormula(int? lastPageRead, int? pageCount, double expected)
     {
@@ -99,7 +91,6 @@ public class IssueMetadataExtensionsTests
         Assert.True(new Issue { LastPageRead = null, PageCount = 100 }.IsUnread());
     }
 
-    /// <summary>Behaviour change of the 2026-09-25 CE fix: with an unknown page count and a real position the issue is in progress, where it used to count as unread.</summary>
     [Fact]
     public void UnknownPageCount_WithLastPageRead_IsInProgress()
     {
@@ -114,7 +105,7 @@ public class IssueMetadataExtensionsTests
     [InlineData("10.5", 10.5f)]
     [InlineData("½", 0.5f)]
     [InlineData("-1", -1f)]
-    [InlineData("1A", 1f)] // TextNumberFloat extracts the leading numeric prefix, confirmed via real behavior - sorts near "1", not at the end alphabetically
+    [InlineData("1A", 1f)]
     [InlineData("Annual 1", 1f)]
     [InlineData(null, null)]
     public void NumberSortKey_NumericOrNull(string? number, float? expected)
@@ -131,7 +122,6 @@ public class IssueMetadataExtensionsTests
         Assert.Null(new Issue { Volume = null }.VolumeSortKey());
     }
 
-    /// <summary>Every example from this phase's design doc §71 test-case list, verbatim.</summary>
     [Theory]
     [InlineData("1", IssueNumberType.Numeric)]
     [InlineData("2", IssueNumberType.Numeric)]
@@ -188,9 +178,6 @@ public class IssueMetadataExtensionsTests
         Assert.Null(issue.FileFormat());
         Assert.False(issue.IsLinked());
     }
-
-    // --- EffectiveTitle/Format/Volume/Number/Count/Year (docs/superpowers/specs/2026-08-17-
-    // metadata-model-phase2a-metadata-proposals-design.md) ---
 
     private static MetadataProposal Proposal(MetadataProposalField field, string? value, MetadataProposalStatus status, System.DateTime? createdAt = null) =>
         new()
@@ -282,8 +269,8 @@ public class IssueMetadataExtensionsTests
             MetadataProposals =
             {
                 Proposal(MetadataProposalField.Title, "Inferred Title", MetadataProposalStatus.Accepted),
-                Proposal(MetadataProposalField.Number, "99", MetadataProposalStatus.Accepted), // ignored - Number is already stored
-                Proposal(MetadataProposalField.Volume, "3", MetadataProposalStatus.Pending), // ignored - not accepted
+                Proposal(MetadataProposalField.Number, "99", MetadataProposalStatus.Accepted),
+                Proposal(MetadataProposalField.Volume, "3", MetadataProposalStatus.Pending),
             },
         };
 

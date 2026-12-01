@@ -9,7 +9,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #18 - typographic placeholder for a missing cover.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PlaceholderCoverTests
 {
@@ -20,13 +19,13 @@ public class PlaceholderCoverTests
 
     [Theory]
     [InlineData("Absolute Batman", "AB")]
-    [InlineData("The Amazing Spider-Man", "ASM")]      // leading "The" skipped, hyphen splits, capped at 3
+    [InlineData("The Amazing Spider-Man", "ASM")]
     [InlineData("batman", "B")]
     [InlineData("One Piece Omnibus Edition", "OPO")]
     [InlineData("  ", "?")]
     [InlineData("", "?")]
     [InlineData(null, "?")]
-    [InlineData("The", "T")]                            // a lone "The" is the name, not a prefix
+    [InlineData("The", "T")]
     public void InitialsFor_TakesUpToThreeWordInitials(string? name, string expected)
         => Assert.Equal(expected, PlaceholderCoverText.InitialsFor(name));
 
@@ -55,13 +54,13 @@ public class PlaceholderCoverTests
         var host = new Grid { Children = { image, placeholder } };
         Assert.NotNull(host);
 
-        AsyncCoverImage.SetSourceId(image, "7001-aaaaaaaa"); // generation 1: decode pending - NOT a missing cover
+        AsyncCoverImage.SetSourceId(image, "7001-aaaaaaaa");
         Assert.False(placeholder.IsVisible, "still loading must not flash placeholder text");
 
-        AsyncCoverImage.Apply(image, "7001-aaaaaaaa", generation: 1, decoded: null); // empty decode: genuinely no cover
+        AsyncCoverImage.Apply(image, "7001-aaaaaaaa", generation: 1, decoded: null);
         Assert.True(placeholder.IsVisible);
 
-        AsyncCoverImage.SetSourceId(image, "7002-bbbbbbbb"); // container recycled to another issue
+        AsyncCoverImage.SetSourceId(image, "7002-bbbbbbbb");
         Assert.False(placeholder.IsVisible);
     }
 
@@ -72,10 +71,10 @@ public class PlaceholderCoverTests
         var placeholder = new PlaceholderCoverText();
         _ = new Grid { Children = { image, placeholder } };
 
-        AsyncCoverImage.SetSourceId(image, "7001-aaaaaaaa"); // generation 1
-        AsyncCoverImage.SetSourceId(image, "7002-bbbbbbbb"); // generation 2 (recycled)
+        AsyncCoverImage.SetSourceId(image, "7001-aaaaaaaa");
+        AsyncCoverImage.SetSourceId(image, "7002-bbbbbbbb");
 
-        AsyncCoverImage.Apply(image, "7001-aaaaaaaa", generation: 1, decoded: null); // late result for the OLD issue
+        AsyncCoverImage.Apply(image, "7001-aaaaaaaa", generation: 1, decoded: null);
 
         Assert.False(placeholder.IsVisible);
     }

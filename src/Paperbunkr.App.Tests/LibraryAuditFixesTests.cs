@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>2026-09-26 Library audit fixes - CE-parity string sorting and the singular issue count.</summary>
 public class LibraryAuditFixesTests
 {
     private static readonly IBrush Brush = Brushes.Gray;

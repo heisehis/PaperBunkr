@@ -8,19 +8,13 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>One provider's lookup for the classifier. A seam so tests never touch the network.</summary>
 public interface IContentTypeEvidenceSource
 {
     ExternalMetadataProvider Provider { get; }
 
-    /// <summary>
-    /// The best-matching entry for the series' titles with its implied type, or null when nothing scored at the review threshold.
-    /// Throws <see cref="MetadataProviderUnavailableException"/> when the call itself failed.
-    /// </summary>
     Task<ContentTypeEvidenceItem?> GetEvidenceAsync(IReadOnlyList<string> knownTitles, CancellationToken cancellationToken);
 }
 
-/// <summary>Adapts an <see cref="IMetadataProvider"/> (MangaBaka, AniList, MangaDex): search by the primary title, score, fetch the best, map its type.</summary>
 public sealed class MetadataProviderEvidenceSource : IContentTypeEvidenceSource
 {
     private readonly IMetadataProvider _provider;
@@ -59,10 +53,8 @@ public sealed class MetadataProviderEvidenceSource : IContentTypeEvidenceSource
 
 public enum SeriesClassifyKind
 {
-    /// <summary>Not searched; <see cref="SeriesClassifyResult.SkipReason"/> says why.</summary>
     Skipped,
 
-    /// <summary>Every source failed; nothing was written so the series is retried soon.</summary>
     Unavailable,
 
     NoMatch,
@@ -74,11 +66,6 @@ public sealed record SeriesClassifyResult(SeriesClassifyKind Kind, string? SkipR
 
 public sealed record ContentTypeBatchResult(int Examined, int Applied, int Queued, int NoMatch, int Skipped, int Unavailable, bool BudgetReached);
 
-/// <summary>
-/// The tracker-driven content-type classifier (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md): skip gate, then each
-/// source in order (MangaBaka, AniList, MangaDex) until the answer is certain, then <see cref="ContentTypeDecision"/>. It creates no
-/// tracker link and enqueues no file write-back.
-/// </summary>
 public sealed class ContentTypeClassificationService
 {
     public const int NoMatchRetryDays = 90;
@@ -92,15 +79,10 @@ public sealed class ContentTypeClassificationService
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
     }
 
-    /// <summary>
-    /// Why a series is not worth searching: strong Western evidence a tracker would only contradict with a false match. Needs
-    /// <see cref="Series.Issues"/> loaded. Null means "search it".
-    /// </summary>
     public static string? SkipReason(Series series) => SkipReason(
         series.GcdSeriesId, series.ContentTypeSource, series.ContentType,
         series.Issues.Select(i => i.Publisher), series.Issues.Any(i => i.MetadataSource is not null));
 
-    /// <summary>The same gate over plain values, so the review queue can evaluate it from a projection without loading every issue.</summary>
     public static string? SkipReason(int? gcdSeriesId, ContentTypeSource source, ContentType type, IEnumerable<string?> publishers, bool scrapedFromComicVineOrMetron)
     {
         if (gcdSeriesId is not null)
@@ -126,7 +108,6 @@ public sealed class ContentTypeClassificationService
         return null;
     }
 
-    /// <summary>Whether the automatic sweep should look at the series now (a forced run on a selection ignores this).</summary>
     public static bool IsDue(Series series, DateTime nowUtc)
     {
         if (series.ContentTypeLocked || series.RemoteSourceId is not null || series.ContentTypeCheck == ContentTypeCheck.Skipped)
@@ -149,7 +130,6 @@ public sealed class ContentTypeClassificationService
                 && (series.ContentTypeCheckedUtc is null || (nowUtc - series.ContentTypeCheckedUtc.Value).TotalDays >= NoMatchRetryDays));
     }
 
-    /// <summary>Classifies one series in place (the caller saves). Needs <see cref="Series.Issues"/> and <see cref="Series.Titles"/> loaded.</summary>
     public async Task<SeriesClassifyResult> ClassifyAsync(Series series, bool askBefore, CancellationToken cancellationToken)
     {
         string? skip = SkipReason(series);
@@ -180,7 +160,6 @@ public sealed class ContentTypeClassificationService
                 continue;
             }
 
-            // Stop as soon as the answer is certain - each further call is a throttled request.
             if (ContentTypeDecision.Decide(evidence, corroboration, askBefore: false).Kind == ContentTypeOutcomeKind.AutoApply)
             {
                 break;
@@ -209,11 +188,6 @@ public sealed class ContentTypeClassificationService
         }
     }
 
-    /// <summary>
-    /// Walks the due series (never-checked first, then oldest check) spending at most <paramref name="searchBudget"/> searches, saving after each so an
-    /// interrupted run keeps its progress. <paramref name="onlySeriesIds"/> forces exactly those series regardless of due-ness (a user's "Classify
-    /// selected"); locked series are still never touched.
-    /// </summary>
     public async Task<ContentTypeBatchResult> ClassifyBatchAsync(
         Func<PaperbunkrDbContext> contextFactory,
         bool askBefore,
@@ -268,7 +242,6 @@ public sealed class ContentTypeClassificationService
                 case SeriesClassifyKind.Unavailable:
                     unavailable++;
                     searches++;
-                    // A provider outage: stop rather than burn the budget failing on every series.
                     if (++consecutiveUnavailable >= 5)
                     {
                         return new ContentTypeBatchResult(examined, applied, queued, noMatch, skipped, unavailable, false);

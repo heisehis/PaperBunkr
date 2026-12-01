@@ -5,7 +5,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The action catalog, the resolved keymap, the default keymap and the JSON store (docs/superpowers/specs/2026-10-03-input-service-design.md §5.1-§5.4, §7).</summary>
 public class InputKeymapTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"paperbunkr_keymap_test_{Guid.NewGuid():N}");
@@ -39,8 +38,6 @@ public class InputKeymapTests : IDisposable
 
         return new InputKeymap(catalog, config ?? new KeymapConfig());
     }
-
-    // ----- Catalog -----
 
     [Fact]
     public void CoreCatalog_RegistersEveryCoreAction_WithUniqueIds()
@@ -77,8 +74,6 @@ public class InputKeymapTests : IDisposable
         Assert.Null(catalog.Find(default));
         Assert.Null(catalog.Find("Nope.Nothing"));
     }
-
-    // ----- Defaults -----
 
     [Fact]
     public void DefaultKeymap_HasNoSameScopeOverlappingConflicts()
@@ -117,8 +112,6 @@ public class InputKeymapTests : IDisposable
         Assert.Contains(Key_(Key.F5), keymap.GetBindings(InputActionIds.Refresh));
         Assert.Empty(keymap.GetBindings(InputActionIds.ToggleDoublePageMode));
     }
-
-    // ----- Overrides -----
 
     [Fact]
     public void Override_ReplacesTheWholeDefaultList_AndUpdatesTheIndex()
@@ -213,8 +206,6 @@ public class InputKeymapTests : IDisposable
         Assert.Equal(["Ctrl+G"], keymap.Config.Overrides["Plugin.Gone"]);
     }
 
-    // ----- Renames -----
-
     [Fact]
     public void AnOverrideUnderAFormerId_IsReKeyedToTheCurrentId()
     {
@@ -245,8 +236,6 @@ public class InputKeymapTests : IDisposable
         Assert.DoesNotContain("Old.Name", config.Overrides.Keys);
     }
 
-    // ----- Conflicts -----
-
     [Fact]
     public void Conflicts_NeedTheSameScopeAndOverlappingContexts()
     {
@@ -259,10 +248,8 @@ public class InputKeymapTests : IDisposable
             Info("T.PagedX", InputScope.Reader, InputContext.Paged, Key_(Key.X)),
             Info("T.GlobalX", InputScope.Global, InputContext.Always, Key_(Key.X)));
 
-        // Disjoint contexts may share a key: only one is ever active.
         Assert.Empty(keymap.FindConflicts("T.PagedLeft", Key_(Key.Left)));
 
-        // Always overlaps everything in its own scope, but a different scope is layering, not a conflict.
         var conflicts = keymap.FindConflicts("T.AlwaysX", Key_(Key.X));
         Assert.Equal(["T.PagedX"], conflicts.Select(c => c.Other.Id));
         Assert.Empty(keymap.FindConflicts("T.GlobalX", Key_(Key.X)));
@@ -276,8 +263,6 @@ public class InputKeymapTests : IDisposable
         Assert.Empty(keymap.FindConflicts("T.One", Key_(Key.Z)));
         Assert.Empty(keymap.FindConflicts("T.Missing", Key_(Key.A)));
     }
-
-    // ----- Store -----
 
     private string KeymapPath() => Path.Combine(_dir, "keymap.json");
 
@@ -360,7 +345,6 @@ public class InputKeymapTests : IDisposable
 
         public void Apply(JsonObject root)
         {
-            // v1 called the map "Bindings"; v2 calls it "Overrides".
             if (root["Bindings"] is JsonNode bindings)
             {
                 root.Remove("Bindings");

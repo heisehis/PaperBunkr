@@ -12,16 +12,6 @@ using Paperbunkr.App.Theming.Motion;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Shows a screen through the active theme's layout when it has a valid one, and through the screen's own built-in layout otherwise
-/// (design doc sections 8.4 and 10.1). The built-in layout is the control's child in XAML and is never thrown away, so it is always there to
-/// fall back to: a missing, refused or failing theme layout shows the screen exactly as it ships.
-///
-/// The screen owns its behaviour. It supplies the contract (what a layout may place, show and trigger), a factory for its host components,
-/// and its published values and commands; the layout only arranges them. Keyboard shortcuts stay registered on the screen itself, so
-/// they work the same in any layout. A rebuild is deferred one dispatcher tick: swapping a subtree out from inside an event that is still
-/// routing through it is a known crash in this framework.
-/// </summary>
 public sealed class ThemeLayoutHost : Decorator
 {
     public static readonly StyledProperty<string> ScreenProperty = AvaloniaProperty.Register<ThemeLayoutHost, string>(nameof(Screen), string.Empty);
@@ -34,7 +24,6 @@ public sealed class ThemeLayoutHost : Decorator
     private bool _attached;
     private int _rebuildGeneration;
 
-    /// <summary>The screen name a theme's <c>layouts</c> section uses ("Home").</summary>
     public string Screen
     {
         get => GetValue(ScreenProperty);
@@ -43,28 +32,22 @@ public sealed class ThemeLayoutHost : Decorator
 
     public ThemeLayoutContract? Contract { get; set; }
 
-    /// <summary>Creates the screen's host component for a slot node. Each call must return a new control.</summary>
     public Func<ThemeLayoutNode, Control?>? CreateSlot { get; set; }
 
     public Func<string, object?>? GetBinding { get; set; }
 
     public Func<string, ICommand?>? GetCommand { get; set; }
 
-    /// <summary>Plays a named theme motion on a control (attached by the motion runtime).</summary>
     public Action<Control, string>? ApplyMotion { get; set; }
 
-    /// <summary>True while the theme's layout (not the built-in one) is showing.</summary>
     public bool IsCustomLayoutActive => _rendered is not null;
 
     public string? ActiveBreakpoint => _activeBreakpoint;
 
-    /// <summary>What validating and building the layout found, most recent build.</summary>
     public IReadOnlyList<ThemeDiagnostic> Diagnostics { get; private set; } = Array.Empty<ThemeDiagnostic>();
 
-    /// <summary>The control built for a layout node id, when the theme's layout is showing.</summary>
     public Control? FindNode(string nodeId) => _rendered is not null && _rendered.Controls.TryGetValue(nodeId, out var control) ? control : null;
 
-    /// <summary>Raised after the shown layout changed (theme layout applied, breakpoint crossed, or fell back) - the screen restores focus here.</summary>
     public event Action? LayoutApplied;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -89,14 +72,12 @@ public sealed class ThemeLayoutHost : Decorator
     {
         base.OnSizeChanged(e);
 
-        // Only a breakpoint crossing rebuilds; ordinary resizing is handled by the layout's own fluid constraints.
         if (_document is not null && _document.BreakpointFor(e.NewSize.Width)?.Name != _activeBreakpoint)
         {
             QueueRebuild();
         }
     }
 
-    /// <summary>Re-reads every published value the layout shows. The screen calls this when its view-model changes.</summary>
     public void RefreshBindings() => _rendered?.Refresh();
 
     private void QueueRebuild()
@@ -117,7 +98,6 @@ public sealed class ThemeLayoutHost : Decorator
         });
     }
 
-    /// <summary>Validates and builds the active theme's layout for this screen, or falls back to the built-in one. Synchronous - production code goes through the deferred path.</summary>
     public void RebuildNow()
     {
         _builtIn ??= Child;
@@ -161,7 +141,6 @@ public sealed class ThemeLayoutHost : Decorator
             }
             catch (Exception ex)
             {
-                // Whatever went wrong building a theme's layout, the screen still has to work.
                 rendered = null;
                 document = null;
                 diagnostics.Add(new ThemeDiagnostic(

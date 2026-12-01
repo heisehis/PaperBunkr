@@ -4,24 +4,14 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.SmartLists;
 
-/// <summary>
-/// Evaluates a <see cref="SmartListTargetKind.Series"/> list's condition tree against
-/// <see cref="Series"/> rows (docs/superpowers/specs/2026-08-30-smart-collections-design.md).
-/// Mirrors <see cref="SmartListQueryBuilder"/>'s shape — group-combination logic
-/// (<see cref="EvaluateGroup"/>) is copied rather than shared (it's the part that genuinely differs
-/// per kind: which entity's rows get filtered), while leaf operator evaluation is shared via
-/// <see cref="SmartListLeafEvaluator"/>.
-/// </summary>
 internal static class SeriesSmartListQueryBuilder
 {
     public sealed class SeriesSnapshot
     {
         public required IReadOnlyList<Series> SeriesList { get; init; }
 
-        /// <summary>Per-series reading progress (series id → progress); only loaded when a condition uses a progress field.</summary>
         public IReadOnlyDictionary<int, SeriesProgress>? Progress { get; init; }
 
-        /// <summary>The clock <see cref="SmartListField.DaysSinceLastRead"/> is measured against (injectable for tests).</summary>
         public DateTime NowUtc { get; init; } = DateTime.UtcNow;
     }
 
@@ -29,15 +19,11 @@ internal static class SeriesSmartListQueryBuilder
     {
         var query = ctx.Series.AsSplitQuery();
 
-        // Same Include-gating idiom as the Issue builder: the common list doesn't touch Continuity,
-        // so don't pay for the join when nothing needs it.
         if (conditions.Any(c => c.Field == SmartListField.Continuity))
         {
             query = query.Include(s => s.ContinuityMemberships).ThenInclude(m => m.Continuity).AsSplitQuery();
         }
 
-        // Smart features S1: the progress fields read the series' issues and its newest reading event, so (gated the same way) load them
-        // only when a condition needs one.
         bool needsProgress = conditions.Any(c => SeriesSmartListCatalog.IsProgressField(c.Field));
         if (needsProgress)
         {
@@ -94,7 +80,6 @@ internal static class SeriesSmartListQueryBuilder
         };
     }
 
-    /// <summary>A progress field with no value (a never-opened series' days-since-last-read) never matches a number condition.</summary>
     private static bool EvaluateProgress(Series series, SmartListCondition condition, SeriesSnapshot snapshot)
     {
         if (snapshot.Progress is null || !snapshot.Progress.TryGetValue(series.Id, out var progress))

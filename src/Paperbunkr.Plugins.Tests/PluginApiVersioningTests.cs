@@ -4,13 +4,6 @@ using ThrowingNative;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// Engine-level tests for <c>requiresApi</c> (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md
-/// §3.2): a major mismatch (either direction) or malformed value is blocked before any code is
-/// compiled or loaded, a same-major minor difference loads and runs, and the version only ever shows
-/// up as a hint on a failure. The host here is the real <see cref="PluginApi.Current"/> (4.x), so
-/// "higher minor" fixtures use 4.9 and "other major" fixtures use 5.0 and 3.9.
-/// </summary>
 public sealed class PluginApiVersioningTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "paperbunkr-plugin-api-tests-" + Guid.NewGuid().ToString("N"));
@@ -56,8 +49,6 @@ public sealed class PluginApiVersioningTests : IDisposable
 
     private const string InvalidCSharp = "this is not valid C#;;;";
 
-    // ---- Script tier: the gate ----
-
     [Theory]
     [InlineData("5.0")]
     [InlineData("3.9")]
@@ -65,8 +56,6 @@ public sealed class PluginApiVersioningTests : IDisposable
     [InlineData("4.1.2")]
     public void Script_plugin_with_a_blocking_requiresApi_registers_nothing_and_is_never_compiled(string requiresApi)
     {
-        // The script is invalid C# on purpose: if the engine had compiled it, a *broken* command would
-        // be sitting in AllCommands. Its total absence is the proof that nothing was compiled.
         WriteScriptPlugin("future", requiresApi, InvalidCSharp);
         WriteScriptPlugin("healthy", null, "return \"ok\";");
 
@@ -142,8 +131,6 @@ public sealed class PluginApiVersioningTests : IDisposable
         Assert.Empty(engine.PackageApiInfo);
     }
 
-    // ---- Script tier: hints on a compile failure ----
-
     [Fact]
     public void A_compile_error_in_a_higher_minor_plugin_gets_the_version_hint()
     {
@@ -177,8 +164,6 @@ public sealed class PluginApiVersioningTests : IDisposable
         Assert.DoesNotContain("this app provides", cmd.CompileError);
     }
 
-    // ---- Script tier: hints on an invoke-time failure ----
-
     private async Task<(PluginInvocationResult Result, Command Command)> InvokeStartup(string key, string? requiresApi, string script)
     {
         WriteScriptPlugin(key, requiresApi, script);
@@ -199,7 +184,6 @@ public sealed class PluginApiVersioningTests : IDisposable
         Assert.Contains("plugin declares API 4.9", wrapped.Message);
         Assert.IsType<MissingMethodException>(wrapped.InnerException);
 
-        // One bad call must never silently turn a command off.
         Assert.True(command.Enabled);
         Assert.False(command.IsBroken);
     }
@@ -232,8 +216,6 @@ public sealed class PluginApiVersioningTests : IDisposable
         Assert.Contains("boom", result.Error!.Message);
     }
 
-    // ---- Native tier ----
-
     private static string MinimalNativeAssemblyPath => typeof(MinimalNativePlugin).Assembly.Location;
 
     private static string ThrowingNativeAssemblyPath => typeof(ThrowingNativePlugin).Assembly.Location;
@@ -255,8 +237,6 @@ public sealed class PluginApiVersioningTests : IDisposable
 
         PluginEngine engine = DiscoverNative();
 
-        // MinimalNative registers three commands when it loads. None appearing, and no module, is
-        // what "LoadPlugin was never called" looks like from the outside.
         Assert.Empty(engine.AllCommands);
         NativePluginLoadResult loadResult = engine.NativeLoadResults["native-future"];
         Assert.Null(loadResult.Module);

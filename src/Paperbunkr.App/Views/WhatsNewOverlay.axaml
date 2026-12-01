@@ -11,12 +11,6 @@
              x:Class="Paperbunkr.App.Views.WhatsNewOverlay"
              x:DataType="vm:WhatsNewOverlayViewModel">
 
-    <!--
-        The "What's New" overlay (docs/superpowers/specs/2026-09-09-startup-onboarding-whats-new-
-        design.md, Decisions 5-6). On the shared FirstLookShell. Each version is the same
-        ChangelogEntryView the Preferences → About changelog uses (docs/superpowers/specs/
-        2026-09-26-about-polish-design.md §3) - one renderer and one set of styles, not two.
-    -->
     <controls:FirstLookShell Title="What's new" Subtitle="{Binding HeaderText}">
 
         <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">

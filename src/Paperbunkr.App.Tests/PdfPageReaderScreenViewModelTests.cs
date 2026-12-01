@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="PdfPageReaderScreenViewModel"/> (the comic-panel-style PDF reader,
-/// docs/superpowers/specs/2026-08-09-novels-epub-pdf-support-design.md §5 follow-up - reflowed
-/// text extraction for PDFs proved unreliable enough in manual testing to route PDFs through the
-/// existing comic page-image pipeline instead).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PdfPageReaderScreenViewModelTests : IDisposable
 {
@@ -82,7 +76,7 @@ public class PdfPageReaderScreenViewModelTests : IDisposable
         vm.GoRightCommand.Execute(null);
         Assert.Equal(1, vm.PageIndex);
 
-        vm.GoRightCommand.Execute(null); // already at last page - should clamp, not throw/overflow
+        vm.GoRightCommand.Execute(null);
         Assert.Equal(1, vm.PageIndex);
     }
 
@@ -108,11 +102,6 @@ public class PdfPageReaderScreenViewModelTests : IDisposable
 
         Assert.Equal(1.0, vm.ZoomLevel);
     }
-
-    // --- PDF area capture (docs/superpowers/specs/2026-09-01-books-reader-ergonomics-and-
-    // annotations-design.md §"PDF area capture"). CaptureRegion writes a real file under the actual
-    // %AppData%\Paperbunkr\annotations\ folder (not a test-isolated temp path, by design - that's the
-    // real production location), so these tests explicitly delete whatever they create. ---
 
     [Fact]
     public void CaptureRegion_SavesAnImageFileAndAPersistedRow()
@@ -154,8 +143,6 @@ public class PdfPageReaderScreenViewModelTests : IDisposable
 
         vm.DeleteCaptureCommand.Execute(vm.AnnotationImages[0]);
 
-        // DeleteCapture defers AnnotationImages.Remove via Dispatcher.UIThread.Post (see its own
-        // doc comment - a row's own X Button.Click still routing through the row's ItemsControl).
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.AnnotationImages);
@@ -187,10 +174,6 @@ public class PdfPageReaderScreenViewModelTests : IDisposable
             }
         }
     }
-
-    // --- PDF theme (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md) - reuses
-    // Book.ThemeOverride/AppSettings.BookReaderTheme, the exact same columns BookReaderScreenViewModel's
-    // own Settings.Theme resolution already uses (both already format-agnostic, no schema change). ---
 
     [Fact]
     public void Theme_NoOverride_FallsBackToAppSettingsDefault()

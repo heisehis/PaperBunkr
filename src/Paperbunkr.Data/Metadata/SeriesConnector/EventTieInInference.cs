@@ -5,18 +5,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.SeriesConnector;
 
-/// <summary>
-/// L4 and L5, story events (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.4). An event that spans two or more
-/// series and has a main series (<see cref="EventSpineResolver"/>): every other member series is a Tie-in to the main series, with its
-/// issue range as the reason ("Tie-in · #33–34"). No main series and 2-3 series: they're linked to each other as Crossovers. No main
-/// series and 4+: nothing - the Related tab shows the event itself. The event id goes in <see cref="InferredSeriesRelation.ProviderSourceId"/>,
-/// so a series that ties into two events with the same main series gets one relation with two evidence rows.
-/// </summary>
 public static class EventTieInInference
 {
     public const decimal Confidence = 0.8m;
 
-    /// <summary>The most series an event with no main series may span and still have its series linked to each other.</summary>
     public const int MaxCrossoverSeries = 3;
 
     public static IReadOnlyList<InferredSeriesRelation> Infer(SeriesConnectorSnapshot snapshot)
@@ -67,11 +59,9 @@ public static class EventTieInInference
         return results;
     }
 
-    /// <summary>The event's main series, by the rule the Event Map uses.</summary>
     public static int? MainSeries(ConnectorEvent storyEvent, IReadOnlyList<(int Source, int Target, RelationType Type)>? userRelations = null) =>
         EventSpineResolver.Resolve(storyEvent.Name, storyEvent.SavedSpineSeriesId, storyEvent.Members.Select(m => (m.SeriesId, m.SeriesName)).ToList(), userRelations);
 
-    /// <summary>"#33–34", "#33, #35", "#1–6, #8"; at most three runs, then "…". Non-numeric numbers ("Alpha") are listed as they are.</summary>
     public static string IssueRange(IReadOnlyList<ConnectorEventMember> members)
     {
         var numeric = members.Where(m => m.NumberKey is not null).Select(m => m.NumberKey!.Value).Distinct().OrderBy(n => n).ToList();

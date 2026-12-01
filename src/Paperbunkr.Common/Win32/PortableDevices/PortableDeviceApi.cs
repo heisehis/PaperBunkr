@@ -583,36 +583,24 @@ namespace cYo.Common.Win32.PortableDevices
 		[Guid("728A21C5-3D9E-48D7-9810-864848F0F404")]
 		public class PortableDevice
 		{
-            //Decompile Error
-            //[MethodImpl(MethodImplOptions.InternalCall)]
-            //public extern PortableDevice();
         }
 
 		[ComImport]
 		[Guid("0C15D503-D017-47CE-9016-7B3F978721CC")]
 		public class PortableDeviceValues
 		{
-			//Decompile Error
-			//[MethodImpl(MethodImplOptions.InternalCall)]
-			//public extern PortableDeviceValues();
 		}
 
 		[ComImport]
 		[Guid("08A99E2F-6D6D-4B80-AF5A-BAF2BCBE4CB9")]
 		public class PortableDevicePropVariantCollection
 		{
-			//Decompile Error
-			//[MethodImpl(MethodImplOptions.InternalCall)]
-			//public extern PortableDevicePropVariantCollection();
 		}
 
 		[ComImport]
 		[Guid("0AF10CEC-2ECD-4B92-9581-34F6AE0637F3")]
 		public class PortableDeviceManager
 		{
-			//Decompile Error
-			//[MethodImpl(MethodImplOptions.InternalCall)]
-			//public extern PortableDeviceManager();
 		}
 
 		public static Guid GUID_DEVINTERFACE_WPD;

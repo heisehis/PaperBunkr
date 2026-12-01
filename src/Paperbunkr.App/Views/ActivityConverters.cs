@@ -9,12 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Value converters for the Activity Center rows (docs/superpowers/specs/2026-09-03-activity-
-/// center-design.md). Status/severity are always paired with a text label in the row templates -
-/// these only pick the accompanying colour/icon, never convey state on their own. Static
-/// <c>Instance</c> + <c>ConvertBack</c>-throws, mirroring <see cref="AccentColorToBrushConverter"/>.
-/// </summary>
 public sealed class ActivityStatusBrushConverter : IValueConverter
 {
     public static readonly ActivityStatusBrushConverter Instance = new();
@@ -100,7 +94,6 @@ public sealed class ActivitySeverityIconConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Compact "2 min ago" / "yesterday" relative time for finished-job + history rows.</summary>
 public sealed class RelativeTimeConverter : IValueConverter
 {
     public static readonly RelativeTimeConverter Instance = new();

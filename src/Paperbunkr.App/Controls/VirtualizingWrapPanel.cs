@@ -10,36 +10,6 @@ using Avalonia.VisualTree;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// A real virtualizing wrap-grid panel (docs/superpowers/specs/2026-08-22-cover-memory-
-/// virtualization-design.md) - only realizes containers (and therefore only decodes/holds the
-/// <c>Bitmap</c> covers bound into them) for rows near the current viewport, releasing the rest.
-/// Root cause this exists for: every <c>SeriesCardSample</c>/<c>BookCardSample</c>/etc. binds its
-/// decoded cover permanently into a view-model property, and the plain <c>WrapPanel</c> +
-/// <c>ItemsControl</c> combination previously used realizes every container up front (no
-/// virtualization support in Avalonia for a wrapping layout) - so a library with N series held N
-/// live decoded covers in memory for the entire session, regardless of scroll position.
-///
-/// Deliberately restricted to <b>uniform</b> item sizes (<see cref="ItemWidth"/>/
-/// <see cref="ItemHeight"/> required, both fixed) rather than attempting the general variable-size
-/// case <see cref="WrapPanel"/> supports: with a uniform grid, which row/column any index falls in
-/// is pure arithmetic (<c>row = index / itemsPerRow</c>) - no need to measure/realize every
-/// preceding item just to know where item N sits, unlike a flow layout with per-item variable
-/// widths (which is why this is scoped to the four fixed-width Library/Books grid density modes,
-/// not the variable-width Panorama mode - that one keeps using the plain, non-virtualizing
-/// <see cref="WrapPanel"/> it always has).
-///
-/// Modeled on Avalonia's real <see cref="VirtualizingStackPanel"/> (container realize/recycle
-/// protocol via <see cref="ItemContainerGenerator"/>, <c>EffectiveViewportChanged</c>-driven
-/// virtualization) - ported down to what the uniform-grid case actually needs. Left out
-/// deliberately: <c>IScrollAnchorProvider</c> integration and estimated-size refinement (both exist
-/// in the real control purely to smooth over *unknown* element sizes causing scroll-position
-/// jitter as they're measured for the first time - moot here since every element's size and
-/// position is known exactly up front) and per-item incremental insert/remove tracking (this app's
-/// screens always repopulate their card collections via full Clear()+re-Add(), never fine-grained
-/// single-item inserts, so treating every collection-changed notification as a full re-realize is
-/// both correct and exactly as expensive as what real usage needs).
-/// </summary>
 public class VirtualizingWrapPanel : VirtualizingPanel
 {
     public static readonly StyledProperty<double> ItemWidthProperty =
@@ -54,11 +24,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
     public static readonly StyledProperty<double> LineSpacingProperty =
         AvaloniaProperty.Register<VirtualizingWrapPanel, double>(nameof(LineSpacing));
 
-    /// <summary>
-    /// Card-cover width (device-independent pixels) the panel prefetches covers at (docs/superpowers/specs/2026-09-19-library-
-    /// scroll-smoothness-design.md §3.3). 0 (default) disables prefetch. Must match the <c>AsyncCoverImage.DecodeWidth</c> the cards
-    /// use, so the prefetched bitmaps land in the bucket the cards will look up.
-    /// </summary>
     public static readonly StyledProperty<double> PrefetchDecodeWidthProperty =
         AvaloniaProperty.Register<VirtualizingWrapPanel, double>(nameof(PrefetchDecodeWidth));
 
@@ -84,10 +49,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
     private int _itemsPerRow = 1;
     private int _totalRows;
 
-    // Layout and realized range as of the last MeasureOverride, so a viewport move can tell - without
-    // measuring - whether it changes anything (docs/superpowers/specs/2026-09-19-library-scroll-
-    // smoothness-design.md §5). Children keep absolute positions inside this panel while the realized
-    // range is the same, so a scroll that stays inside it needs no measure and no arrange.
     private WrapGridLayout _layout;
     private int _layoutItemCount = -1;
     private RealizedRange _realizedRange = new(-1, -1);
@@ -178,10 +139,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
 
     protected override void OnItemsChanged(IReadOnlyList<object?> items, NotifyCollectionChangedEventArgs e)
     {
-        // Every current caller repopulates via full Clear()+re-Add() rather than fine-grained
-        // single-item inserts/removes (see this class's own doc comment) - a full re-realize on
-        // any change is correct for that usage and far simpler than porting index-shifting logic
-        // nothing here would ever exercise.
         DerealizeAll();
         InvalidateMeasure();
     }
@@ -251,22 +208,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
     protected override Control? ContainerFromIndex(int index) =>
         _realizedByIndex.TryGetValue(index, out var element) ? element : null;
 
-    /// <summary>
-    /// Real bug found 2026-09-03 via manual testing (Library grid Left/Right/Up/Down landing on the
-    /// wrong card or not moving at all): <see cref="ItemIndexProperty"/> is only ever set on the
-    /// realized <b>container</b> <see cref="GetOrCreateElement"/> creates via
-    /// <c>ItemContainerGenerator.CreateContainer</c> (a <see cref="ContentPresenter"/>, added
-    /// directly as this panel's child) - never on the focusable control the item's DataTemplate
-    /// renders inside it (e.g. the card's own <c>Button</c>), which is what
-    /// <see cref="GridKeyboardNavigation"/>'s live-control callers actually pass in as the "from"
-    /// control, since that's what has real keyboard focus. Reading the attached property directly
-    /// off that descendant returned its registered default of <c>-1</c> unconditionally, regardless
-    /// of which card was actually focused - which explains the exact failure pattern seen: Right
-    /// (-1+1=0) and Down (-1+itemsPerRow, whenever &gt;1 column) computed small positive indices and
-    /// jumped to a fixed wrong card, while Left (-1-1) and Up (-1-itemsPerRow) always went negative
-    /// and silently no-opped. Fixed by walking up from whatever control is passed to the real
-    /// realized container that actually carries the property.
-    /// </summary>
     protected override int IndexFromContainer(Control container)
     {
         for (Control? current = container; current is not null; current = current.GetVisualParent() as Control)
@@ -285,11 +226,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
         return -1;
     }
 
-    /// <summary>Public forwarder for <see cref="ScrollIntoView(int)"/> - callers outside this panel
-    /// (e.g. type-ahead jump-to-item, docs/superpowers/specs/2026-09-12-grid-typeahead-rangeselect-
-    /// quit-design.md) can't call the protected override directly. <c>ListBox</c>'s own
-    /// <c>ScrollIntoView</c> is already public for the same reason - this just closes that gap for
-    /// the plain-<c>ItemsControl</c>-backed grids that use this panel instead.</summary>
     public Control? ScrollToIndex(int index) => ScrollIntoView(index);
 
     protected override Control? ScrollIntoView(int index)
@@ -306,9 +242,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
             return existing;
         }
 
-        // Not currently realized - force-realize it so BringIntoView has a real element to target,
-        // matching the real VirtualizingStackPanel's own ScrollIntoView approach for an
-        // off-viewport index.
         var element = GetOrCreateElement(items, index);
         double rowStride = ItemHeight + LineSpacing;
         int row = index / _itemsPerRow;
@@ -326,8 +259,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
 
         if (!MathUtilitiesAreClose(oldViewport.Top, _viewport.Top) || !MathUtilitiesAreClose(oldViewport.Bottom, _viewport.Bottom))
         {
-            // Only a change of the wanted realized range needs a layout pass. Before this check every scrolled
-            // pixel ran MeasureOverride (realize scan + measuring every realized card) and ArrangeOverride.
             if (_layoutItemCount >= 0 && WantedRangeEqualsRealized())
             {
                 return;
@@ -337,7 +268,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
         }
     }
 
-    /// <summary>True when the current viewport wants exactly the range the last measure realized (nothing to realize or recycle).</summary>
     private bool WantedRangeEqualsRealized() =>
         ComputeWantedRange(_layoutItemCount, _layout, ItemHeight, LineSpacing) == _realizedRange;
 
@@ -363,8 +293,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
 
         bool changed = false;
 
-        // Derealize anything now outside the wanted range. Reuses one scratch list: this runs on every
-        // realized-range change while scrolling, and the LINQ Where().ToList() it replaces allocated each time.
         _staleScratch.Clear();
         foreach (int realizedIndex in _realizedByIndex.Keys)
         {
@@ -381,7 +309,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
             changed = true;
         }
 
-        // Realize anything newly in range.
         for (int i = range.FirstIndex; i <= range.LastIndex; i++)
         {
             if (!_realizedByIndex.ContainsKey(i))
@@ -398,7 +325,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
         }
     }
 
-    /// <summary>Asks the cover pipeline to warm the next ~2 viewports of covers beyond <paramref name="range"/>, in the scroll direction.</summary>
     private void PrefetchBeyond(RealizedRange range)
     {
         double decodeWidth = PrefetchDecodeWidth;
@@ -488,9 +414,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
 
         if (recycleKey is null)
         {
-            // NeedsContainer returned false for this item - the item is its own container and
-            // can't be pooled/reused for a different item; just hide it (matches the real
-            // VirtualizingStackPanel's "own container" handling).
             element.SetCurrentValue(Visual.IsVisibleProperty, false);
             return;
         }

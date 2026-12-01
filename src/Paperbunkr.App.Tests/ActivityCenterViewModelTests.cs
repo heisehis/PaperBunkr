@@ -7,11 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ActivityCenterViewModel"/> projections + open-state plumbing
-/// (docs/superpowers/specs/2026-09-03-activity-center-design.md). Synchronous dispatch, captured
-/// persistence - no Avalonia platform or DB needed. The History tab (DB-backed) is out of scope here.
-/// </summary>
 public class ActivityCenterViewModelTests
 {
     private static (ActivityCenterViewModel Vm, ActivityService Svc, List<ActivityLink> Links) Create()
@@ -59,7 +54,7 @@ public class ActivityCenterViewModelTests
         Assert.Equal("heads up", row.Alert.Title);
 
         row.DismissCommand.Execute(null);
-        TestDispatcher.Drain(); // deferred one dispatcher tick (CLAUDE.md: no detach from inside a routed event)
+        TestDispatcher.Drain();
         Assert.Empty(svc.Alerts);
         Assert.Empty(vm.Alerts);
     }
@@ -75,13 +70,13 @@ public class ActivityCenterViewModelTests
         Assert.True(svc.PanelIsOpen);
 
         vm.OpenDrawerCommand.Execute(null);
-        TestDispatcher.Drain(); // OpenDrawer defers closing the peek one dispatcher tick
+        TestDispatcher.Drain();
         Assert.False(vm.IsPeekOpen);
         Assert.True(vm.IsDrawerOpen);
         Assert.True(svc.PanelIsOpen);
 
         vm.CloseCommand.Execute(null);
-        TestDispatcher.Drain(); // deferred one dispatcher tick (CLAUDE.md: no detach from inside a routed event)
+        TestDispatcher.Drain();
         Assert.False(svc.PanelIsOpen);
     }
 
@@ -104,7 +99,7 @@ public class ActivityCenterViewModelTests
 
         vm.IsDrawerOpen = true;
         vm.FollowLinkCommand.Execute(link);
-        TestDispatcher.Drain(); // deferred one dispatcher tick (CLAUDE.md: no detach from inside a routed event)
+        TestDispatcher.Drain();
 
         Assert.Equal(link, Assert.Single(links));
         Assert.False(vm.IsDrawerOpen);
@@ -122,8 +117,6 @@ public class ActivityCenterViewModelTests
         vm.ShowActiveTabCommand.Execute(null);
         Assert.False(vm.IsHistory);
     }
-
-    // --- SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md) ---
 
     [Fact]
     public void HistoryFilterText_RoundTripsAndIgnoresUnknownText()

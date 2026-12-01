@@ -6,16 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// The Insights screen's "Because you finished X" recommendations section (docs/superpowers/specs/
-/// 2026-09-23-insights-recommendations-surface-design.md) - reuses the existing
-/// <see cref="RecommendationResolver"/> as-is, seeded by the most recently **finished** series (not
-/// opened, unlike the Home screen's own "Because You Read" module, which seeds from
-/// <see cref="HomeFeedResolver.GetRecentlyOpenedSeriesIds"/>). Deliberately excludes anything already
-/// appearing in Home's current picks by recomputing that same exclusion set from the identical public,
-/// stateless functions Home itself calls - no shared state, no cross-screen coupling beyond calling the
-/// same pure functions twice.
-/// </summary>
 public static class InsightsRecommendationResolver
 {
     public static InsightsRecommendationSeed? GetSeedWithRecommendations(PaperbunkrDbContext context)
@@ -52,7 +42,7 @@ public static class InsightsRecommendationResolver
             string? seedName = context.Series.AsNoTracking().Where(s => s.Id == seedId).Select(s => s.Name).FirstOrDefault();
             if (seedName is null)
             {
-                continue; // seed series gone - shouldn't happen (ReadingEvent survives deletion, but the seed itself must still resolve to show a header)
+                continue;
             }
 
             return new InsightsRecommendationSeed(seedId, seedName, recommendations);
@@ -61,9 +51,6 @@ public static class InsightsRecommendationResolver
         return null;
     }
 
-    /// <summary>Every <see cref="RecommendationCandidate.TargetSeriesId"/> currently shown in Home's own
-    /// "Because You Read" rows - recomputed here from the same public functions
-    /// <c>HomeScreenViewModel.BuildSnapshot</c> already calls, not read from any shared state.</summary>
     private static HashSet<int> BuildHomeExclusionSet(PaperbunkrDbContext context)
     {
         var exclusion = new HashSet<int>();

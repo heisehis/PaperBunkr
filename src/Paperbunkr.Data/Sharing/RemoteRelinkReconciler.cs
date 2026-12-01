@@ -4,22 +4,8 @@ using Paperbunkr.Sharing.Protocol;
 
 namespace Paperbunkr.Data.Sharing;
 
-/// <param name="SeriesMatched">Existing mirror series re-keyed onto a catalog series.</param>
-/// <param name="IssuesMatched">Existing mirror issues re-keyed onto a catalog issue - these keep every bit of client-local reading data.</param>
-/// <param name="IssuesOrphaned">Existing mirror issues with no unambiguous counterpart. Kept (offline, unreadable) rather than deleted, so nothing vanishes silently.</param>
-/// <param name="SeriesOrphaned">Existing mirror series with no unambiguous counterpart.</param>
 public sealed record RelinkResult(int SeriesMatched, int IssuesMatched, int IssuesOrphaned, int SeriesOrphaned);
 
-/// <summary>
-/// Relink (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md §7.1): when a host's
-/// library was rebuilt its ids changed, so the existing mirror rows - which carry the user's reading
-/// progress, bookmarks and ratings - would otherwise be orphaned. This re-keys them onto the new
-/// catalog by stable metadata (normalized series name via <see cref="TitleNormalizer"/>, then issue
-/// number, then volume+year to break ties) and only ever on an <em>unambiguous</em> match: when two
-/// candidates could fit, neither is touched and the row is orphaned instead of guessed at. It changes
-/// only the remote ids; <see cref="RemoteMirrorSync.Apply"/> runs afterwards to refresh fields, add
-/// what is new, and remove nothing that was orphaned (those rows carry null ids and are invisible to it).
-/// </summary>
 public static class RemoteRelinkReconciler
 {
     public static RelinkResult Reconcile(
@@ -38,13 +24,10 @@ public static class RemoteRelinkReconciler
         List<Series> existingSeries = context.Series.Where(s => s.RemoteSourceId == sourceId).ToList();
         List<Issue> existingIssues = context.Issues.Where(i => i.RemoteSourceId == sourceId).ToList();
 
-        // Phase 1: release every old key. The unique (source, remoteId) index would otherwise trip
-        // while ids are being reassigned (an old row can hold an id a different new row now needs).
         foreach (Series s in existingSeries) s.RemoteSeriesId = null;
         foreach (Issue i in existingIssues) i.RemoteIssueId = null;
         context.SaveChanges();
 
-        // Phase 2: assign new keys where the match is unambiguous.
         var newSeriesByKey = catalogSeries.GroupBy(s => SeriesKey(s.Name)).ToDictionary(g => g.Key, g => g.ToList());
         var oldSeriesByKey = existingSeries.GroupBy(s => SeriesKey(s.Name)).ToDictionary(g => g.Key, g => g.ToList());
         var issuesByLocalSeries = existingIssues.GroupBy(i => i.SeriesId).ToDictionary(g => g.Key, g => g.ToList());
@@ -55,7 +38,7 @@ public static class RemoteRelinkReconciler
         {
             if (fresh.Count != 1 || !oldSeriesByKey.TryGetValue(key, out List<Series>? old) || old.Count != 1)
             {
-                continue; // absent on one side, or ambiguous on either: leave both alone
+                continue;
             }
 
             Series series = old[0];
@@ -96,8 +79,6 @@ public static class RemoteRelinkReconciler
                 continue;
             }
 
-            // Several with the same number (variants, reprints): only accept a pairing that volume+year
-            // makes unique on BOTH sides; otherwise guessing could hand a user's progress to the wrong book.
             var oldByTie = old.GroupBy(i => TieKey(i.Volume, i.Year)).ToDictionary(g => g.Key, g => g.ToList());
             var newByTie = fresh.GroupBy(i => TieKey(i.Volume, i.Year)).ToDictionary(g => g.Key, g => g.ToList());
             foreach ((string tie, List<CatalogIssueDto> freshTied) in newByTie)
@@ -115,7 +96,6 @@ public static class RemoteRelinkReconciler
 
     private static string SeriesKey(string name) => TitleNormalizer.StripDown(name ?? string.Empty).ToLowerInvariant();
 
-    /// <summary>Issue number if there is one, otherwise the title (one-shots, TPBs) - both case-insensitive.</summary>
     private static string NumberKey(string? number, string? title) =>
         (!string.IsNullOrWhiteSpace(number) ? number : title ?? string.Empty).Trim().ToLowerInvariant();
 

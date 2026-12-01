@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="IssuePropertiesScreenViewModel"/>'s edit-buffer pattern
-/// (docs/superpowers/specs/2026-08-07-issue-properties-editor-design.md §3) - Load copies fields
-/// and disposes its context immediately, Save re-fetches and writes, Cancel never touches the
-/// database at all. Joins <see cref="AvaloniaTestCollection"/> since cover-art lookup
-/// (<c>CoverImageCache</c>/<c>SeriesCardSample</c>) touches Avalonia media types.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class IssuePropertiesScreenViewModelTests : IDisposable
 {
@@ -114,12 +107,6 @@ public class IssuePropertiesScreenViewModelTests : IDisposable
     [Fact]
     public void Save_ToleratesPreExistingCaseInsensitiveDuplicateTagRows()
     {
-        // Real-world crash (2026-09-24): a genre-writing bug elsewhere (IssueDetailsApplier, since
-        // fixed) could leave two IssueTag rows with the same Field/Value differing only by case - there
-        // is no DB uniqueness constraint to stop it. Save() used to crash with "An item with the same
-        // key has already been added" (ArgumentException from ApplyTagRows' own ToDictionary) the
-        // moment a user opened that issue's editor and clicked Save; it must tolerate the corrupted
-        // state instead of crashing on it.
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
             var issue = context.Issues.First(i => i.Id == _issueId);
@@ -153,7 +140,6 @@ public class IssuePropertiesScreenViewModelTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         Assert.Equal(2, context.CharacterAppearances.Count(a => a.IssueId == _issueId));
 
-        // Editing the text down re-syncs (removes the stale appearance).
         var vm2 = new IssuePropertiesScreenViewModel(() => { }, () => new PaperbunkrDbContext(_dbOptions));
         vm2.Load(_issueId);
         Assert.Equal("Silver (1956-69)", vm2.BookAge);
@@ -182,7 +168,6 @@ public class IssuePropertiesScreenViewModelTests : IDisposable
         Assert.Equal("2", issue.Volume);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-16-reveal-in-explorer-and-fileless-entries-design.md §3 - the manual "add a physical book" flow's Cancel-deletes-if-unedited guard.</summary>
     [Fact]
     public void Cancel_WithDeleteIfUneditedAndNoChanges_DeletesTheIssue()
     {
@@ -214,7 +199,7 @@ public class IssuePropertiesScreenViewModelTests : IDisposable
     public void Cancel_WithoutDeleteIfUnedited_NeverDeletes()
     {
         var vm = new IssuePropertiesScreenViewModel(() => { }, () => new PaperbunkrDbContext(_dbOptions));
-        vm.Load(_issueId); // deleteIfUnedited defaults false - every existing call site (e.g. Detail's "Edit Properties")
+        vm.Load(_issueId);
 
         vm.CancelCommand.Execute(null);
 
@@ -299,10 +284,6 @@ public class IssuePropertiesScreenViewModelTests : IDisposable
         Assert.False(vm.CommunityRatingStar3);
     }
 
-    /// <summary>
-    /// P6 follow-up (docs/paperbunkr-todo.md): <see cref="MainViewModel.TryLeaveCurrentEditor"/> queries
-    /// this to decide whether to prompt before navigating away from an in-progress edit.
-    /// </summary>
     [Fact]
     public void HasUnsavedChanges_FalseImmediatelyAfterLoad()
     {
@@ -348,8 +329,6 @@ public class IssuePropertiesScreenViewModelTests : IDisposable
         Assert.False(vm.HasUnsavedChanges());
     }
 
-    // --- Autocomplete / dropdown affordances (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md) ---
-
     [Fact]
     public async Task Load_BuildsVocabularyFromLibrary()
     {
@@ -361,7 +340,7 @@ public class IssuePropertiesScreenViewModelTests : IDisposable
 
         Assert.Contains("Original Writer", vm.WriterVocab);
         Assert.Contains("Original Title", vm.TitleVocab);
-        Assert.Contains("Hardcover", vm.FormatVocab);   // shipped default, merged in
+        Assert.Contains("Hardcover", vm.FormatVocab);
     }
 
     [Fact]
@@ -378,7 +357,7 @@ public class IssuePropertiesScreenViewModelTests : IDisposable
     [Theory]
     [InlineData("English", "en")]
     [InlineData("English — en", "en")]
-    [InlineData("en-US", "en-US")]   // not a clean culture name -> stored verbatim
+    [InlineData("en-US", "en-US")]
     [InlineData("", null)]
     public void Save_NormalizesLanguage(string typed, string? expected)
     {

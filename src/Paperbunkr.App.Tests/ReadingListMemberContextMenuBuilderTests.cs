@@ -4,15 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReadingListMemberContextMenuBuilder"/> (docs/superpowers/specs/2026-08-31-
-/// keyboard-operability-design.md) - a new menu for Reading List member rows, which had none before.
-/// No DB fixture needed - <see cref="ReadingListItemRowViewModel"/> wraps a plain
-/// <see cref="ReadingListItem"/> the builder never queries the database through. Still joins
-/// <see cref="AvaloniaTestCollection"/> - running an Avalonia-dependent test class outside this
-/// collection lets it execute in true parallel with the other context-menu-builder test classes and
-/// corrupt their shared state (found as a real cross-class failure cascade during this session).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingListMemberContextMenuBuilderTests
 {
@@ -54,7 +45,6 @@ public class ReadingListMemberContextMenuBuilderTests
     [Fact]
     public void Build_ToggleReadLabel_FlipsWithIsRead()
     {
-        // IsRead comes from Item.Issue?.HasBeenRead() - a row with no linked Issue is never read.
         var row = MakeRow();
         var builder = new ReadingListMemberContextMenuBuilder();
 
@@ -62,8 +52,6 @@ public class ReadingListMemberContextMenuBuilderTests
 
         Assert.Equal("Mark as Read", entries!.First(e => e.Command == row.ToggleReadCommand).Header);
     }
-
-    // ---- Plugin API 4.5 (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §E) ----
 
     private static Paperbunkr.Plugins.CSharpCommand PluginCommand(string name) => new()
     {
@@ -90,7 +78,7 @@ public class ReadingListMemberContextMenuBuilderTests
         var item = Assert.Single(plugins.Children!);
         await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)item!.Command!).ExecuteAsync(null);
 
-        Assert.Equal(entries.Count - 3, entries.ToList().IndexOf(plugins));   // before the separator and "Remove from List"
+        Assert.Equal(entries.Count - 3, entries.ToList().IndexOf(plugins));
         Assert.Equal(new[] { ("Scrobble", 7) }, ran);
     }
 

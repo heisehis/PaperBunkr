@@ -58,26 +58,6 @@ namespace cYo.Common.Win32
 
 		public static RegistryKey ClassesRoot => Registry.ClassesRoot;
 
-		/// <summary>
-		/// Base of the writable classes hive. Every write in this class used to go straight through
-		/// <see cref="ClassesRoot"/> (<c>HKEY_CLASSES_ROOT</c>), which - contrary to what its merged
-		/// read view might suggest - requires admin elevation to CREATE a new key: .NET's
-		/// <c>RegistryKey.CreateSubKey</c> resolves that write to the underlying
-		/// <c>HKEY_LOCAL_MACHINE\SOFTWARE\Classes</c>, not a per-user location, and does not get the
-		/// legacy UAC registry-virtualization fallback once an app manifest declares any
-		/// <c>requestedExecutionLevel</c> (ComicRackCE's own app.manifest does, at "asInvoker" - see
-		/// its comment on that element). Confirmed live: a non-elevated write via
-		/// <see cref="ClassesRoot"/> throws <see cref="UnauthorizedAccessException"/>
-		/// ("Access to the registry key 'HKEY_CLASSES_ROOT\...' is denied"), which crashed
-		/// Paperbunkr's Preferences &gt; Advanced file-association toggle - CE's own equivalent
-		/// (<see cref="Paperbunkr.Engine.IO.Provider.FileFormat.RegisterShell"/>, not currently wired
-		/// into Paperbunkr's UI) wraps this in a bare <c>catch</c> so it fails silently instead of
-		/// crashing, but silent failure isn't better - either way the feature just doesn't work
-		/// without elevation. <c>HKEY_CURRENT_USER\Software\Classes</c> is the standard per-user
-		/// equivalent: no elevation needed, and it's merged into the effective
-		/// <c>HKEY_CLASSES_ROOT</c> read view (winning over HKLM on conflicts), so every read in this
-		/// class can stay exactly as-is - only the write targets change.
-		/// </summary>
 		private static RegistryKey ClassesRootWritable => Registry.CurrentUser;
 
 		private static string WritablePath(string subkey) => @"Software\Classes\" + subkey;
@@ -159,13 +139,6 @@ namespace cYo.Common.Win32
 				}
 			}
 
-			// Deliberate deviation from ComicRackCE (whose UnregisterFileOpen only blanks the
-			// extension's default value): also drop the now-orphaned ProgID class key so a
-			// full unregister leaves no residue under HKCU\Software\Classes. A single typeId can
-			// be shared by several extensions of one FileFormat - FileFormat.UnregisterShell calls
-			// this once per extension with the same typeId - so only delete the ProgID key once no
-			// remaining extension still points at it, otherwise unregistering one extension of a
-			// multi-extension format would break the others.
 			if (!IsTypeIdInUse(typeId))
 			{
 				ClassesRootWritable.DeleteSubKeyTree(WritablePath(typeId), throwOnMissingSubKey: false);
@@ -244,7 +217,7 @@ namespace cYo.Common.Win32
 		public static void UnregisterFileOpenWith(string docExtension, string appPath, string typeId)
 		{
 			string fileName = Path.GetFileName(appPath);
-			ClassesRootWritable.DeleteSubKeyTree(WritablePath(docExtension + "\\OpenWithList\\" + fileName), false); //Delete any old entries
+			ClassesRootWritable.DeleteSubKeyTree(WritablePath(docExtension + "\\OpenWithList\\" + fileName), false);
 			using (RegistryKey registryKey = ClassesRootWritable.OpenSubKey(WritablePath(docExtension + "\\OpenWithProgIds"), true))
 			{
 				registryKey?.DeleteValue(typeId, false);

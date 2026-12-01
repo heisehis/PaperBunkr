@@ -60,7 +60,6 @@ public sealed partial class EventMapCanvas
             _dotScale = Scale;
         }
         int count = 0;
-        // A missing issue (M4) is a dashed outline in the danger colour, never filled.
         var ghostPen = new Pen(new SolidColorBrush(EventMapPalette.ResolveColor(this, "PbDangerColor")), 1, new DashStyle(new double[] { 2, 2 }, 0));
         foreach (var batch in _dotBatches)
         {

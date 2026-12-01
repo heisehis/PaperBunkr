@@ -5,14 +5,6 @@ using Paperbunkr.App.Services.Covers;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Points every cover-cache location (generated + custom thumbnail dirs for comics and books, plus
-/// the <see cref="CoverCacheState"/> sidecar) at a throwaway temp folder for the life of the object,
-/// then restores the originals on <see cref="Dispose"/>. Any test whose code path reaches
-/// <c>CoverThumbnailService</c> / <c>BookCoverThumbnailService</c> must use this - those services'
-/// orphan sweep would otherwise attic the real per-user cache
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md).
-/// </summary>
 public sealed class CoverCacheTestRedirect : IDisposable
 {
     private readonly string _root;

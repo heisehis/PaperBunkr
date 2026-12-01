@@ -13,23 +13,10 @@ public enum PluginTemplate
     Native,
 }
 
-/// <summary>What <see cref="PluginScaffolder.Create"/> did: the new folder, or why it didn't.</summary>
 public sealed record PluginScaffoldResult(bool Succeeded, string? Folder, string? Error);
 
-/// <summary>
-/// "New plugin…" (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A3): writes a working starter plugin
-/// into its own folder under the plugins root. Pure file I/O - the caller re-discovers afterwards. A script template runs as soon as
-/// it's discovered; the native template is source only (it needs the .NET SDK to build, and says so in its README).
-/// <para>
-/// Editor help for <c>.csx</c>: the template starts with <c>#r</c> lines naming the installed API assemblies by absolute path, so an
-/// editor can resolve every type. The host's sandbox resolves every <c>#r</c> to nothing (its fixed reference list already contains
-/// those assemblies), so the lines are inert at run time. <c>Environment</c> and <c>Books</c> are the host's script globals, which an
-/// editor can't see; the template says so in a comment.
-/// </para>
-/// </summary>
 public static class PluginScaffolder
 {
-    /// <summary>A key from a display name: lowercase letters and digits, everything else collapsed to single hyphens.</summary>
     public static string KeyFor(string name)
     {
         var key = new StringBuilder();
@@ -48,11 +35,6 @@ public static class PluginScaffolder
         return key.ToString().Trim('-');
     }
 
-    /// <summary>
-    /// Creates <c>&lt;root&gt;\&lt;key&gt;\</c> with <paramref name="template"/>'s files. Refuses an empty name or key, and a key whose
-    /// folder already exists. <paramref name="appDirectory"/> is where the running app's assemblies are (the C# and native templates
-    /// reference them by absolute path).
-    /// </summary>
     public static PluginScaffoldResult Create(string root, string name, string key, PluginTemplate template, string appDirectory)
     {
         name = name.Trim();

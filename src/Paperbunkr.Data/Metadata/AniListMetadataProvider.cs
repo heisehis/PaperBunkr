@@ -13,22 +13,10 @@ using Paperbunkr.Data.Tracking;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// The first real <see cref="IMetadataProvider"/> implementation (docs/superpowers/specs/2026-08-18-
-/// metadata-model-phase5b-anilist-adapter-design.md) - live GraphQL calls to AniList's public API.
-/// Backend-only: nothing in <c>Paperbunkr.App</c> calls this yet (search/match UI and every other
-/// provider are deferred to the tracker-service-sync backlog item, per that spec's own scope note).
-/// AniList's own terms (github.com/AniList/docs, verified live since docs.anilist.co 403s automated
-/// fetches) explicitly prohibit "using the API as a backup/data-storage service" and "hoarding or
-/// mass collection of data" - this adapter only ever fetches one media at a time, on an explicit
-/// caller-driven call, never a bulk crawl.
-/// </summary>
 public sealed class AniListMetadataProvider : IMetadataProvider, ITrackerSearchProvider, IRelationsProvider
 {
     private const string Endpoint = "https://graphql.anilist.co";
 
-    // AniList's API is currently degraded to 30 requests/minute (nominally 90/min) - erring
-    // conservative against the lower, currently-active limit rather than the nominal one.
     private static readonly TimeSpan MinRequestInterval = TimeSpan.FromSeconds(60.0 / 30);
 
     private const string SearchQuery = """
@@ -82,16 +70,8 @@ public sealed class AniListMetadataProvider : IMetadataProvider, ITrackerSearchP
 
     public ExternalMetadataProvider ProviderKey => ExternalMetadataProvider.AniList;
 
-    /// <summary>Satisfies <see cref="ITrackerSearchProvider"/> - the same <see cref="SearchAsync"/> call below serves both metadata search and tracker-linking search, no separate implementation needed.</summary>
     TrackingService ITrackerSearchProvider.Service => TrackingService.AniList;
 
-    /// <summary>
-    /// Throws <see cref="MetadataProviderUnavailableException"/> when the call itself failed (rate
-    /// limit, outage, network error, malformed response) - <see cref="SendAsync"/> returns null for
-    /// all of those, and conflating that with "AniList genuinely found zero matches" made a real
-    /// outage look identical to "no such series" in the UI. A successful call whose result list is
-    /// actually empty still returns an empty list, not an exception.
-    /// </summary>
     public async Task<IReadOnlyList<MetadataSearchResult>> SearchAsync(string query, CancellationToken cancellationToken)
     {
         var response = await SendAsync(SearchQuery, new { search = query, perPage = 10 }, cancellationToken)
@@ -118,10 +98,6 @@ public sealed class AniListMetadataProvider : IMetadataProvider, ITrackerSearchP
         return media is null ? null : AniListNormalizer.ToMediaMetadata(media);
     }
 
-    /// <summary>Reuses <see cref="GetByIdQuery"/> (relations are already part of it, per §5's own
-    /// fetch-together decision) rather than a dedicated query - one more request than strictly
-    /// needed when called right after <see cref="GetAsync"/>, but this is only ever triggered by an
-    /// explicit, infrequent "open the Related tab" action, not the default Apply path.</summary>
     public async Task<IReadOnlyList<ProviderRelation>> GetRelationsAsync(string externalId, CancellationToken cancellationToken)
     {
         if (!int.TryParse(externalId, out int id))
@@ -163,7 +139,6 @@ public sealed class AniListMetadataProvider : IMetadataProvider, ITrackerSearchP
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // A timeout, not caller cancellation - treat like any other failed fetch.
             return null;
         }
 
@@ -179,8 +154,6 @@ public sealed class AniListMetadataProvider : IMetadataProvider, ITrackerSearchP
 
             if (!response.IsSuccessStatusCode)
             {
-                // Covers AniList's documented "temporarily disabled due to severe stability issues"
-                // 403 shape, and anything else - not found/unavailable, not exceptional.
                 return null;
             }
 
@@ -198,7 +171,6 @@ public sealed class AniListMetadataProvider : IMetadataProvider, ITrackerSearchP
 
             if (parsed?.Errors is { Count: > 0 })
             {
-                // AniList reports GraphQL-level errors with HTTP 200 - same "not found," not exceptional.
                 return null;
             }
 
@@ -231,8 +203,6 @@ public sealed class AniListMetadataProvider : IMetadataProvider, ITrackerSearchP
             && int.TryParse(remainingValues.FirstOrDefault(), out int remaining)
             && remaining <= 0)
         {
-            // AniList reports we're out of budget for this window - hold off until the minimum
-            // interval has definitely rolled the window over, even without a 429 telling us so.
             lock (_rateLimitLock)
             {
                 DateTime candidate = DateTime.UtcNow + MinRequestInterval;
@@ -314,7 +284,6 @@ internal sealed class AniListMediaDto
     [JsonPropertyName("volumes")]
     public int? Volumes { get; set; }
 
-    /// <summary>Only requested by <see cref="AniListMetadataProvider.GetByIdQuery"/>, not the search query - same rationale as <see cref="AniListTitleDto.Native"/> above.</summary>
     [JsonPropertyName("genres")]
     public List<string>? Genres { get; set; }
 
@@ -336,7 +305,6 @@ internal sealed class AniListMediaDto
     [JsonPropertyName("format")]
     public string? Format { get; set; }
 
-    /// <summary>ISO 3166-1 alpha-2 (JP/KR/CN/TW) - the signal that separates manhwa/manhua from manga (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md). Get-by-id only.</summary>
     [JsonPropertyName("countryOfOrigin")]
     public string? CountryOfOrigin { get; set; }
 
@@ -346,7 +314,6 @@ internal sealed class AniListMediaDto
     [JsonPropertyName("synonyms")]
     public List<string>? Synonyms { get; set; }
 
-    /// <summary>Community score, 0-100.</summary>
     [JsonPropertyName("averageScore")]
     public int? AverageScore { get; set; }
 
@@ -372,10 +339,6 @@ internal sealed class AniListStaffConnectionDto
     public List<AniListStaffEdgeDto>? Edges { get; set; }
 }
 
-/// <summary><see cref="Role"/> is freeform community-edited text ("Story &amp; Art", "Story",
-/// "Art", "Original Creator", ...), not an enum - every staff member's name is extracted
-/// regardless of the exact role string, per the design spec's explicit "no reliable story/art
-/// split" decision.</summary>
 internal sealed class AniListStaffEdgeDto
 {
     [JsonPropertyName("role")]
@@ -459,16 +422,10 @@ internal sealed class AniListTitleDto
     [JsonPropertyName("english")]
     public string? English { get; set; }
 
-    /// <summary>Only requested by <see cref="AniListMetadataProvider.GetByIdQuery"/>, not the search query - search results only need a display title, and requesting an extra field on every search result row is wasted payload for a value nothing there reads.</summary>
     [JsonPropertyName("native")]
     public string? Native { get; set; }
 }
 
-/// <summary>Shared <see cref="HttpClient"/> for <see cref="AniListMetadataProvider"/> callers - .NET
-/// guidance is against constructing a new <see cref="HttpClient"/> per call (socket exhaustion under
-/// load), and this app has no DI container/<c>IHttpClientFactory</c> registration to hand one out
-/// from, so a single static instance is the simplest correct option at this app's scale (one user,
-/// occasional manual searches - not the high-throughput scenario <c>IHttpClientFactory</c> exists for).</summary>
 public static class AniListHttpClient
 {
     public static readonly HttpClient Shared = new() { Timeout = TimeSpan.FromSeconds(15) };

@@ -9,7 +9,6 @@ public partial class ReleasesView : UserControl
 {
     public ReleasesView() => InitializeComponent();
 
-    /// <summary>The tile's "…" button offers what right-click offers (Follow, Hide, Restore).</summary>
     private void OnMoreClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: ReleaseRowViewModel row } button

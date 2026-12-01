@@ -13,7 +13,6 @@ using Paperbunkr.Data.Metadata.Books;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One catalogue hit in the match dialog's left column.</summary>
 public sealed class BookMatchCandidateRow
 {
     public BookMatchCandidateRow(BookMatchCandidate candidate)
@@ -47,7 +46,6 @@ public sealed class BookMatchCandidateRow
     };
 }
 
-/// <summary>One current-vs-proposed line with the checkbox that accepts it.</summary>
 public sealed partial class BookMatchDiffRow : ObservableObject
 {
     public BookMatchDiffRow(BookFieldDiff diff)
@@ -71,11 +69,6 @@ public sealed partial class BookMatchDiffRow : ObservableObject
     private bool _isChecked;
 }
 
-/// <summary>
-/// "Match metadata…" for one book (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §5): search the enabled
-/// catalogues, pick a candidate, tick the fields to take (empty ones start ticked), apply. Skip forever excludes the book from
-/// every bulk run.
-/// </summary>
 public sealed partial class BookMatchDialogViewModel : ViewModelBase
 {
     private readonly Action _close;
@@ -133,7 +126,6 @@ public sealed partial class BookMatchDialogViewModel : ViewModelBase
 
     partial void OnIsSkippedChanged(bool value) => OnPropertyChanged(nameof(SkipLabel));
 
-    /// <summary>Opens the dialog on a book and searches straight away.</summary>
     public async Task LoadAsync(int bookId, string title, string? author, bool skipped)
     {
         _bookId = bookId;

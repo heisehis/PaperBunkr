@@ -14,7 +14,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Enter and Space open the focused tile in the Library: a series in series mode, an issue in issue mode.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryOpenKeysTests : IDisposable
 {
@@ -117,7 +116,6 @@ public class LibraryOpenKeysTests : IDisposable
         return (vm, screen, window);
     }
 
-    /// <summary>docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 1: the lens tabs are the Library's tab strip, so Ctrl+PageDown / Ctrl+PageUp step them.</summary>
     [Fact]
     public void CtrlPageDownAndUp_StepTheLensTabs()
     {
@@ -153,10 +151,6 @@ public class LibraryOpenKeysTests : IDisposable
         ctx.SaveChanges();
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-10-04-library-redesign-design.md, Keyboard: the Continue reading strip's cards are ordinary focus stops above
-    /// the grid - Up from the first row of tiles reaches the strip, Down goes back, and a focused strip card drives the inspector.
-    /// </summary>
     [Fact]
     public void UpFromTheFirstRow_ReachesTheContinueStrip_AndDownReturnsToTheGrid()
     {
@@ -191,7 +185,6 @@ public class LibraryOpenKeysTests : IDisposable
         });
     }
 
-    /// <summary>The strip's cards sit in a sideways scroller; their focus ring must not be cut by it.</summary>
     [Fact]
     public void ContinueStrip_FocusRings_AreNotClipped()
     {
@@ -208,7 +201,6 @@ public class LibraryOpenKeysTests : IDisposable
         });
     }
 
-    /// <summary>docs/superpowers/specs/2026-10-04-library-redesign-design.md, Keyboard: Esc inside the inspector returns focus to the grid.</summary>
     [Fact]
     public void Escape_InTheInspector_ReturnsFocusToTheGrid()
     {

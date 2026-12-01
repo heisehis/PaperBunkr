@@ -15,16 +15,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Preferences → Acquisition (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §7). Slice 1 only shows what slice 1
-/// uses - the Prowlarr connection, how often to look, and how to filter and rank results. The qBittorrent and destination-folder
-/// settings exist in the database but get their controls in the slices that use them, rather than shipping controls that do nothing.
-/// <para>
-/// Edits are held in the form and written by <see cref="SaveCommand"/> (a per-keystroke save would rewrite the row and the encrypted
-/// key on every character). The Prowlarr API key is write-only: it is stored through <see cref="CredentialStore"/> (DPAPI-encrypted)
-/// and never read back into the UI - <see cref="HasSavedApiKey"/> just says one is stored, and a blank key field means "keep it".
-/// </para>
-/// </summary>
 public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
 {
     private readonly Func<PaperbunkrDbContext> _createContext;
@@ -48,7 +38,6 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _enabled;
     [ObservableProperty] private string _prowlarrUrl = string.Empty;
 
-    /// <summary>What the user typed this session; blank means "leave the stored key alone". Cleared after a successful save.</summary>
     [ObservableProperty] private string _prowlarrApiKey = string.Empty;
 
     [ObservableProperty] private int _pollIntervalMinutes = 60;
@@ -58,44 +47,36 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
     [ObservableProperty] private string _ignoredWords = string.Empty;
     [ObservableProperty] private bool _preferCbz = true;
 
-    // qBittorrent (slice 2)
     [ObservableProperty] private string _qBittorrentUrl = string.Empty;
     [ObservableProperty] private string _qBittorrentUsername = string.Empty;
 
-    /// <summary>Write-only, like the Prowlarr key: blank means "keep the stored password".</summary>
     [ObservableProperty] private string _qBittorrentPassword = string.Empty;
 
     [ObservableProperty] private string _qBittorrentCategory = "paperbunkr-comics";
     [ObservableProperty] private bool _hasSavedQBittorrentPassword;
 
-    // Import (slice 3)
     [ObservableProperty] private string _destinationFolderPath = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RenameTemplatePreview), nameof(RenameTemplateIsValid))]
     private string _renameTemplate = AcquisitionSettings.DefaultRenameTemplate;
 
-    /// <summary>The template as it was before the one-time upgrade to the shared grammar, shown only when it could not be converted.</summary>
     [ObservableProperty] private string? _renameTemplateOriginal;
 
     [ObservableProperty] private bool _renameTemplateUpgradeFailed;
 
     [ObservableProperty] private bool _writeComicInfo = true;
 
-    /// <summary>After an import, add ComicVine's details to the issue by the id the want already carries (no search, no review).</summary>
     [ObservableProperty] private bool _scrapeOnImport = true;
     [ObservableProperty] private bool _moveOriginalOnImport;
 
-    // Auto-grab (slice 4)
     [ObservableProperty] private bool _autoGrab;
     [ObservableProperty] private int _autoGrabMinScore = 20;
 
-    /// <summary>The user's library folders, offered as destinations.</summary>
     public ObservableCollection<string> DestinationChoices { get; } = new();
 
     public bool RenameTemplateIsValid => ImportNaming.Validate(RenameTemplate) is null;
 
-    /// <summary>Shown when the upgrade could not convert the user's old template exactly, so they know why the default is in use and what they had.</summary>
     public bool HasTemplateUpgradeNotice => RenameTemplateUpgradeFailed && !string.IsNullOrWhiteSpace(RenameTemplateOriginal);
 
     public string TemplateUpgradeNotice => $"Your previous template couldn't be converted exactly, so the default is in use. It was: {RenameTemplateOriginal}";
@@ -110,7 +91,6 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(TemplateUpgradeNotice));
     }
 
-    /// <summary>A live example of what the template produces (or why it is invalid), so mistakes show before anything is imported.</summary>
     public string RenameTemplatePreview
     {
         get
@@ -142,12 +122,10 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasInfoStatus))]
     private bool _statusIsError;
 
-    /// <summary>Two flags rather than one, because a plain binding can't combine "has a message" with "is / isn't an error".</summary>
     public bool HasErrorStatus => !string.IsNullOrEmpty(StatusMessage) && StatusIsError;
 
     public bool HasInfoStatus => !string.IsNullOrEmpty(StatusMessage) && !StatusIsError;
 
-    /// <summary>The API-key field's placeholder: tells the user whether one is already stored.</summary>
     public string ApiKeyWatermark => HasSavedApiKey ? "Saved — leave blank to keep it" : "Prowlarr API key";
 
     partial void OnHasSavedApiKeyChanged(bool value)
@@ -160,12 +138,10 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
 
     partial void OnQBittorrentUrlChanged(string value) => OnPropertyChanged(nameof(IsQBittorrentConnected));
 
-    /// <summary>Prowlarr counts as connected once it has an address and a stored key (a real handshake is the Test button's job, not something to run on every screen open).</summary>
     public bool IsProwlarrConnected => HasSavedApiKey && !string.IsNullOrWhiteSpace(ProwlarrUrl);
 
     public bool IsQBittorrentConnected => !string.IsNullOrWhiteSpace(QBittorrentUrl);
 
-    /// <summary>One line for the Acquisition section, which no longer edits these (they live under Connections).</summary>
     public string ConnectionsSummary =>
         $"Prowlarr: {(IsProwlarrConnected ? "connected" : "not set up")}  ·  qBittorrent: {(IsQBittorrentConnected ? "set up" : "not set up")}  ·  ComicVine: {(HasComicVineKey ? "connected" : "not set")}";
 
@@ -211,10 +187,6 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
         ProwlarrApiKey = string.Empty;
     }
 
-    /// <summary>
-    /// Saves only the Prowlarr and qBittorrent connection fields (what the Connections dialogs edit), leaving every behavior setting as it is stored.
-    /// Never touches the naming template, destination or filters, so an unrelated invalid value there can't block saving a connection.
-    /// </summary>
     [RelayCommand]
     private void SaveConnections()
     {
@@ -222,7 +194,6 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
         var settings = context.GetOrCreateAcquisitionSettings();
         settings.ProwlarrUrl = ProwlarrUrl.Trim();
         settings.QBittorrentUrl = QBittorrentUrl.Trim();
-        // Paperbunkr only ever touches torrents in its own category, so an empty one is never allowed.
         settings.QBittorrentCategory = string.IsNullOrWhiteSpace(QBittorrentCategory) ? "paperbunkr-comics" : QBittorrentCategory.Trim();
         context.SaveChanges();
         QBittorrentCategory = settings.QBittorrentCategory;
@@ -280,11 +251,9 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
         settings.IgnoredWords = IgnoredWords.Trim();
         settings.PreferCbz = PreferCbz;
         settings.QBittorrentUrl = QBittorrentUrl.Trim();
-        // Paperbunkr only ever touches torrents in its own category, so an empty one is never allowed once qBittorrent is set up.
         settings.QBittorrentCategory = string.IsNullOrWhiteSpace(QBittorrentCategory) ? "paperbunkr-comics" : QBittorrentCategory.Trim();
         settings.DestinationFolderPath = destination;
         settings.RenameTemplate = RenameTemplate.Trim();
-        // Saving a template is the explicit act that retires the pre-upgrade original (see TemplateUpgrade): from here it is the user's own.
         settings.RenameTemplateGrammar = TemplateGrammar.Organizer;
         settings.RenameTemplateOriginal = null;
         settings.RenameTemplateUpgradeFailed = false;
@@ -320,7 +289,6 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
             : "Saved.", isError: false);
     }
 
-    /// <summary>Tests the address and key as currently typed (falling back to the stored key), without saving them.</summary>
     [RelayCommand]
     private async Task TestProwlarrAsync(CancellationToken cancellationToken)
     {
@@ -357,7 +325,6 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Tests qBittorrent as currently typed (falling back to the stored password), without saving anything.</summary>
     [RelayCommand]
     private async Task TestQBittorrentAsync(CancellationToken cancellationToken)
     {

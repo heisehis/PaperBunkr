@@ -8,37 +8,15 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books.Mobi;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 {
-	/// <summary>
-	/// MOBI/AZW3/AZW implementation of <see cref="IBookTextSource"/> (docs/superpowers/specs/
-	/// 2026-09-01-books-format-ingestion-fb2-mobi-design.md). No CE equivalent - new for Paperbunkr.
-	///
-	/// This is the "foundation layer" only: native PalmDB + PalmDOC/MOBI6 parsing, decompression, and
-	/// EXTH metadata (<see cref="PalmDbReader"/>/<see cref="MobiHeaderReader"/>/
-	/// <see cref="PalmDocDecompressor"/>). KF8 (AZW3's real content structure) skeleton reconstruction
-	/// is a separate, deliberately time-boxed follow-up (design spec's Risks section) - this source
-	/// reads whatever MOBI6-compatible content stream exists (real AZW3 files exported from Calibre
-	/// commonly retain one as a compatibility fallback) and refuses cleanly, not silently, for a
-	/// pure-KF8 file with no such stream.
-	///
-	/// <see cref="BookMetadata.SeriesName"/> is always null here - unlike EPUB's well-established
-	/// <c>calibre:series</c> meta convention, there's no equally solid, independently-verified EXTH
-	/// tag for series in the general MOBI ecosystem to build on. Documented gap, not a guessed tag
-	/// number presented as verified.
-	///
-	/// <see cref="BookChapter.Html"/> (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-
-	/// redesign-design.md) is the raw decompressed text stream per chapter chunk, passed through as-is.
-	/// Real-world classic MOBI6 in-body images use <c>&lt;img recindex="00001"&gt;</c> (a PDB record
-	/// index, not a <c>src</c> URL) - this source does not yet resolve those against the PDB's image
-	/// records the way <see cref="MobiHeaderReader.CoverRecordIndex"/> resolves the single cover image,
-	/// so in-body MOBI images won't render in the new WebView reader yet. Documented, known gap - not
-	/// silently claimed as working without a real recindex-bearing fixture to verify against.
-	/// </summary>
 	public sealed class MobiBookSource : IBookTextSource
 	{
 		private static readonly Regex s_pagebreakMarker = new Regex(@"<mbp:pagebreak\s*/?>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 		private static readonly Regex s_headingSplit = new Regex(@"(?=<h[1-3][^>]*>)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 		private static readonly Regex s_headingText = new Regex(@"<h[1-3][^>]*>(.*?)</h[1-3]>", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Singleline);
 		private static readonly Regex s_tagStrip = new Regex(@"<[^>]*>", RegexOptions.Compiled);
+		private static readonly Regex s_imgTag = new Regex(@"<img\b[^>]*>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+		private static readonly Regex s_recindex = new Regex(@"\s+recindex\s*=\s*([""']?)0*(\d+)\1", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+		private static readonly Regex s_src = new Regex(@"\ssrc\s*=", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
 		public BookMetadata Metadata { get; }
 
@@ -65,7 +43,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 				throw new NotSupportedException($"'{filePath}' uses an unsupported text compression scheme (type {header.CompressionType} - Huffman/CDIC compression is not implemented).");
 			}
 
-			string html = DecodeTextRecords(pdb, header);
+			string html = InlineImages(DecodeTextRecords(pdb, header), pdb, header);
 			if (string.IsNullOrWhiteSpace(html))
 			{
 				throw new InvalidDataException($"'{filePath}' produced no readable text content (possibly a pure-KF8 file with no MOBI6-compatible fallback stream - see MobiBookSource's own doc comment).");
@@ -103,7 +81,41 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			return builder.ToString();
 		}
 
-		/// <summary>Splits on the format's own &lt;mbp:pagebreak/&gt; markers if present, else on heading tags - same fallback order the design spec describes.</summary>
+		internal static string InlineImages(string html, PalmDbReader pdb, MobiHeaderReader header)
+		{
+			if (header.FirstImageRecordIndex is not { } firstImage)
+			{
+				return html;
+			}
+
+			return s_imgTag.Replace(html, tag =>
+			{
+				var recindex = s_recindex.Match(tag.Value);
+				if (!recindex.Success || s_src.IsMatch(tag.Value) || !int.TryParse(recindex.Groups[2].Value, out int number) || number < 1)
+				{
+					return tag.Value;
+				}
+
+				int record = firstImage + number - 1;
+				if (record >= pdb.Records.Count || ImageMimeType(pdb.Records[record]) is not { } mime)
+				{
+					return tag.Value;
+				}
+
+				string dataUri = $"data:{mime};base64,{Convert.ToBase64String(pdb.Records[record])}";
+				return tag.Value.Remove(recindex.Index, recindex.Length).Insert(4, $" src=\"{dataUri}\"");
+			});
+		}
+
+		private static string? ImageMimeType(byte[] data)
+		{
+			if (data.Length >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF) return "image/jpeg";
+			if (data.Length >= 8 && data[0] == 0x89 && data[1] == 0x50 && data[2] == 0x4E && data[3] == 0x47) return "image/png";
+			if (data.Length >= 6 && data[0] == 0x47 && data[1] == 0x49 && data[2] == 0x46 && data[3] == 0x38) return "image/gif";
+			if (data.Length >= 2 && data[0] == 0x42 && data[1] == 0x4D) return "image/bmp";
+			return null;
+		}
+
 		private static List<BookChapter> SplitIntoChapters(string html)
 		{
 			string[] pagebreakChunks = s_pagebreakMarker.Split(html);
@@ -114,7 +126,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			foreach (string chunk in chunks)
 			{
 				var paragraphs = HtmlProseExtractor.ExtractParagraphs(chunk);
-				if (paragraphs.Count == 0)
+				if (paragraphs.Count == 0 && chunk.IndexOf("data:image", StringComparison.OrdinalIgnoreCase) < 0)
 				{
 					continue;
 				}
@@ -124,9 +136,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 				chapters.Add(new BookChapter { Title = title, Paragraphs = paragraphs, Html = chunk });
 			}
 
-			// Neither marker was present anywhere (a short story or a file with no heading tags at
-			// all) - one synthetic chapter over the whole stream, same "don't produce nothing when
-			// there's real content" fallback EpubBookSource/Fb2BookSource both apply.
 			if (chapters.Count == 0)
 			{
 				var paragraphs = HtmlProseExtractor.ExtractParagraphs(html);
@@ -154,8 +163,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 
 		public void Dispose()
 		{
-			// Everything is read into memory up front in the constructor - nothing outlives it to
-			// release here, same as EpubBookSource/Fb2BookSource.
 		}
 	}
 }

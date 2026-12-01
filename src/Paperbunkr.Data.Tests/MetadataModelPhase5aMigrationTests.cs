@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>MetadataModelPhase5aExternalMetadataSchema</c> migration against a real SQLite
-/// database carrying pre-migration data (docs/superpowers/specs/2026-08-17-metadata-model-phase5a-
-/// external-metadata-schema-design.md) - purely additive schema (three new tables, no existing-
-/// column changes), following 4a/4b/4c's precedent.
-/// </summary>
 public class MetadataModelPhase5aMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260817171759_MetadataModelPhase4cReadingListOverhaul";

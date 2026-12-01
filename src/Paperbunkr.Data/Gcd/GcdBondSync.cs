@@ -6,20 +6,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Gcd;
 
-/// <summary>What one <see cref="GcdBondSync.Run"/> pass changed.</summary>
 public sealed record GcdBondSyncResult(int Added, int Removed);
 
-/// <summary>
-/// Turns Grand Comics Database series bonds between two matched library series into series relations with GCD evidence
-/// (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4). "Source is the {type} of target", so the newer series is the source:
-/// the numbering-continues bonds are <see cref="RelationType.Continuation"/>, a reboot is <see cref="RelationType.Reboot"/>, a merge
-/// is <see cref="RelationType.Related"/>. Idempotent: a relation already there (either direction, same type) just gains GCD evidence,
-/// GCD evidence whose bond is gone is dropped (and the relation with it when nothing else backs it), relations you made yourself keep
-/// their own evidence, and pairs you deleted (<see cref="SeriesRelationDismissal"/>) stay deleted.
-/// </summary>
 public static class GcdBondSync
 {
-    /// <summary>How much a GCD bond is trusted: curated by GCD's indexers, so near-certain.</summary>
     public const decimal Confidence = 0.95m;
 
     public static RelationType? RelationFor(string bondType) => bondType switch
@@ -31,7 +21,6 @@ public static class GcdBondSync
         _ => null,
     };
 
-    /// <param name="store">The installed extract; null (the data was removed) drops every GCD-only relation and all GCD evidence.</param>
     public static GcdBondSyncResult Run(Func<PaperbunkrDbContext> contextFactory, GcdDataStore? store)
     {
         using var context = contextFactory();

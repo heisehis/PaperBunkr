@@ -7,7 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Books slice 1 fields in the single-book and bulk editors (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §6).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookMetadataEditorTests : IDisposable
 {
@@ -97,7 +96,7 @@ public class BookMetadataEditorTests : IDisposable
 
         vm.Subtitle = "Book One";
         vm.LanguageIso = "en";
-        vm.Rating = 3.7; // snapped by the control; the VM normalises again on save
+        vm.Rating = 3.7;
         vm.StatusLabel = "Finished";
         vm.Genres = "SF, Classics";
         vm.Tags = "desert";
@@ -118,7 +117,7 @@ public class BookMetadataEditorTests : IDisposable
         Assert.Equal(1f, book.SeriesIndex);
 
         var sources = book.FieldSources.ToDictionary(s => s.Field, s => s.Source);
-        Assert.Equal(BookFieldSourceKind.File, sources[BookFields.Publisher]); // untouched stays File
+        Assert.Equal(BookFieldSourceKind.File, sources[BookFields.Publisher]);
         Assert.Equal(BookFieldSourceKind.Manual, sources[BookFields.Language]);
         Assert.Equal(BookFieldSourceKind.Manual, sources[BookFields.Rating]);
         Assert.Equal(BookFieldSourceKind.Manual, sources[BookFields.Genre]);
@@ -266,8 +265,6 @@ public class BookMetadataEditorTests : IDisposable
         Assert.Contains("en", vm.Vocabulary.Languages);
     }
 
-    // ---- Bulk ----
-
     [Fact]
     public void Bulk_OnlyTickedFieldsAreWritten_AndTagsAddAndRemove()
     {
@@ -310,7 +307,7 @@ public class BookMetadataEditorTests : IDisposable
         vm.Load(new[] { a, c });
 
         vm.Rating = 3;
-        vm.Rating = null; // ticking happens on any change; null with the box ticked means clear
+        vm.Rating = null;
         vm.Publisher = "Tor";
         vm.SaveCommand.Execute(null);
 
@@ -341,8 +338,6 @@ public class BookMetadataEditorTests : IDisposable
         Assert.Equal(4f, restored.Rating);
         Assert.Equal(BookReadingStatus.Unread, restored.Status);
     }
-
-    // ---- Quick edits (grid menu + Detail) ----
 
     private static BookQuickEditService Quick(MetadataEditHistoryService history, List<int>? asked = null) =>
         new(PaperbunkrDb.CreateContext, history, ids => { asked?.AddRange(ids); return Task.CompletedTask; });
@@ -423,7 +418,7 @@ public class BookMetadataEditorTests : IDisposable
         Assert.Equal(new[] { "SF", "desert" }, vm.TagChips);
         Assert.True(vm.HasInfoLine);
         Assert.True(vm.HasTagChips);
-        Assert.Equal(3.5f, Get(id).Rating); // loading wrote nothing
+        Assert.Equal(3.5f, Get(id).Rating);
 
         vm.Rating = 5;
         Assert.Equal(5f, Get(id).Rating);

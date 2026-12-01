@@ -10,14 +10,9 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>
-/// Headless tests for <see cref="EventMapSurface"/>'s virtualization and <see cref="EventMapEdgeLayer"/>'s skin
-/// reactivity (docs/superpowers/specs/2026-09-25-event-map-design.md "Headless controls").
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class EventMapSurfaceTests
 {
-    /// <summary>Layout, then pump the dispatcher (the ScrollViewer publishes its viewport/extent from there), then layout again - VirtualListTests' pattern.</summary>
     private static void RunLayout(Window window)
     {
         window.UpdateLayout();
@@ -25,7 +20,6 @@ public class EventMapSurfaceTests
         window.UpdateLayout();
     }
 
-    /// <summary>The Fluent theme (ScrollViewer's template) for the duration of one test, as VirtualListTests does.</summary>
     private static void WithTheme(Action body)
     {
         var theme = new Avalonia.Themes.Fluent.FluentTheme();
@@ -40,7 +34,6 @@ public class EventMapSurfaceTests
         }
     }
 
-    /// <summary>A relay map of <paramref name="rows"/> rows cycling through three series.</summary>
     private static (EventMapLayoutResult Layout, List<EventMapCardViewModel> Cards) RelayMap(int rows, EventMapDensity density = EventMapDensity.Standard)
     {
         var source = Source("Unrelated", Enumerable.Range(0, rows).Select(i => Row(X + (i % 3), (i + 1).ToString(), i + 1)).ToArray());
@@ -60,7 +53,7 @@ public class EventMapSurfaceTests
         var window = new Window { Content = scroller, Width = 600, Height = 300 };
         window.Show();
         RunLayout(window);
-        RunLayout(window);          // the effective viewport arrives after the first arrange
+        RunLayout(window);
         return (window, scroller, surface);
     }
 
@@ -149,7 +142,7 @@ public class EventMapSurfaceTests
     {
         var layout = Layout(Source("Crisis", SpineSampleRows()));
         var layer = new EventMapEdgeLayer { Layout = layout };
-        var laneEdge = layout.Edges.First(e => e.Kind == EventMapEdgeKind.Sequence && e.ColorIndex == 0);   // lane A → PbChartBlue
+        var laneEdge = layout.Edges.First(e => e.Kind == EventMapEdgeKind.Sequence && e.ColorIndex == 0);
 
         layer.Resources["PbChartBlueColor"] = Colors.Red;
         var before = ((ImmutableSolidColorBrush)layer.PenFor(laneEdge).Brush!).Color;
@@ -178,17 +171,11 @@ public class EventMapSurfaceTests
     }
 
 
-    /// <summary>
-    /// The continuity map's lane headers follow the map's vertical scroll (docs/superpowers/specs/2026-09-27-continuity-map-design.md
-    /// §4). Regression: the header list was arranged at the visible height, so once scrolled every lane past the first screen was
-    /// clipped away and the column went blank.
-    /// </summary>
     [Fact]
     public void ContinuityMap_LaneHeaders_KeepTheirFullHeight_WhenScrolled()
     {
         WithTheme(() =>
         {
-            // The app-level tokens the view's StaticResources need (App.axaml isn't loaded in the headless suite).
             var resources = Application.Current!.Resources;
             var tokens = new Dictionary<string, object>
             {
@@ -196,8 +183,6 @@ public class EventMapSurfaceTests
                 ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
                 ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
                 ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-                // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-                // shared app resources (a transition caught mid-flight then reads as the wrong colour).
                 ["PbMotionFast"] = TimeSpan.Zero,
                 ["PbMotionStandard"] = TimeSpan.Zero,
                 ["PbMotionLarge"] = TimeSpan.Zero,
@@ -236,7 +221,7 @@ public class EventMapSurfaceTests
                     runInBackground: work => Task.FromResult(work()),
                     loadContinuity: _ => data);
                 vm.LoadContinuityAsync(7).GetAwaiter().GetResult();
-                vm.ToggleShortLanesCommand.Execute(null); // This test exercises scrolling through all lanes.
+                vm.ToggleShortLanesCommand.Execute(null);
 
                 var view = new Paperbunkr.App.Views.EventMapView { DataContext = vm };
                 var window = new Window { Content = view, Width = 900, Height = 420 };

@@ -6,13 +6,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>SmartListEngineV2NestedGroups</c> migration's zero-data-loss shape
-/// (docs/superpowers/specs/2026-08-28-smartlist-engine-v2-design.md §2/§5): every pre-v2 flat
-/// smart list gets one <c>Mode = And</c>, <c>ParentGroupId = null</c> root group, every existing
-/// condition is repointed at it with <c>Not = false</c> / <c>IgnoreCase = true</c>, and the
-/// engine's result set for that data is unchanged.
-/// </summary>
 public class SmartListEngineV2MigrationTests : IDisposable
 {
     private const string PriorMigration = "20260828135146_ContinuityMembershipJoinEntity";
@@ -49,11 +42,6 @@ public class SmartListEngineV2MigrationTests : IDisposable
             var migrator = context.GetService<IMigrator>();
             migrator.Migrate(PriorMigration);
 
-            // Series and Issues have both gained columns since the prior migration (Series: Creator,
-            // Rating, EmptyRowAcknowledged; Issues: CoverAspectRatio, ...), so EF can't insert either
-            // against the current model at this schema - everything goes in via raw SQL, as
-            // SmartLists/SmartListConditions already do because their shape changes in v2
-            // (SmartListConditions carries SmartListId directly pre-v2).
             context.Database.ExecuteSqlRaw(
                 "INSERT INTO Series (Id, Name, ContentType, ReadingMode, Status) VALUES (1, 'Alpha', 'Comic', 'LeftToRight', 'Completed');");
 
@@ -75,7 +63,7 @@ public class SmartListEngineV2MigrationTests : IDisposable
         using (var context = CreateContext())
         {
             var groups = context.SmartListConditionGroups.ToList();
-            Assert.Equal(3, groups.Count); // exactly one root group per list, none nested
+            Assert.Equal(3, groups.Count);
             Assert.All(groups, g =>
             {
                 Assert.Equal(SmartListGroupMode.And, g.Mode);
@@ -92,17 +80,14 @@ public class SmartListEngineV2MigrationTests : IDisposable
                 Assert.Null(c.SearchMode);
             });
 
-            // Every condition's group belongs to the list the condition used to belong to.
             var groupById = groups.ToDictionary(g => g.Id);
             Assert.Equal(10, groupById[conditions.Single(c => c.Id == 100).GroupId].SmartListId);
             Assert.Equal(20, groupById[conditions.Single(c => c.Id == 200).GroupId].SmartListId);
             Assert.Equal(20, groupById[conditions.Single(c => c.Id == 201).GroupId].SmartListId);
 
-            // ...and the engine still evaluates them (Acme list -> issue 1 only).
             var acmeList = SmartListTreeLoader.LoadWithTree(context, 10)!;
             Assert.Equal(new[] { 1 }, SmartListQueryBuilder.Build(context, acmeList).Select(i => i.Id));
 
-            // The zero-condition list still round-trips to "matches everything".
             var noRules = SmartListTreeLoader.LoadWithTree(context, 30)!;
             Assert.Equal(2, SmartListQueryBuilder.Build(context, noRules).Count);
         }

@@ -11,18 +11,7 @@
              x:DataType="vm:DetailScreenViewModel"
              x:Name="Screen">
 
-    <!--
-        Series Detail (comic), rebuilt on the shared DetailHero / DetailBand / DetailTabs controls
-        for UI rework Phase 5 (docs/superpowers/specs/2026-08-28-detail-screens-streaming-redesign-
-        design.md). The tab strip is not sticky - Avalonia has no native sticky positioning and the
-        design's Risks section allows a non-sticky fallback.
-    -->
     <UserControl.Styles>
-        <!-- contentTypePicker: the accent "pill" look for the reclassify SuggestBox. Brush/radius
-             setters ride the ControlTheme's TemplateBindings down to PART_TextBox; the inner
-             padding/min-height need the /template/ selector since those aren't template-bound
-             (they must keep the FluentAvalonia TextBox defaults everywhere else). FontSize/Weight
-             inherit into the TextBox on their own. -->
         <Style Selector="controls|SuggestBox.contentTypePicker">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />

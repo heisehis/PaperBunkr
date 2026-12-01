@@ -1,10 +1,5 @@
 namespace Paperbunkr.Data.ComicVine;
 
-/// <summary>
-/// Test connection for Metron (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md, "Scheme probing"): sends one
-/// cheap request with the saved credential and, when a token is refused with a 401, tries the other token scheme once. The scheme
-/// Metron accepts is handed back so the caller can save it. At most two rejected requests, which <see cref="MetronLoginGuard"/> allows.
-/// </summary>
 public static class MetronAuthProbe
 {
     public sealed record Result(bool Accepted, MetronAuth? Working, string Message);
@@ -12,7 +7,6 @@ public static class MetronAuthProbe
     public static Task<Result> ProbeAsync(MetronAuth auth, CancellationToken cancellationToken) =>
         ProbeAsync(auth, (a, ct) => new MetronClient(a).VerifyAsync(ct), cancellationToken);
 
-    /// <summary><paramref name="verify"/> throws <see cref="ComicVineException"/> (code 100) when Metron refuses the credential.</summary>
     public static async Task<Result> ProbeAsync(MetronAuth auth, Func<MetronAuth, CancellationToken, Task> verify, CancellationToken cancellationToken)
     {
         var first = await TryAsync(auth, verify, cancellationToken).ConfigureAwait(false);

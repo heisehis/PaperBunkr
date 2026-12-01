@@ -6,10 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="ComicProviderMerge"/> (docs/superpowers/specs/2026-09-23-metron-api-
-/// utilization-design.md) against a real SQLite database.
-/// </summary>
 public class ComicProviderMergeTests : IDisposable
 {
     private readonly string _dbPath;
@@ -59,11 +55,11 @@ public class ComicProviderMergeTests : IDisposable
     private static ComicVineIssueDetails ComicVineDetails() => new(
         4321, 10, "Test Series", "1", "Endgame", null, new ComicVineDatePart(2018, 7, 1), new ComicVineDatePart(2018, 5, 9), "CV summary",
         Array.Empty<ComicVineIdName>(),
-        new[] { new ComicVineIdName(601, "Someone Else") },     // should NOT win over Metron's characters
+        new[] { new ComicVineIdName(601, "Someone Else") },
         Array.Empty<ComicVineIdName>(),
-        new[] { new ComicVineIdName(701, "Rat City") },          // Metron has none - ComicVine fills this gap
+        new[] { new ComicVineIdName(701, "Rat City") },
         Array.Empty<ComicVineCredit>(),
-        AgeRating: "Mature");                                     // should NOT overwrite Metron's "Teen"
+        AgeRating: "Mature");
 
     [Fact]
     public void MergeIssue_MetronWinsForCharacters_ComicVineFillsLocationsGap()
@@ -74,9 +70,9 @@ public class ComicProviderMergeTests : IDisposable
         ComicProviderMerge.MergeIssue(context, issueId, MetronDetails(), ComicVineDetails());
 
         var issue = context.Issues.Single(i => i.Id == issueId);
-        Assert.Equal("Captain America", issue.Characters);   // Metron's, not ComicVine's "Someone Else"
-        Assert.Equal("Rat City", issue.Locations);            // ComicVine fills the gap Metron can't
-        Assert.Equal("Teen", issue.AgeRating);                // Metron's rating kept, ComicVine's "Mature" didn't overwrite it
+        Assert.Equal("Captain America", issue.Characters);
+        Assert.Equal("Rat City", issue.Locations);
+        Assert.Equal("Teen", issue.AgeRating);
         Assert.Equal(ComicProvider.Metron, issue.MetadataSource);
         Assert.Contains(context.Teams, t => t.Name == "Avengers");
         Assert.Contains(context.Locations, l => l.Name == "Rat City");
@@ -114,7 +110,7 @@ public class ComicProviderMergeTests : IDisposable
         Assert.Empty(secondRunChanged);
         Assert.Single(context.Teams);
         Assert.Single(context.Locations);
-        Assert.Equal(3, context.ComicMetadataExternalIds.Count());   // one Character, one Team (both Metron), one Location (ComicVine) - not doubled
+        Assert.Equal(3, context.ComicMetadataExternalIds.Count());
         Assert.Single(context.Issues.Single(i => i.Id == issueId).Tags.Where(t => t.Value == "Superhero"));
     }
 
@@ -128,6 +124,6 @@ public class ComicProviderMergeTests : IDisposable
 
         var issue = context.Issues.Single(i => i.Id == issueId);
         Assert.Equal("Captain America", issue.Characters);
-        Assert.Null(issue.Locations);   // no ComicVine snapshot supplied - nothing to fill the gap
+        Assert.Null(issue.Locations);
     }
 }

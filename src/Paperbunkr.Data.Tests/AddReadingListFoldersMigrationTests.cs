@@ -6,11 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The <c>AddReadingListFolders</c> migration (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §1, §7 and
-/// ...-build-from-events-design.md §2): the folder and dismissal tables, the new list columns, and the one-time SortOrder renumber that
-/// gives every existing list a distinct position.
-/// </summary>
 public class AddReadingListFoldersMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_rl_folders_migration_test_{Guid.NewGuid():N}.db");
@@ -36,7 +31,6 @@ public class AddReadingListFoldersMigrationTests : IDisposable
         using (var context = CreateContext())
         {
             context.GetService<IMigrator>().Migrate("AddContinuitySidebarTab");
-            // Imports left SortOrder at 0: two zeros (ids 1, 2), then a 5, then another 0 inserted later (id 4).
             context.Database.ExecuteSqlRaw(
                 "INSERT INTO ReadingLists (Id, Name, SortOrder, Type, FollowArc, CreatedAt, UpdatedAt) VALUES " +
                 "(1, 'a', 0, 'User', 0, '2026-01-01', '2026-01-01'), (2, 'b', 0, 'User', 0, '2026-01-01', '2026-01-01'), " +

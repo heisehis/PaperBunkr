@@ -8,10 +8,6 @@
              x:Class="Paperbunkr.App.Scraper.ScrapePreviewDialogView"
              x:DataType="vm:ScrapePreviewDialogViewModel">
 
-    <!-- "What this scrape would change" (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 3), shown in the
-         scraper's own modal host after the batch header closes, like the batch summary. Left: the matched comics with a keep box. Right: the
-         selected comic's fields, before and after. Nothing is written until Apply. -->
-    <!-- No fixed width: the host's DialogCard (Large) sets it; a 760 px frame inside it was clipped on both sides (reported 2026-10-21). -->
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
         <TextBlock Grid.Row="0" Classes="dialogTitle" Text="Check the changes before applying" />
         <TextBlock Grid.Row="1" Classes="pbTextMeta" Text="{Binding Subtitle}" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,8" />

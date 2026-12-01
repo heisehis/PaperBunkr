@@ -12,14 +12,12 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Real key presses through the reader screen's routing (the view-model tests call commands directly and cannot see a routing bug).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderScreenKeyTests : IDisposable
 {
     private readonly string? _originalDbPathOverride;
     private readonly string _dbPath;
 
-    /// <summary>Redirects the app database to a temp file (the reader's palette, profiles and settings read it), so these tests never touch the real per-user database.</summary>
     public ReaderScreenKeyTests()
     {
         _originalDbPathOverride = Paperbunkr.Data.PaperbunkrDbContext.DatabasePathOverride;
@@ -43,10 +41,6 @@ public class ReaderScreenKeyTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// The headless test application does not carry <c>App.axaml</c>'s design tokens, which <c>ReaderScreen.axaml</c> references as static resources. Rather than duplicate them, every key it reports
-    /// missing is added with a placeholder of the right kind (guessed from its name) and the screen is created again; routing does not depend on the values.
-    /// </summary>
     private static ReaderScreen CreateScreen(ReaderScreenViewModel vm)
     {
         var resources = Application.Current!.Resources;
@@ -85,9 +79,8 @@ public class ReaderScreenKeyTests : IDisposable
     {
         var vm = new ReaderScreenViewModel(goBack: () => { }, ReaderTestInput.Create());
         var window = new Window { Width = 900, Height = 700, Content = CreateScreen(vm) };
-        InputHost.Attach(window, vm.Input);   // what MainWindow does for the app
+        InputHost.Attach(window, vm.Input);
         window.Show();
-        // The reader keeps focus on its page canvas while reading; key presses are routed to the focused element.
         ((ReaderScreen)window.Content!).PageCanvasControl.Focus();
         return (window, vm);
     }

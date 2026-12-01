@@ -4,15 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Data.ReadingLists.Sources;
 
-/// <summary>
-/// readthingsright.com - ported from the real, live-verified
-/// <c>_reference/CBLManager/src/CBLManager/ReadThingsRightSource.cs</c>. A curated site covering
-/// "eras"/"sagas" (multi-year, multi-writer runs). The hub/index page's arc titles are injected
-/// client-side at runtime from <c>hubDicts.js</c>, not present in server-rendered HTML - this
-/// adapter fetches that module directly instead of reconstructing the client-side wiring. Issue
-/// ranges ("Astro City (1995) #1-6") expand into one <see cref="ArcIssue"/> per number; half-issues
-/// ("#1/2") stay singular.
-/// </summary>
 public sealed class ReadThingsRightSource : IReadingListSource
 {
     private const string BaseUrl = "https://www.readthingsright.com/readthingsright";
@@ -46,7 +37,6 @@ public sealed class ReadThingsRightSource : IReadingListSource
         return ParseIssuesFromHtml(html);
     }
 
-    /// <summary>Pure parsing, split out from the network fetch so it's unit-testable against a literal HTML fixture (docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-design.md §6).</summary>
     public static List<ArcIssue> ParseIssuesFromHtml(string html)
     {
         var result = new List<ArcIssue>();
@@ -56,8 +46,6 @@ public sealed class ReadThingsRightSource : IReadingListSource
             string text = WebUtility.HtmlDecode(Regex.Replace(liMatch.Groups[1].Value, "<[^>]+>", string.Empty)).Trim();
             text = Regex.Replace(text, @"\s+", " ");
 
-            // Anchored to the entire trimmed line - naturally excludes annotation prose that
-            // merely mentions an issue number mid-sentence (real examples exist on live pages).
             var issueMatch = Regex.Match(text, @"^(?<series>.+?)\s#(?<start>\d+(?:/\d+)?)(?:-(?<end>\d+))?$");
             if (!issueMatch.Success)
             {
@@ -97,8 +85,6 @@ public sealed class ReadThingsRightSource : IReadingListSource
     {
         string html = await GetCachedHtmlAsync(arcId, cancellationToken).ConfigureAwait(false);
 
-        // The intro synopsis is the first <p> after the page's <h1>. No cover-art field exists
-        // anywhere on this text-only site.
         var descMatch = Regex.Match(html, @"<h1>.*?</h1>\s*<p>(.*?)</p>", RegexOptions.Singleline);
         string? description = descMatch.Success
             ? WebUtility.HtmlDecode(Regex.Replace(descMatch.Groups[1].Value, "<[^>]+>", string.Empty)).Trim()
@@ -161,7 +147,6 @@ public sealed class ReadThingsRightSource : IReadingListSource
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // HttpClient.Timeout elapsing throws TaskCanceledException, not HttpRequestException.
             throw new ReadingListSourceException(DisplayName, "ReadThingsRight did not respond within 20 seconds.");
         }
 

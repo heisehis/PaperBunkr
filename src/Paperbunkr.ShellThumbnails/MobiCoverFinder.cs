@@ -2,10 +2,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books.Mobi;
 
 namespace Paperbunkr.ShellThumbnails;
 
-/// <summary>
-/// .mobi/.azw/.azw3 (decisions 10-11): the EXTH cover record the Books reader already uses
-/// (<see cref="MobiHeaderReader.CoverRecordIndex"/>), else the first PDB record that is an image.
-/// </summary>
 internal static class MobiCoverFinder
 {
     public static byte[]? FindCover(Stream stream)
@@ -20,7 +16,7 @@ internal static class MobiCoverFinder
         var header = new MobiHeaderReader(pdb.Records[0]);
         if (header.EncryptionType != 0)
         {
-            return null; // DRM - decision 15
+            return null;
         }
 
         if (header.CoverRecordIndex is { } cover && cover > 0 && cover < pdb.Records.Count && IsImage(pdb.Records[cover]))

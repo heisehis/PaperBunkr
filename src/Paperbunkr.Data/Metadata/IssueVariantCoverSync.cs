@@ -4,16 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Upserts <see cref="IssueVariantCover"/> rows for one issue from Metron's <c>variants</c> field
-/// (docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md). Idempotent.
-///
-/// <b>Scope note:</b> this stores the real variant data (name/image) fetched during a normal scrape -
-/// it's wired into the scrape pipeline the same as the other resolvers, so the rows are genuinely
-/// populated, not just theoretical. What isn't built in this pass is the cover-picker UI actually
-/// letting a user pick one of these as the issue's displayed cover - that's a separate UI feature
-/// using this data, not attempted here.
-/// </summary>
 public static class IssueVariantCoverSync
 {
     public static void SyncFromIssueDetails(PaperbunkrDbContext context, int issueId, IReadOnlyList<ComicVineVariantCover> variants)

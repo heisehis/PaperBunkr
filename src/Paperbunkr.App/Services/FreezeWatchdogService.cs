@@ -7,32 +7,12 @@ using Avalonia.Threading;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Detects a frozen Avalonia UI thread and reports it (docs/superpowers/specs/2026-10-21-freeze-
-/// watchdog-redesign-design.md). A background thread pings the UI thread every second:
-/// <list type="bullet">
-///   <item><b>Stall</b> (no answer for over 10s): logged quietly, with a managed stack snapshot. No UI.</item>
-///   <item><b>Freeze</b> (over 30s): crash log plus the "not responding" dialog (<see cref="IFreezeDialog"/>),
-///     which closes itself if the UI thread answers again. Keep waiting re-arms a full 30s from the click.</item>
-///   <item><b>Recovery</b>: the stall's length is logged; if the dialog was shown, an Activity Center alert follows.</item>
-/// </list>
-///
-/// <para>Modelled on ComicRackCE's <c>cYo.Common.Runtime.CrashWatchDog</c> lock watcher (1s poll). CE's class
-/// defaults to a 10s threshold, but <c>Program.cs</c> starts it via
-/// <c>Diagnostic.StartWatchDog(CrashDialog.OnBark)</c> with the default <c>lockTestTimeSeconds = 0</c>, and its
-/// loop's <c>now - d &gt; LockTestTime</c> guard then resets the clock every poll - so the shipped CE never
-/// actually shows a lock dialog. Kept from CE: no second dialog while one is open (its <c>inBark</c>), and a
-/// reset when the watcher's own loop gap is too long (machine sleep). The 30s dialog threshold is a deliberate
-/// deviation (2026-10-21: 10s fired on long-but-recovering work such as big scans and plugin warm-up).
-/// Detect-and-report only, no forced unblock - Avalonia has no equivalent to CE's Win32 lock-breaking trick.</para>
-/// </summary>
 public sealed class FreezeWatchdogService : IDisposable
 {
     public static readonly TimeSpan DefaultPollInterval = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan DefaultStallThreshold = TimeSpan.FromSeconds(10);
     public static readonly TimeSpan DefaultFreezeThreshold = TimeSpan.FromSeconds(30);
 
-    /// <summary>Managed stack snapshots per session (dotnet-stack is heavy; one per episode, at most this many).</summary>
     public const int MaxStackCapturesPerSession = 3;
 
     private readonly object _lock = new();
@@ -59,10 +39,6 @@ public sealed class FreezeWatchdogService : IDisposable
     private Thread? _thread;
     private volatile bool _running;
 
-    /// <summary>
-    /// Every collaborator is injectable so tests drive <see cref="Tick"/> directly with a fake clock, ping,
-    /// dialog and sinks instead of real threads, real timeouts, real log files or a real dotnet-stack run.
-    /// </summary>
     public FreezeWatchdogService(
         Func<TimeSpan, bool>? pingUiThread = null,
         IFreezeDialog? dialog = null,
@@ -90,8 +66,6 @@ public sealed class FreezeWatchdogService : IDisposable
         _onRecoveredAfterFreeze = onRecoveredAfterFreeze;
         _exit = exit ?? Environment.Exit;
 
-        // Set here, not just in Start() - Tick() is called directly by tests and must not see the
-        // DateTime.MinValue default, which would make the first tick look stuck for decades.
         _lastResponse = _armFrom = _clock();
     }
 
@@ -131,10 +105,6 @@ public sealed class FreezeWatchdogService : IDisposable
         }
     }
 
-    /// <summary>
-    /// One poll cycle - <c>internal</c> so tests can call it directly, bypassing the real thread/sleep loop.
-    /// Never throws. Callbacks run outside the lock (the dialog's close callback takes it too).
-    /// </summary>
     internal void Tick()
     {
         bool responded;
@@ -156,8 +126,6 @@ public sealed class FreezeWatchdogService : IDisposable
 
             if (slept)
             {
-                // The watcher itself didn't run for longer than a stall (machine sleep, suspended
-                // process) - that gap says nothing about the UI thread. Start over (CE's `now - d` guard).
                 ResetEpisode(now);
             }
             else if (responded)
@@ -218,7 +186,6 @@ public sealed class FreezeWatchdogService : IDisposable
             }
             catch
             {
-                // A failure in a logging/notification path must never take down the watchdog thread.
             }
         }
     }
@@ -239,7 +206,6 @@ public sealed class FreezeWatchdogService : IDisposable
         }
     }
 
-    /// <summary>Runs on the dialog's own thread (or synchronously in tests).</summary>
     private void OnDialogClosed(FreezeDialogResult result)
     {
         lock (_lock)
@@ -247,7 +213,6 @@ public sealed class FreezeWatchdogService : IDisposable
             _dialogOpen = false;
             if (result == FreezeDialogResult.KeepWaiting)
             {
-                // Ask again only after another full threshold, counted from the click.
                 _armFrom = _clock();
             }
         }
@@ -267,7 +232,6 @@ public sealed class FreezeWatchdogService : IDisposable
         }
         catch
         {
-            // Same rule as Tick: never let a notification failure escape.
         }
     }
 
@@ -286,11 +250,6 @@ public sealed class FreezeWatchdogService : IDisposable
         return responded.Wait(timeout);
     }
 
-    /// <summary>
-    /// Captures the frozen UI thread's managed stack via out-of-process dotnet-stack, which reads the runtime
-    /// over EventPipe and works even when the UI thread never yields. Runs on a background task (it can take
-    /// up to 30s). Best-effort: if the tool isn't installed or times out, the stall log entry still lands.
-    /// </summary>
     private static void TryCaptureManagedStack()
     {
         try
@@ -349,7 +308,6 @@ public sealed class FreezeWatchdogService : IDisposable
             }
         }
 
-        // Fall back to PATH resolution.
         return "dotnet-stack";
     }
 }

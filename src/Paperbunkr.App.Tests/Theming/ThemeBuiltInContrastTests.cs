@@ -4,14 +4,9 @@ using Paperbunkr.App.Theming.Runtime;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The contrast floor every built-in theme must meet (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q19): body text at least 4.5:1 and the
-/// accent at least 3:1 against the canvas. A texture canvas is checked through its plain colour, which is the texture's own base colour.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeBuiltInContrastTests
 {
-    // Family keys only: the catalog cannot read built-in assets during test discovery, before Avalonia is up, so variants are expanded in the test.
     public static TheoryData<string> BuiltInFamilies()
     {
         var data = new TheoryData<string>();

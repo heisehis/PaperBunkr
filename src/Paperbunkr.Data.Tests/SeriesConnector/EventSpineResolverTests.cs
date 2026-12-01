@@ -2,7 +2,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.SeriesConnector;
 
-/// <summary><see cref="EventSpineResolver"/>: the event-main-series rule shared by the Event Map and the series connector.</summary>
 public class EventSpineResolverTests
 {
     [Fact]

@@ -9,13 +9,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>
-/// One issue card on the Event Map (docs/superpowers/specs/2026-09-25-event-map-design.md §3). A real, focusable
-/// control - that's why the map realizes cards instead of drawing them (approach B): each gets its own UIA peer named
-/// "{Series} #{Number}, {role}, {read state}". <see cref="EventMapSurface"/> recycles cards by swapping
-/// <see cref="StyledElement.DataContext"/>; this class mirrors the view model's selection/dimming/missing state into
-/// the <c>:selected</c>, <c>:dimmed</c>, <c>:missing</c> and <c>:density-*</c> pseudoclasses the card themes style.
-/// </summary>
 public class EventMapCard : TemplatedControl
 {
     public static readonly StyledProperty<EventMapDensity> DensityProperty =
@@ -39,7 +32,6 @@ public class EventMapCard : TemplatedControl
         set => SetValue(DensityProperty, value);
     }
 
-    /// <summary>The cell index of the bound card, or -1 while pooled.</summary>
     public int CellIndex => _card?.Index ?? -1;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

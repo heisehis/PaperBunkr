@@ -6,9 +6,6 @@
              x:Class="Paperbunkr.App.Views.ReadingListsScreen"
              x:DataType="vm:ReadingListsScreenViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
-    <!-- The Reading Lists section (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §1): the gallery home or an open list,
-         each fading in (opacity + a short rise) on switch. Both stay in the tree so the list's scroll position survives a trip to the
-         gallery and back. -->
     <UserControl.Styles>
         <Style Selector="views|ReadingGalleryView, views|ReadingListPageView">
             <Setter Property="Transitions">

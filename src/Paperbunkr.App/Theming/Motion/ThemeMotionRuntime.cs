@@ -15,15 +15,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Theming.Motion;
 
-/// <summary>
-/// Plays a theme's declared motions (design doc section 9). Everything runs as a composition animation on the element's own visual - that
-/// is, on the render thread - so there is no per-frame timer on the UI thread and no keyframe animation of <c>RenderTransform</c> (which
-/// crashes in this framework). A motion can only change what <see cref="ThemeMotionDefinition"/> allows: opacity, translation, scale and
-/// rotation of the element it is attached to.
-///
-/// Motion is decoration, so it is the first thing to go: Reduce motion and the Performance quality tier play nothing, the Balanced tier plays
-/// finite motions only, and a continuous motion also stops while the battery is low. Whatever is skipped, the element is simply shown at rest.
-/// </summary>
 public static class ThemeMotionRuntime
 {
     private const int MaxChain = 8;
@@ -33,16 +24,12 @@ public static class ThemeMotionRuntime
     private static ThemeEffectQuality s_quality = ThemeEffectQuality.High;
     private static Paperbunkr.Data.Entities.MotionPreferenceMode s_preference = Paperbunkr.Data.Entities.MotionPreferenceMode.System;
 
-    /// <summary>Findings from the active theme's motion section (a refused motion, an unknown setting).</summary>
     public static IReadOnlyList<ThemeDiagnostic> Diagnostics { get; private set; } = Array.Empty<ThemeDiagnostic>();
 
-    /// <summary>Every motion actually started, newest last - for tests. Bounded.</summary>
     public static List<string> Started { get; } = new();
 
-    /// <summary>Test seam: answers "is the battery low" without the Win32 call.</summary>
     internal static Func<bool> IsBatteryLow { get; set; } = BatteryStatusInterop.IsThrottled;
 
-    /// <summary>Loads the active theme's motions and the current policy. Called on every theme apply.</summary>
     public static void Configure(IReadOnlyDictionary<string, JsonObject> motions, ThemeEffectQuality quality, bool reducedMotion) =>
         Configure(motions, quality, reducedMotion
             ? Paperbunkr.Data.Entities.MotionPreferenceMode.Reduced
@@ -74,7 +61,6 @@ public static class ThemeMotionRuntime
         Diagnostics = diagnostics;
     }
 
-    /// <summary>Tells the runtime that Reduce motion changed, without waiting for the next theme apply.</summary>
     public static void SetReducedMotion(bool reducedMotion)
     {
         s_preference = reducedMotion
@@ -89,15 +75,11 @@ public static class ThemeMotionRuntime
         MotionPolicy.SetPreference(preference);
     }
 
-    /// <summary>The motion a name refers to: the theme's own, else a built-in preset, else null.</summary>
     public static ThemeMotionDefinition? Find(string name) =>
         s_definitions.TryGetValue(name, out var definition) ? definition : ThemeMotionDefinition.Presets.GetValueOrDefault(name);
 
-    /// <summary>Whether the current policy lets this motion play at all.</summary>
     public static bool WouldPlay(ThemeMotionDefinition definition)
     {
-        // Theme motions animate transforms, so a role must be allowed to move (spec §4.2): continuous motions are Ambient decoration;
-        // hover/focus/pressed/selected are Hover feedback; load/enter/exit play as a Reveal.
         var mode = MotionPolicy.Effective(s_preference);
         if (definition.IsContinuous)
         {
@@ -110,10 +92,6 @@ public static class ThemeMotionRuntime
         return MotionPolicy.Resolve(role, mode, s_quality).AllowsTransform;
     }
 
-    /// <summary>
-    /// Attaches the named motion to a control: it plays when the control appears, or on hover / focus, according to the motion's trigger.
-    /// An unknown name, or a motion the policy disallows, does nothing - the control is shown at rest.
-    /// </summary>
     public static void Play(Control control, string name)
     {
         if (Find(name) is not { } definition)
@@ -161,7 +139,6 @@ public static class ThemeMotionRuntime
         }
     }
 
-    /// <summary>Starts a registered exit motion before the caller hides or removes the control.</summary>
     public static TimeSpan PlayExit(Control control)
     {
         if (!s_exitMotions.TryGetValue(control, out var definition) || !WouldPlay(definition) || !control.IsAttachedToVisualTree())
@@ -236,7 +213,6 @@ public static class ThemeMotionRuntime
 
             if (definition.AnimatesScale || definition.AnimatesRotation)
             {
-                // Scale and rotation turn about the element's centre, as a designer expects.
                 visual.CenterPoint = new Vector3D(control.Bounds.Width / 2, control.Bounds.Height / 2, 0);
             }
 
@@ -267,8 +243,6 @@ public static class ThemeMotionRuntime
 
             if (definition.AnimatesTranslation)
             {
-                // Composition offsets are absolute, so the timeline is laid over where layout put the element. A motion that moves an
-                // element is always finite and ends at rest (the definition guarantees both), so it finishes exactly where it started.
                 var origin = visual.Offset;
                 var animation = compositor.CreateVector3DKeyFrameAnimation();
                 foreach (var frame in definition.Keyframes)
@@ -284,14 +258,12 @@ public static class ThemeMotionRuntime
 
             if (definition.Then is { } next && !definition.IsContinuous && chain < MaxChain && Find(next) is { } following)
             {
-                // One timer tick at the end of this motion, not a timer driving frames.
                 var wait = definition.Delay + TimeSpan.FromTicks(definition.Duration.Ticks * definition.Iterations);
                 DispatcherTimer.RunOnce(() => Start(control, following, chain + 1), wait);
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException)
         {
-            // A motion is never worth a broken screen: the element stays at rest.
         }
     }
 
@@ -313,8 +285,6 @@ public static class ThemeMotionRuntime
         "quadout" => new QuadraticEaseOut(),
         "quadinout" => new QuadraticEaseInOut(),
         "sineinout" => new SineEaseInOut(),
-        // Motion v2 bans overshoot-and-return curves; an existing theme's "backout" keeps working as the damped spring, and "spring"
-        // names it directly.
         "backout" or "spring" => new DampedSpringEasing(),
         "expoout" => new ExponentialEaseOut(),
         _ => new CubicEaseOut(),

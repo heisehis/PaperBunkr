@@ -18,7 +18,6 @@ public sealed partial class EventMapRollCallRow : ObservableObject
         SeriesId = seriesId; Name = name; ColorIndex = color; CountLabel = $"{count} · {read} read"; _isShown = shown; _changed = changed;
         MissingLabel = missing > 0 ? $"{missing} missing" : string.Empty;
     }
-    /// <summary>"1 missing" (M4): issues the event's provider list has that the library doesn't.</summary>
     public string MissingLabel { get; }
     public bool HasMissing => MissingLabel.Length > 0;
     public int SeriesId { get; }
@@ -50,7 +49,6 @@ public sealed partial class EventMapViewModel
     {
         get
         {
-            // Ghosts (M4) count only as "missing", never toward the read total.
             int members = Cards.Count(c => c.IsMember), read = Cards.Count(c => c.IsMember && c.IsRead), missing = Cards.Count(c => c.IsMissingGhost);
             return $"{read} / {members} read" + (missing > 0 ? $" · {missing} missing" : string.Empty);
         }
@@ -70,7 +68,6 @@ public sealed partial class EventMapViewModel
 
     private void SetMapMode(EventMapMode mode)
     {
-        // Atlas is continuity-only (M6a §2); an event map falls back to Map.
         if (mode == EventMapMode.Atlas && !IsContinuityScope) mode = EventMapMode.Map;
         if (IsContinuityScope) _continuityMode = mode; else _eventMode = mode;
         NotifyMapScopeMode();
@@ -114,7 +111,6 @@ public sealed partial class EventMapViewModel
             rollLayout = EventMapLayout.Compute(source, _spine, EffectiveFilter, Density, IsRelayPacked, HideRead, _keptReadIssue);
         else rollLayout = EventMapLayoutResult.Empty;
         var groups = rollLayout.Cells.GroupBy(c => c.Row.SeriesId).ToList();
-        // Ghosts (M4) live in the map's own layout, not this roll-call layout; count them per series from the cards.
         var missingBySeries = Cards.Where(c => c.IsMissingGhost).GroupBy(c => c.SeriesId).ToDictionary(g => g.Key, g => g.Count());
         _allRollCall = groups.Select(g => new EventMapRollCallRow(g.Key, g.First().Row.SeriesName,
             g.First().ColorIndexOverride ?? rollLayout.Tracks[g.First().Track].ColorIndex,

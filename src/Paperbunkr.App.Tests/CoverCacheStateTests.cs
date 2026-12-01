@@ -2,10 +2,6 @@ using Paperbunkr.App.Services.Covers;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="CoverCacheState"/> - the JSON sidecar tracking cover-cache identity + health
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 2).
-/// </summary>
 public class CoverCacheStateTests : IDisposable
 {
     private readonly string _original;
@@ -81,10 +77,10 @@ public class CoverCacheStateTests : IDisposable
     }
 
     [Theory]
-    [InlineData(100, 0, 40, 0, true)]   // issues collapsed to <50%
-    [InlineData(100, 0, 60, 0, false)]  // issues only dipped
-    [InlineData(0, 0, 0, 0, false)]     // nothing recorded yet -> never fires
-    [InlineData(10, 200, 10, 20, true)] // books collapsed
+    [InlineData(100, 0, 40, 0, true)]
+    [InlineData(100, 0, 60, 0, false)]
+    [InlineData(0, 0, 0, 0, false)]
+    [InlineData(10, 200, 10, 20, true)]
     public void LooksLikeUnannouncedRebuild(int recIssues, int recBooks, int curIssues, int curBooks, bool expected)
     {
         if (recIssues > 0 || recBooks > 0)

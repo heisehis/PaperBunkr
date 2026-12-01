@@ -11,14 +11,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// One book spine in the Library's bookshelf view (Cosmetics pitch #19, docs/superpowers/specs/2026-10-12-cosmetics-pitch-completion-design.md C).
-/// A single custom-rendered control that reads its <see cref="StyledElement.DataContext"/> (no template parts, no per-tile bindings), the same rule
-/// <see cref="TileCosmeticsOverlay"/> follows because every extra part is paid for on every realized card. It stands on the shelf board at the bottom of
-/// its cell, takes its colour from the cover (<see cref="SpineColorCache"/>; a neutral spine until that is known), runs the title down the spine and shows
-/// reading progress as a thin strip along its foot. Hover lifts it a few pixels; the parent button's pointer events drive that, so the spine itself
-/// stays non-hit-testable and can never steal a click. Selection is the one property it listens to, and only while attached to the tree.
-/// </summary>
 public sealed class SpineTile : Control
 {
     private const double Lift = 6;
@@ -159,10 +151,6 @@ public sealed class SpineTile : Control
         return null;
     }
 
-    /// <summary>
-    /// Asks for a full shelf-row height, so the tile still has a height when its host does not stretch it (a Button centres its content
-    /// vertically by default, which measured this control at zero height and drew no spines at all).
-    /// </summary>
     protected override Size MeasureOverride(Size availableSize) =>
         new(0, double.IsInfinity(availableSize.Height) ? SpineMetrics.CellHeight : Math.Min(availableSize.Height, SpineMetrics.CellHeight));
 
@@ -204,7 +192,6 @@ public sealed class SpineTile : Control
         bool darkText = SpineMetrics.UseDarkText(body);
         var ink = darkText ? new ImmutableSolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)) : new ImmutableSolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF0));
 
-        // Soft contact shadow on the board, wider while lifted.
         context.DrawRectangle(new ImmutableSolidColorBrush(Color.FromArgb((_hover || _focused) ? (byte)0x50 : (byte)0x38, 0, 0, 0)), null,
             new Rect(x - 1, Bounds.Height - SpineMetrics.BoardHeight - 3, width + 2, 4), 2, 2);
 
@@ -214,11 +201,9 @@ public sealed class SpineTile : Control
         context.DrawRectangle(TopBand, null, new RoundedRect(new Rect(x, y, width, 7), Radius, Radius, 0, 0));
         if (neutral)
         {
-            // No cover colour yet (or none usable): a quiet accent stripe so the spine still reads as a book, not a blank.
             context.DrawRectangle(Resolve("PbAccentBrush", Color.FromRgb(0x5B, 0x8D, 0xEF)), null, new Rect(x + 3, y + 12, width - 6, 2));
         }
 
-        // Title running down the spine, top to bottom.
         double numberReserve = spine.SpineNumber is null ? 8 : 24;
         double textLength = height - 18 - numberReserve;
         if (textLength > 24 && width >= 20)
@@ -270,7 +255,6 @@ public sealed class SpineTile : Control
         }
     }
 
-    /// <summary>A missing book in a series: a dashed outline in the faint ink with its number at the foot. No fill, no lift, no progress.</summary>
     private void RenderGhost(DrawingContext context, ISpineSource spine, Rect rect)
     {
         var faint = Resolve("PbTextFaintBrush", Color.FromRgb(0x77, 0x72, 0x6A));

@@ -5,57 +5,35 @@ namespace Paperbunkr.Data.ComicVine;
 
 public sealed record MetronPullListSeries(int SeriesId, string Name, int? YearBegan);
 
-/// <param name="ItemId">The collection item's own id - what a rating update addresses - not the issue's.</param>
-/// <param name="DateRead">The most recent read, when it has been read.</param>
 public sealed record MetronCollectionItem(int ItemId, int IssueId, bool IsRead, DateTime? DateRead, int? Rating);
 
 public sealed record MetronWishListItem(int ItemId, int IssueId, string Status);
 
-/// <summary>One page of the account's collection and the address of the next, if there is one.</summary>
 public sealed record MetronCollectionPage(IReadOnlyList<MetronCollectionItem> Items, string? Next);
 
-/// <summary>
-/// The parts of Metron that belong to one account: its pull list, collection (with read tracking) and wish list
-/// (docs/superpowers/specs/2026-10-05-metron-account-sync-design.md). Every call sends or reads personal data, so
-/// nothing reaches for this unless the user has turned account sync on.
-/// </summary>
 public interface IMetronAccount
 {
     Task<IReadOnlyList<MetronPullListSeries>> GetPullListAsync(CancellationToken cancellationToken);
 
     Task AddToPullListAsync(int seriesId, CancellationToken cancellationToken);
 
-    /// <summary>A series that is already off the list is not an error.</summary>
     Task RemoveFromPullListAsync(int seriesId, CancellationToken cancellationToken);
 
-    /// <summary>Records one read. Each call adds a read date (that is how a re-read is kept), and creates the collection item if there isn't one.</summary>
     Task<MetronCollectionItem> ScrobbleAsync(int issueId, DateTime readAtUtc, int? rating, CancellationToken cancellationToken);
 
-    /// <summary>Adds the issue as a digital copy. An issue already in the collection comes back unchanged.</summary>
     Task<MetronCollectionItem> AddToCollectionAsync(int issueId, CancellationToken cancellationToken);
 
     Task SetCollectionRatingAsync(int itemId, int? rating, CancellationToken cancellationToken);
 
-    /// <param name="pageUrl">Null for the first page, then each page's <see cref="MetronCollectionPage.Next"/>.</param>
     Task<MetronCollectionPage> GetCollectionPageAsync(string? pageUrl, CancellationToken cancellationToken);
 
     Task<MetronWishListItem> AddToWishListAsync(int issueId, CancellationToken cancellationToken);
 
-    /// <summary>Marks the item acquired, which also puts the issue in the collection. Returns that collection item's id when Metron names it.</summary>
     Task<int?> AcquireWishListItemAsync(int itemId, CancellationToken cancellationToken);
 
-    /// <summary>An item that is already gone is not an error.</summary>
     Task RemoveFromWishListAsync(int itemId, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// <see cref="IMetronAccount"/> over <see cref="MetronClient"/>'s own request path, so writes share its login, rate limit, quota bookkeeping and error codes.
-/// <b>Every path ends in a slash.</b> Metron's <c>api/README.md</c> writes five of the write paths without one (<c>pull_list/series/add</c>, the
-/// two <c>remove</c>s, <c>wish_list/items/add</c>, <c>acquire</c>), but its router only serves them with it, as its own client shows
-/// (mokkari: <c>METRON_URL = "https://metron.cloud/api/{}/"</c>). Without the slash Metron answers with a redirect, a redirect drops the login, and the
-/// request that arrives is a 401 - three of which get the address blocked for a day. Found on the first real run, 2026-10-05.
-/// A write is retried after a dropped connection only where repeating it changes nothing; a scrobble isn't, because a second one is a second read date.
-/// </summary>
 public sealed class MetronAccountClient(MetronClient client) : IMetronAccount
 {
     private const string BaseUrl = "https://metron.cloud/api";
@@ -72,7 +50,6 @@ public sealed class MetronAccountClient(MetronClient client) : IMetronAccount
             {
                 if (entry["series"] is JsonObject s && Int(s["id"]) is int id)
                 {
-                    // The list shows the name with its year appended, as the series search does.
                     int? year = Int(s["year_began"]);
                     series.Add(new MetronPullListSeries(id, MetronClient.CleanName(s["series"]?.GetValue<string>() ?? s["name"]?.GetValue<string>() ?? string.Empty, year), year));
                 }
@@ -148,14 +125,9 @@ public sealed class MetronAccountClient(MetronClient client) : IMetronAccount
         }
         catch (ComicVineException ex) when (ex.ApiStatusCode == 101)
         {
-            // Already gone, which is what was wanted.
         }
     }
 
-    /// <summary>
-    /// A collection item as the list, the add reply and the scrobble reply each give it: the item id, the issue id, and the read state. The list carries
-    /// <c>read_dates</c> as objects and the scrobble reply as plain strings; both are read, newest first as Metron orders them.
-    /// </summary>
     private static MetronCollectionItem? ParseCollectionItem(JsonNode? node)
     {
         if (node is not JsonObject o || Int(o["id"]) is not int itemId || Int((o["issue"] as JsonObject)?["id"]) is not int issueId)

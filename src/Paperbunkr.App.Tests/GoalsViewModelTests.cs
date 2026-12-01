@@ -10,12 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="GoalsViewModel"/> - live milestone alerts and delete
-/// (docs/superpowers/specs/2026-09-23-insights-reading-goals-design.md). Progress computation itself is
-/// covered by <c>GoalResolverTests</c> (Paperbunkr.Data.Tests). Same fixture shape as
-/// <see cref="RecapViewModelTests"/>.
-/// </summary>
 public class GoalsViewModelTests : IDisposable
 {
     private readonly string? _originalOverride;
@@ -87,7 +81,7 @@ public class GoalsViewModelTests : IDisposable
     public void CrossingFiftyPercent_RaisesExactlyOneAlert()
     {
         SeedGoal(GoalMetric.Items, target: 10);
-        SeedFinishedEvents(5); // exactly 50%
+        SeedFinishedEvents(5);
         var activity = new FakeActivityService();
         var vm = NewVm();
         vm.Activity = activity;
@@ -95,7 +89,7 @@ public class GoalsViewModelTests : IDisposable
         vm.Refresh();
         Assert.Single(activity.Alerts.Where(a => a.DedupeKey.StartsWith("goal-50:")));
 
-        vm.Refresh(); // still at 50%, shouldn't re-raise
+        vm.Refresh();
         Assert.Single(activity.Alerts.Where(a => a.DedupeKey.StartsWith("goal-50:")));
     }
 
@@ -168,7 +162,7 @@ public class GoalsViewModelTests : IDisposable
         vm.Activity = activity;
 
         vm.Refresh();
-        vm.Refresh(); // a second look must not repeat it
+        vm.Refresh();
 
         var alert = Assert.Single(activity.Alerts);
         Assert.Equal($"goal-missed:{id}", alert.DedupeKey);
@@ -203,7 +197,7 @@ public class GoalsViewModelTests : IDisposable
         vm.Refresh();
 
         Assert.Equal(newer, vm.HeroGoal!.GoalId);
-        Assert.Equal(older, vm.PastCards.Single().GoalId); // the hero is not repeated in the group
+        Assert.Equal(older, vm.PastCards.Single().GoalId);
         Assert.True(vm.PastGoalsOpen, "opens by itself when there is nothing active");
     }
 
@@ -274,10 +268,9 @@ public class GoalsViewModelTests : IDisposable
         Assert.Equal(GoalMetric.Pages, editor.Metric);
         Assert.Equal("3000", editor.TargetText);
         Assert.Equal(GoalPeriodKind.Custom, editor.PeriodKind);
-        var row = Assert.Single(editor.ScopeRows); // the goal's legacy single scope loads as one row
+        var row = Assert.Single(editor.ScopeRows);
         Assert.Equal(GoalScopeKind.Publisher, row.Kind);
         Assert.Equal("Image", row.ValueText);
-        // The custom range keeps its 30-day length but starts today, not in the past.
         Assert.Equal(DateTime.Today, editor.CustomStart);
         Assert.Equal(DateTime.Today.AddDays(30), editor.CustomEnd);
         Assert.True(editor.CanCreate);

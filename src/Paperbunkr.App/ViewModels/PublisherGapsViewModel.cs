@@ -11,11 +11,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Library Health's "Publisher logos" section (docs/superpowers/specs/2026-10-04-publisher-icons-user-folder-and-gaps-design.md): which publishers
-/// in the library have no logo, which issues have no publisher at all, a one-click fill from a series' other issues, and the shortcut to the user
-/// icon folder. On-demand like Find Similar Series - nothing is scanned until the user asks.
-/// </summary>
 public sealed partial class PublisherGapsViewModel : ObservableObject
 {
     private const int MaxRows = 300;
@@ -41,7 +36,6 @@ public sealed partial class PublisherGapsViewModel : ObservableObject
         _dialogs = dialogs;
         _hasLogo = hasLogo ?? (name => MarkResolver.Instance.ResolvePublisher(name).Kind is MarkKind.Raster or MarkKind.SvgAsset);
         _openFolder = openFolder ?? (path => Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true }));
-        // Lambdas, not method groups: MarkResolver.Instance reads bundled assets, so it must not be touched until a command actually needs it.
         _reloadIcons = reloadIcons ?? (() => MarkResolver.Instance.ReloadUserIcons());
         _userIconCount = userIconCount ?? (() => MarkResolver.Instance.UserIconCount);
         _iconsFolder = iconsFolder ?? PublisherIconFolder.Ensure;
@@ -84,7 +78,6 @@ public sealed partial class PublisherGapsViewModel : ObservableObject
 
     public string FillLabel => $"Fill {FillableIssues:N0} from the rest of the series";
 
-    /// <summary>The one-line summary beside the section's title.</summary>
     public string HeaderDetail => !IsScanned
         ? "· Not scanned yet"
         : $"· {WithoutLogo.Count:N0} without a logo · {IssuesWithoutPublisher:N0} issues with no publisher";
@@ -166,7 +159,6 @@ public sealed partial class PublisherGapsViewModel : ObservableObject
     [RelayCommand]
     private void OpenIconsFolder() => _openFolder(_iconsFolder());
 
-    /// <summary>Re-reads the user icon folder and rescans, so a logo you just added is reflected without restarting.</summary>
     [RelayCommand]
     private void ReloadIcons()
     {

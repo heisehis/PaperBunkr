@@ -21,21 +21,10 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// App launch screen (docs/superpowers/specs/2026-08-18-home-screen-design.md, reworked by the 2026-09-28 Home pitch:
-/// docs/superpowers/specs/2026-09-28-home-improvements-design.md and 2026-09-28-home-cosmetics-design.md). Coordinator for a
-/// masthead (time-of-day greeting, light-theme sky or dark-theme cover wall, seasonal flourish, search) plus an ordered,
-/// user-configurable list of <see cref="Sections"/>. Every module is re-queried fresh on every visit, off the UI thread, and a
-/// hidden section is never queried at all. Query/pick logic lives in <see cref="HomeFeedResolver"/> /
-/// <see cref="RecommendationResolver"/>; this ViewModel only maps results into display cards and wires navigation.
-/// </summary>
 public partial class HomeScreenViewModel : ViewModelBase
 {
-    /// <summary>Spotlight auto-advance cadence - long enough to read the open panel before the next one opens.</summary>
     private static readonly TimeSpan SpotlightAdvanceInterval = TimeSpan.FromSeconds(7);
 
-    /// <summary>Accordion panels (docs/superpowers/specs/2026-09-29-home-spotlight-accordion-design.md) - eight fill Home's column
-    /// with the open panel at 400px; fewer looked thin.</summary>
     public const int SpotlightPickCount = 8;
 
     private readonly Action<int> _goDetailForSeries;
@@ -44,7 +33,6 @@ public partial class HomeScreenViewModel : ViewModelBase
     private readonly Action<int, int> _goReaderForIssueInReadingList;
     private readonly Action<int, BookFormat> _goReaderForBook;
 
-    /// <summary>Book Detail, for the book rows (books redesign §7.4); null falls back to the reader.</summary>
     private readonly Action<int>? _goBookDetail;
     private readonly Action<int> _goLibraryWithCollection;
     private readonly Action _goInsights;
@@ -78,7 +66,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         _goPreferencesAnchor = goPreferencesAnchor ?? (_ => { });
         _toastHost = toastHost;
         _localNow = localNow ?? (() => DateTime.Now);
-        // Production always passes MainViewModel's shared instance so ThemeApplied actually fires on a Preferences theme switch.
         _themeService = themeService ?? new ThemeService();
         _themeService.ThemeApplied += OnThemeApplied;
 
@@ -104,13 +91,10 @@ public partial class HomeScreenViewModel : ViewModelBase
             [HomeSectionKey.ReadingList] = new ReadingListSectionViewModel(this),
         };
 
-        // Home is a singleton for the app's lifetime (no IDisposable, same as ReaderScreenViewModel's timers). The rotation timer
-        // runs only while Home is on screen and not hover-paused (C7) - see UpdateSpotlightTimer.
         _spotlightTimer = new DispatcherTimer { Interval = SpotlightAdvanceInterval };
         _spotlightTimer.Tick += (_, _) => AdvanceSpotlight();
         _spotlightTimer.Start();
 
-        // One-shot, re-armed for the next day-phase boundary so the greeting/sky change while Home is being looked at (C2).
         _phaseTimer = new DispatcherTimer();
         _phaseTimer.Tick += (_, _) =>
         {
@@ -121,23 +105,14 @@ public partial class HomeScreenViewModel : ViewModelBase
 
         UpdateMasthead();
 
-        // Production (MainViewModel) passes loadOnConstruction: false - Home is only ever shown after an explicit load, and
-        // loading here too ran on the UI thread while the splash was still up. Tests default to true.
         if (loadOnConstruction)
         {
             LoadFromDatabase();
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // Sections (I1)
-    // ---------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>The visible sections in the user's order (docs/superpowers/specs/2026-09-28-home-improvements-design.md I1).
-    /// Needs Attention drops out when it has nothing to show.</summary>
     public ObservableCollection<HomeSectionViewModel> Sections { get; }
 
-    /// <summary>The user switched every section off - Home shows one line pointing at Preferences instead.</summary>
     [ObservableProperty]
     private bool _allSectionsHidden;
 
@@ -154,8 +129,6 @@ public partial class HomeScreenViewModel : ViewModelBase
             .Select(k => _sectionsByKey[k])
             .ToList();
 
-        // Only touch the collection when the order actually changed - a clear-and-refill recreates every section's
-        // containers, replaying scroll-reveal and dropping the hero layers mid-crossfade on an ordinary revisit.
         if (!Sections.SequenceEqual(wanted))
         {
             ReplaceAll(Sections, wanted);
@@ -166,14 +139,9 @@ public partial class HomeScreenViewModel : ViewModelBase
 
     private bool IsVisible(string key) => _visibleKeys.Contains(key);
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // Masthead: greeting, sky, seasonal flourish (C2, C10)
-    // ---------------------------------------------------------------------------------------------------------------------
-
     [ObservableProperty]
     private string _greeting = string.Empty;
 
-    /// <summary>Light theme active: the masthead shows the time-of-day sky instead of the cover wall and spotlight tint.</summary>
     [ObservableProperty]
     private bool _isLightTheme;
 
@@ -183,7 +151,6 @@ public partial class HomeScreenViewModel : ViewModelBase
     [ObservableProperty]
     private Color _skyBottomColor;
 
-    /// <summary>Night sky on a light theme - the top of the gradient is dark, so the masthead text flips to light.</summary>
     [ObservableProperty]
     private bool _useLightMastheadText;
 
@@ -196,15 +163,12 @@ public partial class HomeScreenViewModel : ViewModelBase
     [ObservableProperty]
     private string? _seasonLabel;
 
-    /// <summary>Greeting text colour: the season's tint when one is active, light text on a night sky, else the skin's text colour.</summary>
     [ObservableProperty]
     private IBrush _greetingBrush = Brushes.White;
 
-    /// <summary>Subtitle colour under the greeting - lighter muted text on a night sky, else the skin's muted text.</summary>
     [ObservableProperty]
     private IBrush _mastheadSubtitleBrush = Brushes.Gray;
 
-    /// <summary>Recomputes everything time- or theme-dependent on the masthead and re-arms the phase timer. UI thread.</summary>
     private void UpdateMasthead()
     {
         DateTime now = _localNow();
@@ -244,27 +208,17 @@ public partial class HomeScreenViewModel : ViewModelBase
     private static Color ResourceColor(string key, Color fallback)
         => Application.Current is { } app && app.TryGetResource(key, null, out var value) && value is Color color ? color : fallback;
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // Spotlight (C1, C7, I4)
-    // ---------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>The blurred "cover-wall" behind the masthead (dark themes) - null until the first load or on a coverless library.</summary>
     [ObservableProperty]
     private Bitmap? _mastheadBackdrop;
 
-    /// <summary>The current spotlight cover's dominant vibrant colour (C1), tinting the dark-theme masthead.</summary>
     [ObservableProperty]
     private Color _spotlightAccentColor = SpotlightAccentSampler.FallbackColor;
 
-    /// <summary>Staggered shelf-card entrance - one-shot per trigger, read on container preparation, never replayed by
-    /// virtualization recycling. HomeScreen.axaml.cs flips it once the view is attached.</summary>
     [ObservableProperty]
     private bool _playEntranceAnimation;
 
     public ObservableCollection<SpotlightIssueSample> SpotlightItems { get; }
 
-    /// <summary>The accordion's panels (docs/superpowers/specs/2026-09-29-home-spotlight-accordion-design.md) - one per
-    /// <see cref="SpotlightItems"/> entry, <see cref="SpotlightPanelViewModel.IsOpen"/> following <see cref="SpotlightIndex"/>.</summary>
     public ObservableCollection<SpotlightPanelViewModel> SpotlightPanels { get; }
 
     [ObservableProperty]
@@ -288,8 +242,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>A click (or Enter) on a panel: opens a closed one, and opens the reader for the one already open - the same thing
-    /// clicking the old hero did.</summary>
     [RelayCommand]
     private void ActivateSpotlightPanel(SpotlightPanelViewModel? panel)
     {
@@ -314,7 +266,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>"Read now" inside a panel - always the reader, whichever panel it's on.</summary>
     [RelayCommand]
     private void ReadSpotlightPanel(SpotlightPanelViewModel? panel)
     {
@@ -353,7 +304,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         SpotlightIndex = (SpotlightIndex + 1) % SpotlightItems.Count;
     }
 
-    /// <summary>Hovering the hero or its dots pauses rotation; leaving resumes it (unless Home is also off screen).</summary>
     public void PauseSpotlightRotation()
     {
         _hoverPaused = true;
@@ -366,8 +316,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         UpdateSpotlightTimer();
     }
 
-    /// <summary>Called by the view on attach/detach and visibility flips (C7): no rotation while nobody can see it. Tracked
-    /// separately from the hover pause so re-attaching never undoes a pause the pointer still holds.</summary>
     public void SetOnScreen(bool onScreen)
     {
         _onScreen = onScreen;
@@ -414,10 +362,6 @@ public partial class HomeScreenViewModel : ViewModelBase
 
     public bool HasSpotlight => SpotlightItems.Count > 0;
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // Needs Attention (I3)
-    // ---------------------------------------------------------------------------------------------------------------------
-
     [ObservableProperty]
     private HomeAttentionCard? _needsAttention;
 
@@ -446,16 +390,10 @@ public partial class HomeScreenViewModel : ViewModelBase
     [RelayCommand]
     private void OpenInsights() => _goInsights();
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // Up Next (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.4)
-    // ---------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>The ranked next-issue list. The section leaves Home entirely when this is empty.</summary>
     public ObservableCollection<HomeUpNextRow> UpNext { get; } = new();
 
     public bool HasUpNext => UpNext.Count > 0;
 
-    /// <summary>Opens the row's issue in the reader, the same as a Continue Reading card.</summary>
     [RelayCommand]
     private void OpenUpNext(HomeUpNextRow? row)
     {
@@ -465,18 +403,12 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // Shelves
-    // ---------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>Comics and books in one row, last-read first (I2).</summary>
     public ObservableCollection<HomeResumeCard> ContinueReading { get; }
 
     public ObservableCollection<SeriesCardSample> RecentlyAdded { get; }
 
     public ObservableCollection<BecauseYouReadRow> BecauseYouRead { get; }
 
-    /// <summary>Non-empty collections, capped, in the user's own sidebar order.</summary>
     public ObservableCollection<HomeCollectionCard> Collections { get; }
 
     public bool HasContinueReading => ContinueReading.Count > 0;
@@ -487,13 +419,10 @@ public partial class HomeScreenViewModel : ViewModelBase
 
     public bool HasCollections => Collections.Count > 0;
 
-    /// <summary>The Continue hero card (the first of <see cref="Collections"/> when it is the hero), or null.</summary>
     public HomeCollectionCard? CollectionHero => Collections.FirstOrDefault(c => c.IsHero);
 
-    /// <summary>The shelf after the hero: every collection except the hero card.</summary>
     public IReadOnlyList<HomeCollectionCard> ShelfCollections => Collections.Where(c => !c.IsHero).ToList();
 
-    /// <summary>"Continue" on the hero card: opens the next unread issue in the reader.</summary>
     [RelayCommand]
     private void ContinueCollection(HomeCollectionCard? card)
     {
@@ -503,13 +432,10 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Books slice 2a rows (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §9). Each section leaves Home while its list is empty.</summary>
     public ObservableCollection<HomeResumeCard> BookUpNext { get; } = new();
 
     public ObservableCollection<HomeResumeCard> BookRecentlyAdded { get; } = new();
 
-    /// <summary>Opens a book from one of the book rows ("Next in your book series", "New books") in Book Detail: they are books you have not
-    /// started, so Detail comes first (books redesign §7.4). Continue Reading still opens the reader.</summary>
     [RelayCommand]
     private void OpenBookRow(HomeResumeCard? card)
     {
@@ -576,12 +502,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // "Not interested" (I5)
-    // ---------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>Hides a recommended series from every Because-You-Read row, with an Undo toast. The row edit is deferred a
-    /// dispatcher tick: this runs from a button inside the very card being removed (CLAUDE.md, routed-event detach rule).</summary>
     [RelayCommand]
     private void NotInterested(SeriesCardSample? card)
     {
@@ -634,16 +554,9 @@ public partial class HomeScreenViewModel : ViewModelBase
             DismissedRecommendations.Restore(context, seriesId);
         }
 
-        // Deferred: the Undo button lives inside the toast, which the reload doesn't touch, but a reload is still a bulk
-        // collection rebuild best kept out of any routed-event handler.
         Dispatcher.UIThread.Post(LoadFromDatabase);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // Search / navigation
-    // ---------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>Home's lightweight search entry point - jumps to Library with the query applied to its real, full search.</summary>
     [ObservableProperty]
     private string _searchQuery = string.Empty;
 
@@ -659,30 +572,20 @@ public partial class HomeScreenViewModel : ViewModelBase
     [RelayCommand]
     private void GoToLibrary() => _goLibraryWithSearch(string.Empty);
 
-    // ---------------------------------------------------------------------------------------------------------------------
-    // Loading
-    // ---------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>Reloads every visible section from the database, synchronously on the calling thread. Prefer
-    /// <see cref="LoadFromDatabaseAsync"/> on any hot UI path.</summary>
     public void LoadFromDatabase()
     {
         _loadGeneration++;
         ApplySnapshot(BuildSnapshot(GetThemeBaseColor()));
     }
 
-    // Bumped by every load, so a background load that a later one overtook is dropped instead of being applied over (or,
-    // where nothing marshals it back to one thread, at the same time as) the newer result.
     private int _loadGeneration;
 
-    /// <summary>Same as <see cref="LoadFromDatabase"/>, but the queries, card mapping and cover-wall render run on a thread-pool
-    /// thread; only the collection repopulation touches the UI thread. Logs and falls back to a synchronous load on failure.</summary>
     public async Task LoadFromDatabaseAsync()
     {
         try
         {
             int generation = ++_loadGeneration;
-            var themeBaseColor = GetThemeBaseColor(); // UI thread - reads Application.Current.Resources
+            var themeBaseColor = GetThemeBaseColor();
             var snapshot = await Task.Run(() => BuildSnapshot(themeBaseColor)).ConfigureAwait(true);
             if (generation == _loadGeneration)
             {
@@ -696,8 +599,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Every read for one Home refresh, safe off the UI thread: no observable state touched, no
-    /// <c>Application.Current</c> access. Sections the user hid are skipped entirely.</summary>
     private HomeFeedSnapshot BuildSnapshot(SKColor themeBaseColor)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -705,8 +606,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         var layout = HomeLayout.Resolve(settings.HomeSectionOrder, settings.HomeHiddenSections);
         var visible = layout.Visible.ToHashSet();
 
-        // The reader's own pace, for the time-left estimates on Continue Reading and Up Next (smart features §4.2). Unknown until
-        // there are a handful of timed sessions, and then nothing shows an estimate.
         var pace = ReadingPace.Unknown;
         if (visible.Contains(HomeSectionKey.ContinueReading) || visible.Contains(HomeSectionKey.UpNext))
         {
@@ -766,7 +665,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         if (visible.Contains(HomeSectionKey.Collections))
         {
             var homeCollections = HomeFeedResolver.GetHomeCollections(context);
-            // The opt-in corner ring: one aggregated read for the whole shelf, only when the setting is on.
             var progress = context.GetOrCreateAppSettings().ShowCollectionProgress
                 ? CollectionProgressResolver.GetProgress(context, homeCollections.Select(c => c.Id).ToList())
                 : null;
@@ -778,7 +676,6 @@ public partial class HomeScreenViewModel : ViewModelBase
                 collections.Add(HomeCollectionCard.FromCollection(collection, hint, members, p));
             }
 
-            // The hero (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md): the collection read from most recently, first on the shelf.
             if (CollectionContinueResolver.GetHero(context, homeCollections.Select(c => c.Id).ToList()) is { } hero
                 && collections.FirstOrDefault(c => c.Id == hero.CollectionId) is { } heroCard)
             {
@@ -852,7 +749,6 @@ public partial class HomeScreenViewModel : ViewModelBase
             }
             catch (Exception ex)
             {
-                // A failed lookup hides the card, never the whole Home load (spec B, "Error handling").
                 DiagnosticsService.LogMilestone($"Home: needs-attention lookup failed ({ex.GetType().Name}: {ex.Message}).");
             }
         }
@@ -881,7 +777,6 @@ public partial class HomeScreenViewModel : ViewModelBase
             }
             catch (Exception ex)
             {
-                // Like Needs Attention: a failed lookup hides the section, never the whole Home load.
                 DiagnosticsService.LogMilestone($"Home: up-next lookup failed ({ex.GetType().Name}: {ex.Message}).");
                 upNext.Clear();
             }
@@ -904,7 +799,6 @@ public partial class HomeScreenViewModel : ViewModelBase
             becauseYouRead, spotlight, attention, mastheadBackdrop, accentColor, readingListSpotlight, upNext, bookUpNext, bookRecentlyAdded);
     }
 
-    /// <summary>Pushes a <see cref="BuildSnapshot"/> result into the bound observable state. UI thread.</summary>
     private void ApplySnapshot(HomeFeedSnapshot s)
     {
         _visibleKeys = s.VisibleKeys;
@@ -923,9 +817,8 @@ public partial class HomeScreenViewModel : ViewModelBase
 
         ReplaceAll(SpotlightPanels, s.Spotlight.Select(sample => new SpotlightPanelViewModel(sample)).ToList());
         SpotlightIndex = 0;
-        OnPropertyChanged(nameof(CurrentSpotlight)); // SetProperty no-ops above if the index was already 0
+        OnPropertyChanged(nameof(CurrentSpotlight));
         SyncOpenPanel();
-        // Pre-sampled in BuildSnapshot (index is 0 so CurrentSpotlight == Spotlight[0]).
         SpotlightAccentColor = s.AccentColor;
 
         MastheadBackdrop = s.MastheadBackdrop;
@@ -941,9 +834,6 @@ public partial class HomeScreenViewModel : ViewModelBase
 
         RebuildSections();
         UpdateMasthead();
-
-        // Staggered shelf entrance is deliberately NOT triggered here - HomeScreen.axaml.cs flips PlayEntranceAnimation once the
-        // view is attached. Refresh() sets it itself (the user is already looking at Home).
     }
 
     private static void ReplaceAll<T>(ObservableCollection<T> target, IReadOnlyList<T> items)
@@ -971,15 +861,12 @@ public partial class HomeScreenViewModel : ViewModelBase
         IReadOnlyList<HomeResumeCard> BookUpNext,
         IReadOnlyList<HomeResumeCard> BookRecentlyAdded);
 
-    /// <summary>Re-renders the cover wall against the new theme's base colour (no DB requery) and re-evaluates the light-theme
-    /// sky, so a theme switch while on Home updates the masthead live.</summary>
     private void OnThemeApplied()
     {
         MastheadBackdrop = BuildMastheadBackdrop(RecentlyAdded, BecauseYouRead, ContinueReading, SpotlightItems, GetThemeBaseColor());
         UpdateMasthead();
     }
 
-    /// <summary>The active theme's <c>surface0</c>, live-updated by <see cref="ThemeService"/> into the application resources.</summary>
     private static SKColor GetThemeBaseColor()
     {
         if (Application.Current is { } app && app.TryGetResource("PbSurface0Color", null, out var resource) && resource is Color color)
@@ -990,8 +877,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         return CoverWallRenderer.DefaultBaseColor;
     }
 
-    /// <summary>Up to 8 cover thumbnails from the just-built rows, composed into the blurred masthead cover wall. Null on a
-    /// library with no covers. Static with every input passed in, so <see cref="BuildSnapshot"/> can call it off the UI thread.</summary>
     private static Bitmap? BuildMastheadBackdrop(
         IReadOnlyList<SeriesCardSample> recentlyAdded,
         IReadOnlyList<BecauseYouReadRow> becauseYouRead,
@@ -1035,13 +920,11 @@ public partial class HomeScreenViewModel : ViewModelBase
         return covers.Count == 0 ? null : CoverWallRenderer.Render(covers, new PixelSize(1600, 460), baseColor);
     }
 
-    /// <summary>Manual re-query - every section already reloads on every visit, so this is mostly reassurance; still a real
-    /// re-roll for the randomized spotlight and reading-list picks.</summary>
     [RelayCommand]
     private void Refresh()
     {
         LoadFromDatabase();
-        PlayEntranceAnimation = false; // pulse: a one-shot entrance opens on a real false -> true change (Motion v2 D, Q19)
+        PlayEntranceAnimation = false;
         PlayEntranceAnimation = true;
     }
 }

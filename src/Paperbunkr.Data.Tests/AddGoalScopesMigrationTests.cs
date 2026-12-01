@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddGoalScopes</c> migration (docs/superpowers/specs/2026-10-04-insights-goal-scopes-design.md): a goal's legacy single scope
-/// is carried into a <see cref="ReadingGoalScope"/> row, and the new schema round-trips. A full down-migrate is deliberately not tested, same
-/// reasoning as <see cref="AddLibrarySnapshotsMigrationTests"/> (its <c>Down</c> only drops the new table, by design).
-/// </summary>
 public class AddGoalScopesMigrationTests : IDisposable
 {
     private const string ThisMigration = "AddGoalScopes";
@@ -40,7 +35,6 @@ public class AddGoalScopesMigrationTests : IDisposable
     {
         using (var ctx = new PaperbunkrDbContext(_dbOptions))
         {
-            // Migrate to the migration just before this one, so the goals below exist in the old (single-scope) shape.
             var all = ctx.Database.GetMigrations().ToList();
             string previous = all[all.FindIndex(m => m.EndsWith(ThisMigration)) - 1];
             ctx.Database.GetService<IMigrator>().Migrate(previous);
@@ -63,7 +57,7 @@ public class AddGoalScopesMigrationTests : IDisposable
             Assert.Equal(GoalScopeKind.Publisher, scope.Kind);
             Assert.Equal("Marvel", scope.Value);
             Assert.Equal("Marvel", scope.Label);
-            Assert.Equal(GoalKind.Count, marvel.Kind); // existing goals stay count goals
+            Assert.Equal(GoalKind.Count, marvel.Kind);
             Assert.False(marvel.DistinctOnly);
 
             Assert.Empty(ctx.ReadingGoals.Include(g => g.Scopes).Single(g => g.Title == "Whole library").Scopes);

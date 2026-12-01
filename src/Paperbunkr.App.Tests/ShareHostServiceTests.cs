@@ -11,11 +11,6 @@ using Paperbunkr.Sharing.Client;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="ShareHostService"/> (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md
-/// §4/§6/§9): lifecycle, the "never share without a password" rule, and that everything the user needs
-/// to know goes through the Activity Center rather than ad-hoc UI.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class ShareHostServiceTests : IAsyncLifetime
 {
@@ -102,7 +97,7 @@ public sealed class ShareHostServiceTests : IAsyncLifetime
     public async Task SuccessfulStart_ClearsAnEarlierStartFailureAlert()
     {
         _host.Settings.Enabled = true;
-        await _host.StartAsync();                 // fails: no password
+        await _host.StartAsync();
         Assert.True(AlertRaised("Sharing didn't start"));
 
         _host.SetPassword(Password);
@@ -144,7 +139,6 @@ public sealed class ShareHostServiceTests : IAsyncLifetime
     [Fact]
     public async Task NarrowingTheScope_TakesEffectImmediately_NotAfterTheSnapshotTtl()
     {
-        // A fixed port, like the real feature: with port 0 the restart would bind a different one.
         await _host.DisposeAsync();
         _host = Create(port: FreePort());
         _host.SetPassword(Password);
@@ -157,9 +151,8 @@ public sealed class ShareHostServiceTests : IAsyncLifetime
         _host.Settings.Scope = new ShareScope { Mode = ShareMode.None };
         await _host.SaveAndApplyAsync();
 
-        // The restart dropped every session; the client re-logs in transparently.
         Assert.Empty((await client.GetCatalogAsync(null)).Issues);
-        Assert.Null(await client.GetPageBytesAsync(_issueId, 0)); // and pages of an unshared issue are gone too
+        Assert.Null(await client.GetPageBytesAsync(_issueId, 0));
     }
 
     [Fact]

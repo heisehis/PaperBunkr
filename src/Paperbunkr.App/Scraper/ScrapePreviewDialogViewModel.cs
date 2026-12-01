@@ -9,7 +9,6 @@ using Paperbunkr.Data.ComicVine.Scraping;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>One comic in the preview: keep it or not, and what it would change.</summary>
 public sealed partial class ScrapePreviewRow(ScrapeProposal proposal) : ObservableObject
 {
     public ScrapeProposal Proposal { get; } = proposal;
@@ -26,18 +25,12 @@ public sealed partial class ScrapePreviewRow(ScrapeProposal proposal) : Observab
         int n => $"{n} changes",
     };
 
-    /// <summary>A series-level match only (no issue found): worth a look before applying.</summary>
     public bool IsSeriesOnly => Proposal.Details is null;
 
     [ObservableProperty]
     private bool _isKept = true;
 }
 
-/// <summary>
-/// "What this scrape would change" (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 3): every matched comic
-/// with a check box and, for the selected one, each field's before and after. Apply writes the kept comics; Apply nothing writes none.
-/// Space toggles the focused comic (the list's own key), as a check box would.
-/// </summary>
 public sealed partial class ScrapePreviewDialogViewModel : ObservableObject
 {
     private readonly Action<IReadOnlyCollection<int>?> _resolve;
@@ -101,7 +94,6 @@ public sealed partial class ScrapePreviewDialogViewModel : ObservableObject
         }
     }
 
-    /// <summary>Unticks the comics that matched only a series, the ones most likely to be wrong.</summary>
     [RelayCommand]
     private void DropSeriesOnly()
     {

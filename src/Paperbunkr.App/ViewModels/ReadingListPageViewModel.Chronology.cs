@@ -11,11 +11,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Checks strip's order-vs-chronology line (docs/superpowers/specs/2026-10-06-smart-features-design.md §7.2): where the list's order
-/// contradicts the chronology of the story events its issues belong to, with a one-click reorder, and a loop in the chronology
-/// reported instead of silently resolved. Advisory - "Order is intended" dismisses it for this list for good.
-/// </summary>
 public partial class ReadingListPageViewModel
 {
     [ObservableProperty]
@@ -26,10 +21,8 @@ public partial class ReadingListPageViewModel
 
     public bool CanReorderToChronology => Chronology is { CanReorder: true };
 
-    /// <summary>The strip's first visible line has no divider above it.</summary>
     public bool IsChronologyFirstCheck => !HasOverlap && !HasCanonicalPanel && !HasRebuildNote;
 
-    /// <summary>"3 of 24 entries are out of story order." / "The story order has a loop, so it cannot be checked: A → B → A."</summary>
     public string ChronologySummary
     {
         get
@@ -49,7 +42,6 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    /// <summary>The first few pairs that are the wrong way round, then any loop, one per line.</summary>
     public IReadOnlyList<string> ChronologyLines
     {
         get
@@ -66,7 +58,6 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    /// <summary>Called with the rest of the list's checks whenever the open list is loaded.</summary>
     private void RefreshChronology(PaperbunkrDbContext context)
     {
         ReadingListChronologyResult? result = null;
@@ -78,7 +69,6 @@ public partial class ReadingListPageViewModel
             }
             catch (Exception ex)
             {
-                // An advisory check must never stop a list from opening.
                 DiagnosticsService.LogMilestone($"Reading list: chronology check failed ({ex.GetType().Name}: {ex.Message}).");
             }
         }
@@ -87,7 +77,6 @@ public partial class ReadingListPageViewModel
         RaiseChecks();
     }
 
-    /// <summary>Moves only the entries that belong to linked story events, within the slots they already hold. Deferred reload: the button is in the strip being rebuilt.</summary>
     [RelayCommand]
     private void ReorderToChronology()
     {
@@ -104,7 +93,6 @@ public partial class ReadingListPageViewModel
         Dispatcher.UIThread.Post(Reload);
     }
 
-    /// <summary>"Order is intended": this list is not checked against chronology again.</summary>
     [RelayCommand]
     private void DismissChronology()
     {

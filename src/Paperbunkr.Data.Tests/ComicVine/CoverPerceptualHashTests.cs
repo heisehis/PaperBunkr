@@ -4,11 +4,6 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>
-/// Table-driven tests for <see cref="CoverPerceptualHash"/> (docs/superpowers/specs/2026-09-24-
-/// comicvine-scraper-fidelity-design.md §2.1) against small in-memory fixture images - no live network,
-/// no file system beyond a temp file for the file-path overload.
-/// </summary>
 public sealed class CoverPerceptualHashTests : IDisposable
 {
     private readonly List<string> _tempFiles = new();
@@ -35,12 +30,6 @@ public sealed class CoverPerceptualHashTests : IDisposable
         return path;
     }
 
-    // Average hash encodes each pixel's brightness relative to the WHOLE image's own average, not
-    // absolute color - two solid-color images of any color produce near-identical (arbitrary tie-break)
-    // bit patterns, since virtually every pixel equals the average either way. Fixtures need real
-    // structure (a genuine light/dark split) for the hash to encode anything meaningful.
-
-    /// <summary>Top half light, bottom half dark - a real structural pattern, not a flat color.</summary>
     private static byte[] TopLightBottomDark(int size = 64)
     {
         using var image = new Image<Rgba32>(size, size);
@@ -59,7 +48,6 @@ public sealed class CoverPerceptualHashTests : IDisposable
         return stream.ToArray();
     }
 
-    /// <summary>Same top-light/bottom-dark pattern with a small corner perturbed - similar to, but not identical to, <see cref="TopLightBottomDark"/>.</summary>
     private static byte[] TopLightBottomDarkWithCorner(int size = 64)
     {
         using var image = new Image<Rgba32>(size, size);
@@ -79,7 +67,6 @@ public sealed class CoverPerceptualHashTests : IDisposable
         return stream.ToArray();
     }
 
-    /// <summary>The exact tonal inverse of <see cref="TopLightBottomDark"/> (bottom light, top dark) - every pixel's above/below-average bit flips, giving a robust "maximally different" fixture rather than a near-50%-overlap edge case.</summary>
     private static byte[] BottomLightTopDark(int size = 64)
     {
         using var image = new Image<Rgba32>(size, size);
@@ -117,8 +104,6 @@ public sealed class CoverPerceptualHashTests : IDisposable
 
         Assert.NotNull(topLight);
         Assert.NotNull(bottomLight);
-        // The tonal inverse flips virtually every above/below-average bit - similarity should be near 0,
-        // nowhere close to the 0.87/0.77 auto-match thresholds this hash gates.
         Assert.True(CoverPerceptualHash.Similarity(topLight.Value, bottomLight.Value) < 0.3);
     }
 

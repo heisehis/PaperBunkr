@@ -6,11 +6,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.Tests.Reader;
 
-/// <summary>
-/// Step 4 of the reader-pipeline plan: the typed payloads for <see cref="Cache{K,T}"/> and that
-/// its byte bound (<see cref="cYo.Common.ComponentModel.IDataSize"/>) evicts + disposes past
-/// <c>SizeCapacity</c>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderCacheTypesTests
 {
@@ -34,10 +29,9 @@ public class ReaderCacheTypesTests
     [Fact]
     public void Cache_EvictsAndDisposes_WhenByteBudgetExceeded()
     {
-        // 3 bitmaps of 40 KiB each; budget only fits 2.
-        const int perBitmap = 100 * 100 * 4; // 40,000
+        const int perBitmap = 100 * 100 * 4;
         using var cache = new Cache<PageId, ReaderBitmap>(itemCapacity: 100, sizeCapacity: perBitmap * 2 + 1000);
-        cache.MinimalTimeInCache = 0; // evict immediately for the test
+        cache.MinimalTimeInCache = 0;
         var disposed = new List<int>();
         cache.ItemRemoved += (_, e) => { e.Item.Dispose(); disposed.Add(e.Key.Index); };
 
@@ -48,7 +42,7 @@ public class ReaderCacheTypesTests
         }
 
         Assert.True(cache.Size <= perBitmap * 2 + 1000, $"cache size {cache.Size} over budget");
-        Assert.Contains(0, disposed); // the oldest went first
+        Assert.Contains(0, disposed);
     }
 
     [Fact]

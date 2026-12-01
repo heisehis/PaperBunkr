@@ -6,17 +6,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>What a merge did, for the Activity summary.</summary>
 public sealed record StoryEventMergeResult(int SurvivorId, string SurvivorName, int RemovedId, string RemovedName, int IssuesAdded);
 
-/// <summary>
-/// Merges two story events that are the same arc (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §2). Everything
-/// that points at the removed event is re-pointed at the survivor first - deleting an event cascades its memberships, relations
-/// and dismissals, so nothing may still reference it by then. One transaction.
-/// </summary>
 public static class StoryEventMerger
 {
-    /// <summary>The User-origin event if exactly one is; else the one with more members; else the lower id.</summary>
     public static bool FirstSurvives(StoryEvent a, int aMembers, StoryEvent b, int bMembers)
     {
         if (a.Origin != b.Origin)
@@ -65,11 +58,9 @@ public static class StoryEventMerger
         int issuesAdded = MergeMembers(context, survivor, loser);
         RepointReferences(context, survivor.Id, loser.Id);
 
-        survivor.IdentityMemberKey = null;       // members changed: re-check its ids
+        survivor.IdentityMemberKey = null;
         survivor.UpdatedAt = DateTime.UtcNow;
 
-        // Save the re-pointing first: removing the loser cascades immediately to whatever the change tracker still believes belongs
-        // to it, and moved members must not be among them.
         context.SaveChanges();
         context.StoryEvents.Remove(loser);
         context.SaveChanges();
@@ -83,7 +74,6 @@ public static class StoryEventMerger
         string oldSurvivorName = survivor.Name;
         if (survivor.Origin != StoryEventOrigin.User && loser.Origin != StoryEventOrigin.User)
         {
-            // Prefer the spelling without a series prefix: "Planet Hulk" over "Hulk: Planet Hulk".
             if (EventNameKeys.WithoutSeriesPrefix(survivor.Name, memberSeries) is { } stripped
                 && EventNameKeys.Key(stripped) == EventNameKeys.Key(loser.Name))
             {
@@ -92,7 +82,7 @@ public static class StoryEventMerger
         }
         else if (survivor.Origin != StoryEventOrigin.User && loser.Origin == StoryEventOrigin.User)
         {
-            survivor.Name = loser.Name;     // unreachable with FirstSurvives, kept so a user-set name can never be lost
+            survivor.Name = loser.Name;
         }
 
         if (loser.Origin == StoryEventOrigin.User || survivor.Origin == StoryEventOrigin.User)
@@ -128,7 +118,6 @@ public static class StoryEventMerger
         survivor.MetronArcId ??= loser.MetronArcId;
         survivor.GcdArcId ??= loser.GcdArcId;
         survivor.SpineSeriesId ??= loser.SpineSeriesId;
-        // Do not broaden dates or choose a longer description over survivor-owned metadata.
         foreach (var change in context.EventMetadataChanges.Where(c => c.StoryEventId == survivor.Id || c.StoryEventId == loser.Id).ToList())
         {
             int originalId = change.StoryEventId;
@@ -149,7 +138,6 @@ public static class StoryEventMerger
         }
     }
 
-    /// <summary>Survivor order kept; the loser's own issues slotted in by cover date (undated ones appended); positions renumbered 1..n.</summary>
     private static int MergeMembers(PaperbunkrDbContext context, StoryEvent survivor, StoryEvent loser)
     {
         var order = survivor.Members.OrderBy(m => m.Position).ThenBy(m => m.Id).ToList();
@@ -192,7 +180,6 @@ public static class StoryEventMerger
         return added;
     }
 
-    /// <summary>After the last dated member dated on or before <paramref name="date"/>; before the first later one when none is.</summary>
     private static int InsertIndex(List<EventMembership> order, int date)
     {
         int lastOnOrBefore = -1;
@@ -225,7 +212,6 @@ public static class StoryEventMerger
     private static int? CoverDate(EventMembership m) =>
         m.Issue?.Year is int year ? (year * 100) + (m.Issue.Month is >= 1 and <= 12 ? m.Issue.Month.Value : 0) : null;
 
-    /// <summary>A non-Core role beats Core; between equals, a user-set role (source User or legacy null) beats a detected one.</summary>
     internal static int RoleStrength(EventMembership m) =>
         (m.Role != EventMembershipRole.Core ? 2 : 0) + (m.RoleSource != RoleAssignmentSource.Auto ? 1 : 0);
 
@@ -241,7 +227,6 @@ public static class StoryEventMerger
 
     private static void RepointReferences(PaperbunkrDbContext context, int survivorId, int loserId)
     {
-        // Relations: re-point, then drop self-relations and same-type duplicates (either direction).
         var relations = context.EventRelations
             .Where(r => r.SourceEventId == loserId || r.TargetEventId == loserId
                      || r.SourceEventId == survivorId || r.TargetEventId == survivorId)
@@ -262,7 +247,6 @@ public static class StoryEventMerger
             }
         }
 
-        // Issue-suggestion dismissals: unique per (event, issue).
         var survivorDismissed = context.EventSuggestionDismissals.Where(d => d.StoryEventId == survivorId).Select(d => d.IssueId).ToHashSet();
         foreach (var d in context.EventSuggestionDismissals.Where(d => d.StoryEventId == loserId).ToList())
         {
@@ -276,7 +260,6 @@ public static class StoryEventMerger
             }
         }
 
-        // Saved provider issue lists: keep the newer one per provider (continuity map M4).
         EventArcSnapshots.Merge(context, survivorId, loserId);
 
         foreach (var list in context.ReadingLists.Where(l => l.StoryEventId == loserId).ToList())
@@ -284,7 +267,6 @@ public static class StoryEventMerger
             list.StoryEventId = survivorId;
         }
 
-        // "Not the same" answers about an event that no longer exists mean nothing; the cascade would drop them anyway.
         context.StoryEventDuplicateDismissals.RemoveRange(
             context.StoryEventDuplicateDismissals.Where(d => d.LowerEventId == loserId || d.HigherEventId == loserId));
     }

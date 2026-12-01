@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the manga series-metadata migration (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §4): existing series stay
-/// sync-enabled, existing issues owe nothing, and the four new tables accept rows with their cascades.
-/// </summary>
 public class AddMangaSeriesMetadataMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261013193949_AddReadingListItemSource";
@@ -67,7 +63,6 @@ public class AddMangaSeriesMetadataMigrationTests : IDisposable
         context.IssueMetadataSnapshots.Add(new Entities.IssueMetadataSnapshot { IssueId = issue.Id, FieldsJson = "{}" });
         context.SaveChanges();
 
-        // One override per (issue, field).
         context.IssueFieldOverrides.Add(new Entities.IssueFieldOverride { IssueId = issue.Id, FieldKey = "Publisher" });
         Assert.Throws<DbUpdateException>(() => context.SaveChanges());
         context.ChangeTracker.Clear();

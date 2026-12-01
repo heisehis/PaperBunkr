@@ -7,10 +7,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>The Books screen's header, toolbar labels and selection bar (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §3.1-3.2).</summary>
 public partial class BooksScreenViewModel
 {
-    /// <summary>"214 books · 3 reading" under nothing else: the header's one caption.</summary>
     public string HeaderSummary
     {
         get
@@ -22,17 +20,13 @@ public partial class BooksScreenViewModel
         }
     }
 
-    /// <summary>"Group", or "Group: Series" once grouping is on: the value shows only when it is not the default.</summary>
     public string GroupButtonLabel => GroupField == BooksGroupField.None ? "Group" : $"Group: {GroupLabel}";
 
-    /// <summary>"Sort", or "Sort: Recently added" once the order is not plain Title A-Z.</summary>
     public string SortButtonLabel =>
         SortField == BooksSortField.Title && SortDirection == SortDirection.Ascending ? "Sort" : $"Sort: {SortLabel}";
 
-    /// <summary>"of 214" beside the selection count.</summary>
     public string SelectionOfLabel => string.Create(CultureInfo.CurrentCulture, $"of {_allCards.Count(c => !c.IsGhost):N0}");
 
-    /// <summary>Raised by <see cref="Rebuild"/>: every load, sort, group, tab and filter change goes through it.</summary>
     private void RaiseChromeLabels()
     {
         OnPropertyChanged(nameof(HeaderSummary));
@@ -41,7 +35,6 @@ public partial class BooksScreenViewModel
         OnPropertyChanged(nameof(SelectionOfLabel));
     }
 
-    /// <summary>Selection bar "Set status ▸ {status}" for every selected book.</summary>
     [RelayCommand]
     private void SetSelectionStatus(BookReadingStatus status)
     {
@@ -49,12 +42,10 @@ public partial class BooksScreenViewModel
         ActiveDropdown = null;
         if (ids.Count > 0 && new BookQuickEditService().SetStatus(ids, status))
         {
-            // The menu row raising this lives in a popup over the cards a reload rebuilds: reload after the click has finished routing.
             Dispatcher.UIThread.Post(LoadFromDatabase);
         }
     }
 
-    /// <summary>Selection bar "Rate ▸ {stars}" for every selected book; null clears.</summary>
     [RelayCommand]
     private void RateSelection(float? rating)
     {
@@ -76,7 +67,6 @@ public partial class BooksScreenViewModel
     [RelayCommand]
     private void ToggleSelectionRate() => ActiveDropdown = ActiveDropdown == "selection-rate" ? null : "selection-rate";
 
-    /// <summary>Add books ▸ Manage folders…: Preferences › Libraries, where book folders live.</summary>
     [RelayCommand]
     private void ManageFolders()
     {

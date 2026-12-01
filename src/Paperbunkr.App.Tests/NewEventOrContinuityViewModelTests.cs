@@ -14,8 +14,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The New event / New continuity dialog (docs/superpowers/specs/2026-08-28-events-
-/// continuity-screen-redesign-design.md). Temp-DB pattern, same as <see cref="ContinuityScreen.ContinuityScreenTestBase"/>.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class NewEventOrContinuityViewModelTests : IDisposable
 {
@@ -84,8 +82,6 @@ public class NewEventOrContinuityViewModelTests : IDisposable
         Assert.Equal("Earth-616", c.Designation);
     }
 
-    /// <summary>Carries the old sidebar "new continuity" test's intent (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md):
-    /// a name that already exists, in any case, opens that continuity instead of making a second one.</summary>
     [Fact]
     public void NewContinuity_WithAnExistingName_ReusesIt_CaseInsensitively()
     {
@@ -103,7 +99,7 @@ public class NewEventOrContinuityViewModelTests : IDisposable
 
         Assert.Equal(ids[0], ids[1]);
         using var context = PaperbunkrDb.CreateContext();
-        Assert.Equal("Marvel", Assert.Single(context.Continuities).Publisher);     // filled in what it lacked
+        Assert.Equal("Marvel", Assert.Single(context.Continuities).Publisher);
     }
 
     [Fact]
@@ -156,12 +152,63 @@ public class NewEventOrContinuityViewModelTests : IDisposable
         var vm = new NewEventOrContinuityViewModel((_, _) => { }, () => { });
         vm.Reset(NewEventOrContinuityViewModel.Kind.Continuity);
 
-        Assert.Equal(2, vm.PublisherSuggestions.Count);                        // "Marvel" and "marvel" are one publisher
+        Assert.Equal(2, vm.PublisherSuggestions.Count);
         Assert.Equal("DC Comics", vm.PublisherSuggestions[0]);
         Assert.Equal("marvel", vm.PublisherSuggestions[1], ignoreCase: true);
         Assert.False(vm.HasPublisher);
         vm.Publisher = "Marvel";
         Assert.True(vm.HasPublisher);
+    }
+
+    private sealed class FakeUniverses : IMetronUniverses
+    {
+        public int Lookups { get; private set; }
+
+        public int? FailOnId { get; init; }
+
+        public Task<IReadOnlyList<MetronUniverseInfo>> SearchUniversesAsync(string query, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<MetronUniverseInfo>>(Array.Empty<MetronUniverseInfo>());
+
+        public Task<MetronUniverseInfo?> GetUniverseAsync(int universeId, CancellationToken cancellationToken)
+        {
+            Lookups++;
+            if (universeId == FailOnId)
+            {
+                throw new InvalidOperationException("rate limited");
+            }
+
+            return Task.FromResult<MetronUniverseInfo?>(new MetronUniverseInfo(universeId, $"U{universeId}", $"Earth-{universeId}", "Marvel"));
+        }
+    }
+
+    [Fact]
+    public async Task FillUniverseDetails_LooksUpOnlyBareRows_UpToTheLimit()
+    {
+        var rows = new List<MetronUniverseInfo>(Enumerable.Range(1, 7).Select(i => new MetronUniverseInfo(i, $"U{i}", null, null)));
+        rows[1] = new MetronUniverseInfo(2, "U2", "Earth-2", "DC");
+        var source = new FakeUniverses();
+
+        await NewEventOrContinuityViewModel.FillUniverseDetailsAsync(rows, source, 5, CancellationToken.None);
+
+        Assert.Equal(4, source.Lookups);
+        Assert.Equal("Earth-1", rows[0].Designation);
+        Assert.Equal("DC", rows[1].Publisher);
+        Assert.Equal("Earth-5", rows[4].Designation);
+        Assert.Null(rows[5].Designation);
+    }
+
+    [Fact]
+    public async Task FillUniverseDetails_StopsQuietlyWhenALookupFails()
+    {
+        var rows = new List<MetronUniverseInfo> { new(1, "U1", null, null), new(2, "U2", null, null), new(3, "U3", null, null) };
+        var source = new FakeUniverses { FailOnId = 2 };
+
+        await NewEventOrContinuityViewModel.FillUniverseDetailsAsync(rows, source, 5, CancellationToken.None);
+
+        Assert.Equal("Earth-1", rows[0].Designation);
+        Assert.Null(rows[1].Designation);
+        Assert.Null(rows[2].Designation);
+        Assert.Equal(2, source.Lookups);
     }
 
     [Fact]
@@ -190,8 +237,6 @@ public class NewEventOrContinuityViewModelTests : IDisposable
     [Fact]
     public void ProviderSetup_SmallWindowKeepsActionsVisibleAndScrollsTheForm()
     {
-        // The form scrolls inside the shared DialogCard body (its height is capped at the window height minus 48), and the footer with the
-        // Create button stays put - loaded with the real dialog styles so the card's template is the one the app uses.
         Theming.FoundationStyleTests.WithFoundation("default", () =>
         {
             var vm = new NewEventOrContinuityViewModel((_, _) => { }, () => { });

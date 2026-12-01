@@ -4,13 +4,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Organizing;
 
-/// <summary>One line of the pre-run preview: which book, and where its file goes.</summary>
 public sealed record PlanPreviewRow(string Label, string From, string To);
 
-/// <summary>
-/// What an <see cref="OrganizePlan"/> would do, in counts and a short sample - shown before a Move so the user confirms something they
-/// have actually seen. Simulate mode shows the same thing and then stops.
-/// </summary>
 public sealed record OrganizePlanSummary(
     int Total,
     int Moving,
@@ -21,7 +16,6 @@ public sealed record OrganizePlanSummary(
     IReadOnlyList<PlanPreviewRow> Sample,
     IReadOnlyList<string> ProblemMessages)
 {
-    /// <summary>True when there is something to confirm: at least one file would actually move (or collide).</summary>
     public bool HasWork => Moving > 0;
 
     public static OrganizePlanSummary From(OrganizePlan plan, int sampleSize = 8)
@@ -38,7 +32,6 @@ public sealed record OrganizePlanSummary(
             plan.Moves.Where(m => m.Problem is not null).Take(5).Select(m => $"{Describe(m)}: {m.Problem}").ToList());
     }
 
-    /// <summary>One summary for a multi-profile run: counts added up, sample rows labelled with the profile they belong to.</summary>
     public static OrganizePlanSummary From(IReadOnlyList<ProfilePlan> plans, int sampleSize = 8)
     {
         if (plans.Count == 1)
@@ -65,13 +58,8 @@ public sealed record OrganizePlanSummary(
     }
 }
 
-/// <summary>
-/// The full text of an organize run: every moved, skipped and failed book with its reason. The Activity Center line can only carry the
-/// first few, so the whole list is written to a file (the plugin does the same for Simulate and for failures - "complete log file").
-/// </summary>
 public static class OrganizeReport
 {
-    /// <summary>The report of a run that has finished.</summary>
     public static string FromResult(OrganizerProfile profile, OrganizeResult result)
     {
         var text = Header(profile, "Result");
@@ -83,7 +71,6 @@ public static class OrganizeReport
         return text.ToString();
     }
 
-    /// <summary>The report of a Simulate run - what would have happened.</summary>
     public static string FromPlan(OrganizerProfile profile, OrganizePlan plan)
     {
         var text = Header(profile, "Simulation - nothing was moved");
@@ -95,11 +82,9 @@ public static class OrganizeReport
         return text.ToString();
     }
 
-    /// <summary>The report of a finished multi-profile run: one section per profile.</summary>
     public static string FromResults(IReadOnlyList<ProfileResult> results) =>
         results.Count == 1 ? FromResult(results[0].Profile, results[0].Result) : string.Join(Environment.NewLine, results.Select(r => FromResult(r.Profile, r.Result)));
 
-    /// <summary>The report of a multi-profile Simulate - what each profile would have done.</summary>
     public static string FromPlans(IReadOnlyList<ProfilePlan> plans) =>
         plans.Count == 1 ? FromPlan(plans[0].Profile, plans[0].Plan) : string.Join(Environment.NewLine, plans.Select(p => FromPlan(p.Profile, p.Plan)));
 
@@ -127,8 +112,6 @@ public static class OrganizeReport
         }
     }
 
-    /// <summary>Writes a report next to the app's other data and returns its path, or null if it could not be written (a report is a
-    /// convenience; a full disk must never turn a successful organize into a failure).</summary>
     public static string? TrySave(string reportText, string? folder = null)
     {
         try

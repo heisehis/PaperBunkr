@@ -14,37 +14,25 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One slot of the timeline's year histogram. Empty years keep a slot so the axis stays true to time.</summary>
 public sealed class TimelineYearBar
 {
     public required int Year { get; init; }
 
     public required int Count { get; init; }
 
-    /// <summary>Bar height as a share of the busiest year.</summary>
     public required double Fraction { get; init; }
 
     public bool IsEmpty => Count == 0;
 
     public string Tooltip => $"{Year.ToString(CultureInfo.InvariantCulture)} · {(Count == 1 ? "1 issue" : $"{Count:N0} issues")}";
 
-    /// <summary>Bar width: wider the fewer years the histogram covers, so a short run doesn't shrink to a few slivers.</summary>
     public double BarWidth { get; init; } = 7;
 
-    /// <summary>The year under this bar, or null between labels (every year on a short axis, every 5th or 10th on longer ones).</summary>
     public string? AxisLabel { get; init; }
 
     public double BarHeight => IsEmpty ? 0 : Math.Max(2, Fraction * ContinuityTimelineViewModel.HistogramHeight);
 }
 
-/// <summary>
-/// The Timeline tab of a continuity or an event (docs/superpowers/specs/2026-08-27-metadata-model-phase4g-age-progression-design.md, moved
-/// out of the old screen by docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md): issues bucketed into CE's five comic
-/// ages, in date order, with the "Review inferred ages" queue - the one write path, which writes <c>Issue.BookAge</c> through
-/// <see cref="BookAgeReviewResolver"/>. The redesign adds the year histogram (click a year to jump to it), each era's counts and read
-/// progress, era colours and folding. The old series-family / whole-library scopes aren't carried over: no view has reached them since
-/// the 2026-08-28 redesign.
-/// </summary>
 public partial class ContinuityTimelineViewModel : ViewModelBase
 {
     public const double HistogramHeight = 40;
@@ -77,7 +65,6 @@ public partial class ContinuityTimelineViewModel : ViewModelBase
 
     public bool HasNoInferredAges => InferredAges.Count == 0;
 
-    /// <summary>Raised when a histogram click wants a cover brought into view.</summary>
     public event Action<TimelineIssueCard>? JumpRequested;
 
     public void LoadForContinuity(int continuityId)
@@ -134,7 +121,6 @@ public partial class ContinuityTimelineViewModel : ViewModelBase
         }
     }
 
-    /// <summary>(issue, series name) pairs → era sections in date order, the histogram, and the inferred-age queue.</summary>
     private void Populate(PaperbunkrDbContext context, IEnumerable<(Issue Issue, string SeriesName)> entries)
     {
         var buckets = new Dictionary<ComicAge, List<(Issue Issue, string SeriesName, decimal Confidence, string? Reason)>>();
@@ -236,10 +222,6 @@ public partial class ContinuityTimelineViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasYearBars));
     }
 
-    /// <summary>
-    /// Bar width and label spacing for a histogram of <paramref name="years"/> slots: a handful of years gets broad bars labelled every
-    /// year, a century gets 7px bars labelled every decade, so the chart stays readable at both ends.
-    /// </summary>
     internal static (double Width, int LabelStep) BarSizing(int years) => years switch
     {
         <= 5 => (48, 1),
@@ -249,7 +231,6 @@ public partial class ContinuityTimelineViewModel : ViewModelBase
         _ => (7, 10),
     };
 
-    /// <summary>A histogram bar: unfold that year's era if needed and bring its first cover into view.</summary>
     [RelayCommand]
     private void JumpToYear(TimelineYearBar? bar)
     {
@@ -276,7 +257,7 @@ public partial class ContinuityTimelineViewModel : ViewModelBase
             BookAgeReviewResolver.Accept(context, row.IssueId, row.Age);
         }
 
-        Avalonia.Threading.Dispatcher.UIThread.Post(Reload);    // the Accept button is in a row this rebuilds
+        Avalonia.Threading.Dispatcher.UIThread.Post(Reload);
     }
 
     [RelayCommand]
@@ -297,7 +278,6 @@ public partial class ContinuityTimelineViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleInferredAges() => InferredAgesExpanded = !InferredAgesExpanded;
 
-    /// <summary>Clicking an issue opens it in the reader, as every issue grid does.</summary>
     [RelayCommand]
     private void OpenIssue(TimelineIssueCard? card)
     {

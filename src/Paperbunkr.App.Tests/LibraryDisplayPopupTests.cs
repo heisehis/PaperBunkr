@@ -8,11 +8,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library toolbar after the 2026-10-04 audit of the old three-tab "View &amp; Sort" popup: a Display popup on the row-1
-/// button, Sort and Group popups on their row-2 chips, one Language row over the two stored settings, the progress-bar switch
-/// shared with Preferences, and the three behaviour switches that moved to Preferences. View-model level.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryDisplayPopupTests : IDisposable
 {
@@ -99,7 +94,6 @@ public class LibraryDisplayPopupTests : IDisposable
         Assert.False(vm.IsLanguageFlag);
         Assert.False(ReadSettings().LibraryUseLanguageIcon);
 
-        // Off keeps the text-or-flag choice.
         vm.SetLanguageDisplayCommand.Execute("Flag");
         vm.SetLanguageDisplayCommand.Execute("Off");
         Assert.True(vm.IsLanguageOff);
@@ -118,7 +112,6 @@ public class LibraryDisplayPopupTests : IDisposable
         Assert.False(CosmeticThumbnailSettings.ProgressRing);
         Assert.False(ReadSettings().ProgressRing);
 
-        // A change made in Preferences shows when the popup next opens.
         string? raised = null;
         vm.PropertyChanged += (_, e) => raised = e.PropertyName == nameof(vm.ShowProgressBar) ? e.PropertyName : raised;
         CosmeticThumbnailSettings.ProgressRing = true;
@@ -127,8 +120,6 @@ public class LibraryDisplayPopupTests : IDisposable
         Assert.True(vm.ShowProgressBar);
     }
 
-    /// <summary>The Library used to write Fade in, Tooltips and Smooth scrolling from its own copy on every settings save. They
-    /// are Preferences settings now, so a Library save must leave what Preferences wrote alone.</summary>
     [Fact]
     public void LibrarySave_LeavesThePreferencesOwnedSwitchesAlone()
     {
@@ -142,7 +133,7 @@ public class LibraryDisplayPopupTests : IDisposable
             context.SaveChanges();
         }
 
-        vm.ShowUnreadBadge = !vm.ShowUnreadBadge;   // any Library setting change saves the lot
+        vm.ShowUnreadBadge = !vm.ShowUnreadBadge;
 
         var after = ReadSettings();
         Assert.False(after.FadeInThumbnails);

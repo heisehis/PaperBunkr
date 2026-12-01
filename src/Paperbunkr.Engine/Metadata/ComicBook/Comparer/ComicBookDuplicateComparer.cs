@@ -13,7 +13,6 @@ namespace cYo.Projects.ComicRack.Engine
 				if (x == null || y == null)
 					return false;
 
-				// Check metadata match
 				bool metaEqual =
 					string.Equals(GroupInfo.CompressedName(x.ShadowSeries), GroupInfo.CompressedName(y.ShadowSeries), StringComparison.OrdinalIgnoreCase) &&
 					string.Equals(x.ShadowFormat, y.ShadowFormat) &&
@@ -54,7 +53,6 @@ namespace cYo.Projects.ComicRack.Engine
 				if (x == null || y == null)
 					return false;
 
-				// Don't compare file paths for fileless comics
 				return x.IsLinked && y.IsLinked && string.Equals(x.FilePath, y.FilePath, StringComparison.OrdinalIgnoreCase);
 			}
 

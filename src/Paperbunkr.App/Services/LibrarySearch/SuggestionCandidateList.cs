@@ -4,34 +4,11 @@ using System.Linq;
 
 namespace Paperbunkr.App.Services.LibrarySearch;
 
-/// <summary>
-/// One search mode's distinct "value match" suggestion pool, prepared so ranking a query costs
-/// well under a millisecond however large the pool gets (docs/superpowers/specs/
-/// 2026-09-19-library-search-perf-design.md §1). The old code ran <c>Contains(OrdinalIgnoreCase)</c>
-/// over every value on every keystroke, then sorted every match to keep six.
-///
-/// The pool is sorted once by its upper-cased text (ordinal), with a parallel array of the
-/// upper-cased text. <see cref="Rank"/>:
-/// <list type="number">
-///   <item>finds the prefix-match range by binary search and takes up to <c>max</c> values from it;</item>
-///   <item>only if the cap is not yet reached, scans the sorted pool for substring matches outside that
-///   range and stops as soon as the cap is filled.</item>
-/// </list>
-/// Output order is identical to the old
-/// <c>OrderByDescending(startsWith).ThenBy(alphabetical OrdinalIgnoreCase).Take(max)</c>: prefix
-/// matches first, then the remaining substring matches, each group alphabetical.
-/// Values must already be distinct under <see cref="StringComparison.OrdinalIgnoreCase"/> (the
-/// suggestion index builder guarantees it), so the sort has no ties.
-/// </summary>
 internal sealed class SuggestionCandidateList
 {
     private readonly string[] _values;
     private readonly string[] _normalized;
 
-    // All normalized values in sorted order, each preceded by LibrarySearchIndex.Separator, in one string,
-    // with the start offset of every value. The substring pass does a handful of vectorized IndexOf calls
-    // over this instead of a per-value Contains loop: a value's text never contains the separator, and
-    // neither can a query, so a hit can never span two values.
     private readonly string _blob;
     private readonly int[] _offsets;
 
@@ -65,8 +42,6 @@ internal sealed class SuggestionCandidateList
 
     public int Count => _values.Length;
 
-    /// <summary>Up to <paramref name="max"/> values matching <paramref name="trimmedQuery"/> (non-empty,
-    /// already trimmed), prefix matches first. Empty for an empty query.</summary>
     public IReadOnlyList<string> Rank(string trimmedQuery, int max)
     {
         var results = new List<string>(Math.Min(max, 16));
@@ -77,7 +52,6 @@ internal sealed class SuggestionCandidateList
 
         string query = LibrarySearchIndex.Normalize(trimmedQuery);
 
-        // First index whose normalized text is >= query; every prefix match sits contiguously from here.
         int low = 0;
         int high = _normalized.Length;
         while (low < high)
@@ -109,7 +83,6 @@ internal sealed class SuggestionCandidateList
             }
         }
 
-        // Substring matches outside the prefix range, in sorted order, stopping as soon as the cap is filled.
         if (query.Contains(LibrarySearchIndex.Separator))
         {
             return results;
@@ -124,7 +97,6 @@ internal sealed class SuggestionCandidateList
                 break;
             }
 
-            // The value containing this hit: the last one whose start offset is <= hit.
             int index = Array.BinarySearch(_offsets, hit);
             if (index < 0)
             {

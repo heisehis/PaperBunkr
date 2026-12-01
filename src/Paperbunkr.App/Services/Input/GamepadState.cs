@@ -2,7 +2,6 @@ using System;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>XInput button bits (the values of <c>XINPUT_GAMEPAD_*</c>).</summary>
 [Flags]
 public enum GamepadButtons : ushort
 {
@@ -23,13 +22,8 @@ public enum GamepadButtons : ushort
     Y = 0x8000,
 }
 
-/// <summary>One snapshot of a controller: buttons, analogue triggers (0-255) and sticks (-32768..32767, up and right positive).</summary>
 public readonly record struct GamepadState(GamepadButtons Buttons, byte LeftTrigger, byte RightTrigger, short LeftX, short LeftY, short RightX, short RightY)
 {
-    /// <summary>
-    /// True when the player is touching the controller: a button is down, a trigger is past its dead zone, or a stick is pushed past its radial dead zone. A controller resting on
-    /// the desk reports false, so the reading-session clock does not count an idle pad as presence.
-    /// </summary>
     public bool HasInput(InputTuning tuning)
     {
         if (Buttons != GamepadButtons.None)

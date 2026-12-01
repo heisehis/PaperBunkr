@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace Paperbunkr.Plugins;
 
-/// <summary>The value type of a declared plugin setting (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md §6.1).</summary>
 public enum PluginSettingType
 {
     Toggle,
@@ -10,13 +9,11 @@ public enum PluginSettingType
     Choice,
     Number,
 
-    /// <summary>Like text, but masked in the UI and encrypted at rest with DPAPI (§6.2). Has no default.</summary>
     Secret,
 }
 
 public sealed record PluginSettingChoice(string Value, string Label);
 
-/// <summary>One validated setting declared in a plugin's <c>&lt;Settings&gt;</c>. Values are still strings in the store; this adds typing and rendering.</summary>
 public sealed record PluginSettingDefinition(
     string Key,
     string Label,
@@ -28,32 +25,17 @@ public sealed record PluginSettingDefinition(
     IReadOnlyList<PluginSettingChoice> Choices,
     bool Locked = false);
 
-/// <summary>
-/// Protects <c>secret</c> setting values at rest. The app's implementation is Windows DPAPI; tests use a
-/// fake. Where <see cref="IsAvailable"/> is false (no DPAPI on this platform) secrets fail closed - they
-/// read as unset and can't be written - rather than being stored as plain text.
-/// </summary>
 public interface ISecretProtector
 {
     bool IsAvailable { get; }
 
-    /// <summary>Encrypts <paramref name="plaintext"/>. Throws <see cref="PlatformNotSupportedException"/> when not <see cref="IsAvailable"/>.</summary>
     string Protect(string plaintext);
 
-    /// <summary>Decrypts a value from <see cref="Protect"/>; null if it can't be (wrong user/machine, corrupt, unavailable) - never throws.</summary>
     string? TryUnprotect(string stored);
 
-    /// <summary>True when <paramref name="stored"/> is in this protector's encrypted format.</summary>
     bool IsProtected(string stored);
 }
 
-/// <summary>
-/// A plugin's declared settings (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md §6): parsed and
-/// validated from <c>&lt;Settings&gt;</c> once at discovery, then used to resolve what value a plugin
-/// should see. The host is the sanitization layer - a plugin never receives a value that violates its own
-/// schema: an invalid stored value resolves to the declared default, while the raw stored string is left
-/// alone for the settings UI to show and flag.
-/// </summary>
 public sealed class PluginSettingsSchema
 {
     private readonly Dictionary<string, PluginSettingDefinition> _byKey;
@@ -68,12 +50,6 @@ public sealed class PluginSettingsSchema
 
     public PluginSettingDefinition? Find(string key) => _byKey.GetValueOrDefault(key);
 
-    /// <summary>
-    /// Parses and validates <paramref name="manifest"/>'s <c>&lt;Settings&gt;</c>. Returns null with a null
-    /// <paramref name="error"/> when the manifest declares none (nothing to do), null with an
-    /// <paramref name="error"/> when a declaration is malformed (the plugin is then blocked with that
-    /// reason - a malformed manifest entry is broken-with-a-reason everywhere else too), or the schema.
-    /// </summary>
     public static PluginSettingsSchema? Parse(PluginManifest manifest, out string? error)
     {
         error = null;
@@ -237,12 +213,6 @@ public sealed class PluginSettingsSchema
         return null;
     }
 
-    /// <summary>
-    /// Checks <paramref name="value"/> against <paramref name="definition"/>; null when valid, otherwise a
-    /// short message fit to show inline. <c>text</c> and <c>secret</c> accept anything. A toggle is
-    /// <c>true</c>/<c>false</c> (any case); a number must parse (invariant culture) and sit within min/max;
-    /// a choice must be one of its declared values. Null/unset is valid - it simply resolves to the default.
-    /// </summary>
     public static string? Validate(PluginSettingDefinition definition, string? value)
     {
         if (value is null)
@@ -283,11 +253,6 @@ public sealed class PluginSettingsSchema
         }
     }
 
-    /// <summary>
-    /// The value a plugin should see for <paramref name="definition"/> given what is <paramref name="stored"/>
-    /// (null = never set): the declared default when unset or when the stored value violates the schema, a
-    /// secret's decrypted text (the default when it won't decrypt), otherwise the stored value. Never throws.
-    /// </summary>
     public static string? Resolve(PluginSettingDefinition definition, string? stored, ISecretProtector protector)
     {
         if (stored is null)
@@ -299,7 +264,6 @@ public sealed class PluginSettingsSchema
         {
             if (!protector.IsProtected(stored))
             {
-                // Written before the schema existed (or by an older host): plain text is still the value.
                 return stored;
             }
 

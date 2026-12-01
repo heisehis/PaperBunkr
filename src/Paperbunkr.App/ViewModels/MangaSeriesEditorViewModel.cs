@@ -15,12 +15,6 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Edit Series overlay for a manga-family series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §6, D11). Rooted in the series id, never in a chapter:
-/// one Save changes the series, and every chapter that has no override of its own follows at once. The work (loading the series, finding chapters that already differ,
-/// saving and passing values down) is <see cref="MangaSeriesMetadataService"/>'s; this is the edit buffer around it, with the same Save/Cancel discipline as the other
-/// property overlays. Saving never waits on files: archive writes are queued afterwards and run in the background.
-/// </summary>
 public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
 {
     private readonly Action _goBack;
@@ -40,7 +34,6 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
     {
     }
 
-    /// <summary>Test seam: a service over a throwaway database.</summary>
     internal MangaSeriesEditorViewModel(Action goBack, MangaSeriesMetadataService service, Action<string, string>? notify = null, Action<int>? enqueueWriteBack = null, Func<EmbeddedSyncActions?>? syncActions = null, Func<PaperbunkrDbContext>? contextFactory = null, Func<ExternalMetadataProvider, IMetadataProvider?>? providers = null)
     {
         _goBack = goBack;
@@ -57,10 +50,7 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
             HasUnsavedChanges, () => Load(_seriesId, keepTab: true));
     }
 
-    /// <summary>The Sources tab: linked providers, refresh, and the candidates a refresh left to accept or reject.</summary>
     public MangaSeriesSourcesViewModel Sources { get; }
-
-    // ===================== Identity =====================
 
     [ObservableProperty] private string _headerLabel = string.Empty;
     [ObservableProperty] private string _name = string.Empty;
@@ -72,15 +62,10 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
 
     public string[] StatusOptions { get; } = Enum.GetNames<SeriesStatus>();
 
-    // ===================== Fields =====================
-
-    /// <summary>The genres, a list of weighted rows (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §14).</summary>
     public MangaTagListViewModel Genres { get; }
 
-    /// <summary>The tags, a list of weighted rows.</summary>
     public MangaTagListViewModel Tags { get; }
 
-    /// <summary>How the series is read, by the reader's own names (all seven modes).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ReadingModeDescription))]
     private string _readingModeText = ReadingModeCatalog.LabelFor(ReadingMode.LeftToRight);
@@ -97,14 +82,11 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
 
     private IEnumerable<MangaFieldRowViewModel> AllRows => CreditRows.Concat(PublicationRows).Concat(ClassificationRows);
 
-    /// <summary>The chapters disagreed on at least one field when this series was opened; nothing is confirmed until Save.</summary>
     [ObservableProperty]
     private bool _needsReview;
 
     [ObservableProperty]
     private string _reviewSummary = string.Empty;
-
-    // ===================== Advanced =====================
 
     [ObservableProperty] private bool _embeddedSyncEnabled = true;
     [ObservableProperty] private string _syncSummaryText = string.Empty;
@@ -112,16 +94,11 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
     [ObservableProperty] private bool _isVerifying;
     [ObservableProperty] private bool _hasSyncProblems;
 
-    // ===================== Save state =====================
-
     [ObservableProperty] private bool _isSaving;
 
-    /// <summary>Shown after Save finds chapters that already hold a different value, to ask Keep or Replace (design D9).</summary>
     [ObservableProperty] private bool _showExceptionPrompt;
 
     [ObservableProperty] private string _exceptionPromptText = string.Empty;
-
-    // ===================== Tabs =====================
 
     [ObservableProperty] private string _activeTab = "identity";
 
@@ -157,19 +134,14 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
     [RelayCommand] private void GoAdvanced() => ActiveTab = "advanced";
 
 
-    // ===================== Suggestions =====================
-
-    /// <summary>Set when the library's suggestions have been read; tests wait on it.</summary>
     internal Task? VocabularyLoadTask { get; private set; }
 
-    /// <summary>Genres a new series is likely to want, offered alongside whatever the library already uses.</summary>
     private static readonly string[] StarterGenres =
     {
         "Action", "Adventure", "Comedy", "Drama", "Ecchi", "Fantasy", "Historical", "Horror", "Isekai", "Martial Arts", "Mecha", "Mystery", "Psychological",
         "Romance", "School Life", "Sci-Fi", "Seinen", "Shoujo", "Shounen", "Slice of Life", "Sports", "Supernatural", "Thriller", "Tragedy",
     };
 
-    /// <summary>The top-level groups MangaBaka sorts its tags under, so a category typed here matches what a refresh brings in.</summary>
     private static readonly string[] StarterCategories =
     {
         "Genre", "Themes", "Settings", "Activities", "Audience Demographics", "Character Archetype", "Character Traits", "Uncategorized",
@@ -190,10 +162,6 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
         _ => null,
     };
 
-    /// <summary>
-    /// Reads the library's own publishers, people, genres, tags and tag categories off the UI thread, then gives each box its list. The boxes work (without suggestions) until it lands,
-    /// the same way the Issue Properties editor behaves.
-    /// </summary>
     private async Task LoadVocabularyAsync()
     {
         try
@@ -228,15 +196,9 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
         }
         catch (Exception)
         {
-            // Suggestions are a convenience: a failure leaves the boxes as plain text boxes.
         }
     }
-    // ===================== Load =====================
 
-    /// <summary>
-    /// Loads <paramref name="seriesId"/> into the buffer. Returns false, and the caller does not open the editor, for a series that does not exist or belongs to another
-    /// library (read-only here).
-    /// </summary>
     public bool Load(int seriesId, bool keepTab = false)
     {
         _seriesId = seriesId;
@@ -320,9 +282,6 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
         Name, Summary, StatusText, NativeTitle, RomanizedTitle, LocalizedTitle, EmbeddedSyncEnabled, string.Join(',', _unlockedKeys.OrderBy(k => k)), ReadingModeText, Genres.Signature, Tags.Signature,
         string.Join('␞', AllRows.Select(r => r.Text)));
 
-    // ===================== Save =====================
-
-    /// <summary>Copies the buffer into the edit object the service saves.</summary>
     private MangaSeriesEdit BuildEdit()
     {
         var edit = _edit!;
@@ -351,7 +310,6 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
             }
         }
 
-        // Genres and tags are weighted lists of their own, not text boxes.
         values.Genres.AddRange(Genres.ToValues());
         values.Tags.AddRange(Tags.ToValues());
         edit.ReadingMode = ReadingModeCatalog.FromLabel(ReadingModeText) ?? edit.ReadingMode;
@@ -466,8 +424,6 @@ public sealed partial class MangaSeriesEditorViewModel : ViewModelBase
 
         _goBack();
     }
-
-    // ===================== Advanced: sync =====================
 
     private void RefreshSyncSummary()
     {

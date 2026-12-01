@@ -6,16 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// End-to-end exercise of the ComicDb.xml -> SQLite migration path. Rather than hand-writing a
-/// ComicDb.xml fixture by guessing at CE's XML shape, this builds a small sample library using
-/// the real ported <see cref="ComicBook"/>/<see cref="ComicDatabase"/> types and round-trips it
-/// through the real <c>ComicDatabase.SaveXml</c>/<c>LoadXml</c> (XmlSerializer-based)
-/// (de)serialization - the same code path a real CE install's ComicDb.xml went through - so the
-/// fixture is guaranteed structurally valid rather than assumed. A copy of the generated XML is
-/// also written to TestData/SampleComicDb.xml (see <see cref="WriteSampleFixtureToRepo_ForReference"/>)
-/// as a checked-in reference fixture.
-/// </summary>
 public class CeLibraryMigratorTests : IDisposable
 {
     private readonly string _xmlPath;
@@ -29,8 +19,6 @@ public class CeLibraryMigratorTests : IDisposable
 
     public void Dispose()
     {
-        // Sqlite keeps pooled native connections open briefly after the last DbContext using them
-        // is disposed; clear the pool so the temp file can actually be deleted here.
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         TryDelete(_xmlPath);
         TryDelete(_xmlPath + ".bak");
@@ -45,20 +33,13 @@ public class CeLibraryMigratorTests : IDisposable
         }
         catch (IOException)
         {
-            // Best-effort temp-file cleanup; not worth failing the test run over.
         }
     }
 
-    /// <summary>
-    /// Builds a small library across 3 series (2-3 books total per series, 7 books overall,
-    /// mirroring the task's "2-3 books across a couple of series" ask) exercising all four rows
-    /// of the docs/onboarding.md §6 CE Manga -> ContentType/ReadingMode mapping table.
-    /// </summary>
     private static ComicDatabase BuildSampleDatabase()
     {
         var db = ComicDatabase.CreateNew();
 
-        // Comic (Manga = No) -> Comic / LeftToRight
         db.Books.Add(new ComicBook
         {
             Series = "Astro Sentinels",
@@ -80,7 +61,6 @@ public class CeLibraryMigratorTests : IDisposable
             Manga = MangaYesNo.No,
         });
 
-        // Manga (Manga = YesAndRightToLeft) -> Manga / RightToLeft
         db.Books.Add(new ComicBook
         {
             Series = "Moonlit Blade",
@@ -115,7 +95,6 @@ public class CeLibraryMigratorTests : IDisposable
             SeriesComplete = YesNo.Yes,
         });
 
-        // Manga (Manga = Yes) -> Manga / LeftToRight
         db.Books.Add(new ComicBook
         {
             Series = "Sunrise Diner",
@@ -124,7 +103,6 @@ public class CeLibraryMigratorTests : IDisposable
             Manga = MangaYesNo.Yes,
         });
 
-        // Unknown (Manga = Unknown) -> Unknown / LeftToRight (default, not a real inference)
         db.Books.Add(new ComicBook
         {
             Series = "Forgotten Reels",
@@ -160,7 +138,7 @@ public class CeLibraryMigratorTests : IDisposable
 
             Assert.Equal(4, result.SeriesCreated);
             Assert.Equal(7, result.IssuesCreated);
-            Assert.Equal(1, result.SeriesWithGuessedContentType); // "Forgotten Reels"
+            Assert.Equal(1, result.SeriesWithGuessedContentType);
         }
 
         using (var context = new PaperbunkrDbContext(options))
@@ -173,9 +151,6 @@ public class CeLibraryMigratorTests : IDisposable
             Assert.Equal(ReadingMode.LeftToRight, astro.ReadingMode);
             Assert.Equal(2, astro.Issues.Count);
             Assert.False(astro.IsComplete);
-            // Status backfill (docs/superpowers/specs/2026-08-17-metadata-model-phase1-canonical-
-            // metadata-design.md): no book reported SeriesComplete=Yes, so Unknown - not Ongoing,
-            // since CE never told us anything stronger than "not marked complete."
             Assert.Equal(SeriesStatus.Unknown, astro.Status);
             Assert.All(astro.Issues, i => Assert.False(i.IsFinalIssue));
 
@@ -185,9 +160,6 @@ public class CeLibraryMigratorTests : IDisposable
             Assert.Equal(3, moonlit.Issues.Count);
             Assert.True(moonlit.IsComplete);
             Assert.Equal(SeriesStatus.Completed, moonlit.Status);
-            // Per-issue IsFinalIssue mapped from CE's own per-book SeriesComplete flag (only on
-            // ComicBook, not ComicInfo) - every Moonlit Blade fixture book sets it, so every migrated
-            // Issue should too.
             Assert.All(moonlit.Issues, i => Assert.True(i.IsFinalIssue));
 
             var sunrise = context.Series.Single(s => s.Name == "Sunrise Diner");
@@ -260,17 +232,9 @@ public class CeLibraryMigratorTests : IDisposable
         Assert.Equal(loaded.SmartLists.Count(d => !d.IsEmpty), result.SmartListsCreated);
     }
 
-    // ===================== Embedded-vs-cached precedence (docs/superpowers/specs/2026-08-31-ce-
-    // migration-embedded-metadata-precedence-design.md) - uses the internal Func<string, ComicInfo?>
-    // seam rather than a real archive, so these are fast and don't touch the filesystem. =====================
-
     [Fact]
     public void Migrate_EmbeddedFileSeriesDisagreesWithCeCache_UsesEmbeddedName()
     {
-        // The real reproduction: CE's database cached a generic "Warhammer 40" for a book whose
-        // own file's embedded ComicInfo.xml actually says "Warhammer 40,000: Will of Iron" - the
-        // file is authoritative, same as CE's own file-properties dialog (which re-reads the file)
-        // and a real Paperbunkr folder scan (which always reads embedded metadata fresh).
         var db = ComicDatabase.CreateNew();
         db.Books.Add(new ComicBook { Series = "Warhammer 40", Number = "5", FilePath = @"C:\comics\will-of-iron-05.cbz" });
 
@@ -291,9 +255,6 @@ public class CeLibraryMigratorTests : IDisposable
     [Fact]
     public void Migrate_EmbeddedFileNotReadable_FallsBackToCeCachedSeries()
     {
-        // File genuinely unreachable (moved/deleted, or migration running without file access) -
-        // the reader returns null, same as EmbeddedComicInfoReader.TryRead would for a missing
-        // file. Today's pre-fix behavior is preserved exactly.
         var db = ComicDatabase.CreateNew();
         db.Books.Add(new ComicBook { Series = "Warhammer 40", Number = "5", FilePath = @"C:\comics\missing.cbz" });
 
@@ -312,7 +273,6 @@ public class CeLibraryMigratorTests : IDisposable
     [Fact]
     public void Migrate_NoFilePath_FallsBackToCeCachedSeries_NoThrow()
     {
-        // CE allows unlinked entries with no file at all - must degrade cleanly, not throw.
         var db = ComicDatabase.CreateNew();
         db.Books.Add(new ComicBook { Series = "Warhammer 40", Number = "5" });
 
@@ -331,8 +291,6 @@ public class CeLibraryMigratorTests : IDisposable
     [Fact]
     public void Migrate_EmbeddedInfoAvailable_OverridesOtherFieldsToo_NotJustSeries()
     {
-        // The precedence rule is per-field, not Series-only - MapStoryFields is applied a second
-        // time from the embedded info, overwriting whatever it has a value for.
         var db = ComicDatabase.CreateNew();
         db.Books.Add(new ComicBook
         {
@@ -360,8 +318,6 @@ public class CeLibraryMigratorTests : IDisposable
     [Fact]
     public void Migrate_EmbeddedInfoBlankField_FallsBackToCeCachedValue_ForThatFieldOnly()
     {
-        // Per-field, not all-or-nothing: the embedded file has no Writer, so CE's cached Writer
-        // survives even though Series came from the embedded file.
         var db = ComicDatabase.CreateNew();
         db.Books.Add(new ComicBook
         {
@@ -372,7 +328,7 @@ public class CeLibraryMigratorTests : IDisposable
         });
 
         var reader = (string path) => path == @"C:\comics\will-of-iron-05.cbz"
-            ? new ComicInfo { Series = "Warhammer 40,000: Will of Iron", Number = "5" } // no Writer
+            ? new ComicInfo { Series = "Warhammer 40,000: Will of Iron", Number = "5" }
             : null;
 
         var options = BuildContextOptions(_dbPath);
@@ -413,11 +369,6 @@ public class CeLibraryMigratorTests : IDisposable
     [Fact]
     public void Preview_AndMigrate_AgreeOnGuessedContentType_ForMixedMangaValuesWithinASeries()
     {
-        // Regression test: Preview() and Migrate() must flag the same series as "guessed content
-        // type" even when only a LATER book in the group is Unknown - not just the first one.
-        // Series identity here is a flat string grouping (§6), so per-issue Manga tagging can
-        // genuinely disagree within one series; both counts feed the same §14 "Needs Review" queue
-        // and must not silently diverge.
         var db = ComicDatabase.CreateNew();
         db.Books.Add(new ComicBook { Series = "Mixed Signals", Number = "1", Manga = MangaYesNo.Yes });
         db.Books.Add(new ComicBook { Series = "Mixed Signals", Number = "2", Manga = MangaYesNo.Unknown });
@@ -468,7 +419,6 @@ public class CeLibraryMigratorTests : IDisposable
             migrator.Migrate(loaded, context);
         }
 
-        // Simulate re-running migration after adding one more issue in CE to an existing series.
         string secondXmlPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_test_{Guid.NewGuid():N}.xml");
         try
         {
@@ -647,9 +597,9 @@ public class CeLibraryMigratorTests : IDisposable
 
         CeLibraryMigrator.MapStoryFields(info, issue, onlyIfBlank: true);
 
-        Assert.Equal("Existing Writer", issue.Writer); // preserved, not overwritten
-        Assert.Equal("Incoming Publisher", issue.Publisher); // was blank, filled in
-        Assert.Equal("Incoming Genre", issue.JoinedGenre()); // was blank, filled in
+        Assert.Equal("Existing Writer", issue.Writer);
+        Assert.Equal("Incoming Publisher", issue.Publisher);
+        Assert.Equal("Incoming Genre", issue.JoinedGenre());
     }
 
     [Fact]
@@ -660,12 +610,12 @@ public class CeLibraryMigratorTests : IDisposable
 
         CeLibraryMigrator.MapStoryFields(info, issue);
 
-        Assert.Equal("Incoming Writer", issue.Writer); // default (onlyIfBlank: false) always overwrites
+        Assert.Equal("Incoming Writer", issue.Writer);
     }
 
     [Theory]
     [InlineData(5, 5)]
-    [InlineData(0, null)] // ComicInfo's unset sentinel (0 or negative) reads through as null
+    [InlineData(0, null)]
     [InlineData(-1, null)]
     public void MapStoryFields_ReadsAlternateCountFromComicInfo(int infoValue, int? expected)
     {
@@ -680,9 +630,6 @@ public class CeLibraryMigratorTests : IDisposable
     [Fact]
     public void MapStoryFields_DefaultBehavior_OverwritesAlternateCountEvenWhenIncomingIsUnset()
     {
-        // Matches MapStoryFields_DefaultBehavior_AlwaysOverwrites above: onlyIfBlank defaults to
-        // false, so Pick returns the incoming value unconditionally - a blank/unset ComicInfo
-        // still clobbers an existing Issue value here, same as every other field's default path.
         var info = new ComicInfo { AlternateCount = 0 };
         var issue = new Issue { AlternateCount = 7 };
 

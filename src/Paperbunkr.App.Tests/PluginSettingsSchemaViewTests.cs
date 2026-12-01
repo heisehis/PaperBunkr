@@ -15,14 +15,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Mounts the real <see cref="PluginSettingsSchemaView"/> in a headless window (docs/superpowers/specs/
-/// 2026-09-20-plugin-api-4-1-design.md §6.4). The view-model tests can't see a broken compiled binding, a
-/// wrong <c>x:DataType</c> or a template that shows the wrong control for a type - only the real XAML can -
-/// so this checks that each setting type gets exactly its own control, that the values arrive, that an
-/// edit typed into the real control is saved, and that an error message actually appears. It is a
-/// structural check, not a look at how it renders: on-screen appearance is verified by a person.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class PluginSettingsSchemaViewTests : IDisposable
 {
@@ -95,20 +87,6 @@ public sealed class PluginSettingsSchemaViewTests : IDisposable
         return new PluginSettingsAccess(NewContext, k => engine.SettingsSchemas.GetValueOrDefault(k), new FakeProtector());
     }
 
-    /// <summary>
-    /// The headless test app is a bare <c>Application</c> - no theme, none of App.axaml's resources - so a
-    /// templated control has no template and renders nothing. A <c>FluentTheme</c> goes on the test window
-    /// only (so no other test sees it), which is enough for the window, ScrollViewer, TextBox and ToggleSwitch;
-    /// <c>SettingsRow</c> resolves <c>PbIconSizeSm</c> as a static resource against the application, so that one
-    /// token is added if absent (harmless: other tests only ever read their own keys).
-    /// <para>
-    /// <b>Known limit of this environment:</b> even so, an <c>ItemsControl</c> here never gets a control
-    /// template, so the view's own <c>ItemsControl</c> stays empty. The header, the note and the real row
-    /// <c>DataTemplate</c> (taken from that <c>ItemsControl</c>) are still the view's own XAML, so each row is
-    /// built from that template directly and stacked under the view. What this therefore cannot show is the
-    /// <c>ItemsControl</c> itself laying rows out in the running app - a person checks that on screen.
-    /// </para>
-    /// </summary>
     private static Window Show(PluginSettingsAccess access)
     {
         if (!Application.Current!.Resources.ContainsKey("PbIconSizeSm"))
@@ -136,7 +114,6 @@ public sealed class PluginSettingsSchemaViewTests : IDisposable
         return window;
     }
 
-    /// <summary>ItemsControl realises its rows during a layout pass, which headless doesn't run on its own - force one, then let any queued binding work land.</summary>
     private static void Settle(Window window)
     {
         for (int i = 0; i < 3; i++)
@@ -169,7 +146,7 @@ public sealed class PluginSettingsSchemaViewTests : IDisposable
                 Assert.Contains(label, texts);
             }
 
-            Assert.Contains("Where to sync", texts);   // the description
+            Assert.Contains("Where to sync", texts);
         }
         finally
         {
@@ -188,7 +165,7 @@ public sealed class PluginSettingsSchemaViewTests : IDisposable
             Assert.Contains("Import…", buttons);
             Assert.Contains("Export…", buttons);
             Assert.Contains("Reset all", buttons);
-            Assert.DoesNotContain("Reset to default", buttons);   // nothing stored yet, so no per-row reset
+            Assert.DoesNotContain("Reset to default", buttons);
         }
         finally
         {
@@ -235,11 +212,9 @@ public sealed class PluginSettingsSchemaViewTests : IDisposable
             Assert.Single(Visible<ToggleSwitch>(window));
             Assert.Single(Visible<SuggestBox>(window));
 
-            // Three visible TextBoxes: the text setting, the number setting, the secret. (A SuggestBox
-            // may host a TextBox internally, so count only those not inside one.)
             var textBoxes = Visible<TextBox>(window).Where(t => t.FindAncestorOfType<SuggestBox>() is null).ToArray();
             Assert.Equal(3, textBoxes.Length);
-            Assert.Single(textBoxes, t => t.PasswordChar == '●');       // the secret is masked
+            Assert.Single(textBoxes, t => t.PasswordChar == '●');
             Assert.Equal(2, textBoxes.Count(t => t.PasswordChar == default));
         }
         finally
@@ -364,7 +339,7 @@ public sealed class PluginSettingsSchemaViewTests : IDisposable
         try
         {
             Assert.Contains(Visible<TextBlock>(window), t => t.Text?.Contains("'5000' isn't valid") == true);
-            Assert.Equal("5000", Stored("limit"));   // shown, not repaired
+            Assert.Equal("5000", Stored("limit"));
         }
         finally
         {

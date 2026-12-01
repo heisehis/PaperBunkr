@@ -9,23 +9,16 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>What a local issue number stands for: manga libraries hold either one file per chapter or one file per volume.</summary>
 public enum AlignmentUnit
 {
     Chapters,
     Volumes,
 }
 
-/// <summary>A chapter (or volume) MangaDex lists, with the volume it files it under.</summary>
 public sealed record AlignmentEntry(string Number, string? Volume);
 
-/// <summary>A local issue whose volume disagrees with MangaDex's for the same chapter. Advisory: MangaDex volume numbers come from scanlation uploads, not the publisher.</summary>
 public sealed record AlignmentVolumeConflict(string Number, string? LocalVolume, string? RemoteVolume, int IssueId);
 
-/// <summary>
-/// Chapter/volume alignment for one series (onboarding.md section 9; docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 1).
-/// Read-only: it only reports, it never edits an issue's Number or Volume.
-/// </summary>
 public sealed record AlignmentReport(
     AlignmentUnit Unit,
     int RemoteCount,
@@ -45,20 +38,16 @@ public sealed record AlignmentReport(
 
 public static class ChapterAlignmentResolver
 {
-    /// <summary>Stored in <see cref="ExternalMetadataSnapshot.SchemaVersion"/> so these rows are never mistaken for the normal metadata snapshots.</summary>
     public const string SnapshotSchemaVersion = "aggregate-1";
 
-    /// <summary>How long a cached aggregate is reused before the next report refetches it.</summary>
     public static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(24);
 
-    /// <summary>The MangaDex id a series is linked to, or null when it isn't linked to MangaDex.</summary>
     public static string? FindMangaDexId(PaperbunkrDbContext context, int seriesId) =>
         context.ExternalMediaIds
             .Where(e => e.SeriesId == seriesId && e.Provider == ExternalMetadataProvider.MangaDex)
             .Select(e => e.ExternalId)
             .FirstOrDefault();
 
-    /// <summary>The chapter ranges recorded for these issues (Phase 7), keyed by issue id; issues with none are absent.</summary>
     public static IReadOnlyDictionary<int, IReadOnlyList<CollectionContent>> LoadContents(PaperbunkrDbContext context, IEnumerable<int> issueIds)
     {
         var ids = issueIds.ToList();
@@ -75,7 +64,6 @@ public static class ChapterAlignmentResolver
             .ToDictionary(g => g.Key, g => (IReadOnlyList<CollectionContent>)g.ToList());
     }
 
-    /// <summary>The language the series' files are in (most common <see cref="Issue.LanguageISO"/>), "en" when none is set.</summary>
     public static string PreferredLanguage(IEnumerable<Issue> issues) =>
         issues.Select(i => i.LanguageISO?.Trim().ToLowerInvariant())
             .Where(l => !string.IsNullOrEmpty(l))
@@ -84,13 +72,6 @@ public static class ChapterAlignmentResolver
             .Select(g => g.Key)
             .FirstOrDefault() ?? "en";
 
-    /// <summary>
-    /// The pure comparison. Chapters are matched on their number (<c>10.5</c> is ten and a half, so "Ch. 12" style labels the issue
-    /// editor normalizes still match). When no local number matches a chapter but every local number is a MangaDex volume, the files
-    /// are volumes and the comparison runs against MangaDex's volume list instead.
-    /// A file with <see cref="CollectionContent"/> rows (Phase 7) is a collected edition: it owns the chapters in those ranges, not the chapter
-    /// its own number happens to equal, so it is compared as chapters and never reported as a number MangaDex lacks.
-    /// </summary>
     public static AlignmentReport Compare(
         IEnumerable<Issue> localIssues,
         MangaDexAggregate remote,
@@ -181,11 +162,6 @@ public static class ChapterAlignmentResolver
         return new AlignmentReport(unit, remoteMap.Count, locals.Count + mappedIssues.Count, missing, extra, conflicts);
     }
 
-    /// <summary>
-    /// Builds the report for one series: reads the cached aggregate when it is fresh, otherwise fetches (and caches) a new one.
-    /// Returns null when the series isn't linked to MangaDex. Throws <see cref="MetadataProviderUnavailableException"/> when
-    /// MangaDex can't be reached and no cached copy exists; a stale cached copy is used in that case instead.
-    /// </summary>
     public static async Task<AlignmentReport?> BuildAsync(
         PaperbunkrDbContext context,
         int seriesId,
@@ -210,10 +186,6 @@ public static class ChapterAlignmentResolver
         return Compare(issues, aggregate, LoadContents(context, issues.Select(i => i.Id)));
     }
 
-    /// <summary>
-    /// The report from the cached aggregate alone (any age, no network), or null when the series isn't linked to MangaDex or has no cached
-    /// list yet. This is what a screen shows on open; <see cref="BuildAsync"/> is the path that fetches.
-    /// </summary>
     public static AlignmentReport? ReadCached(PaperbunkrDbContext context, int seriesId)
     {
         string? mangaId = FindMangaDexId(context, seriesId);
@@ -238,7 +210,6 @@ public static class ChapterAlignmentResolver
         return Compare(issues, aggregate, LoadContents(context, issues.Select(i => i.Id)));
     }
 
-    /// <summary>The cached aggregate if it is younger than <see cref="CacheLifetime"/>, otherwise a fresh fetch written back to the cache.</summary>
     public static async Task<MangaDexAggregate> GetAggregateAsync(
         PaperbunkrDbContext context,
         int seriesId,
@@ -272,7 +243,6 @@ public static class ChapterAlignmentResolver
         catch (MetadataProviderUnavailableException) when (snapshot is not null && snapshot.ExternalId == mangaId
             && MangaDexAggregateClient.Parse(snapshot.Payload) is not null)
         {
-            // Offline or rate limited: an old answer beats none.
             return MangaDexAggregateClient.Parse(snapshot.Payload)!;
         }
 
@@ -298,7 +268,6 @@ public static class ChapterAlignmentResolver
         MangaDexAggregateClient client, string mangaId, string language, CancellationToken cancellationToken)
     {
         var aggregate = await client.FetchAsync(mangaId, language, cancellationToken).ConfigureAwait(false);
-        // Re-serialized in the compact shape Parse reads back, so the cache never depends on MangaDex's full response.
         return (aggregate, Serialize(aggregate));
     }
 

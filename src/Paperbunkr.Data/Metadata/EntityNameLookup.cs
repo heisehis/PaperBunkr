@@ -16,8 +16,6 @@ public static class EntityNameLookup
             ComicMetadataEntityKind.Publisher => context.Publishers.Select(e => new { e.Id, e.Name }),
             _ => context.Characters.Where(e => false).Select(e => new { e.Id, e.Name }),
         };
-        // SQLite lower() is ASCII-only. Keep the cheap path; only a name with non-ASCII letters needs the in-memory ordinal case fold, which
-        // reads the whole table, so a plain ASCII miss no longer pays for it.
         int? hit = rows.Where(e => e.Name.ToLower() == key).Select(e => (int?)e.Id).FirstOrDefault();
         if (hit is not null || name.All(char.IsAscii))
         {
@@ -27,11 +25,6 @@ public static class EntityNameLookup
         return rows.AsEnumerable().FirstOrDefault(e => string.Equals(e.Name, name.Trim(), System.StringComparison.OrdinalIgnoreCase))?.Id;
     }
 
-    /// <summary>
-    /// <see cref="Find"/>, and when the name is not indexed yet, indexes just the issues whose text mentions it and looks again. A click on a
-    /// writer, artist or character then opens their page even before the one-time rebuild has run (on 2026-11-10 the user's library had
-    /// 161 issues pencilled by an artist missing from the index, so the click fell through to a Library search).
-    /// </summary>
     public static int? FindOrIndex(PaperbunkrDbContext context, ComicMetadataEntityKind kind, string name)
     {
         if (Find(context, kind, name) is int found)

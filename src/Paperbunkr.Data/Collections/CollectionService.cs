@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Collections;
 
-/// <summary>
-/// Create/rename/delete/reorder plus membership mutation for <see cref="Collection"/>
-/// (docs/superpowers/specs/2026-08-27-collections-design.md). Same shape as
-/// <see cref="Paperbunkr.Data.Metadata.ContinuityResolver"/>: static methods taking a live
-/// <see cref="PaperbunkrDbContext"/>, each doing its own <see cref="DbContext.SaveChanges()"/>.
-/// Read-only queries live in <see cref="CollectionResolver"/>.
-/// </summary>
 public static class CollectionService
 {
     public static Collection Create(PaperbunkrDbContext context, string name)
@@ -36,7 +29,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>Cascade removes the collection's <see cref="CollectionItem"/> rows.</summary>
     public static void Delete(PaperbunkrDbContext context, int collectionId)
     {
         var collection = context.Collections.Find(collectionId);
@@ -49,7 +41,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>Assigns <see cref="Collection.SortOrder"/> = position in <paramref name="orderedCollectionIds"/>; ids not listed keep their current order after the listed ones.</summary>
     public static void Reorder(PaperbunkrDbContext context, IReadOnlyList<int> orderedCollectionIds)
     {
         var all = context.Collections.ToList();
@@ -92,7 +83,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>Pin or unpin. Does not renumber <see cref="Collection.SortOrder"/>: an unpinned collection keeps its place in its group.</summary>
     public static void SetPinned(PaperbunkrDbContext context, int collectionId, bool isPinned)
     {
         var collection = context.Collections.Find(collectionId);
@@ -105,10 +95,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// Glyph, cover style and the chosen cover member (docs/superpowers/specs/2026-11-06-collection-identity-design.md). A cover member id that is not
-    /// one of this collection's own items is stored as null.
-    /// </summary>
     public static void SetIdentity(
         PaperbunkrDbContext context,
         int collectionId,
@@ -137,12 +123,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// Adds the given targets to the collection, skipping any already present (idempotent). New
-    /// items are appended after the collection's current highest <see cref="CollectionItem.SortOrder"/>.
-    /// Each id is validated to reference a real row before insert, so a stale id is a silent skip
-    /// rather than an FK failure.
-    /// </summary>
     public static void AddItems(
         PaperbunkrDbContext context,
         int collectionId,
@@ -191,7 +171,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>The context-menu toggle-off path: removes any items in the collection matching the given targets.</summary>
     public static void RemoveTargets(
         PaperbunkrDbContext context,
         int collectionId,
@@ -220,7 +199,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>The overlay's per-row remove.</summary>
     public static void RemoveItem(PaperbunkrDbContext context, int collectionItemId)
     {
         var item = context.CollectionItems.Find(collectionItemId);
@@ -233,7 +211,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>Assigns <see cref="CollectionItem.SortOrder"/> = position in the given list; items not listed keep their relative order after the listed ones.</summary>
     public static void ReorderItems(PaperbunkrDbContext context, int collectionId, IReadOnlyList<int> orderedCollectionItemIds)
     {
         var items = context.CollectionItems.Where(ci => ci.CollectionId == collectionId).ToList();
@@ -255,13 +232,6 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// Sets the collection's Issue rule slot to <paramref name="smartListId"/> (docs/superpowers/
-    /// specs/2026-08-30-smart-collections-design.md). A <paramref name="smartListId"/> that doesn't
-    /// exist, or whose <see cref="SmartList.TargetKind"/> isn't <see cref="SmartListTargetKind.Issue"/>,
-    /// is a logged no-op — same posture as the exactly-one-target <see cref="CollectionItem"/> guard
-    /// in <see cref="AddItems"/>.
-    /// </summary>
     public static void SetIssueSmartList(PaperbunkrDbContext context, int collectionId, int smartListId) =>
         SetSmartList(context, collectionId, smartListId, SmartListTargetKind.Issue, (c, id) => c.IssueSmartListId = id);
 

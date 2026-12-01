@@ -5,10 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="MangaStaffProfiles"/> parsing and name matching on canned AniList and MangaDex replies (never the live sites), and the ComicVine
-/// location path (2026-11-11 follow-up to docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3).
-/// </summary>
 public class MangaStaffProfilesTests
 {
     private const string AniListReply = """
@@ -34,13 +30,13 @@ public class MangaStaffProfilesTests
         var staff = MangaStaffProfiles.ParseAniList(JsonNode.Parse(AniListReply));
 
         Assert.Equal(2, staff.Count);
-        var oda = MangaStaffProfiles.Match(staff, "Oda Eiichiro"); // the index holds family name first
+        var oda = MangaStaffProfiles.Match(staff, "Oda Eiichiro");
         Assert.NotNull(oda);
         Assert.Equal("https://s4.anilist.co/file/anilistcdn/staff/large/n96881.png", oda!.ImageUrl);
         Assert.Equal("Creator of __One Piece__.", oda.Description);
         Assert.Equal(new[] { "尾田栄一郎", "Oda Eiichirou" }, oda.Aliases);
         Assert.Same(oda, MangaStaffProfiles.Match(staff, "尾田栄一郎"));
-        Assert.Null(MangaStaffProfiles.Match(staff, "Someone Else")!.ImageUrl); // AniList's default.jpg placeholder is no image
+        Assert.Null(MangaStaffProfiles.Match(staff, "Someone Else")!.ImageUrl);
     }
 
     [Fact]

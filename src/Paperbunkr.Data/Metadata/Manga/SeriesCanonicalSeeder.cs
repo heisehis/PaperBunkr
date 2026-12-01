@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Manga;
 
-/// <summary>
-/// Proposes a series' canonical values from what its chapters already hold (design D7, spec §11 "Needs Review"). Read-only: nothing is written until the user
-/// saves Edit Series. A field whose non-blank chapter values all agree is simply proposed. A field whose chapters disagree is proposed as the most common value and
-/// listed in <c>candidates</c> so the editor can flag it Needs Review and show the alternatives. Chapters with a blank value never count as disagreeing.
-/// </summary>
 public static class SeriesCanonicalSeeder
 {
     public static (MangaFieldValues Values, Dictionary<string, List<string>> Candidates) Seed(Series series, IReadOnlyList<Issue> issues)
@@ -33,7 +28,6 @@ public static class SeriesCanonicalSeeder
 
             if (groups.Count == 0)
             {
-                // No chapter holds anything: fall back to the series' own legacy string where there is one (Publisher only).
                 if (field.Key == MangaInheritedFields.Publisher)
                 {
                     values.Text[field.Key] = MangaInheritedFields.NullIfBlank(series.Publisher);

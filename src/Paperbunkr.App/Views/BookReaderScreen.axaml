@@ -15,85 +15,13 @@
              x:Class="Paperbunkr.App.Views.BookReaderScreen"
              x:DataType="vm:BookReaderScreenViewModel">
 
-    <!-- "Where am I?" heading trail (docs/superpowers/specs/2026-09-01-books-reader-screen-reader-accessibility-design.md): Ctrl+Shift+W is the BookReader.AnnouncePosition input-service
-         action now (Preferences > Keyboard Shortcuts), so there is no UserControl.KeyBindings here. -->
-
-    <!-- chromeIcon/tocRow/resultRow/deleteRow/sheetOption/themeSwatch styles moved to
-         Styles/ReaderChrome.axaml (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-
-         design.md), merged app-wide via App.axaml so PdfPageReaderScreen.axaml shares them too. -->
-
     <Grid x:Name="RootGrid" Background="{Binding Settings.Background}" Focusable="True" FocusAdorner="{x:Null}"
           PointerMoved="OnRootPointerMoved" KeyDown="OnRootKeyDown">
 
-        <!-- Reading pane - real markup rendered via NativeWebView (docs/superpowers/specs/2026-09-02-
-             books-reflow-reader-webview-redesign-design.md), replacing the old ParagraphView/
-             TextLayout renderer. Tap-to-toggle-chrome, page-turn, selection, and highlight-tap are all
-             driven by the JS bridge (BookReaderScreen.axaml.cs's HighlightScript +
-             OnReaderWebMessageReceived) rather than Avalonia routed pointer/key events, since a native
-             embedded control doesn't reliably bubble those the way a normal control would.
-
-             Margin="0,56,0,56" reserves dedicated, never-overlapped strips at top/bottom for the
-             chrome bars below - the "airspace" problem: a native windowed control (which is what
-             NativeWebView is in this package version - no public render-mode switch exists yet to
-             opt into Avalonia-composited hosting instead, confirmed by inspecting the installed
-             12.0.0 assembly directly, not assumed from docs describing a newer version) always
-             composites *above* every Avalonia-drawn element regardless of XAML z-order, so the old
-             full-bleed layout made the chrome Borders below permanently invisible no matter what
-             IsChromeVisible did - not a bug in the visibility logic itself, a structural one. 56px
-             (not the originally-guessed 44/40px) exactly clears each bar's real rendered height -
-             Border Padding="10,8" (8px top+bottom) around a 36px chromeIcon button = 52px, plus a
-             4px buffer - an under-reservation here would let the WebView's own airspace claim a
-             sliver of the button's own clickable area, which is exactly the kind of thing that reads
-             as "the button doesn't work" without an obvious visual cue why. The TOC/Bookmarks/
-             Highlights/Search/font-sheet overlays were built on the assumption that Popup +
-             ShouldUseOverlayLayer="False" (meant to force a real separate top-level OS window,
-             which - unlike a plain in-tree overlay - can win the airspace fight against a native
-             child HWND) would keep them above the WebView, the same way it was assumed to for the
-             small highlight color-picker popup below. Real on-screen testing (2026-09-16 user
-             report) showed it does NOT hold for these: every one of them rendered with only its
-             first sliver (e.g. just a drawer/sheet header) visible, the rest covered by the WebView.
-             Root cause, confirmed via Avalonia's own docs, not guessed: Program.cs's
-             Win32PlatformOptions.OverlayPopups = true (added 2026-09-10 for an unrelated ComboBox-
-             dropdown freeze fix) makes Avalonia embed EVERY popup into the window's own surface
-             regardless of that popup's own ShouldUseOverlayLayer value - a platform-wide override,
-             not a per-popup opt-out ("OverlayPopups: Embeds popups to the window when set to true").
-             So every overlay in this file has actually been in-process/overlay-layer-rendered since
-             2026-09-10, contrary to what ShouldUseOverlayLayer="False" implies - which loses to the
-             WebView's native child HWND the same as a plain in-tree overlay would, unlike the
-             chrome-bar margin above, which sidesteps the whole problem by never overlapping at all.
-
-             First attempt (same day) hid this WebView entirely (IsVisible bound to !IsAnyDrawerOpen)
-             whenever a drawer/sheet was open - functionally correct (no more blocked drawers) but
-             lost the original, better behavior: right after this reader was first built, opening a
-             drawer showed it above the still-visible (if dimmed-by-scrim) page, not a fully blank
-             one. Superseded the same day, once the user pointed that out: TOC/Bookmarks/Highlights/
-             Search (ReaderListDrawer.axaml) and the font sheet (ReaderSettingsSheet.axaml) are now
-             each hosted in a real, separately-owned Window (OverlayWindowController) instead of a
-             Popup - a Window is NOT subject to OverlayPopups, so it reliably renders above this
-             WebView the way the original Popup-based approach was always assumed to, restoring the
-             original look. This WebView no longer needs to hide itself at all.
-
-             The highlight color/note popup below still relies on the broken Popup assumption and
-             has not been verified or fixed - it likely has the same bug; not converted to a Window
-             here since it's small and anchored next to a selection/highlight the user needs to keep
-             seeing behind it, a different design question than the full-screen drawers. -->
-        <!-- Books redesign §5.1 (2026-10-27): the page fills the window again. The chrome is no longer bars in reserved strips but floating
-             clusters, each in its own small owned window (ClusterHolder below), so nothing needs to sit beside the native page. -->
         <NativeWebView x:Name="ReaderWebView"
                        NavigationCompleted="OnReaderNavigationCompleted" WebMessageReceived="OnReaderWebMessageReceived"
                        AutomationProperties.AutomationId="BookReaderWebView" />
 
-        <!-- Chrome (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md) - shared
-             top/bottom bar control, replacing the two hand-rolled Border bars this screen used to
-             declare itself. Mode="TapToHide": no internal behavior difference from PDF's chrome today
-             (see ReaderChrome.axaml.cs's own doc comment), IsChromeVisible is still this screen's own
-             BookReaderScreenViewModel-driven auto-hide state, just rebound. Previous/Next stay
-             Click-driven (OnPreviousButtonClick/OnNextButtonClick raise PreviousRequested/
-             NextRequested, handled below the same way the old Click handlers were) since page-turn
-             needs the WebView-scroll-first, VM-command-fallback logic that lives in this screen's own
-             code-behind, not a pure command. -->
-        <!-- The three floating clusters (books redesign §5.2). They live here only while hidden: ClusterWindowController moves each into its
-             own small owned window, anchored to RootGrid, while IsChromeVisible is true. Coloured from the book theme. -->
         <Panel x:Name="ClusterHolder" IsVisible="False">
             <reader:ReaderCluster x:Name="NavigateCluster" Part="Navigate"
                                   ClusterBackground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"
@@ -118,31 +46,13 @@
                                   PreviousRequested="OnClusterPreviousRequested" NextRequested="OnClusterNextRequested" />
         </Panel>
 
-        <!-- Screen-reader-only live region (docs/superpowers/specs/2026-09-01-books-reader-screen-
-             reader-accessibility-design.md) - always in the visual/automation tree (never
-             IsVisible="False", which risks the peer being dropped from the tree entirely), just
-             visually inert. Announces page-turns/chapter-changes and the Ctrl+Shift+W heading trail,
-             both written to the same BookReaderScreenViewModel property. -->
         <TextBlock Text="{Binding ReadingPositionAnnouncement}" Opacity="0" IsHitTestVisible="False"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Reading position"
                    AutomationProperties.AutomationId="ReadingPositionLiveRegion" />
 
-        <!-- TOC/Bookmarks/Highlights drawers (docs/superpowers/specs/2026-09-03-books-reader-hud-
-             redesign-design.md) - ReaderListDrawer owns the scrim/Popup/header/airspace-safe
-             positioning now; each screen just supplies its own list as DrawerContent, unchanged from
-             what used to sit directly under each Popup. -->
-        <!-- Grouped/collapsible TOC (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-
-             design.md) - TocGroups (built by BookReaderScreenViewModel.RebuildTocGroups from each
-             chapter's EPUB-nav-derived PartTitle) renders a group header only when PartTitle is
-             non-null; an ungrouped chapter is still its own single-item group with no visible header,
-             so this is one template, not two parallel grouped/ungrouped paths. FB2/MOBI/PDF chapters
-             have no PartTitle (that format-specific limitation is disclosed in IBookTextSource.cs) and
-             so render exactly as a flat list, same as before this feature. -->
         <views:ReaderListDrawer PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsTocOpen}" HeaderText="Chapters" OverlayReference="{Binding #RootGrid}" ScrimPressed="OnScrimPointerPressed">
             <views:ReaderListDrawer.DrawerContent>
                 <DockPanel>
-                <!-- Go to page (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §6.5): book pages, or print pages when the file has them.
-                     Shown once the page map is ready. Enter jumps; the drawer closes. -->
                 <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="16,0,16,12"
                             IsVisible="{Binding GoToPageTotalText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
                     <Grid ColumnDefinitions="Auto,*,Auto">
@@ -189,7 +99,6 @@
             </views:ReaderListDrawer.DrawerContent>
         </views:ReaderListDrawer>
 
-        <!-- Notes (books redesign §5.3): highlights and bookmarks in one panel with Book Detail's kind chips; the reader's only Export. -->
         <views:ReaderListDrawer PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsNotesOpen}" HeaderText="Notes" DrawerWidth="340" OverlayReference="{Binding #RootGrid}" ScrimPressed="OnScrimPointerPressed">
             <views:ReaderListDrawer.DrawerContent>
                 <DockPanel>
@@ -283,25 +192,11 @@
             </views:ReaderListDrawer.DrawerContent>
         </views:ReaderListDrawer>
 
-        <!-- Highlight color/note popup - anchored to the just-completed selection or tapped highlight.
-             ShouldUseOverlayLayer="False" was meant to force a real separate OS popup window rather
-             than Avalonia's in-process overlay layer, to stay above the native WebView (see the
-             airspace note above the NativeWebView element) - but per that same note, Program.cs's
-             Win32PlatformOptions.OverlayPopups = true overrides this app-wide, so this popup is
-             actually in-process/overlay-layer-rendered like every other overlay in this file, and
-             likely has the SAME "covered by the WebView" bug the drawers had (2026-09-16) - NOT
-             verified or fixed. Unlike the drawers, hiding the whole WebView while this is open isn't
-             a clean fix here (it's a small, position-anchored popup meant to sit next to the still-
-             visible selection/highlight it's about), so this needs its own design decision, not a
-             copy of the drawer fix. -->
-        <!-- Fixed 2026-10-27: the card is now shown in an owned OverlayHostWindow by code-behind (SetHighlightPopupOpen), the same fix the drawers got, because a Popup is embedded
-             in the window and so painted underneath the NativeWebView (no highlight colours or Look up ever appeared). This holder only keeps the card while the window is closed. -->
         <Panel x:Name="HighlightPopupHolder" IsVisible="False">
             <Border x:Name="HighlightPopupCard" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
                     BorderThickness="1" CornerRadius="{DynamicResource PbRadiusLg}" Padding="16" Margin="0,8,0,0"
                     Focusable="True" KeyDown="OnHighlightPopupKeyDown">
                 <StackPanel Spacing="10" Width="260">
-                    <!-- Dictionary card (docs/superpowers/specs/2026-10-27-books-slice4b-dictionary-design.md section 4): replaces the colours while a word is looked up. -->
                     <StackPanel Spacing="8" IsVisible="{Binding IsLookingUp}">
                         <TextBlock Text="{Binding LookUpWord}" FontWeight="Bold" FontSize="15" />
                         <TextBlock Text="{Binding LookUpStatus}" IsVisible="{Binding HasLookUpStatus}" TextWrapping="Wrap" FontSize="12"
@@ -378,11 +273,6 @@
             </Border>
         </Panel>
 
-        <!-- Search drawer - a left drawer now (docs/superpowers/specs/2026-09-03-books-reader-hud-
-             redesign-design.md), not a centered top dropdown: it's a list of results, same family as
-             TOC/Bookmarks/Highlights above, and the design's overlay-direction decision is "lists
-             open left." HasSearchBox="True" pins the search TextBox above the results instead of a
-             plain static header. -->
         <views:ReaderListDrawer PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsSearchOpen}" DrawerWidth="320" OverlayReference="{Binding #RootGrid}" ScrimPressed="OnScrimPointerPressed"
                                  HasSearchBox="True" SearchBoxWatermark="Search this book"
                                  SearchBoxText="{Binding SearchQuery, Mode=TwoWay}">
@@ -413,9 +303,6 @@
             </views:ReaderListDrawer.DrawerContent>
         </views:ReaderListDrawer>
 
-        <!-- Font & Theme sheet (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md)
-             - shared ReaderSettingsSheet control, grouped into mini-cards instead of 8 flat sections.
-             HasTypographyControls="True": EPUB gets the full Typography/Spacing/Theme card set. -->
         <views:ReaderSettingsSheet IsOpen="{Binding IsFontSheetOpen}" HasTypographyControls="True"
                                     Settings="{Binding Settings}"
                                     SheetBackground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"

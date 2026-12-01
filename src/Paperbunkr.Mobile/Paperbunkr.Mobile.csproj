@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared mobile shell (plan Step 4): App, views, view models, platform abstractions. Platform-free (net10.0) so it builds
+       and is tested headless on any machine; the Android head (Paperbunkr.Mobile.Android) supplies the platform parts.
+       Never references Paperbunkr.App/Common/Engine/Data. Package versions match what the desktop app pins. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Paperbunkr.Mobile</RootNamespace>
+    <AssemblyName>Paperbunkr.Mobile</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Paperbunkr.Mobile.Core\Paperbunkr.Mobile.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Paperbunkr.Mobile.Tests" />
+  </ItemGroup>
+
+</Project>

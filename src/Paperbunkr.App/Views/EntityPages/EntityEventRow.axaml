@@ -4,8 +4,6 @@
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              x:Class="Paperbunkr.App.Views.EntityPages.EntityEventRow"
              x:DataType="vm:EntityPageLink">
-    <!-- An event row (redesign §5.3): the 36x44 thumbnail slot is always there (event cover or monogram), so every name lines up. Open on the
-         map is in the row's context menu (the screen's IContextMenuProvider), not a button on the row. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
     </UserControl.Styles>

@@ -3,23 +3,13 @@ using System.Text.Json;
 
 namespace Paperbunkr.Data.ComicVine.Scraping;
 
-/// <summary>One issue of a story arc as ComicVine lists it, with just what ordering needs.</summary>
 public sealed record StoryArcIssue(int IssueId, string? IssueNumber, string? StoreDate, string? CoverDate);
 
-/// <summary>An issue's reading-order position in each of its story arcs (<see cref="Numbers"/>, one per arc, aligned with the arcs it was computed for; empty where none could be found) plus the size of its first arc.</summary>
 public sealed record StoryArcPositions(IReadOnlyList<string> Numbers, int? AlternateCount)
 {
     public bool IsEmpty => AlternateCount is null && Numbers.All(string.IsNullOrEmpty);
 }
 
-/// <summary>
-/// Reading order within a story arc, ported from the user's fork of the ComicVine Scraper plugin
-/// (<c>book/arcorder.py</c> and <c>cvdb._query_story_arc_order</c>, read directly 2026-09-25). An arc's
-/// issues are sorted by store date, then cover date, then natural issue number; an undated issue sorts
-/// last. Positions are 1-based and the count is the whole arc. An optional <c>arc_overrides.json</c>
-/// (<c>{ "&lt;arc id&gt;": { "&lt;issue id&gt;": position } }</c>) wins over the computed position for any
-/// arc ComicVine has ordered wrongly. Each arc is fetched once per instance.
-/// </summary>
 public sealed class StoryArcOrderResolver(
     Func<int, CancellationToken, Task<IReadOnlyList<StoryArcIssue>>> fetchArcIssues,
     string? overridesPath = null)
@@ -27,7 +17,6 @@ public sealed class StoryArcOrderResolver(
     private readonly Dictionary<int, IReadOnlyList<(int IssueId, int Position, int Count)>> _orderByArc = new();
     private Dictionary<int, Dictionary<int, int>>? _overrides;
 
-    /// <summary>Positions of <paramref name="issueId"/> in each of <paramref name="arcs"/>. A failed or empty arc lookup leaves that arc's entry empty rather than throwing.</summary>
     public async Task<StoryArcPositions> ComputeAsync(IReadOnlyList<ComicVineIdName> arcs, int issueId, CancellationToken cancellationToken)
     {
         var numbers = new List<string>();
@@ -42,7 +31,7 @@ public sealed class StoryArcOrderResolver(
             numbers.Add(position > 0 ? position.ToString(CultureInfo.InvariantCulture) : string.Empty);
             if (i == 0 && count > 0)
             {
-                alternateCount = count;   // AlternateCount is a single number: only the first arc's size fits
+                alternateCount = count;
             }
         }
 
@@ -84,7 +73,7 @@ public sealed class StoryArcOrderResolver(
         }
         catch (ComicVineException)
         {
-            return Array.Empty<(int, int, int)>();   // not cached: a later book may succeed
+            return Array.Empty<(int, int, int)>();
         }
 
         var sorted = issues
@@ -135,13 +124,12 @@ public sealed class StoryArcOrderResolver(
         }
         catch (Exception ex) when (ex is JsonException or IOException or InvalidOperationException)
         {
-            _overrides = new Dictionary<int, Dictionary<int, int>>();   // a bad file is ignored, not fatal (as in the fork)
+            _overrides = new Dictionary<int, Dictionary<int, int>>();
         }
 
         return _overrides;
     }
 
-    /// <summary>Undated sorts last, as in the fork (9999-12-31); a partial date pads missing parts with 1.</summary>
     private static (int Year, int Month, int Day) DateKey(string? date)
     {
         if (!string.IsNullOrWhiteSpace(date) && date.Length > 1)
@@ -161,7 +149,6 @@ public sealed class StoryArcOrderResolver(
         return (9999, 12, 31);
     }
 
-    /// <summary>Natural ordering for an issue number: letters, then the number, then any suffix ("1", "2", "10", "10A").</summary>
     private readonly record struct NaturalKey(string Prefix, double? Number, string Suffix) : IComparable<NaturalKey>
     {
         public static NaturalKey Of(string? issueNumber)

@@ -8,14 +8,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Typographic stand-in for a cover that does not exist or failed to decode (docs/superpowers/specs/2026-09-21-
-/// cosmetics-pitch-2-design.md #18): the series' initials large, its title small, drawn over the deterministic per-series
-/// gradient the tile already has as its background (<c>SeriesCardSample.CoverBrushFor</c>) - so the same series always looks
-/// the same and it never flickers between loads. Hidden until <see cref="AsyncCoverImage"/> reports an EMPTY decode for the
-/// sibling <see cref="Image"/> (never while a cover is merely still loading, which would flash text during scrolling).
-/// One text-only control, no template or bindings: it reads its own DataContext through <see cref="IPlaceholderCoverSource"/>.
-/// </summary>
 public sealed class PlaceholderCoverText : Control
 {
     private static readonly IBrush InitialsBrush = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)).ToImmutable();
@@ -34,7 +26,6 @@ public sealed class PlaceholderCoverText : Control
         DataContextChanged += (_, _) => { _cachedFor = null; InvalidateVisual(); };
     }
 
-    /// <summary>Called by <see cref="AsyncCoverImage"/>: true after an empty decode, false whenever the image is re-pointed.</summary>
     public void SetMissing(bool missing)
     {
         if (IsVisible != missing)
@@ -43,7 +34,6 @@ public sealed class PlaceholderCoverText : Control
         }
     }
 
-    /// <summary>Up to three initials: first letter of each word, skipping a leading "The". Falls back to "?" for an empty name.</summary>
     public static string InitialsFor(string? name)
     {
         var words = (name ?? string.Empty)

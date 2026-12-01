@@ -1,11 +1,5 @@
 namespace Paperbunkr.Data.Books;
 
-/// <summary>
-/// Which numbers are missing inside a book series (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §6).
-/// Only holes <b>between</b> owned numbers are reported (own 1, 2 and 4: "#3"); the total of a series is not known, so the tail is never guessed.
-/// A series with any unnumbered book gets no gaps at all (we cannot tell where that book sits), fractional numbers (2.5) neither fill nor create a gap,
-/// and an absurd spread (a stray index of 9999) is treated as bad data rather than 9,000 ghost cards.
-/// </summary>
 public static class BookSeriesGaps
 {
     public const int MaxSpread = 200;

@@ -3,10 +3,8 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>dHash behaviour on synthetic bitmaps (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md §5).</summary>
 public class PageHasherTests
 {
-    /// <summary>A deterministic page: a coarse grid of random grey blocks, so the hash has real structure. Different seeds are unrelated pages.</summary>
     internal static SKBitmap Pattern(int seed, int width = 240, int height = 320)
     {
         var random = new Random(seed);

@@ -12,10 +12,6 @@
              x:DataType="vm:LibraryScreenViewModel"
              Classes.slim="{Binding IsBannerSlim}">
 
-    <!-- The banner of the active collection (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md): its cover blurred behind a scrim and the accent,
-         glyph + name, stat chips, the description (markdown, two lines until expanded) and Edit / Pin. Fixed above the grids like the toolbar.
-         DataContext is the Library view model. Slim (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md): once the list is scrolled,
-         or always when the chevron pins it, only the name row shows (with the read %), so the banner costs one line. -->
     <UserControl.Styles>
         <Style Selector="controls|MarkdownView.capped">
             <Setter Property="MaxHeight" Value="40" />
@@ -42,7 +38,6 @@
             Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1"
             AutomationProperties.Name="{Binding ActiveCollectionBanner.AutomationName}">
         <Grid>
-            <!-- Blurred cover: a clipped, low-opacity image under the scrim. Several sources, only the one that exists draws. -->
             <Panel Opacity="0.5" IsHitTestVisible="False" VerticalAlignment="Top" ClipToBounds="True"
                    Height="{Binding #BannerContent.Bounds.Height}">
                 <Image views:AsyncCoverImage.SourceId="{Binding ActiveCollectionBanner.CoverTile.CoverKey}" Stretch="UniformToFill">

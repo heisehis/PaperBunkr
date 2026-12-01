@@ -9,17 +9,9 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="FluentAvaloniaWorkarounds.SuppressColorValuesChangedHandler"/> is the fix for the
-/// 2026-09-10 dropdown-open freeze (see that method's doc comment for the captured stack). These
-/// assert it actually detaches FluentAvalonia's <c>ColorValuesChanged</c> subscription and is
-/// safe to call in every state.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FluentAvaloniaWorkaroundsTests
 {
-    /// <summary>Reads the multicast delegate behind <c>IPlatformSettings.ColorValuesChanged</c>
-    /// by locating the backing field on the concrete platform-settings instance.</summary>
     private static Delegate? GetColorValuesChangedField(IPlatformSettings settings)
     {
         for (var type = settings.GetType(); type is not null; type = type.BaseType)
@@ -51,7 +43,7 @@ public class FluentAvaloniaWorkaroundsTests
         var app = Application.Current!;
         var settings = app.PlatformSettings!;
 
-        var theme = new FluentAvaloniaTheme(); // ctor subscribes to settings.ColorValuesChanged
+        var theme = new FluentAvaloniaTheme();
         app.Styles.Add(theme);
         try
         {
@@ -63,7 +55,6 @@ public class FluentAvaloniaWorkaroundsTests
             Assert.False(AnyFluentAvaloniaHandler(settings), "FA handler still attached after suppression");
             Assert.Equal(before - 1, HandlerCount(settings));
 
-            // Second call must be a harmless no-op, not throw or over-remove.
             FluentAvaloniaWorkarounds.SuppressColorValuesChangedHandler();
             Assert.Equal(before - 1, HandlerCount(settings));
         }
@@ -77,6 +68,6 @@ public class FluentAvaloniaWorkaroundsTests
     public void NoFluentAvaloniaTheme_DoesNotThrow()
     {
         Assert.False(Application.Current!.Styles.OfType<FluentAvaloniaTheme>().Any());
-        FluentAvaloniaWorkarounds.SuppressColorValuesChangedHandler(); // must not throw
+        FluentAvaloniaWorkarounds.SuppressColorValuesChangedHandler();
     }
 }

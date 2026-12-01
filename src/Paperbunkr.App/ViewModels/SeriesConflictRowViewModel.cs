@@ -6,28 +6,14 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// A bulk resolution applied to every unresolved row in a Conflicts list at once
-/// (docs/superpowers/specs/2026-08-06-migration-ux-polish-design.md §3).
-/// </summary>
 public enum ConflictBulkAction
 {
     KeepAllSeparate,
     MergeAboveNinetyPercent,
 }
 
-/// <summary>
-/// One "is this the same series?" candidate row - shared between the in-flow migration Conflicts
-/// stage (<see cref="MigrationViewModel"/>) and the persistent Needs Review queue
-/// (<see cref="NeedsReviewViewModel"/>), per
-/// docs/superpowers/specs/2026-08-06-migration-ux-design.md §C. Deliberately unaware of whether
-/// its data is a pre-commit <c>SeriesConflictCandidate</c> or a persisted <c>SeriesConflict</c>
-/// row - the caller supplies display strings plus Merge/Keep-Separate callbacks, the same
-/// pattern <see cref="ReadingListItemRowViewModel"/> uses for its row actions.
-/// </summary>
 public partial class SeriesConflictRowViewModel : ViewModelBase
 {
-    /// <summary>Fixed threshold for "Merge All Above 90%" (docs/superpowers/specs/2026-08-06-migration-ux-polish-design.md §3) - not a slider, keeps the bulk action simple.</summary>
     public const double BulkMergeThreshold = 0.90;
 
     private readonly Action<SeriesConflictRowViewModel> _onMerge;
@@ -78,15 +64,6 @@ public partial class SeriesConflictRowViewModel : ViewModelBase
         ResolutionLabel = "Kept separate";
     }
 
-    /// <summary>
-    /// Applies <paramref name="action"/> to every currently-unresolved row in <paramref name="rows"/>,
-    /// invoking each row's own Merge/KeepSeparate command so the resolution goes through the same
-    /// path (and callback) a manual click would - callers don't need a separate bulk-resolution
-    /// code path. Shared by <see cref="MigrationViewModel"/> (in-memory candidates) and
-    /// <see cref="NeedsReviewViewModel"/> (persisted rows); each wires its own Merge/KeepSeparate
-    /// callbacks per-row, so this helper only decides which rows to touch, not how a resolution is
-    /// persisted.
-    /// </summary>
     public static void ApplyBulkAction(IEnumerable<SeriesConflictRowViewModel> rows, ConflictBulkAction action)
     {
         foreach (var row in rows.Where(r => !r.IsResolved).ToList())

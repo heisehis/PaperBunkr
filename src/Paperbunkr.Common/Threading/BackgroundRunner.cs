@@ -73,8 +73,6 @@ namespace cYo.Common.Threading
 				Thread thread = this.thread;
 				if (thread != null)
 				{
-					// exitEvent is the cooperative stop signal; wait for an in-flight Tick before
-					// disposing the events the worker still uses.
 					thread.Join();
 				}
 				runEvent.Dispose();

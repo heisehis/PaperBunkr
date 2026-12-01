@@ -6,7 +6,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>Covers <see cref="StoryEventIdCompletion"/> against fake providers - no live network (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §3, Q14/Q16/Q17).</summary>
 public class StoryEventIdCompletionTests : IdentityTestDb
 {
     internal sealed class FakeSource : IArcIdentitySource
@@ -110,8 +109,8 @@ public class StoryEventIdCompletionTests : IdentityTestDb
         int good = AddEvent("Planet Hulk", StoryEventOrigin.Provider, hulk, comicVineId: "4512");
         var metron = new FakeSource(ComicProvider.Metron);
         metron.Search["Planet Hulk"] = new() { new ArcSearchResult("50", "Planet Hulk", null, null, 0), new ArcSearchResult("77", "Planet Hulk", null, null, 0) };
-        metron.ArcIssues["50"] = new() { new ArcIssue("Hulk (2006)", "1", 2006, null) };                                    // 0 of 4
-        metron.ArcIssues["77"] = new() { new ArcIssue("Hulk", "92", 2006, null), new ArcIssue("Hulk", "93", 2006, null) };   // 2 of 4
+        metron.ArcIssues["50"] = new() { new ArcIssue("Hulk (2006)", "1", 2006, null) };
+        metron.ArcIssues["77"] = new() { new ArcIssue("Hulk", "92", 2006, null), new ArcIssue("Hulk", "93", 2006, null) };
 
         await Complete(good, Sources(metron));
 

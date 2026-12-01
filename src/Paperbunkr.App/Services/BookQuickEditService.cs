@@ -10,11 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// The "Rate ▸" / "Set status ▸" one-click edits (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §6): write at once,
-/// record one undo entry, and ask for an EPUB write-back. Shared by the Books grid menu and the Book Detail screen so both behave the same.
-/// A rating set here is the user's own, so its provenance becomes Manual.
-/// </summary>
 public sealed class BookQuickEditService
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -45,7 +40,6 @@ public sealed class BookQuickEditService
             return true;
         });
 
-    /// <param name="rating">0.5 steps up to 5; null or 0 clears it.</param>
     public bool SetRating(IReadOnlyList<int> bookIds, float? rating)
     {
         float? normalized = BookRating.Normalize(rating);

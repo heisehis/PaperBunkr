@@ -4,8 +4,6 @@
                     xmlns:home="using:Paperbunkr.App.ViewModels.Home"
                     xmlns:controls="using:Paperbunkr.App.Controls">
 
-    <!-- Try This Reading List - a movable section. The description is capped at four lines: some lists carry a whole essay.
-         Was unchanged content when it became a section (docs/superpowers/specs/2026-09-28-home-improvements-design.md I1). -->
     <DataTemplate x:Key="HomeSection.readingList" DataType="home:ReadingListSectionViewModel">
         <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
             <StackPanel Orientation="Horizontal" Spacing="8">

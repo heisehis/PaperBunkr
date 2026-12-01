@@ -5,16 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddScanMissingFileHandling</c> migration (docs/superpowers/specs/2026-09-06-
-/// scan-missing-file-handling-design.md): two plain bool columns on AppSettings and a brand-new
-/// RemovedFilePaths table. <c>Down</c> drops the new table but is a deliberate no-op for the two
-/// column adds (see the migration's own comment) - same standing rule as
-/// <c>AddMissingVerificationCountAndRemovedLibraryEntry</c>'s Down: a <c>DropColumn</c> on
-/// AppSettings would trigger SQLite's full-table rebuild, silently dropping the orphaned
-/// <c>LibraryGroupField</c> family of columns and breaking later <c>Down()</c> steps in a rollback
-/// chain.
-/// </summary>
 public class AddScanMissingFileHandlingMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260906153921_AddMissingVerificationCountAndRemovedLibraryEntry";

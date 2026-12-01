@@ -8,10 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Smart features S2 on the App side (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.1, §4.2, §4.4): a session's active
-/// time is stored with its page delta, and Home turns that into Up Next rows and time-left estimates.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SmartFeaturesReadingTests : IDisposable
 {
@@ -41,8 +37,6 @@ public class SmartFeaturesReadingTests : IDisposable
         }
     }
 
-    // ----- ReaderActivityTracker -----
-
     [Fact]
     public void Tracker_CountsTimeWhileInputKeepsComing_AndStopsCountingOnceIdle()
     {
@@ -50,20 +44,19 @@ public class SmartFeaturesReadingTests : IDisposable
         var tracker = new ReaderActivityTracker(() => now, useTimer: false);
         tracker.Start();
 
-        for (int i = 0; i < 6; i++)     // one minute of page turns, ticked every 10 seconds
+        for (int i = 0; i < 6; i++)
         {
             now = now.AddSeconds(10);
             tracker.NoteInput();
             tracker.Tick();
         }
 
-        for (int i = 0; i < 60; i++)    // then ten minutes with the book open and nobody there
+        for (int i = 0; i < 60; i++)
         {
             now = now.AddSeconds(10);
             tracker.Tick();
         }
 
-        // The minute of reading, plus the two-minute idle allowance after the last page turn.
         Assert.Equal(180, tracker.Stop());
     }
 
@@ -85,8 +78,6 @@ public class SmartFeaturesReadingTests : IDisposable
         Assert.Equal(15, tracker.Stop());
         Assert.Equal(0, tracker.Stop());
     }
-
-    // ----- ReadingEventRecorder -----
 
     private static ReadingEvent OnlyEvent()
     {
@@ -126,8 +117,6 @@ public class SmartFeaturesReadingTests : IDisposable
         Assert.Null(OnlyEvent().ActiveSeconds);
     }
 
-    // ----- Home: Up Next and time-left -----
-
     private static (int SeriesId, List<int> IssueIds) SeedSeries(string name, int read, int unread, DateTime? lastOpened, int inProgress = 0)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -153,7 +142,6 @@ public class SmartFeaturesReadingTests : IDisposable
         return (series.Id, series.Issues.Select(i => i.Id).ToList());
     }
 
-    /// <summary>Five timed sessions at one minute a page: enough history for a reading pace.</summary>
     private static void SeedPace()
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -184,7 +172,7 @@ public class SmartFeaturesReadingTests : IDisposable
         Assert.Equal(1, row.Rank);
         Assert.Equal("Saga #3", row.Title);
         Assert.Equal(sagaIssues[2], row.IssueId);
-        Assert.False(row.HasTimeLeft);     // no reading pace yet, so no estimate is invented
+        Assert.False(row.HasTimeLeft);
 
         var keys = vm.Sections.Select(s => s.Key).ToList();
         Assert.Equal(keys.IndexOf(HomeSectionKey.ContinueReading) + 1, keys.IndexOf(HomeSectionKey.UpNext));
@@ -214,8 +202,8 @@ public class SmartFeaturesReadingTests : IDisposable
 
         var vm = MakeHome();
 
-        Assert.Equal("~20 min", Assert.Single(vm.UpNext).TimeLeft);                       // 20 unread pages at a minute a page
-        Assert.Equal("~15 min left", Assert.Single(vm.ContinueReading).Meta);             // pages 6-20 still to go
+        Assert.Equal("~20 min", Assert.Single(vm.UpNext).TimeLeft);
+        Assert.Equal("~15 min left", Assert.Single(vm.ContinueReading).Meta);
     }
 
     [Fact]

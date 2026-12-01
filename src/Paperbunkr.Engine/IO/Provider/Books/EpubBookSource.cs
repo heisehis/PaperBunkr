@@ -8,13 +8,6 @@ using VersOne.Epub;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 {
-	/// <summary>
-	/// EPUB implementation of <see cref="IBookTextSource"/> (docs/superpowers/specs/
-	/// 2026-08-09-novels-epub-pdf-support-design.md §4), via the <c>VersOne.Epub</c> NuGet package
-	/// (MIT, actively maintained). Chapters come from the book's own spine
-	/// (<see cref="EpubBook.ReadingOrder"/>) - the guaranteed reading-order sequence - with titles
-	/// backfilled from <see cref="EpubBook.Navigation"/> where a matching entry exists.
-	/// </summary>
 	public sealed class EpubBookSource : IBookTextSource
 	{
 		private readonly EpubBook _book;
@@ -75,11 +68,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 
 		private static readonly Regex s_tags = new Regex("<[^>]+>", RegexOptions.Compiled);
 
-		/// <summary>
-		/// Reads the printed edition's page list straight from the archive: the EPUB 3 nav document's <c>page-list</c> first, else the EPUB 2
-		/// NCX <c>pageList</c>. Read as markup rather than through VersOne's navigation (which only exposes the table of contents). Never throws:
-		/// a file without a list, or one that cannot be read, simply has no print pages.
-		/// </summary>
 		private static IReadOnlyList<BookPrintPage> ReadPrintPages(string filePath, List<string> spinePaths)
 		{
 			try
@@ -154,7 +142,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			return Array.Empty<BookPrintPage>();
 		}
 
-		/// <summary>Hands each spine file the nav entries that point into it (several per file when a book packs chapters together), ordered by where their target sits in the file.</summary>
 		private static void AttachSections(List<BookChapter> chapters, List<string> spinePaths, IReadOnlyList<EpubNavigationItem>? navigation)
 		{
 			if (navigation is null || chapters.Count == 0)
@@ -208,7 +195,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			}
 		}
 
-		/// <summary>Where the element with this id (or legacy anchor name) starts in the markup; -1 when it is not there.</summary>
 		public static int OffsetOf(string html, string id)
 		{
 			int best = -1;
@@ -228,14 +214,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			"""(<img\b[^>]*\bsrc\s*=\s*)(["'])(.*?)\2""",
 			RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-		/// <summary>
-		/// A real EPUB chapter's <c>&lt;img src="..."&gt;</c> references are paths *within the EPUB's
-		/// own zip archive*, relative to the chapter document's own location - meaningless once handed
-		/// to <c>NativeWebView.NavigateToString</c> (docs/superpowers/specs/2026-09-02-books-reflow-
-		/// reader-webview-redesign-design.md), which has no base URL or archive filesystem to resolve
-		/// them against. Rewrites each one to a self-contained <c>data:</c> URI instead - same approach
-		/// <c>Fb2BookSource</c> already uses for its own inline images, for the same reason.
-		/// </summary>
 		private static string InlineImages(string html, string chapterFilePath, Dictionary<string, EpubLocalByteContentFile> imagesByPath)
 		{
 			return s_imgSrcAttribute.Replace(html, match =>
@@ -262,16 +240,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			"""(<image\b[^>]*?\b(?:xlink:href|href)\s*=\s*)(["'])(.*?)\2""",
 			RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-		/// <summary>
-		/// Calibre-style EPUB covers (real-world sample: Dune, Ender's Game, Red Queen from the
-		/// user's own library, all confirmed 2026-09-02) wrap the cover image in an SVG element
-		/// instead of a plain <c>&lt;img&gt;</c> - <c>&lt;svg&gt;&lt;image xlink:href="cover.jpeg"/&gt;
-		/// &lt;/svg&gt;</c> - specifically to lock its aspect ratio via the SVG viewBox. This is
-		/// nearly always the very first chapter a reader opens, so <see cref="InlineImages"/> alone
-		/// (which only matches <c>&lt;img src&gt;</c>) left the very first thing a user sees broken
-		/// even though later in-chapter <c>&lt;img&gt;</c> illustrations already inlined correctly.
-		/// SVG2 also permits a bare <c>href</c> without the <c>xlink:</c> prefix, so both are matched.
-		/// </summary>
 		private static string InlineSvgImages(string html, string chapterFilePath, Dictionary<string, EpubLocalByteContentFile> imagesByPath)
 		{
 			return s_svgImageHref.Replace(html, match =>
@@ -294,7 +262,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			});
 		}
 
-		/// <summary>Resolves an EPUB-internal relative reference (forward-slash, POSIX-style, independent of the host OS path separator) against the archive-absolute path of the document that contains it.</summary>
 		private static string ResolveEpubPath(string basePath, string relativePath)
 		{
 			if (relativePath.StartsWith('/'))
@@ -303,7 +270,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			}
 
 			var segments = new List<string>(basePath.Split('/'));
-			segments.RemoveAt(segments.Count - 1); // drop the base document's own file name, keep its directory
+			segments.RemoveAt(segments.Count - 1);
 
 			foreach (string part in relativePath.Split('/'))
 			{
@@ -328,12 +295,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			return string.Join('/', segments);
 		}
 
-		/// <summary>
-		/// Calibre's de facto <c>&lt;meta name="calibre:series" content="..."/&gt;</c> convention -
-		/// far more commonly present in real-world EPUB files than the formal EPUB3
-		/// belongs-to-collection/role=series mechanism, and much simpler to read reliably. Falls
-		/// back to no series (design spec §4) rather than attempting the EPUB3 collections path.
-		/// </summary>
 		private static BookMetadata BuildMetadata(EpubBook book, string filePath)
 		{
 			var package = book.Schema?.Package?.Metadata;
@@ -342,7 +303,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			string? FindMeta(string name) => metaItems?
 				.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(m.Content))?.Content;
 
-			// EPUB3: <meta property="belongs-to-collection" id="c1">Name</meta> refined by <meta refines="#c1" property="group-position">2</meta>.
 			var collection = metaItems?.FirstOrDefault(m =>
 				string.Equals(m.Property, "belongs-to-collection", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(m.Content));
 			string? epub3Series = collection?.Content?.Trim();
@@ -372,7 +332,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 				}
 			}
 
-			// EPUB3 subtitle: <meta property="title-type" refines="#t1">subtitle</meta>; rare enough that only the dc:title text is used elsewhere.
 			string? subtitle = null;
 
 			return new BookMetadata
@@ -440,17 +399,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 			return result;
 		}
 
-		/// <summary>
-		/// Maps each spine content-file path to its nearest ancestor nav item that has children -
-		/// EPUB3 nav's real hierarchy (<c>EpubNavigationItem.NestedItems</c>) already distinguishes
-		/// "Part One" (a heading wrapping several chapters) from a plain top-level chapter (no
-		/// children) - this reads that existing structure rather than inventing new parsing.
-		/// A part heading that's itself linked to a spine file (a real part-title page, not just text)
-		/// maps to its own title too, so it groups under itself. Nothing here maps to a value when no
-		/// ancestor has children - those chapters simply aren't in the returned dictionary, and the
-		/// TOC renders them ungrouped (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-
-		/// design.md).
-		/// </summary>
 		private static Dictionary<string, string> FlattenNavigationParts(IReadOnlyList<EpubNavigationItem>? items)
 		{
 			var result = new Dictionary<string, string>();
@@ -485,8 +433,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 
 		public void Dispose()
 		{
-			// EpubBook (as opposed to the lazy EpubBookRef) is a fully-loaded in-memory POCO with
-			// no unmanaged handles - nothing to release. Implemented for IBookTextSource conformance.
 		}
 	}
 }

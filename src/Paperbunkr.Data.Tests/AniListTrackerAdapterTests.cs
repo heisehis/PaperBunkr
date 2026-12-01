@@ -10,11 +10,6 @@ using Xunit;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="AniListTrackerAdapter"/>'s push path against a fake
-/// <see cref="HttpMessageHandler"/> (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-
-/// design.md) - same "no live network calls" precedent as <c>AniListMetadataProviderTests</c>.
-/// </summary>
 public class AniListTrackerAdapterTests : IDisposable
 {
     private readonly string _dbPath;
@@ -74,6 +69,29 @@ public class AniListTrackerAdapterTests : IDisposable
     }
 
     [Fact]
+    public async Task PushEntryAsync_VolumeProgress_SendsProgressVolumes_AndOmitsItWhenNull()
+    {
+        using var context = new PaperbunkrDbContext(_dbOptions);
+        CredentialStore.Set(context, nameof(TrackingService.AniList), CredentialKind.OAuthAccessToken, "token-123");
+
+        var bodies = new List<string>();
+        var adapter = new AniListTrackerAdapter(new HttpClient(new StubHandler((req, _) =>
+        {
+            bodies.Add(req.Content!.ReadAsStringAsync().Result);
+            return JsonResponse(HttpStatusCode.OK, """{ "data": { "SaveMediaListEntry": { "id": 1 } } }""");
+        })));
+
+        await adapter.PushEntryAsync(context, new TrackingLink { ExternalId = "30013" }, new TrackerPushPayload(ReadingStatus.Reading, 40, VolumeProgress: 4), CancellationToken.None);
+        await adapter.PushEntryAsync(context, new TrackingLink { ExternalId = "30013" }, new TrackerPushPayload(ReadingStatus.Reading, 40), CancellationToken.None);
+
+        using var withVolumes = System.Text.Json.JsonDocument.Parse(bodies[0]);
+        Assert.Equal(4, withVolumes.RootElement.GetProperty("variables").GetProperty("progressVolumes").GetInt32());
+        Assert.Contains("progressVolumes: $progressVolumes", withVolumes.RootElement.GetProperty("query").GetString());
+        using var without = System.Text.Json.JsonDocument.Parse(bodies[1]);
+        Assert.False(without.RootElement.GetProperty("variables").TryGetProperty("progressVolumes", out _));
+    }
+
+    [Fact]
     public async Task PushEntryAsync_NullChapterProgress_OmitsProgressVariable()
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -86,9 +104,6 @@ public class AniListTrackerAdapterTests : IDisposable
             return JsonResponse(HttpStatusCode.OK, """{ "data": { "SaveMediaListEntry": { "id": 1 } } }""");
         })));
 
-        // Confirmed live 2026-09-18: AniList rejects an explicit JSON "progress":null with a real
-        // 400 "The progress must be an integer" - the key must be omitted entirely, not nulled,
-        // same treatment score/completedAt already get for the same reason.
         var payload = new TrackerPushPayload(ReadingStatus.Reading, ChapterProgress: null);
         bool result = await adapter.PushEntryAsync(context, new TrackingLink { ExternalId = "30013" }, payload, CancellationToken.None);
 
@@ -143,7 +158,7 @@ public class AniListTrackerAdapterTests : IDisposable
 
         using var doc = System.Text.Json.JsonDocument.Parse(capturedBody!);
         var variables = doc.RootElement.GetProperty("variables");
-        Assert.Equal(9.0, variables.GetProperty("score").GetDouble()); // 4.5 on a 0-5 scale -> 9.0 on POINT_10
+        Assert.Equal(9.0, variables.GetProperty("score").GetDouble());
         var completedAt = variables.GetProperty("completedAt");
         Assert.Equal(2026, completedAt.GetProperty("year").GetInt32());
         Assert.Equal(9, completedAt.GetProperty("month").GetInt32());

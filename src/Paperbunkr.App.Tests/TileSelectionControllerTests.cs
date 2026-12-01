@@ -6,11 +6,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// docs/superpowers/specs/2026-08-24-library-multiselect-slice1-design.md §2 - direct coverage of
-/// the controller extracted from DetailTabsViewModel's original ToggleIssueSelection, independent
-/// of any View or owning ViewModel.
-/// </summary>
 public partial class TileSelectionControllerTests
 {
     private sealed partial class FakeCard : ObservableObject, ISelectableCard
@@ -111,10 +106,10 @@ public partial class TileSelectionControllerTests
         var cards = Cards(5);
 
         controller.Toggle(cards, cards[0], isShiftHeld: false);
-        controller.Toggle(cards, cards[4], isShiftHeld: true); // range 0..4
+        controller.Toggle(cards, cards[4], isShiftHeld: true);
         controller.Clear(cards);
-        controller.Toggle(cards, cards[2], isShiftHeld: false); // new anchor at 2
-        controller.Toggle(cards, cards[3], isShiftHeld: true); // range 2..3, not 0..3
+        controller.Toggle(cards, cards[2], isShiftHeld: false);
+        controller.Toggle(cards, cards[3], isShiftHeld: true);
 
         Assert.False(cards[0].IsSelected);
         Assert.False(cards[1].IsSelected);
@@ -175,7 +170,6 @@ public partial class TileSelectionControllerTests
         Assert.Contains(cards[0].Id, ids);
         Assert.Contains(cards[1].Id, ids);
         Assert.Contains(cards[4].Id, ids);
-        // The persisted selection itself is untouched - cards[4] doesn't become visibly selected.
         Assert.False(cards[4].IsSelected);
         Assert.Equal(2, controller.Count);
     }

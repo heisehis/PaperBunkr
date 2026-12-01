@@ -3,14 +3,11 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Paperbunkr.App.Scraper"
+             xmlns:fi="using:FluentIcons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="380"
              x:Class="Paperbunkr.App.Scraper.ComicVineIssueReviewDialogView"
              x:DataType="vm:ComicVineIssueReviewDialogViewModel">
 
-    <!-- docs/superpowers/specs/2026-09-13-cluster-scraper-ui-redesign-design.md §3: CE's second
-         dialog ("Choose a Comic Book Issue"), same list+cover-pane shape as the series dialog for
-         visual consistency, no source/sort toolbar. ReadOnlyPeek swaps the footer to a single Close
-         button - see the ViewModel's own doc comment. -->
     <UserControl.Styles>
         <Style Selector="Border.selected">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
@@ -18,8 +15,6 @@
             <Setter Property="BorderThickness" Value="1" />
         </Style>
 
-        <!-- Same unified button language as ComicVineMatchReviewDialogView.axaml - see that file's
-             own comment for why this is duplicated rather than shared. -->
         <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
             <Setter Property="Opacity" Value="0.9" />
         </Style>
@@ -30,19 +25,12 @@
         <TextBlock Text="{Binding BookLabel}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
 
         <Grid ColumnDefinitions="*,160">
-            <!-- Real sortable table (docs/superpowers/specs/2026-09-24-scraper-review-tables-and-
-                 batch-summary-design.md §1.2) - CE's own issueform.py shape, verified: a DataGridView
-                 with Issue#/Title columns, natural-sort on Issue# specifically (CE's own SortCompare
-                 handler calling utils.natural_compare - ported into NaturalSortKey below). -->
             <DataGrid Grid.Column="0" Margin="0,0,16,0" MaxHeight="260"
                       ItemsSource="{Binding Candidates}" SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
                       AutoGenerateColumns="False" CanUserSortColumns="True" CanUserResizeColumns="True" CanUserReorderColumns="True"
                       IsReadOnly="True" SelectionMode="Single" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
                       Background="Transparent" BorderThickness="0" RowBackground="Transparent">
                 <DataGrid.Columns>
-                    <!-- SortMemberPath redirects the header's sort to NaturalSortKey while the cell
-                         itself keeps displaying the issue's real number - DataGrid has no per-column
-                         custom-comparer hook, only this single-property redirect. -->
                     <DataGridTemplateColumn Header="Issue#" SortMemberPath="NaturalSortKey" Width="Auto">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -59,15 +47,19 @@
                     <Image Stretch="Uniform" vm:RemoteCoverImage.SourceUrl="{Binding SelectedCandidate.CoverCarousel.CurrentCoverUrl}" />
                 </Border>
                 <Grid ColumnDefinitions="Auto,*,Auto" Width="140" IsVisible="{Binding ShowCoverCarousel}">
-                    <Button Grid.Column="0" Content="‹" Classes="icon ghost" Width="36" Height="36"
+                    <Button Grid.Column="0" Classes="iconButton"
                             AutomationProperties.Name="Previous cover"
-                            Command="{Binding SelectedCandidate.CoverCarousel.PreviousCoverCommand}" />
+                            Command="{Binding SelectedCandidate.CoverCarousel.PreviousCoverCommand}">
+                        <fi:SymbolIcon Symbol="ChevronLeft" />
+                    </Button>
                     <TextBlock Grid.Column="1" Text="{Binding SelectedCandidate.CoverCarousel.PositionLabel}"
                                FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}"
                                VerticalAlignment="Center" HorizontalAlignment="Center" />
-                    <Button Grid.Column="2" Content="›" Classes="icon ghost" Width="36" Height="36"
+                    <Button Grid.Column="2" Classes="iconButton"
                             AutomationProperties.Name="Next cover"
-                            Command="{Binding SelectedCandidate.CoverCarousel.NextCoverCommand}" />
+                            Command="{Binding SelectedCandidate.CoverCarousel.NextCoverCommand}">
+                        <fi:SymbolIcon Symbol="ChevronRight" />
+                    </Button>
                 </Grid>
                 <TextBlock Text="{Binding SelectedCandidate.DisplayLabel}" FontSize="12" Foreground="{DynamicResource PbTextBrush}"
                            TextAlignment="Center" TextWrapping="Wrap" />
@@ -76,9 +68,6 @@
 
         <Grid ColumnDefinitions="*,Auto,Auto,Auto" IsVisible="{Binding !ReadOnlyPeek}">
             <Button Grid.Column="1" Content="Go Back" Classes="secondary" Command="{Binding GoBackCommand}" Margin="0,0,8,0" />
-            <!-- Ctrl-held Skip (docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-plan.md
-                 Step 16, CE's real issueform.py affordance, verified) - see the series dialog's own
-                 Skip button for the full rationale (same pattern, mirrored here). -->
             <Button Grid.Column="2" x:Name="SkipButton" Content="{Binding SkipLabel}" Classes="secondary" Margin="0,0,8,0"
                     PointerMoved="OnSkipPointerMoved" PointerExited="OnSkipPointerExited" />
             <Button Grid.Column="3" Content="OK" Classes="primary" Command="{Binding ConfirmCommand}" />

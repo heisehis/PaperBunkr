@@ -12,11 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="MetadataWriteBackQueue"/> - debounce/coalescing, serial drain, the
-/// settings gate re-checked at flush time, and the aggregated toast
-/// (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md).
-/// </summary>
 public class MetadataWriteBackQueueTests : IDisposable
 {
     private readonly string _dbPath;
@@ -96,7 +91,6 @@ public class MetadataWriteBackQueueTests : IDisposable
         queue.Enqueue(id);
         await queue.DrainNowAsync();
 
-        // The bare fixture has no ComicInfo.xml; a skipped drain leaves it that way.
         using (var zip = System.IO.Compression.ZipFile.OpenRead(Path.Combine(_dir, "a.cbz")))
         {
             Assert.Null(zip.GetEntry("ComicInfo.xml"));
@@ -114,7 +108,7 @@ public class MetadataWriteBackQueueTests : IDisposable
 
         queue.Enqueue(id, manual: false);
         await queue.DrainNowAsync();
-        Assert.Equal(string.Empty, ReadSummary(Path.Combine(_dir, "b.cbz"))); // fixture had no ComicInfo
+        Assert.Equal(string.Empty, ReadSummary(Path.Combine(_dir, "b.cbz")));
 
         queue.Enqueue(id, manual: true);
         await queue.DrainNowAsync();
@@ -136,8 +130,6 @@ public class MetadataWriteBackQueueTests : IDisposable
         await queue.DrainNowAsync();
 
         Assert.Equal("coalesced", ReadSummary(Path.Combine(_dir, "c.cbz")));
-        // The general-summary outcome is Job-tracked now, not a direct toast (docs/superpowers/
-        // specs/2026-09-06-feedback-notification-system-design.md §6/plan Step 17).
         Assert.Empty(toasts);
         var job = Assert.Single(activity.RecentJobs);
         Assert.Equal(ActivityJobStatus.Succeeded, job.Status);

@@ -7,13 +7,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Orders and filters Book Detail's Notes tab (docs/superpowers/specs/2026-10-27-books-slice2b-detail-design.md §6). Pure: the view model hands it
-/// the stored annotations and the chapter titles.
-/// </summary>
 public static class BookNotesBuilder
 {
-    /// <summary>Book order: chapter, then the block's position in it (<c>pb-p12</c> sorts as 12; a missing or odd id sorts after real ones), then creation time. Regions follow, by page.</summary>
     public static IReadOnlyList<BookNoteEntry> Build(
         IEnumerable<BookHighlight> highlights,
         IEnumerable<BookBookmark> bookmarks,
@@ -59,7 +54,6 @@ public static class BookNotesBuilder
             _ => result,
         };
 
-        // A colour only narrows highlights; asking for one hides bookmarks and regions (they have none).
         if (color is { } wanted)
         {
             result = result.Where(n => n.Color == wanted);

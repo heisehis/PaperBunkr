@@ -3,10 +3,6 @@ using Paperbunkr.Data.Naming;
 
 namespace Paperbunkr.Data.Tests.Naming;
 
-/// <summary>Template behaviours checked against the real Library Organizer 2.1.13 source (`lobookmover.py`, `locommon.py`) after the
-/// audit found the port differing: yes/no polarity, the plugin's own field names inside <c>first()</c>, number padding (decimals,
-/// negatives, auto-width) and the multi-value <c>(separator)(issue|series)</c> form. See
-/// docs/superpowers/specs/2026-09-25-library-organizer-audit-fixes-design.md.</summary>
 public sealed class TemplatePluginParityTests
 {
     private static Issue MakeIssue(Action<Issue>? configure = null)
@@ -25,8 +21,6 @@ public sealed class TemplatePluginParityTests
     }
 
     private static string Render(string template, Issue issue, TemplateContext? context = null) => TemplateEvaluator.Evaluate(template, issue, context);
-
-    // -- yes/no fields (`insert_yes_no_field`, lobookmover.py:1546-1581) --
 
     [Fact]
     public void A_yes_no_token_with_one_argument_shows_its_text_only_for_Yes()
@@ -47,8 +41,6 @@ public sealed class TemplatePluginParityTests
         Assert.Equal("", Render("{<manga(Western)(!)>}", manga));
         Assert.Equal("Western", Render("{<manga(Western)(!)>}", comic));
     }
-
-    // -- first(Field): the plugin's own field names (`insert_first_letter`, lobookmover.py:1612) --
 
     [Theory]
     [InlineData("{<first(Series)>}", "B")]
@@ -77,8 +69,6 @@ public sealed class TemplatePluginParityTests
         Assert.Throws<NotSupportedException>(() => Render("{<first(Nonsense)>}", MakeIssue()));
     }
 
-    // -- padding (`pad`, lobookmover.py:1973-1998) --
-
     [Theory]
     [InlineData("7", "{<number3>}", "007")]
     [InlineData("7.5", "{<number3>}", "007.5")]
@@ -102,8 +92,6 @@ public sealed class TemplatePluginParityTests
     {
         Assert.Equal("5", Render("{<number0>}", MakeIssue()));
     }
-
-    // -- (separator)(issue|series) multi-value form (`insert_multi_value_field`, lobookmover.py:1765-1962) --
 
     [Fact]
     public void Multi_value_issue_mode_joins_the_issues_own_values()
@@ -141,8 +129,6 @@ public sealed class TemplatePluginParityTests
     {
         Assert.Throws<NotSupportedException>(() => Render("{<writer(, )(everything)>}", MakeIssue(i => i.Writer = "A")));
     }
-
-    // -- EmptyData / empty tracking (`insert_field`, lobookmover.py:1432-1442) --
 
     [Fact]
     public void An_empty_token_uses_the_profiles_fallback_text_without_the_groups_prefix_or_postfix()

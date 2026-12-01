@@ -10,7 +10,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>What kind of value a <see cref="BrandMark"/> is showing.</summary>
 public enum MarkFamily
 {
     Service,
@@ -19,25 +18,11 @@ public enum MarkFamily
     AgeRating,
     Language,
 
-    /// <summary><see cref="Paperbunkr.Data.Entities.ReadingStatus"/> as a coloured glyph
-    /// (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-design.md §8a).</summary>
     ReadingStatus,
 
-    /// <summary>A manga chapter's scanlation group as a "people" glyph + name.</summary>
     ScanGroup,
 }
 
-/// <summary>
-/// Renders a metadata value as a brand / metadata mark - a bundled SVG logo, a country flag, a
-/// FluentIcons glyph, a coloured letter chip, or (when nothing better fits) just the plain text,
-/// so a call site can replace a bare <c>&lt;TextBlock Text="{Binding X}"/&gt;</c> with a
-/// <c>&lt;ctl:BrandMark .../&gt;</c> with no layout regression
-/// (docs/superpowers/specs/2026-08-28-brand-metadata-iconography-design.md).
-///
-/// Code-only <see cref="TemplatedControl"/> (the <c>SplitText</c> pattern - template is an implicit
-/// <c>ControlTheme</c> in <c>Styles/Marks.axaml</c>). All resolution runs through the static
-/// <see cref="MarkResolver"/>; SVG rasterisation through <see cref="SvgMarkRenderer"/>.
-/// </summary>
 public class BrandMark : TemplatedControl
 {
     public static readonly StyledProperty<MarkFamily> FamilyProperty =
@@ -46,48 +31,30 @@ public class BrandMark : TemplatedControl
     public static readonly StyledProperty<string?> ValueProperty =
         AvaloniaProperty.Register<BrandMark, string?>(nameof(Value));
 
-    /// <summary>The issue/series year a <see cref="MarkFamily.Publisher"/> mark should be resolved
-    /// for, so a publisher's era-specific CE logo (DC 1977-2004, Dark Horse 1992-2003, ...) is
-    /// shown (docs/superpowers/specs/2026-09-25-publisher-icons-and-reader-textures-design.md §A2).
-    /// Ignored by every other family.</summary>
     public static readonly StyledProperty<int?> YearProperty =
         AvaloniaProperty.Register<BrandMark, int?>(nameof(Year));
 
-    /// <summary>Optional issue month, so a month-qualified era logo (DC Comics(2024_12)) is chosen
-    /// over the year's default. Only meaningful together with <see cref="Year"/>.</summary>
     public static readonly StyledProperty<int?> MonthProperty =
         AvaloniaProperty.Register<BrandMark, int?>(nameof(Month));
 
-    /// <summary>For a mark laid directly on arbitrary art (a Library cover tile): publisher SVGs keep
-    /// their own colours (no theme tint) and, like raster logos, sit on a light or dark plate chosen
-    /// from their pixels so they read on any cover. Off everywhere else.</summary>
     public static readonly StyledProperty<bool> EnsureContrastProperty =
         AvaloniaProperty.Register<BrandMark, bool>(nameof(EnsureContrast));
 
-    /// <summary>Widest a logo image may be drawn. A wide wordmark (Dynamite, Titan) at
-    /// <see cref="MarkSize"/> height would otherwise sprawl across a whole cover tile, so it is scaled
-    /// down (aspect kept) until it fits; square-ish logos stay at full height. Infinity (default) =
-    /// no cap, i.e. height-only sizing as everywhere else.</summary>
     public static readonly StyledProperty<double> MaxMarkWidthProperty =
         AvaloniaProperty.Register<BrandMark, double>(nameof(MaxMarkWidth), defaultValue: double.PositiveInfinity);
 
-    /// <summary>The height the template draws the image at: <see cref="MarkSize"/>, reduced when the
-    /// logo is wide enough that <see cref="MaxMarkWidth"/> would otherwise be exceeded.</summary>
     public static readonly DirectProperty<BrandMark, double> MarkHeightProperty =
         AvaloniaProperty.RegisterDirect<BrandMark, double>(nameof(MarkHeight), o => o._markHeight);
 
     public static readonly StyledProperty<bool> ShowTextProperty =
         AvaloniaProperty.Register<BrandMark, bool>(nameof(ShowText), defaultValue: true);
 
-    /// <summary>False: a value with no mark draws nothing, instead of its name as plain text. For a mark beside a field that already shows the
-    /// value (the issue editor's Age Rating printed "Unknown" twice).</summary>
     public static readonly StyledProperty<bool> TextFallbackProperty =
         AvaloniaProperty.Register<BrandMark, bool>(nameof(TextFallback), defaultValue: true);
 
     public static readonly StyledProperty<double> MarkSizeProperty =
         AvaloniaProperty.Register<BrandMark, double>(nameof(MarkSize), defaultValue: 16d);
 
-    // --- computed outputs the template binds to ---
     public static readonly DirectProperty<BrandMark, IImage?> ImageSourceProperty =
         AvaloniaProperty.RegisterDirect<BrandMark, IImage?>(nameof(ImageSource), o => o._imageSource);
 
@@ -97,9 +64,6 @@ public class BrandMark : TemplatedControl
     public static readonly DirectProperty<BrandMark, string?> LabelProperty =
         AvaloniaProperty.RegisterDirect<BrandMark, string?>(nameof(Label), o => o._label);
 
-    /// <summary>Per-mark glyph colour for a <see cref="MarkKind.Glyph"/> result whose
-    /// <see cref="MarkSpec.Foreground"/> is a <c>#hex</c> (reading-status). Null → the template
-    /// falls back to the control's inherited <see cref="TemplatedControl.Foreground"/>.</summary>
     public static readonly DirectProperty<BrandMark, IBrush?> GlyphBrushProperty =
         AvaloniaProperty.RegisterDirect<BrandMark, IBrush?>(nameof(GlyphBrush), o => o._glyphBrush);
 
@@ -115,19 +79,12 @@ public class BrandMark : TemplatedControl
     public static readonly DirectProperty<BrandMark, bool> IsImageProperty =
         AvaloniaProperty.RegisterDirect<BrandMark, bool>(nameof(IsImage), o => o._isImage);
 
-    /// <summary>True for a <see cref="MarkKind.Raster"/> publisher logo - the template draws it on
-    /// <see cref="PlateBrush"/> instead of the bare SVG image.</summary>
     public static readonly DirectProperty<BrandMark, bool> IsRasterProperty =
         AvaloniaProperty.RegisterDirect<BrandMark, bool>(nameof(IsRaster), o => o._isRaster);
 
-    /// <summary>Contrast plate behind a raster logo: null for an opaque image, else a light or dark
-    /// brush chosen from the logo's own pixels (<see cref="PublisherIconBitmaps"/>).</summary>
-    /// <summary>Template switch: an image drawn inside the plate <c>Border</c> (a raster logo, or a
-    /// publisher SVG that got a contrast plate).</summary>
     public static readonly DirectProperty<BrandMark, bool> IsPlatedImageProperty =
         AvaloniaProperty.RegisterDirect<BrandMark, bool>(nameof(IsPlatedImage), o => o._isPlatedImage);
 
-    /// <summary>Template switch: a plain SVG / flag image with no plate.</summary>
     public static readonly DirectProperty<BrandMark, bool> IsBareImageProperty =
         AvaloniaProperty.RegisterDirect<BrandMark, bool>(nameof(IsBareImage), o => o._isBareImage);
 
@@ -244,10 +201,6 @@ public class BrandMark : TemplatedControl
         IBrush? bg = TryBrush(spec.Background);
         SetAndRaise(ChipBackgroundProperty, ref _chipBackground, bg);
 
-        // A Glyph result may carry its own #hex foreground (reading-status colour-codes each
-        // status); anything else falls back to the control's inherited Foreground. Rebuild() also
-        // re-runs on ForegroundProperty changes, so this stays correct if the theme swaps the
-        // inherited brush later. SVG tinting is handled separately below.
         IBrush? glyphBrush = spec.Kind is MarkKind.Glyph ? (TryBrush(spec.Foreground) ?? Foreground) : null;
         SetAndRaise(GlyphBrushProperty, ref _glyphBrush, glyphBrush);
 
@@ -255,13 +208,7 @@ public class BrandMark : TemplatedControl
         IBrush? svgPlate = null;
         if (spec.Kind is MarkKind.SvgAsset or MarkKind.Flag && spec.AssetPath is { } path)
         {
-            // Supersample the SVG raster well above display height (4x, min 64px) so it stays
-            // crisp after Avalonia's HighQuality downscale to Image.Height on 150-200% DPI
-            // screens - 2x was visibly soft on publisher wordmarks / provider logos there
-            // (user report 2026-09-04). Marks are tiny + memoised, so the extra pixels are free.
             int px = Math.Max(64, (int)Math.Round(MarkSize * 4));
-            // A contrast-guaranteed publisher mark keeps its own colours and gets a plate instead of
-            // the theme tint (a white-tinted wordmark would vanish on a light cover).
             bool plateSvg = EnsureContrast && Family == MarkFamily.Publisher && spec.Kind is MarkKind.SvgAsset;
             Color? tint = spec.Foreground == MarkResolver.ThemeTint && !plateSvg
                 ? (Foreground as ISolidColorBrush)?.Color ?? Colors.White
@@ -302,13 +249,9 @@ public class BrandMark : TemplatedControl
         AutomationProperties.SetName(this, spec.Text ?? Value ?? string.Empty);
     }
 
-    // Theme-independent on purpose: a plate contrasts with the *logo* (CE's set is drawn for a light
-    // surface), not with the app skin, so these are not Pb* skin tokens.
     private static readonly IBrush LightPlate = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#F3F3F5"));
     private static readonly IBrush DarkPlate = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#1C1C20"));
 
-    /// <summary>Display height for <paramref name="image"/>: <paramref name="markSize"/>, or less when
-    /// the image's aspect ratio would make it wider than <paramref name="maxWidth"/>.</summary>
     internal static double FitHeight(IImage? image, double markSize, double maxWidth)
     {
         if (image is null || double.IsInfinity(maxWidth) || maxWidth <= 0)

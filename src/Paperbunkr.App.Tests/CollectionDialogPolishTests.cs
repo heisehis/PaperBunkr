@@ -7,10 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Edit Collection dialog polish (docs/superpowers/specs/2026-11-06-collection-dialog-polish-design.md): custom accent, contrast hint,
-/// description counter, accordion defaults, drag/sort over manual vs rule-matched rows, and the live preview's buffered state.
-/// </summary>
 public class CollectionDialogPolishTests : IDisposable
 {
     private readonly string _dbPath;

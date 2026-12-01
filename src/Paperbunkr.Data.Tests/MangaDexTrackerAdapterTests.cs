@@ -10,14 +10,6 @@ using Xunit;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="MangaDexTrackerAdapter"/> against a fake <see cref="HttpMessageHandler"/> -
-/// no real network calls, same "no live network calls" precedent as
-/// <see cref="KitsuTrackerAdapterTests"/>. The <c>CompleteConnectAsync</c>/status endpoint shapes
-/// were confirmed live 2026-09-18 (real <c>401</c>s on <c>GET /manga/status</c> and
-/// <c>/user/follows/manga</c>, real Keycloak OIDC config at <c>auth.mangadex.org</c>) - the response
-/// bodies below follow the standard OAuth2/OIDC token shape those endpoints use, not a guess.
-/// </summary>
 public class MangaDexTrackerAdapterTests : IDisposable
 {
     private readonly string _dbPath;
@@ -123,8 +115,6 @@ public class MangaDexTrackerAdapterTests : IDisposable
         })));
         var link = new TrackingLink { Service = TrackingService.MangaDex, ExternalId = "manga-id" };
 
-        // Score has a value but UpdateScore defaults false - the shared "Sync with Trackers" button's
-        // own call shape - so no DELETE must be issued to wipe an independently-set remote rating.
         bool pushed = await adapter.PushEntryAsync(context, link, new TrackerPushPayload(ReadingStatus.Reading, 5, Score: 4.5m), CancellationToken.None);
 
         Assert.True(pushed);
@@ -153,7 +143,7 @@ public class MangaDexTrackerAdapterTests : IDisposable
 
         Assert.True(pushed);
         Assert.NotNull(ratingBody);
-        Assert.Contains("\"rating\":9", ratingBody); // 4.5 * 2
+        Assert.Contains("\"rating\":9", ratingBody);
     }
 
     [Fact]
@@ -180,10 +170,6 @@ public class MangaDexTrackerAdapterTests : IDisposable
         Assert.True(pushed);
         Assert.True(sawDelete);
     }
-
-    // --- Expired-token refresh-and-retry (a live "reports success, mangadex.org never updates"
-    // report traced to no refresh logic existing at all - Keycloak access tokens are short-lived
-    // and a sync rarely runs within that window of connecting) ---
 
     [Fact]
     public async Task PushEntryDetailedAsync_ExpiredToken_RefreshesAndRetries_Succeeds()
@@ -213,7 +199,7 @@ public class MangaDexTrackerAdapterTests : IDisposable
 
         Assert.True(success);
         Assert.Null(error);
-        Assert.Equal(2, requestsSeen.Count); // one with the stale token (401), one retried with the refreshed one
+        Assert.Equal(2, requestsSeen.Count);
         Assert.Equal("expired-token", requestsSeen[0].Bearer);
         Assert.Equal("fresh-token", requestsSeen[1].Bearer);
         Assert.Equal("fresh-token", CredentialStore.Get(context, nameof(TrackingService.MangaDex), CredentialKind.OAuthAccessToken));
@@ -246,7 +232,6 @@ public class MangaDexTrackerAdapterTests : IDisposable
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
         CredentialStore.Set(context, nameof(TrackingService.MangaDex), CredentialKind.OAuthAccessToken, "expired-token");
-        // No refresh token / client id / secret stored - simulates a connection made before this fix.
         bool authCalled = false;
         var adapter = new MangaDexTrackerAdapter(new HttpClient(new StubHandler((req, _) =>
         {
@@ -263,7 +248,7 @@ public class MangaDexTrackerAdapterTests : IDisposable
 
         Assert.False(success);
         Assert.Contains("reconnect", error, StringComparison.OrdinalIgnoreCase);
-        Assert.False(authCalled); // no refresh token to try - fails fast rather than sending a doomed request
+        Assert.False(authCalled);
     }
 
     [Fact]

@@ -3,11 +3,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the hand-written <c>AddSmoothScrolling</c> migration (docs/superpowers/specs/2026-09-19-library-scroll-smoothness-
-/// design.md section 6): one additive boolean <c>AppSettings.SmoothScrolling</c> column defaulting to true, with a no-op
-/// Down (see the test).
-/// </summary>
 public class AddSmoothScrollingMigrationTests : IDisposable
 {
     private readonly string _dbPath;
@@ -34,9 +29,6 @@ public class AddSmoothScrollingMigrationTests : IDisposable
 
     private PaperbunkrDbContext CreateContext()
     {
-        // PendingModelChangesWarning is ignored on purpose: at this commit the committed model snapshot already lists tracker columns
-        // that AppSettings does not have (unfinished work in another branch), so EF reports "pending changes" for every migration
-        // test, the sibling ones included. This test is about what AddSmoothScrolling does, not about that unrelated drift.
         var options = new DbContextOptionsBuilder<PaperbunkrDbContext>()
             .UseSqlite($"Data Source={_dbPath}")
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
@@ -62,11 +54,6 @@ public class AddSmoothScrollingMigrationTests : IDisposable
         {
             Assert.False(context.GetOrCreateAppSettings().SmoothScrolling);
         }
-
-        // Down() is a deliberate no-op (orphan-column convention): a real DropColumn rebuilds AppSettings from the previous
-        // migration's snapshot, which silently drops the orphaned LibraryGroupField/LibrarySortField/LibrarySortDirection columns
-        // and breaks every older migration's Down() later in the same rollback. Its safety is covered by the other migration
-        // tests, which all roll back through this migration.
     }
 
     [Fact]

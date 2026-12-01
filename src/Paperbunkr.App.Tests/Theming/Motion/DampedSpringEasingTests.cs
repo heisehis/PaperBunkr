@@ -2,7 +2,6 @@ using Paperbunkr.App.Theming.Motion;
 
 namespace Paperbunkr.App.Tests.Theming.Motion;
 
-/// <summary>Spec §3.2: one ~3 % overshoot near 62 % of the duration, no second bounce, invisible end snap.</summary>
 public sealed class DampedSpringEasingTests
 {
     private readonly DampedSpringEasing _spring = new();

@@ -5,12 +5,6 @@
              x:Class="Paperbunkr.App.Views.EntityPages.EntityTile"
              x:DataType="ep:EntityTileItem"
              x:Name="ThisControl">
-    <!--
-        The one character / team / creator tile (docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §5.1): portrait art at a fixed
-        size, a name row that always reserves two lines (so every tile in a strip is the same height), a caption. With no portrait it shows a
-        monogram with the first-appearance cover as a small inset. Right-click / Menu key goes to the host screen's IContextMenuProvider (the
-        DataContext is the EntityTileItem); there's no hover button on the art.
-    -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
     </UserControl.Styles>
@@ -26,8 +20,6 @@
                     </Border>
                 </Panel>
             </Border>
-            <!-- Name (up to two lines) then caption, top-aligned. An invisible twin with a two-line name and a caption sets the block's height,
-                 so a one-line name leaves its spare line below the caption and every tile in a strip is the same height. -->
             <Panel>
                 <StackPanel Spacing="4" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
                     <TextBlock Classes="pbTextMeta" Text="M&#10;M" />

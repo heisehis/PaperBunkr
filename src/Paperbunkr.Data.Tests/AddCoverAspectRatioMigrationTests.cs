@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddCoverAspectRatio</c> migration (docs/superpowers/specs/
-/// 2026-09-03-panorama-variable-width-design.md) - a plain nullable <c>Issue</c> column, no data
-/// fix. Panorama reads it to size each cover tile to its real aspect ratio without decoding.
-/// </summary>
 public class AddCoverAspectRatioMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260903133114_UnifyLibrarySortGroupFields";

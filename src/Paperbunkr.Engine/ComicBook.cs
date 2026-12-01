@@ -243,7 +243,7 @@ namespace cYo.Projects.ComicRack.Engine
             }
         }
 
-        public bool ShouldSerializeId() => Id != Guid.Empty; // Don't serialize the Id if it's empty
+        public bool ShouldSerializeId() => Id != Guid.Empty;
 
         [XmlAttribute]
         public Guid Id
@@ -484,9 +484,9 @@ namespace cYo.Projects.ComicRack.Engine
             set;
         }
 
-        public bool LastOpenedFromListIdSpecified => LastOpenedFromListId != Guid.Empty; // Know when the Id has been set to a non-empty value
+        public bool LastOpenedFromListIdSpecified => LastOpenedFromListId != Guid.Empty;
 
-        public bool ShouldSerializeLastOpenedFromListId() => LastOpenedFromListId != Guid.Empty; // Don't serialize the Id if it's empty
+        public bool ShouldSerializeLastOpenedFromListId() => LastOpenedFromListId != Guid.Empty;
 
         [XmlAttribute]
         [DefaultValue(true)]
@@ -960,7 +960,6 @@ namespace cYo.Projects.ComicRack.Engine
             }
         }
 
-        //TODO: check to update Caption to a Virtual Tag
         [Browsable(true)]
         public string Caption => GetFullTitle(EngineConfiguration.Default.ComicCaptionFormat);
 
@@ -1911,12 +1910,12 @@ namespace cYo.Projects.ComicRack.Engine
 
         private IEnumerable<Image> GetIconsInternal()
         {
-            Image image = PublisherIcons.GetImage(GetPublisherIconKey(false));//Year_Month
+            Image image = PublisherIcons.GetImage(GetPublisherIconKey(false));
             if (image != null)
             {
                 yield return image;
             }
-            else if ((image = PublisherIcons.GetImage(GetPublisherIconKey(true))) != null)//Year Only
+            else if ((image = PublisherIcons.GetImage(GetPublisherIconKey(true))) != null)
             {
                 yield return image;
             }
@@ -1927,12 +1926,12 @@ namespace cYo.Projects.ComicRack.Engine
                     yield return image;
             }
 
-            image = PublisherIcons.GetImage(GetImprintIconKey(false));//Year_Month
+            image = PublisherIcons.GetImage(GetImprintIconKey(false));
             if (image != null)
             {
                 yield return image;
             }
-            else if ((image = PublisherIcons.GetImage(GetImprintIconKey(true))) != null)//Year Only
+            else if ((image = PublisherIcons.GetImage(GetImprintIconKey(true))) != null)
             {
                 yield return image;
             }
@@ -2044,7 +2043,6 @@ namespace cYo.Projects.ComicRack.Engine
             LastOpenedFromListId = cb.LastOpenedFromListId;
             CustomValuesStore = cb.CustomValuesStore;
 
-            //Catalog data, unsure why it wasn't included
             BookStore = cb.BookStore;
             BookPrice = cb.BookPrice;
             ISBN = cb.ISBN;
@@ -2121,7 +2119,6 @@ namespace cYo.Projects.ComicRack.Engine
             OpenedTime = DateTime.Now;
             if (base.PageCount > 0)
             {
-                //HACK: When marking as read a book with only 1 page, set it to 1 (Page 2)
                 int currentPage = base.PageCount == 1 ? 1 : base.PageCount - 1;
                 CurrentPage = LastPageRead = currentPage;
             }
@@ -2333,15 +2330,6 @@ namespace cYo.Projects.ComicRack.Engine
             }
         }
 
-        public void ToClipboard()
-        {
-            // TODO(Paperbunkr): WinForms Clipboard.SetDataObject() stripped during the net8 retarget.
-            // Original behavior: cloned this ComicBook (minus Id/UnparsedElements), serialized to
-            // ComicInfo XML, and pushed it onto the clipboard as both plain text and a native
-            // ClipboardFormat payload for cross-instance copy/paste of comic metadata.
-            // Needs an Avalonia clipboard (Avalonia.Input.Platform.IClipboard) equivalent at the UI layer.
-        }
-
         public bool IsDefaultValue(string property)
         {
             PropertyInfo property2 = GetType().GetProperty(property);
@@ -2411,11 +2399,11 @@ namespace cYo.Projects.ComicRack.Engine
                     return false;
 
                 EventHandler<IO.Provider.ErrorEventArgs> handler = (object s, IO.Provider.ErrorEventArgs e) => OnWriteError(e.Message);
-                infoStorage.Error += handler; // Trigger event if there's an error during writing info to file
+                infoStorage.Error += handler;
 
                 try
                 {
-                    bool updateComicBook = settings.UpdateComicBookFiles; // Only update if enabled in the Settings
+                    bool updateComicBook = settings.UpdateComicBookFiles;
                     ComicInfo info = updateComicBook ? this : GetInfo();
                     success = infoStorage.StoreInfo(info);
                     FileInfoRetrieved = true;
@@ -2444,7 +2432,7 @@ namespace cYo.Projects.ComicRack.Engine
             }
             DateTime d = FileModifiedTime;
             long num = FileSize;
-            RefreshFileProperties(); // Sets FileSize / Timestamps
+            RefreshFileProperties();
             if (FileIsMissing)
             {
                 return;
@@ -2459,14 +2447,10 @@ namespace cYo.Projects.ComicRack.Engine
                 IsDynamicSource = false;
             }
 
-            bool fileInfoIsUpToDate = FileInfoRetrieved && !dateIsModified; //file info has been retrieved and file date has not been modified
-            bool noForceRefresh = options.IsNotSet(RefreshInfoOptions.ForceRefresh); // no force refresh option is requested
-            bool pageCountAlreadyAvailable = options.IsNotSet(RefreshInfoOptions.GetFastPageCount | RefreshInfoOptions.GetPageCount, all: false) || base.PageCount != 0; // page count is already available or the options GetPageCount & GetFastPageCount are not requested // all: false means that if either are set (any) it will return true, without it only does so when both are not set
+            bool fileInfoIsUpToDate = FileInfoRetrieved && !dateIsModified;
+            bool noForceRefresh = options.IsNotSet(RefreshInfoOptions.ForceRefresh);
+            bool pageCountAlreadyAvailable = options.IsNotSet(RefreshInfoOptions.GetFastPageCount | RefreshInfoOptions.GetPageCount, all: false) || base.PageCount != 0;
 
-            // Continue refreshing if:
-            // - File info has not been retrieved OR has been modified
-            // - OR ForceRefresh option is set
-            // - OR PageCount is 0 AND a page count option is requested
             if (fileInfoIsUpToDate && noForceRefresh && pageCountAlreadyAvailable)
                 return;
 
@@ -2481,16 +2465,16 @@ namespace cYo.Projects.ComicRack.Engine
                 if (forceRefreshInfo || !(ComicInfoIsDirty || ComicBookIsDirty))
                 {
                     InfoLoadingMethod method = (dateIsModified || !FileInfoRetrieved) ? InfoLoadingMethod.Complete : InfoLoadingMethod.Fast;
-                    ComicInfo ci = infoStorage.LoadInfo(method); // Read ComicInfo.xml
+                    ComicInfo ci = infoStorage.LoadInfo(method);
                     SetInfo(ci, !forceRefreshInfo);
 
                     if (!EngineConfiguration.Default.IgnoreEmbeddedComicBookXml)
                     {
-                        ComicBook cb = infoStorage.LoadBook(method); // Read ComicBook.xml
+                        ComicBook cb = infoStorage.LoadBook(method);
                         if (cb != null)
                         {
-                            cb.SetInfo(ci, onlyUpdateEmpty: false); // Replace ComicBook properties with the ComicInfo ones. In case they differ, info should always have the most up to date information
-                            SetBook(cb);  // Copy all properties from the file, not only the ComicInfo ones
+                            cb.SetInfo(ci, onlyUpdateEmpty: false);
+                            SetBook(cb);
                         }
                     }
 
@@ -2501,12 +2485,6 @@ namespace cYo.Projects.ComicRack.Engine
                     }
                 }
 
-                // Refresh page count info if:
-                // - The image provider is fast (not slow),
-                // - Either the current page count is unknown or the file size has changed,
-                // - And either:
-                //     - Fast page count is requested and supported by the image provider, or
-                //     - A full page count is explicitly requested
                 bool needsPageCountRefresh = base.PageCount == 0 || num != FileSize;
                 bool wantsFastPageCount = options.HasFlag(RefreshInfoOptions.GetFastPageCount);
                 bool canUseFastPageCount = imageProvider.Capabilities.HasFlag(ImageProviderCapabilities.FastPageInfo);
@@ -2665,12 +2643,11 @@ namespace cYo.Projects.ComicRack.Engine
 
         public void SetBook(ComicBook cb)
         {
-            // Sets these so they are kept and not overwritten by CopyFrom, they are determined by the file and should not be embeded in the ComicBook.xml
-            if (!cb.LastOpenedFromListIdSpecified) cb.LastOpenedFromListId = LastOpenedFromListId; // Keep the same ID, unless specified
-            cb.FilePath = FilePath; // Keep the same file path
-            cb.FileSize = FileSize; // Keep the same file size
-            cb.FileModifiedTime = FileModifiedTime; // Keep the same modified time
-            cb.FileCreationTime = FileCreationTime; // Keep the same creation time
+            if (!cb.LastOpenedFromListIdSpecified) cb.LastOpenedFromListId = LastOpenedFromListId;
+            cb.FilePath = FilePath;
+            cb.FileSize = FileSize;
+            cb.FileModifiedTime = FileModifiedTime;
+            cb.FileCreationTime = FileCreationTime;
             CopyFrom(cb);
         }
 
@@ -2685,15 +2662,12 @@ namespace cYo.Projects.ComicRack.Engine
 
         public override bool IsSameContent(ComicInfo ci, bool withPages = true, bool onlyComicInfo = true)
         {
-            // Used for SyncProvider, we don't want to match all properties for this
             if (onlyComicInfo)
                 return base.IsSameContent(ci, withPages);
 
             ComicBook cb = ci as ComicBook;
-            // The commented properties are not included in the comparison as they are determined by the file and should not be embeded in the ComicBook.xml, so they should not be compared when comparing the content of two ComicBook objects, as they can differ even if the content is the same
             return cb != null
                 && base.IsSameContent(cb, withPages)
-                //&& Id == cb.Id
                 && AddedTime == cb.AddedTime
                 && ReleasedTime == cb.ReleasedTime
                 && OpenedTime == cb.OpenedTime
@@ -2702,18 +2676,9 @@ namespace cYo.Projects.ComicRack.Engine
                 && LastPageRead == cb.LastPageRead
                 && Rating == cb.Rating
                 && ColorAdjustment == cb.ColorAdjustment
-                //&& EnableDynamicUpdate == cb.EnableDynamicUpdate
-                //&& IsDynamicSource == cb.IsDynamicSource
                 && EnableProposed == cb.EnableProposed
                 && SeriesComplete == cb.SeriesComplete
                 && Checked == cb.Checked
-                //&& FilePath == cb.FilePath
-                //&& FileSize == cb.FileSize
-                //&& FileModifiedTime == cb.FileModifiedTime
-                //&& FileCreationTime == cb.FileCreationTime
-                //&& fileLocation == cb.FileLocation
-                //&& customThumbnailKey == cb.CustomThumbnailKey
-                //&& LastOpenedFromListId == cb.LastOpenedFromListId
                 && CustomValuesStore == cb.CustomValuesStore
                 && BookStore == cb.BookStore
                 && BookPrice == cb.BookPrice
@@ -2741,26 +2706,23 @@ namespace cYo.Projects.ComicRack.Engine
         {
             try
             {
-                ComicBook cb = this.Clone<ComicBook>(); // Make sure to create a clone so we don't modify the current object by setting these properties to default values
+                ComicBook cb = this.Clone<ComicBook>();
 
-                // Don't include these properties in the exported ComicBook.xml
-                cb.Id = Guid.Empty; // related to Library
-                cb.FilePath = string.Empty; // file dependant
-                cb.FileModifiedTime = DateTime.MinValue; // file dependant
-                cb.FileCreationTime = DateTime.MinValue;  // file dependant
-                                                          // cb.AddedTime = DateTime.MinValue; // Keep or not? 
-                cb.FileSize = -1;  // file dependant 
-                cb.LastOpenedFromListId = Guid.Empty; // related to Library
-                cb.CustomThumbnailKey = null; // related to Library
+                cb.Id = Guid.Empty;
+                cb.FilePath = string.Empty;
+                cb.FileModifiedTime = DateTime.MinValue;
+                cb.FileCreationTime = DateTime.MinValue;
+                cb.FileSize = -1;
+                cb.LastOpenedFromListId = Guid.Empty;
+                cb.CustomThumbnailKey = null;
                 cb.ComicInfoIsDirty = false;
                 cb.ComicBookIsDirty = false;
                 cb.FileInfoRetrieved = false;
-                cb.FileIsMissing = false; // file dependant
-                cb.ExtraSyncInformation = null; // related to sync, probably always null anyway
-                cb.NewPages = 0; // related to dynamic page count, probably should not be included
-                cb.IsDynamicSource = false; // related to dynamic source, probably should not be included
-                cb.EnableDynamicUpdate = true; // related to dynamic source, probably should not be included
-                // cb.EnableProposed = true // Also Ignore EnableProposed?
+                cb.FileIsMissing = false;
+                cb.ExtraSyncInformation = null;
+                cb.NewPages = 0;
+                cb.IsDynamicSource = false;
+                cb.EnableDynamicUpdate = true;
 
                 XmlUtility.Store(outStream, cb, compressed: false);
             }

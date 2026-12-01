@@ -14,10 +14,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Preferences → Connections → "Grand Comics Database data" (docs/superpowers/specs/2026-09-27-gcd-data-design.md §2): download the
-/// optional extract, update it when a newer one is published, or remove it; with GCD's credit and licence always shown.
-/// </summary>
 public sealed partial class GcdDataSettingsViewModel : ObservableObject
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -26,10 +22,6 @@ public sealed partial class GcdDataSettingsViewModel : ObservableObject
     private readonly Func<Func<Task>, Task> _runInBackground;
     private readonly Func<Func<PaperbunkrDbContext>, IActivityJobHandle?, CancellationToken, string, Task<string>> _match;
 
-    /// <param name="bundled">The manifest built into the app; default <see cref="GcdDataInstaller.BundledManifest"/>. Nothing goes online
-    /// until you click Download or Check for update.</param>
-    /// <param name="runInBackground">Tests pass <c>work => work()</c> so nothing hops threads.</param>
-    /// <param name="match">What runs after installing; default <see cref="GcdMatching.RunAsync"/>.</param>
     public GcdDataSettingsViewModel(
         Func<PaperbunkrDbContext> contextFactory,
         IActivityService activity,
@@ -65,7 +57,6 @@ public sealed partial class GcdDataSettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(StateText), nameof(CanCheck))]
     private bool _isChecking;
 
-    /// <summary>The last outcome (a failure or a finished install), shown under the row.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     private string? _statusText;
@@ -112,7 +103,6 @@ public sealed partial class GcdDataSettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Re-reads what's installed (the section was shown again, or the data changed underneath).</summary>
     public void Refresh()
     {
         InstalledDumpDate = _installer.InstalledDumpDate();
@@ -166,7 +156,6 @@ public sealed partial class GcdDataSettingsViewModel : ObservableObject
         IsBusy = true;
         StatusText = null;
 
-        // The live manifest wins when it's reachable and newer; the one built into the app still points at a real release asset.
         var live = await _installer.FetchManifestAsync(CancellationToken.None);
         if (live is not null && (Available is null || GcdDataInstaller.IsNewer(live, Available.DumpDate, Available.SchemaVersion)))
         {

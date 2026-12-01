@@ -3,12 +3,6 @@ using Paperbunkr.Data.Credentials;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The shared DPAPI wrapper behind both <see cref="CredentialStore"/> and plugin <c>secret</c> settings
-/// (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md §6.2). Real DPAPI, so the round-trip tests
-/// only run on Windows - which is the only platform the app ships on; elsewhere they return early and the
-/// fail-closed tests carry the coverage.
-/// </summary>
 public class DpapiSecretsTests
 {
     private static readonly byte[] EntropyA = Encoding.UTF8.GetBytes("test.entropy.A");

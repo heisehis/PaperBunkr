@@ -4,12 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The safety property of remote library sharing (docs/superpowers/specs/2026-09-19-remote-library-
-/// sharing-design.md §8): rows mirrored from another instance are invisible to every job that doesn't
-/// explicitly opt in via <see cref="PaperbunkrDbContext.IncludeRemote"/>. A miss here silently
-/// corrupts or deletes data, so this exercises real resolvers and the raw query surface.
-/// </summary>
 public class RemoteRowIsolationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_isolation_{Guid.NewGuid():N}.db");
@@ -27,7 +21,6 @@ public class RemoteRowIsolationTests : IDisposable
         context.SaveChanges();
         _sourceId = source.Id;
 
-        // Same name on purpose: a local scan must never resolve "Saga" to the remote series.
         var local = new Series { Name = "Saga" };
         var remote = new Series { Name = "Saga", RemoteSourceId = source.Id, RemoteSeriesId = 5 };
         context.Series.AddRange(local, remote);
@@ -84,8 +77,6 @@ public class RemoteRowIsolationTests : IDisposable
     {
         using var context = Create();
 
-        // The exact shape used by PaperbunkrApplication / LibraryScreenViewModel / MigrationViewModel /
-        // PreferencesScreenViewModel / SeriesReassignmentResolver.
         var match = context.Series.FirstOrDefault(s => s.Name.ToLower() == "saga");
 
         Assert.Equal(_localSeriesId, match!.Id);
@@ -94,10 +85,6 @@ public class RemoteRowIsolationTests : IDisposable
     [Fact]
     public void Find_OfARemoteRow_ReflectsTheFilterOrIsHarmless()
     {
-        // Verified empirically (2026-09-21): Find() honors the global filter, so the many Library/Detail commands that do
-        // `context.X.Find(id)` then `if (row is not null)` are true no-ops for a remote id. The read-only-by-construction story for
-        // those commands rests on this, so it is asserted strictly - a framework change that made Find() see remote rows would let
-        // them edit and delete the mirror.
         using var context = Create();
 
         Assert.Null(context.Issues.Find(_remoteIssueId));
@@ -117,8 +104,6 @@ public class RemoteRowIsolationTests : IDisposable
             context.Issues.Add(issue);
             context.SaveChanges();
             reassignedIssueId = issue.Id;
-
-            // "Remote Only" exists solely as a mirrored series.
         }
         using (var seed = Create(includeRemote: true))
         {
@@ -135,7 +120,7 @@ public class RemoteRowIsolationTests : IDisposable
         using var check = Create(includeRemote: true);
         var moved = check.Issues.Single(i => i.Id == reassignedIssueId);
         var target = check.Series.Single(s => s.Id == moved.SeriesId);
-        Assert.Null(target.RemoteSourceId);          // a fresh LOCAL series, not the mirrored one
+        Assert.Null(target.RemoteSourceId);
         Assert.Equal("Remote Only", target.Name);
     }
 
@@ -165,8 +150,6 @@ public class RemoteRowIsolationTests : IDisposable
     [Fact]
     public void OptInSites_AreExplicit_AndMatchTheAllowlist()
     {
-        // Every place that opts in to remote rows is a place a local-only job could start touching
-        // them. Adding one must be a conscious edit here, not a drive-by.
         string root = FindSrcRoot();
         var optIns = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
@@ -181,32 +164,15 @@ public class RemoteRowIsolationTests : IDisposable
             .OrderBy(n => n)
             .ToList();
 
-        // Grows deliberately as views are made remote-aware (see the plan's Phase 2.4 / Phase 3).
-        // PaperbunkrDbContext.cs (a doc comment showing the syntax) and PaperbunkrDb.cs (the factory parameter) are infrastructure, not opt-in sites.
-        // Deliberate opt-ins, each for a view that shows remote books: the Library grid's load, the two Detail screens'
-        // load/selection/mark-read contexts (their edit and scrape paths use default contexts and so can't see remote
-        // rows - remote books are read-only by construction), and the whole reader (its writes are client-local state).
         var allowed = new[]
         {
-            "PaperbunkrDb.cs", "PaperbunkrDbContext.cs",
+            "PaperbunkrDb.cs",
             "LibraryScreenViewModel.cs", "DetailScreenViewModel.cs", "MangaDetailScreenViewModel.cs", "ReaderScreenViewModel.cs", "ReaderScreenViewModel.Profiles.cs", "ReaderScreenViewModel.ImageQuality.cs", "ReaderScreenViewModel.Notes.cs", "ReaderScreenViewModel.Clips.cs",
-            // Not opt-in sites: these are the mirror machinery, which *refuses* a context that has not opted in (their exception
-            // messages and docs say "IncludeRemote = true", which is what the scan matches).
             "RemoteMirrorSync.cs", "RemoteRelinkReconciler.cs",
-            // Reading activity/"what to read next" deliberately include remote books; see RemoteReadingStatsTests for what stays local-only.
             "InsightsResolver.cs", "StatsResolver.cs",
-            // Year-in-review recap: same read-only (no-tracking) reading-history join as StatsResolver, reviewed 2026-09-27.
-            "RecapResolver.cs",
-            // Insights History tab (docs/superpowers/specs/2026-09-29-insights-reading-history-design.md), reviewed 2026-09-29: the
-            // resolver's no-tracking lookups name and resume remote series you've read; the recorder only *reads* the item to
-            // snapshot its title onto the ReadingEvent row it writes. Neither writes a remote row.
+            "RecapResolver.cs", "MilestoneResolver.cs",
             "ReadingHistoryResolver.cs", "ReadingEventRecorder.cs",
-            // Drops the stale covers of replaced remote books (looks their mirror rows up by remote id).
             "MainViewModel.cs",
-            // Library bulk actions (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md), reviewed 2026-09-30: Copy Data only
-            // *reads* the first selected issue into the clipboard (Paste/Clear Data use default contexts, so remote books stay
-            // read-only); "Mark read up to here" only reads the series order, then hands the ids to the Library's existing
-            // remote-aware mark-read path - the same opt-in the Detail screens' mark-read already has.
             "LibraryScreenViewModel.DataTransfer.cs", "LibraryScreenViewModel.SelectionActions.cs",
         }.OrderBy(n => n).ToList();
         var unexpected = optIns.Except(allowed).ToList();

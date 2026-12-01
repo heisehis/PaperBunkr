@@ -23,11 +23,6 @@ public enum WantedTab
     Releases,
 }
 
-/// <summary>
-/// The Wanted screen (docs/superpowers/specs/2026-09-21-wanted-screen-redesign-design.md): three tabs - Queue (everything wanted, upcoming, downloading or failed, grouped by
-/// series), Series (what is tracked and followed) and Releases (the weekly pull list) - and "Search now". Split by tab: this file is the shell and the shared plumbing,
-/// <c>.Queue.cs</c>, <c>.Series.cs</c> and <c>.Releases.cs</c> hold each tab.
-/// </summary>
 public sealed partial class WantedScreenViewModel : ViewModelBase
 {
     private readonly Func<PaperbunkrDbContext> _createContext;
@@ -43,9 +38,6 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
     private readonly Func<string, string, Task<bool>> _confirm;
     private readonly Func<DateTime, DateTime, CancellationToken, Task<bool>> _fetchReleases;
 
-    /// <param name="notify">Shows a transient result as a toast (message, isError). Nothing is kept on the screen itself.</param>
-    /// <param name="confirm">Asks before a bulk or destructive action (message, confirm label); defaults to yes.</param>
-    /// <param name="fetchReleases">Fetches the pull-list releases of a date range the cache doesn't cover, and stores them; false when there is no source.</param>
     public WantedScreenViewModel(
         Func<PaperbunkrDbContext> createContext,
         Func<CancellationToken, Task> searchNow,
@@ -95,11 +87,9 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
     [ObservableProperty] private bool _isEnabled;
     [ObservableProperty] private bool _hasComicVineKey;
 
-    /// <summary>qBittorrent is set up, so candidates can be grabbed (otherwise they can only be copied).</summary>
     [ObservableProperty] private bool _hasDownloadClient;
     [ObservableProperty] private bool _isSearching;
 
-    /// <summary>The persistent problem worth a banner: automatic searching is off, so nothing here moves on its own. Dismissed for the session.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowSearchOffBanner))]
     private bool _searchOffBannerDismissed;
 
@@ -109,7 +99,6 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
 
     [RelayCommand] private void DismissSearchOffBanner() => SearchOffBannerDismissed = true;
 
-    /// <summary>Reloads every tab from the database. Cheap: a handful of small queries; the Queue reconciles in place so a reload never moves what the user is looking at.</summary>
     public void Refresh()
     {
         using var context = _createContext();
@@ -136,7 +125,6 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
         }
         catch (OperationCanceledException)
         {
-            // app closing
         }
         finally
         {
@@ -148,7 +136,6 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
     [RelayCommand]
     private void OpenAcquisitionSettings() => _openAcquisitionSettings();
 
-    /// <summary>Transient results are toasts (Activity Center's rule for feedback); nothing lingers on the screen.</summary>
     private void Notify(string message, bool isError)
     {
         if (!string.IsNullOrEmpty(message))
@@ -166,10 +153,6 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Makes <paramref name="target"/> match <paramref name="desired"/> with the fewest changes - removing what is gone, moving and inserting what is new - so items that
-    /// stay keep their place and their realized visuals (a reload that clears and refills would rebuild every row and lose the scroll position).
-    /// </summary>
     private static void SyncList<T>(ObservableCollection<T> target, IReadOnlyList<T> desired) where T : class
     {
         var keep = new HashSet<T>(desired);

@@ -6,11 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// The Continuity screen's shell and sidebar (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md): navigation between
-/// continuities, events and Suggestions &amp; checks, the remembered sidebar tab, row counts and deletes, the Overview | Map | Timeline
-/// switch, and the Event Map carried over from the old screen's map tests (docs/superpowers/specs/2026-09-25-event-map-design.md §4).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContinuityScreenViewModelTests : ContinuityScreenTestBase
 {
@@ -84,13 +79,13 @@ public class ContinuityScreenViewModelTests : ContinuityScreenTestBase
         Assert.True(vm.Sidebar.IsContinuitiesTab);
 
         vm.EnsureEventLoaded();
-        Assert.Equal(continuityId, vm.ActiveContinuityId);        // first visit: the first item of the remembered tab
+        Assert.Equal(continuityId, vm.ActiveContinuityId);
 
         vm.Sidebar.ShowEventsTabCommand.Execute(null);
-        Assert.True(CreateScreen().Sidebar.IsEventsTab);          // remembered across screens (AppSettings.ContinuitySidebarTab)
+        Assert.True(CreateScreen().Sidebar.IsEventsTab);
 
         vm.LoadContinuity(continuityId);
-        Assert.True(vm.Sidebar.IsContinuitiesTab);                // opening a continuity flips it back
+        Assert.True(vm.Sidebar.IsContinuitiesTab);
         vm.LoadEvent(eventId);
         Assert.True(vm.Sidebar.IsEventsTab);
     }
@@ -163,8 +158,6 @@ public class ContinuityScreenViewModelTests : ContinuityScreenTestBase
         Assert.True(vm.IsOverviewView);
         Assert.Equal(eventId, vm.ActiveEventId);
     }
-
-    // --- Event Map (ported from the old screen's EventsScreenMapTests and ContinuityMapViewModelTests) ---
 
     [Fact]
     public async Task MapMaximize_IsScopedToMapAndEscapeRestoresIt()
@@ -255,8 +248,6 @@ public class ContinuityScreenViewModelTests : ContinuityScreenTestBase
         Assert.Equal(new[] { "Crisis" }, vm.Map.Layout.Blocks.Select(b => b.Label));
     }
 
-    /// <summary>Ported from ContinuityMapViewModelTests.Screen_MapToggle_WorksForContinuities: loose issues before the first event, then
-    /// the events in order.</summary>
     [Fact]
     public async Task Map_ForAContinuity_PlacesLooseIssuesBetweenEvents()
     {
@@ -300,7 +291,7 @@ public class ContinuityScreenViewModelTests : ContinuityScreenTestBase
 
         int readerIssue = vm.Map.Cards[1].IssueId;
         vm.ReaderIssueId = () => readerIssue;
-        vm.EnsureEventLoaded();                          // what GoEvents does on the way back
+        vm.EnsureEventLoaded();
         await vm.MapLoadTask;
 
         Assert.Equal(1, vm.Map.SelectedIndex);

@@ -10,7 +10,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One <see cref="Command"/> row on the Plugin screen (docs/superpowers/specs/2026-08-24-plugin-api-v2-design.md §6) - Name/Package/compile-error/Configure display plus the enable toggle, which writes through <see cref="PluginHostService.SetCommandEnabled"/> on change.</summary>
 public partial class PluginCommandRowViewModel : ViewModelBase
 {
     private readonly Command _command;
@@ -40,19 +39,10 @@ public partial class PluginCommandRowViewModel : ViewModelBase
 
     public bool HasConfigure => _command.Configure is not null;
 
-    /// <summary>One muted line of how this command has run since the app started (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md §2), or null before it has run. A snapshot taken when the pane is built - selecting the package again rebuilds it.</summary>
     public string? PerformanceText { get; }
 
     public bool HasPerformance => PerformanceText is not null;
 
-    /// <summary>
-    /// Manual "Run" trigger (docs/superpowers/specs/2026-08-24-plugin-api-v2-design.md §5/§7) -
-    /// scoped to <see cref="Paperbunkr.Plugins.Hooks.PluginHooks.CreateBookList"/> only, since that's
-    /// the one hook whose globals need no payload beyond <see cref="IPluginEnvironment"/>, making a
-    /// generic "run it right now" button meaningful without any live selection/context to supply.
-    /// Other hooks (Library, BookOpened, etc.) need real context this screen doesn't have, so they
-    /// stay reachable only from their real trigger site.
-    /// </summary>
     public bool CanRunManually => !IsBroken && _command.Hook == PluginHooks.CreateBookList;
 
     [ObservableProperty]
@@ -84,15 +74,6 @@ public partial class PluginCommandRowViewModel : ViewModelBase
         _host.ShowToast(Name, $"Found {issues.Count} issue(s). {summary}");
     }
 
-    /// <summary>
-    /// ConfigScript gear icon (docs/superpowers/specs/2026-09-05-plugin-api-v2-remaining-hooks-
-    /// plan.md §9) - <see cref="Command.Configure"/> pairing and discovery-time wiring already
-    /// existed (<see cref="PluginEngine.Discover"/>); only this click-to-invoke action was missing.
-    /// No generic plugin-dialog surface exists yet, so this just invokes the paired command - a
-    /// config script drives whatever native primitives it has (<c>IApplication.AskQuestion</c>,
-    /// its own <c>IPluginConfig.SetSetting</c> calls) the same way any other command does, rather
-    /// than this row opening a dialog on the command's behalf.
-    /// </summary>
     [RelayCommand]
     private async Task OpenConfigure()
     {

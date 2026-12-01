@@ -9,9 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Everything that decides which books the Books screen shows and in what order.</summary>
-/// <param name="ShelfIds">Non-null while a shelf (built-in, smart list or collection) is chosen: only these book ids pass.</param>
-/// <param name="Author">Non-null while an "Author: X" chip is active (case-insensitive exact match).</param>
 public sealed record BooksBrowseOptions(
     BooksStatusTab Tab = BooksStatusTab.All,
     string Search = "",
@@ -21,11 +18,6 @@ public sealed record BooksBrowseOptions(
     SortDirection Direction = SortDirection.Ascending,
     BooksGroupField Group = BooksGroupField.None);
 
-/// <summary>
-/// The Books screen's filter, sort and grouping as pure functions over <see cref="BookCardSample"/>
-/// (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §2-3). The original four sort axes and the Series/Author
-/// grouping behave exactly as they did inside <c>BooksScreenViewModel</c>; the new axes put books without a value last in both directions.
-/// </summary>
 public static class BooksBrowseQuery
 {
     public const string Standalone = "Standalone";
@@ -45,7 +37,6 @@ public static class BooksBrowseQuery
         _ => true,
     };
 
-    /// <summary>Counts per tab over all books (not search-filtered, so the tabs don't jitter while typing). Ghost cards never count.</summary>
     public static IReadOnlyDictionary<BooksStatusTab, int> TabCounts(IEnumerable<BookCardSample> cards)
     {
         var real = cards.Where(c => !c.IsGhost).ToList();
@@ -79,7 +70,6 @@ public static class BooksBrowseQuery
     {
         var list = cards.ToList();
 
-        // New axes: books without a value go last whichever way the sort runs.
         if (field is BooksSortField.Rating or BooksSortField.Progress or BooksSortField.Publisher or BooksSortField.Published or BooksSortField.SeriesOrder)
         {
             return SortWithMissingLast(list, field, direction);
@@ -93,7 +83,6 @@ public static class BooksBrowseQuery
             _ => list.OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase),
         };
 
-        // Stable secondary key so equal primaries (e.g. two books with no author) don't shuffle.
         ordered = ordered.ThenBy(c => c.Title, StringComparer.OrdinalIgnoreCase);
 
         return (direction == SortDirection.Descending ? ordered.Reverse() : ordered).ToList();
@@ -120,7 +109,6 @@ public static class BooksBrowseQuery
             ? withValue.OrderByDescending(x => x.Key)
             : withValue.OrderBy(x => x.Key);
 
-        // Series order groups by series name first so a "series order" list reads series after series.
         if (field == BooksSortField.SeriesOrder)
         {
             sorted = (desc
@@ -171,7 +159,6 @@ public static class BooksBrowseQuery
 
     private static bool IsFallback(string key) => key is Standalone or UnknownAuthor or UnknownPublisher or UnknownLanguage or NoGenre;
 
-    /// <summary>Groups an already sorted list; books keep the flat order inside each group. Fallback buckets last.</summary>
     public static IReadOnlyList<BookCardGroup> Group(IReadOnlyList<BookCardSample> sorted, BooksGroupField group, BooksSortField sortField)
     {
         var groups = sorted.GroupBy(c => GroupKey(c, group)).ToList();
@@ -194,7 +181,6 @@ public static class BooksBrowseQuery
         return ordered.Select(g => new BookCardGroup
         {
             Header = g.Key,
-            // Only a real Series section carries an id its header can navigate to.
             BookSeriesId = group == BooksGroupField.Series && !IsFallback(g.Key)
                 ? g.Select(c => c.BookSeriesId).FirstOrDefault(id => id is not null)
                 : null,
@@ -202,7 +188,6 @@ public static class BooksBrowseQuery
         }).ToList();
     }
 
-    /// <summary>Ghost cards for the holes in one series' numbering (empty when any book in it is unnumbered).</summary>
     public static IReadOnlyList<BookCardSample> GhostsFor(IReadOnlyCollection<BookCardSample> seriesBooks)
     {
         var real = seriesBooks.Where(c => !c.IsGhost).ToList();
@@ -216,10 +201,6 @@ public static class BooksBrowseQuery
         return BookSeriesGaps.Find(real.Select(c => c.SeriesIndex)).Select(n => BookCardSample.Ghost(seriesId, name, n)).ToList();
     }
 
-    /// <summary>
-    /// Adds each Series group's ghost cards, computed from <paramref name="allCards"/> (every owned book, so a filter can never make a book look missing).
-    /// Under the Series-order ascending sort a ghost sits in its numeric slot; under any other sort the ghosts follow the group's books.
-    /// </summary>
     public static void AddGhosts(IReadOnlyList<BookCardGroup> groups, IReadOnlyList<BookCardSample> allCards, BooksSortField sortField, SortDirection direction)
     {
         var bySeries = allCards.Where(c => !c.IsGhost && c.BookSeriesId is not null).GroupBy(c => c.BookSeriesId!.Value).ToDictionary(g => g.Key, g => g.ToList());

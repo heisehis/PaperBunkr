@@ -4,11 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="IssueToComicInfoMapper"/> - the inverse of <see cref="CeLibraryMigrator.MapStoryFields"/>
-/// used by file metadata write-back (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md).
-/// Field-by-field so "which fields round-trip to the file" is one reviewable list.
-/// </summary>
 public class IssueToComicInfoMapperTests
 {
     private static MetadataProposal Accepted(MetadataProposalField field, string value) =>
@@ -147,8 +142,6 @@ public class IssueToComicInfoMapperTests
     [Fact]
     public void Apply_PreservesUnmodeledElements()
     {
-        // AlternateCount used to be unmodeled too - now overwritten like every other modeled
-        // field, covered separately by Apply_WritesEveryModeledField.
         var info = new ComicInfo { PreferredFrontCover = 3 };
         IssueToComicInfoMapper.Apply(new Issue { Title = "X" }, info);
 

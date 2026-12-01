@@ -69,10 +69,6 @@ namespace cYo.Common.Runtime
 		{
 			AppDomain currentDomain = AppDomain.CurrentDomain;
 			currentDomain.UnhandledException += domain_UnhandledException;
-			// TODO(Paperbunkr): WinForms Application.ThreadException hooked the message-loop's
-			// per-UI-thread exception handler here. Avalonia has no direct equivalent; wire up
-			// the corresponding UI-thread exception hook (e.g. AppBuilder/dispatcher-level
-			// unhandled exception handling) once the Avalonia app shell exists.
 			if (lockTestTime.TotalSeconds > 0.0)
 			{
 				StartLockWatcher();

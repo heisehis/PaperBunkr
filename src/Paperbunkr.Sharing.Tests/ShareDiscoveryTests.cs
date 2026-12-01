@@ -62,8 +62,6 @@ public class ShareDiscoveryTests
 
         var hosts = await ShareDiscovery.BrowseAsync(TimeSpan.FromSeconds(4));
 
-        // Multicast may be blocked here (firewall, CI). When we do see ourselves the content must be exactly right;
-        // otherwise there is nothing to assert - discovery is a convenience, manual entry is the baseline.
         var me = hosts.FirstOrDefault(h => h.InstanceId == id);
         if (me is not null)
         {

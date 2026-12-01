@@ -6,16 +6,10 @@ using Paperbunkr.Data.ComicVine;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Refreshes a Metron-tagged continuity's name, designation, publisher, and description from Metron's universe record
-/// (docs/superpowers/specs/2026-10-12-continuity-sources-design.md §3). The scrape learns membership from an issue's universe ID;
-/// this sweep repairs details when the targeted scrape-time lookup was unavailable.
-/// </summary>
 public static class ContinuityUniverseSweep
 {
     public const int DefaultBatchSize = 20;
 
-    /// <summary>How many continuities were updated.</summary>
     public static async Task<int> RunAsync(Func<PaperbunkrDbContext> contextFactory, IMetronUniverses universes, int batchSize, CancellationToken cancellationToken)
     {
         System.Collections.Generic.List<(int Id, int MetronId)> due;
@@ -43,7 +37,7 @@ public static class ContinuityUniverseSweep
             }
             catch (ComicVineException)
             {
-                break;      // rate limit, quota or login hold: the rest waits for the next run
+                break;
             }
 
             using var write = contextFactory();
@@ -53,8 +47,6 @@ public static class ContinuityUniverseSweep
                 continue;
             }
 
-            // Empty optional fields mean "Metron was checked and has no value", so a missing
-            // provider value does not make this continuity eligible for every later sweep.
             if (info is null)
             {
                 continuity.Designation ??= string.Empty;

@@ -2,12 +2,6 @@ using System.Collections.Concurrent;
 
 namespace Paperbunkr.Sharing.Server;
 
-/// <summary>
-/// Per-client failed-login backoff (spec §6). After <c>maxFailures</c> bad passwords inside
-/// <c>window</c> the client is locked out; each further lockout doubles the duration up to
-/// <c>maxLockout</c>. A successful login clears the client's record. <see cref="LockedOut"/> fires once
-/// per lockout so the host can raise an Activity Center alert without polling.
-/// </summary>
 public sealed class FailedAuthLimiter
 {
     private sealed class Entry
@@ -39,7 +33,6 @@ public sealed class FailedAuthLimiter
         _time = time ?? TimeProvider.System;
     }
 
-    /// <summary>Raised with the client key each time a client becomes locked out.</summary>
     public event Action<string>? LockedOut;
 
     public bool IsBlocked(string clientKey, out TimeSpan retryAfter)

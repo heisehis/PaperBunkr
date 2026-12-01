@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="MetadataVocabularyService"/> - library-learned + static-catalog autocomplete/dropdown
-/// vocabularies for the metadata editors (docs/superpowers/specs/2026-09-05-metadata-editor-
-/// affordances-design.md §3.1). Runs under <see cref="AvaloniaTestCollection"/> because the Format /
-/// Age Rating merge reads <c>MarkResolver</c>'s <c>avares://</c> alias tables.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MetadataVocabularyServiceTests : IDisposable
 {
@@ -27,7 +21,7 @@ public class MetadataVocabularyServiceTests : IDisposable
 
     public void Dispose()
     {
-        try { File.Delete(_dbPath); } catch { /* best effort */ }
+        try { File.Delete(_dbPath); } catch {  }
     }
 
     private void Seed(params Issue[] issues)
@@ -95,7 +89,7 @@ public class MetadataVocabularyServiceTests : IDisposable
     public void Format_MergesShippedDefaults_EvenWithEmptyLibrary()
     {
         var formats = Build()[VocabField.Format];
-        Assert.Contains("Hardcover", formats);   // a CE [Book Formats] default
+        Assert.Contains("Hardcover", formats);
     }
 
     [Fact]

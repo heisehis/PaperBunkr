@@ -31,7 +31,6 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- The Series tab: what is tracked and followed. "Track a series" is a header button that opens the search in a flyout. -->
     <Grid RowDefinitions="Auto,*">
 
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,16,24,10" MaxWidth="1100" HorizontalAlignment="Stretch">

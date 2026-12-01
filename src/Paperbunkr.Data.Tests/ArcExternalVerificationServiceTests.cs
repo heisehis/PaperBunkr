@@ -5,13 +5,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="ArcExternalVerificationService"/> (docs/superpowers/specs/2026-09-17-
-/// storyevent-continuity-autopopulate-design.md, Phase 1) against a real SQLite database and hand-
-/// rolled <see cref="IReadingListSource"/> fakes - <see cref="ComicVineSource"/>/<see cref="MetronSource"/>
-/// have no HTTP test seam of their own, so the fakes stand in via the internal (context, candidates,
-/// comicVine, metron, ct) overload.
-/// </summary>
 public class ArcExternalVerificationServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -97,8 +90,6 @@ public class ArcExternalVerificationServiceTests : IDisposable
         Assert.Single(context.StoryEventVerificationNegativeCaches);
         Assert.Equal(0, comicVine.OverviewCalls);
 
-        // Second call should skip ComicVine entirely for this arc - only the first call's
-        // SearchAsync should have run.
         await ArcExternalVerificationService.VerifyAsync(context, candidates, comicVine, metron: null, CancellationToken.None);
         Assert.Equal(1, comicVine.SearchCalls);
     }
@@ -110,7 +101,6 @@ public class ArcExternalVerificationServiceTests : IDisposable
         var candidates = Enumerable.Range(0, 20)
             .Select(i => MakeCandidate($"Arc {i}", "Marvel", ("1", 2006), ("2", 2006)))
             .ToList();
-        // Make the last 5 the biggest groups, so we can assert exactly those get verified.
         for (int i = 15; i < 20; i++)
         {
             candidates[i] = candidates[i] with { Members = candidates[i].Members.Append(new StoryEventCandidateMember(new Issue { Number = "3", Year = 2006 }, null)).ToList() };

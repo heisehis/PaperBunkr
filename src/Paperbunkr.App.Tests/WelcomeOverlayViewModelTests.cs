@@ -9,11 +9,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The first-run welcome screen (docs/superpowers/specs/2026-08-31-first-run-onboarding-design.md) -
-/// each setup path's command logic. Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/>
-/// to a temp SQLite file, same pattern as <see cref="NewReadingListViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class WelcomeOverlayViewModelTests : IDisposable
 {
@@ -155,6 +150,6 @@ public class WelcomeOverlayViewModelTests : IDisposable
         vm.ShowWhatsNewCommand.Execute(null);
 
         Assert.Equal(1, _whatsNewCount);
-        Assert.Equal(0, _closeCount); // the welcome overlay stays open behind What's New
+        Assert.Equal(0, _closeCount);
     }
 }

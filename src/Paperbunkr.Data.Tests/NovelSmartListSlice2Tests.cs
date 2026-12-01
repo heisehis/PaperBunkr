@@ -4,7 +4,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>The Slice 2a novel smart-list fields (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §4).</summary>
 public class NovelSmartListSlice2Tests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_novel_slice2_{Guid.NewGuid():N}.db");

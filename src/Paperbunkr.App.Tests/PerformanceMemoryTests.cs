@@ -5,10 +5,6 @@ using Paperbunkr.App.Services.Performance;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The memory budget, the byte-bounded cover cache, the pressure trimmer and the memory readout
-/// (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md sections 4.1 and 4.2).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PerformanceMemoryTests
 {
@@ -18,10 +14,10 @@ public class PerformanceMemoryTests
     private static Bitmap Tiny() => new WriteableBitmap(new PixelSize(1, 1), new Vector(96, 96));
 
     [Theory]
-    [InlineData(2, 150)]    // 5% would be 102 MB: raised to the floor
+    [InlineData(2, 150)]
     [InlineData(4, 204)]
     [InlineData(8, 409)]
-    [InlineData(16, 500)]   // 5% would be 819 MB: capped
+    [InlineData(16, 500)]
     [InlineData(32, 500)]
     public void ImageBudget_IsFivePercentOfRam_ClampedBetween150And500Megabytes(int ramGb, long expectedMb)
     {
@@ -55,7 +51,7 @@ public class PerformanceMemoryTests
         cache.Add("a", Tiny(), 100);
         cache.Add("b", Tiny(), 100);
         cache.Add("c", Tiny(), 100);
-        Assert.True(cache.TryGetValue("a", out _)); // b is now the least recently used
+        Assert.True(cache.TryGetValue("a", out _));
 
         cache.Add("d", Tiny(), 100);
 
@@ -126,7 +122,6 @@ public class PerformanceMemoryTests
         Assert.Equal(0, cache.Count);
     }
 
-    /// <summary>A trimmer whose clock, memory reading and background runner the test controls.</summary>
     private sealed class Rig
     {
         public TimeSpan Now = TimeSpan.FromMinutes(1);
@@ -238,7 +233,7 @@ public class PerformanceMemoryTests
         stuck.CheckAfter(MemoryPressureTrimmer.TrimInterval);
         stuck.CheckAfter(MemoryPressureTrimmer.CheckInterval);
         Assert.Equal(2, stuck.Trims);
-        Assert.Equal(1, stuck.Collections); // still inside the two-minute collection interval
+        Assert.Equal(1, stuck.Collections);
     }
 
     [Fact]

@@ -15,12 +15,10 @@
     </UserControl.Styles>
 
     <controls:HeroBand CoverKeys="{Binding CollageKeys}">
-        <!-- Right margin leaves room for the screen's Overview | Map | Timeline switch -->
         <StackPanel Spacing="6" Margin="0,0,250,0" MaxWidth="900" HorizontalAlignment="Left">
             <StackPanel Orientation="Horizontal" Spacing="10">
                 <controls:BrandMark Family="Publisher" Value="{Binding Publisher}" MarkSize="24" MaxMarkWidth="80" ShowText="False" EnsureContrast="True" VerticalAlignment="Center">
                     <controls:BrandMark.IsVisible>
-                        <!-- only a real logo: a publisher with none would fall back to plain text, which reads as a stray mark here -->
                         <MultiBinding Converter="{x:Static conv:BoolConverters.Or}">
                             <Binding Path="IsImage" RelativeSource="{RelativeSource Self}" />
                             <Binding Path="IsRaster" RelativeSource="{RelativeSource Self}" />
@@ -49,7 +47,6 @@
                 <Button Classes="secondary" Content="Retry" Command="{Binding RetryOverviewCommand}" />
             </StackPanel>
 
-            <!-- Description: 3 lines, more/less -->
             <StackPanel IsVisible="{Binding HasDescription}" Spacing="2">
                 <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
                            MaxWidth="640" HorizontalAlignment="Left" MaxLines="3" TextTrimming="CharacterEllipsis"
@@ -83,7 +80,6 @@
                                       Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ResumeContinuitySetupCommand}" />
                             <MenuItem Header="Compare &amp; merge…" Command="{Binding ToggleCompareCommand}"
                                       IsEnabled="{Binding !HasNoOverlappingContinuities}" />
-                            <!-- Two orders (docs/superpowers/specs/2026-09-28-reading-lists-build-from-events-design.md §2, Q17/Q18); story order first. -->
                             <MenuItem Header="Create reading list">
                                 <MenuItem Header="Story order — as on the map" Command="{Binding CreateReadingListCommand}" CommandParameter="story" />
                                 <MenuItem Header="Publication order — by release date" Command="{Binding CreateReadingListCommand}" CommandParameter="publication" />

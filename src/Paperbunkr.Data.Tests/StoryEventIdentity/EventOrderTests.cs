@@ -6,14 +6,8 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>
-/// Event order from outside reading orders (docs/superpowers/specs/2026-10-12-continuity-sources-design.md §4): the CBRO timeline parser, the
-/// order-fitting rule, <see cref="EventChronology.LoadSpans"/> with CBRO ranks, and <see cref="EventOrderSweep"/> against fake sources. No network.
-/// </summary>
 public class EventOrderTests : IdentityTestDb
 {
-    // ---------- CBRO page parsing (markup copied from the live pages, 2026-10-12, trimmed) ----------
-
     private const string MarvelPage = """
         <p style="text-align: justify;">Welcome to the Marvel Event Timeline.  Listed in order (1999) of the <a href="https://comicbookreadingorders.com/marvel/marvel-master-reading-order/">Master</a>.</p>
         <h2  class="h-custom-headline cs-ta-center mtn h5" ><span><strong>Event Order</strong></span></h2>
@@ -45,7 +39,7 @@ public class EventOrderTests : IdentityTestDb
         Assert.Equal(new[] { 1, 2, 3, 4, 5 }, entries.Select(e => e.Rank));
         Assert.Equal(new int?[] { 1965, 1971, 1973, 1985, 2006 }, entries.Select(e => e.Year));
         Assert.All(entries, e => Assert.Equal("marvel", e.ListKey));
-        Assert.Null(entries[0].Url);                                    // older entries have no page of their own
+        Assert.Null(entries[0].Url);
         Assert.Equal("https://comicbookreadingorders.com/marvel/events/avengers-defenders-war-reading-order/", entries[2].Url);
     }
 
@@ -87,8 +81,6 @@ public class EventOrderTests : IdentityTestDb
         Assert.Equal(new[] { "Secret Wars II", "another event" }, entries[3].OverlapNotes!.Select(n => n.TargetName));
     }
 
-    // ---------- fitting a reading order to dates ----------
-
     private static EventSpan Span(int id, int? start, int? end = null) => new(id, $"E{id}", start, end ?? start);
 
     private static Dictionary<int, EventSpan> Spans(params EventSpan[] spans) => spans.ToDictionary(s => s.EventId);
@@ -109,21 +101,19 @@ public class EventOrderTests : IdentityTestDb
     [Fact]
     public void ApplyReadingOrder_AnEventListedAfterALaterOne_IsPlacedWithIt()
     {
-        // CBRO lists Second Clone Saga (1994) after Age of Apocalypse (1995).
         var spans = Spans(Span(1, 199305), Span(2, 199502), Span(3, 199409), Span(4, 199601));
 
         var result = EventChronology.ApplyReadingOrder(spans, Ranks(1, 2, 3, 4));
 
         Assert.Equal(199305, result[1].SortKey);
-        Assert.Equal(result[2].SortKey, result[3].SortKey);                 // pooled: they sit together …
-        Assert.True(result[2].Rank < result[3].Rank);                       // … in CBRO's order
+        Assert.Equal(result[2].SortKey, result[3].SortKey);
+        Assert.True(result[2].Rank < result[3].Rank);
         Assert.Equal(199601, result[4].SortKey);
     }
 
     [Fact]
     public void ApplyReadingOrder_OneMisdatedEvent_IsOutvotedAndDoesNotDragTheRestLate()
     {
-        // The third event is only owned as a 2015 collected edition of a 1986 story.
         var spans = Spans(Span(1, 198401), Span(2, 198501), Span(3, 201501), Span(4, 198701), Span(5, 198801));
 
         var result = EventChronology.ApplyReadingOrder(spans, Ranks(1, 2, 3, 4, 5));
@@ -131,7 +121,7 @@ public class EventOrderTests : IdentityTestDb
         Assert.True(result[3].SortKey < 198801);
         Assert.Equal(198701, result[4].SortKey);
         Assert.Equal(198801, result[5].SortKey);
-        Assert.Equal(201501, spans[3].Start);                               // its own date is untouched (the map still shows it)
+        Assert.Equal(201501, spans[3].Start);
     }
 
     [Fact]
@@ -154,8 +144,8 @@ public class EventOrderTests : IdentityTestDb
         var result = EventChronology.ApplyReadingOrder(spans, new[] { ("marvel", 1, 1), ("marvel", 2, 2), ("dc", 3, 1), ("dc", 4, 2) });
 
         Assert.Null(result.GetValueOrDefault(99)?.SortKey);
-        Assert.Equal(result[1].SortKey, result[2].SortKey);                 // marvel pair pooled
-        Assert.Equal(result[3].SortKey, result[4].SortKey);                 // dc pair pooled, independently
+        Assert.Equal(result[1].SortKey, result[2].SortKey);
+        Assert.Equal(result[3].SortKey, result[4].SortKey);
         Assert.NotEqual(result[1].SortKey, result[3].SortKey);
     }
 
@@ -202,7 +192,7 @@ public class EventOrderTests : IdentityTestDb
         var all = EventChronology.LoadSpans(read);
         var subset = EventChronology.LoadSpans(read, new[] { b });
 
-        Assert.Equal(all[a].SortKey, all[b].SortKey);                       // A listed before B though dated after it: pooled
+        Assert.Equal(all[a].SortKey, all[b].SortKey);
         Assert.Equal(all[b].SortKey, subset[b].SortKey);
         Assert.Single(subset);
         Assert.Equal(new[] { a, b, c }, EventChronology.Order(all.Values.ToList(), Array.Empty<(int, int, RelationType)>()));
@@ -220,8 +210,6 @@ public class EventOrderTests : IdentityTestDb
         Assert.Null(span.SortKey);
         Assert.Null(span.Rank);
     }
-
-    // ---------- the sweep ----------
 
     private sealed class FakeCbro : ICbroTimeline
     {
@@ -375,7 +363,7 @@ public class EventOrderTests : IdentityTestDb
         Assert.Equal(5, Evidence(civil, EventOrderProvider.Cbro)!.Rank);
 
         cbro.Throws = null;
-        cbro.Entries.Clear();                                              // an empty page is not "no event is listed"
+        cbro.Entries.Clear();
         await Run(cbro, null, at: Now.AddDays(31));
         Assert.Equal(5, Evidence(civil, EventOrderProvider.Cbro)!.Rank);
     }
@@ -392,10 +380,10 @@ public class EventOrderTests : IdentityTestDb
         var summary = await Run(null, metron, batch: 2);
 
         Assert.Equal((2, 1), (summary.MetronChecked, summary.MetronMatched));
-        Assert.Equal(new[] { "Planet Hulk", "World War Hulk (2007)" }, metron.Asked.OrderBy(n => n));  // the client strips the year itself
+        Assert.Equal(new[] { "Planet Hulk", "World War Hulk (2007)" }, metron.Asked.OrderBy(n => n));
         var row = Evidence(planet, EventOrderProvider.MetronList)!;
         Assert.Equal(("77", "World War Hulk", null), (row.SourceId, row.NextName, row.PreviousName));
-        Assert.Null(Evidence(war, EventOrderProvider.MetronList)!.SourceId);                           // asked, nothing found
+        Assert.Null(Evidence(war, EventOrderProvider.MetronList)!.SourceId);
     }
 
     [Fact]
@@ -410,13 +398,13 @@ public class EventOrderTests : IdentityTestDb
         Assert.Equal(2, metron.Asked.Count);
 
         await Run(null, metron, batch: 2, at: Now.AddDays(1));
-        Assert.Equal(3, metron.Asked.Count);                                // only the one never asked
+        Assert.Equal(3, metron.Asked.Count);
 
         await Run(null, metron, batch: 2, at: Now.AddDays(2));
         Assert.Equal(3, metron.Asked.Count);
 
         await Run(null, metron, batch: 5, at: Now.AddDays(40));
-        Assert.Equal(6, metron.Asked.Count);                                // all three again
+        Assert.Equal(6, metron.Asked.Count);
     }
 
     [Fact]

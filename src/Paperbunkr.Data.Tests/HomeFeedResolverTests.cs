@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="HomeFeedResolver"/> (docs/superpowers/specs/2026-08-18-home-screen-design.md)
-/// against a real SQLite database - same rationale as <see cref="RecommendationResolverTests"/>.
-/// </summary>
 public class HomeFeedResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -62,15 +58,13 @@ public class HomeFeedResolverTests : IDisposable
         return issue.Id;
     }
 
-    // --- GetContinueReading ---
-
     [Fact]
     public void GetContinueReading_PicksTheActualInProgressIssue_NotTheFirstUnreadOne()
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesId = SeedSeries(context, "Ongoing Series");
-        SeedIssue(context, seriesId, lastPageRead: null); // issue #1: never opened
-        int inProgressIssueId = SeedIssue(context, seriesId, lastPageRead: 30, pageCount: 100, openedTime: DateTime.UtcNow); // issue #2: mid-read
+        SeedIssue(context, seriesId, lastPageRead: null);
+        int inProgressIssueId = SeedIssue(context, seriesId, lastPageRead: 30, pageCount: 100, openedTime: DateTime.UtcNow);
 
         var results = HomeFeedResolver.GetContinueReading(context);
 
@@ -119,8 +113,6 @@ public class HomeFeedResolverTests : IDisposable
         Assert.Equal(new[] { newerSeriesId, olderSeriesId }, results.Select(c => c.Series.Id));
     }
 
-    // --- GetRecentlyAdded ---
-
     [Fact]
     public void GetRecentlyAdded_SortsByNewestIssuesAddedTime()
     {
@@ -146,9 +138,6 @@ public class HomeFeedResolverTests : IDisposable
         Assert.Empty(results);
     }
 
-    // --- GetHomeCollections (docs/superpowers/specs/2026-08-27-collections-design.md's own
-    // deferred "Home-feed shelf" follow-on) ---
-
     [Fact]
     public void GetHomeCollections_ExcludesEmptyCollections_RespectsSortOrder()
     {
@@ -163,8 +152,6 @@ public class HomeFeedResolverTests : IDisposable
         var result = Assert.Single(results);
         Assert.Equal("Favorites", result.Name);
     }
-
-    // --- GetRecentlyOpenedSeriesIds ---
 
     [Fact]
     public void GetRecentlyOpenedSeriesIds_SortsByMostRecentlyOpened_AndRespectsCount()
@@ -184,20 +171,15 @@ public class HomeFeedResolverTests : IDisposable
         Assert.Equal(new[] { newestId, middleId }, results);
     }
 
-    // --- GetSpotlightPicks ---
-
     [Fact]
     public void GetSpotlightPicks_FirstPickFavorsUnreadIssueMatchingReadGenres()
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesId = SeedSeries(context, "Series");
-        SeedIssue(context, seriesId, lastPageRead: 100, pageCount: 100, genre: "Action"); // read - feeds the frequency map
-        int matchingUnreadId = SeedIssue(context, seriesId, lastPageRead: null, genre: "Action"); // matches the map
-        SeedIssue(context, seriesId, lastPageRead: null, genre: "Romance"); // doesn't match - zero weight
+        SeedIssue(context, seriesId, lastPageRead: 100, pageCount: 100, genre: "Action");
+        int matchingUnreadId = SeedIssue(context, seriesId, lastPageRead: null, genre: "Action");
+        SeedIssue(context, seriesId, lastPageRead: null, genre: "Romance");
 
-        // count: 1 - with exactly one nonzero-weight candidate against one zero-weight candidate,
-        // the weighted roll always lands in the matching candidate's cumulative slice regardless of
-        // the RNG seed (the zero-weight one contributes a zero-width slice), so this is deterministic.
         var picks = HomeFeedResolver.GetSpotlightPicks(context, new Random(1), count: 1);
 
         var pick = Assert.Single(picks);
@@ -213,8 +195,8 @@ public class HomeFeedResolverTests : IDisposable
 
         var picks = HomeFeedResolver.GetSpotlightPicks(context, new Random(1));
 
-        Assert.Empty(picks); // the only issue in the library is in progress, not a valid Spotlight candidate
-        Assert.True(inProgressId > 0); // sanity: the seed actually created the issue
+        Assert.Empty(picks);
+        Assert.True(inProgressId > 0);
     }
 
     [Fact]
@@ -248,7 +230,7 @@ public class HomeFeedResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         for (int i = 0; i < 5; i++)
         {
-            SeedIssue(context, SeedSeries(context, $"Series {i}"), lastPageRead: null); // one per series - picks are capped per series
+            SeedIssue(context, SeedSeries(context, $"Series {i}"), lastPageRead: null);
         }
 
         var picks = HomeFeedResolver.GetSpotlightPicks(context, new Random(1), count: 2);
@@ -262,15 +244,13 @@ public class HomeFeedResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         SeedIssue(context, SeedSeries(context, "A"), lastPageRead: null, genre: "Action");
         SeedIssue(context, SeedSeries(context, "B"), lastPageRead: null, genre: "Action");
-        SeedIssue(context, SeedSeries(context, "C"), lastPageRead: null); // no genre - exercises the uniform-fallback tail
+        SeedIssue(context, SeedSeries(context, "C"), lastPageRead: null);
 
         var picks = HomeFeedResolver.GetSpotlightPicks(context, new Random(1), count: 10);
 
-        Assert.Equal(3, picks.Count); // capped at the 3 available candidates despite asking for 10
-        Assert.Equal(picks.Select(p => p.Id).Distinct().Count(), picks.Count); // no duplicates
+        Assert.Equal(3, picks.Count);
+        Assert.Equal(picks.Select(p => p.Id).Distinct().Count(), picks.Count);
     }
-
-    // --- GetReadingListSpotlight ---
 
     [Fact]
     public void GetReadingListSpotlight_PicksAListWithAnUnreadItem()
@@ -318,9 +298,6 @@ public class HomeFeedResolverTests : IDisposable
         return list.Id;
     }
 
-    // --- GetContinueReadingBooks (docs/superpowers/specs/2026-08-27-books-screen-chrome-and-home-
-    // strip-design.md) ---
-
     private static void SeedBook(PaperbunkrDbContext context, string title, DateTime? lastOpened = null,
         int lastChapter = 0, string? lastBlockId = null, bool finished = false)
     {
@@ -346,8 +323,8 @@ public class HomeFeedResolverTests : IDisposable
         SeedBook(context, "Older", lastOpened: new DateTime(2024, 1, 1), lastChapter: 2);
         SeedBook(context, "Newer", lastOpened: new DateTime(2024, 6, 1), lastBlockId: "pb-p5");
         SeedBook(context, "Finished", lastOpened: new DateTime(2024, 5, 1), lastChapter: 9, finished: true);
-        SeedBook(context, "Opened but not started", lastOpened: new DateTime(2024, 7, 1)); // position 0/0
-        SeedBook(context, "Never opened"); // LastOpenedTime null
+        SeedBook(context, "Opened but not started", lastOpened: new DateTime(2024, 7, 1));
+        SeedBook(context, "Never opened");
 
         var result = HomeFeedResolver.GetContinueReadingBooks(context);
 

@@ -2,7 +2,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Placement of the membership dots on a cover (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md).</summary>
 public class TileCosmeticsOverlayBadgeTests
 {
     [Theory]

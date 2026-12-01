@@ -81,10 +81,8 @@
     <controls:DialogCard Title="ComicRack CE migration" Size="Medium">
         <StackPanel>
 
-            <!-- ============ Migrate mode ============ -->
             <StackPanel>
 
-                <!-- Locate -->
                 <StackPanel IsVisible="{Binding Migration.IsLocate}" Spacing="12">
                     <TextBlock Text="Locate your ComicRack CE library" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
                     <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding Migration.DefaultPathFound}">
@@ -108,7 +106,6 @@
                             HorizontalAlignment="Left" IsEnabled="{Binding !Migration.IsBusy}" />
                 </StackPanel>
 
-                <!-- Preview -->
                 <StackPanel IsVisible="{Binding Migration.IsPreview}" Spacing="14">
                     <TextBlock Text="Here's what will be imported" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
                     <StackPanel Orientation="Horizontal" Spacing="28">
@@ -137,7 +134,6 @@
                     <Button Classes="primaryWide" Content="Continue" Command="{Binding Migration.ContinueFromPreviewCommand}" HorizontalAlignment="Left" />
                 </StackPanel>
 
-                <!-- Conflicts -->
                 <StackPanel IsVisible="{Binding Migration.IsConflicts}" Spacing="10">
                     <TextBlock Text="Possible duplicate series" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
                     <TextBlock Text="Merge names that are the same series, or keep them separate. Anything left unresolved is safe - it lands in Library Health, nothing is blocked."
@@ -150,7 +146,6 @@
                     <Button Classes="primaryWide" Content="Continue" Command="{Binding Migration.ContinueFromConflictsCommand}" HorizontalAlignment="Left" />
                 </StackPanel>
 
-                <!-- Commit -->
                 <StackPanel IsVisible="{Binding Migration.IsCommit}" Spacing="14">
                     <TextBlock Text="Ready to migrate" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
                     <TextBlock Text="Your ComicRack CE install is never modified - this only writes into Paperbunkr's library, and it's always safe to re-run."
@@ -163,7 +158,6 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Results -->
                 <StackPanel IsVisible="{Binding Migration.IsResults}" Spacing="14">
                     <TextBlock Text="Migration complete" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
                     <StackPanel Orientation="Horizontal" Spacing="28">

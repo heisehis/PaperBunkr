@@ -22,41 +22,22 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.ScrollHarness;
 
-/// <summary>
-/// Scripted-scroll measurement for the Library Poster grid (docs/superpowers/specs/
-/// 2026-09-19-library-scroll-smoothness-design.md, Step 0 and every later step's before/after).
-///
-/// Everything runs on this process's main thread with a real Skia raster (headless, no window on
-/// screen), so dispatcher and compositor ownership are consistent. For each scenario it sets
-/// <see cref="ScrollViewer.Offset"/> once per simulated 60 Hz frame and records how long the UI
-/// thread was busy in that frame (layout + realization + bindings + applying finished cover decodes
-/// + CPU raster), how many newly visible cards had no cover yet, and the pipeline counters.
-///
-/// It is a relative before/after tool: CPU raster and layout are measured, GPU behavior is not.
-/// </summary>
 internal static class Program
 {
     private const double FrameMs = 1000.0 / 60.0;
 
-    /// <summary>Stubs out Skia rasterization (layout, bindings and composition serialization still run) to separate raster cost from UI-thread cost.</summary>
     private static bool s_stubDrawing;
 
-    /// <summary>When set, saves the rendered frame at the top of the grid to this PNG path (needs real drawing, not --stub-drawing) so template changes can be compared by eye.</summary>
     private static string? s_snapshotPath;
 
-    /// <summary>Prices each part of a poster card by building the real template many times and pruning one part type at a time.</summary>
     private static bool s_cardCost;
 
-    /// <summary>When set, moves the (simulated) mouse over the first card and saves that frame, to check hover-only parts (selection checkbox) appear.</summary>
     private static string? s_hoverPath;
 
-    /// <summary>Scroll the per-series card grid instead of the per-issue one.</summary>
     private static bool s_seriesGranularity;
 
-    /// <summary>Use the Tiles cover-fit (row-style cards) instead of Poster.</summary>
     private static bool s_tiles;
 
-    /// <summary>Prints how far the stock ScrollViewer moves for one simulated mouse-wheel notch (the distance smooth scrolling must keep).</summary>
     private static bool s_wheelProbe;
 
     private sealed record Scenario(string Name, double PixelsPerFrame, int Frames, int NotchEvery = 0);
@@ -108,7 +89,6 @@ internal static class Program
 
     private static int Run(string root, int seriesCount, int issueCount, string label, bool noShadow, bool noEntrance)
     {
-        // Isolated database and cover folders: never touch the user's real library or thumbnails.
         PaperbunkrDbContext.DatabasePathOverride = Path.Combine(root, "harness.db");
         CoverThumbnailPaths.ThumbnailDirectory = Path.Combine(root, "thumbnails");
         BookCoverThumbnailPaths.ThumbnailDirectory = Path.Combine(root, "book-thumbnails");
@@ -148,7 +128,6 @@ internal static class Program
         var window = new Window { Width = 1600, Height = 1000, Content = view };
         if (noShadow)
         {
-            // Measurement-only override (never shipped): drop the cover Border's blurred BoxShadow to see what it costs.
             window.Styles.Add(new Style(x => x.OfType<Border>().Class("cover"))
             {
                 Setters = { new Setter(Border.BoxShadowProperty, default(BoxShadows)) },
@@ -163,7 +142,6 @@ internal static class Program
         Settle(window);
         if (noEntrance)
         {
-            // Measurement-only: switch the (never-reset) entrance flag off, as the planned one-shot fix would after the first burst.
             vm.PlayEntranceAnimation = false;
             Settle(window);
         }
@@ -184,7 +162,7 @@ internal static class Program
             {
                 Dispatcher.UIThread.RunJobs();
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                Thread.Sleep(80); // let the first covers decode and apply
+                Thread.Sleep(80);
             }
 
             window.GetLastRenderedFrame()?.Save(s_snapshotPath);
@@ -226,7 +204,6 @@ internal static class Program
                     double before = scroll.Offset.Y;
                     window.MouseWheel(origin, new Vector(0, notches), RawInputModifiers.None);
 
-                    // Step animation frames the way the render loop would and record where the offset is after each.
                     var path = new List<double>();
                     for (int frame = 0; frame < 40; frame++)
                     {
@@ -236,13 +213,10 @@ internal static class Program
                         path.Add(scroll.Offset.Y - before);
                     }
 
-                    // The headless renderer ticks far slower than 60 Hz, so this shows the end state (and that the notch is consumed and
-                    // animated), not the easing shape; the shape is covered by the WheelEasingTests unit tests.
                     Console.WriteLine($"smooth={smooth,-5} wheel delta {notches:F0}: settled at {path[^1]:F1} px");
                 }
             }
 
-            // Fast notches: three notches 30 ms apart must accumulate into one 150 px scroll, not restart.
             SmoothScrollSettings.Enabled = true;
             scroll.Offset = new Vector(0, 5000);
             Settle(window);
@@ -264,7 +238,6 @@ internal static class Program
 
             Console.WriteLine($"3 fast notches accumulate to {scroll.Offset.Y - start:F1} px (expected 150)");
 
-            // A touchpad-style fractional delta must pass through to the stock handler untouched.
             scroll.Offset = new Vector(0, 5000);
             Settle(window);
             double touchpadBefore = scroll.Offset.Y;
@@ -288,16 +261,37 @@ internal static class Program
             $"{"scenario",-40} {"frames",6} {"busy p50",9} {"p95",7} {"max",7} {">16.7ms",8} {"layout p50",11} {"jobs+raster p50",15} {"pop-in",7} " +
             $"{"decodes",8} {"applied",8} {"wasted",7} {"measures",9} {"realize",8} {"anim timers",12} {"MB",6} {"gridMB",7} {"grid#",6} {"shared#",8} {"dequeued",9} {"dropped",8}");
 
+        var pauseBefore = GC.GetTotalPauseDuration();
+        int[] countsBefore = { GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2) };
         foreach (var scenario in Scenarios)
         {
             RunScenario(window, scroll, scenario);
         }
 
+        ReportGc(pauseBefore, countsBefore);
         window.Close();
         return 0;
     }
 
-    // ---------------------------------------------------------------- card cost attribution
+    private static void ReportGc(TimeSpan pauseBefore, int[] countsBefore)
+    {
+        var info = GC.GetGCMemoryInfo(GCKind.Any);
+        var gen2 = GC.GetGCMemoryInfo(GCKind.FullBlocking);
+        var background = GC.GetGCMemoryInfo(GCKind.Background);
+        double longestRecent = new[] { info, gen2, background }
+            .SelectMany(i => i.PauseDurations.ToArray())
+            .Select(p => p.TotalMilliseconds)
+            .DefaultIfEmpty(0)
+            .Max();
+        Console.WriteLine();
+        Console.WriteLine(
+            $"GC (ConserveMemory={AppContext.GetData("GCConserveMemory") ?? Environment.GetEnvironmentVariable("DOTNET_GCConserveMemory") ?? "default"}): " +
+            $"pause total {(GC.GetTotalPauseDuration() - pauseBefore).TotalMilliseconds:F0} ms during scenarios, " +
+            $"collections gen0/1/2 {GC.CollectionCount(0) - countsBefore[0]}/{GC.CollectionCount(1) - countsBefore[1]}/{GC.CollectionCount(2) - countsBefore[2]}, " +
+            $"longest recent pause {longestRecent:F1} ms, time in GC {info.PauseTimePercentage:F1}%, " +
+            $"heap {info.HeapSizeBytes / 1048576.0:F0} MB, fragmented {info.FragmentedBytes / 1048576.0:F0} MB, " +
+            $"committed {info.TotalCommittedBytes / 1048576.0:F0} MB");
+    }
 
     private static void RunCardCost(LibraryScreen view, LibraryScreenViewModel vm)
     {
@@ -309,7 +303,6 @@ internal static class Program
         var rows = vm.IssueList.FlatRows.OfType<Paperbunkr.App.Models.IssueListRow>().Take(240).ToList();
         var host = new WrapPanel { Width = 1500 };
 
-        // The template's settings bindings walk $parent[UserControl].DataContext, so host the cards under a UserControl carrying the VM.
         var hostRoot = new UserControl { DataContext = vm, Content = new ScrollViewer { Content = host } };
         var costWindow = new Window { Width = 1600, Height = 1000, Content = hostRoot };
         costWindow.Show();
@@ -317,7 +310,6 @@ internal static class Program
 
         static bool IsCoverImage(Image image) => AsyncCoverImage.GetSourceId(image) is not null;
 
-        // Variants that are not "remove a part": clear Transitions on a class via a style override, or drop a card's ToolTip.Tip.
         Style ClearTransitions(string cls) => new(x => x.OfType<Border>().Class(cls)) { Setters = { new Setter(Avalonia.Animation.Animatable.TransitionsProperty, null) } };
         Style ClearCheckBoxTransitions() => new(x => x.OfType<CheckBox>().Class("tileSelect")) { Setters = { new Setter(Avalonia.Animation.Animatable.TransitionsProperty, null) } };
 
@@ -402,7 +394,6 @@ internal static class Program
         }
     }
 
-    /// <summary>Removes every logical descendant of <paramref name="root"/> matching <paramref name="remove"/> from its parent, before the card is attached.</summary>
     private static void Prune(Control root, Func<Control, bool> remove)
     {
         var matches = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root).OfType<Control>().Where(remove).ToList();
@@ -434,7 +425,6 @@ internal static class Program
 
     private static void RunScenario(Window window, ScrollViewer scroll, Scenario scenario)
     {
-        // Cold start every scenario: top of the list, empty in-memory cover cache, zeroed counters.
         scroll.Offset = new Vector(0, 0);
         CoverImageCache.Clear();
         Settle(window);
@@ -487,8 +477,6 @@ internal static class Program
             $"{CoverPipelineStats.PanelMeasurePasses,9} {CoverPipelineStats.PanelRealizeChanges,8} {CoverPipelineStats.EntranceTimersArmed,12} {mb,6:F0} {GridCoverCache.Shared.Bytes / (1024.0 * 1024.0),7:F1} {GridCoverCache.Shared.Count,6} {CoverImageCache.CachedCount,8} {CoverDecodeQueue.Shared.Dequeued,9} {CoverDecodeQueue.Shared.OverflowDropped,8}");
     }
 
-    /// <summary>One simulated 60 Hz frame: apply the scroll, run layout and render, then keep pumping the dispatcher
-    /// for the rest of the frame (that is where finished cover decodes get applied). Returns the UI-thread busy time.</summary>
     private readonly record struct FrameSample(double Busy, double Layout, double Raster);
 
     private static FrameSample RunFrame(Window window, ScrollViewer scroll, double offsetY)
@@ -499,8 +487,6 @@ internal static class Program
         long t0 = Stopwatch.GetTimestamp();
         scroll.Offset = new Vector(scroll.Offset.X, offsetY);
 
-        // Layout pass alone (measure/arrange, container realization and binding), then everything
-        // else the dispatcher has queued: render/raster jobs and applying finished cover decodes.
         window.UpdateLayout();
         double layout = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
         long t1 = Stopwatch.GetTimestamp();
@@ -533,7 +519,6 @@ internal static class Program
     private static int CountCoverImages(ScrollViewer scroll) =>
         scroll.GetVisualDescendants().OfType<Image>().Count(i => AsyncCoverImage.GetSourceId(i) is not null);
 
-    /// <summary>Cards whose cover <see cref="Image"/> is inside the viewport, and how many of those have no bitmap yet.</summary>
     private static (int Visible, int Pending) CountVisibleCovers(ScrollViewer scroll)
     {
         int visible = 0;
@@ -564,8 +549,6 @@ internal static class Program
 
     private static double Percentile(List<double> sorted, double p) =>
         sorted.Count == 0 ? 0 : sorted[Math.Min(sorted.Count - 1, (int)(sorted.Count * p))];
-
-    // ---------------------------------------------------------------- data
 
     private static readonly string[] Words =
     {
@@ -617,8 +600,6 @@ internal static class Program
         return issues.Select(i => CoverFingerprint.Stem(i.Id, i.FilePath, i.FileSize)).ToList();
     }
 
-    /// <summary>Real 267x400 JPEGs (the app's 400 px-longest-edge thumbnail size, quality 85), a handful of
-    /// distinct images with real entropy copied per cover so decode cost is realistic.</summary>
     private static void WriteThumbnails(List<string> stems)
     {
         var templates = new List<string>();
@@ -656,8 +637,6 @@ internal static class Program
 
         Console.WriteLine($"Wrote {stems.Count} thumbnails.");
     }
-
-    // ---------------------------------------------------------------- args
 
     private static string? ReadArg(string[] args, string name)
     {

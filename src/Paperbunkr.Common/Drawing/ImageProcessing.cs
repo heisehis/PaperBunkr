@@ -851,19 +851,15 @@ namespace cYo.Common.Drawing
         {
             Bitmap bitmap = source;
 
-            //If format requested is anything other than 24 or 32 bit. Force format to be 32bit
             if (format != PixelFormat.Format32bppArgb && format != PixelFormat.Format24bppRgb)
                 format = PixelFormat.Format32bppArgb;
 
-            // get source image size
             int width = bitmap.Width;
             int height = bitmap.Height;
 
-            //No need to resize, return a copy of the same image
             if (newWidth == width && newHeight == height)
                 return bitmap.CreateCopy(format);
 
-            //IF source image isn't 24bit or 32bit force create a copy with color
             if (bitmap.PixelFormat != PixelFormat.Format32bppArgb && bitmap.PixelFormat != PixelFormat.Format24bppRgb)
                 bitmap = bitmap.CreateCopy(PixelFormat.Format32bppArgb);
 
@@ -873,34 +869,24 @@ namespace cYo.Common.Drawing
 
             try
             {
-                // Reference: https://github.com/andrewkirillov/AForge.NET/blob/master/Sources/Imaging/Filters/Base%20classes/BaseTransformationFilter.cs#L61
-                // Also: https://github.com/andrewkirillov/AForge.NET/blob/master/Sources/Imaging/Filters/Base%20classes/BaseTransformationFilter.cs#L103
-
-                // lock source bitmap data
                 srcData = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadOnly, bitmap.PixelFormat);
-                // create new image of required format
                 dstImage = new Bitmap(newWidth, newHeight, format);
-                // lock destination bitmap data
                 dstData = dstImage.LockBits(new Rectangle(0, 0, newWidth, newHeight), ImageLockMode.ReadWrite, dstImage.PixelFormat);
 
                 int srcStride = srcData.Stride;
                 int srcPixelSize = Image.GetPixelFormatSize(bitmap.PixelFormat) / 8;
-                //int srcOffset = srcStride - srcPixelSize * width;
 
                 int dstStride = dstData.Stride;
                 int dstPixelSize = Image.GetPixelFormatSize(format) / 8;
-                //int dstOffset = dstStride - srcPixelSize * newWidth;
 
                 int minPixelSize = Math.Min(srcPixelSize, dstPixelSize);
                 int dstExtra = dstPixelSize - minPixelSize;
                 float xFactor = (float)width / (float)newWidth;
                 float yFactor = (float)height / (float)newHeight;
 
-                // do the job
                 byte* orgsrc = (byte*)srcData.Scan0.ToPointer();
                 byte* orgdst = (byte*)dstData.Scan0.ToPointer();
 
-                //Image has 4 bytesPerPixel (32 bit), so Add Alpha Channel
                 if (dstPixelSize == 4)
                     InitializeAlpha32(orgdst, newWidth, newHeight, dstStride);
 
@@ -908,21 +894,16 @@ namespace cYo.Common.Drawing
                 {
                     case ResizeFastInterpolation.NearestNeighbor:
                         {
-                            // for each line
                             Parallel.For(0, newHeight, (int y) =>
                             {
-                                //Ref: https://github.com/andrewkirillov/AForge.NET/blob/master/Sources/Imaging/Filters/Transform/ResizeNearestNeighbor.cs#L81
-                                // Use long to prevent overflow for high-res images
                                 byte* rowDst = orgdst + (long)dstStride * y;
-                                byte* rowSrc = orgsrc + (long)srcStride * Math.Min((int)(y * yFactor), height - 1); // Clamp the y index incase of rounding errors it exceeds the source image height
+                                byte* rowSrc = orgsrc + (long)srcStride * Math.Min((int)(y * yFactor), height - 1);
 
-                                // for each pixel
                                 for (int x = 0; x < newWidth; x++)
                                 {
-                                    byte* p = rowSrc + (srcPixelSize * Math.Min((int)(x * xFactor), width - 1)); // Clamp the x index incase of rounding errors it exceeds the source image width
-                                    byte* dst = rowDst + (x * dstPixelSize); // Calculate pixel destination pointer directly
+                                    byte* p = rowSrc + (srcPixelSize * Math.Min((int)(x * xFactor), width - 1));
+                                    byte* dst = rowDst + (x * dstPixelSize);
 
-                                    // Copy pixel data
                                     for (int i = 0; i < minPixelSize; i++)
                                     {
                                         dst[i] = p[i];
@@ -933,44 +914,36 @@ namespace cYo.Common.Drawing
                         break;
                     case ResizeFastInterpolation.Bilinear:
                         {
-                            // Ref: https://github.com/andrewkirillov/AForge.NET/blob/master/Sources/Imaging/Filters/Transform/ResizeBilinear.cs#L78
-                            // width and height decreased by 1
                             int ymax = height - 1;
                             int xmax = width - 1;
 
-                            // for each line
                             Parallel.For(0, newHeight, (int y) =>
                             {
-                                byte* rowDst = orgdst + (long)y * dstStride; // Use long to prevent overflow for high-res images
+                                byte* rowDst = orgdst + (long)y * dstStride;
 
-                                // Y coordinates
                                 float oy = (float)y * yFactor;
                                 int oy1 = (int)oy;
                                 int oy2 = Math.Min(oy1 + 1, ymax);
                                 float dy1 = oy - (float)oy1;
                                 float dy2 = 1f - dy1;
 
-                                // get temp pointers
-                                byte* tp1 = orgsrc + ((long)oy1 * srcStride); // Use long to prevent overflow for high-res images
-                                byte* tp2 = orgsrc + ((long)oy2 * srcStride); // Use long to prevent overflow for high-res images
+                                byte* tp1 = orgsrc + ((long)oy1 * srcStride);
+                                byte* tp2 = orgsrc + ((long)oy2 * srcStride);
 
-                                // for each pixel
                                 for (int x = 0; x < newWidth; x++)
                                 {
-                                    // X coordinates
                                     float ox = (float)x * xFactor;
                                     int ox1 = (int)ox;
                                     int ox2 = Math.Min(ox1 + 1, xmax);
                                     float dx1 = ox - (float)ox1;
                                     float dx2 = 1f - dx1;
 
-                                    // get four points
                                     byte* p1 = tp1 + (long)ox1 * srcPixelSize;
                                     byte* p2 = tp1 + (long)ox2 * srcPixelSize;
                                     byte* p3 = tp2 + (long)ox1 * srcPixelSize;
                                     byte* p4 = tp2 + (long)ox2 * srcPixelSize;
 
-                                    byte* dst = rowDst + (long)x * dstPixelSize; // Calculate pixel destination pointer directly
+                                    byte* dst = rowDst + (long)x * dstPixelSize;
 
                                     for (int i = 0; i < minPixelSize; i++)
                                     {
@@ -984,8 +957,6 @@ namespace cYo.Common.Drawing
                         break;
                     case ResizeFastInterpolation.Bicubic:
                         {
-                            // Ref: https://github.com/andrewkirillov/AForge.NET/blob/master/Sources/Imaging/Filters/Transform/ResizeBicubic.cs#L79
-                            // width and height decreased by 1
                             int ymax = height - 1;
                             int xmax = width - 1;
 
@@ -993,22 +964,18 @@ namespace cYo.Common.Drawing
                             {
                                 byte* rowDst = orgdst + (long)y * dstStride;
 
-                                // Y coordinates
                                 float oy = (float)y * yFactor - 0.5f;
                                 int oy1 = (int)oy;
                                 float dy = oy - (float)oy1;
 
-                                // Use stackalloc to avoid heap allocation in the loop!
                                 float* accumulator = stackalloc float[minPixelSize];
 
                                 for (int x = 0; x < newWidth; x++)
                                 {
-                                    // X coordinates
                                     float ox = (float)x * xFactor - 0.5f;
                                     int ox1 = (int)ox;
                                     float dx = ox - (float)ox1;
 
-                                    // initial pixel value
                                     for (int l = 0; l < minPixelSize; l++)
                                     {
                                         accumulator[l] = 0f;
@@ -1016,19 +983,16 @@ namespace cYo.Common.Drawing
 
                                     for (int n = -1; n < 3; n++)
                                     {
-                                        // get Y coefficient
                                         float k1 = BiCubicKernel(dy - (float)n);
                                         int oy2 = Math.Max(0, Math.Min(oy1 + n, ymax));
 
-                                        byte* rowSrc = orgsrc + (long)oy2 * srcStride; // Calculate pixel destination pointer directly
+                                        byte* rowSrc = orgsrc + (long)oy2 * srcStride;
 
                                         for (int m = -1; m < 3; m++)
                                         {
-                                            // get X coefficient
                                             float k2 = k1 * BiCubicKernel((float)m - dx);
                                             int ox2 = Math.Max(0, Math.Min(ox1 + m, xmax));
 
-                                            // temporary pointer
                                             byte* p = rowSrc + (long)ox2 * srcPixelSize;
 
                                             for (int i = 0; i < minPixelSize; i++)
@@ -1060,12 +1024,10 @@ namespace cYo.Common.Drawing
             {
                 if (dstData != null)
                 {
-                    // unlock destination image
                     dstImage.UnlockBits(dstData);
                 }
                 if (srcData != null)
                 {
-                    // unlock source image
                     bitmap.UnlockBits(srcData);
                 }
                 if (bitmap != source)

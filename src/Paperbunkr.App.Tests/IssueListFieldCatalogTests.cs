@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Exercises <see cref="IssueListFieldCatalog"/> (docs/superpowers/specs/2026-08-18-issue-list-pluggable-sort-group-design.md).</summary>
 public class IssueListFieldCatalogTests
 {
     private static readonly IBrush Brush = Brushes.Black;
@@ -27,8 +26,6 @@ public class IssueListFieldCatalogTests
         OpenCount = openCount, AlternateCount = alternateCount, VirtualTagValues = virtualTagValues ?? new Dictionary<int, string>(),
     };
 
-    // --- Union members carried over from the retired LibraryFieldCatalog (2026-09-03) ---
-
     [Fact]
     public void SeriesIssueCount_And_SeriesUnreadCount_SortNumerically()
     {
@@ -44,7 +41,6 @@ public class IssueListFieldCatalogTests
         var d = IssueListFieldCatalog.GroupFields[IssueListGroupField.ContentType];
         Assert.Equal("Manga", d.GroupKey(Row(contentTypeLabel: "Manga")));
         Assert.Equal("Unknown", d.GroupKey(Row(contentTypeLabel: null)));
-        // Declaration order: Comic before Manga (alphabetically the reverse).
         Assert.True(d.GroupOrder(nameof(ContentType.Comic), nameof(ContentType.Manga)) < 0);
     }
 
@@ -70,9 +66,6 @@ public class IssueListFieldCatalogTests
     [Fact]
     public void EverySortField_ExceptVirtualTag_HasACatalogEntry()
     {
-        // VirtualTag is deliberately dynamic - no single fixed descriptor exists for the whole
-        // family (docs/superpowers/specs/2026-09-12-library-sort-group-axes-design.md §1);
-        // BuildVirtualTagSortDescriptor_/BuildVirtualTagGroupDescriptor_ tests below cover it instead.
         foreach (IssueListSortField field in Enum.GetValues<IssueListSortField>())
         {
             if (field == IssueListSortField.VirtualTag)
@@ -132,7 +125,7 @@ public class IssueListFieldCatalogTests
     {
         var descriptor = IssueListFieldCatalog.GroupFields[IssueListGroupField.Year];
         Assert.Equal("2020", descriptor.GroupKey(Row(year: 2020)));
-        Assert.True(descriptor.GroupOrder("5", "2020") < 0); // numeric: not "5" > "2020" lexically
+        Assert.True(descriptor.GroupOrder("5", "2020") < 0);
     }
 
     [Fact]
@@ -146,13 +139,9 @@ public class IssueListFieldCatalogTests
     [Fact]
     public void TagsAndNumberFields_AreSortOnly_NotInGroupCatalog()
     {
-        // Matches CE's own column table precedent (7 of 73 real fields sortable-but-not-groupable).
         Assert.True(IssueListFieldCatalog.SortFields.ContainsKey(IssueListSortField.Tags));
         Assert.DoesNotContain(IssueListFieldCatalog.GroupFields.Keys, f => f.ToString() == "Tags");
     }
-
-    // --- Slice 1 additions (docs/superpowers/specs/2026-08-18-library-book-centric-redesign-
-    // design.md) ---
 
     [Fact]
     public void ISBN_IsSortOnly_NotInGroupCatalog_MatchingCEsRealColumnTable()
@@ -201,13 +190,6 @@ public class IssueListFieldCatalogTests
         Assert.Equal("Unknown", descriptor.GroupKey(Row(bookPrice: null)));
     }
 
-    /// <summary>
-    /// The concrete real-world case this pair of fields exists for: an anthology/imprint series
-    /// (e.g. "Warhammer 40") where every issue shares one generic Series name but each really
-    /// belongs to a distinct mini-series/story - grouping by Series alone can't separate them
-    /// (see docs/superpowers/specs/2026-08-18-library-book-centric-redesign-design.md), but Story
-    /// Arc can.
-    /// </summary>
     [Fact]
     public void StoryArcGroup_SeparatesIssuesWithinOneGenericSeries()
     {
@@ -225,9 +207,6 @@ public class IssueListFieldCatalogTests
         Assert.Equal("Dawn of War III", descriptor.GroupKey(dawnOfWar));
         Assert.NotEqual(descriptor.GroupKey(damnationCrusade), descriptor.GroupKey(dawnOfWar));
     }
-
-    // --- Phase 4b: configurable Details-table columns
-    // (docs/superpowers/specs/2026-08-27-library-browsing-4b-toolbar-rework-design.md §8) ---
 
     [Fact]
     public void ColumnFields_EveryDescriptor_HasNonNullDisplay()
@@ -291,8 +270,6 @@ public class IssueListFieldCatalogTests
         }
     }
 
-    // --- docs/superpowers/specs/2026-09-12-library-sort-group-axes-design.md ---
-
     [Fact]
     public void NeedsReviewSort_FalseSortsBeforeTrue_AndGroupLabelsCorrectly()
     {
@@ -352,7 +329,6 @@ public class IssueListFieldCatalogTests
     [Fact]
     public void OpenCountGroup_OrdersByRange_NotAlphabetically()
     {
-        // Alphabetically ">1000" < "0-20" (">" sorts before digits) - the range order must not be that.
         var group = IssueListFieldCatalog.GroupFields[IssueListGroupField.OpenCount];
         Assert.True(group.GroupOrder("0-20", ">1000") < 0);
         Assert.True(group.GroupOrder("21-50", "0-20") > 0);
@@ -407,9 +383,7 @@ public class IssueListFieldCatalogTests
 
         Assert.Equal("Reading Status", descriptor.DisplayName);
         Assert.Equal("Ongoing", descriptor.GroupKey(Row(virtualTagValues: new Dictionary<int, string> { [7] = "Ongoing" })));
-        // No entry at all for this tag id (e.g. it wasn't enabled when this row was built).
         Assert.Equal("Unspecified", descriptor.GroupKey(Row()));
-        // Different tag id present, but not this one.
         Assert.Equal("Unspecified", descriptor.GroupKey(Row(virtualTagValues: new Dictionary<int, string> { [99] = "Ongoing" })));
     }
 }

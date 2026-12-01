@@ -8,10 +8,7 @@
              x:Class="Paperbunkr.App.Views.DetailListOptionsOverlay"
              x:DataType="vm:DetailListOptionsViewModel">
 
-    <!-- Detail list options (docs/superpowers/specs/2026-10-19-detail-layouts-v2-design.md): the Library List Options' powers for the
-         comic and manga detail screens - any Library field, three caption lines, card elements, cover fit, sort and group. -->
     <UserControl.Resources>
-        <!-- One checkable, width-editable column row - shared by the comic List and manga Chapters lists. -->
         <DataTemplate x:Key="ColumnRowTemplate" x:DataType="vm:DetailListOptionField">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
@@ -38,7 +35,6 @@
             </StackPanel>
 
             <Panel Grid.Row="2" Margin="18,14" MinHeight="320">
-                <!-- POSTER: caption lines, overlays, cover fit -->
                 <StackPanel IsVisible="{Binding IsPosterTab}" Spacing="10">
                     <TextBlock Classes="hint" Text="Up to three lines of text under each cover, from any issue field." />
                     <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
@@ -63,7 +59,6 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- LIST: every Library field as a column -->
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,*" IsVisible="{Binding IsListTab}">
                     <TextBlock Grid.ColumnSpan="2" Classes="hint" Margin="0,0,0,8"
                                Text="Tick the columns to show; order and width also follow drags on the list's header." />
@@ -78,7 +73,6 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- CARD: tile text elements, status, cover fit -->
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsCardTab}">
                     <TextBlock Grid.ColumnSpan="2" Classes="hint" Margin="0,0,0,8"
                                Text="The title is the card's headline; the other ticked items make its second line, in this order." />
@@ -102,7 +96,6 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- MANGA COLUMNS -->
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,*" IsVisible="{Binding IsChaptersTab}">
                     <TextBlock Grid.ColumnSpan="2" Classes="hint" Margin="0,0,0,8"
                                Text="Chapter columns: the chapter marks plus any issue field. Order and width also follow header drags." />
@@ -117,7 +110,6 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- SORT & GROUP (both detail types) -->
                 <StackPanel IsVisible="{Binding IsSortTab}" Spacing="10">
                     <TextBlock Classes="hint" Text="How the issues are ordered and split into sections. Specials share the sort and are never grouped." IsVisible="{Binding IsComic}" />
                     <TextBlock Classes="hint" Text="How the chapters are ordered and split into sections." IsVisible="{Binding IsManga}" />

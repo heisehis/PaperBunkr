@@ -14,13 +14,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Reading Lists section (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md, approach 2 - rebuilt beside the previous
-/// screen and swapped in, as the Continuity redesign was): a gallery home (<see cref="Gallery"/>) and an open list (<see cref="List"/>). This
-/// is the one object <see cref="MainViewModel"/> holds, and it keeps the previous screen's outside contract (<see cref="EnsureListLoaded"/>,
-/// <see cref="RefreshSidebar"/>, <see cref="LoadReadingList"/>, <see cref="PlaceCreatedList"/>, <see cref="OpenContinuity"/>,
-/// <see cref="InvalidateForecast"/>, <see cref="ArcSourceOptions"/>).
-/// </summary>
 public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuProvider
 {
     public ReadingListsScreenViewModel(
@@ -90,7 +83,6 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
     [RelayCommand] private Task ReviewLists() => OpenReviewAsync(Array.Empty<int>());
     [RelayCommand] private async Task ReviewHistory() { IsReviewMode = true; await Review.ShowHistoryAsync(); }
 
-    /// <summary>Gallery or an open list.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGalleryMode))]
     private bool _isListMode;
@@ -99,14 +91,12 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
 
     public static ArcSourceOption[] ArcSourceOptions => ReadingListPageViewModel.ArcSourceOptions;
 
-    /// <summary>Delegates to the list page (its Continuity link opens the continuity).</summary>
     public Action<int>? OpenContinuity
     {
         get => List.OpenContinuity;
         set => List.OpenContinuity = value;
     }
 
-    /// <summary>Called on every visit: reload whichever view is showing. The first visit lands on the gallery.</summary>
     public void EnsureListLoaded()
     {
         if (IsReviewMode) return;
@@ -120,7 +110,6 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
         }
     }
 
-    /// <summary>Refreshes what shows lists - the gallery, and the open list's rail.</summary>
     public void RefreshSidebar()
     {
         Gallery.Refresh();
@@ -142,7 +131,6 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
         }
     }
 
-    /// <summary>Back to the gallery, optionally inside a folder (the hero's folder link, ⌂ on the rail).</summary>
     public void ShowGallery(int? folderId)
     {
         List.EndEditCommand.Execute(null);
@@ -160,10 +148,6 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
         Gallery.FilterByTag(tag);
     }
 
-    /// <summary>
-    /// A list just created by the New Reading List dialog goes into the folder the user is looking at (decision Q8): the gallery's folder,
-    /// or the open list's folder.
-    /// </summary>
     public void PlaceCreatedList(int listId)
     {
         int? folder = IsListMode ? List.FolderId : Gallery.CurrentFolderId;
@@ -177,7 +161,6 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
 
     public void InvalidateForecast() => List.InvalidateForecast();
 
-    /// <summary>Quick-create a blank list in the folder being looked at and open it (the empty gallery's "New list" button).</summary>
     [RelayCommand]
     private void CreateNew(string? name = null)
     {
@@ -201,14 +184,11 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
         LoadReadingList(listId, triggerEntrance: true);
     }
 
-    /// <summary>Export ▸ from a gallery tile: opens that list (exports work on the open list), then runs the export.</summary>
     private async Task ExportListAsync(ReadingListExportRequest request)
     {
         LoadReadingList(request.ListId, triggerEntrance: true);
         await List.ExportAs(request.Format);
     }
-
-    // --- Right-click menus: gallery tiles, rail covers, path rows, tag pills ---
 
     IReadOnlyList<ContextMenuEntry>? IContextMenuProvider.BuildContextMenu(object? target) => target switch
     {

@@ -6,10 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>
-/// The rest of docs/superpowers/specs/2026-10-12-continuity-sources-design.md: Metron universe designations (§3), character/team provider ids
-/// that survive a prune (§5) and the <c>AddEventOrderEvidence</c> migration. No network.
-/// </summary>
 public class ContinuitySourcesTests : IdentityTestDb
 {
     private sealed class FakeUniverses : IMetronUniverses
@@ -50,8 +46,6 @@ public class ContinuitySourcesTests : IdentityTestDb
         return context.Continuities.Single(c => c.Id == id);
     }
 
-    // ---------- universe designations ----------
-
     [Fact]
     public async Task UniverseSweep_RefreshesAllFourFieldsFromMetron()
     {
@@ -85,7 +79,7 @@ public class ContinuitySourcesTests : IdentityTestDb
         await ContinuityUniverseSweep.RunAsync(Factory, fake, 1, CancellationToken.None);
 
         Assert.Equal(new[] { 1, 2 }, fake.Asked);
-        Assert.Equal((string.Empty, string.Empty, string.Empty), (Read(plain).Designation, Read(plain).Publisher, Read(plain).Description)); // "asked, none"
+        Assert.Equal((string.Empty, string.Empty, string.Empty), (Read(plain).Designation, Read(plain).Publisher, Read(plain).Description));
         Assert.Equal("Earth-2", Read(named).Designation);
         Assert.Equal("The DC Universe.", Read(named).Description);
     }
@@ -101,10 +95,8 @@ public class ContinuitySourcesTests : IdentityTestDb
 
         Assert.Equal(0, updated);
         Assert.Equal("My Earth", Read(kept).Designation);
-        Assert.Null(Read(waiting).Designation);                              // still to be asked next run
+        Assert.Null(Read(waiting).Designation);
     }
-
-    // ---------- character / team provider ids ----------
 
     [Fact]
     public void ProviderIds_GoWithAPrunedCharacter_SoARecreatedOneCanHaveItBack()
@@ -123,7 +115,7 @@ public class ContinuitySourcesTests : IdentityTestDb
         {
             context.Issues.Single(i => i.Id == issues[0].Id).Characters = string.Empty;
             context.SaveChanges();
-            CharacterResolver.SyncFromIssue(context, issues[0].Id);                 // the only appearance goes; the character is pruned
+            CharacterResolver.SyncFromIssue(context, issues[0].Id);
             Assert.Empty(context.Characters);
             Assert.Empty(context.ComicMetadataExternalIds);
         }
@@ -151,13 +143,13 @@ public class ContinuitySourcesTests : IdentityTestDb
         context.AddRange(live, fresh, team);
         context.SaveChanges();
         context.ComicMetadataExternalIds.AddRange(
-            new ComicMetadataExternalId { EntityKind = ComicMetadataEntityKind.Character, EntityId = 9999, Provider = ComicProvider.Metron, ExternalId = "10" },     // dead owner
+            new ComicMetadataExternalId { EntityKind = ComicMetadataEntityKind.Character, EntityId = 9999, Provider = ComicProvider.Metron, ExternalId = "10" },
             new ComicMetadataExternalId { EntityKind = ComicMetadataEntityKind.Character, EntityId = live.Id, Provider = ComicProvider.Metron, ExternalId = "11" },
             new ComicMetadataExternalId { EntityKind = ComicMetadataEntityKind.Team, EntityId = 8888, Provider = ComicProvider.ComicVine, ExternalId = "20" });
         context.SaveChanges();
 
-        ComicMetadataExternalIdSync.AttachEntityId(context, ComicMetadataEntityKind.Character, ComicProvider.Metron, fresh.Id, 10);      // taken over
-        ComicMetadataExternalIdSync.AttachEntityId(context, ComicMetadataEntityKind.Character, ComicProvider.Metron, fresh.Id, 11);      // owned by a live row: refused
+        ComicMetadataExternalIdSync.AttachEntityId(context, ComicMetadataEntityKind.Character, ComicProvider.Metron, fresh.Id, 10);
+        ComicMetadataExternalIdSync.AttachEntityId(context, ComicMetadataEntityKind.Character, ComicProvider.Metron, fresh.Id, 11);
         ComicMetadataExternalIdSync.AttachEntityId(context, ComicMetadataEntityKind.Team, ComicProvider.ComicVine, team.Id, 20);
 
         var ids = context.ComicMetadataExternalIds.ToList();
@@ -166,8 +158,6 @@ public class ContinuitySourcesTests : IdentityTestDb
         Assert.Equal(team.Id, ids.Single(e => e.EntityKind == ComicMetadataEntityKind.Team).EntityId);
         Assert.Equal(3, ids.Count);
     }
-
-    // ---------- migration ----------
 
     [Fact]
     public void Migration_AddsTheEvidenceTable_AndTheDesignationColumn_ForwardAndBack()
@@ -189,7 +179,7 @@ public class ContinuitySourcesTests : IdentityTestDb
 
                 Assert.Throws<DbUpdateException>(() =>
                 {
-                    context.EventOrderEvidence.Add(new EventOrderEvidence { StoryEventId = ev.Id, Provider = EventOrderProvider.Cbro });       // one row per (event, provider)
+                    context.EventOrderEvidence.Add(new EventOrderEvidence { StoryEventId = ev.Id, Provider = EventOrderProvider.Cbro });
                     context.SaveChanges();
                 });
                 context.ChangeTracker.Clear();
@@ -198,7 +188,7 @@ public class ContinuitySourcesTests : IdentityTestDb
                 context.SaveChanges();
                 Assert.Null(context.Continuities.Single().Designation);
 
-                context.StoryEvents.Remove(context.StoryEvents.Single());                       // evidence goes with its event
+                context.StoryEvents.Remove(context.StoryEvents.Single());
                 context.SaveChanges();
                 Assert.Empty(context.EventOrderEvidence);
             }
@@ -208,8 +198,8 @@ public class ContinuitySourcesTests : IdentityTestDb
                 var migrator = context.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
                 var all = context.Database.GetMigrations().ToList();
                 string previous = all[all.IndexOf(all.Single(m => m.EndsWith("_AddEventOrderEvidence", StringComparison.Ordinal))) - 1];
-                migrator.Migrate(previous);                                                      // down …
-                migrator.Migrate();                                                              // … and up again
+                migrator.Migrate(previous);
+                migrator.Migrate();
                 Assert.Empty(context.EventOrderEvidence);
             }
         }

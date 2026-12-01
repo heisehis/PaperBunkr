@@ -8,7 +8,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>A text box reached with the arrow keys (or a controller) is only browsed: it does not take typing and the arrows go on past it, until Enter starts editing (docs/superpowers/specs/2026-10-03-input-service-design.md §14.4).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class TextEntryModeTests
 {

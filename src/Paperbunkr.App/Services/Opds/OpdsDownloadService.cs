@@ -12,17 +12,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Opds;
 
-/// <summary>
-/// Downloads a catalog entry into the Downloads folder, imports that exact file, and applies the catalog's descriptive values
-/// (docs/superpowers/specs/2026-10-27-books-slice4c-opds-design.md §5). Values are only filled into empty fields and are recorded as "OPDS".
-/// </summary>
 public sealed class OpdsDownloadService
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
     private readonly OpdsClient _client;
     private readonly Func<string, Task<int?>> _importFile;
 
-    /// <param name="importFile">Imports one file into the book library and returns the new book's id (null when it was not added); the default uses the folder scanner's single-file import.</param>
     public OpdsDownloadService(Func<PaperbunkrDbContext>? contextFactory = null, OpdsClient? client = null, Func<string, Task<int?>>? importFile = null)
     {
         _contextFactory = contextFactory ?? PaperbunkrDb.CreateContext;
@@ -106,10 +101,6 @@ public sealed class OpdsDownloadService
             });
     }
 
-    /// <summary>
-    /// Which of <paramref name="entries"/> are already in the library: downloaded from this catalog before (and the book still exists), or a book
-    /// with the same title and author.
-    /// </summary>
     public HashSet<string> InLibrary(int catalogId, IEnumerable<OpdsEntry> entries)
     {
         using var context = _contextFactory();

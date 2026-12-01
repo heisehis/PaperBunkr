@@ -6,13 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="AniListMetadataProvider"/> (docs/superpowers/specs/2026-08-18-metadata-
-/// model-phase5b-anilist-adapter-design.md) entirely against a fake <see cref="HttpMessageHandler"/>
-/// - no real network calls, consistent with AniList's own terms against hammering the live API even
-/// for CI runs. Rate limiting is exercised indirectly (a single call per test never trips the
-/// min-interval gate); the header/Retry-After parsing itself doesn't need a live retry loop to verify.
-/// </summary>
 public class AniListMetadataProviderTests
 {
     private const string SearchResponseJson = """
@@ -103,7 +96,7 @@ public class AniListMetadataProviderTests
         Assert.Equal(new[] { "Action", "Adventure" }, metadata.GenreTags);
         Assert.NotNull(metadata.OtherTags);
         Assert.Contains(metadata.OtherTags!, t => t.Value == "Pirates" && t.Category == "Uncategorized");
-        Assert.DoesNotContain(metadata.OtherTags!, t => t.Value == "Late Reveal"); // isMediaSpoiler: true excluded
+        Assert.DoesNotContain(metadata.OtherTags!, t => t.Value == "Late Reveal");
     }
 
     [Fact]
@@ -221,7 +214,6 @@ public class AniListMetadataProviderTests
     [Fact]
     public async Task SearchAsync_ServiceUnavailable_ThrowsProviderUnavailable()
     {
-        // AniList's own documented shape for a severe outage: HTTP 403 with a GraphQL error body.
         var provider = CreateProvider(new StubHandler((_, _) => JsonResponse(HttpStatusCode.Forbidden, GraphQlErrorResponseJson)));
 
         await Assert.ThrowsAsync<MetadataProviderUnavailableException>(() => provider.SearchAsync("anything", CancellationToken.None));
@@ -238,8 +230,6 @@ public class AniListMetadataProviderTests
     [Fact]
     public async Task SearchAsync_SuccessfulCallWithZeroMedia_ReturnsEmpty_DoesNotThrow()
     {
-        // The genuine "no such series" case - a successful call whose Page.media is an empty array,
-        // not a null/failed response - must stay distinguishable from the failure cases above.
         const string emptyResultsJson = """{ "data": { "Page": { "media": [] } } }""";
         var provider = CreateProvider(new StubHandler((_, _) => JsonResponse(HttpStatusCode.OK, emptyResultsJson)));
 

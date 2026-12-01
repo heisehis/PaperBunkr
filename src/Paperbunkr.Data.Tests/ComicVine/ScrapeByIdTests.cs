@@ -61,9 +61,9 @@ public class IssueDetailsApplierTests
         var changed = IssueDetailsApplier.Apply(issue, withConcepts, ScrapeFieldPolicy.Default,
             new StoryArcPositions(new[] { "4", string.Empty }, AlternateCount: 12));
 
-        Assert.Equal("Spawn", issue.MainCharacterOrTeam);                 // the first character
+        Assert.Equal("Spawn", issue.MainCharacterOrTeam);
         Assert.Equal("Endgame Arc, Hell Arc", issue.SeriesGroup);
-        Assert.Equal("4", issue.StoryArcNumber);                          // the arc with no known position is dropped
+        Assert.Equal("4", issue.StoryArcNumber);
         Assert.Equal("4", issue.AlternateNumber);
         Assert.Equal(12, issue.AlternateCount);
         Assert.Equal(new[] { "Resurrection", "Time Travel" }, issue.Tags.Where(t => t.Field == IssueTagField.Tags).Select(t => t.Value).OrderBy(v => v));
@@ -107,12 +107,6 @@ public class IssueDetailsApplierTests
     [Fact]
     public void GenreDuplicatedWithinTheSameResponse_IsWrittenOnlyOnce()
     {
-        // Real-world crash (2026-09-24): ComicVine returning the same genre name twice for one issue
-        // used to add two IssueTag rows with the same (Field, Value), since the old code filtered
-        // details.Genres against a HashSet snapshot taken once before the loop instead of updating it
-        // as each genre was added. The duplicate row then crashed IssuePropertiesScreenViewModel's
-        // ApplyTagRows the next time that issue was opened for editing (ToDictionary on a case-
-        // insensitive duplicate key).
         var issue = new Issue { Number = "263" };
         var details = Details() with { Genres = new[] { "Super-Hero", "Super-Hero" } };
 
@@ -139,10 +133,10 @@ public class IssueDetailsApplierTests
         Assert.Equal("Rat City", issue.Locations);
         Assert.Equal((2016, 5, 1), (issue.Year, issue.Month, issue.Day));
         Assert.Equal(new DateTime(2016, 5, 4), issue.ReleasedTime);
-        Assert.Equal("Todd", issue.Writer);                       // a repeated credit is listed once
+        Assert.Equal("Todd", issue.Writer);
         Assert.Equal("Greg", issue.Colorist);
-        Assert.Null(issue.Penciller);                             // ComicVine named nobody for it
-        Assert.DoesNotContain(ScrapeField.Number, changed);       // already equal: not a change
+        Assert.Null(issue.Penciller);
+        Assert.DoesNotContain(ScrapeField.Number, changed);
         Assert.Contains(ScrapeField.Title, changed);
         Assert.Contains(ScrapeField.Writer, changed);
     }
@@ -166,9 +160,9 @@ public class IssueDetailsApplierTests
 
         var changed = IssueDetailsApplier.Apply(issue, Details(), policy);
 
-        Assert.Equal("Mine", issue.Title);                        // has a value, overwrite off
-        Assert.Equal("A story.", issue.Summary);                  // empty, so filled
-        Assert.Null(issue.Characters);                            // not enabled
+        Assert.Equal("Mine", issue.Title);
+        Assert.Equal("A story.", issue.Summary);
+        Assert.Null(issue.Characters);
         Assert.Equal(new[] { ScrapeField.Summary }, changed);
     }
 
@@ -240,8 +234,6 @@ public class ScrapeByIdServiceTests : AcquisitionTestBase
     [Fact]
     public async Task ScrapeMaterializesTheDerivedCreatorIndex()
     {
-        // docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md - a scrape must index
-        // Character/Team/Location/Creator/Publisher, not just write the flat Issue string fields.
         var (wantedId, issueId) = Seed();
         var source = new FakeSource(id => id == 4321 ? Details() : null);
 

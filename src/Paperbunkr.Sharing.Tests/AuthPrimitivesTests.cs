@@ -6,7 +6,6 @@ namespace Paperbunkr.Sharing.Tests;
 
 public class AuthPrimitivesTests
 {
-    // Low iteration count keeps the suite fast; the format and comparison logic under test don't depend on it.
     private const int FastIterations = 1_000;
 
     [Fact]
@@ -49,10 +48,10 @@ public class AuthPrimitivesTests
         var (token, _) = store.Create();
 
         time.Advance(TimeSpan.FromMinutes(9));
-        Assert.True(store.TryValidate(token));      // slides: now expires 10 min from here
+        Assert.True(store.TryValidate(token));
 
         time.Advance(TimeSpan.FromMinutes(9));
-        Assert.True(store.TryValidate(token));      // would have expired without the slide
+        Assert.True(store.TryValidate(token));
 
         time.Advance(TimeSpan.FromMinutes(11));
         Assert.False(store.TryValidate(token));
@@ -80,7 +79,7 @@ public class AuthPrimitivesTests
         var tokens = Enumerable.Range(0, 50).Select(_ => store.Create().Token).ToList();
 
         Assert.Equal(50, tokens.Distinct().Count());
-        Assert.All(tokens, t => Assert.True(t.Length >= 42)); // 32 random bytes, base64url
+        Assert.All(tokens, t => Assert.True(t.Length >= 42));
     }
 
     [Fact]
@@ -99,7 +98,7 @@ public class AuthPrimitivesTests
         Assert.True(limiter.IsBlocked("10.0.0.5", out TimeSpan retryAfter));
         Assert.True(retryAfter > TimeSpan.Zero && retryAfter <= TimeSpan.FromMinutes(1));
         Assert.Equal("10.0.0.5", lockedKey);
-        Assert.False(limiter.IsBlocked("10.0.0.6", out _)); // per-client
+        Assert.False(limiter.IsBlocked("10.0.0.6", out _));
 
         time.Advance(TimeSpan.FromMinutes(1) + TimeSpan.FromSeconds(1));
         Assert.False(limiter.IsBlocked("10.0.0.5", out _));
@@ -132,7 +131,7 @@ public class AuthPrimitivesTests
         limiter.RecordFailure("c");
         limiter.RecordFailure("c");
 
-        Assert.False(limiter.IsBlocked("c", out _)); // counter restarted, only 2 since the success
+        Assert.False(limiter.IsBlocked("c", out _));
     }
 
     [Theory]
@@ -144,7 +143,7 @@ public class AuthPrimitivesTests
     [InlineData("172.32.0.1", false)]
     [InlineData("192.168.1.20", true)]
     [InlineData("169.254.10.10", true)]
-    [InlineData("100.64.0.1", true)]     // Tailscale / CGNAT
+    [InlineData("100.64.0.1", true)]
     [InlineData("100.127.255.255", true)]
     [InlineData("100.128.0.1", false)]
     [InlineData("8.8.8.8", false)]

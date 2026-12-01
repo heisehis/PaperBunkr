@@ -2,7 +2,6 @@ using Paperbunkr.Data.ComicVine;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary><see cref="ComicVineImagePacer"/>: ComicVine's own cover images are fetched one at a time, spaced like its API (reported 2026-10-21).</summary>
 [Collection("ScrapeOrchestratorStatics")]
 public sealed class ComicVineImagePacerTests : IDisposable
 {

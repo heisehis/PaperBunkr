@@ -3,13 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the new nullable <see cref="Issue.PageFitModeOverride"/>/<see cref="Issue.AutoRotateOverride"/>
-/// columns (docs/superpowers/specs/2026-08-10-reader-polish-core-viewing-controls-design.md §3,
-/// migration <c>AddReaderFitModeAndAutoRotate</c>) round-trip correctly through EF - in particular
-/// that <see cref="ImageFitMode"/>'s <c>HasConversion&lt;string&gt;()</c> mapping (same pattern as
-/// <see cref="Issue.ReadingModeOverride"/>) handles a null value correctly, not just a set one.
-/// </summary>
 public class IssueReaderOverridesTests : IDisposable
 {
     private readonly string _dbPath;
@@ -72,11 +65,6 @@ public class IssueReaderOverridesTests : IDisposable
         Assert.True(reloaded.AutoRotateOverride);
     }
 
-    /// <summary>
-    /// New nullable columns from migration <c>AddReaderPolishSettings</c> (docs/superpowers/specs/
-    /// 2026-08-10-reader-polish-continuous-scroll-chrome-overlays-design.md §9/§11) - same
-    /// null-by-default/round-trips-when-set shape as <see cref="PageFitModeOverride"/> above.
-    /// </summary>
     [Fact]
     public void Issue_WithNoAdjustmentOverridesSet_ReadsBackAllFourColumnsAsNull()
     {
@@ -125,12 +113,6 @@ public class IssueReaderOverridesTests : IDisposable
         Assert.Equal(-0.4f, reloaded.GammaOverride);
     }
 
-    /// <summary>
-    /// New nullable columns from migration <c>AddPageLayoutModeSettings</c> (docs/superpowers/specs/
-    /// 2026-08-15-reader-double-page-spread-design.md §2) - same null-by-default/round-trips-when-set
-    /// shape as <see cref="PageFitModeOverride"/> above, for both the Series and Issue layers of the
-    /// resolution chain.
-    /// </summary>
     [Fact]
     public void SeriesAndIssue_WithNoPageLayoutModeSet_ReadBackAsNull()
     {

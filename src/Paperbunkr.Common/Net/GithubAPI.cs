@@ -23,7 +23,7 @@ namespace cYo.Common.Net
 			if (response == null || response.status.Contains("Error"))
 				return false;
 
-			return response.status == "ahead"; //"ahead" means that we have a new update available. "identical" or "behind" are also possible values.
+			return response.status == "ahead";
 		}
 
 		public async Task ExecuteAsync()

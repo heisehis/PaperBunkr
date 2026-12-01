@@ -86,12 +86,12 @@ public class OrganizerStoreTests : AcquisitionTestBase
         log.Record(second, "old3", "new3");
 
         var last = log.GetLastBatch();
-        Assert.Equal(new[] { "old3", "old2" }, last.Select(m => m.OldPath));        // newest move first
+        Assert.Equal(new[] { "old3", "old2" }, last.Select(m => m.OldPath));
 
         log.MarkBatchReverted(second);
 
-        Assert.Empty(log.GetLastBatch());                                            // only the most recent run is ever undoable: the earlier one does not resurface
-        Assert.Equal(3, Context.OrganizeMoves.Count());                              // nothing was deleted
+        Assert.Empty(log.GetLastBatch());
+        Assert.Equal(3, Context.OrganizeMoves.Count());
         Assert.Equal(2, Context.OrganizeMoves.Count(m => m.IsReverted));
     }
 }

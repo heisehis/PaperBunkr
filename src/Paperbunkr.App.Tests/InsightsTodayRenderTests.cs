@@ -12,8 +12,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Not an assertion: with PB_RENDER_OUT set, writes the Insights Today tab as a PNG per theme for a human look
-/// (docs/superpowers/specs/2026-10-20-insights-today-redesign-design.md §Testing). The data is stand-in rows - no covers, so the cover plates are blank.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class InsightsTodayRenderTests : IDisposable
 {

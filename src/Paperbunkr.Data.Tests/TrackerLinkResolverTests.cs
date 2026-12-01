@@ -5,15 +5,6 @@ using Paperbunkr.Data.Tracking;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="TrackerLinkResolver"/> (docs/superpowers/specs/2026-08-23-tracker-write-
-/// back-sync-design.md) against a fake <see cref="ITrackerSearchProvider"/> - no real network
-/// involved, same shape as <see cref="MetadataLinkResolverTests"/>. The one thing these tests exist
-/// to prove that <c>MetadataLinkResolverTests</c> doesn't need to: <see cref="TrackerLinkResolver.Link"/>
-/// touches only <see cref="TrackingLink"/>, never <see cref="ExternalMediaId"/>/<see cref="SeriesTitle"/>/
-/// <see cref="ExternalMetadataSnapshot"/> - the tracker-vs-scraper boundary this feature's design
-/// spec calls out as load-bearing.
-/// </summary>
 public class TrackerLinkResolverTests : IDisposable
 {
     private readonly string _dbPath;

@@ -6,19 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// The undo/redo snapshot of a single <see cref="Book"/>'s editable metadata
-/// (docs/superpowers/specs/2026-08-27-book-properties-editor-design.md) - the book-row equivalent of
-/// <see cref="Paperbunkr.App.Services.MetadataEditHistoryService.CaptureSnapshot"/> for issues.
-///
-/// Covers the fields the Book Properties overlay writes onto the <see cref="Book"/> row itself: title, author, summary, published date,
-/// series *membership* (<see cref="Book.BookSeriesId"/>), and (Books slice 1) subtitle, publisher, language, ISBN, series index, rating,
-/// reading status and the Genre / Tags sets. Series-level Author/SortName edits and cover changes are out of scope for undo/redo (a shared-row
-/// edit and a file-cache write respectively), and so are the provenance rows.
-///
-/// The tag keys are only captured when the caller loaded <see cref="Book.Tags"/> (<c>Include(b =&gt; b.Tags)</c>); a snapshot without them
-/// leaves tags alone on <see cref="Apply"/>, so a capture from a book whose tags were not loaded can never wipe them.
-/// </summary>
 public static class BookMetadataSnapshot
 {
     private const string TitleKey = "Title";

@@ -9,11 +9,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// Headless checks that the Continuity screen's compiled XAML loads and lays out with real data (docs/superpowers/specs/
-/// 2026-09-28-continuity-screen-redesign-design.md, "Testing"): the continuity page with its hero, collage and runs, the event page, and
-/// the timeline histogram jumping to a year. A build alone doesn't prove XAML loads (CLAUDE.md), so each view is constructed and shown.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContinuityScreenViewTests : ContinuityScreenTestBase
 {
@@ -50,7 +45,6 @@ public class ContinuityScreenViewTests : ContinuityScreenTestBase
         window.UpdateLayout();
     }
 
-    /// <summary>The Fluent theme and the app tokens the views' StaticResources need (App.axaml isn't loaded headless).</summary>
     private static void WithThemeAndTokens(Action body)
     {
         TestAppBuilder.EnsureInitialized();
@@ -63,8 +57,6 @@ public class ContinuityScreenViewTests : ContinuityScreenTestBase
             ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
             ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
             ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-            // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-            // shared app resources (a transition caught mid-flight then reads as the wrong colour).
             ["PbMotionFast"] = TimeSpan.Zero,
             ["PbMotionStandard"] = TimeSpan.Zero,
             ["PbMotionLarge"] = TimeSpan.Zero,
@@ -173,10 +165,6 @@ public class ContinuityScreenViewTests : ContinuityScreenTestBase
         });
     }
 
-    /// <summary>
-    /// Regression (2026-09-28, reported on screen): opening Related events or the Needs review filter on an event page crashed the app
-    /// with a stack overflow (0xc00000fd, so no crash log).
-    /// </summary>
     [Fact]
     public void EventPage_OpeningRelatedEvents_AndTheNeedsReviewFilter_LaysOut()
     {

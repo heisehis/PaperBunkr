@@ -6,10 +6,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Shell wiring for the Library bulk actions (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md): the Paste Data and Merge
-/// series overlays, the confirmations, the clipboard/navigation hooks. Kept out of the main file, which other work also edits.
-/// </summary>
 public partial class MainViewModel
 {
     public PasteDataScreenViewModel PasteData { get; private set; } = null!;
@@ -22,7 +18,6 @@ public partial class MainViewModel
     [ObservableProperty]
     private bool _isMergeSeriesOverlayOpen;
 
-    /// <summary>Called once from the constructor, after <see cref="Library"/> and <see cref="Dialogs"/> exist.</summary>
     private void WireLibraryBulkActions()
     {
         PasteData = new PasteDataScreenViewModel(ClosePasteDataOverlay, (ids, fields) => Library.ApplyPastedData(ids, fields));

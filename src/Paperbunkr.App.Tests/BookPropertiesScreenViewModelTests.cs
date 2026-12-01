@@ -5,13 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BookPropertiesScreenViewModel"/> (docs/superpowers/specs/2026-08-27-book-
-/// properties-editor-design.md, Piece B2). Temp SQLite via
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/>, same pattern as
-/// <see cref="BooksScreenViewModelTests"/>; <see cref="AvaloniaTestCollection"/> for cover-bitmap
-/// construction.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookPropertiesScreenViewModelTests : IDisposable
 {
@@ -219,14 +212,13 @@ public class BookPropertiesScreenViewModelTests : IDisposable
         vm.SaveCommand.Execute(null);
 
         Assert.True(history.CanUndo);
-        // Undo restores the book title but NOT the series author (out of undo scope).
         history.Undo(PaperbunkrDb.CreateContext);
         var book = GetBook(id);
         Assert.Equal("Old", book.Title);
 
         using var context = PaperbunkrDb.CreateContext();
         Assert.Equal("SA", context.BookSeries.Single(s => s.Name == "S").Author);
-        Assert.False(history.CanUndo); // only one entry was recorded
+        Assert.False(history.CanUndo);
     }
 
     [Fact]

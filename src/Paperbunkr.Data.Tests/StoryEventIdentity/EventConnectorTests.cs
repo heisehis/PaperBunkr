@@ -4,17 +4,12 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>
-/// <see cref="EventConnectorSweep"/> end to end (docs/superpowers/specs/2026-10-12-continuity-sources-design.md §3-§4): strong local
-/// inferences, the Metron reading-list chain, the removal of what only Wikidata ever supported. No network.
-/// </summary>
 public class EventConnectorTests : IdentityTestDb
 {
     private (int Planet, int War) SeedHulkEvents()
     {
         using (var context = NewContext())
         {
-            // Unrelated issue numbers and no shared series: nothing local can connect these two.
             context.Series.Add(new Series { Name = "Incredible Hulk", Issues = { new Issue { Number = "92", Year = 2006, Month = 4, Publisher = "Marvel Comics" } } });
             context.Series.Add(new Series { Name = "World War Hulk", Issues = { new Issue { Number = "1", Year = 2007, Month = 6, Publisher = "Marvel" } } });
             context.SaveChanges();
@@ -74,7 +69,7 @@ public class EventConnectorTests : IdentityTestDb
     public async Task MetronChain_NeighbourThatMatchesNoEventOrSeveral_IsSkipped()
     {
         var (planet, _) = SeedHulkEvents();
-        AddEvent("World War Hulk (2007)", StoryEventOrigin.User, AddSeries("WWH Prologue", "1"));      // a second event with the same name key
+        AddEvent("World War Hulk (2007)", StoryEventOrigin.User, AddSeries("WWH Prologue", "1"));
         AddMetronList(planet, "77", "Planet Hulk", previous: "Some Event We Do Not Have", next: "World War Hulk");
 
         await EventConnectorSweep.RunAsync(Factory, CancellationToken.None);
@@ -102,7 +97,7 @@ public class EventConnectorTests : IdentityTestDb
         using (var context = NewContext())
         {
             Assert.Empty(context.EventRelations);
-            EventRelationResolver.TryCreate(context, war, planet, RelationType.Prequel);        // yours, the other way round
+            EventRelationResolver.TryCreate(context, war, planet, RelationType.Prequel);
         }
 
         AddMetronList(planet, "77", "Planet Hulk", next: "World War Hulk");
@@ -148,7 +143,7 @@ public class EventConnectorTests : IdentityTestDb
         int t2 = AddEvent("Thor Two", StoryEventOrigin.User, AddSeries("Thor Annual", ("1", 2009, 1)));
         using (var context = NewContext())
         {
-            EventRelationResolver.TryCreate(context, t1, t2, RelationType.Prequel);     // yours
+            EventRelationResolver.TryCreate(context, t1, t2, RelationType.Prequel);
         }
 
         var first = await EventConnectorSweep.RunAsync(Factory, CancellationToken.None);
@@ -160,7 +155,6 @@ public class EventConnectorTests : IdentityTestDb
             Assert.Equal((war, planet, RelationType.Continuation), (inferred.SourceEventId, inferred.TargetEventId, inferred.RelationType));
             Assert.Equal("Continues straight on: Hulk #105 → #106", inferred.Evidence.Single().ProviderRelationType);
 
-            // The evidence goes: World War Hulk loses its issue.
             context.EventMemberships.RemoveRange(context.EventMemberships.Where(m => m.StoryEventId == war));
             context.SaveChanges();
         }

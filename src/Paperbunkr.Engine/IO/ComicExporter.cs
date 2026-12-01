@@ -49,9 +49,9 @@ namespace cYo.Projects.ComicRack.Engine.IO
 		{
 			comicBooks = books.ToList();
             comicBook = comicBooks[0].Clone<ComicBook>();
-			comicInfo = CombinedComics.GetComicInfo(comicBooks); // This returns a new instance
+			comicInfo = CombinedComics.GetComicInfo(comicBooks);
 			comicInfo.Tags = comicInfo.Tags.AppendUniqueValueToList(setting.TagsToAppend);
-            comicBook.SetInfo(comicInfo, onlyUpdateEmpty: false); // Replace values in the ComicBook with the new Combined ComicInfo
+            comicBook.SetInfo(comicInfo, onlyUpdateEmpty: false);
             this.setting = setting;
 			this.sequence = sequence;
 		}
@@ -65,11 +65,9 @@ namespace cYo.Projects.ComicRack.Engine.IO
 				{
 					throw new InvalidOperationException(StringUtility.Format(TR.Messages["OutputFileExists", "Output file '{0}' already exists!"], targetPath));
 				}
-				// Check if the file already exists in the database.
 				bool existsInDatabase = FileIsInDatabase?.Invoke(targetPath, ComicBook.FilePath) ?? false;
 				if (File.Exists(targetPath) && existsInDatabase && setting.Target == ExportTarget.ReplaceSource)
 				{
-					// If the file exists in the database and we are replacing the source, we throw an exception
 					throw new InvalidOperationException(StringUtility.Format(TR.Messages["AlreadyExistsInDatabase", "This operation would result in a duplicate entry in the database, Output file '{0}' already exists in the library"], targetPath));
 				}
 				if ((setting.AddToLibrary || setting.Target == ExportTarget.ReplaceSource) && Providers.Readers.GetFormatProviderType(setting.FormatId) == null)
@@ -103,7 +101,6 @@ namespace cYo.Projects.ComicRack.Engine.IO
 								if (File.Exists(targetPath))
 								{
 									tempFile = EngineConfiguration.Default.GetTempFileName();
-                                    // Pass comicBook instead of comicInfo because it may export a ComicBook.xml and comicInfo is a new instance
                                     comicInfo = storageProvider.Store(provider, comicBook, tempFile, setting); 
                                     ShellFile.DeleteFile(targetPath);
 									File.Move(tempFile, targetPath);

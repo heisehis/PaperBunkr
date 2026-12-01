@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Headless acquisition daemon (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §3).
-       Rule: NEVER reference Avalonia here - AcquisitionDaemonBoundaryTests enforces it, so the daemon can
-       later be extracted into a headless host. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

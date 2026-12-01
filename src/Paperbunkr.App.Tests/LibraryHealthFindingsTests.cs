@@ -13,10 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Library Health's "Collection gaps" and "Metadata consistency" sections (docs/superpowers/specs/2026-10-06-smart-features-design.md
-/// §3.3, §3.4): scan, dismiss, restore, and the row templates built for real from <c>LibrarySection.axaml</c>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryHealthFindingsTests : IDisposable
 {
@@ -55,10 +51,7 @@ public class LibraryHealthFindingsTests : IDisposable
     private static Issue Owned(int number, int? year = null, string? publisher = null) =>
         new() { Number = number.ToString(), Year = year, Publisher = publisher, FilePath = $"C:\\x\\{Guid.NewGuid():N}.cbz" };
 
-    // Row removals are deferred a dispatcher tick in the app; the tests run them at once.
     private static void Now(Action action) => action();
-
-    // ----- Collection gaps -----
 
     [Fact]
     public void Gaps_ScanOnFirstOpen_ListsSeriesWithHoles_AndSummarisesTheHeader()
@@ -133,8 +126,6 @@ public class LibraryHealthFindingsTests : IDisposable
         Assert.Equal(seriesId, opened);
     }
 
-    // ----- Metadata consistency -----
-
     [Fact]
     public void Consistency_Scan_ListsEachSeriesAndCheck_WithItsOutliersInWords()
     {
@@ -184,7 +175,7 @@ public class LibraryHealthFindingsTests : IDisposable
         Assert.Equal(outlier.IssueId, edited);
         using var context = CreateContext();
         Assert.Equal(1960, context.Issues.Single(i => i.Id == outlier.IssueId).Year);
-        Assert.Empty(context.MetadataProposals);     // report-only: no proposal is created
+        Assert.Empty(context.MetadataProposals);
     }
 
     [Fact]
@@ -198,8 +189,6 @@ public class LibraryHealthFindingsTests : IDisposable
         Assert.True(vm.IsClean);
         Assert.Equal("· Nothing inconsistent", vm.HeaderDetail);
     }
-
-    // ----- Row templates -----
 
     private static (Window Window, ContentControl Host) Show(string templateKey, object item)
     {

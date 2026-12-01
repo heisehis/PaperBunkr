@@ -6,12 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// <see cref="SuggestionsChecksViewModel"/> (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Suggestions &amp;
-/// checks"), carrying over the old screen's story-event suggestion and Story Event resolver tests (docs/superpowers/specs/
-/// 2026-09-17-storyevent-continuity-autopopulate-design.md, 2026-09-27-story-event-resolver-design.md §4). No credentials and no network:
-/// verification is a no-op, the sweep has no provider sources and a synchronous runner. Every row removal now waits one dispatcher tick.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SuggestionsChecksViewModelTests : ContinuityScreenTestBase
 {
@@ -52,7 +46,7 @@ public class SuggestionsChecksViewModelTests : ContinuityScreenTestBase
         }
 
         var provider = Make("Hulk: Planet Hulk", StoryEventOrigin.Provider);
-        var mine = Make("Planet Hulk", StoryEventOrigin.User);       // a user event: never merged silently, so it waits for review
+        var mine = Make("Planet Hulk", StoryEventOrigin.User);
         context.SaveChanges();
         return (provider.Id, mine.Id);
     }
@@ -131,20 +125,20 @@ public class SuggestionsChecksViewModelTests : ContinuityScreenTestBase
     {
         var (provider, mine) = SeedPossibleDuplicate();
         var vm = CreateScreen();
-        vm.LoadEvent(provider);                      // the event about to be merged away is open
+        vm.LoadEvent(provider);
         vm.RefreshPossibleDuplicates();
 
         vm.Suggestions.PossibleDuplicates.Single().MergeCommand.Execute(null);
         using (var context = PaperbunkrDb.CreateContext())
         {
-            Assert.Equal(2, context.StoryEvents.Count());          // deferred: the row belongs to the list the merge rebuilds
+            Assert.Equal(2, context.StoryEvents.Count());
         }
 
         Drain();
 
         using (var context = PaperbunkrDb.CreateContext())
         {
-            Assert.Equal(mine, context.StoryEvents.Single().Id);   // the user's event survives
+            Assert.Equal(mine, context.StoryEvents.Single().Id);
         }
 
         Assert.Equal(mine, vm.ActiveEventId);

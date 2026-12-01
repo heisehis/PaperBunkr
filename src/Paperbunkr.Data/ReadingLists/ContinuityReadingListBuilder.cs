@@ -8,29 +8,15 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>One issue of a computed continuity order, with the group label it is read under (null = ungrouped).</summary>
 public sealed record ContinuityOrderEntry(int IssueId, string? GroupLabel);
 
-/// <summary>What a continuity list's Rebuild changed.</summary>
 public sealed record ContinuityRebuildResult(int Added, int Removed, int Moved);
 
-/// <summary>
-/// Materializes a <see cref="ReadingList"/> from a <c>Continuity</c> (docs/superpowers/specs/2026-08-27-metadata-model-phase4f-continuity-
-/// browse-design.md's "continuity-scoped reading lists"), in one of two orders (docs/superpowers/specs/2026-09-28-reading-lists-build-from-
-/// events-design.md §2): publication order, computed here, or story order, computed in the App from the Continuity map and passed in.
-/// The list keeps <see cref="ReadingList.ContinuityId"/> so it can be rebuilt; a rebuild reconciles like an arc Refresh.
-/// </summary>
 public static class ContinuityReadingListBuilder
 {
-    /// <summary>Publication order (the original behaviour): every member-series issue, interleaved by release date.</summary>
     public static ReadingList CreateFromContinuity(PaperbunkrDbContext context, int continuityId, int? folderId = null) =>
         CreateFromOrder(context, continuityId, PublicationOrder(context, continuityId), ContinuityOrderKind.PublicationOrder, folderId);
 
-    /// <summary>
-    /// Every member-series issue, chronological across the series (interleaved by publication date), not series block by series block -
-    /// that's what "publication order" means for a whole universe. No group labels: with runs grouped only when consecutive, a series
-    /// name per item would put a header on nearly every row, and the row already shows its series.
-    /// </summary>
     public static IReadOnlyList<ContinuityOrderEntry> PublicationOrder(PaperbunkrDbContext context, int continuityId)
     {
         var memberSeriesIds = context.ContinuityMemberships
@@ -54,7 +40,6 @@ public static class ContinuityReadingListBuilder
             .ToList();
     }
 
-    /// <summary>Creates a continuity-linked list from a computed order. A repeated issue keeps its first position.</summary>
     public static ReadingList CreateFromOrder(
         PaperbunkrDbContext context, int continuityId, IReadOnlyList<ContinuityOrderEntry> order, ContinuityOrderKind kind, int? folderId = null)
     {
@@ -94,11 +79,6 @@ public static class ContinuityReadingListBuilder
         return list;
     }
 
-    /// <summary>
-    /// Rebuilds a continuity-linked list against a freshly computed order (decision Q19): kept items move, new issues are added, issues
-    /// that left the continuity are removed (as an arc Refresh does), notes and roles stay, and group labels are rewritten because the
-    /// order generates them. Refuses an empty order rather than emptying the list.
-    /// </summary>
     public static ContinuityRebuildResult RebuildFromOrder(PaperbunkrDbContext context, int readingListId, IReadOnlyList<ContinuityOrderEntry> order, LibraryEvents? events = null)
     {
         if (order.Count == 0)

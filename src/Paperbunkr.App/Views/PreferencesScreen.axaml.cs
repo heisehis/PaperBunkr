@@ -16,14 +16,10 @@ public partial class PreferencesScreen : UserControl
     private DispatcherTimer? _pulseTimer;
     private Control? _pulsing;
 
-    /// <summary>Keeps keyboard focus inside the screen (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md):
-    /// the sections are permanently attached and toggled by <c>IsVisible</c>, and opening a search result hides the very row that was
-    /// clicked. Falls back to the active nav item, or the first search result while searching.</summary>
     private readonly FocusReclaimer _focus;
 
     private readonly AttachedInputRegistration _screenInput;
 
-    /// <summary>The input service this screen's actions arrive through: the application's, unless a test supplies its own.</summary>
     public IInputService InputService
     {
         get => _screenInput.Service;
@@ -35,10 +31,8 @@ public partial class PreferencesScreen : UserControl
         InitializeComponent();
         _screenInput = ScreenInput.Attach(this, InputScope.Preferences, new Dictionary<string, Func<bool>>
         {
-            // On the Keyboard Shortcuts page Ctrl+F goes to that page's own action search, which is only effectively visible while the page is showing.
             [InputActionIds.FocusSearch] = () => ScreenInput.FocusTextBox(this, "ShortcutSearchBox") || ScreenInput.FocusTextBox(this, "PreferencesSearchBox"),
 
-            // The bumpers (and Ctrl+PageUp/PageDown) step through the sections in the list on the left.
             [InputActionIds.TabNext] = () => TabStrip.Step(this, 1),
             [InputActionIds.TabPrevious] = () => TabStrip.Step(this, -1),
         });
@@ -102,8 +96,6 @@ public partial class PreferencesScreen : UserControl
 
     private void OnScrollToAnchorRequested(string anchorKey)
     {
-        // Two hops: let the section's IsVisible binding flip and its layout pass run before we
-        // walk the tree for the anchored group.
         Dispatcher.UIThread.Post(
             () => Dispatcher.UIThread.Post(() => ScrollToAnchor(anchorKey), DispatcherPriority.Background),
             DispatcherPriority.Background);

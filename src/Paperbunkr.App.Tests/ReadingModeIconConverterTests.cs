@@ -6,11 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReadingModeIconConverter.SymbolFor"/> - the pure six-modes-to-three-arrows
-/// mapping behind the reader's reading-direction pill icon
-/// (docs/superpowers/specs/2026-08-28-fluenticons-migration-design.md §5).
-/// </summary>
 public class ReadingModeIconConverterTests
 {
     [Theory]
@@ -29,8 +24,6 @@ public class ReadingModeIconConverterTests
     [Fact]
     public void SymbolFor_CoversEveryReadingModeValue()
     {
-        // If a new ReadingMode is added, it silently falls through to the LTR arrow - this test is
-        // the reminder to make a deliberate choice for it in SymbolFor's switch.
         foreach (ReadingMode mode in Enum.GetValues<ReadingMode>())
         {
             var symbol = ReadingModeIconConverter.SymbolFor(mode);

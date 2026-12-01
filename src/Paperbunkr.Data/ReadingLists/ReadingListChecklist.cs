@@ -3,20 +3,14 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>One printed checklist row.</summary>
 public sealed record ChecklistRow(int Position, string? GroupLabel, string Display, int? Year, bool IsRead, bool IsOwned, string? Note);
 
-/// <summary>Everything the printable checklist shows, independent of how it is drawn.</summary>
 public sealed record ChecklistModel(string Title, int IssueCount, int ReadCount, int MissingCount, DateTime PrintedLocal, IReadOnlyList<ChecklistRow> Rows)
 {
     public string MetaLine =>
         $"{IssueCount} issue{(IssueCount == 1 ? "" : "s")} · {ReadCount} read · {MissingCount} missing · printed {PrintedLocal:d MMM yyyy} from Paperbunkr";
 }
 
-/// <summary>
-/// Builds the printable checklist's content from a reading list (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-
-/// design.md §6). The drawing lives in the App (<c>ReadingListChecklistPdf</c>). ComicRack CE has no print or checklist feature.
-/// </summary>
 public static class ReadingListChecklist
 {
     public static ChecklistModel Build(PaperbunkrDbContext context, int readingListId, DateTime printedLocal)

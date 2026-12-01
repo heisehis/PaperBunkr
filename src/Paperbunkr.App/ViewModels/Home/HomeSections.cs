@@ -4,12 +4,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.ViewModels.Home;
 
-/// <summary>
-/// One reorderable Home section (docs/superpowers/specs/2026-09-28-home-improvements-design.md, "Section model"). Each subclass is
-/// picked by type by its own DataTemplate in <c>Views/Home/*Section.axaml</c>. Sections are thin: the data still lives on
-/// <see cref="Home"/> (one background snapshot fills every section at once), a section only decides which slice its template
-/// shows, its heading and its icon (C3).
-/// </summary>
 public abstract class HomeSectionViewModel : ObservableObject
 {
     protected HomeSectionViewModel(HomeScreenViewModel home, string key, Symbol icon, string headerAutomationId)
@@ -49,7 +43,6 @@ public sealed class ContinueReadingSectionViewModel : HomeSectionViewModel
         : base(home, HomeSectionKey.ContinueReading, Symbol.BookOpen, "HomeContinueReadingHeader") { }
 }
 
-/// <summary>The ranked "what to read next" list (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.4).</summary>
 public sealed class UpNextSectionViewModel : HomeSectionViewModel
 {
     public UpNextSectionViewModel(HomeScreenViewModel home)

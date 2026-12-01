@@ -9,7 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One row of List Options' Details tab: a column, whether it shows, and how wide it is.</summary>
 public sealed partial class ListOptionColumn : ObservableObject
 {
     public required IssueListSortField Field { get; init; }
@@ -23,7 +22,6 @@ public sealed partial class ListOptionColumn : ObservableObject
     private double _width;
 }
 
-/// <summary>One row of List Options' Tiles tab.</summary>
 public sealed partial class TileElementOption : ObservableObject
 {
     public required TileTextElement Element { get; init; }
@@ -34,14 +32,6 @@ public sealed partial class TileElementOption : ObservableObject
     private bool _isChecked;
 }
 
-/// <summary>
-/// The List Options overlay (docs/superpowers/specs/2026-10-04-list-layouts-design.md §8) - CE's <c>ListLayoutDialog</c>:
-/// a Details tab (checkable, ordered columns; Move Up / Move Down / Show All / Hide All), a Thumbnails tab (three caption
-/// lines, or no text) and a Tiles tab (text elements, Default). Like CE's it does not edit sort, group or view mode on
-/// the Library; Books has no columns, captions or tiles, so its one tab is sort and group.
-///
-/// It edits a draft. Apply hands the draft to the screen; OK applies and closes; Cancel just closes.
-/// </summary>
 public partial class ListOptionsViewModel : ViewModelBase
 {
     public const string NoneLabel = "(None)";
@@ -65,12 +55,10 @@ public partial class ListOptionsViewModel : ViewModelBase
         BooksGroupChoices = new List<string>();
     }
 
-    /// <param name="initialTab"><c>details</c>, <c>thumbnails</c> or <c>tiles</c> - CE opens the dialog on the tab of the current view mode.</param>
     public static ListOptionsViewModel ForLibrary(ListLayoutState state, string initialTab, Action<ListLayoutState> apply, Action close)
     {
         var vm = new ListOptionsViewModel(state, apply, null, close) { ActiveTab = initialTab };
 
-        // Every column-eligible field, the layout's own first and in its order.
         var listed = new HashSet<IssueListSortField>();
         foreach (var column in state.Columns ?? DefaultColumns())
         {
@@ -135,8 +123,6 @@ public partial class ListOptionsViewModel : ViewModelBase
 
     public bool IsBooks => _applyBooks is not null;
 
-    // --- tabs ---
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDetailsTab), nameof(IsThumbnailsTab), nameof(IsTilesTab))]
     private string _activeTab = "details";
@@ -149,8 +135,6 @@ public partial class ListOptionsViewModel : ViewModelBase
 
     [RelayCommand]
     private void SelectTab(string tab) => ActiveTab = tab;
-
-    // --- Details ---
 
     public ObservableCollection<ListOptionColumn> Columns { get; }
 
@@ -184,7 +168,6 @@ public partial class ListOptionsViewModel : ViewModelBase
 
         Columns.Move(index, target);
 
-        // ObservableCollection.Move makes a ListBox drop its selection.
         SelectedColumn = column;
         MoveColumnUpCommand.NotifyCanExecuteChanged();
         MoveColumnDownCommand.NotifyCanExecuteChanged();
@@ -199,7 +182,6 @@ public partial class ListOptionsViewModel : ViewModelBase
         }
     }
 
-    /// <summary>CE's Hide All. A layout with no visible column falls back to the default set when it is applied, so this cannot leave an empty table.</summary>
     [RelayCommand]
     private void HideAllColumns()
     {
@@ -209,16 +191,12 @@ public partial class ListOptionsViewModel : ViewModelBase
         }
     }
 
-    // --- Thumbnails ---
-
     public List<string> CaptionChoices { get; }
 
-    /// <summary>The poster cards' built-in two lines (series and number, or name and summary). Off = the three pickers below decide.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanPickCaptions))]
     private bool _useBuiltInCaptions = true;
 
-    /// <summary>CE's "Do not show any Text".</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanPickCaptions))]
     private bool _hideCaptions;
@@ -239,11 +217,8 @@ public partial class ListOptionsViewModel : ViewModelBase
             ? d.DisplayName
             : NoneLabel;
 
-    // --- Tiles ---
-
     public ObservableCollection<TileElementOption> TileElements { get; }
 
-    /// <summary>CE's "Default" button.</summary>
     [RelayCommand]
     private void ResetTileElements()
     {
@@ -253,8 +228,6 @@ public partial class ListOptionsViewModel : ViewModelBase
             option.IsChecked = defaults.Contains(option.Element);
         }
     }
-
-    // --- Books ---
 
     public List<string> BooksSortChoices { get; }
 
@@ -268,8 +241,6 @@ public partial class ListOptionsViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _booksSortDescending;
-
-    // --- Apply / OK / Cancel ---
 
     [RelayCommand]
     private void Apply()
@@ -294,7 +265,6 @@ public partial class ListOptionsViewModel : ViewModelBase
     [RelayCommand]
     private void Cancel() => _close();
 
-    /// <summary>The draft as a layout: the fields this overlay edits, on top of the ones it was opened with.</summary>
     public ListLayoutState BuildLibraryState()
     {
         var captions = UseBuiltInCaptions

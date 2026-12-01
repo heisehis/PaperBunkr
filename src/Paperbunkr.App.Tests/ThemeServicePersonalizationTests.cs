@@ -7,10 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Personalization folded into the theme apply (docs/superpowers/specs/2026-11-06-personalization-design.md): text scale, heading font, card elevation and
-/// focus-ring thickness are live, survive a theme switch, and their defaults reproduce the old resources. Same isolation as <see cref="ThemeGoldenResourceTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeServicePersonalizationTests : IDisposable
 {
@@ -37,7 +33,6 @@ public class ThemeServicePersonalizationTests : IDisposable
 
         PaperbunkrDbContext.DatabasePathOverride = db;
         ThemeService.ResetPersonalizationForTests();
-        // The app's own type scale (AppTokens.axaml): a size the theme leaves unset falls back to it, as in the app.
         _tokens = FocusTestHarness.AppResources();
         _service = new ThemeService(() => new PaperbunkrDbContext(_dbOptions));
         _service.ApplyGlowTier(ThemeService.GlowTierNormal);
@@ -46,7 +41,6 @@ public class ThemeServicePersonalizationTests : IDisposable
 
     public void Dispose()
     {
-        // Leave the process-wide state and the live resources as the next test expects them.
         _service.ApplyPersonalization(s =>
         {
             s.FontScale = 100;
@@ -126,7 +120,7 @@ public class ThemeServicePersonalizationTests : IDisposable
     {
         _service.ApplyPersonalization(s => s.CardElevation = 0);
         Assert.Equal(0, Assert.IsType<BoxShadows>(Resource("PbPosterShadow")).Count);
-        Assert.Equal(1, Assert.IsType<BoxShadows>(Resource("PbPosterShadowHover")).Count); // the hover edge stays
+        Assert.Equal(1, Assert.IsType<BoxShadows>(Resource("PbPosterShadowHover")).Count);
 
         _service.ApplyPersonalization(s => s.CardElevation = 2);
         var lifted = Assert.IsType<BoxShadows>(Resource("PbPosterShadow"))[0];
@@ -142,7 +136,7 @@ public class ThemeServicePersonalizationTests : IDisposable
         _service.ApplyPersonalization(s => s.FocusRingThickness = 0);
         Assert.Equal(3, Assert.IsType<BoxShadows>(Resource("PbGlowRing"))[0].Spread);
 
-        _service.ApplyGlowTier(ThemeService.GlowTierNormal); // the glow tier keeps the thickness
+        _service.ApplyGlowTier(ThemeService.GlowTierNormal);
         Assert.Equal(3, Assert.IsType<BoxShadows>(Resource("PbGlowRing"))[0].Spread);
     }
 
@@ -177,7 +171,6 @@ public class ThemeServicePersonalizationTests : IDisposable
             context.SaveChanges();
         }
 
-        // A new process: the statics are back at their defaults until startup reads the settings.
         ThemeService.ResetPersonalizationForTests();
         var startup = new ThemeService(() => new PaperbunkrDbContext(_dbOptions));
         startup.ApplyPersistedSettings();
@@ -211,11 +204,10 @@ public class ThemeServicePersonalizationTests : IDisposable
         Assert.Equal(1, applied);
         Assert.Equal(LookPresets.ThemeDefault, previous);
         Assert.Equal(LookPresets.Vivid.Values, _service.GetLook());
-        Assert.Equal("22.4", _service.GetOverride(Paperbunkr.App.Theming.ThemeOverrideScope.Global, "metrics.radiusLg")); // 80 -> 14 + 0.6 * 14
+        Assert.Equal("22.4", _service.GetOverride(Paperbunkr.App.Theming.ThemeOverrideScope.Global, "metrics.radiusLg"));
         Assert.True(PersonalizationRuntime.Instance.IsSidebarPill);
         Assert.Equal(6, Assert.IsType<BoxShadows>(Resource("PbGlowRing"))[0].Spread);
 
-        // Accent, fonts and text size are not a look's business.
         Assert.Equal(14.5, Size("PbFontSizeBody"));
         Assert.Equal("#3366CC", _service.GetAccentOverrideHex());
 
@@ -247,7 +239,6 @@ public class ThemeServicePersonalizationTests : IDisposable
         _service.ApplyPersonalization(s => { s.FontScale = 110; s.HeadingFontFamily = "Georgia"; });
         string file = ExportedFile();
 
-        // Wipe it all.
         _service.SetAccentOverrideHex(null);
         _service.ApplyFont(null);
         _service.ApplyLook(LookPresets.ThemeDefault);
@@ -261,7 +252,7 @@ public class ThemeServicePersonalizationTests : IDisposable
         Assert.Equal("Consolas", s.SelectedFontFamily);
         Assert.Equal(110, s.FontScale);
         Assert.Equal("Georgia", s.HeadingFontFamily);
-        Assert.Equal(LookPresets.Vivid.Values, _service.GetLook()); // corners come back through the Global overrides
+        Assert.Equal(LookPresets.Vivid.Values, _service.GetLook());
         Assert.Equal(14.5, Size("PbFontSizeBody"));
     }
 

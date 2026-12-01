@@ -7,14 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Set-based sync of the four derived entity indexes (characters, teams, locations, creators) for many issues at once, or the whole library.
-/// The per-issue resolvers (<see cref="CharacterResolver.SyncFromIssue"/> etc.) save and prune once per issue, which made a whole-library rebuild
-/// take tens of thousands of saves and full orphan scans (9,387 issues in the user's library, 2026-11-10: the rebuild never finished a session).
-/// This loads each kind's text once, diffs it against the existing rows in memory, writes only the differences in a few batches and prunes once.
-/// Same matching rules as the resolvers: names split on <c>,</c>/<c>;</c>, trimmed, compared case-insensitively; a creator credit is keyed by
-/// name and role; an entity with a custom image is never pruned; pruned characters, teams and creators drop their provider ids too.
-/// </summary>
 public static class EntityIndexBulk
 {
     private const int Chunk = 500;
@@ -36,7 +28,6 @@ public static class EntityIndexBulk
 
     private readonly record struct Link(int RowId, int EntityId, int IssueId, string Role);
 
-    /// <summary>Syncs the given issues (null = every issue). Returns the number of index rows added or removed.</summary>
     public static int Sync(PaperbunkrDbContext context, IReadOnlyCollection<int>? issueIds, CancellationToken cancellationToken = default)
     {
         if (issueIds is { Count: 0 })
@@ -60,8 +51,6 @@ public static class EntityIndexBulk
             context.ChangeTracker.AutoDetectChangesEnabled = autoDetect;
         }
     }
-
-    // ---- per kind: load text and existing links, then hand to the shared diff ----
 
     private static int SyncCharacters(PaperbunkrDbContext context, IReadOnlyCollection<int>? ids, CancellationToken ct)
     {
@@ -178,8 +167,6 @@ public static class EntityIndexBulk
             }, alwaysPrune: ids is null);
     }
 
-    // ---- the shared diff ----
-
     private static int Apply(
         PaperbunkrDbContext context,
         List<(int IssueId, string Name, string Role)> desired,
@@ -277,7 +264,6 @@ public static class EntityIndexBulk
         }
     }
 
-    /// <summary>The issue ids in chunks small enough for SQLite's parameter limit; the whole library when <paramref name="ids"/> is null.</summary>
     private static IEnumerable<int[]> Chunks(PaperbunkrDbContext context, IReadOnlyCollection<int>? ids)
     {
         var all = ids?.Distinct().ToArray() ?? context.Issues.AsNoTracking().Select(i => i.Id).ToArray();

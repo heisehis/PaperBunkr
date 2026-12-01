@@ -9,11 +9,6 @@ using Avalonia.Platform;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Draws the taskbar overlay badge (an accent disc with the count, "9+" past nine) and the accent-dotted
-/// tray variant for Cosmetics pitch #24. Pure drawing, UI thread only; the label text is the one thing a
-/// test can pin without a window.
-/// </summary>
 public static class TaskbarBadgeIcons
 {
     public const int OverlaySize = 32;
@@ -47,7 +42,6 @@ public static class TaskbarBadgeIcons
         return bitmap;
     }
 
-    /// <summary>The tray logo with a small accent dot top-right, or the plain logo when <paramref name="withDot"/> is false.</summary>
     public static WindowIcon RenderTray(bool withDot)
     {
         using var logoStream = AssetLoader.Open(new Uri("avares://Paperbunkr.App/Assets/paperbunkr-logo-rail.png"));

@@ -6,29 +6,12 @@ using System.Threading;
 
 namespace Paperbunkr.App.Services.Sharing;
 
-/// <summary>
-/// The bounded on-disk cache of page bytes fetched from a remote library (docs/superpowers/specs/
-/// 2026-09-19-remote-library-sharing-design.md §7.3): so re-opening an issue is instant and pages already
-/// read stay readable when the host is offline. Originals are stored exactly as received (no re-encode).
-/// </summary>
-/// <remarks>
-/// Bounded two ways so it can never quietly balloon: a byte quota enforced on every write (least-recently
-/// used files go first) and a last-use TTL swept by a scheduled task. "Use" is the file's last-write time,
-/// touched on every hit - NTFS often has last-access updates switched off, so it can't be trusted. The
-/// newest write is never evicted by its own quota pass, so one page larger than the whole quota still
-/// works (it simply becomes the only cached page). Layout: <c>{dir}/{sourceId}/{remoteIssueId}/{page}.bin</c>.
-/// </remarks>
 public sealed class PeerPageCache
 {
     public const long DefaultQuotaBytes = 2L * 1024 * 1024 * 1024;
 
     public static readonly TimeSpan DefaultTimeToLive = TimeSpan.FromDays(30);
 
-    /// <summary>
-    /// The app-wide instance over the default directory. The reader, the removal purge and the scheduled TTL sweep
-    /// must all use this one: it keeps a running byte total, which a second instance sweeping the same folder would
-    /// leave stale.
-    /// </summary>
     public static PeerPageCache Shared { get; } = new(Paperbunkr.Data.AppDataPaths.Combine("remote-library", "pages"));
 
     private readonly string _directory;
@@ -46,12 +29,10 @@ public sealed class PeerPageCache
         _time = time ?? TimeProvider.System;
     }
 
-    /// <summary>Changeable at runtime (Preferences). Takes effect on the next write.</summary>
     public long QuotaBytes { get; set; }
 
     public TimeSpan TimeToLive { get; }
 
-    /// <summary>Bytes currently cached.</summary>
     public long TotalBytes
     {
         get
@@ -70,7 +51,7 @@ public sealed class PeerPageCache
         try
         {
             bytes = File.ReadAllBytes(path);
-            File.SetLastWriteTimeUtc(path, _time.GetUtcNow().UtcDateTime);   // a hit is a use
+            File.SetLastWriteTimeUtc(path, _time.GetUtcNow().UtcDateTime);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -82,15 +63,12 @@ public sealed class PeerPageCache
 
     public bool Contains(int sourceId, int remoteIssueId, int pageIndex) => File.Exists(PathFor(sourceId, remoteIssueId, pageIndex));
 
-    /// <summary>Stores the page atomically (temp file then rename, so a reader never sees half a page), then trims to the quota.</summary>
     public void Put(int sourceId, int remoteIssueId, int pageIndex, byte[] bytes)
     {
         string path = PathFor(sourceId, remoteIssueId, pageIndex);
 
         lock (_gate)
         {
-            // The running total is established (a directory scan) BEFORE this file exists, so the new bytes
-            // are added exactly once below - scanning after the write would count them twice.
             EnsureTotal();
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -105,7 +83,6 @@ public sealed class PeerPageCache
         }
     }
 
-    /// <summary>Deletes the cached pages of one remote issue (its content changed on the host).</summary>
     public void PurgeIssue(int sourceId, int remoteIssueId)
     {
         string dir = Path.Combine(_directory, sourceId.ToString(), remoteIssueId.ToString());
@@ -126,7 +103,6 @@ public sealed class PeerPageCache
         }
     }
 
-    /// <summary>Deletes every cached page of <paramref name="sourceId"/> (the library was removed, or relinked so its ids now mean different books).</summary>
     public void PurgeSource(int sourceId)
     {
         string dir = Path.Combine(_directory, sourceId.ToString());
@@ -143,11 +119,10 @@ public sealed class PeerPageCache
             {
             }
 
-            _totalBytes = -1;   // recount on next use
+            _totalBytes = -1;
         }
     }
 
-    /// <summary>Deletes pages not used within <see cref="TimeToLive"/> and prunes emptied folders. Returns how many pages went.</summary>
     public int SweepExpired()
     {
         DateTime cutoff = _time.GetUtcNow().UtcDateTime - TimeToLive;
@@ -189,7 +164,6 @@ public sealed class PeerPageCache
             return;
         }
 
-        // Oldest use first; never the file that was just written.
         foreach (FileInfo file in EnumerateFiles().OrderBy(f => f.LastWriteTimeUtc))
         {
             if (_totalBytes <= QuotaBytes)

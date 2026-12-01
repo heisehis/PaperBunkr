@@ -4,10 +4,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>A genre read out of a synopsis, with how sure the keyword match is (0.6-0.8) and the words that matched.</summary>
 public sealed record GenreSuggestion(string Genre, decimal Confidence, IReadOnlyList<string> MatchedKeywords);
 
-/// <summary>What one run of <see cref="SynopsisGenreInferrer.SuggestForLibrary"/> did.</summary>
 public sealed record GenreSuggestRunResult(int Checked, int Suggested, int Remaining)
 {
     public string Summary => Suggested == 0
@@ -16,23 +14,12 @@ public sealed record GenreSuggestRunResult(int Checked, int Suggested, int Remai
           + (Remaining > 0 ? $" {Remaining:N0} more to look at next run." : string.Empty);
 }
 
-/// <summary>
-/// Suggests a genre from a series' synopsis by keyword (docs/superpowers/specs/2026-10-06-smart-features-design.md §6.2). No model and
-/// no network: a curated table of genre words, and a genre is only suggested when at least two different words for it appear. Only for
-/// series that have a synopsis but no genre from anywhere else, and only ever as a Pending proposal for the user to accept - it never
-/// applies itself, whatever the auto-apply policy says. Deliberately no content warnings: a keyword match is far too weak a basis.
-/// </summary>
 public static class SynopsisGenreInferrer
 {
-    /// <summary>
-    /// The source these proposals are filed under. Not <see cref="MetadataProposalSource.AI"/>: this is a keyword table, and the label
-    /// is shown to the user in the review queue. A synopsis suggestion is recognised by <see cref="IsSynopsisSuggestion"/>.
-    /// </summary>
     public const MetadataProposalSource Source = MetadataProposalSource.Other;
 
     public const int MinDistinctKeywords = 2;
 
-    /// <summary>Series looked at per scheduled run.</summary>
     public const int ScheduledBudget = 200;
 
     private static readonly IReadOnlyDictionary<string, string[]> Keywords = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -64,7 +51,6 @@ public static class SynopsisGenreInferrer
         kv => kv.Value.Select(w => new Regex($@"\b{Regex.Escape(w)}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled)).ToArray(),
         StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The best-matching genre, or null when no genre has <see cref="MinDistinctKeywords"/> different words in the text.</summary>
     public static GenreSuggestion? Infer(string? synopsis)
     {
         if (string.IsNullOrWhiteSpace(synopsis))
@@ -93,14 +79,8 @@ public static class SynopsisGenreInferrer
         return best;
     }
 
-    /// <summary>Two words 0.6, three 0.7, four or more 0.8 - never higher: it is still only a keyword match.</summary>
     internal static decimal ConfidenceFor(int distinctKeywords) => Math.Clamp(0.4m + 0.1m * distinctKeywords, 0.6m, 0.8m);
 
-    /// <summary>
-    /// Looks at up to <paramref name="budget"/> series that have a synopsis, no genre of their own, no genre on any of their issues, and
-    /// no genre proposal already (in any status - a rejected suggestion is not made again), and adds a Pending series-scoped
-    /// <see cref="MetadataProposalField.Genre"/> proposal for each one a genre can be read from.
-    /// </summary>
     public static GenreSuggestRunResult SuggestForLibrary(PaperbunkrDbContext context, int budget = ScheduledBudget)
     {
         var alreadyProposed = context.MetadataProposals
@@ -147,12 +127,9 @@ public static class SynopsisGenreInferrer
 
         context.SaveChanges();
         int looked = Math.Min(budget, candidates.Count);
-        // A series nothing could be read from has no proposal row to mark it as looked at, so it is looked at again next run; the
-        // lookup is a few regexes over one string, so that costs nothing worth a column.
         return new GenreSuggestRunResult(looked, suggested, Math.Max(0, candidates.Count - looked));
     }
 
-    /// <summary>True for a proposal this class created (a pending or resolved synopsis genre suggestion).</summary>
     public static bool IsSynopsisSuggestion(MetadataProposal proposal) =>
         proposal.SeriesId is not null && proposal.Field == MetadataProposalField.Genre && proposal.Source == Source;
 }

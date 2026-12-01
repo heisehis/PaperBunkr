@@ -8,13 +8,13 @@ public class NameTemplateTranslatorTests
     [InlineData("{series}", "{<series>}")]
     [InlineData("{publisher}/{series} ({volumeyear})/{series} #{number:000}", "{<publisher>}/{<series>} ({<volumeyear>})/{<series>} #{<number3>}")]
     [InlineData("{series} #{number:00}", "{<series>} #{<number2>}")]
-    [InlineData("{Series}", "{<series>}")]                                  // import tokens are case-insensitive
-    [InlineData("{month}-{day}", "{<month#2>}-{<Day2>}")]                  // the import grammar's month/day are two-digit numbers
+    [InlineData("{Series}", "{<series>}")]
+    [InlineData("{month}-{day}", "{<month#2>}-{<Day2>}")]
     [InlineData("{year:0000}", "{<year4>}")]
     [InlineData("{series}[ ({volumeyear})]", "{<series>}{ (<volumeyear>)}")]
     [InlineData("{series}[ - {title}]", "{<series>}{ - <title>}")]
-    [InlineData("{series}[ (no token)]", "{<series>} (no token)")]          // a group with no token is always shown
-    [InlineData(@"{series}\ #{number}", "{<series>} #{<number>}")]           // an escaped space is just a space
+    [InlineData("{series}[ (no token)]", "{<series>} (no token)")]
+    [InlineData(@"{series}\ #{number}", "{<series>} #{<number>}")]
     public void Translates(string import, string expected)
     {
         var result = NameTemplateTranslator.Translate(import);
@@ -37,7 +37,7 @@ public class NameTemplateTranslatorTests
     [InlineData("{number:abc}", "can't be converted")]
     [InlineData("{series:000}", "can't be zero-padded")]
     [InlineData(@"{series}\{", "can't be used as literal")]
-    [InlineData("[<{series}]", "can't be used as literal")]                // '<' cannot sit in a group's prefix
+    [InlineData("[<{series}]", "can't be used as literal")]
     [InlineData("{series}\\", "lone backslash")]
     public void Refuses_WithAReason_InsteadOfGuessing(string import, string reasonFragment)
     {

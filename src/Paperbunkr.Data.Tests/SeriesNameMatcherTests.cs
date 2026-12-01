@@ -13,7 +13,6 @@ public class SeriesNameMatcherTests
     [Fact]
     public void Similarity_IsOne_ForNamesDifferingOnlyByCaseOrPunctuation()
     {
-        // Normalize() lowercases and strips punctuation, so these collapse to the same string.
         Assert.Equal(1.0, SeriesNameMatcher.Similarity("Moonlit Blade", "MOONLIT, BLADE!"));
     }
 
@@ -34,8 +33,6 @@ public class SeriesNameMatcherTests
     [Fact]
     public void Similarity_DoesNotFlag_SharedPrefixButDifferentCharacter()
     {
-        // Regression: char-only similarity scored this pair 0.83 (above threshold) despite being
-        // entirely different characters/series - docs/superpowers/specs/2026-08-06-migration-ux-polish-design.md §1.
         double similarity = SeriesNameMatcher.Similarity("Wonder Woman", "Wonder Man");
         Assert.True(similarity < SeriesNameMatcher.SimilarityThreshold, $"Expected < threshold, got {similarity}");
     }

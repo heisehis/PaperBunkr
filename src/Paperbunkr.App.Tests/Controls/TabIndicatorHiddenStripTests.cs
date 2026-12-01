@@ -10,13 +10,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.Controls;
 
-/// <summary>
-/// The sliding tab underline lives in the window's adorner layer, not under its tab strip, and Avalonia only takes an adorner away when
-/// the adorned control is detached. A closed overlay (OverlayShell/Reveal) or a hidden panel is only <c>IsVisible=false</c>, so its strip's
-/// bar used to stay painted where the strip last was: the stray 2 px accent line left over the Detail screen after closing
-/// "Detail list options". Checked on pixels, because the adorner is outside the hidden subtree and every layout-level check of the strip
-/// says it is hidden.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class TabIndicatorHiddenStripTests
 {
@@ -28,7 +21,6 @@ public class TabIndicatorHiddenStripTests
 
     private sealed record Scene(Window Window, Border Overlay, StackPanel Strip, Button First, Button Second)
     {
-        /// <summary>The colour on the strip's bottom row under the middle of <paramref name="tab"/>, where the bar draws.</summary>
         public uint UnderlineUnder(Button tab)
         {
             var origin = tab.TranslatePoint(default, Window)!.Value;
@@ -78,9 +70,9 @@ public class TabIndicatorHiddenStripTests
         WithStrip(scene =>
         {
             uint background = scene.Background;
-            Assert.NotEqual(background, scene.UnderlineUnder(scene.First));        // drawn while the overlay is open
+            Assert.NotEqual(background, scene.UnderlineUnder(scene.First));
 
-            scene.Overlay.IsVisible = false;                                         // what OverlayShell's close does
+            scene.Overlay.IsVisible = false;
             RunLayout(scene.Window);
             Assert.Equal(background, scene.UnderlineUnder(scene.First));
 
@@ -99,7 +91,7 @@ public class TabIndicatorHiddenStripTests
             scene.Overlay.IsVisible = false;
             RunLayout(scene.Window);
 
-            scene.First.Classes.Remove("active");                                    // a closed dialog's view model resets its tab
+            scene.First.Classes.Remove("active");
             scene.Second.Classes.Add("active");
             RunLayout(scene.Window);
             Assert.Equal(background, scene.UnderlineUnder(scene.First));
@@ -117,7 +109,7 @@ public class TabIndicatorHiddenStripTests
         WithStrip(scene =>
         {
             uint background = scene.Background;
-            scene.First.IsVisible = false;                                            // e.g. Insights' Recap tab when Recap stops being available
+            scene.First.IsVisible = false;
             RunLayout(scene.Window);
             Assert.Equal(background, scene.UnderlineUnder(scene.Second));
             Assert.Equal(background, scene.UnderlineUnder(scene.First));
@@ -126,7 +118,7 @@ public class TabIndicatorHiddenStripTests
             RunLayout(scene.Window);
             Assert.NotEqual(background, scene.UnderlineUnder(scene.First));
 
-            scene.First.Classes.Remove("active");                                    // no tab active at all
+            scene.First.Classes.Remove("active");
             RunLayout(scene.Window);
             Assert.Equal(background, scene.UnderlineUnder(scene.First));
         });

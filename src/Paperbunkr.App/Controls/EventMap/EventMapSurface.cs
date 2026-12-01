@@ -13,15 +13,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>
-/// The Event Map's scrollable content (docs/superpowers/specs/2026-09-25-event-map-design.md §3, approach B). Measures
-/// to the layout's total size; realizes <see cref="EventMapCard"/>s only for the visible cells (plus one column of
-/// overscan), recycling them from a pool as the viewport moves - a card scrolling into a new cell is rebound, never
-/// recreated. Follows <see cref="VirtualizingWrapPanel"/>'s <c>EffectiveViewportChanged</c> pattern, but as a plain
-/// <see cref="Panel"/>: cells sit at grid coordinates the pure layout already computed, nothing flows. The
-/// <see cref="EventMapEdgeLayer"/> is child 0 and fills the surface. Pooled cards stay children (hidden), so recycling
-/// never touches the visual tree.
-/// </summary>
 public sealed class EventMapSurface : Panel
 {
     public static readonly StyledProperty<EventMapLayoutResult?> LayoutProperty =
@@ -72,10 +63,8 @@ public sealed class EventMapSurface : Panel
         set => SetValue(RelatedSetProperty, value);
     }
 
-    /// <summary>A card was pressed: (cell index, click count). The view turns 1 into select+inspect and 2 into open-reader.</summary>
     public event Action<int, int>? CardPressed;
 
-    // Test seams (virtualization bounds).
     internal int RealizedCount => _realized.Count;
 
     internal int PooledCount => _pool.Count;
@@ -86,7 +75,6 @@ public sealed class EventMapSurface : Panel
 
     internal EventMapEdgeLayer EdgeLayer => _edges;
 
-    /// <summary>The realized card for a cell, if it is on screen.</summary>
     public EventMapCard? CardAt(int index) => _realized.GetValueOrDefault(index);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -95,7 +83,7 @@ public sealed class EventMapSurface : Panel
         if (change.Property == LayoutProperty)
         {
             _edges.Layout = Layout;
-            _realizedRange = EventMapVisibleRange.Empty;    // force a full rebind on the next measure
+            _realizedRange = EventMapVisibleRange.Empty;
         }
         else if (change.Property == CardsProperty)
         {
@@ -155,7 +143,6 @@ public sealed class EventMapSurface : Panel
         return finalSize;
     }
 
-    /// <summary>Realizes exactly the cells in the current visible range, recycling the rest. Rebinding is a DataContext swap.</summary>
     internal void Realize(EventMapLayoutResult layout)
     {
         var cards = Cards;
@@ -203,8 +190,6 @@ public sealed class EventMapSurface : Panel
         {
             if (card.IsKeyboardFocusWithin)
             {
-                // The card that had focus is scrolling out of range. Hiding it would leave nothing focused, and the next arrow press (which can arrive before the view re-focuses the selected card) would
-                // go nowhere; the surface holds focus in the meantime.
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
                     if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null)
@@ -230,7 +215,6 @@ public sealed class EventMapSurface : Panel
         _realizedRange = EventMapVisibleRange.Empty;
     }
 
-    /// <summary>One card theme per density stop, defined by <c>EventMapView</c> as <c>EventMapCard{Density}Theme</c>.</summary>
     private ControlTheme? ThemeFor(EventMapDensity density) =>
         this.TryFindResource($"EventMapCard{density}Theme", ActualThemeVariant, out object? value) ? value as ControlTheme : null;
 

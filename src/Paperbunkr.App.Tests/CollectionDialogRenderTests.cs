@@ -13,10 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Loads the real Edit Collection dialog (docs/superpowers/specs/2026-11-06-collection-dialog-polish-design.md) with the app styles, checks the
-/// new parts exist and respond to the view model, and - with PB_RENDER_OUT set - writes PNGs per theme for a human look.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CollectionDialogRenderTests : IDisposable
 {
@@ -80,11 +76,9 @@ public class CollectionDialogRenderTests : IDisposable
             Assert.NotNull(overlay.FindControl<Button>("CustomSwatchButton"));
             Assert.NotNull(overlay.FindControl<Button>("SortMembersButton"));
 
-            // Three member rows, each with a drag handle and a cover slot.
             var handles = overlay.GetVisualDescendants().OfType<Border>().Where(b => CollectionMemberRowDrag.GetHandle(b)).ToList();
             Assert.Equal(3, handles.Count);
 
-            // The icon picker shows every symbol, hero, publisher and "My icons" choice, and a cover-member button sits on each manual row.
             var glyphButtons = overlay.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("glyphChoice")).ToList();
             Assert.Equal(Paperbunkr.App.Models.CollectionGlyphs.All.Count + Paperbunkr.App.Models.HeroGlyphs.All.Count + vm.PublisherChoices.Count + vm.MyIconChoices.Count,
                 glyphButtons.Count);
@@ -92,7 +86,6 @@ public class CollectionDialogRenderTests : IDisposable
                 .Where(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Use as the cover").ToList();
             Assert.Equal(3, useAsCover.Count);
 
-            // The icon sections' first-column tiles keep room for their focus ring (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md).
             foreach (var section in glyphButtons.Select(b => b.GetVisualAncestors().OfType<ItemsControl>().First()).Distinct())
             {
                 Assert.Empty(ClippedFocusRings(window, section));
@@ -102,7 +95,6 @@ public class CollectionDialogRenderTests : IDisposable
             RunLayout(window);
             Assert.Single(overlay.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("glyphChoice") && b.Classes.Contains("selected")));
 
-            // Collapsed sections stay out of the way until opened.
             Assert.False(vm.IsRulesOpen);
             vm.ToggleRulesCommand.Execute(null);
             RunLayout(window);

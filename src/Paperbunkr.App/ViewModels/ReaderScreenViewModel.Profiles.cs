@@ -12,7 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One profile in the reader drawer's profile list ("Standard" is the row with a null id).</summary>
 public sealed partial class ReaderProfileRow : ObservableObject
 {
     private readonly Action<ReaderProfileRow>? _select;
@@ -25,7 +24,6 @@ public sealed partial class ReaderProfileRow : ObservableObject
         _select = select;
     }
 
-    /// <summary>The <see cref="Workspace"/> id, or <see cref="ReaderProfileSelector.StandardSessionId"/> for the Standard row.</summary>
     public int Id { get; }
 
     public string Name { get; }
@@ -35,43 +33,30 @@ public sealed partial class ReaderProfileRow : ObservableObject
     [ObservableProperty]
     private bool _isActive;
 
-    /// <summary>Applies this profile for the current reading visit.</summary>
     [RelayCommand]
     private void Select() => _select?.Invoke(this);
 }
 
-/// <summary>
-/// Reader profiles (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md): the session switch (hotkey, drawer, palette), capture from the live reader, and the
-/// "use for this series / as my default" pointers. Kept in its own file so the already-large reader view model does not grow further.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
     private readonly WorkspaceService _profileService = new();
 
-    /// <summary>Raised for a short, low-stakes message ("Profile: Manga night"); <see cref="MainViewModel"/> wires it to the shared toast host.</summary>
     public event Action<ToastRequest>? ToastRequested;
 
-    /// <summary>Raised after this view model saved a new profile, so the Preferences list reloads.</summary>
     public event Action? ProfilesChanged;
 
-    /// <summary>The shared naming overlay (<c>MainViewModel.PromptWorkspaceName</c>); a no-op until wired.</summary>
     public Action<string?, Action<string>> PromptForName { get; set; } = (_, _) => { };
 
-    /// <summary>The Standard row plus every reader profile, in the order the hotkey cycles them.</summary>
     public ObservableCollection<ReaderProfileRow> Profiles { get; } = new();
 
-    /// <summary>The profile in effect, or "Standard" when there is none.</summary>
     public string ActiveProfileName => _profile?.Name ?? "Standard";
 
-    /// <summary>True when the active profile is one the user made (a built-in cannot be updated).</summary>
     public bool CanUpdateActiveProfile => _profile?.Row is { IsBuiltIn: false };
 
-    /// <summary>True when the loaded issue's series points at a profile.</summary>
     public bool HasSeriesProfile => _seriesProfileId is not null;
 
     private int? _seriesProfileId;
 
-    /// <summary>Rebuilds <see cref="Profiles"/> from the database and marks the active one. Called when the drawer's profile section needs fresh data.</summary>
     public void RefreshProfiles()
     {
         int activeId = _profile?.Row?.Id ?? ReaderProfileSelector.StandardSessionId;
@@ -88,7 +73,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Called whenever the profile in effect may have changed.</summary>
     private void NotifyProfileChanged()
     {
         OnPropertyChanged(nameof(ActiveProfileName));
@@ -100,13 +84,8 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Applies <paramref name="row"/> for this reading visit (the drawer list, the palette and the hotkey all end here).</summary>
     private void SelectProfile(ReaderProfileRow row) => ApplySessionProfile(row.Id, row.Name);
 
-    /// <summary>
-    /// Choosing a profile in the reader is a session-only, live change: it wins over series and issue overrides for the fields the profile sets and writes no <c>Issue</c> or <c>Series</c>
-    /// row (the display values are set directly, never through the persisting fit/adjust commands). It survives loading another issue and is cleared when the reader is left.
-    /// </summary>
     public void ApplySessionProfile(int profileId, string name)
     {
         var before = (PagedTapZoneLayout, PagedTapZoneInvert, ContinuousTapZoneLayout, ContinuousTapZoneInvert);
@@ -120,7 +99,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Re-resolves the profile for the loaded issue and pushes every value it can change into the open reader, without persisting anything.</summary>
     private void ReapplyProfile()
     {
         if (_loadedIssueId is not int issueId || _loadedSeriesId is not int seriesId)
@@ -149,7 +127,6 @@ public partial class ReaderScreenViewModel
         RefreshDisplaySettings();
     }
 
-    /// <summary>Sets the four adjustment values and their "global default" baselines from the (profile-overlaid) settings, the issue's stored deltas and a session profile's absolute values, without writing any override.</summary>
     private void ApplyAdjustmentDefaults(Issue issue, AppSettings effective)
     {
         var session = _profile?.SessionState;
@@ -170,14 +147,12 @@ public partial class ReaderScreenViewModel
         _suppressAdjustmentPersist = false;
     }
 
-    /// <summary>Leaving the reader ends the visit's profile choice (called from <c>GoBack</c>).</summary>
     private void ClearSessionProfile()
     {
         _sessionProfileId = null;
         ClearImageQualitySession();
     }
 
-    /// <summary>The Standard-first list the hotkey cycles through.</summary>
     [RelayCommand]
     private void NextProfile()
     {
@@ -189,9 +164,6 @@ public partial class ReaderScreenViewModel
         ApplySessionProfile(next.Id, next.Name);
     }
 
-    // ===================== Capture and persist =====================
-
-    /// <summary>A snapshot of what is on screen now: the live fit, rotate, layout, transition and adjustments plus the resolved background, margin, chrome and tap zone settings. Null before an issue is loaded.</summary>
     internal ReaderProfileState? CaptureProfileState()
     {
         if (_profile is not { } profile)
@@ -227,11 +199,9 @@ public partial class ReaderScreenViewModel
             AutoCrop: AutoCrop);
     }
 
-    /// <summary>Asks for a name, then saves the current look as a new reader profile (an existing user profile of that name is overwritten) and switches to it.</summary>
     [RelayCommand]
     private void SaveCurrentAsProfile() => PromptForName(null, SaveCurrentAsProfileNamed);
 
-    /// <summary>The naming prompt's callback; also the seam tests call.</summary>
     internal void SaveCurrentAsProfileNamed(string name)
     {
         if (CaptureProfileState() is not { } state || string.IsNullOrWhiteSpace(name))
@@ -258,7 +228,6 @@ public partial class ReaderScreenViewModel
         ApplySessionProfile(id, name.Trim());
     }
 
-    /// <summary>Re-snapshots the active profile with what is on screen (user profiles only).</summary>
     [RelayCommand]
     private void UpdateActiveProfile()
     {
@@ -271,7 +240,6 @@ public partial class ReaderScreenViewModel
         ToastRequested?.Invoke(new ToastRequest($"Updated profile “{row.Name}”"));
     }
 
-    /// <summary>The loaded issue's series opens with the active profile from now on ("Standard" clears it).</summary>
     [RelayCommand]
     private void UseProfileForSeries()
     {
@@ -294,7 +262,6 @@ public partial class ReaderScreenViewModel
         ToastRequested?.Invoke(new ToastRequest(profileId is null ? $"“{series.Name}” uses your standard settings" : $"“{series.Name}” opens with {ActiveProfileName}"));
     }
 
-    /// <summary>Removes the loaded issue's series pointer.</summary>
     [RelayCommand]
     private void ClearSeriesProfile()
     {
@@ -314,7 +281,6 @@ public partial class ReaderScreenViewModel
         OnPropertyChanged(nameof(HasSeriesProfile));
     }
 
-    /// <summary>The active profile becomes every series' default (Standard clears it).</summary>
     [RelayCommand]
     private void UseProfileAsDefault()
     {

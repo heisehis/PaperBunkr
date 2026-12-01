@@ -11,12 +11,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The draggable header row over a comic List or manga Chapters list (docs/superpowers/specs/2026-10-19-detail-layouts-v2-design.md,
-/// Q7). Resizing follows the grip live on the header and commits on release; a move commits on drop. Both commits are posted one
-/// dispatcher tick later: the owner re-renders, which rebuilds these cells, and removing a control while its own pointer event is still
-/// routing corrupts Avalonia's child list (CLAUDE.md, "don't remove/detach a control from inside a routed event it's still raising").
-/// </summary>
 public partial class DetailListHeader : UserControl
 {
     public static readonly StyledProperty<IEnumerable<DetailListHeaderCell>?> CellsProperty =
@@ -39,17 +33,14 @@ public partial class DetailListHeader : UserControl
         set => SetValue(CellsProperty, value);
     }
 
-    /// <summary>Space before the first column, so the headers sit over the row cells (a comic row's cover, a manga row's padding).</summary>
     public Thickness LeadingInset
     {
         get => GetValue(LeadingInsetProperty);
         set => SetValue(LeadingInsetProperty, value);
     }
 
-    /// <summary>A column's new width (field, width), raised once per resize.</summary>
     public event Action<string, double>? ColumnResized;
 
-    /// <summary>A column dropped onto another (field, target field).</summary>
     public event Action<string, string>? ColumnMoved;
 
     private void OnGripDragDelta(object? sender, VectorEventArgs e)
@@ -127,7 +118,6 @@ public partial class DetailListHeader : UserControl
         _dropTarget?.Classes.Add("dropTarget");
     }
 
-    /// <summary>The header cell whose horizontal span (grip included) holds <paramref name="position"/> - the row is one line, so only X counts.</summary>
     private Border? CellAt(Point position) =>
         HeaderItems.GetVisualDescendants().OfType<Border>()
             .Where(b => b.Classes.Contains("detailHeaderCell"))

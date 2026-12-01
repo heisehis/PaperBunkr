@@ -6,16 +6,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Verifies <c>EpubBookSource</c> resolves real EPUB in-body <c>&lt;img&gt;</c> references to
-/// <c>data:</c> URIs (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-redesign-design.md)
-/// - a real EPUB's image paths are relative to the *containing chapter document's own location
-/// within the zip*, which means nothing to <c>NativeWebView.NavigateToString</c> (no base URL, no
-/// archive filesystem) unless rewritten. Builds its own minimal EPUB directly (not via
-/// <see cref="EpubFixture"/>, which has no image manifest entries) with a real nested
-/// Text/Images directory split, since that's exactly the structure the relative-path resolution
-/// (`../Images/...`) needs to be exercised against.
-/// </summary>
 public class EpubBookSourceImageInliningTests : IDisposable
 {
     private readonly string _epubPath;
@@ -44,13 +34,6 @@ public class EpubBookSourceImageInliningTests : IDisposable
         Assert.DoesNotContain("../Images/illustration.png", html);
     }
 
-    /// <summary>
-    /// Real Calibre-converted EPUBs (confirmed 2026-09-02 against the user's own library - Dune,
-    /// Ender's Game, Red Queen all do this for their cover, which is the very first page a reader
-    /// opens) wrap the cover image in an SVG element to lock its aspect ratio, instead of a plain
-    /// &lt;img&gt;: &lt;svg&gt;&lt;image xlink:href="cover.jpeg"/&gt;&lt;/svg&gt;. This was a real,
-    /// silent gap in the original &lt;img src&gt;-only inlining logic.
-    /// </summary>
     [Fact]
     public void Html_InlinesSvgImageXlinkHrefCover_AsDataUri()
     {
@@ -155,9 +138,6 @@ public class EpubBookSourceImageInliningTests : IDisposable
             </container>
             """);
 
-        // Real-world directory split (Text/ and Images/ as siblings under OEBPS/) - the chapter
-        // document references the image via "../Images/..." specifically to exercise the ".."
-        // relative-path resolution, not just a same-directory reference.
         WriteEntry(zip, "OEBPS/content.opf", """
             <?xml version="1.0" encoding="UTF-8"?>
             <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">

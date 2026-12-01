@@ -6,25 +6,16 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Ambient letterbox (Cosmetics pitch #22, docs/superpowers/specs/2026-10-12-cosmetics-pitch-completion-design.md B): while the background mode is
-/// <c>Ambient</c> the canvas background is a gradient sampled from the current page's thumbnail edges. It reads the thumbnail the reader already
-/// holds, so it never asks for a decode; until that page's thumbnail exists the previous colours stay (or the default background on a fresh open).
-/// </summary>
 public partial class ReaderScreenViewModel
 {
     private bool _ambientActive;
 
-    /// <summary>Parallax and slow drift on the ambient backdrop (Preferences > Reader > Ambient motion, Motion v2 E Q34); only with the
-    /// Ambient background.</summary>
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
     private bool _ambientMotionEnabled;
 
-    /// <summary>Book look for spreads (Preferences > Reader, overridable per profile; Motion v2 reader §7).</summary>
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
     private bool _bookLook = true;
 
-    /// <summary>How far through the issue the reader is, 0..1 - the page-stack edges' thickness on each side of a spread.</summary>
     public double BookProgress => PageCount <= 1 ? 0 : Math.Clamp((double)CurrentPageIndex / (PageCount - 1), 0, 1);
 
     private void SetAmbientActive(bool active)
@@ -36,7 +27,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Recomputes the ambient gradient for the current page; a no-op unless the Ambient mode is on.</summary>
     internal void RefreshAmbientBackdrop()
     {
         if (!_ambientActive)
@@ -53,14 +43,13 @@ public partial class ReaderScreenViewModel
 
             if (Thumbnails[_currentPageIndex].CoverImage is not { } bitmap || EdgesOf(bitmap) is not { } edges)
             {
-                return; // keep whatever is showing
+                return;
             }
 
             CanvasBackgroundBrush = PageEdgeColors.BuildBrush(edges);
         }
         catch (Exception)
         {
-            // A background choice must never crash the reader (same rule as the Texture mode).
         }
     }
 
@@ -83,8 +72,6 @@ public partial class ReaderScreenViewModel
             handle.Free();
         }
 
-        // CopyPixels hands back the bitmap's own format; thumbnails are 32-bit, and the colour averaging only needs R, G and B to be consistently ordered
-        // (a swapped red/blue would only shift the hue of an already-darkened backdrop, but the common Bgra8888 order matches PageEdgeColors).
         if (bitmap.Format == Avalonia.Platform.PixelFormats.Rgba8888)
         {
             for (int i = 0; i < pixels.Length; i++)

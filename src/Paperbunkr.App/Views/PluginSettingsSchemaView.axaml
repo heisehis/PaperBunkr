@@ -10,13 +10,6 @@
              x:Class="Paperbunkr.App.Views.PluginSettingsSchemaView"
              x:DataType="vm:PluginSettingsSchemaViewModel">
 
-    <!--
-        Overlay for a plugin's declared settings (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md
-        §6.4). Hosted in the shared OverlayShell exactly like ConfirmDialogView, so it takes the same card
-        shape (PbChromeBrush + PbBorderBrush). Every setting is a SettingsRow, the row the Preferences screens
-        use. Choice fields use SuggestBox, never ComboBox (the app-wide dropdown-freeze migration); number
-        fields reuse the TextSpinner behaviour; a secret is a masked TextBox. Colours are theme resources only.
-    -->
     <Border Width="560" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
             BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="20">
         <StackPanel Spacing="12">

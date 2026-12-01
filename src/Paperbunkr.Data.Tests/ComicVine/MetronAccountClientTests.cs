@@ -5,11 +5,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>
-/// <see cref="MetronAccountClient"/> and <see cref="MetronReadingListSource"/> against a fake handler - no live
-/// network. The request and reply shapes are the ones Metron's <c>api/README.md</c> documents (docs/superpowers/
-/// specs/2026-10-05-metron-account-sync-design.md); none of this has been run against a real account.
-/// </summary>
 public class MetronAccountClientTests
 {
     private sealed class Handler(Func<HttpRequestMessage, string?, (HttpStatusCode Status, string Body)> respond) : HttpMessageHandler
@@ -76,7 +71,6 @@ public class MetronAccountClientTests
         Assert.Equal(new MetronCollectionItem(789, 12345, true, new DateTime(2026, 1, 8, 14, 30, 0, DateTimeKind.Utc), 4), item);
         Assert.Equal((HttpMethod.Post, "https://metron.cloud/api/collection/scrobble/", """{"issue_id":12345,"date_read":"2026-01-08T14:30:00Z","rating":4}"""), handler.Requests[0]);
 
-        // A dropped connection may have reached Metron: sending again would be a second read date.
         var (flaky, _, flakyHandler) = Make((_, _) => throw new HttpRequestException("connection reset"));
         await Assert.ThrowsAsync<ComicVineException>(() => flaky.ScrobbleAsync(1, DateTime.UtcNow, null, CancellationToken.None));
         Assert.Single(flakyHandler.Requests);
@@ -132,7 +126,6 @@ public class MetronAccountClientTests
         Assert.Equal((HttpMethod.Delete, "https://metron.cloud/api/wish_list/items/42/remove/", null), handler.Requests[2]);
     }
 
-    /// <summary>The bug of the first real run: a path without its trailing slash is redirected, and a followed redirect loses the login.</summary>
     [Fact]
     public async Task EveryRequest_GoesToAPathEndingInASlash_AndARedirectIsNeverMistakenForABadLogin()
     {
@@ -158,7 +151,7 @@ public class MetronAccountClientTests
         var (redirected, _, _) = Make((_, _) => (HttpStatusCode.MovedPermanently, ""));
         var ex = await Assert.ThrowsAsync<ComicVineException>(() => redirected.AddToPullListAsync(1, CancellationToken.None));
         Assert.Equal(301, ex.HttpStatus);
-        Assert.Null(ex.ApiStatusCode);                                    // not 100: this is not the user's login
+        Assert.Null(ex.ApiStatusCode);
         Assert.Contains("redirect", ex.Message);
     }
 

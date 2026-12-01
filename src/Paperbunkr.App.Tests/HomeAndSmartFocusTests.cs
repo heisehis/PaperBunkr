@@ -10,8 +10,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Keyboard focus for Home and Smart Lists (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-detail-home-smart-design.md):
-/// focus lands inside with no prior click, survives the content being rebuilt, and never pulls focus from a sibling region.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomeAndSmartFocusTests : IDisposable
 {
@@ -86,9 +84,6 @@ public class HomeAndSmartFocusTests : IDisposable
         return list.Id;
     }
 
-    /// <summary>The first tile's focus ring lives in its 6px gutter (PosterTile.axaml), which sits left of the page's content column. Any
-    /// ancestor between the tile and the page scroller that clips would cut that side of the ring off - SectionsHost did, being an
-    /// ItemsControl (they clip by default). So every clipping ancestor below the page scroller must contain the whole tile.</summary>
     [Fact]
     public void Home_FirstTile_IsNotClippedByAnythingInsideThePage()
     {

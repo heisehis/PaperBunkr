@@ -1,6 +1,5 @@
 namespace Paperbunkr.Data.Entities;
 
-/// <summary>A persisted dismissal of a specific Metron universe suggestion for one local series.</summary>
 public class ContinuityMetronSuggestionDismissal
 {
     public int Id { get; set; }

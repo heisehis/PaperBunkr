@@ -4,28 +4,10 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.CeMigration;
 
-/// <summary>
-/// The inverse of <see cref="CeLibraryMigrator.MapStoryFields"/> (ComicInfo → Issue): overlays every
-/// Paperbunkr-modeled <see cref="ComicInfo"/> field onto <paramref name="target"/> from an
-/// <see cref="Issue"/>'s current database state, using <b>effective</b> values (accepted
-/// <see cref="MetadataProposal"/>s factored in via <see cref="IssueMetadataExtensions"/>). Used by
-/// the file metadata write-back feature (docs/superpowers/specs/2026-09-03-file-metadata-write-back-
-/// design.md) - the caller loads the file's <i>current</i> embedded ComicInfo.xml first, so any
-/// element Paperbunkr doesn't model (e.g. <c>PreferredFrontCover</c>, the <c>&lt;Pages&gt;</c> list)
-/// survives untouched; this only overwrites what the metadata editors can change.
-///
-/// Whole-field overwrite from DB truth, not a diff - a field that's null/empty on the issue is
-/// written as <see cref="string.Empty"/> (ComicInfo's own "unset" for string fields) or 0 (its
-/// unset for numeric fields), matching how <c>MapStoryFields</c> with its default arguments already
-/// treats the forward direction.
-/// </summary>
 public static class IssueToComicInfoMapper
 {
     public static void Apply(Issue issue, ComicInfo target)
     {
-        // Series comes from the navigation, not a field on Issue - only overwrite when it's loaded
-        // (the write-back service always Includes it; a caller that doesn't gets the file's value
-        // left alone rather than blanked).
         if (issue.Series?.Name is { Length: > 0 } seriesName)
         {
             target.Series = seriesName;
@@ -68,8 +50,6 @@ public static class IssueToComicInfoMapper
         target.MainCharacterOrTeam = Str(issue.MainCharacterOrTeam);
         target.ScanInformation = Str(issue.ScanInformation);
 
-        // Personal Issue.Rating has no ComicInfo standard field - it's sidecar-only. CommunityRating
-        // is the one rating ComicInfo carries.
         target.CommunityRating = issue.CommunityRating ?? 0f;
 
         target.BlackAndWhite = issue.ColorMode switch
@@ -79,9 +59,6 @@ public static class IssueToComicInfoMapper
             _ => YesNo.Unknown,
         };
 
-        // Inverse of CeLibraryMigrator.MapMangaField, driven by the series' classification. Manhua/
-        // Manhwa and any non-manga/comic content type stay Unknown - CE's field only has 3 states
-        // and asserting a page direction for them would be a guess.
         bool rightToLeft = issue.Series?.ReadingMode
             is ReadingMode.RightToLeft or ReadingMode.HorizontalContinuousRightToLeft;
         target.Manga = issue.Series?.ContentType switch

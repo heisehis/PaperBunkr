@@ -7,10 +7,6 @@ using System.Threading.Tasks;
 
 namespace cYo.Common.Drawing.ExtendedColors;
 
-/// <summary>
-/// source: <a href="https://github.com/dotnet/winforms">dotnet/winforms</a>. (.NET Foundation, MIT license)<br/>
-/// <c>src/System/Drawing/SystemBrushesEx.cs</c><br/>
-/// </summary>
 public static class SystemBrushesEx
 {
     private static readonly object s_systemBrushesKey = new();
@@ -68,29 +64,6 @@ public static class SystemBrushesEx
             cache[c] = brush;
         }
         return brush;
-        //return new SolidBrush(c);
-        //if (!c.IsSystemColor)
-        //{
-        //    throw new ArgumentException(SR.Format(SR.ColorNotSystemColor, c.ToString()));
-        //}
-
-        //if (!Gdip.ThreadData.TryGetValue(s_systemBrushesKey, out object? tempSystemBrushes) || tempSystemBrushes is not Brush[] systemBrushes)
-        //{
-        //    systemBrushes = new Brush[(int)KnownColor.WindowText + (int)KnownColor.MenuHighlight - (int)KnownColor.YellowGreen];
-        //    Gdip.ThreadData[s_systemBrushesKey] = systemBrushes;
-        //}
-
-        //int idx = (int)c.ToKnownColor();
-        //if (idx > (int)KnownColor.YellowGreen)
-        //{
-        //    idx -= (int)KnownColor.YellowGreen - (int)KnownColor.WindowText;
-        //}
-
-        //idx--;
-
-        //Debug.Assert(idx >= 0 && idx < SystemBrushesEx.Length, "System colors have been added but our system color array has not been expanded.");
-
-        //return systemBrushes[idx] ??= new SolidBrush(c, true);
     }
 
     public static void Reset()

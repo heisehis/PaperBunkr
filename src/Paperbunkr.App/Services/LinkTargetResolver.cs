@@ -4,17 +4,13 @@ namespace Paperbunkr.App.Services;
 
 public enum LinkTargetKind
 {
-    /// <summary>An http(s) address - opened in the default browser.</summary>
     Web,
 
-    /// <summary>One of the bundled <see cref="LegalDocuments"/> - opened in the in-app viewer.</summary>
     Document,
 
-    /// <summary>Anything else (anchors, mailto:, unknown files) - ignored.</summary>
     Ignored,
 }
 
-/// <summary>What clicking a <see cref="MarkdownLite"/> link does (docs/superpowers/specs/2026-09-26-about-polish-design.md §2).</summary>
 public static class LinkTargetResolver
 {
     public static LinkTargetKind Resolve(string? target)

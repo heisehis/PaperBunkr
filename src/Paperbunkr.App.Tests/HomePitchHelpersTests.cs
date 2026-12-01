@@ -5,15 +5,8 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Pure helpers behind the 2026-09-28 Home pitch (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md and
-/// 2026-09-28-home-improvements-design.md): section layout, time-of-day phase, seasonal calendar, parallax offset and the
-/// vibrant accent pick.
-/// </summary>
 public class HomePitchHelpersTests
 {
-    // --- HomeLayout (I1) ---
-
     [Fact]
     public void Layout_NullIsTheDefaultOrder_NothingHidden()
     {
@@ -29,7 +22,6 @@ public class HomePitchHelpersTests
     {
         var layout = HomeLayout.Resolve("readingList, bogus ,readingList,recentlyAdded", null);
 
-        // readingList and recentlyAdded keep their saved relative order; every other known key is inserted at its default index.
         Assert.Equal(new[]
         {
             HomeSectionKey.Spotlight, HomeSectionKey.NeedsAttention, HomeSectionKey.ContinueReading, HomeSectionKey.UpNext, HomeSectionKey.ReadingList,
@@ -61,8 +53,6 @@ public class HomePitchHelpersTests
         Assert.DoesNotContain(HomeSectionKey.Spotlight, back.Visible);
     }
 
-    // --- DayPhase (C2) ---
-
     [Theory]
     [InlineData(4, 59, DayPhaseKind.Night)]
     [InlineData(5, 0, DayPhaseKind.Morning)]
@@ -85,8 +75,6 @@ public class HomePitchHelpersTests
         Assert.Equal(new DateTime(2026, 9, 29, 5, 0, 0), DayPhase.NextBoundary(new DateTime(2026, 9, 28, 22, 0, 0)));
         Assert.Equal(new DateTime(2026, 9, 28, 5, 0, 0), DayPhase.NextBoundary(new DateTime(2026, 9, 28, 1, 0, 0)));
     }
-
-    // --- SeasonalCalendar (C10) ---
 
     [Theory]
     [InlineData(2026, 5, 2)]
@@ -117,26 +105,22 @@ public class HomePitchHelpersTests
     public void Seasons_WindowEdges(int month, int day, Season? expected)
         => Assert.Equal(expected, SeasonalCalendar.ActiveOn(new DateOnly(2026, month, day)));
 
-    // --- ParallaxMath (C9) ---
-
     [Theory]
-    [InlineData(-50, 0)]    // not scrolled past yet
+    [InlineData(-50, 0)]
     [InlineData(0, 0)]
-    [InlineData(100, 35)]   // 0.35 of the scroll
-    [InlineData(1000, 50)]  // clamped at 12.5% of a 400px frame - never runs out of spare image
+    [InlineData(100, 35)]
+    [InlineData(1000, 50)]
     public void Parallax_OffsetIsAFractionOfTheScroll_ClampedToTheOverscan(double scrolledPast, double expected)
         => Assert.Equal(expected, ParallaxMath.Offset(scrolledPast, 400), 3);
 
     [Fact]
     public void Parallax_ZeroHeightFrame_IsZero() => Assert.Equal(0, ParallaxMath.Offset(100, 0));
 
-    // --- SpotlightAccentSampler.PickVibrant (C1) ---
-
     [Fact]
     public void Vibrant_ASaturatedPatchBeatsAGreyMajority()
     {
-        var pixels = Enumerable.Repeat(Color.FromRgb(0x77, 0x72, 0x6E), 200)          // muddy grey-brown, most of the cover
-            .Concat(Enumerable.Repeat(Color.FromRgb(0xD8, 0x2A, 0x2A), 56))          // one strong red block
+        var pixels = Enumerable.Repeat(Color.FromRgb(0x77, 0x72, 0x6E), 200)
+            .Concat(Enumerable.Repeat(Color.FromRgb(0xD8, 0x2A, 0x2A), 56))
             .ToList();
 
         var picked = SpotlightAccentSampler.PickVibrant(pixels);

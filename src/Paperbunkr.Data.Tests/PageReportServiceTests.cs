@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="PageReportService"/> and the <c>AddPageReports</c> migration (docs/superpowers/specs/2026-09-21-
-/// comic-reader-page-intelligence-design.md §4). Runs against a real migrated SQLite file, so the unique index and
-/// the cascade delete are the real ones.
-/// </summary>
 public class PageReportServiceTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_pagereport_test_{Guid.NewGuid():N}.db");

@@ -5,14 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>SeriesMetadataProposals</c> migration against a real SQLite database carrying
-/// pre-migration data (docs/superpowers/specs/2026-08-23-apply-from-provider-design.md) - widens
-/// <c>MetadataProposal.IssueId</c> to nullable and adds <c>SeriesId</c>/<c>ProviderKey</c>, so
-/// existing Issue-scoped rows surviving the column type change untouched needs real coverage, not
-/// just an assumption (SQLite's ALTER COLUMN is a table-rebuild under the hood, unlike a plain
-/// ADD COLUMN).
-/// </summary>
 public class SeriesMetadataProposalsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260823032304_AddWatchedFolderWatchFlag";
@@ -73,7 +65,6 @@ public class SeriesMetadataProposalsMigrationTests : IDisposable
 
         using (var context = CreateContext())
         {
-            // Pre-existing Issue-scoped row keeps its IssueId after the nullable-column ALTER.
             var existing = Assert.Single(context.MetadataProposals);
             Assert.Equal(issueId, existing.IssueId);
             Assert.Null(existing.SeriesId);
@@ -81,7 +72,6 @@ public class SeriesMetadataProposalsMigrationTests : IDisposable
 
             int seriesId = context.Series.Single().Id;
 
-            // New Series-scoped shape round-trips via EF, not just "the columns exist".
             context.MetadataProposals.Add(new MetadataProposal
             {
                 SeriesId = seriesId,

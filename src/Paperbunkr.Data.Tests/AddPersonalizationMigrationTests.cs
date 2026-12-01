@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>AddPersonalization (docs/superpowers/specs/2026-11-06-personalization-design.md), run for real against SQLite.</summary>
 public sealed class AddPersonalizationMigrationTests
 {
     [Fact]

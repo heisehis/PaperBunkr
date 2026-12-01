@@ -7,16 +7,13 @@ using System.Text.Json.Nodes;
 
 namespace Paperbunkr.App.Theming.Runtime;
 
-/// <summary>Where the user's theme overrides are kept. A file in the app, memory in tests.</summary>
 public interface IThemeOverrideStore
 {
-    /// <summary>The current overrides. Never null; an unreadable store yields an empty set.</summary>
     UserThemeOverrides Load();
 
     void Save(UserThemeOverrides overrides);
 }
 
-/// <summary>Keeps overrides in memory only - what a <c>ThemeService</c> built for a test uses, so a test can never read or write the developer's real file.</summary>
 public sealed class MemoryThemeOverrideStore : IThemeOverrideStore
 {
     private UserThemeOverrides _current = new();
@@ -26,12 +23,6 @@ public sealed class MemoryThemeOverrideStore : IThemeOverrideStore
     public void Save(UserThemeOverrides overrides) => _current = overrides;
 }
 
-/// <summary>
-/// <c>theme-overrides.json</c> beside the database (design doc decision D2): the user's global, per-family and per-variant values, layout
-/// patches, the contrast boost and the effect quality. Follows the <c>keymap.json</c> conventions - a versioned document, written to a
-/// temporary file and swapped in, and a file that cannot be read (invalid JSON, a newer version) is set aside as <c>.bad</c> rather than
-/// overwritten or allowed to break startup. Installed theme packages are never touched.
-/// </summary>
 public sealed class FileThemeOverrideStore : IThemeOverrideStore
 {
     public const int CurrentVersion = 1;
@@ -77,7 +68,6 @@ public sealed class FileThemeOverrideStore : IThemeOverrideStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            // The in-memory copy still applies for this session; the next successful save persists it.
         }
     }
 
@@ -110,7 +100,6 @@ public sealed class FileThemeOverrideStore : IThemeOverrideStore
         }
     }
 
-    /// <summary>Keeps an unreadable file as evidence and for manual recovery instead of silently replacing it on the next save.</summary>
     private void SetAside()
     {
         try
@@ -123,7 +112,6 @@ public sealed class FileThemeOverrideStore : IThemeOverrideStore
     }
 }
 
-/// <summary>The JSON shape of the override file (also what "Export my customizations" writes). Pure.</summary>
 public static class ThemeOverrideSerializer
 {
     public static JsonObject Serialize(UserThemeOverrides overrides)
@@ -170,7 +158,6 @@ public static class ThemeOverrideSerializer
         return root;
     }
 
-    /// <summary>Null when the document is not one this version understands (wrong shape, or written by a newer version).</summary>
     public static UserThemeOverrides? Deserialize(JsonObject root)
     {
         if (root["version"] is not JsonValue versionNode || !versionNode.TryGetValue(out int version) || version < 1 || version > FileThemeOverrideStore.CurrentVersion)
@@ -258,7 +245,6 @@ public static class ThemeOverrideSerializer
 
         foreach (var (path, value) in values)
         {
-            // Values are stored as text; a number or bool written by hand is accepted too.
             string? text = value switch
             {
                 JsonValue v when v.TryGetValue(out string? s) => s,

@@ -3,14 +3,8 @@ using Paperbunkr.Data.ReadingLists.Matching;
 
 namespace Paperbunkr.Data.Tests.ReadingLists.Matching;
 
-/// <summary>
-/// The pure half of the matching core (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.1-§5.5): number and series
-/// keys, and the engine's classification, against hand-built snapshots - no database.
-/// </summary>
 public class MatchEngineTests
 {
-    // --- IssueNumberKey (decision Q16) ---
-
     [Theory]
     [InlineData("1", "001")]
     [InlineData("1", "#1")]
@@ -36,8 +30,6 @@ public class MatchEngineTests
     [InlineData(null, "1")]
     public void NumberKey_KeepsTheseApart(string? a, string? b) => Assert.False(IssueNumberKey.Same(a, b));
 
-    // --- SeriesKeys ---
-
     [Theory]
     [InlineData("Cataclysm: The Ultimates", "Cataclysm - The Ultimates")]
     [InlineData("Hal Jordan & The Green Lantern Corps", "Hal Jordan And The Green Lantern Corps")]
@@ -50,8 +42,6 @@ public class MatchEngineTests
     [InlineData("Black Cat", "Mary Jane & Black Cat")]
     [InlineData("Superman", "Superman Unlimited")]
     public void SeriesKey_DoesNotFoldDifferentSeries(string a, string b) => Assert.NotEqual(SeriesKeys.Of(a), SeriesKeys.Of(b));
-
-    // --- Engine ---
 
     private static LibraryIssue Comic(int id, int seriesId, string series, string number, int? year = null, string? volume = null, bool missing = false, int pages = 20) =>
         new(id, seriesId, series, SeriesKeys.Of(series), number, IssueNumberKey.Of(number), volume, year, null, missing, pages, 1000);
@@ -72,11 +62,10 @@ public class MatchEngineTests
     [Fact]
     public void MetronId_IsItsOwnNamespace()
     {
-        // The same number under the other provider must not match.
         var library = Library([Comic(1, 1, "Herc", "7"), Comic(2, 2, "Other", "3")], (2, ComicProvider.ComicVine, "42"));
         var result = MatchEngine.Match(new ComicReference("Herc", "7", MetronIssueId: "42"), library);
 
-        Assert.Equal(MatchClass.Strong, result.Class);     // fell through to metadata; the id matched nothing
+        Assert.Equal(MatchClass.Strong, result.Class);
         Assert.Equal(1, result.AutoLink!.Id);
         Assert.False(result.ById);
     }
@@ -115,7 +104,6 @@ public class MatchEngineTests
     [Fact]
     public void NumberOwnedInASecondSeriesRowWithTheSameName_IsFound()
     {
-        // The proven failure: row 1 is an empty/other row found first, the comic sits in row 2.
         var library = Library([Comic(1, 1, "Herc", "1"), Comic(2, 2, "Herc", "7", 2011)]);
         var result = MatchEngine.Match(new ComicReference("Herc", "7", Year: 2011), library);
 
@@ -131,7 +119,7 @@ public class MatchEngineTests
 
         Assert.Equal(MatchClass.Strong, result.Class);
         Assert.Equal(2, result.AutoLink!.Id);
-        Assert.Equal(3, result.Candidates.Count);       // the others stay listed
+        Assert.Equal(3, result.Candidates.Count);
     }
 
     [Fact]
@@ -145,7 +133,7 @@ public class MatchEngineTests
     }
 
     [Fact]
-    public void TwoVolumes_NothingToTellThemApart_IsAmbiguous()     // decision Q3
+    public void TwoVolumes_NothingToTellThemApart_IsAmbiguous()
     {
         var library = Library([Comic(1, 1, "Avengers", "1", 1963), Comic(2, 1, "Avengers", "1", 1996)]);
         var result = MatchEngine.Match(new ComicReference("Avengers", "1"), library);
@@ -156,7 +144,7 @@ public class MatchEngineTests
     }
 
     [Fact]
-    public void LoneCandidateFromAnotherDecade_IsOnlyPossible()     // decision Q4
+    public void LoneCandidateFromAnotherDecade_IsOnlyPossible()
     {
         var library = Library([Comic(1, 1, "Thunderbolts", "1", 1997)]);
         var result = MatchEngine.Match(new ComicReference("Thunderbolts", "1", Year: 2021), library);
@@ -176,7 +164,6 @@ public class MatchEngineTests
     [Fact]
     public void OrdinalVolumeAgainstStartYearVolume_SaysNothing()
     {
-        // A .cbl writes Volume="2016"; the file says volume 5. Different kinds of number: not a conflict.
         var library = Library([Comic(1, 1, "Flash", "1", 2016, "5")]);
         var result = MatchEngine.Match(new ComicReference("The Flash", "1", Volume: "2016", Year: 2016), library);
 
@@ -200,7 +187,7 @@ public class MatchEngineTests
     }
 
     [Fact]
-    public void Resolver_SecondEntryForTheSameComic_IsADuplicate()     // decision Q12
+    public void Resolver_SecondEntryForTheSameComic_IsADuplicate()
     {
         var library = Library([Comic(1, 1, "Herc", "7")]);
         var resolution = ReadingListResolver.Resolve(library,
@@ -212,7 +199,7 @@ public class MatchEngineTests
 
         var report = resolution.Report(["a line"], reported: 6);
         Assert.Equal(report.Parsed, report.Matched + report.NeedsChoice + report.Missing + report.Duplicates.Count);
-        Assert.True(report.Incomplete);     // 6 reported, 4 parsed + 1 skipped
+        Assert.True(report.Incomplete);
         Assert.Contains("Herc #007", report.Duplicates);
     }
 }

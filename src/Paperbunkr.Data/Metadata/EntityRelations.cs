@@ -6,21 +6,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>Another entity seen in (or credited on) the same issues as the page's entity. <see cref="FirstIssueId"/> is the earliest shared issue in
-/// the page's reading order (the tile's fallback inset cover).</summary>
 public sealed record EntityRelation(ComicMetadataEntityKind Kind, int Id, string Name, int SharedCount, string? CustomImagePath, string? ImageUrl, int? FirstIssueId);
 
-/// <summary>One run on a creator's career timeline (docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §4.3).</summary>
 public sealed record CareerRun(int SeriesId, string Series, string Role, string Range, int? FirstYear, int? LastYear, IReadOnlyList<int> IssueIds, int ReadCount);
 
-/// <summary>
-/// The relation queries beside <see cref="EntityPageResolver"/> (entity pages redesign §6). Every query takes the page's <em>already filtered</em>
-/// reading order (continuity / role applied once), so the strips agree with the tabs.
-/// </summary>
 public static class EntityRelations
 {
-    /// <summary>"Often appears with" (character, team), "Who's been here" (location), a publisher's characters. A team page lists characters first
-    /// (its de-facto roster), then teams; otherwise both kinds are ranked together. The page's own entity is never listed.</summary>
     public static IReadOnlyList<EntityRelation> Seen(PaperbunkrDbContext context, IReadOnlyList<int> readingOrder, int take,
         bool includeTeams = true, (ComicMetadataEntityKind Kind, int Id)? exclude = null, bool charactersFirst = false)
     {
@@ -60,7 +51,6 @@ public static class EntityRelations
         }).ToList();
     }
 
-    /// <summary>"Often works with": other creators credited on the same issues, by shared-issue count.</summary>
     public static IReadOnlyList<EntityRelation> Collaborators(PaperbunkrDbContext context, int creatorId, IReadOnlyList<int> readingOrder, int take)
     {
         if (readingOrder.Count == 0 || take <= 0) return Array.Empty<EntityRelation>();
@@ -78,7 +68,6 @@ public static class EntityRelations
             r.Shared, profiles[r.Id].CustomImagePath, profiles[r.Id].ImageUrl, r.First)).ToList();
     }
 
-    /// <summary>A creator's runs (<see cref="CreatorRunDetector.FindAll"/>) over the series of <paramref name="readingOrder"/>, ordered by the year they start.</summary>
     public static IReadOnlyList<CareerRun> CreatorCareer(PaperbunkrDbContext context, int creatorId, IReadOnlyList<int> readingOrder)
     {
         if (readingOrder.Count == 0) return Array.Empty<CareerRun>();
@@ -101,7 +90,6 @@ public static class EntityRelations
         return runs.OrderBy(r => r.FirstYear ?? int.MaxValue).ThenBy(r => r.Series, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Range).ToList();
     }
 
-    /// <summary>Imprint per series (blank imprints are absent), for a publisher's imprint chips.</summary>
     public static IReadOnlyDictionary<int, string> SeriesImprints(PaperbunkrDbContext context, IReadOnlyCollection<int> seriesIds)
     {
         var ids = seriesIds.ToList();

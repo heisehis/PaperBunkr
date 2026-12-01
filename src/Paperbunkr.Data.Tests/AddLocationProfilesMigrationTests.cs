@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <c>AddLocationProfiles</c> (2026-11-11 follow-up to docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3): existing
-/// locations keep their rows with no image or profile yet, and rolling back removes only the new location columns. Raw SQL, pinned to this migration.
-/// </summary>
 public class AddLocationProfilesMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261110114835_AddEntityProfiles";

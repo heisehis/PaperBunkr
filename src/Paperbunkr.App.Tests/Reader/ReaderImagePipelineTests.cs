@@ -2,12 +2,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.Tests.Reader;
 
-/// <summary>
-/// Step 5 of the reader-pipeline plan: <see cref="ReaderImagePipeline"/> - the single decode/cache/
-/// prefetch implementation. Mirrors the <c>PageDecodeServiceTests</c> shape (synthetic .cbz, the
-/// <c>OnBeforeBackgroundDecode</c> gate) plus the byte-budget bound and the background-decode
-/// off-thread guarantee.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderImagePipelineTests : IDisposable
 {
@@ -32,7 +26,7 @@ public class ReaderImagePipelineTests : IDisposable
     [Fact]
     public void GetPage_DecodesRealBitmap_AndDownsamplesToViewport()
     {
-        CbzFixture.Create(_cbzPath, pageCount: 2); // native 64x96
+        CbzFixture.Create(_cbzPath, pageCount: 2);
         using var pipeline = ReaderImagePipeline.TryOpen(_cbzPath)!;
 
         var full = pipeline.GetPage(0);
@@ -95,7 +89,6 @@ public class ReaderImagePipelineTests : IDisposable
         CbzFixture.Create(_cbzPath, pageCount);
         using var pipeline = ReaderImagePipeline.TryOpen(_cbzPath)!;
 
-        // visible (2r+1) + backward fringe (2) + max forward fringe (6) + slack for in-flight
         const int maxAllowed = (radius * 2 + 1) + 2 + 6 + 3;
 
         for (int center = 0; center < pageCount; center++)
@@ -116,10 +109,10 @@ public class ReaderImagePipelineTests : IDisposable
     [Fact]
     public void GetDetailPage_ReturnsRequestedSize_FromCachedBytes_NoExtraContainerRead()
     {
-        CbzFixture.Create(_cbzPath, pageCount: 3); // native 64x96
+        CbzFixture.Create(_cbzPath, pageCount: 3);
         using var pipeline = ReaderImagePipeline.TryOpen(_cbzPath)!;
         pipeline.SetViewportWidth(32);
-        pipeline.GetPage(1); // primes the raw-bytes tier for page 1
+        pipeline.GetPage(1);
 
         var detail = pipeline.GetDetailPage(1, new Avalonia.PixelSize(256, 384));
         Assert.Equal(256, detail.PixelSize.Width);
@@ -133,7 +126,7 @@ public class ReaderImagePipelineTests : IDisposable
 
         using (var first = ReaderImagePipeline.TryOpen(_cbzPath)!)
         {
-            for (int i = 0; i < 5; i++) first.GetPage(i); // prime the shared compressed-bytes tier
+            for (int i = 0; i < 5; i++) first.GetPage(i);
         }
 
         Paperbunkr.App.Services.Reader.ReaderPerfStats.Current.Reset();
@@ -144,7 +137,6 @@ public class ReaderImagePipelineTests : IDisposable
         }
 
         var snap = Paperbunkr.App.Services.Reader.ReaderPerfStats.Current.Snapshot();
-        // Bytes came from the shared retention cache, not a fresh session/archive read.
         Assert.Equal(0, snap.SessionReads);
         Assert.Equal(0, snap.ArchiveReads);
     }
@@ -166,8 +158,6 @@ public class ReaderImagePipelineTests : IDisposable
     [Fact]
     public void ConcurrentReads_DoNotCorrupt_TheSessionHandle()
     {
-        // The crash repro: fast paged flip = UI-thread GetPage + the background prefetch loop both
-        // reading off the (non-thread-safe) 7z.dll session at once. _readerLock must serialise it.
         const int pageCount = 30;
         CbzFixture.Create(_cbzPath, pageCount);
         using var pipeline = ReaderImagePipeline.TryOpen(_cbzPath)!;
@@ -205,16 +195,14 @@ public class ReaderImagePipelineTests : IDisposable
         Assert.Null(failure);
     }
 
-    // --- rev-3 addendum: detail-tier budget accounting (design §15 #3) ---------------------------
-
     [Fact]
     public void GetDetailPage_ReservesAgainstBudget_EvictsDisplayPages_KeepsActivePage()
     {
         const int pageCount = 40;
-        CbzFixture.Create(_cbzPath, pageCount); // 64x96x4 = 24,576 bytes/page decoded
+        CbzFixture.Create(_cbzPath, pageCount);
         using var pipeline = ReaderImagePipeline.TryOpen(_cbzPath, userMemoryLimitMb: 1)!;
 
-        pipeline.SetVirtualizationWindow(10, 14); // ActivePageIndex = 12
+        pipeline.SetVirtualizationWindow(10, 14);
         for (int i = 8; i <= 22; i++)
         {
             pipeline.GetPage(i);
@@ -222,14 +210,12 @@ public class ReaderImagePipelineTests : IDisposable
         int before = pipeline.DecodedPageCount;
         Assert.True(before > 4, $"expected the display cache to hold several pages, had {before}");
 
-        // ~400*600*4 = 960,000 bytes reserved - close to the whole ~900 KiB display allowance,
-        // so the cache must shed almost everything.
         var detail = pipeline.GetDetailPage(12, new Avalonia.PixelSize(400, 600));
         Assert.Equal(400, detail.PixelSize.Width);
 
         int after = pipeline.DecodedPageCount;
         Assert.True(after < before, $"detail reservation did not evict display pages ({before} -> {after})");
-        Assert.NotNull(pipeline.TryGetCachedPage(12)); // the active page was pinned across the drop
+        Assert.NotNull(pipeline.TryGetCachedPage(12));
 
         pipeline.ReleaseDetail();
         for (int i = 8; i <= 22; i++)
@@ -247,9 +233,8 @@ public class ReaderImagePipelineTests : IDisposable
 
         pipeline.SetVirtualizationWindow(5, 5);
         pipeline.GetPage(5);
-        pipeline.GetDetailPage(5, new Avalonia.PixelSize(400, 600)); // reserve ~937 KiB
+        pipeline.GetDetailPage(5, new Avalonia.PixelSize(400, 600));
 
-        // Turn to a far page - the reservation for page 5 must be released so the new window fills.
         pipeline.SetVirtualizationWindow(20, 20);
         for (int i = 18; i <= 22; i++)
         {
@@ -257,8 +242,6 @@ public class ReaderImagePipelineTests : IDisposable
         }
         Assert.True(pipeline.DecodedPageCount >= 4, "the reservation from the old page was never released on the turn");
     }
-
-    // --- rev-3 addendum: fringe-recompute debounce (design §15 #5) ------------------------------
 
     [Fact]
     public void SetVirtualizationWindow_Burst_DebouncesFringeRecompute_ToOnePass()
@@ -272,11 +255,11 @@ public class ReaderImagePipelineTests : IDisposable
 
         for (int i = 0; i < 12; i++)
         {
-            pipeline.SetVirtualizationWindow(i, i); // < 30 ms apart in a tight loop
+            pipeline.SetVirtualizationWindow(i, i);
         }
 
         Assert.True(settled.Wait(TimeSpan.FromSeconds(2)));
-        Thread.Sleep(120); // let any stragglers fire
+        Thread.Sleep(120);
         Assert.Equal(1, recomputes);
     }
 
@@ -292,14 +275,12 @@ public class ReaderImagePipelineTests : IDisposable
         for (int i = 0; i < 5; i++)
         {
             pipeline.SetVirtualizationWindow(i * 3, i * 3);
-            Thread.Sleep(60); // > FringeDebounceMs
+            Thread.Sleep(60);
         }
         Thread.Sleep(120);
 
         Assert.Equal(5, recomputes);
     }
-
-    // --- continuous-scroll boundary: decode order and the sustained-scroll fringe throttle (design 2026-09-25 B3) ----------------
 
     [Fact]
     public void OrderWindow_WithoutAHint_IsAscending()
@@ -310,7 +291,6 @@ public class ReaderImagePipelineTests : IDisposable
     [Fact]
     public void OrderWindow_ScrollingForward_VisibleFirst_ThenAhead_ThenBehind_PlusOneMoreAhead()
     {
-        // layout radius 2 around visible pages 10-11: window 8..13
         var order = ReaderImagePipeline.OrderWindow(8, 13, 60, new ScrollWindowHint(10, 11, Direction: 1, SustainedScroll: true));
 
         Assert.Equal(new[] { 10, 11, 12, 13, 14, 9, 8 }, order);
@@ -359,7 +339,6 @@ public class ReaderImagePipelineTests : IDisposable
         int recomputes = 0;
         pipeline.OnFringeRecomputed = () => Interlocked.Increment(ref recomputes);
 
-        // A steady scroll: a call every ~16 ms for ~500 ms. A trailing 30 ms debounce would never fire until this stopped.
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         int page = 10;
         while (stopwatch.ElapsedMilliseconds < 500)
@@ -407,7 +386,6 @@ public class ReaderImagePipelineTests : IDisposable
             if (!enoughSeen.IsSet) { enoughSeen.Signal(); }
         };
 
-        // visible page 10 with radius 8..12, scrolling forward: 10 must be decoded before 8 and 9
         pipeline.SetVirtualizationWindow(8, 12, new ScrollWindowHint(10, 10, Direction: 1, SustainedScroll: true));
 
         Assert.True(enoughSeen.Wait(TimeSpan.FromSeconds(5)));
@@ -427,7 +405,7 @@ public class ReaderImagePipelineTests : IDisposable
         pipeline.SuppressFringePrefetch(200);
         pipeline.SetVirtualizationWindow(20, 20);
 
-        Thread.Sleep(90); // still inside the hold
+        Thread.Sleep(90);
         Assert.Equal(0, recomputes);
 
         Assert.True(ran.Wait(TimeSpan.FromSeconds(2)), "fringe pass never ran after the hold lifted");
@@ -439,9 +417,6 @@ public class ReaderImagePipelineTests : IDisposable
     {
         const int pageCount = 40;
         CbzFixture.Create(_cbzPath, pageCount);
-        // 64x96x4 = 24,576 bytes/page decoded. 1 MiB budget => ~40 pages would fit; pin a tiny
-        // limit so eviction must happen. userMemoryLimitMb is min 1 MiB via Resolve, so instead
-        // drive pressure by scrolling far and checking the display cache never balloons.
         using var pipeline = ReaderImagePipeline.TryOpen(_cbzPath, userMemoryLimitMb: 1)!;
 
         for (int center = 0; center < pageCount; center++)
@@ -450,7 +425,6 @@ public class ReaderImagePipelineTests : IDisposable
             pipeline.GetPage(center);
         }
 
-        // 1 MiB / 24,576 ~= 42 pages max even with no windowing; windowing keeps it far below.
         Assert.True(pipeline.DecodedPageCount < 25, $"decoded count {pipeline.DecodedPageCount} not bounded under a 1 MiB budget");
     }
 }

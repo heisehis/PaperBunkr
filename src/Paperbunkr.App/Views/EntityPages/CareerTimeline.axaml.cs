@@ -21,7 +21,6 @@ public partial class CareerTimeline : UserControl
 
     public CareerTimeline() => InitializeComponent();
 
-    /// <summary><c>CareerRunItem</c>s.</summary>
     public IEnumerable? Items
     {
         get => GetValue(ItemsProperty);
@@ -40,8 +39,6 @@ public partial class CareerTimeline : UserControl
         set => SetValue(AxisEndProperty, value);
     }
 
-    /// <summary>Closes the run's flyout after its command ran - one dispatcher tick later, so the popup isn't torn down while the Click that
-    /// started it is still routing through its content (CLAUDE.md runtime gotcha).</summary>
     private void OnFlyoutAction(object? sender, RoutedEventArgs e) => Dispatcher.UIThread.Post(() =>
     {
         foreach (var bar in this.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("careerBar")).ToList()) bar.Flyout?.Hide();

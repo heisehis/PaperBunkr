@@ -8,9 +8,6 @@
              xmlns:conv="using:Avalonia.Data.Converters"
              x:Class="Paperbunkr.App.Views.ReadingGalleryView"
              x:DataType="vm:ReadingGalleryViewModel">
-    <!-- The Reading Lists gallery home (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §2, H1): header + breadcrumb,
-         tag chips, "Continue reading", then one grid of folder and list tiles. Tiles drag to reorder or into folders (code-behind); a
-         dropped directory of .cbl files imports as a folder. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsChrome.axaml" />
         <Style Selector="Border.rlProgressSegment">
@@ -24,7 +21,6 @@
     <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" DragDrop.AllowDrop="True">
         <StackPanel x:Name="GalleryContent" Margin="24,26,24,40" Spacing="16">
 
-            <!-- Header -->
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="4">
                     <ItemsControl ItemsSource="{Binding Breadcrumb}" IsVisible="{Binding IsInFolder}">
@@ -73,7 +69,6 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Tag chips: one row that scrolls sideways (the wheel too, see the code-behind), its right edge fading out -->
             <ScrollViewer x:Name="TagScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-8,-8,-8,-8" IsVisible="{Binding TagChips.Count}">
                 <ScrollViewer.OpacityMask>
                     <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
@@ -94,7 +89,6 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <!-- Continue reading -->
             <StackPanel Spacing="8" IsVisible="{Binding ShowContinueRow}">
                 <TextBlock Classes="rlCaption" Text="CONTINUE READING" />
                 <ItemsControl ItemsSource="{Binding ContinueCards}">
@@ -121,8 +115,6 @@
                 </ItemsControl>
             </StackPanel>
 
-            <!-- Grid: folders first (compact cards), then the lists (wide cards). One ItemsControl so drag, rename and the arrow keys treat them alike;
-                 ReadingTileWrapPanel sizes the cells (folders in narrower columns, a row break, then the lists). -->
             <ItemsControl x:Name="TileGrid" ItemsSource="{Binding Tiles}">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ReadingTileWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -132,10 +124,8 @@
                                 <Border Grid.Column="0" Classes="rlDropBar dropBefore" Margin="0,0,4,0" />
                                 <Button Grid.Column="1" Classes="rlTile" Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).OpenTileCommand}"
                                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
-                                    <!-- The ringed Border keeps Border.rlTileCover's 2px margin so the glow has room (see the ring note in ReadingListsChrome.axaml). -->
                                     <Border Classes="rlTileCover rlListCard" Classes.folder="{Binding IsFolder}">
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                                            <!-- A list's cover: an arc cover alone, else a fanned stack of up to three member covers -->
                                             <Panel Grid.Column="0" Width="84" Height="118" VerticalAlignment="Top" IsVisible="{Binding IsList}">
                                                 <Border Classes="rlCardCover" Width="84" Height="118" HorizontalAlignment="Left" VerticalAlignment="Top"
                                                         IsVisible="{Binding ArcCover, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
@@ -159,7 +149,6 @@
                                                     <fi:SymbolIcon Symbol="TextBulletListSquare" FontSize="26" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Border>
                                             </Panel>
-                                            <!-- A folder's cover: a small fan of the first lists' covers -->
                                             <Panel Grid.Column="0" Width="48" Height="56" VerticalAlignment="Center" IsVisible="{Binding IsFolder}">
                                                 <Border Classes="rlCardCover" Width="32" Height="48" Margin="16,0,0,0" Opacity="0.55" HorizontalAlignment="Left" VerticalAlignment="Top"
                                                         IsVisible="{Binding BackCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
@@ -216,7 +205,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- Empty states (Q18) -->
             <StackPanel Spacing="12" HorizontalAlignment="Center" Margin="0,40,0,0" IsVisible="{Binding HasNoLists}">
                 <controls:EmptyIllustration Kind="Bookmark" HorizontalAlignment="Center" />
                 <TextBlock Text="No reading lists yet" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource PbTextBrush}" />

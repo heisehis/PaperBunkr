@@ -3,12 +3,6 @@ using Paperbunkr.App.Services.Covers;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="CoverImageCache"/>. Runs under <see cref="AvaloniaTestCollection"/> for
-/// the same reason as <see cref="CoverThumbnailServiceTests"/> - Bitmap construction needs a
-/// registered IPlatformRenderInterface. Redirects <see cref="CoverThumbnailPaths.ThumbnailDirectory"/>
-/// to a temp folder so tests never touch the real per-user thumbnail cache.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CoverImageCacheTests : IDisposable
 {
@@ -69,18 +63,12 @@ public class CoverImageCacheTests : IDisposable
         Assert.Null(CoverImageCache.Get("999999-deadbeef"));
     }
 
-    // --- Thread-split API backing AsyncCoverImage: decode must be doable off-thread without
-    // touching the (UI-thread-only) LruCache, and storing must be race-safe. Re-keyed on the
-    // fingerprint stem, same as Get - see docs/superpowers/specs/2026-08-27-cover-thumbnail-
-    // identity-validation-design.md. ---
-
     [Fact]
     public void TryGetCached_Misses_WithoutDecodingFromDisk()
     {
         CbzFixture.Create(_cbzPath, pageCount: 1);
         Service().TryGenerateThumbnail(issueId: 401, _cbzPath, fileSize: 1);
         string stem = CoverFingerprint.Stem(401, _cbzPath, 1);
-        // File exists on disk, but nothing has pulled it into memory yet.
         Assert.False(CoverImageCache.TryGetCached(stem, out var bitmap));
         Assert.Null(bitmap);
     }
@@ -125,7 +113,6 @@ public class CoverImageCacheTests : IDisposable
     [Fact]
     public void Get_ServesTheSameCover_RegardlessOfThePathTheKeyWasComputedFrom()
     {
-        // Post root-fix: the key is the bare id, so a path change can't orphan the cover.
         CbzFixture.Create(_cbzPath, pageCount: 1);
         Service().TryGenerateThumbnail(issueId: 101, _cbzPath, fileSize: 100);
 
@@ -144,10 +131,8 @@ public class CoverImageCacheTests : IDisposable
         Directory.CreateDirectory(_customDirectory);
         File.Copy(CoverThumbnailPaths.GetCachePath(550), CustomCoverPaths.GetCachePath(550));
 
-        // Fresh key (nothing cached in memory yet) -> resolves the custom file.
         var served = CoverImageCache.DecodeFromDisk("550");
         Assert.NotNull(served);
-        // The generated file also exists, but the custom path is what DecodeFromDisk resolves.
         Assert.True(File.Exists(CustomCoverPaths.GetCachePath(550)));
     }
 
@@ -164,17 +149,11 @@ public class CoverImageCacheTests : IDisposable
         Assert.False(CoverImageCache.TryGetCached("560", out _));
     }
 
-    // --- Invalidate (real bug found 2026-08-19: a stale on-disk thumbnail from a since-deleted
-    // Issue can get "adopted" by a different Issue that lands on the same numeric Id after a
-    // library reset/re-migration, and this cache's own file-exists check then serves it forever) ---
-
     [Fact]
     public void Invalidate_DeletesEveryOnDiskFileForThatId()
     {
         CbzFixture.Create(_cbzPath, pageCount: 1);
         Service().TryGenerateThumbnail(issueId: 202, _cbzPath, fileSize: 1);
-        // A stray extra sibling that a normal regenerate would have swept, planted directly to
-        // prove Invalidate clears *all* of an id's files, not just its current fingerprint.
         File.WriteAllBytes(CoverThumbnailPaths.GetCachePath("202-0badc0de"), new byte[] { 1 });
         Assert.Equal(2, CoverThumbnailPaths.EnumerateForIssue(202).Count());
 

@@ -4,11 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <c>AddBookReaderLayout</c> (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §8): the existing AppSettings row
-/// gets Paged and the 250-300 word range. Raw SQL only before and after, pinned to this migration, for the reasons in
-/// <see cref="ReworkBookPositionAnchorMigrationTests"/>.
-/// </summary>
 public class AddBookReaderLayoutMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261027112705_AddBookReaderSpeech";
@@ -42,7 +37,6 @@ public class AddBookReaderLayoutMigrationTests : IDisposable
         {
             context.GetService<IMigrator>().Migrate(ThisMigration);
 
-            // ALTER TABLE ADD COLUMN with these defaults is what fills the existing singleton row; the column defaults are the contract.
             string Default(string column) => context.Database
                 .SqlQueryRaw<string>($"SELECT dflt_value AS Value FROM pragma_table_info('AppSettings') WHERE name = '{column}'").ToList().Single();
 

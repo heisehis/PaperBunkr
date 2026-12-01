@@ -11,13 +11,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The five Insights-pitch cards on the Trends tab (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md):
-/// reading rhythm (Activity), "Where you stop" and Storage (Composition), "You love these" (Top Lists). Rhythm is range-scoped and
-/// computed in <see cref="Refresh"/> with the rest; the other three are range-independent, loaded off the UI thread the first time their
-/// group is shown, and cached. Reading activity invalidates drop-off and affinity; storage is not reading-driven, so it only reloads
-/// when the screen's data is explicitly refreshed (<see cref="InvalidateStorage"/>).
-/// </summary>
 public partial class StatsScreenViewModel
 {
     private sealed class LazySlot
@@ -31,16 +24,11 @@ public partial class StatsScreenViewModel
     private readonly LazySlot _affinitySlot = new();
     private readonly LazySlot _storageSlot = new();
 
-    /// <summary>Opens Library Health › Duplicates; set by <see cref="InsightsScreenViewModel"/>. Null hides the Review button.</summary>
     public Action? OpenDuplicateReview { get; set; }
 
-    /// <summary>Opens a series' Detail screen; set by <see cref="InsightsScreenViewModel"/>.</summary>
     public Action<int>? GoDetailForSeries { get; set; }
 
-    /// <summary>Tests set this so the lazy cards load inline instead of on the thread pool.</summary>
     public bool RunSynchronously { get; set; }
-
-    // --- Rhythm ---------------------------------------------------------------------------------
 
     [ObservableProperty]
     private RhythmData _rhythm = RhythmData.Empty;
@@ -120,8 +108,6 @@ public partial class StatsScreenViewModel
         Rhythm = data;
     }
 
-    // --- Where you stop (drop-off breakdown) ----------------------------------------------------
-
     [ObservableProperty]
     private DropOffBreakdown _dropOff = DropOffBreakdown.Empty;
 
@@ -181,8 +167,6 @@ public partial class StatsScreenViewModel
         OnPropertyChanged(nameof(DropOffStallBars));
     }
 
-    // --- You love these (affinity) --------------------------------------------------------------
-
     [ObservableProperty]
     private AffinityData _affinity = AffinityData.Empty;
 
@@ -231,8 +215,6 @@ public partial class StatsScreenViewModel
         OnPropertyChanged(nameof(AffinityRows));
         OnPropertyChanged(nameof(AffinityRowsEmpty));
     }
-
-    // --- Storage --------------------------------------------------------------------------------
 
     [ObservableProperty]
     private StorageData _storage = StorageData.Empty;
@@ -314,9 +296,6 @@ public partial class StatsScreenViewModel
         _ => $"{bytes} B",
     };
 
-    // --- Lazy loading ---------------------------------------------------------------------------
-
-    /// <summary>Loads whichever lazy cards belong to the group on show, once. Called when a group is selected and after each refresh.</summary>
     private void EnsureGroupLoaded()
     {
         if (IsCompositionGroupSelected)
@@ -341,7 +320,7 @@ public partial class StatsScreenViewModel
             return;
         }
 
-        slot.Loaded = true; // a failure leaves the card empty rather than retrying on every tab switch
+        slot.Loaded = true;
         int generation = ++slot.Generation;
         T result;
         try
@@ -359,7 +338,6 @@ public partial class StatsScreenViewModel
         }
     }
 
-    /// <summary>Reading activity changed: rhythm, drop-off and affinity are stale (storage is not).</summary>
     private void InvalidateReadingDerived()
     {
         _rhythmCache.Clear();
@@ -371,7 +349,6 @@ public partial class StatsScreenViewModel
         _communitySlot.Generation++;
     }
 
-    /// <summary>The library changed (scan, import, delete): storage totals and duplicate savings are stale.</summary>
     public void InvalidateStorage()
     {
         _storageSlot.Loaded = false;
@@ -399,8 +376,6 @@ public partial class ChipOption<T> : ObservableObject
     private bool _isActive;
 }
 
-/// <param name="StoppedFraction">0..1; drives the width of the stopped segment.</param>
-/// <param name="CanFilter">False for the folded "Other" row, which has no single Library search.</param>
 public sealed record DropOffRowView(string Label, double StoppedFraction, string Text, bool CanFilter);
 
 public sealed record BarRowView(string Label, double Fraction, string ValueText);

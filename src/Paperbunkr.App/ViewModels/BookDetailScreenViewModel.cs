@@ -22,25 +22,8 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Book Details screen (docs/superpowers/specs/2026-08-27-book-details-screen-design.md, Piece B1) -
-/// sits between the Books grid and the reader. One VM, two <see cref="BookDetailMode"/>s: a single
-/// book (cover, metadata, reading progress, summary, chapter list, bookmarks) and a book series
-/// (name/author + the grid of its books). Mirrors <see cref="DetailScreenViewModel"/>'s
-/// series/single-issue split rather than being two screens.
-///
-/// Metadata editing is Piece B2 (a separate spec) - the "Edit" button is present but disabled here.
-/// Opens a fresh <see cref="PaperbunkrDbContext"/> per load with no caching, same as the comic
-/// Detail screens (single-item, low-volume). For an EPUB it parses the file once in
-/// <see cref="LoadBook"/> to fill the chapter list and resolve bookmark chapter titles, then
-/// disposes the source immediately - only row snapshots are kept, never a live handle.
-/// </summary>
 public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSource, IContextMenuProvider
 {
-    /// <summary>Right-click/Menu-key menus for the bookmark list and series-mode book grid
-    /// (docs/superpowers/specs/2026-08-31-keyboard-operability-design.md) - delegated out, same
-    /// pattern as <see cref="LibraryScreenViewModel"/>'s own <see cref="IContextMenuProvider"/>
-    /// implementation.</summary>
     IReadOnlyList<ContextMenuEntry>? IContextMenuProvider.BuildContextMenu(object? target) =>
         new BookDetailContextMenuBuilder(this).Build(target);
 
@@ -56,9 +39,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
     private int? _bookSeriesId;
     private BookFormat _format;
 
-    /// <summary>Set when Book mode was reached via the "Part of {series}" link, so the back link
-    /// returns to that series' Series mode instead of the Books grid. Cleared by every other
-    /// <see cref="LoadBook"/> entry.</summary>
     private int? _cameFromSeriesId;
 
     public BookDetailScreenViewModel(Action goBooks, Action<int, BookFormat, BookPosition?> goReaderForBook,
@@ -73,10 +53,7 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         Band = new DetailBandViewModel();
     }
 
-    /// <summary>"Lite" band - inline meta + synopsis only, no metadata groups (books carry none).</summary>
     public DetailBandViewModel Band { get; }
-
-    // --- IDetailHeaderSource ---
 
     [ObservableProperty]
     private Bitmap? _backdropImage;
@@ -121,8 +98,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
 
     public ObservableCollection<BookCardSample> SeriesBooks { get; } = new();
 
-    // --- mode ---
-
     [ObservableProperty]
     private BookDetailMode _mode = BookDetailMode.Book;
 
@@ -135,8 +110,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         OnPropertyChanged(nameof(IsSeriesMode));
         RaiseHeaderChanged();
     }
-
-    // --- book mode: header / meta ---
 
     [ObservableProperty]
     private Bitmap? _coverImage;
@@ -178,8 +151,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
     [ObservableProperty]
     private string _backLabel = "Books";
 
-    // --- book mode: actions / progress ---
-
     [ObservableProperty]
     private string _continueLabel = "Start reading";
 
@@ -202,12 +173,8 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
 
     partial void OnIsFinishedChanged(bool value) => OnPropertyChanged(nameof(FinishedToggleLabel));
 
-    // --- book mode: Books slice 1 metadata (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §6) ---
-
-    /// <summary>True while <see cref="LoadBook"/> is filling the metadata properties, so showing a value is never mistaken for the user editing it.</summary>
     private bool _fillingMetadata;
 
-    /// <summary>"My rating" in half stars (the <c>StarRating</c> control); changing it writes at once.</summary>
     [ObservableProperty]
     private double? _rating;
 
@@ -219,7 +186,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>Reading status label (the closed Status drop-down); changing it writes at once.</summary>
     [ObservableProperty]
     private string _statusLabel = BookStatusLabels.ToLabel(BookReadingStatus.Unread);
 
@@ -238,7 +204,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
 
     public IReadOnlyList<string> StatusOptions => BookStatusLabels.All;
 
-    /// <summary>"Ace Books · English · 978…" - whichever of publisher / language / ISBN the book has.</summary>
     [ObservableProperty]
     private string _infoLine = string.Empty;
 
@@ -246,15 +211,12 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
 
     partial void OnInfoLineChanged(string value) => OnPropertyChanged(nameof(HasInfoLine));
 
-    /// <summary>Genre then Tags values as chips.</summary>
     [ObservableProperty]
     private IReadOnlyList<string> _tagChips = Array.Empty<string>();
 
     public bool HasTagChips => TagChips.Count > 0;
 
     partial void OnTagChipsChanged(IReadOnlyList<string> value) => OnPropertyChanged(nameof(HasTagChips));
-
-    // --- book mode: summary ---
 
     [ObservableProperty]
     private string _summary = string.Empty;
@@ -269,8 +231,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
 
     partial void OnIsSynopsisExpandedChanged(bool value) => OnPropertyChanged(nameof(SynopsisToggleLabel));
 
-    // --- book mode: chapters / bookmarks ---
-
     [ObservableProperty]
     private bool _hasChapters;
 
@@ -279,8 +239,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
 
     [ObservableProperty]
     private bool _hasBookmarks;
-
-    // --- series mode ---
 
     [ObservableProperty]
     private string _seriesName = string.Empty;
@@ -294,10 +252,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
     [ObservableProperty]
     private string _seriesBookCountLabel = string.Empty;
 
-    // --- loading ---
-
-    /// <summary>Loads a single book into Book mode. <paramref name="fromSeriesId"/> is set only by
-    /// the internal "Part of series" / series-card paths so the back link can return there.</summary>
     public void LoadBook(int bookId, int? fromSeriesId = null)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -325,7 +279,7 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         {
             BookFormat.Epub => "EPUB",
             BookFormat.Fb2 => "FB2",
-            BookFormat.Mobi => "MOBI", // AZW3 shares this format tag - see BookFormat.Mobi's own doc comment.
+            BookFormat.Mobi => "MOBI",
             _ => "PDF",
         };
         CoverBrush = SeriesCardSample.CoverBrushFor(book.Title);
@@ -398,15 +352,11 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }.Where(s => !string.IsNullOrWhiteSpace(s)));
         Band.Summary = Summary;
         Band.IsSynopsisExpanded = false;
-        // Format as a glyph mark (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-
-        // design.md Part 2 §B) - was in the StatusText slot, which books have no real use for.
         Band.StatusText = string.Empty;
         Band.FormatText = FormatBadge;
         Band.PublisherText = Author;
         Band.YearText = book.PublishedDate is { } pd ? pd.Year.ToString() : string.Empty;
 
-        // Hero badge row (Part 4) - books get the format mark + year + a "Finished" chip; author
-        // stays in MetaLine (a person name isn't a publisher logo).
         _metaBadges = new DetailMetaBadgeGroup(DetailMetaBadge.Build(publisher: null,
             statusLabel: book.Finished ? "Finished" : null, isComplete: book.Finished,
             year: Band.YearText, format: FormatBadge, ageRating: null, languageIso: null));
@@ -424,10 +374,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         Mode = BookDetailMode.Book;
     }
 
-    /// <summary>Reflowable formats only (EPUB/FB2/MOBI): parse the file once for the TOC + bookmark
-    /// chapter titles, then dispose. PDF has neither concept (both sections stay hidden). A parse
-    /// failure leaves the chapter list empty with <see cref="ChaptersUnavailable"/> set; bookmarks
-    /// still render off their stored excerpts with a "Chapter N" title fallback.</summary>
     private void LoadChaptersAndBookmarks(Book book)
     {
         Chapters.Clear();
@@ -443,11 +389,8 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
                 using var source = BookTextSourceFactory.Create(book.Format, book.FilePath);
                 chapterTitles = source.Chapters.Select(c => c.Title).ToArray();
 
-                // One row per contents entry of the book, not per file: a book can pack many chapters into one file (docs/superpowers/specs/2026-10-27-books-slice2b-detail-design.md §5).
                 var entries = BookTocBuilder.Build(source.Chapters);
 
-                // The reading unit the reader stopped in (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §7): the same units the reader
-                // shows, so "Ch. n of m" and the current row count contents entries, not files. Ids are the reader's, so inject them to match the saved block.
                 var injected = source.Chapters.Select(c => c.Html is null ? null : BlockIdInjector.Inject(c.Html)).ToArray();
                 var units = BookUnitSlicer.Build(entries, injected);
                 int lastChapter = Math.Clamp(book.LastChapterIndex, 0, Math.Max(0, source.Chapters.Count - 1));
@@ -509,7 +452,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         LoadTabData(book, chapterTitles);
     }
 
-    /// <summary>"Chapter n of m" and "Continue — Ch. n" in contents entries once the file has been read (the first pass counts files, from the stored index).</summary>
     private void ApplyUnitProgress(Book book, int unit, int unitCount)
     {
         if (!HasChapterProgress || unitCount <= 0)
@@ -525,7 +467,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>Loads a book series into Series mode.</summary>
     public void LoadSeries(int bookSeriesId)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -539,7 +480,7 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
 
         _bookSeriesId = bookSeriesId;
-        _metaBadges = new DetailMetaBadgeGroup(System.Array.Empty<DetailMetaBadge>());   // series mode: no badge row
+        _metaBadges = new DetailMetaBadgeGroup(System.Array.Empty<DetailMetaBadge>());
         OnPropertyChanged(nameof(IDetailHeaderSource.MetaBadges));
         OnPropertyChanged(nameof(IDetailHeaderSource.HasMetaBadges));
 
@@ -555,9 +496,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         MetaLine = string.Join("  ·  ", new[] { SeriesAuthor, SeriesBookCountLabel }.Where(s => !string.IsNullOrWhiteSpace(s)));
         Band.Summary = string.Empty;
 
-        // EF relationship fixup already back-populates each book.BookSeries from the Include above,
-        // so BookCardSample.FromBook's series line resolves without a second query.
-        // Series order (numbered books first, in number order), then the rest by title; holes between owned numbers get a "#3 missing" ghost.
         var cards = series.Books
             .OrderBy(b => b.SeriesIndex is null)
             .ThenBy(b => b.SeriesIndex)
@@ -581,9 +519,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         Mode = BookDetailMode.Series;
     }
 
-    /// <summary>Re-runs <see cref="LoadBook"/> for the current book - used after a write (mark
-    /// finished/unread, bookmark delete) and when the reader hands control back, so the screen
-    /// reflects changes without a navigation round-trip.</summary>
     public void ReloadCurrentBook()
     {
         if (_bookId != 0)
@@ -592,8 +527,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>Reloads whichever mode is active - Book or Series. Used when an overlay that could
-    /// have edited either (bulk editor, series editor) closes over this screen.</summary>
     public void ReloadCurrent()
     {
         if (Mode == BookDetailMode.Series && _bookSeriesId is int seriesId)
@@ -605,8 +538,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
             ReloadCurrentBook();
         }
     }
-
-    // --- commands ---
 
     [RelayCommand]
     private void GoBack()
@@ -662,8 +593,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         HasBookmarks = Bookmarks.Count > 0;
     }
 
-    /// <summary>"Part of {series} ▸" link - switches to Series mode; the back link from any book
-    /// opened out of it returns here.</summary>
     [RelayCommand]
     private void OpenSeriesFromLink()
     {
@@ -682,8 +611,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>Series-mode card context menu's "Edit…" - opens the Book Properties overlay for that
-    /// book (docs/superpowers/specs/2026-08-27-book-properties-editor-design.md).</summary>
     [RelayCommand]
     private void EditBookInSeries(BookCardSample? card)
     {
@@ -693,8 +620,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>Series-mode "Edit all N books" - opens the bulk editor over the series' books
-    /// (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-design.md).</summary>
     [RelayCommand]
     private void EditAllSeriesBooks()
     {
@@ -705,7 +630,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>Series-mode "Edit series" - opens the BookSeries properties overlay.</summary>
     [RelayCommand]
     private void EditSeries()
     {
@@ -715,7 +639,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>Where Reveal in Explorer reports a file that's no longer on disk. Set by <see cref="MainViewModel"/> after construction; null (tests) = no alert.</summary>
     public IActivityService? ActivityCenter { get; set; }
 
     [RelayCommand]
@@ -729,15 +652,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>
-    /// Per-book export (docs/superpowers/specs/2026-09-01-books-reader-ergonomics-and-annotations-
-    /// design.md §"Export"). The OS save dialog's own "Save as type" combo is the "format dropdown"
-    /// the design calls for - <see cref="FilePickerService.PickSaveFileWithFormatAsync"/> offers all
-    /// three, and the returned path's own extension picks which <see cref="AnnotationExportService"/>
-    /// method runs. <see cref="FilePickerService"/> constructed fresh here rather than injected - this
-    /// VM has no DI container wiring for it, same "no DI container" precedent
-    /// <see cref="FilePickerService.PickImageFileAsync"/>'s own doc comment already established.
-    /// </summary>
     [RelayCommand]
     private async Task ExportAnnotations()
     {
@@ -765,13 +679,11 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         }
     }
 
-    /// <summary>Set by MainViewModel: opens the "Match metadata" dialog for a book.</summary>
     public Action<int>? GoMatchBook { get; set; }
 
     [RelayCommand]
     private void MatchMetadata() => GoMatchBook?.Invoke(_bookId);
 
-    /// <summary>"en" becomes "English"; unknown codes show as written.</summary>
     private static string? LanguageName(string? iso)
     {
         if (string.IsNullOrWhiteSpace(iso))
@@ -792,9 +704,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
     [RelayCommand]
     private void ToggleSynopsis() => IsSynopsisExpanded = !IsSynopsisExpanded;
 
-    /// <summary>Mark as finished / unread. "Unread" also resets the resume position - a
-    /// "mark as unread" that left you a third of the way in would be a lie. <c>LastOpenedTime</c>
-    /// is kept (it's a history fact, not a progress fact).</summary>
     [RelayCommand]
     private void ToggleFinished()
     {
@@ -839,8 +748,6 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
         _goBooks();
     }
 
-    /// <summary>Book metadata editor - Piece B2 (docs/superpowers/specs/2026-08-27-book-details-
-    /// screen-design.md). Wired to a no-op until that ships; the button is disabled in XAML.</summary>
     [RelayCommand]
     private void Edit() => _goEditBook(_bookId);
 }

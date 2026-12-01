@@ -25,7 +25,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
 
         public static readonly string ConsoleExe32 = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Resources\\x86\\7z.exe");
         public static readonly string ConsoleExe64 = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Resources\\x64\\7z.exe");
-        public static readonly string PackExe = Environment.Is64BitProcess ? ConsoleExe64 : ConsoleExe32; // Provides proper executable based on architecture.
+        public static readonly string PackExe = Environment.Is64BitProcess ? ConsoleExe64 : ConsoleExe32;
 
         public static readonly string PackDll32 = Native.NativeInterop.ResolveNativeAssetPath(Assembly.GetExecutingAssembly(), "7z.dll");
         public static readonly string PackDll64 = Native.NativeInterop.ResolveNativeAssetPath(Assembly.GetExecutingAssembly(), "7z.dll");
@@ -38,11 +38,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
         private static SevenZipFactory sevenZipFactory;
         private static SevenZipFactory SevenZipFactory => sevenZipFactory ??= new SevenZipFactory(Environment.Is64BitProcess ? PackDll64 : PackDll32);
 
-        /// <summary>
-        ///  Library mode is preferred for reading since it does not require spawning a separate process and does not have the overhead of starting a process.
-        /// </summary>
-        /// <param name="format">The format id from <see cref="KnownFileFormats"/></param>
-        /// <param name="libraryMode">Will use the dll of 7-Zip instead of the executable</param>
         public SevenZipEngine(int format, bool libraryMode)
             : base(format)
         {
@@ -103,41 +98,15 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
             return GetFileData(source, info);
         }
 
-        // --- Keep-open reading session (docs/superpowers/specs/2026-09-08-reader-decode-cache-
-        // prefetch-pipeline-design.md §4). Only the library-mode (7z.dll) path is stateful enough
-        // to hold open; the console-exe path spawns a process per call and gains nothing.
         public override bool SupportsSession => libraryMode;
 
         public override IComicAccessorSession OpenSession(string source)
             => libraryMode ? SevenZipAccessorSession.TryOpen(this, source) : null;
 
-        /// <summary>
-        /// Holds one 7z.dll <see cref="IInArchive"/> open for a reading session. Non-solid
-        /// containers (every <c>.cbz</c>) get cheap any-order reads; solid <c>.cb7</c>/<c>.cbr</c>
-        /// get a forward-mark range extract (§4.2) so a sequential read pays the solid-block
-        /// decompression cost once, not per page. Not thread-safe (per <see cref="IComicAccessorSession"/>).
-        /// </summary>
-        /// <summary>Last <see cref="SevenZipAccessorSession"/> open failure, for diagnostics - a failed session open is non-fatal (§4.5: the pipeline falls back to the stateless read path).</summary>
         internal static System.Exception LastSessionOpenError { get; private set; }
 
-        /// <summary>
-        /// Test seam (rev-3 addendum, design §15 #1): invoked with <see cref="Environment.CurrentManagedThreadId"/>
-        /// at the head of every action the 7z session runs on its COM executor thread, so a test can
-        /// assert every <see cref="IInArchive"/> touch happens on the one owning thread.
-        /// </summary>
         internal static Action<int> OnSessionComWork;
 
-        /// <summary>
-        /// Serialises <b>and pins the thread of</b> every 7z.dll COM call for one reading session
-        /// (design §15 #1). <see cref="IInArchive"/>, its <see cref="InStreamWrapper"/> and the
-        /// <see cref="MultiExtractToStreamsCallback"/> are apartment-bound COM objects; invoking them
-        /// from a thread other than their creator crosses an apartment boundary and can fault
-        /// natively with no managed exception (the fast-flip <c>AccessViolation</c> class). The
-        /// pipeline's caller-side lock is not sufficient - correctness needs thread affinity. One
-        /// long-lived STA thread (plain dedicated thread off Windows - 7z.dll is Windows-only, but
-        /// the affinity guarantee still holds) drains a work queue; the archive handle is created,
-        /// used and released only inside actions posted here.
-        /// </summary>
         private sealed class ComExecutor : IDisposable
         {
             private readonly BlockingCollection<Action> queue = new BlockingCollection<Action>();
@@ -190,7 +159,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
                 }
                 catch (InvalidOperationException)
                 {
-                    // Queue already completed (Dispose raced) - last-resort inline run.
                     return work();
                 }
 
@@ -279,9 +247,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
                     return null;
                 }
 
-                // Everything below - the passedByBuffer lookup, the Extract, the forward mark -
-                // runs on the one COM thread, so passedByBuffer/maxExtracted need no lock even when
-                // ReadEntryBytes is called concurrently from several threads (they queue).
                 return executor.Run(() => ExtractOnComThread(index));
             }
 
@@ -302,7 +267,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
                     for (int k = 0; k < indices.Length; k++)
                     {
                         indices[k] = start + k;
-                        sizes[indices[k]] = EntrySize(indices[k]); // before Extract - 7z.dll forbids reentrant GetProperty
+                        sizes[indices[k]] = EntrySize(indices[k]);
                     }
 
                     var callback = new MultiExtractToStreamsCallback(indices, sizes);
@@ -334,7 +299,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
                 }
             }
 
-            /// <summary>Uncompressed size of entry <paramref name="index"/> (kpidSize), or 0 if unavailable - lets <see cref="MultiExtractToStreamsCallback"/> pre-size each stream (design §4.7). Runs on the COM thread (only ever called from <see cref="ExtractOnComThread"/>).</summary>
             private long EntrySize(int index)
             {
                 try
@@ -496,7 +460,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
             }
         }
 
-        // InlineUpdate: pass the byte[] directly to 7-Zip to update the archive without needing to create a temporary file. Only works with some formats, so for the others we need to create a temporary file.
         record UpdateSettings(bool InlineUpdate, string arg);
         public static bool UpdateComicInfo(string file, int format, ComicInfo comicInfo)
         {
@@ -511,10 +474,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
             return Update(file, comicInfo, setting);
         }
 
-        /// <summary>
-        /// Will update both the ComicInfo.xml & ComicBook.xml at the same time if the provided <paramref name="comicInfo"/> is a <see cref="ComicBook"/>. Otherwise only the ComicInfo.xml will be updated.
-        /// </summary>
-        /// <exception cref="NotSupportedException"></exception>
         public static bool UpdateComicInfos(string file, int format, ComicInfo comicInfo)
         {
             UpdateSettings setting = format switch
@@ -528,7 +487,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
             List<ComicInfo> infos = new List<ComicInfo>();
             infos.Add(comicInfo.GetInfo());
             if (comicInfo is ComicBook cb)
-                infos.Add(cb); // Do a Clone?
+                infos.Add(cb);
 
             return UpdateAll(file, infos, setting);
         }
@@ -570,7 +529,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
                     }
                 }
             }
-            catch (WriteErrorException) // We only want the WriteErrorException to be propagated, so that it shows the error message to the user.
+            catch (WriteErrorException)
             {
                 throw;
             }
@@ -614,7 +573,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
                     }
                 }
             }
-            catch (WriteErrorException) // We only want the WriteErrorException to be propagated, so that it shows the error message to the user.
+            catch (WriteErrorException)
             {
                 throw;
             }
@@ -626,7 +585,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
 
         private static string GetParameters(string[] tempPaths, UpdateSettings updateSetting, string file)
         {
-            //string parameters2 = $"u -t{updateSetting.arg} \"{file}\" \"{tempPath}\"";
             StringBuilder sb = new StringBuilder();
             sb.Append($"u -t{updateSetting.arg} \"{file}\"");
             foreach (var tempPath in tempPaths)
@@ -644,9 +602,8 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
             {
                 return true;
             }
-            else // ExitCode 1 is a non fatal Error, so it might still have updated the ComicInfo.xml, but we want to check the error message to be sure.
+            else
             {
-                //TODO: 7-Zip leaves .tmp files that should be cleaned up in the directory.
                 string t = result.ConsoleText;
                 string errorMessage = rxError.IsMatch(t) ? rxError.Match(t).Groups[1]?.Value.Trim() : string.Empty;
 

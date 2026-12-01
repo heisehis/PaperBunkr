@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.Metadata;
 
-/// <summary>AniList and MangaDex now fill the same normalized fields MangaBaka does, so the manga apply path treats all three alike.</summary>
 public class ProviderFullExtractionTests
 {
     [Fact]

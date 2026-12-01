@@ -9,11 +9,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Content Type queue's row templates (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md) built for real from <c>LibrarySection.axaml</c>:
-/// a template that compiles is not one that shows its text, and the card has to open in place. Command bindings resolve against the section's view model,
-/// which is not present here, so this only checks what is on screen.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContentTypeReviewRowRenderTests
 {

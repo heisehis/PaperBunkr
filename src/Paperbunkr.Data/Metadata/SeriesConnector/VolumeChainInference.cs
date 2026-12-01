@@ -4,12 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.SeriesConnector;
 
-/// <summary>
-/// L1, the volume chain (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.2): series with the same title and
-/// publisher whose runs don't overlap are volumes of one title. Each volume links only to the one immediately before it, newer → older,
-/// as a Continuation - the same direction GCD's numbering-continues bonds use. Two runs that overlap are left alone: that's one series
-/// split in two (Library Health's job), not a later volume.
-/// </summary>
 public static class VolumeChainInference
 {
     public const decimal Confidence = 0.9m;
@@ -25,7 +19,6 @@ public static class VolumeChainInference
             {
                 var later = volumes[i];
 
-                // The nearest earlier volume from the same publisher and content family.
                 var earlier = volumes.Take(i)
                     .Where(v => v.StartYear < later.StartYear && SeriesConnectorGuards.SamePublisher(v, later) && SeriesConnectorGuards.SameContentFamily(v, later))
                     .LastOrDefault();

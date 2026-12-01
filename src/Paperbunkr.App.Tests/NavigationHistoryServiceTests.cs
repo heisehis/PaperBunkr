@@ -3,11 +3,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="NavigationHistoryService"/> directly (docs/superpowers/specs/2026-08-30-
-/// app-shell-navigation-history-design.md) - pure C# list+cursor logic, no Avalonia app context
-/// needed.
-/// </summary>
 public class NavigationHistoryServiceTests
 {
     private static NavigationEntry Entry(int id, string screenKey = "detail") =>
@@ -131,7 +126,7 @@ public class NavigationHistoryServiceTests
         var history = new NavigationHistoryService();
         history.Push(Entry(1));
         history.Push(Entry(2));
-        history.Back(); // cursor now at entry 1, entry 2 is the abandoned forward branch
+        history.Back();
 
         history.Push(Entry(3));
 

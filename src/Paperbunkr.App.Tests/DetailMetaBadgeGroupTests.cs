@@ -2,9 +2,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>First test coverage for <see cref="DetailMetaBadgeGroup"/> (docs/superpowers/specs/
-/// 2026-09-13-detail-screens-redesign-design.md §1) - caps the hero band's badge row at 3 with a
-/// "+N more" expander.</summary>
 public class DetailMetaBadgeGroupTests
 {
     private static DetailMetaBadge Badge(string text) => new(text);

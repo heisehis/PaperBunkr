@@ -13,7 +13,6 @@ public enum EntityPrimaryAction { Continue, ReadInOrder, ShowInLibrary }
 
 public enum EntityFilterMode { Continuity, Roles, Imprints }
 
-/// <summary>Tab ids shared by the profiles and the view (one panel per id).</summary>
 public static class EntityTabIds
 {
     public const string Overview = "overview";
@@ -26,10 +25,6 @@ public static class EntityTabIds
     public const string Characters = "characters";
 }
 
-/// <summary>
-/// One variation of the entity page (docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §4): the image shape, main action, filter
-/// and tabs. Character and Team share <see cref="CharacterTeamKind"/>; Location, Creator and Publisher each have their own.
-/// </summary>
 public interface IEntityPageKind
 {
     string Overline { get; }
@@ -39,13 +34,10 @@ public interface IEntityPageKind
     bool ShowsMapAction { get; }
     EntityFilterMode FilterMode { get; }
 
-    /// <summary>In display order; the first is the lead tab the page opens on.</summary>
     IReadOnlyList<string> TabIds { get; }
 
-    /// <summary>The header's counts line.</summary>
     string CountsLine(EntityPageData page);
 
-    /// <summary>Caption for one of the page's issues in a count ("appearance" / "issue").</summary>
     string IssueNoun(int count);
 }
 
@@ -128,11 +120,9 @@ public static class EntityPageKinds
         _ => Character,
     };
 
-    /// <summary>"32 appearances · 9 series · 4 read".</summary>
     internal static string AppearanceLine(EntityPageData page) => EntityPageText.JoinDetail(
         EntityPageText.Count(page.AppearanceCount, "appearance", "appearances"), EntityPageText.Count(page.SeriesCount, "series", "series"), $"{page.ReadCount:N0} read");
 
-    /// <summary>"2009–2026" from the dated appearances.</summary>
     internal static string Years(EntityPageData page)
     {
         var years = page.ByYear.Where(y => y.Year is not null).Select(y => y.Year!.Value).ToList();

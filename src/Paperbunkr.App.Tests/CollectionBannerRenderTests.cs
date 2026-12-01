@@ -13,10 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The collection banner and empty-state card in the real Library (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md). With PB_RENDER_OUT set it
-/// also writes PNGs of the window for a human look.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CollectionBannerRenderTests : IDisposable
 {
@@ -109,7 +105,6 @@ public class CollectionBannerRenderTests : IDisposable
     [Fact]
     public void ATallCover_DoesNotMakeTheBannerGrow()
     {
-        // Regression: the blurred cover used to drive the banner's height, so a real (tall) cover pushed the grid out of view.
         string png = Path.Combine(Path.GetTempPath(), $"pb_banner_cover_{Guid.NewGuid():N}.png");
         using (var bmp = new WriteableBitmap(new PixelSize(800, 1200), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque))
         {
@@ -157,7 +152,7 @@ public class CollectionBannerRenderTests : IDisposable
             RunLayout(window);
 
             Assert.True(vm.Library.ShowCollectionEmptyState);
-            Assert.False(vm.Library.ShowEmptyState); // the generic message yields
+            Assert.False(vm.Library.ShowEmptyState);
             var edit = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Edit collection…");
             Assert.True(edit.IsEffectivelyVisible);
             var all = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Go to All Series");

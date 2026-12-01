@@ -2,13 +2,6 @@ using Paperbunkr.Data.ComicVine.Scraping;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>
-/// <see cref="MetronCoverHash"/> against values produced by Python <c>imagehash.phash</c> 4.3.2, the
-/// library Metron's server runs (docs/superpowers/specs/2026-10-05-metron-api-efficiency-and-matching-
-/// design.md section 3). The fixtures are two small drawn images, not cover art. The port was also
-/// checked by hand against the cover and hash Metron's API docs publish (<c>c585eb18bf1e5423</c>), which
-/// it reproduces exactly; that image isn't ours to ship in a test.
-/// </summary>
 public sealed class MetronCoverHashTests
 {
     internal const string FixtureA = "iVBORw0KGgoAAAANSUhEUgAAADAAAABICAIAAAA/EeF8AAAB0ElEQVR42s2aoXLDMAyGXV3QcPEKRhoyMF4yPDK6vlxJ32B4ZHygpChgfGSkuCDEFzu2JEuyjHptmnz9P8tRfN087j+Cg/F7Pc8vIDgb4CoeF0AxjTtlu/EIfuLZjccQwhB//LX9kb3e698LXpYvZXM8PYFSWT2BsrK8KIvj6QO0JqsPUEFWf2VpPNZAZVnWQFVZPZWtxWMHhJFlB4SU1UdZOR4LILwsCyCSLGtlmHh0gZ6+r1QaRaCYxp0yfDxaQDxZWkBsWRbKqPHIA8XxTIexc0KNsnSV8eKRBGqXJQkkIktLWUs8MkBSsuYxKE3q7WkfQriEW/zm89uDOlAaz4ySHZfPWxULZOdygWaBpT6pp8OIoakygZQsPE2ZacPbOF80y//TO+9XpfNJQBmbJpsTGDzZ6C6MC1nlkmGEBMb9l3BCqrLIQOljaLuv9DzgRxYNyEAWAYixZ2BX9qrxoIDMZKGALGWRlRnEUwEyllUBwsjC9MjUJgT8yCoBdZG1CkSqrHZrizOAH1l5IIaslpAqPTV7GeQxZb8FUrKoTGvHg2Bl4ZkKR4LsPQvDVD5mEK+s+XrZ7ha7+6GxDLJLD+wbDMI6ZL8MloA80Hj8l94dbnS4jRa5D7IAAAAASUVORK5CYII=";
@@ -24,7 +17,6 @@ public sealed class MetronCoverHashTests
     {
         ulong actual = MetronCoverHash.FromBytes(Convert.FromBase64String(base64))!.Value;
 
-        // A different resampler than Pillow's may move a bit; the match bar is 10.
         Assert.InRange(MetronCoverHash.Distance(actual, expected), 0, 2);
     }
 
@@ -32,7 +24,7 @@ public sealed class MetronCoverHashTests
     public void DifferentPictures_AreFarApart()
     {
         Assert.False(MetronCoverHash.IsMatch(HashA, HashB));
-        Assert.True(MetronCoverHash.IsMatch(HashA, HashA ^ 0b1011)); // three bits off: the same cover, rescanned
+        Assert.True(MetronCoverHash.IsMatch(HashA, HashA ^ 0b1011));
     }
 
     [Fact]

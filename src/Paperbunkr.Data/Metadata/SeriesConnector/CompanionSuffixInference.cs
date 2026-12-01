@@ -6,16 +6,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.SeriesConnector;
 
-/// <summary>
-/// L2, companion series (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.2): "Batman Annual", "Superman: Rebirth",
-/// "Giant-Size X-Men" are a base title plus a companion word. Each links to the volume of the base title it sits beside (most shared years,
-/// then the nearest start), same publisher, as a Side Story. The reason is the companion word, so the card reads "Annual".
-/// </summary>
 public static class CompanionSuffixInference
 {
     public const decimal Confidence = 0.85m;
 
-    /// <summary>Companion words that follow the base title, with the label the card shows.</summary>
     private static readonly (Regex Pattern, string Label)[] Suffixes =
     {
         (Suffix(@"annual"), "Annual"),
@@ -30,12 +24,9 @@ public static class CompanionSuffixInference
 
     private static readonly Regex GiantSizePrefix = new(@"^\s*giant[\s-]size\s+(?<base>.+?)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // "Batman Annual", "Batman: Annual", "Batman - Annual 2019", "Batman Annual #1": the base before an optional separator, the word, then an
-    // optional year/number. Year suffixes "(2016)" are stripped before matching.
     private static Regex Suffix(string word) =>
         new(@"^\s*(?<base>.+?)\s*(?::|[-–—])?\s*\b(?:" + word + @")\b(?:\s+(?:#?\d+|\d{4}))?\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>The base title and the companion label, when <paramref name="name"/> is a companion title.</summary>
     public static (string BaseTitle, string Label)? Parse(string name)
     {
         string bare = EventSpineResolver.StripYear(name);
@@ -88,7 +79,6 @@ public static class CompanionSuffixInference
         return results;
     }
 
-    /// <summary>The base volume a companion sits beside: most shared years, then the nearest start. With no years to go on, only a lone candidate.</summary>
     internal static ConnectorSeries? PickBase(ConnectorSeries companion, IReadOnlyList<ConnectorSeries> candidates)
     {
         if (candidates.Count == 0)
@@ -113,7 +103,6 @@ public static class CompanionSuffixInference
             return overlapping[0].Series;
         }
 
-        // No shared year (an Annual a year after the run ended): the latest volume that started before it.
         return candidates.Where(c => c.StartYear is int s && s <= start).OrderByDescending(c => c.StartYear).ThenBy(c => c.Id).FirstOrDefault();
     }
 }

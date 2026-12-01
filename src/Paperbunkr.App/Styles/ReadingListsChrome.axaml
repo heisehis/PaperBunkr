@@ -1,13 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Paperbunkr.App.Controls">
-    <!-- Shared chrome for the Reading Lists section (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md), included by each of
-         its views the way ContinuityChrome.axaml is. Every colour is a Pb skin resource. -->
 
 
-    <!-- Path | Covers segmented toggle and the drawer tabs -->
-
-    <!-- Captions -->
     <Style Selector="TextBlock.rlCaption">
         <Setter Property="FontSize" Value="10" />
         <Setter Property="FontWeight" Value="Bold" />
@@ -19,7 +14,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
     </Style>
 
-    <!-- Gallery tiles and Continue cards -->
     <Style Selector="Button.rlTile">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="0" />
@@ -32,7 +26,6 @@
     <Style Selector="Button.rlTile:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <!-- a missing issue's row/tile is a disabled button (nothing to read): keep it flat, not the theme's grey disabled box -->
     <Style Selector="Button.rlTile:disabled /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -50,8 +43,6 @@
             </Transitions>
         </Setter>
     </Style>
-    <!-- Hover and focus use Library's card ring (LibraryScreen.axaml's Button.card rules): PbGlowRing plus an accent edge, never transitioned
-         (animating BoxShadow tears the ring), clipping dropped while it shows so the spread isn't cut off. -->
     <Style Selector="Button.rlTile">
         <Setter Property="FocusAdorner" Value="{x:Null}" />
     </Style>
@@ -60,8 +51,6 @@
         <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
         <Setter Property="ClipToBounds" Value="False" />
     </Style>
-    <!-- A list is a wide card (docs/superpowers/specs/2026-10-20-reading-lists-visual-identity-design.md §1): rlTileCover (ring, border, 2px
-         margin) plus a surface, padding and the cover/caption pieces below. A folder is the same card, tighter. -->
     <Style Selector="Border.rlListCard">
         <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
         <Setter Property="Padding" Value="12" />
@@ -113,8 +102,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
     </Style>
 
-    <!-- Cover rail -->
-    <!-- 4 px of gutter round the 40x56 cover so its ring has room -->
     <Style Selector="Button.rlRail">
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="Transparent" />
@@ -143,7 +130,6 @@
         <Setter Property="ClipToBounds" Value="False" />
     </Style>
 
-    <!-- Journey path: spine segments, dots, chapter diamonds, rows -->
     <Style Selector="Border.rlSpine">
         <Setter Property="Width" Value="3" />
         <Setter Property="HorizontalAlignment" Value="Center" />
@@ -188,10 +174,6 @@
     <Style Selector="Border.rlDiamond.lit">
         <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
     </Style>
-    <!-- A row, the Up next card and a cover tile are each one Button.rlCard (Library's Button.card model): no command, so a click only focuses;
-         double-click, Enter or Space reads (ReadingListPageView's code-behind). Hover and focus show Library's ring - PbGlowRing plus an accent
-         edge, BoxShadow never transitioned (a BoxShadowsTransition tears the ring) - and the ringed Border keeps a 4 px gutter inside the card so
-         the spread isn't clipped. The Fluent focus rectangle is off; the ring is the focus indicator. -->
     <Style Selector="Button.rlCard">
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="Transparent" />
@@ -222,8 +204,6 @@
             </Transitions>
         </Setter>
     </Style>
-    <!-- :focus-within on Border.rlRow itself would never match - the actually-focused element is Button.rlCard, the row's PARENT, not a
-         descendant of it, so these check the button (matching the rlCoverArt/rlUpNext/rlRailCover pattern below) instead. -->
     <Style Selector="Border.rlRow:pointerover, Button.rlCard:focus-within Border.rlRow">
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
@@ -283,7 +263,6 @@
         <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
     </Style>
 
-    <!-- Checks strip, edit bars, drawer -->
     <Style Selector="Border.rlStrip">
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
         <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
@@ -309,9 +288,6 @@
         <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
     </Style>
-    <!-- Add-issues drawer. controls:Reveal.IsOpen (ReadingListPageView.axaml) owns visibility, hit testing, tab order and .open/.closing
-         (Motion v2 §5.2) - before, a closed drawer was only transparent, so Tab could still land in it. It arrives 20 px from the right
-         edge with the damped spring and leaves on the faster exit. -->
     <Style Selector="Border.rlDrawer">
         <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />

@@ -4,15 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Data.ReadingLists.Sources;
 
-/// <summary>
-/// readingorders.com - ported from the real, live-verified
-/// <c>_reference/CBLManager/src/CBLManager/ReadingOrdersNetSource.cs</c>. A Next.js app whose
-/// server-rendered HTML embeds React Server Component payloads containing real per-issue JSON.
-/// Deliberately does a simple text-level regex extraction rather than reconstructing the full RSC
-/// wire format (an internal Next.js serialization detail, not a stable target). No year extraction -
-/// the payload's date field position relative to title varies between chunk formats observed live,
-/// and <see cref="ReadingListMatcher"/> already treats year as an optional tie-breaker.
-/// </summary>
 public sealed class ReadingOrdersNetSource : IReadingListSource
 {
     private const string BaseUrl = "https://www.readingorders.com";
@@ -45,13 +36,10 @@ public sealed class ReadingOrdersNetSource : IReadingListSource
         return ParseIssuesFromHtml(html);
     }
 
-    /// <summary>Pure parsing, split out from the network fetch so it's unit-testable against a literal HTML/RSC-payload fixture (docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-design.md §6).</summary>
     public static List<ArcIssue> ParseIssuesFromHtml(string html)
     {
         var result = new List<ArcIssue>();
 
-        // Matches the RSC-payload's escaped-quote JSON string form:
-        // \"title\":\"Series #Number optional-subtitle\"
         foreach (Match m in Regex.Matches(html, @"\\""title\\"":\\""([^\\]*#[0-9]+[A-Za-z]?[^\\]*)\\"""))
         {
             string text = WebUtility.HtmlDecode(m.Groups[1].Value).Trim();
@@ -71,9 +59,6 @@ public sealed class ReadingOrdersNetSource : IReadingListSource
     {
         string html = await GetHtmlAsync(arcId, cancellationToken).ConfigureAwait(false);
 
-        // The event object's own "description" field was confirmed present in the raw payload. No
-        // cover-image field was spotted in the same sample, so CoverImageUrl stays null - not
-        // confirmed to exist, unlike description.
         var descMatch = Regex.Match(html, @"\\""description\\"":\\""([^\\]*)\\""");
         string? description = descMatch.Success ? WebUtility.HtmlDecode(descMatch.Groups[1].Value).Trim() : null;
 
@@ -116,7 +101,6 @@ public sealed class ReadingOrdersNetSource : IReadingListSource
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // HttpClient.Timeout elapsing throws TaskCanceledException, not HttpRequestException.
             throw new ReadingListSourceException(DisplayName, "ReadingOrders.com did not respond within 20 seconds.");
         }
 

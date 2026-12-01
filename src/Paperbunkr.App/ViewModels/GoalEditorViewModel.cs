@@ -11,16 +11,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The create dialog for a reading goal (docs/superpowers/specs/2026-09-23-insights-reading-goals-design.md, extended by
-/// 2026-10-04-insights-goal-scopes-design.md): a <b>Count</b> goal (N issues/pages in a period) or a <b>Finish</b> goal (finish everything in a reading
-/// list / collection / story event / continuity - target is the scope's size, deadline optional), with any number of scope rows that must all match.
-/// Create-only (no in-place edit, per the original design); Renew and the "Set a goal" actions pre-fill it. Option lists (<see cref="MetricOptions"/> etc.)
-/// mirror <see cref="StatsScreenViewModel.GrowthMeasureOptions"/>'s "list of IsActive-carrying option objects" shape rather than an enum-to-RadioButton converter.
-/// </summary>
 public partial class GoalEditorViewModel : ViewModelBase
 {
-    /// <summary>Scope kinds a Finish goal may use - the ones with a countable set of items behind them. Count goals may use any kind.</summary>
     public static readonly IReadOnlyList<GoalScopeKind> FinishScopeKinds = new[]
     {
         GoalScopeKind.ReadingList, GoalScopeKind.Collection, GoalScopeKind.StoryEvent, GoalScopeKind.Continuity, GoalScopeKind.Creator,
@@ -39,7 +31,6 @@ public partial class GoalEditorViewModel : ViewModelBase
     private bool _titleManuallyEdited;
     private bool _settingTitleProgrammatically;
 
-    // Names a user can pick for each kind, and the id behind each name (first one wins when two share a name).
     private readonly Dictionary<GoalScopeKind, IReadOnlyList<string>> _names = new();
     private readonly Dictionary<GoalScopeKind, Dictionary<string, string>> _idByName = new();
     private readonly Dictionary<GoalScopeKind, Dictionary<string, string>> _nameById = new();
@@ -71,7 +62,6 @@ public partial class GoalEditorViewModel : ViewModelBase
         Reset();
     }
 
-    /// <summary>No scope rows: the goal covers the whole library (shown as such in the editor).</summary>
     public bool WholeLibrary => ScopeRows.Count == 0;
 
     private void LoadIdKind(GoalScopeKind kind, List<KeyValuePair<int, string>> rows)
@@ -89,7 +79,6 @@ public partial class GoalEditorViewModel : ViewModelBase
         _names[kind] = byName.Keys.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    /// <summary>Resets every field to its default state - called each time the overlay opens.</summary>
     public void Reset()
     {
         Kind = GoalKind.Count;
@@ -106,8 +95,6 @@ public partial class GoalEditorViewModel : ViewModelBase
         NotifyShape();
     }
 
-    /// <summary>The "Set a goal" quick-create path (reading list / collection / ... page): a Finish goal with one scope row already filled in.
-    /// Returns false (form left at its defaults) when the entity is not one a Finish goal can target.</summary>
     public bool StartFinishGoal(GoalScopeKind kind, int id)
     {
         Reset();
@@ -117,17 +104,13 @@ public partial class GoalEditorViewModel : ViewModelBase
         }
 
         SetKind(GoalKind.Finish);
-        ScopeRows.Clear(); // SetKind leaves one blank row to fill in; this path supplies its own
+        ScopeRows.Clear();
         ScopeRows.Add(NewRow(kind, name));
         UpdateSuggestedTitle();
         NotifyShape();
         return true;
     }
 
-    /// <summary>The "Renew" path for an ended goal (docs/superpowers/specs/2026-10-04-insights-goal-outcomes-and-chart-colour-design.md): resets the
-    /// form, then copies kind, metric, target, count-each-once, period kind and every scope from <paramref name="goalId"/>. The period itself is not copied - a preset
-    /// resolves from today as for any new goal, and a Custom range keeps its length but starts today. Nothing is saved until Create runs, and the
-    /// title is left to the auto-suggestion. Returns false (form left at its defaults) when the goal no longer exists.</summary>
     public bool LoadFrom(int goalId)
     {
         Reset();
@@ -140,7 +123,7 @@ public partial class GoalEditorViewModel : ViewModelBase
         }
 
         SetKind(goal.Kind);
-        ScopeRows.Clear(); // SetKind leaves one blank row for a Finish goal; the goal's own scopes replace it
+        ScopeRows.Clear();
         SetMetric(goal.Metric);
         TargetText = goal.Kind == GoalKind.Finish ? string.Empty : goal.Target.ToString();
         DistinctOnly = goal.DistinctOnly;
@@ -182,10 +165,8 @@ public partial class GoalEditorViewModel : ViewModelBase
         new GoalMetricOption(GoalMetric.Pages, "Pages"),
     };
 
-    /// <summary>The periods on offer: a Finish goal also gets "No deadline".</summary>
     public ObservableCollection<GoalPeriodOption> PeriodOptions { get; }
 
-    /// <summary>The scope kinds a row's dropdown offers for the current goal kind, as labels.</summary>
     public IReadOnlyList<string> ScopeKindLabels
         => (Kind == GoalKind.Finish ? FinishScopeKinds : CountScopeKinds).Select(ScopeKindLabel).ToList();
 
@@ -206,10 +187,8 @@ public partial class GoalEditorViewModel : ViewModelBase
     internal static GoalScopeKind? ScopeKindFromLabel(string? label)
         => CountScopeKinds.Cast<GoalScopeKind?>().FirstOrDefault(k => string.Equals(ScopeKindLabel(k!.Value), label?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>What a row's picker suggests for <paramref name="kind"/>.</summary>
     internal IReadOnlyList<string> NamesFor(GoalScopeKind kind) => _names.GetValueOrDefault(kind, Array.Empty<string>());
 
-    /// <summary>The (value, label) a row stores for <paramref name="text"/>, or null when it does not name something that exists.</summary>
     internal (string Value, string Label)? Resolve(GoalScopeKind kind, string? text)
     {
         string trimmed = (text ?? string.Empty).Trim();
@@ -258,8 +237,6 @@ public partial class GoalEditorViewModel : ViewModelBase
             return;
         }
 
-        // The Remove button lives inside the row it removes: deferring one dispatcher tick keeps the row's visual tree from being detached while
-        // that very Click is still routing (the CLAUDE.md "don't remove a control from inside the routed event it's raising" rule).
         Dispatcher.UIThread.Post(() =>
         {
             ScopeRows.Remove(row);
@@ -278,7 +255,7 @@ public partial class GoalEditorViewModel : ViewModelBase
             DistinctOnly = false;
             foreach (var stale in ScopeRows.Where(r => !FinishScopeKinds.Contains(r.Kind)).ToList())
             {
-                ScopeRows.Remove(stale); // a series/publisher/genre/media-type row has no countable set behind it
+                ScopeRows.Remove(stale);
             }
 
             if (ScopeRows.Count == 0)
@@ -343,7 +320,7 @@ public partial class GoalEditorViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanCreate));
         foreach (var row in ScopeRows)
         {
-            row.RefreshKinds(); // each row's dropdown follows the goal kind
+            row.RefreshKinds();
         }
     }
 
@@ -365,15 +342,9 @@ public partial class GoalEditorViewModel : ViewModelBase
     [ObservableProperty]
     private GoalPeriodKind _periodKind;
 
-    /// <summary>Count goals only: count each issue once, so a re-read does not count again.</summary>
     [ObservableProperty]
     private bool _distinctOnly;
 
-    // DateTime?, not DateTimeOffset? - CalendarDatePicker.SelectedDate is DateTime? (it wraps a Calendar
-    // control internally, which has always used DateTime? in both WPF and Avalonia), unlike DatePicker's
-    // own DateTimeOffset?. Confirmed by the real runtime binding exception this produced when it was still
-    // typed DateTimeOffset? here, not assumed from the docs prose alone (which claims DateTimeOffset? and
-    // is wrong, at least for the Avalonia version this project is on).
     [ObservableProperty]
     private DateTime? _customStart;
 
@@ -456,7 +427,7 @@ public partial class GoalEditorViewModel : ViewModelBase
         else
         {
             string unit = Metric == GoalMetric.Items ? "issues" : "pages";
-            string target = long.TryParse(TargetText, out long t) ? t.ToString("N0") : "N"; // "Read N issues this year" until a target is typed (not a stray "?")
+            string target = long.TryParse(TargetText, out long t) ? t.ToString("N0") : "N";
             text = $"Read {target} {unit}{(scope is null ? string.Empty : $" from {scope}")}{period}";
         }
 
@@ -500,7 +471,7 @@ public partial class GoalEditorViewModel : ViewModelBase
         {
             if (row.Resolved is not { } resolved)
             {
-                return; // fail closed rather than save a goal that will never match anything
+                return;
             }
 
             scopes.Add(new ReadingGoalScope { Kind = row.Kind, Value = resolved.Value, Label = resolved.Label });
@@ -513,12 +484,12 @@ public partial class GoalEditorViewModel : ViewModelBase
             Title = string.IsNullOrWhiteSpace(Title) ? "Reading goal" : Title.Trim(),
             Kind = Kind,
             Metric = finish ? GoalMetric.Items : Metric,
-            Target = finish ? 0 : long.Parse(TargetText), // a finish goal's target is the live size of its scope
+            Target = finish ? 0 : long.Parse(TargetText),
             DistinctOnly = !finish && DistinctOnly,
             PeriodKind = PeriodKind,
             PeriodStart = periodStart,
             PeriodEnd = periodEnd,
-            ScopeKind = GoalScopeKind.Library, // the legacy single-scope pair stays unused; the rows below are the scope
+            ScopeKind = GoalScopeKind.Library,
             Scopes = scopes,
             CreatedUtc = DateTime.UtcNow,
         });
@@ -531,7 +502,6 @@ public partial class GoalEditorViewModel : ViewModelBase
     private void Cancel() => _onCancel();
 }
 
-/// <summary>One scope row in the goal editor: a kind (dropdown) and the thing it points at (a picker).</summary>
 public sealed partial class GoalScopeRowViewModel : ObservableObject
 {
     private readonly GoalEditorViewModel _owner;
@@ -560,7 +530,7 @@ public sealed partial class GoalScopeRowViewModel : ObservableObject
         }
 
         Kind = kind;
-        ValueText = string.Empty; // a name from the old kind means nothing under the new one
+        ValueText = string.Empty;
         OnPropertyChanged(nameof(Kind));
         OnPropertyChanged(nameof(Suggestions));
         OnPropertyChanged(nameof(Watermark));
@@ -572,7 +542,6 @@ public sealed partial class GoalScopeRowViewModel : ObservableObject
 
     partial void OnValueTextChanged(string value) => OnPropertyChanged(nameof(IsValid));
 
-    /// <summary>The kinds this row's dropdown offers (they follow the editor's goal kind).</summary>
     public IReadOnlyList<string> KindLabels => _owner.ScopeKindLabels;
 
     internal void RefreshKinds() => OnPropertyChanged(nameof(KindLabels));
@@ -595,7 +564,6 @@ public sealed partial class GoalScopeRowViewModel : ObservableObject
 
     internal (string Value, string Label)? Resolved => _owner.Resolve(Kind, ValueText);
 
-    /// <summary>True once the picker names something that exists (a blank row is not valid: it would silently mean "whole library").</summary>
     public bool IsValid => Resolved is not null;
 }
 

@@ -9,10 +9,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library's "Continue reading" strip (docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 4): which series
-/// it lists, in what order, and that it only heads the plain whole-library view. View-model level.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryContinueStripTests : IDisposable
 {
@@ -42,7 +38,6 @@ public class LibraryContinueStripTests : IDisposable
         }
     }
 
-    /// <summary>A three-issue series. <paramref name="midReadHoursAgo"/> null leaves it untouched; otherwise issue 2 is half-read and was opened that long ago.</summary>
     private static void Seed(string name, double? midReadHoursAgo, ReadingStatus status = default, ContentType type = ContentType.Comic)
     {
         using var context = PaperbunkrDb.CreateContext();

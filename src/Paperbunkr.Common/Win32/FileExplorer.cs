@@ -9,9 +9,6 @@ using System.Threading.Tasks;
 
 namespace cYo.Common.Win32
 {
-	/// <summary>
-	/// Helper class to interact with Windows File Explorer, e.g. to open folders or select files.
-	/// </summary>
 	public static class FileExplorer
 	{
 		static class NativeMethods
@@ -43,12 +40,6 @@ namespace cYo.Common.Win32
 		}
 	}
 
-		/// <summary>
-		/// Opens Windows File Explorer and selects the specified file (or directory).
-		/// </summary>
-		/// <param name="path">Path for the file (or directory)</param>
-		/// <param name="useAPI">Set to true to open using the Windows API instead of creating a new explorer process</param>
-		/// <returns>Returns if the operation was successful (or not)</returns>
 		public static bool OpenFolderAndSelect(string path, bool useAPI = true)
 		{
 			if (useAPI)
@@ -57,12 +48,6 @@ namespace cYo.Common.Win32
 				return SelectUsingExplorer(path);
 		}
 
-		/// <summary>
-		/// Opens Windows File Explorer at the specified folder path.
-		/// </summary>
-		/// <param name="folderPath">Path for the folder</param>
-		/// <param name="useAPI">Set to true to open using the Windows API instead of creating a new explorer process</param>
-		/// <returns>Returns if the operation was successful (or not)</returns>
 		public static bool OpenFolder(string folderPath, bool useAPI = true)
 		{
 			if (useAPI)
@@ -71,15 +56,12 @@ namespace cYo.Common.Win32
 				return OpenFolderUsingExplorer(folderPath);
 		}
 
-		// This method is more reliable && doesn't spam the explorer process
-		// ref: https://stackoverflow.com/questions/3018002/c-how-to-use-shopenfolderandselectitems
 		private static bool SelectUsingAPI(string path)
 		{
 			if (string.IsNullOrEmpty(path))
 				return false;
 
 			string fullPath = Path.GetFullPath(path);
-			// CE probed File.GetAttributes first, which throws (instead of returning false) when the path is gone
 			bool exists = File.Exists(fullPath) || Directory.Exists(fullPath);
 			if (!exists)
 				return false;
@@ -111,14 +93,13 @@ namespace cYo.Common.Win32
 				return false;
 
 			string fullPath = Path.GetFullPath(path);
-			// CE probed File.GetAttributes first, which throws (instead of returning false) when the path is gone
 			bool exists = File.Exists(fullPath) || Directory.Exists(fullPath);
 			if (!exists)
 				return false;
 
 			try
 			{
-				Process.Start("explorer.exe", $"/n,/select,\"{fullPath}\""); // Open explorer and select file
+				Process.Start("explorer.exe", $"/n,/select,\"{fullPath}\"");
 				return true;
 			}
 			catch (Exception)
@@ -138,7 +119,7 @@ namespace cYo.Common.Win32
 
 			try
 			{
-				Process.Start("explorer.exe", $"\"{folderPath}\""); // Open explorer at directory
+				Process.Start("explorer.exe", $"\"{folderPath}\"");
 				return true;
 			}
 			catch (Exception)
@@ -147,8 +128,6 @@ namespace cYo.Common.Win32
 			return false;
 		}
 
-		// This method doesn't spam the explorer process & handles long paths
-		// ref: https://stackoverflow.com/questions/1132422/open-a-folder-using-process-start
 		private static bool OpenFolderUsingAPI(string folderPath)
 		{
 			if (string.IsNullOrEmpty(folderPath))

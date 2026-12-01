@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>"Refresh metadata from files" (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §4.1): fills empties, never overwrites.</summary>
 public class BookMetadataRefreshServiceTests : IDisposable
 {
     private readonly string _dbPath;

@@ -3,13 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace Paperbunkr.ShellThumbnails.Interop;
 
-/// <summary>
-/// Renders page 1 of a PDF with the <c>pdfium.dll</c> Paperbunkr already ships (design decision 9), bound
-/// directly with <c>[LibraryImport]</c> - PDFiumSharpV2 is netstandard2.0 and not AOT-annotated. The document
-/// is read through PDFium's custom file-access callback, so only the parts page 1 needs are pulled from the
-/// stream (and every read honours the request deadline via <see cref="DeadlineStream"/>). PDFium is not
-/// thread-safe; calls are serialised.
-/// </summary>
 internal static unsafe partial class Pdfium
 {
     private const string Library = "pdfium";
@@ -22,13 +15,11 @@ internal static unsafe partial class Pdfium
     [StructLayout(LayoutKind.Sequential)]
     private struct FileAccess
     {
-        public uint FileLength; // C `unsigned long` - 32-bit on Windows
+        public uint FileLength;
         public delegate* unmanaged[Cdecl]<nint, uint, byte*, uint, int> GetBlock;
         public nint Param;
     }
 
-    /// <summary>Page 1 rendered on white, scaled to fit a <paramref name="maxSide"/> square; null for an encrypted,
-    /// empty or unreadable document.</summary>
     public static BgraImage? RenderFirstPage(Stream stream, int maxSide)
     {
         if (stream.Length is 0 or > uint.MaxValue)
@@ -40,8 +31,6 @@ internal static unsafe partial class Pdfium
         {
             if (!_initialized)
             {
-                // Windows loads this DLL into its own dllhost.exe, whose default DLL search never looks in our folder.
-                // Loading pdfium.dll by full path first makes the plain "pdfium" imports below bind to that module.
                 string besideUs = Path.Combine(ModuleLocation.Directory, "pdfium.dll");
                 if (File.Exists(besideUs))
                 {
@@ -65,7 +54,7 @@ internal static unsafe partial class Pdfium
                 nint document = FPDF_LoadCustomDocument(&access, null);
                 if (document == 0)
                 {
-                    return null; // includes FPDF_ERR_PASSWORD - decision 15, never prompt
+                    return null;
                 }
 
                 try
@@ -99,7 +88,6 @@ internal static unsafe partial class Pdfium
 
         try
         {
-            // Page size is in points; fit it to the requested square (PDF pages have no pixel size, so this may enlarge).
             float pageWidth = FPDF_GetPageWidthF(page), pageHeight = FPDF_GetPageHeightF(page);
             if (pageWidth <= 0 || pageHeight <= 0)
             {
@@ -161,7 +149,7 @@ internal static unsafe partial class Pdfium
         }
         catch
         {
-            return 0; // deadline or I/O failure - PDFium then fails the load/render; nothing may escape into native code
+            return 0;
         }
     }
 

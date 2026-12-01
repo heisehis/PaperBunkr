@@ -4,10 +4,6 @@ using Paperbunkr.App.Theming;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The pure theme resolver (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phases 1 and 2). No application, no
-/// dispatcher, no Avalonia test collection: only the <see cref="Color"/> value type is used.
-/// </summary>
 public class ThemeResolverTests
 {
     private const string FamilyJson = """
@@ -50,8 +46,6 @@ public class ThemeResolverTests
 
     private static string SkinsFolder([CallerFilePath] string caller = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(caller)!, "..", "..", "Paperbunkr.App", "Assets", "Skins"));
-
-    // ===================== Schema and families =====================
 
     [Fact]
     public void Parse_ReadsFamilyVariantsInOrder_WithModesAndKinds()
@@ -119,18 +113,11 @@ public class ThemeResolverTests
         Assert.Contains(diagnostics, d => d.Code == ThemeDiagnosticCodes.LimitExceeded);
     }
 
-    // ===================== Legacy (v1) compatibility =====================
-
     public static TheoryData<string> BuiltInKeys => new()
     {
-        // Still in the original format. Windows 11, Matrix and the accessibility pair were rewritten as v2 on 2026-11-09 (see the test below).
         "default", "daylight",
     };
 
-    /// <summary>
-    /// The four built-ins rewritten from v1 to v2 (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q16) keep the family id the legacy bridge gave
-    /// them, so a user's "this theme" customizations still apply; their resources are pinned by ThemeGoldenResourceTests.
-    /// </summary>
     [Theory]
     [InlineData("windows_11")]
     [InlineData("matrix")]
@@ -162,7 +149,6 @@ public class ThemeResolverTests
         Assert.Equal(key, resolved.ThemeKey);
         Assert.DoesNotContain(diagnostics.Concat(resolved.Diagnostics), d => d.Severity == ThemeDiagnosticSeverity.Error);
 
-        // Every legacy colour is authored, never derived - which is what makes the bridge reproduce the theme exactly.
         foreach (string role in new[] { "surface.canvas", "surface.navigation", "text.primary", "action.primary", "text.accent", "glow.color", "surface.overlay" })
         {
             Assert.Equal(ThemeValueSource.FamilyAuthored, resolved.Token(role)!.Source);
@@ -176,8 +162,8 @@ public class ThemeResolverTests
         var resolved = ThemeResolver.Resolve(document, null);
 
         Assert.Equal(C("#111111"), resolved.Color("surface.canvas"));
-        Assert.Equal(C("#000000"), resolved.Color("surface.recessed"));        // SkinColors.Surface0's default
-        Assert.Equal(C("#66E0995A"), resolved.Color("glow.color"));            // SkinColors.Glow's default
+        Assert.Equal(C("#000000"), resolved.Color("surface.recessed"));
+        Assert.Equal(C("#66E0995A"), resolved.Color("glow.color"));
         Assert.Equal(8, resolved.Number("metrics.radius"));
         Assert.Equal(5, resolved.Number("metrics.radiusSm"));
     }
@@ -190,16 +176,14 @@ public class ThemeResolverTests
 
         var legacy = LegacyThemeAdapter.FromResolved(resolved);
 
-        Assert.Equal("Matrix · Dark", legacy.Name);                          // a two-half family names the half
+        Assert.Equal("Matrix · Dark", legacy.Name);
         Assert.Equal("Dark", legacy.Mode);
         Assert.Equal("matrix", legacy.Category);
         Assert.Equal(C("#33FF66"), C(legacy.Colors.Accent));
         Assert.NotNull(legacy.MatrixGlyphs);
         Assert.Contains("Cascadia Code", legacy.DefaultFontFamily);
-        Assert.Null(legacy.Colors.EraGolden);                                   // not authored, so not reported as authored
+        Assert.Null(legacy.Colors.EraGolden);
     }
-
-    // ===================== Inheritance, references, derivation =====================
 
     [Fact]
     public void Variant_InheritsTheBase_AndItsOwnValuesWin()
@@ -211,7 +195,7 @@ public class ThemeResolverTests
 
         Assert.Equal(C("#F7F3EC"), light.Color("surface.canvas"));
         Assert.Equal(C("#12100D"), dark.Color("surface.canvas"));
-        Assert.Equal(C("#985A27"), dark.Color("action.primary"));               // inherited from the base
+        Assert.Equal(C("#985A27"), dark.Color("action.primary"));
         Assert.Equal(9, dark.Number("metrics.radius"));
         Assert.True(light.IsLight);
         Assert.False(dark.IsLight);
@@ -232,7 +216,7 @@ public class ThemeResolverTests
     {
         var dark = ThemeResolver.Resolve(Family(), "dark");
 
-        Assert.Equal(ThemeValueSource.FamilyAuthored, dark.Token("surface.canvas")!.Source);     // the role is set in the base (as a ref)
+        Assert.Equal(ThemeValueSource.FamilyAuthored, dark.Token("surface.canvas")!.Source);
         Assert.Equal(ThemeValueSource.VariantAuthored, dark.Token("palette.canvas")!.Source);
         Assert.Equal(ThemeValueSource.Derived, dark.Token("text.secondary")!.Source);
         Assert.True(dark.Token("border.default")!.IsDerived);
@@ -276,7 +260,7 @@ public class ThemeResolverTests
         var resolved = ThemeResolver.Resolve(document, null);
 
         Assert.Contains(resolved.Diagnostics, d => d.Code == ThemeDiagnosticCodes.ReferenceCycle && d.Severity == ThemeDiagnosticSeverity.Error);
-        Assert.NotNull(resolved.Color("surface.canvas"));                       // still usable: derived from the mode default
+        Assert.NotNull(resolved.Color("surface.canvas"));
         Assert.NotNull(resolved.Color("text.primary"));
     }
 
@@ -320,11 +304,9 @@ public class ThemeResolverTests
 
         Assert.Equal(C("#985A27"), resolved.Component("button.primary", "normal", "background")!.Value.Color);
         Assert.Equal(C("#AA6A30"), resolved.Component("button.primary", "hover", "background")!.Value.Color);
-        Assert.Equal(7, resolved.Component("button.primary", "pressed", "radius")!.Value.Number);    // no pressed radius: the normal one
+        Assert.Equal(7, resolved.Component("button.primary", "pressed", "radius")!.Value.Number);
         Assert.Null(resolved.Component("button.primary", "normal", "nope"));
     }
-
-    // ===================== User overrides (precedence, section 6.3) =====================
 
     [Fact]
     public void Overrides_GlobalThenFamilyThenVariant_EachBeatsTheOneBelow()
@@ -342,7 +324,7 @@ public class ThemeResolverTests
 
         overrides.GetOrAdd(ThemeOverrideScope.Variant, document.Id, "dark").Values["action.primary"] = "#333333";
         Assert.Equal(C("#333333"), ThemeResolver.Resolve(document, "dark", overrides).Color("action.primary"));
-        Assert.Equal(C("#222222"), ThemeResolver.Resolve(document, "light", overrides).Color("action.primary"));   // the variant override is the dark variant's only
+        Assert.Equal(C("#222222"), ThemeResolver.Resolve(document, "light", overrides).Color("action.primary"));
     }
 
     [Fact]
@@ -376,7 +358,7 @@ public class ThemeResolverTests
 
         var resolved = ThemeResolver.Resolve(document, null, overrides);
 
-        Assert.Equal(C("#202020"), resolved.Color("surface.default"));          // derived from the canvas, so it follows
+        Assert.Equal(C("#202020"), resolved.Color("surface.default"));
         Assert.Equal(ThemeValueSource.Derived, resolved.Token("surface.default")!.Source);
     }
 
@@ -391,8 +373,6 @@ public class ThemeResolverTests
         Assert.Equal(C("#985A27"), resolved.Color("action.primary"));
         Assert.Contains(resolved.Diagnostics, d => d.Code == ThemeDiagnosticCodes.TypeMismatch);
     }
-
-    // ===================== The legacy accent override and True Black =====================
 
     [Fact]
     public void AccentOverride_ReplacesTheAccent_AndReDerivesItsDependents_EvenWhenTheThemeAuthoredThem()
@@ -451,10 +431,8 @@ public class ThemeResolverTests
         var oled = ThemeResolver.Resolve(Family(), "oled", null, new ThemeEnvironment { TrueBlack = true });
 
         Assert.False(oled.TrueBlackApplied);
-        Assert.Equal(C("#0A0A0A"), oled.Color("surface.raised"));               // the author's own surface hierarchy survives
+        Assert.Equal(C("#0A0A0A"), oled.Color("surface.raised"));
     }
-
-    // ===================== Accessibility (report-only by default) =====================
 
     [Fact]
     public void LowContrast_IsReported_AndTheAuthoredColourIsNotChanged()
@@ -463,7 +441,7 @@ public class ThemeResolverTests
 
         var resolved = ThemeResolver.Resolve(Parse(json, out _, "windows_11"), null);
 
-        Assert.Equal(C("#0078D4"), resolved.Color("action.primary"));           // unchanged, by decision
+        Assert.Equal(C("#0078D4"), resolved.Color("action.primary"));
         var warning = Assert.Single(resolved.Warnings, w => w.Code == ThemeDiagnosticCodes.LowContrast && w.PropertyPath == "action.primary");
         Assert.Contains("4.08:1", warning.Message);
     }
@@ -482,9 +460,9 @@ public class ThemeResolverTests
         var canvas = C("#101010");
         Assert.True(ThemeColorMath.ContrastRatio(boosted.Color("text.primary")!.Value, canvas) >= 4.5);
         Assert.Equal(ThemeValueSource.Accessibility, boosted.Token("text.primary")!.Source);
-        Assert.Equal(boosted.Color("text.primary"), boosted.Color("reader.chrome.text"));           // dependents re-derive
+        Assert.Equal(boosted.Color("text.primary"), boosted.Color("reader.chrome.text"));
         Assert.DoesNotContain(boosted.Warnings, w => w.PropertyPath == "text.primary");
-        Assert.Equal(C("#4DA3FF"), boosted.Color("action.primary"));                                  // only text roles are touched
+        Assert.Equal(C("#4DA3FF"), boosted.Color("action.primary"));
     }
 
     [Fact]
@@ -500,8 +478,6 @@ public class ThemeResolverTests
         Assert.Equal(normal.Color("text.secondary"), boosted.Color("text.secondary"));
         Assert.Equal(normal.Color("text.accent"), boosted.Color("text.accent"));
     }
-
-    // ===================== Package-relative files =====================
 
     [Theory]
     [InlineData("layouts/home.json", true)]

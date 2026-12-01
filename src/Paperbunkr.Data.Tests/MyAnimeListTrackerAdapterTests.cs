@@ -134,7 +134,7 @@ public class MyAnimeListTrackerAdapterTests : IDisposable
         var payload = new TrackerPushPayload(ReadingStatus.Reading, 5, Score: 4.5m, FinishDate: new DateOnly(2026, 9, 18), UpdateScore: true, UpdateFinishDate: true);
         await adapter.PushEntryAsync(context, new TrackingLink { ExternalId = "13" }, payload, CancellationToken.None);
 
-        Assert.Contains("score=9", capturedBody); // 4.5 * 2
+        Assert.Contains("score=9", capturedBody);
         Assert.Contains("finish_date=2026-09-18", capturedBody);
     }
 

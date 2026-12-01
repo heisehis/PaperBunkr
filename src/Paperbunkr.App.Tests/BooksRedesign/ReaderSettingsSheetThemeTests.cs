@@ -9,8 +9,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The theme swatches must work once the sheet's content is moved into its own window (how the reader shows it over the page): they
-/// once looked for the sheet as an ancestor, which that window does not have, so a click did nothing.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderSettingsSheetThemeTests
 {

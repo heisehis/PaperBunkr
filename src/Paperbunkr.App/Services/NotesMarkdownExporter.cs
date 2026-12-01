@@ -6,21 +6,14 @@ using System.Text;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>One page note for the Markdown export.</summary>
 public sealed record ExportNote(int PageIndex, string Text);
 
-/// <summary>One clip for the Markdown export: its saved image, the caption (may be empty) and its page.</summary>
 public sealed record ExportClip(int PageIndex, string ImagePath, string? Caption);
 
-/// <summary>
-/// Writes an issue's page notes and clips as one Markdown file with a heading per page, the clip images copied next to it (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #7). Clip images go in
-/// a sibling <see cref="ImagesFolderName"/> folder and are linked relatively, so the file and the folder can be moved together.
-/// </summary>
 public static class NotesMarkdownExporter
 {
     public const string ImagesFolderName = "notes-images";
 
-    /// <summary>Writes <paramref name="markdownPath"/> and the images beside it. Returns the number of clip images copied. A clip whose file is gone is listed with a note instead of an image.</summary>
     public static int Write(string markdownPath, string title, IReadOnlyList<ExportNote> notes, IReadOnlyList<ExportClip> clips)
     {
         string directory = Path.GetDirectoryName(Path.GetFullPath(markdownPath)) ?? ".";

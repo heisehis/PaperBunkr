@@ -11,11 +11,6 @@ using Xunit;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="MangaBakaTrackerAdapter"/> (docs/superpowers/specs/2026-08-23-mangabaka-
-/// tracker-adapter-design.md) against a fake <see cref="HttpMessageHandler"/> - no real network
-/// calls, same precedent as <see cref="BangumiTrackerAdapterTests"/>.
-/// </summary>
 public class MangaBakaTrackerAdapterTests : IDisposable
 {
     private readonly string _dbPath;
@@ -90,7 +85,7 @@ public class MangaBakaTrackerAdapterTests : IDisposable
 
         Assert.True(result);
         using var doc = JsonDocument.Parse(capturedBody!);
-        Assert.Equal(90, doc.RootElement.GetProperty("rating").GetInt32()); // 4.5 * 20
+        Assert.Equal(90, doc.RootElement.GetProperty("rating").GetInt32());
         Assert.Equal("2026-09-18", doc.RootElement.GetProperty("finish_date").GetString());
     }
 
@@ -160,7 +155,7 @@ public class MangaBakaTrackerAdapterTests : IDisposable
 
         Assert.False(success);
         Assert.Contains("401", error);
-        Assert.Equal(1, callCount); // 401 is a real auth failure, not "entry doesn't exist yet" - no fallback retry
+        Assert.Equal(1, callCount);
     }
 
     [Fact]
@@ -182,8 +177,6 @@ public class MangaBakaTrackerAdapterTests : IDisposable
 
         Assert.Equal(TrackingService.MangaBaka, adapter.Service);
     }
-
-    // --- MangaBakaLibraryStateMapper: lossless 1:1 mapping, every ReadingStatus value covered ---
 
     [Theory]
     [InlineData(ReadingStatus.Unknown, "considering")]

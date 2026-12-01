@@ -15,24 +15,6 @@ using Paperbunkr.App.Theming.Motion;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The borderless startup splash (docs/superpowers/specs/2026-09-09-startup-onboarding-whats-new-
-/// design.md, Decision 2). Shown first by <c>App.axaml.cs</c>; the heavy init runs (DB work on a
-/// background thread, then MainViewModel/MainWindow construction on the UI thread) reporting into
-/// the bound <see cref="ViewModels.SplashViewModel"/>; then <c>App.axaml.cs</c> shows
-/// <c>MainWindow</c> and calls <see cref="FadeOutAndCloseAsync"/>.
-///
-/// <para>
-/// The entrance + breathing motion is code-driven (<see cref="Animation.RunAsync(Avalonia.Animation.Animatable,CancellationToken)"/>)
-/// and kicked off from <see cref="Window.Opened"/>. Three earlier attempts drove it from XAML
-/// <c>&lt;Style.Animations&gt;</c> and it never visibly played - a style animation whose selector
-/// already matches when the style attaches (at <c>EndInit</c>, before the visual is realized and
-/// has a running clock) can complete before the first paint. Starting from <c>Opened</c> avoids
-/// that. Reduced motion (<see cref="ThemeService.GetReducedMotion"/>) skips the motion entirely -
-/// checked here rather than via the <c>PbMotion*</c> resources, which are not necessarily zeroed
-/// yet at splash time.
-/// </para>
-/// </summary>
 public partial class SplashWindow : Window
 {
     private readonly bool _reducedMotion;
@@ -46,12 +28,6 @@ public partial class SplashWindow : Window
     {
     }
 
-    /// <summary>
-    /// The persisted "Splash ambient motion" preference (docs/superpowers/specs/2026-09-21-cosmetics-pitch-
-    /// design.md #6), read with the same schema-behind-the-model guard as <see cref="TryGetReducedMotion"/> - a
-    /// failed read defaults to the shipped default (on). Bootstrap-crash safe mode always turns it off: that
-    /// launch exists to get a window up with the least possible risk.
-    /// </summary>
     private static bool TryGetAmbientMotionEnabled()
     {
         if (SafeModeState.Active)
@@ -74,14 +50,6 @@ public partial class SplashWindow : Window
         }
     }
 
-    /// <summary>
-    /// The splash is shown by <c>App.RunDesktopStartupAsync</c> <b>before</b> the database
-    /// integrity check and pending-migration step run. On a cold start right after an app update
-    /// the DB schema can be behind the EF model, so a plain <see cref="ThemeService.GetReducedMotion"/>
-    /// here throws <c>SqliteException</c> - which, before this guard, faulted the whole fire-and-
-    /// forget startup task and left a dead splash with no MainWindow. Default to motion-on; the
-    /// real preference is applied to the rest of the app once startup finishes.
-    /// </summary>
     private static bool TryGetReducedMotion()
     {
         try
@@ -113,7 +81,6 @@ public partial class SplashWindow : Window
         ApplyPalette(palette);
         InitializeComponent();
 
-        // Transparent so the card's rounded corners and shadow show (OverlayHostWindow uses the same setup).
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
         LogoImage.RenderTransform = _logoScale;
         Card.CornerRadius = new CornerRadius(palette.CornerRadius);
@@ -131,7 +98,6 @@ public partial class SplashWindow : Window
         AmbientDots.DotColor = accent;
         if (GlowBorder.Background is RadialGradientBrush glowBrush && glowBrush.GradientStops.Count == 2)
         {
-            // A light surface needs less of the accent for the same soft tint.
             byte alpha = palette.IsLight ? (byte)0x59 : (byte)0x8C;
             glowBrush.GradientStops[0].Color = Color.FromArgb(alpha, accent.R, accent.G, accent.B);
             glowBrush.GradientStops[1].Color = Color.FromArgb(0x00, accent.R, accent.G, accent.B);
@@ -151,14 +117,8 @@ public partial class SplashWindow : Window
         Opened += OnOpened;
     }
 
-    /// <summary>The palette this splash draws with (exposed for tests).</summary>
     public SplashPalette Palette { get; }
 
-    /// <summary>
-    /// The theme this launch will open with, from <c>splash-theme.json</c> (docs/superpowers/specs/2026-10-22-splash-theme-redesign-design.md)
-    /// - never the database, which may be mid-migration here. Auto mode is resolved the way <see cref="ThemeService"/> resolves it a moment
-    /// later: the OS light/dark preference for Follow system, the local hour for Scheduled. Anything missing falls back to the Default theme.
-    /// </summary>
     private static SplashPalette ChoosePalette()
     {
         try
@@ -174,8 +134,6 @@ public partial class SplashWindow : Window
         }
     }
 
-    /// <summary>Writes the palette under the usual Pb* keys into this window's own resources, which the XAML's DynamicResources find before
-    /// the application's (which at this point still hold the built-in defaults).</summary>
     private void ApplyPalette(SplashPalette p)
     {
         void Set(string name, Color color)
@@ -208,7 +166,6 @@ public partial class SplashWindow : Window
         DiagnosticsService.LogMilestone("Splash: Opened - starting emblem motion.");
         _ = RunMotionAsync(_motionCts.Token);
 
-        // After first paint (Opened), never before - and not at all when the preference is off.
         if (_ambientMotionEnabled)
         {
             AmbientDots.Start();
@@ -219,10 +176,6 @@ public partial class SplashWindow : Window
     {
         try
         {
-            // Entrance: fade in + scale up from 0.88, once. Animations run against the *Visual*
-            // (LogoImage) - the TransformAnimator casts its target to Visual and reaches into
-            // Visual.RenderTransform (the ScaleTransform installed in the constructor); handing it
-            // the ScaleTransform directly throws an InvalidCastException.
             var entrance = new Animation
             {
                 Duration = TimeSpan.FromMilliseconds(480),
@@ -262,7 +215,6 @@ public partial class SplashWindow : Window
 
             LogoImage.Opacity = 1;
 
-            // Breathing pulse: emblem scale + glow opacity, both looping forever until close.
             var breatheScale = new Animation
             {
                 Duration = TimeSpan.FromSeconds(1.6),
@@ -310,19 +262,14 @@ public partial class SplashWindow : Window
         }
         catch (OperationCanceledException)
         {
-            // Expected on close.
         }
         catch (Exception ex)
         {
-            // A splash-decoration animation must never take the app down (an earlier draft threw
-            // an InvalidCastException from here that surfaced as an unobserved-task crash).
             DiagnosticsService.LogMilestone($"Splash: emblem motion failed ({ex.GetType().Name}: {ex.Message}) - showing static emblem.");
-            try { LogoImage.Opacity = 1; } catch { /* tearing down */ }
+            try { LogoImage.Opacity = 1; } catch {  }
         }
     }
 
-    /// <summary>Fades the whole window out over ~150ms, then closes it. Called after
-    /// <c>MainWindow</c> is up.</summary>
     public async Task FadeOutAndCloseAsync()
     {
         _closing = true;

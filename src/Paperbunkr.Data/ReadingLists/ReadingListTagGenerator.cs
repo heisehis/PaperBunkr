@@ -5,7 +5,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>Builds the current generated Reading List tag set from stored list and issue metadata.</summary>
 public static class ReadingListTagGenerator
 {
     public sealed record GeneratedTag(string Value, string Category, string Key);

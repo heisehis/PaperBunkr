@@ -8,13 +8,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// The "press your combination" box in Preferences &gt; Keyboard Shortcuts: once shown it takes focus and reports the next key (with its modifiers), middle or thumb mouse button
-/// press, wheel turn or controller button as an <see cref="InputBinding"/> through <see cref="CaptureCommand"/>. Escape cancels (through <see cref="CancelCommand"/>), as does clicking away. It
-/// declares itself an <see cref="InputSuppression.All"/> suppressor, so the input service lets every key, button and wheel turn through to it instead of acting on them: pressing
-/// Escape or Mouse 4 here does not close the screen or navigate back. Left and right clicks are ignored (a click is how the box gets focus), and a bare modifier key waits for the key
-/// it modifies. ComicRack's own shortcut editor offers the same capture dialog; this replaces the curated key list the previous editor used, which could not express a mouse binding.
-/// </summary>
 public sealed class BindingCaptureBox : Border, IInputSuppressor
 {
     public static readonly StyledProperty<ICommand?> CaptureCommandProperty =
@@ -27,15 +20,12 @@ public sealed class BindingCaptureBox : Border, IInputSuppressor
     {
         FocusableProperty.OverrideDefaultValue<BindingCaptureBox>(true);
 
-        // A Border with no background is only hit where its child draws, which would make most of the box deaf to the wheel and the mouse buttons it is waiting for.
-        // A default (not a local value), so the theme's style can still colour it.
         BackgroundProperty.OverrideDefaultValue<BindingCaptureBox>(Avalonia.Media.Brushes.Transparent);
     }
 
     private readonly TextBlock _prompt;
     private IDisposable? _padCapture;
 
-    /// <summary>The service the controller is read through while the box is waiting; the application's unless a test supplies its own.</summary>
     public IInputService? InputService { get; set; }
 
     public BindingCaptureBox()
@@ -49,11 +39,9 @@ public sealed class BindingCaptureBox : Border, IInputSuppressor
         Child = _prompt;
         UpdatePrompt();
 
-        // Clicking away abandons the capture. The event rather than an override: the override's parameter type differs between Avalonia versions.
         LostFocus += (_, _) => Cancel();
     }
 
-    /// <summary>Executed with the captured <see cref="InputBinding"/> as its parameter.</summary>
     public ICommand? CaptureCommand
     {
         get => GetValue(CaptureCommandProperty);
@@ -75,7 +63,6 @@ public sealed class BindingCaptureBox : Border, IInputSuppressor
         {
             if (change.GetNewValue<bool>())
             {
-                // Deferred: the box becomes visible in the same layout pass that makes it focusable.
                 Dispatcher.UIThread.Post(() => Focus());
                 StartListeningToController();
             }
@@ -92,17 +79,12 @@ public sealed class BindingCaptureBox : Border, IInputSuppressor
         base.OnDetachedFromVisualTree(e);
     }
 
-    /// <summary>
-    /// While the box is showing, the next controller button goes to it rather than to the action it would normally trigger. The app-wide poller only runs while "Use a game controller" is on,
-    /// so the prompt says so when it is off instead of waiting for a press that cannot arrive.
-    /// </summary>
     private void StartListeningToController()
     {
         StopListeningToController();
         UpdatePrompt();
         var input = InputService ?? InputServiceLocator.Current;
         _padCapture = input.BeginGamepadCapture(pad =>
-            // Deferred like every other report from this box: hiding it inside the poller's tick is harmless, but the command may rebuild the row.
             Dispatcher.UIThread.Post(() => Capture(InputBinding.ForPad(pad))));
     }
 
@@ -153,8 +135,6 @@ public sealed class BindingCaptureBox : Border, IInputSuppressor
 
         e.Handled = true;
 
-        // Always a single click: Avalonia's click count is not per button (a thumb-button press followed quickly by a middle press counts as a double), so trusting it here would
-        // record a double-click binding nobody meant. A double-click binding can still be set by importing a layout or editing keymap.json.
         Capture(InputBinding.ForMouseButton(button, e.KeyModifiers, clicks: 1));
     }
 

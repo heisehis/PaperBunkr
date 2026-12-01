@@ -2,8 +2,6 @@ using Paperbunkr.Data.Naming;
 
 namespace Paperbunkr.Data.Tests.Naming;
 
-/// <summary>Implementation plan Phase 3 Step 3.3 verification - table-driven over CE's exact
-/// replace-map (design doc §5) plus the trailing-period/whitespace-collapse rules.</summary>
 public sealed class SanitizerTests
 {
     [Theory]
@@ -40,7 +38,6 @@ public sealed class SanitizerTests
     [Fact]
     public void SanitizePath_drops_empty_segments_so_the_path_is_never_rooted_or_doubled()
     {
-        // A missing publisher/imprint leaves the template's own literal separators behind.
         Assert.Equal(Path.Combine("Batman", "Batman #1"), Sanitizer.SanitizePath("\\Batman\\Batman #1"));
         Assert.Equal(Path.Combine("Pub", "Series"), Sanitizer.SanitizePath("Pub\\Series"));
         Assert.Equal(string.Empty, Sanitizer.SanitizePath("\\\\"));

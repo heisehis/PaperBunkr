@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddContinuityFandomKey</c> migration (docs/superpowers/specs/2026-09-17-
-/// storyevent-continuity-autopopulate-design.md follow-up) - one new nullable column
-/// (<c>Continuity.FandomKey</c>) and one new dismissal table, both additive, no data fix needed.
-/// </summary>
 public class AddContinuityFandomKeyMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260917064541_AddStoryEventContinuityAutoPopulationSchema";

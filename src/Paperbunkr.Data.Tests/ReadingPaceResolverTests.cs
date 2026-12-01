@@ -3,10 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The reader's pace and the time-left estimates built on it (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.2): a
-/// median over recent real sessions, nothing at all below five of them, and estimates worded to the nearest five minutes.
-/// </summary>
 public class ReadingPaceResolverTests
 {
     private static readonly DateTime Now = new(2026, 10, 6, 12, 0, 0, DateTimeKind.Utc);
@@ -50,9 +46,9 @@ public class ReadingPaceResolverTests
         var events = new[]
         {
             Session(10, 300), Session(10, 300), Session(10, 300), Session(10, 300),
-            Session(2, 300),      // under three pages
-            Session(10, 20),      // under thirty seconds
-            Session(10, null),    // written before active time was recorded
+            Session(2, 300),
+            Session(10, 20),
+            Session(10, null),
         };
 
         Assert.Null(ReadingPaceResolver.MedianSecondsPerPage(events, ReadingItemType.Comic));
@@ -86,8 +82,8 @@ public class ReadingPaceResolverTests
 
         Assert.Equal(TimeSpan.FromMinutes(30), pace.TimeLeftInIssue(new Issue { PageCount = 30 }));
         Assert.Equal(TimeSpan.FromMinutes(20), pace.TimeLeftInIssue(new Issue { PageCount = 30, LastPageRead = 10 }));
-        Assert.Null(pace.TimeLeftInIssue(new Issue { PageCount = 30, LastPageRead = 29 }));     // read
-        Assert.Null(pace.TimeLeftInIssue(new Issue()));                                         // page count unknown
+        Assert.Null(pace.TimeLeftInIssue(new Issue { PageCount = 30, LastPageRead = 29 }));
+        Assert.Null(pace.TimeLeftInIssue(new Issue()));
         Assert.Null(ReadingPace.Unknown.TimeLeftInIssue(new Issue { PageCount = 30 }));
     }
 

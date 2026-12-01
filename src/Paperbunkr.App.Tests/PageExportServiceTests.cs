@@ -3,13 +3,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="PageExportService"/> (docs/superpowers/specs/2026-09-17-reader-save-page-
-/// and-cover-picker-design.md) - PNG/JPEG round-trip from a real decoded bitmap, no reader/DB
-/// dependency needed. Same <see cref="AvaloniaTestCollection"/> rationale as
-/// <see cref="ArcCoverImageCacheTests"/> (Bitmap construction needs a registered
-/// IPlatformRenderInterface).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PageExportServiceTests : IDisposable
 {
@@ -32,7 +25,6 @@ public class PageExportServiceTests : IDisposable
         }
     }
 
-    /// <summary>Real System.Drawing-rendered source PNG, then reopened as an Avalonia Bitmap - the shape <see cref="PageExportService.TryExport"/> actually receives from the reader.</summary>
     private AvaloniaBitmap MakeSourceBitmap(int width = 64, int height = 48)
     {
         string sourcePath = Path.Combine(_dir, "source.png");

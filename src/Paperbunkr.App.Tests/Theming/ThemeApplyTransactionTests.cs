@@ -8,11 +8,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// Applying a theme is all-or-nothing and recoverable (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 1d;
-/// design doc sections 10.1 and 13.3): a failed commit restores what it overwrote, the selection is saved only after a successful apply, and a
-/// missing or broken active theme falls back to the built-in default instead of stopping startup.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeApplyTransactionTests : IDisposable
 {
@@ -91,7 +86,7 @@ public class ThemeApplyTransactionTests : IDisposable
         }));
 
         Assert.IsType<InvalidOperationException>(ex.InnerException);
-        Assert.True(writes >= 12);                                               // it really did get part-way
+        Assert.True(writes >= 12);
         Assert.Equal(bgBefore, Resource("PbBgColor"));
         Assert.Equal(accentBefore, Resource("PbAccentColor"));
         Assert.Equal(variantBefore, Application.Current.RequestedThemeVariant);
@@ -108,7 +103,7 @@ public class ThemeApplyTransactionTests : IDisposable
         ThemeRuntimeApplier.Commit(ThemeRuntimeApplier.BuildPlan(ThemeResolver.Resolve(service.Catalog.Load("default")!, null)), _ => writes++);
 
         Assert.Equal(0, writes);
-        Assert.Same(brushBefore, Application.Current.Resources["PbBgBrush"]);     // not even replaced by an equal brush
+        Assert.Same(brushBefore, Application.Current.Resources["PbBgBrush"]);
     }
 
     [Fact]
@@ -163,7 +158,7 @@ public class ThemeApplyTransactionTests : IDisposable
         service.SetTrueBlackReaderSuspend(true);
 
         Assert.Equal(Color.Parse("#0A0B0D"), Resource("PbBgColor"));
-        Assert.Same(accentBrush, Application.Current.Resources["PbAccentBrush"]);     // untouched: the same object, not a re-created equal one
+        Assert.Same(accentBrush, Application.Current.Resources["PbAccentBrush"]);
         Assert.Same(textBrush, Application.Current.Resources["PbTextBrush"]);
 
         service.SetTrueBlackReaderSuspend(false);
@@ -207,10 +202,10 @@ public class ThemeApplyTransactionTests : IDisposable
 
         service.SetTrueBlackDark(true);
 
-        Assert.Equal("ink:dark", ActiveKey());                                   // the persisted choice does not change
+        Assert.Equal("ink:dark", ActiveKey());
         Assert.Equal("oled", service.Current!.VariantId);
         Assert.Equal(Colors.Black, Resource("PbBgColor"));
-        Assert.Equal(Color.Parse("#0B0B0B"), Resource("PbSurface2Color"));       // the designed hierarchy, not black-everything
+        Assert.Equal(Color.Parse("#0B0B0B"), Resource("PbSurface2Color"));
 
         service.SetTrueBlackDark(false);
         Assert.Equal("dark", service.Current!.VariantId);

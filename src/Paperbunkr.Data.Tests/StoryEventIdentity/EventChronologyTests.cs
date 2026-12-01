@@ -3,7 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>Covers <see cref="EventChronology"/> (docs/superpowers/specs/2026-09-27-continuity-map-design.md §2).</summary>
 public class EventChronologyTests
 {
     private static EventSpan Span(int id, string name, int? start) => new(id, name, start, start);
@@ -53,7 +52,7 @@ public class EventChronologyTests
         var order = EventChronology.Order(events, loop);
 
         Assert.Equal(3, order.Count);
-        Assert.Equal(2, order[0]);        // earliest-dated breaks the loop
+        Assert.Equal(2, order[0]);
         Assert.Equal(new[] { 2, 3, 1 }, order);
     }
 }

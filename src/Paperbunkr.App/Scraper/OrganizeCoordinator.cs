@@ -16,12 +16,6 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>
-/// The app-side glue for "Organize…" (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md section 8): picks a profile, plans, runs the moves with the
-/// collision dialog for interactive runs, and reports the whole run as one Activity Center job. Also builds the shared <see cref="LibraryOrganizerService"/> (its exclude-rule
-/// resolver uses the app's rules engine, which lives above the data project).
-/// <para>An unattended run (the scheduled task) never opens a dialog: collisions use the profile's <see cref="OrganizerProfile.AutomationCollisionPolicy"/>.</para>
-/// </summary>
 public sealed class OrganizeCoordinator(
     NativePluginModalHostViewModel modalHost,
     Func<PaperbunkrDbContext> createContext,
@@ -34,7 +28,6 @@ public sealed class OrganizeCoordinator(
 
     public OrganizerProfileStore Profiles { get; } = new(createContext);
 
-    /// <summary>The organizer service with the app's rules engine resolving profile exclude rules, and the core undo log.</summary>
     public static LibraryOrganizerService CreateService(Func<PaperbunkrDbContext> createContext) =>
         new(ResolveExcludedIds, new OrganizeUndoLog(createContext), path => RecycleBinHelper.SendToRecycleBin(path), Services.FileWriteBackCoordinator.WaitForSettledAsync);
 
@@ -47,7 +40,7 @@ public sealed class OrganizeCoordinator(
         }
         catch (JsonException)
         {
-            return Array.Empty<int>();     // a corrupt rule excludes nothing; the profile editor drops it on the next save
+            return Array.Empty<int>();
         }
     }
 
@@ -70,8 +63,6 @@ public sealed class OrganizeCoordinator(
         }
         catch (OperationCanceledException)
         {
-            // Dismissing the profile picker cancels ShowAsync's task. That is a normal user action,
-            // and must not escape through the async library command as an unhandled UI exception.
             return "Organize cancelled.";
         }
         if (chosen is not { Count: > 0 })
@@ -82,11 +73,9 @@ public sealed class OrganizeCoordinator(
         return await RunAsync(issueIds, chosen, isInteractive: true, cancellationToken);
     }
 
-    /// <summary>The scheduled task: every comic with a file, the chosen profile, never asking anything.</summary>
     public Task<string> OrganizeLibraryAsync(int profileId, CancellationToken cancellationToken, IActivityJobHandle? existingJob = null) =>
         OrganizeLibraryAsync(new[] { profileId }, cancellationToken, existingJob);
 
-    /// <summary>The scheduled task with several profiles marked for it: they run together, in list order, as one run.</summary>
     public async Task<string> OrganizeLibraryAsync(IReadOnlyList<int> profileIds, CancellationToken cancellationToken, IActivityJobHandle? existingJob = null)
     {
         var chosen = profileIds.Select(Profiles.Get).OfType<OrganizerProfile>().ToList();
@@ -114,7 +103,6 @@ public sealed class OrganizeCoordinator(
             }
         }
 
-        // A Copy into a watched library folder makes the watcher import every copy as a duplicate comic - refuse before a single file is written.
         List<string> watchedFolders;
         using (var watchedContext = createContext())
         {
@@ -129,7 +117,6 @@ public sealed class OrganizeCoordinator(
 
         var profileLabel = profiles.Count == 1 ? profiles[0].Name : $"{profiles.Count} profiles";
 
-        // Off the UI thread: SQLite's "async" calls complete synchronously, so everything here would otherwise run inside the click that started it.
         List<Issue> books = await Task.Run(() =>
         {
             using var context = createContext();
@@ -151,17 +138,11 @@ public sealed class OrganizeCoordinator(
 
         try
         {
-            // One heavy job at a time (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md §4.3). A scheduled run
-            // arrives already inside the lane with its own job, and passes straight through.
             using var laneSlot = HeavyJobLane.Activate(await HeavyJobLane.Shared.EnterAsync(isInteractive, linked.Token));
             owned?.Begin();
 
-            // Planning loads the library, runs the exclude rules and stats every destination; the moves below copy and rename real files.
-            // Both are synchronous disk work, and this method is entered on the UI thread (and re-enters it when a dialog closes), so they run on the pool.
             var plans = await Task.Run(() => _service.PlanManyAsync(books, profiles, createContext), linked.Token).ConfigureAwait(false);
 
-            // A manual run shows what is about to happen before any file moves. A scheduled run has nobody to ask. A run where nothing
-            // would move (everything in place, or only problems) has nothing to confirm - go straight on and report.
             var preview = OrganizePlanSummary.From(plans);
             bool simulationOnly = profiles.All(p => p.Mode == OrganizerMode.Simulate);
             if (isInteractive && (preview.HasWork || simulationOnly))
@@ -188,8 +169,6 @@ public sealed class OrganizeCoordinator(
                 (done, total, label) => job.Report(done, total, label),
                 linked.Token), linked.Token).ConfigureAwait(false);
 
-            // Only a real Move changes what the library knows about a file. A Simulate touched nothing and a Copy left
-            // the original where it was, so neither has any reason to rewrite an archive.
             if (enqueueWriteBack is not null)
             {
                 foreach (var moved in results.Where(r => r.Profile.Mode == OrganizerMode.Move).SelectMany(r => r.Result.Succeeded))
@@ -201,7 +180,6 @@ public sealed class OrganizeCoordinator(
             var summary = SummarizeAll(results);
             if (results.Any(r => r.Result.Failed.Count > 0 || r.Result.Skipped.Count > 0))
             {
-                // The line above can only name the first few; the whole list goes to a file so nothing is lost.
                 if (OrganizeReport.TrySave(OrganizeReport.FromResults(results), reportFolder) is { } reportPath)
                 {
                     summary += $" Full report: {reportPath}";
@@ -219,22 +197,17 @@ public sealed class OrganizeCoordinator(
         }
         catch (Exception ex) when (owned is not null)
         {
-            // A scheduled run (existingJob) lets the scheduler record the failure; an interactive run ends its own job here
-            // instead of leaving it "Cancelled" with no explanation.
             var message = $"Organize failed: {ex.Message}";
             owned.Fail(message, ex: ex);
             return message;
         }
     }
 
-    /// <summary>One profile: <see cref="Summarize"/>. Several: each profile's line, named, since "3 failed" means little without saying where.</summary>
     internal static string SummarizeAll(IReadOnlyList<ProfileResult> results) =>
         results.Count == 1
             ? Summarize(results[0].Profile.Mode, results[0].Result)
             : string.Join(" | ", results.Select(r => $"{r.Profile.Name}: {Summarize(r.Profile.Mode, r.Result)}"));
 
-    /// <summary>The one-line run report. Failed and skipped books are named with the reason - "3 failed" alone tells the user
-    /// nothing they can act on.</summary>
     internal static string Summarize(OrganizerMode mode, OrganizeResult result)
     {
         var verb = mode switch { OrganizerMode.Copy => "Copied", OrganizerMode.Simulate => "Would organize", _ => "Organized" };

@@ -4491,3 +4491,24 @@ Audit found no single proven cause (the laptop was not available), but four code
 the pre-existing `FamilyButtonsCarryNoSizeOverrides` (Scraper dialogs). Built in a separate artifacts folder because a running app locked
 `src/Paperbunkr.App/bin`. **Not verified:** the installer was not compiled (no installer build requested); not tried with two real PCs.
 
+
+## 2026-11-18 - Android reader foundation (implemented, verified on a physical phone, uncommitted)
+
+Plan `docs/superpowers/specs/2026-11-17-android-reader-foundation-plan.md` (design committed in 60c3fa2), all ten steps. Full record with every
+command, result, CE check and deviation: `docs/android/foundation-evidence.md`. New, separate `Paperbunkr.Mobile.sln` (the desktop solution and
+`release.yml` are untouched): `src/Paperbunkr.Mobile.Core` (BCL only: CE page order with the desktop's own `ExtendedStringComparer` linked in, CBZ over
+streams with CRC checks, ComicInfo `Manga`, catalog/progress/direction/identity, read-only grants), `src/Paperbunkr.Mobile` (Avalonia 12.1.1 shell:
+cover grid, reader with tap zones / swipe / pinch / double-tap, lifecycle), `src/Paperbunkr.Mobile.Android` (head; read-only persisted URI grants via
+`ContentResolver`), and two test projects.
+
+- **Verified:** Mobile.Core.Tests 148/148 (incl. differential tests against the desktop `Paperbunkr.Common`/`Paperbunkr.Engine`: page order, filter and
+  ComicInfo outcome identical to the desktop's 7-Zip `CbzComicProvider`); Mobile.Tests 60/60 (headless with real Skia). On the user's Samsung Galaxy S20
+  FE (Android 13): picking, read-only grant kept across force-stop, lost access + "Find file again" (both relink answers), remove releases the grant,
+  cover grid portrait/landscape, reader (turns, zoom, direction toggle saved, progress saved), process death (killed in the background → cold start
+  into the library, comic reopens on its page), a 420-page / 121 MB comic paged end to end with flat memory, broken files rejected with clear messages.
+  Release measured: APK 21.1 MiB, AAB 21.0 MiB, installed 66.5 MiB, cold start median 1.05 s, first page 0.30-0.46 s, page turns median 1.0 ms.
+- **Bugs found on the device and fixed:** tall pages decoded to the screen's width (now decoded to fit, from the image header); the reader ignored taps
+  beside a narrow page or on an undecodable page, trapping the reader on it.
+- **Not verified:** reboot (would restart the user's phone); a 0-byte file through Samsung's picker; TalkBack; a second device.
+- **Follow-ups:** installed size (Android extracts 46.5 MB of native libraries: try `extractNativeLibs=false`); Release still ships Avalonia previewer
+  support; light theme; immersive reading; package id `com.paperbunkr.mobile` is provisional (confirm before any store upload).

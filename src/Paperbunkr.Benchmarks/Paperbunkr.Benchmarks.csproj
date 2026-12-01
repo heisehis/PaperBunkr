@@ -6,8 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- BenchmarkDotNet insists on a Release build for real numbers; the csproj default keeps
-         `dotnet run` honest. -->
     <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>

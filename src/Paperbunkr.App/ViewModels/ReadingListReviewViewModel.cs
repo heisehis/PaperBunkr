@@ -53,7 +53,6 @@ public sealed partial class ReviewRow : ObservableObject
 
 public sealed record ReviewHistoryRow(ReadingListReviewBatch Batch, string Details);
 
-/// <summary>One retained workspace for staged imports and link reviews; no write happens until Apply.</summary>
 public sealed partial class ReadingListReviewViewModel : ViewModelBase
 {
     private readonly Func<PaperbunkrDbContext> _context;
@@ -326,7 +325,6 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
                     row = new ReviewRow { Entry = entry, ListName = entry.ListName };
                     row.PropertyChanged += (_, _) => OnPropertyChanged(nameof(Summary)); Rows.Add(row);
                 }
-                // Deleted entries keep their stale choice visible, so Apply explains the conflict instead of silently dropping work.
                 if (row is null && old.Entry is not null) { row = old; Rows.Add(row); }
                 if (row is not null) row.Choice = candidate;
             }

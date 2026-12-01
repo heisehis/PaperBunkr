@@ -6,11 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>
-/// <see cref="MetronAccountSync"/> against a real SQLite database and a scripted account (docs/superpowers/specs/
-/// 2026-10-05-metron-account-sync-design.md). In the quota collection because a run consults the process-wide
-/// <see cref="MetronQuota"/>.
-/// </summary>
 [Collection("MetronQuota")]
 public sealed class MetronAccountSyncTests : IDisposable
 {
@@ -65,18 +60,16 @@ public sealed class MetronAccountSyncTests : IDisposable
             Task.FromResult<IReadOnlyList<ComicIssueHit>>(Array.Empty<ComicIssueHit>());
     }
 
-    /// <summary>An in-memory Metron account: it behaves like the documented endpoints and keeps a log of every call.</summary>
     private sealed class FakeAccount : IMetronAccount
     {
         public List<MetronPullListSeries> PullList { get; } = new();
-        public Dictionary<int, MetronCollectionItem> Collection { get; } = new();   // by item id
-        public Dictionary<int, MetronWishListItem> WishList { get; } = new();        // by item id
+        public Dictionary<int, MetronCollectionItem> Collection { get; } = new();
+        public Dictionary<int, MetronWishListItem> WishList { get; } = new();
         public List<(int IssueId, DateTime ReadAt, int? Rating)> Reads { get; } = new();
         public List<string> Calls { get; } = new();
         public HashSet<int> UnknownIssues { get; } = new();
         public Exception? Throw { get; set; }
 
-        /// <summary>When set, the pull-list read waits on it - lets a test hold one run open while it starts another.</summary>
         public Task? HoldPullList { get; set; }
         private int _nextItemId = 500;
 
@@ -180,7 +173,6 @@ public sealed class MetronAccountSyncTests : IDisposable
         return WantedService.TrackVolume(context, new ComicVineVolume(metronSeriesId, $"Series {metronSeriesId}", "Image", 2020, 10, null), null, following, provider).Id;
     }
 
-    /// <summary>A library issue with a file, linked to the given provider ids.</summary>
     private int AddIssue(int? metronId = null, int? comicVineId = null, float? rating = null, bool hasFile = true, int? pageCount = 20)
     {
         using var context = Db();
@@ -223,8 +215,6 @@ public sealed class MetronAccountSyncTests : IDisposable
         return want.Id;
     }
 
-    // ---- switches ----
-
     [Fact]
     public async Task WithTheMasterSwitchOff_NothingIsSent_WhateverTheAreasSay()
     {
@@ -250,15 +240,13 @@ public sealed class MetronAccountSyncTests : IDisposable
         Assert.Equal(new[] { "pull:list", "pull:add:100" }, _account.Calls);
     }
 
-    // ---- pull list ----
-
     [Fact]
     public async Task PullList_AdditionsGoBothWays()
     {
         Enable(s => s.MetronSyncPullList = true);
         Follow(100);
-        Follow(101, following: false);                                  // tracked, not followed: not sent
-        Follow(300, provider: ComicProvider.ComicVine);                 // another database's series: not Metron's business
+        Follow(101, following: false);
+        Follow(300, provider: ComicProvider.ComicVine);
         _account.PullList.Add(new MetronPullListSeries(200, "Remote Only", 1999));
 
         var report = await Sync().RunAsync(CancellationToken.None);
@@ -271,7 +259,6 @@ public sealed class MetronAccountSyncTests : IDisposable
         Assert.Equal(ComicProvider.Metron, followedHere.Provider);
         Assert.Equal("Remote Only", followedHere.Name);
 
-        // A second run finds nothing to do, and asks only for the list.
         _account.Calls.Clear();
         await Sync().RunAsync(CancellationToken.None);
         Assert.Equal(new[] { "pull:list" }, _account.Calls);
@@ -294,7 +281,7 @@ public sealed class MetronAccountSyncTests : IDisposable
         Assert.Empty(_account.PullList);
         Assert.Equal(1, report.PullListRemoved);
         using var check = Db();
-        Assert.False(check.WatchedSeries.Single().WatchFutureReleases);            // and it is not followed again from the (now empty) list
+        Assert.False(check.WatchedSeries.Single().WatchFutureReleases);
         Assert.Empty(check.MetronSyncLinks);
     }
 
@@ -304,7 +291,7 @@ public sealed class MetronAccountSyncTests : IDisposable
         Enable(s => s.MetronSyncPullList = true);
         Follow(100);
         await Sync().RunAsync(CancellationToken.None);
-        _account.PullList.Clear();                                       // the user took it off on metron.cloud
+        _account.PullList.Clear();
 
         await Sync().RunAsync(CancellationToken.None);
         _account.Calls.Clear();
@@ -317,8 +304,6 @@ public sealed class MetronAccountSyncTests : IDisposable
         Assert.Equal(MetronSyncState.RemovedRemotely, context.MetronSyncLinks.Single().State);
     }
 
-    // ---- reading ----
-
     [Fact]
     public async Task Reading_EachFinishedReadIsSentOnce_WithItsDateAndRating_AndAReReadIsSentAgain()
     {
@@ -327,8 +312,8 @@ public sealed class MetronAccountSyncTests : IDisposable
         Finish(issueId, Now.AddDays(-2));
 
         var first = await Sync().RunAsync(CancellationToken.None);
-        await Sync().RunAsync(CancellationToken.None);                   // nothing new: nothing sent
-        Finish(issueId, Now.AddHours(-3));                               // a re-read
+        await Sync().RunAsync(CancellationToken.None);
+        Finish(issueId, Now.AddHours(-3));
         await Sync().RunAsync(CancellationToken.None);
 
         Assert.Equal(1, first.ReadsSent);
@@ -399,8 +384,6 @@ public sealed class MetronAccountSyncTests : IDisposable
         Assert.Equal("7001", context.ComicMetadataExternalIds.Single(e => e.Provider == ComicProvider.Metron).ExternalId);
     }
 
-    // ---- wish list ----
-
     [Fact]
     public async Task WishList_WantsAreAdded_RemovedWantsAreRemoved_AndArrivalsAreMarkedAcquired()
     {
@@ -408,7 +391,7 @@ public sealed class MetronAccountSyncTests : IDisposable
         int keep = Want(8001);
         int drop = Want(8002);
         int arrives = Want(8003);
-        Want(8004, WantedIssueStatus.Ignored);                           // never sent
+        Want(8004, WantedIssueStatus.Ignored);
 
         var first = await Sync().RunAsync(CancellationToken.None);
         Assert.Equal(3, first.WishListAdded);
@@ -429,11 +412,8 @@ public sealed class MetronAccountSyncTests : IDisposable
         Assert.Equal(new[] { "Acquired", "Wanted" }, _account.WishList.Values.Select(i => i.Status).OrderBy(s => s));
         using var check = Db();
         Assert.Equal(MetronSyncState.Synced, check.MetronSyncLinks.Single(l => l.Kind == MetronSyncKind.WishListItem && l.LocalId == keep).State);
-        // The acquire made a collection item on Metron; it is recorded so the collection step doesn't add it again.
         Assert.Contains(check.MetronSyncLinks, l => l.Kind == MetronSyncKind.CollectionItem && l.LocalId == libraryIssue);
     }
-
-    // ---- collection ----
 
     [Fact]
     public async Task Collection_EveryIssueWithAFileIsAddedOnce_AndOnlyRatingChangesAreSent()
@@ -441,12 +421,12 @@ public sealed class MetronAccountSyncTests : IDisposable
         Enable(s => s.MetronSyncCollection = true);
         int rated = AddIssue(metronId: 7001, rating: 3f);
         AddIssue(metronId: 7002);
-        AddIssue(metronId: 7003, hasFile: false);                        // no file: not owned
-        AddIssue();                                                      // no id at all: can't be sent
+        AddIssue(metronId: 7003, hasFile: false);
+        AddIssue();
 
         var first = await Sync().RunAsync(CancellationToken.None);
         Assert.Equal(2, first.CollectionAdded);
-        Assert.Equal(0, first.RatingsSent);                               // sent on the next run, once the item exists
+        Assert.Equal(0, first.RatingsSent);
 
         var second = await Sync().RunAsync(CancellationToken.None);
         Assert.Equal((0, 1), (second.CollectionAdded, second.RatingsSent));
@@ -454,11 +434,11 @@ public sealed class MetronAccountSyncTests : IDisposable
 
         _account.Calls.Clear();
         await Sync().RunAsync(CancellationToken.None);
-        Assert.Empty(_account.Calls);                                     // settled: not a single request
+        Assert.Empty(_account.Calls);
 
         using (var context = Db())
         {
-            context.Issues.Single(i => i.Id == rated).Rating = null;      // the user cleared it
+            context.Issues.Single(i => i.Id == rated).Rating = null;
             context.SaveChanges();
         }
 
@@ -477,7 +457,7 @@ public sealed class MetronAccountSyncTests : IDisposable
 
         using (var context = Db())
         {
-            context.Issues.Remove(context.Issues.Single(i => i.Id == gone));    // removed from the library
+            context.Issues.Remove(context.Issues.Single(i => i.Id == gone));
             context.SaveChanges();
         }
 
@@ -485,12 +465,9 @@ public sealed class MetronAccountSyncTests : IDisposable
         await Sync().RunAsync(CancellationToken.None);
 
         Assert.Empty(_account.Calls);
-        Assert.Single(_account.Collection);                                // still on Metron
+        Assert.Single(_account.Collection);
     }
 
-    // ---- one run at a time ----
-
-    /// <summary>What the first real use hit: the hourly task and the Sync now button together, both recording the same ledger row.</summary>
     [Fact]
     public async Task ASecondRunWhileOneIsGoing_IsTurnedAway_AndSendsNothing()
     {
@@ -499,7 +476,7 @@ public sealed class MetronAccountSyncTests : IDisposable
         var release = new TaskCompletionSource();
         _account.HoldPullList = release.Task;
 
-        var first = Sync().RunAsync(CancellationToken.None);          // parked inside its first request
+        var first = Sync().RunAsync(CancellationToken.None);
         var second = await Sync().RunAsync(CancellationToken.None);
         var import = await Sync().ImportAsync(CancellationToken.None);
         release.SetResult();
@@ -509,13 +486,11 @@ public sealed class MetronAccountSyncTests : IDisposable
         Assert.False(second.Failed);
         Assert.Equal(MetronAccountSync.AlreadyRunningMessage, import.StoppedBecause);
         Assert.Equal(1, finished.PullListAdded);
-        Assert.Equal(new[] { "pull:list", "pull:add:100" }, _account.Calls);     // one run's worth, not two
+        Assert.Equal(new[] { "pull:list", "pull:add:100" }, _account.Calls);
 
         _account.HoldPullList = null;
-        Assert.Null((await Sync().RunAsync(CancellationToken.None)).StoppedBecause);   // and the gate is free again afterwards
+        Assert.Null((await Sync().RunAsync(CancellationToken.None)).StoppedBecause);
     }
-
-    // ---- budget, limits, failures ----
 
     [Fact]
     public async Task ARunStopsAtItsBudget_AndTheNextOneCarriesOn()
@@ -574,8 +549,6 @@ public sealed class MetronAccountSyncTests : IDisposable
     [InlineData(5f, 5)]
     public void Stars_RoundsToMetronsOneToFive(float? rating, int? expected) => Assert.Equal(expected, MetronAccountSync.Stars(rating));
 
-    // ---- import ----
-
     [Fact]
     public async Task Import_FillsWhatIsMissing_NeverOverwrites_AndItsReadsAreNotSentBack()
     {
@@ -592,7 +565,7 @@ public sealed class MetronAccountSyncTests : IDisposable
         _account.Collection[1] = new MetronCollectionItem(1, 7001, true, Now.AddDays(-10), 5);
         _account.Collection[2] = new MetronCollectionItem(2, 7002, false, null, 5);
         _account.Collection[3] = new MetronCollectionItem(3, 7003, true, Now.AddDays(-5), null);
-        _account.Collection[4] = new MetronCollectionItem(4, 9999, true, Now, 4);            // not in this library
+        _account.Collection[4] = new MetronCollectionItem(4, 9999, true, Now, 4);
 
         var report = await Sync().ImportAsync(CancellationToken.None);
 
@@ -601,15 +574,15 @@ public sealed class MetronAccountSyncTests : IDisposable
         {
             Assert.Equal(5f, context.Issues.Single(i => i.Id == unrated).Rating);
             Assert.True(context.Issues.Single(i => i.Id == unrated).HasBeenRead());
-            Assert.Equal(2f, context.Issues.Single(i => i.Id == alreadyRated).Rating);       // ours stands
+            Assert.Equal(2f, context.Issues.Single(i => i.Id == alreadyRated).Rating);
             Assert.Equal(Now.AddDays(-10), context.ReadingEvents.Single().TimestampUtc);
         }
 
         _account.Calls.Clear();
         var sync = await Sync().RunAsync(CancellationToken.None);
 
-        Assert.Equal(0, sync.ReadsSent);                                                     // the imported read stays where it came from
-        Assert.Equal(0, sync.CollectionAdded);                                               // all three are known to be there
-        Assert.Equal(new[] { "collection:rate:2:2" }, _account.Calls);                       // our differing rating is the one change to send
+        Assert.Equal(0, sync.ReadsSent);
+        Assert.Equal(0, sync.CollectionAdded);
+        Assert.Equal(new[] { "collection:rate:2:2" }, _account.Calls);
     }
 }

@@ -11,10 +11,6 @@
              x:DataType="vm:ReadingListPropertiesScreenViewModel"
              x:Name="Root">
 
-    <!-- Cancel/Save/Change-Cover now use the shared Button.ghost/Button.primary primitives
-         (Styles/Primitives.axaml) in place of this file's former local "headerAction" styles - see
-         docs/superpowers/specs/2026-08-24-design-language-foundation-design.md Component Primitives
-         section. -->
     <UserControl.Styles>
         <Style Selector="Border.card">
             <Setter Property="ClipToBounds" Value="True" />
@@ -61,9 +57,6 @@
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
                                 <Button Classes="ghost" Content="Change Cover…" Command="{Binding ChangeCoverCommand}" />
-                                <!-- Use an existing cover from one of this list's own issues (docs/superpowers/specs/
-                                     2026-09-17-reader-save-page-and-cover-picker-design.md extended to reading lists) -
-                                     Button.Flyout, never MenuFlyout/ContextMenu (see ReadingStatusPicker.axaml). -->
                                 <Button Classes="ghost" Content="Choose from List…" IsVisible="{Binding HasListCoverCandidates}">
                                     <Button.Flyout>
                                         <Flyout Placement="BottomEdgeAlignedLeft">

@@ -8,7 +8,6 @@ public class BookReaderCssTests
     private static BookReaderCssInput Default(bool justify = false, bool hyphenate = false, bool publisher = false) =>
         new("Georgia, Cambria, serif", 17, 1.6, 0, 0, 10, 40, "#FFFFFF", "#000000", justify, hyphenate, publisher);
 
-    /// <summary>The output before the extraction, character for character - existing readers must not change.</summary>
     private const string PreExtractionDefault = """
         :root {
           --pb-font-family: Georgia, Cambria, serif;

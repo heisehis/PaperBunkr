@@ -3,11 +3,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The ComicRack-parity smart-list fields (docs/superpowers/specs/2026-10-04-smart-list-cbl-import-design.md): the four "Series: …" figures, the numeric
-/// <see cref="SmartListField.NumberValue"/>, <see cref="SmartListField.Published"/>, and a missing custom value comparing as empty. Evaluated over a hand-built
-/// snapshot, so no database is involved.
-/// </summary>
 public class SmartListSeriesFieldsTests
 {
     private static Issue Book(string series, string? number, int? year = null, int? count = null, string? volume = null, int? month = null, int? day = null, int id = 0) =>
@@ -46,8 +41,6 @@ public class SmartListSeriesFieldsTests
         };
         return SmartListQueryBuilder.Evaluate(snapshot, list).Select(i => i.Id).ToList();
     }
-
-    // --- Series: Last Number ---
 
     [Fact]
     public void SeriesLastNumber_IsTheHighestNumberOfTheWholeSeries_ForEveryBookOfIt()
@@ -102,11 +95,8 @@ public class SmartListSeriesFieldsTests
             },
         };
 
-        // Only book "1" passes the first condition, but its series still ends at 30.
         Assert.Single(SmartListQueryBuilder.Evaluate(snapshot, list));
     }
-
-    // --- Series: Last Year / Highest Count ---
 
     [Fact]
     public void SeriesMaxYear_IsTheLatestYearInTheSeries()
@@ -126,12 +116,9 @@ public class SmartListSeriesFieldsTests
         Assert.Equal([3], Match(library, SmartListField.SeriesMaxCount, SmartListOperator.Is, "-1"));
     }
 
-    // --- Series: Biggest Gap ---
-
     [Fact]
     public void SeriesMaxGapSize_IsTheLargestStepAboveOne_NotTheCountOfMissingIssues()
     {
-        // 1,2,3,6,7 -> one step of 3 (from 3 to 6): CE reports 3 although only two issues are missing.
         var library = new List<Issue> { Book("A", "1"), Book("A", "2"), Book("A", "3"), Book("A", "6"), Book("A", "7") };
 
         Assert.Equal([1, 2, 3, 4, 5], Match(library, SmartListField.SeriesMaxGapSize, SmartListOperator.Is, "3"));
@@ -153,21 +140,16 @@ public class SmartListSeriesFieldsTests
             Book("A", "1"), Book("A", "3"), Book("A", "10"), Book("A", "Annual"), Book("A", "11"),
         };
 
-        // steps: 1->3 = 2, 3->10 = 7, 10->11 = 1 -> 7
         Assert.Equal([1, 2, 3, 4, 5], Match(library, SmartListField.SeriesMaxGapSize, SmartListOperator.Is, "7"));
     }
 
     [Fact]
     public void SeriesMaxGapSize_CountsTheNumbersAfterTheFirstOfARange()
     {
-        // CE reads the first number in the text, so "4-6" is 4 (its GetSafeNumber), and the range adds the numbers after the first: 5 and 6.
         var library = new List<Issue> { Book("A", "1"), Book("A", "2"), Book("A", "4-6") };
 
-        // numbers: 1, 2, 4, 5, 6 -> the one step above 1 is 2->4 = 2
         Assert.Equal([1, 2, 3], Match(library, SmartListField.SeriesMaxGapSize, SmartListOperator.Is, "2"));
     }
-
-    // --- Number (numeric) ---
 
     [Theory]
     [InlineData("5", 5f)]
@@ -191,8 +173,6 @@ public class SmartListSeriesFieldsTests
         Assert.Equal([1, 2], Match(library, SmartListField.NumberValue, SmartListOperator.InRange, "0", "1"));
     }
 
-    // --- Published ---
-
     [Fact]
     public void Published_IsBuiltFromYearMonthDay_WithMonthAndDayClamped()
     {
@@ -208,8 +188,6 @@ public class SmartListSeriesFieldsTests
         Assert.Null(SmartListCatalog.DateSelectors[SmartListField.Published](Book("A", "1")));
         Assert.Null(SmartListCatalog.DateSelectors[SmartListField.Published](Book("A", "1", year: 0)));
     }
-
-    // --- Missing custom value compares as empty (CE parity) ---
 
     private static List<int> MatchCustom(IReadOnlyList<Issue> library, string name, SmartListOperator op, string value, bool not = false)
     {

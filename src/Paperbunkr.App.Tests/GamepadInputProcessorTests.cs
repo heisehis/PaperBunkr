@@ -2,10 +2,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The gamepad edge detection, key-repeat and dead zones (docs/superpowers/specs/2026-10-03-input-service-design.md §5.5), ported from the original
-/// <c>GamepadMapper</c> tests: same snapshots, same expectations, now as <see cref="PadSignal"/>s.
-/// </summary>
 public class GamepadInputProcessorTests
 {
     private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(16);
@@ -17,8 +13,6 @@ public class GamepadInputProcessorTests
     private static bool Fired(IReadOnlyList<PadSignal> signals, GamepadInput input) => signals.Any(s => s.Input == input);
 
     private static double Axis(IReadOnlyList<PadSignal> signals, GamepadInput input) => signals.Where(s => s.Input == input).Select(s => s.Value).SingleOrDefault();
-
-    // --- Buttons ---
 
     [Theory]
     [InlineData(GamepadButtons.A, GamepadInput.A)]
@@ -59,8 +53,6 @@ public class GamepadInputProcessorTests
         Assert.True(Fired(again, GamepadInput.Y));
     }
 
-    // --- Repeat ---
-
     [Fact]
     public void HeldTurnButton_RepeatsAfterTheInitialDelay_ThenAtTheRepeatRate()
     {
@@ -77,7 +69,6 @@ public class GamepadInputProcessorTests
             }
         }
 
-        // 1 press + repeats from 400 ms to 1010 ms at ~90 ms each = 7 or so.
         Assert.InRange(presses, 6, 9);
     }
 
@@ -125,19 +116,16 @@ public class GamepadInputProcessorTests
             }
         }
 
-        // The press, then repeats at 1000, 1500 and 2000 ms: 4 in a little over 2 s.
         Assert.InRange(presses, 3, 4);
     }
-
-    // --- Sticks and triggers ---
 
     [Fact]
     public void LeftStick_PastHalfway_ActsAsADPad_AndInsideItDoesNothing()
     {
         var processor = new GamepadInputProcessor();
 
-        Assert.False(Fired(processor.Update(Pad(lx: 12000), Frame, Tuning), GamepadInput.LeftStickRight));      // 0.37: not far enough for a press
-        Assert.True(Fired(processor.Update(Pad(lx: 20000), Frame, Tuning), GamepadInput.LeftStickRight));       // 0.61
+        Assert.False(Fired(processor.Update(Pad(lx: 12000), Frame, Tuning), GamepadInput.LeftStickRight));
+        Assert.True(Fired(processor.Update(Pad(lx: 20000), Frame, Tuning), GamepadInput.LeftStickRight));
         Assert.True(Fired(processor.Update(Pad(lx: -30000), Frame, Tuning), GamepadInput.LeftStickLeft));
         Assert.True(Fired(processor.Update(Pad(ly: 30000), Frame, Tuning), GamepadInput.LeftStickUp));
         Assert.True(Fired(processor.Update(Pad(ly: -30000), Frame, Tuning), GamepadInput.LeftStickDown));
@@ -148,7 +136,7 @@ public class GamepadInputProcessorTests
     {
         var processor = new GamepadInputProcessor();
 
-        var tiny = processor.Update(Pad(rx: 3000, ry: 3000), Frame, Tuning);      // ~0.13 total
+        var tiny = processor.Update(Pad(rx: 3000, ry: 3000), Frame, Tuning);
 
         Assert.Equal(0, Axis(tiny, GamepadInput.RightStickX));
         Assert.Equal(0, Axis(tiny, GamepadInput.RightStickY));
@@ -164,7 +152,7 @@ public class GamepadInputProcessorTests
         var half = processor.Update(Pad(rx: 16384), Frame, Tuning);
 
         Assert.Equal(1.0, Axis(full, GamepadInput.RightStickX), 3);
-        Assert.InRange(Axis(half, GamepadInput.RightStickX), 0.3, 0.4);   // (0.5 - 0.25) / 0.75
+        Assert.InRange(Axis(half, GamepadInput.RightStickX), 0.3, 0.4);
     }
 
     [Fact]
@@ -182,7 +170,7 @@ public class GamepadInputProcessorTests
         var down = new GamepadInputProcessor().Update(Pad(ly: short.MinValue), Frame, Tuning);
 
         Assert.Equal(1.0, Axis(right, GamepadInput.LeftStickX), 3);
-        Assert.Equal(1.0, Axis(down, GamepadInput.LeftStickY), 3);   // stick down is -Y in XInput; the axis is down-positive
+        Assert.Equal(1.0, Axis(down, GamepadInput.LeftStickY), 3);
     }
 
     [Fact]

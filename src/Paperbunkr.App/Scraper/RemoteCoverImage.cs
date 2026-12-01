@@ -11,14 +11,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>
-/// Attached property that loads a ComicVine cover thumbnail into an <see cref="Image"/> via
-/// <see cref="RemoteCoverCache"/> (docs/superpowers/specs/2026-09-13-cluster-scraper-ui-
-/// redesign-design.md §2). Deliberately simpler than the host's own <c>AsyncCoverImage</c> - the
-/// candidate lists this binds against are short (a handful of search results, never virtualized), so
-/// there's no recycling to guard against beyond a plain per-<see cref="Image"/> generation token for
-/// "the URL changed again before the previous load finished."
-/// </summary>
 public static class RemoteCoverImage
 {
     public static readonly AttachedProperty<string?> SourceUrlProperty =
@@ -56,7 +48,7 @@ public static class RemoteCoverImage
         Bitmap? bitmap = await RemoteCoverCache.GetAsync(url, CancellationToken.None).ConfigureAwait(true);
         if (image.GetValue(GenerationProperty) != generation)
         {
-            return; // SourceUrl changed again (or the image was recycled) while this load was in flight.
+            return;
         }
 
         image.Source = bitmap;

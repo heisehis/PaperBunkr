@@ -7,10 +7,8 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>One credit line of the info panel: a role and the people who did it.</summary>
 public sealed record InfoCredit(string Role, string Names);
 
-/// <summary>What the reader's info panel shows for an issue (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #28). Plain data, built by <see cref="ReaderInfoBuilder"/>.</summary>
 public sealed record ReaderInfoModel(
     string SeriesLine,
     string? Title,
@@ -43,7 +41,6 @@ public sealed record ReaderInfoModel(
     public bool HasTags => Tags.Count > 0;
 }
 
-/// <summary>Builds a <see cref="ReaderInfoModel"/> from an issue's own fields; everything is optional and an absent field simply produces no section.</summary>
 public static class ReaderInfoBuilder
 {
     public static ReaderInfoModel Build(Issue issue, string seriesName, ReadingContext? context, IReadOnlyList<string>? genres = null, IReadOnlyList<string>? tags = null)
@@ -81,7 +78,6 @@ public static class ReaderInfoBuilder
             PublisherLine(issue));
     }
 
-    /// <summary>Splits a comma or semicolon separated metadata field into trimmed, distinct names, keeping their order.</summary>
     public static IReadOnlyList<string> Split(string? raw) =>
         string.IsNullOrWhiteSpace(raw) ? [] : SmartListLeafEvaluator.SplitValues(raw).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 

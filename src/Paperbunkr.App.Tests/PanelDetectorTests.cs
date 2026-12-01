@@ -2,13 +2,11 @@ using Paperbunkr.App.Services.Reader.Panels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Panel detection on synthetic pages (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md section 2). How it does on real pages is the user's on-screen check.</summary>
 public class PanelDetectorTests
 {
     private const int W = 400;
     private const int H = 600;
 
-    /// <summary>A page filled with <paramref name="background"/>, with textured "art" rectangles (a checker of two mid tones, so they are never background-like).</summary>
     private static byte[] Page(byte background, params (int X, int Y, int W, int H)[] panels)
     {
         var luma = new byte[W * H];
@@ -39,7 +37,6 @@ public class PanelDetectorTests
 
     private static PanelRect Norm(int x, int y, int w, int h) => new(x / (double)W, y / (double)H, w / (double)W, h / (double)H);
 
-    // Four panels in a 2x2 grid with 24 px gutters and a 20 px margin.
     private static readonly (int X, int Y, int W, int H)[] Grid =
     [
         (20, 20, 172, 268), (216, 20, 164, 268),
@@ -65,7 +62,7 @@ public class PanelDetectorTests
         var result = Detect(Page(245, Grid), rtl: true);
 
         Assert.Equal(4, result.Count);
-        AssertRect(Norm(Grid[1].X, Grid[1].Y, Grid[1].W, Grid[1].H), result.Rects[0]);   // top right first
+        AssertRect(Norm(Grid[1].X, Grid[1].Y, Grid[1].W, Grid[1].H), result.Rects[0]);
         AssertRect(Norm(Grid[0].X, Grid[0].Y, Grid[0].W, Grid[0].H), result.Rects[1]);
         AssertRect(Norm(Grid[3].X, Grid[3].Y, Grid[3].W, Grid[3].H), result.Rects[2]);
         AssertRect(Norm(Grid[2].X, Grid[2].Y, Grid[2].W, Grid[2].H), result.Rects[3]);
@@ -98,7 +95,7 @@ public class PanelDetectorTests
         AssertRect(Norm(216, 312, 164, 268), ltr.Rects[2]);
 
         Assert.Equal(3, rtl.Count);
-        AssertRect(Norm(216, 20, 164, 268), rtl.Rects[0]);   // the right column first, top to bottom, then the tall left panel
+        AssertRect(Norm(216, 20, 164, 268), rtl.Rects[0]);
         AssertRect(Norm(216, 312, 164, 268), rtl.Rects[1]);
         AssertRect(Norm(20, 20, 172, 560), rtl.Rects[2]);
     }
@@ -170,7 +167,6 @@ public class PanelDetectorTests
     [Fact]
     public void TinySpecks_AreNotPanels()
     {
-        // One real panel plus two 12x12 specks in the margin: still fewer than two real panels.
         var result = Detect(Page(245, (20, 20, 360, 560), (390, 10, 8, 8)));
 
         Assert.False(result.Confident);
@@ -179,7 +175,6 @@ public class PanelDetectorTests
     [Fact]
     public void SmallPanelsBelowTheAreaFloor_AreDropped()
     {
-        // Two real panels and a 30x30 speck (0.4% of the page).
         var panels = new[] { (20, 20, 172, 560), (216, 20, 164, 300), (216, 360, 30, 30) };
 
         var result = Detect(Page(245, panels));
@@ -214,7 +209,6 @@ public class PanelDetectorTests
     [Fact]
     public void NarrowGutters_BelowTheMinimum_DoNotSplit()
     {
-        // 2 px gutter: thinner than 1.2% of the page.
         var panels = new[] { (20, 20, 178, 560), (200, 20, 180, 560) };
 
         var result = Detect(Page(245, panels));

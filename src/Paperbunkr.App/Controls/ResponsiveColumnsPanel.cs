@@ -5,11 +5,6 @@ using Avalonia.Controls;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Equal-width columns that follow the width they are given: as many as fit at <see cref="MinColumnWidth"/> (at most <see cref="MaxColumns"/>, at
-/// most one per visible child), each row as tall as its tallest child. A child that is hidden frees its slot, so the remaining ones widen to fill
-/// the row - what the Insights Today tiles need and a WrapPanel (fixed-width cells, ragged right edge) cannot do.
-/// </summary>
 public sealed class ResponsiveColumnsPanel : Panel
 {
     public static readonly StyledProperty<double> MinColumnWidthProperty =
@@ -44,7 +39,6 @@ public sealed class ResponsiveColumnsPanel : Panel
         set => SetValue(GapProperty, value);
     }
 
-    /// <summary>The column count for a panel <paramref name="width"/> wide holding <paramref name="visibleChildren"/> children.</summary>
     public static int ColumnsFor(double width, double minColumnWidth, double gap, int maxColumns, int visibleChildren)
     {
         int fit = (int)Math.Floor((width + gap) / (minColumnWidth + gap));

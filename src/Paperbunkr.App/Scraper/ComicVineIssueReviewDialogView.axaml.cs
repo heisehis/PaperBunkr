@@ -11,14 +11,10 @@ public partial class ComicVineIssueReviewDialogView : UserControl
     {
         InitializeComponent();
 
-        // Tunnelled: a Button swallows the left press and Enter/Space before a XAML handler on it runs (see ComicVineMatchReviewDialogView).
         SkipButton.AddHandler(PointerPressedEvent, OnSkipPointerPressed, RoutingStrategies.Tunnel);
         SkipButton.AddHandler(KeyDownEvent, OnSkipKeyDown, RoutingStrategies.Tunnel);
     }
 
-    /// <summary>Ctrl-held Skip (docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-plan.md
-    /// Step 16) - see <c>ComicVineMatchReviewDialogView</c>'s own Skip handler for the full rationale
-    /// (same pattern, mirrored here).</summary>
     private void OnSkipPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (DataContext is not ComicVineIssueReviewDialogViewModel vm)
@@ -34,7 +30,6 @@ public partial class ComicVineIssueReviewDialogView : UserControl
         bool permanently = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         e.Handled = true;
 
-        // Skipping closes the dialog: deferred so it doesn't happen mid-route (CLAUDE.md, routed-event detach).
         Dispatcher.UIThread.Post(() =>
         {
             if (permanently)

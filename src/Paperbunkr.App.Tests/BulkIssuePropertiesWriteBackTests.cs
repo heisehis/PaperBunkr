@@ -6,12 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Bulk-editor counterpart to <see cref="IssuePropertiesWriteBackTests"/> - confirms the per-issue
-/// write-back enqueue in <see cref="BulkIssuePropertiesScreenViewModel.Save"/> fires only for
-/// issues whose file-mapped content actually changed, not for every issue the bulk edit touched
-/// (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md).
-/// </summary>
 public class BulkIssuePropertiesWriteBackTests : IDisposable
 {
     private readonly string _dbPath;
@@ -31,9 +25,7 @@ public class BulkIssuePropertiesWriteBackTests : IDisposable
         context.Series.Add(series);
         context.SaveChanges();
 
-        // A has no Genre yet - the bulk "add Superhero" below is a real change for it.
         var issueA = new Issue { SeriesId = series.Id, Number = "1", FilePath = @"C:\comics\a.cbz" };
-        // B already has "Superhero" - adding it again in the bulk edit is a no-op for B.
         var issueB = new Issue { SeriesId = series.Id, Number = "2", FilePath = @"C:\comics\b.cbz" };
         issueB.MergeFrom(IssueTagField.Genre, new[] { "Superhero" });
         context.Issues.AddRange(issueA, issueB);

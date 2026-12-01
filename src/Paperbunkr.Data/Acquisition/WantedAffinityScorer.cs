@@ -4,15 +4,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Acquisition;
 
-/// <summary>How likely the reader is to read more of a watched series, 0-100, and why in words (the Wanted screen's tooltip).</summary>
 public sealed record WantedAffinity(double Score, string Why);
 
-/// <summary>
-/// Ranks watched series for the Wanted screen's "Most likely to read" sort (docs/superpowers/specs/2026-10-06-smart-features-design.md
-/// §4.5). Three signals, all from what the reader already did: how much of the linked local series they finished, how recently they
-/// read it, and how much of what they finish comes from the series' publisher. A watched series with no local series has only the
-/// publisher signal. Wanted items carry no creator data, so creators play no part.
-/// </summary>
 public static class WantedAffinityScorer
 {
     internal const double FinishWeight = 50;
@@ -47,7 +40,6 @@ public static class WantedAffinityScorer
             w => Score(w.Publisher, w.SeriesId is int id && progress.TryGetValue(id, out var p) ? p : null, finishedPublishers, nowUtc));
     }
 
-    /// <summary>Pure: one watched series from its local progress (null when it is not in the library) and the publishers of everything finished.</summary>
     public static WantedAffinity Score(string? publisher, SeriesProgress? local, IReadOnlyCollection<string> finishedPublishers, DateTime nowUtc)
     {
         var why = new List<string>();
@@ -82,6 +74,5 @@ public static class WantedAffinityScorer
         return new WantedAffinity(Math.Round(score, 2), why.Count == 0 ? "Nothing read from this series or its publisher yet" : string.Join(" · ", why));
     }
 
-    // Not the "P0" format: its spacing and symbol placement follow the OS culture ("80 %" in some), and this is one fixed UI string.
     private static string Percent(double fraction) => $"{(int)Math.Round(fraction * 100)}%";
 }

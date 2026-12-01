@@ -5,7 +5,6 @@ namespace Paperbunkr.Data;
 
 public partial class PaperbunkrDbContext
 {
-    /// <summary>Provider issue lists per event (docs/superpowers/specs/2026-11-11-continuity-map-completeness-design.md §1).</summary>
     public DbSet<EventArcSnapshot> EventArcSnapshots => Set<EventArcSnapshot>();
 
     private static void ConfigureEventArcSnapshots(ModelBuilder model)

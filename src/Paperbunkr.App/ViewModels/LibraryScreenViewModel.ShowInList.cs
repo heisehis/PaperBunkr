@@ -8,26 +8,18 @@ using Paperbunkr.Data.Collections;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One row of "Show in List ▸": a reading list or a collection that contains the book.</summary>
 public sealed record LibraryListMembership(string Name, bool IsCollection, int Id);
 
-/// <summary>
-/// "Show in List ▸" (CE's <c>miShowInList_DropDownOpening</c>, <c>ComicBrowserControl.cs:3087</c>): every reading list and collection that
-/// contains the clicked book, each a link there (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §2).
-/// </summary>
 public partial class LibraryScreenViewModel
 {
     private Action<int> _goReadingList = _ => { };
 
-    /// <summary>Opens a reading list - set by the shell (<c>MainViewModel.GoReadingWithList</c>).</summary>
     internal Action<int> GoReadingList
     {
         get => _goReadingList;
         set => _goReadingList = value;
     }
 
-    /// <summary>Reading lists (in sidebar order) then collections (in collection order) containing <paramref name="issueId"/>. A collection
-    /// counts when it holds the book, its series, or matches either through its smart rules.</summary>
     internal IReadOnlyList<LibraryListMembership> ListsContaining(int issueId)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -75,7 +67,6 @@ public partial class LibraryScreenViewModel
     [RelayCommand]
     private void ShowInList(LibraryListMembership membership)
     {
-        // Deferred: navigating swaps the whole screen while the menu item's click is still routing.
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             if (membership.IsCollection)

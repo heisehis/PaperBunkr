@@ -2,11 +2,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="PageTransitionMath"/>'s pure slide/crossfade interpolation
-/// (docs/superpowers/specs/2026-08-13-reader-page-transition-animations-design.md §5). Plain
-/// numeric inputs - no Avalonia app context or compositor needed.
-/// </summary>
 public class PageTransitionMathTests
 {
     [Fact]
@@ -53,9 +48,6 @@ public class PageTransitionMathTests
     [InlineData(1.0)]
     public void SlideOffset_Down_MatchesRight_And_Up_MatchesLeft(double progress)
     {
-        // Vertical paged mode (docs/superpowers/specs/2026-08-27-vertical-paged-reading-mode-design.md):
-        // Down is the "forward" turn like Right, Up is "backward" like Left. The caller applies the
-        // returned offsets to Y instead of X.
         Assert.Equal(
             PageTransitionMath.SlideOffset(PageTransitionDirection.Right, progress, 700),
             PageTransitionMath.SlideOffset(PageTransitionDirection.Down, progress, 700));

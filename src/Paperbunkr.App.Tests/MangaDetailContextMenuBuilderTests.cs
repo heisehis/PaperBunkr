@@ -6,12 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="MangaDetailContextMenuBuilder"/> (docs/superpowers/specs/2026-08-31-
-/// keyboard-operability-design.md) - the ported chapter-row menu, formerly dead (a plain
-/// <c>ContextMenu</c> element that never renders in this Avalonia build). Same DB-redirect fixture
-/// shape as <see cref="MangaDetailScreenViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MangaDetailContextMenuBuilderTests : IDisposable
 {

@@ -4,18 +4,10 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.SmartLists;
 
-/// <summary>
-/// The four library-wide series figures CE's <c>SmartListSeries*Matcher</c>s read
-/// (<c>_reference/ComicRackCE/ComicRack.Engine/ComicBookSeriesStatistics.cs</c>). CE groups every comic by
-/// <c>(ShadowSeries, ShadowVolume)</c> over the <em>whole library</em> (not the books an earlier matcher kept) and
-/// computes each figure once per group; this mirrors that, keyed by series name and effective volume text.
-/// </summary>
 internal static class SeriesStatistics
 {
-    /// <summary>CE's <c>ComicBookSeriesStatistics.Key</c>: the series name and volume the comic belongs to.</summary>
     public readonly record struct Key(string Series, string Volume);
 
-    /// <summary>One group's figures. <see cref="LastNumber"/>/<see cref="MaxYear"/>/<see cref="MaxCount"/> are -1 when no comic of the group has a value (CE's invalid value).</summary>
     public readonly record struct Stats(float LastNumber, int MaxYear, int MaxCount, int MaxGapSize,
         DateTime? LastAdded, DateTime? LastOpened, DateTime? LastPublished, DateTime? LastReleased);
 
@@ -50,14 +42,8 @@ internal static class SeriesStatistics
         return new DateTime(year, month, day);
     }
 
-    /// <summary>
-    /// CE's <c>ComicBook.CompareNumber</c> as a float, or -1 when the number is not a number
-    /// (<c>ComicBookSeriesStatistics.GetSafeNumber</c>). CE reads the first number found in the text, so "1a" is 1;
-    /// the one special case it adds is "1/2" = 0.5.
-    /// </summary>
     public static float SafeNumber(Issue issue) => ParseNumber(issue.EffectiveNumber(), out float number) ? number : -1f;
 
-    /// <summary>CE's <c>ComicBookNumberMatcher.GetValue</c> / <c>ComicTextNumberFloat</c> parse.</summary>
     public static bool ParseNumber(string? text, out float number)
     {
         text = text?.Trim() ?? string.Empty;
@@ -70,11 +56,6 @@ internal static class SeriesStatistics
         return text.TryParse(out number, invariant: true);
     }
 
-    /// <summary>
-    /// CE's <c>GetGaps</c> + <c>MaxGapSize</c>: every positive number of the group (a range such as "3-6" adds the numbers after its
-    /// first), sorted; each step above 1 is a gap whose size is the <em>step</em> (not the count of missing issues); the figure is the
-    /// largest step, 0 when there is none.
-    /// </summary>
     private static int MaxGapSize(IReadOnlyCollection<Issue> group)
     {
         var numbers = group
@@ -103,8 +84,6 @@ internal static class SeriesStatistics
         return (int)largest;
     }
 
-    // CE's GetRangeNumber: GetRange().Skip(1), because the first number of a range is "added by GetSafeNumber". For a range text such as
-    // "3-6" that number is not parseable on its own, so CE loses it too; kept as it is.
     private static IEnumerable<float> RangeNumbers(Issue issue) =>
         new TextNumberFloat(issue.EffectiveNumber() ?? string.Empty).GetRange().Skip(1);
 }

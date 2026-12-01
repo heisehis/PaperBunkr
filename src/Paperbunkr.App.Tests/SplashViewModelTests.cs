@@ -5,10 +5,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="SplashViewModel"/> - phase progress reporting and the 400ms anti-flash floor
-/// (docs/superpowers/specs/2026-09-09-startup-onboarding-whats-new-design.md, Decision 2).
-/// </summary>
 public class SplashViewModelTests
 {
     [Fact]
@@ -37,7 +33,7 @@ public class SplashViewModelTests
         vm.ReportPhase(9, 2, "  ");
 
         Assert.Equal(1d, vm.Progress);
-        Assert.Equal("Phase", vm.StatusMessage); // blank message left the previous one in place
+        Assert.Equal("Phase", vm.StatusMessage);
     }
 
     [Fact]
@@ -46,7 +42,6 @@ public class SplashViewModelTests
         var delays = new List<TimeSpan>();
         var vm = new SplashViewModel(d => { delays.Add(d); return Task.CompletedTask; });
 
-        // "Shown" 100ms ago -> most of the ~1.1s floor still to wait.
         await vm.EnforceMinimumVisibleAsync(DateTime.UtcNow - TimeSpan.FromMilliseconds(100));
 
         Assert.Single(delays);

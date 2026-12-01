@@ -4,11 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="CollectionRelationResolver"/> - byte-for-byte the same coverage as
-/// <see cref="MediaRelationResolverTests"/>, since this is a direct clone of that resolver for
-/// Collection-to-Collection relations rather than Series-to-Series ones.
-/// </summary>
 public class CollectionRelationResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -114,8 +109,6 @@ public class CollectionRelationResolverTests : IDisposable
 
         Assert.Equal(2, result.Count);
     }
-
-    // --- TryCreate / Remove ---
 
     [Fact]
     public void TryCreate_ValidPair_CreatesRelation()

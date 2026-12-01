@@ -18,28 +18,18 @@ using Paperbunkr.Data.Metadata.SeriesConnector;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>A suggestion card's payload: the other series and what the suggestion would save if accepted.</summary>
 public sealed record RelationSuggestionPayload(int OtherSeriesId, InferredSeriesRelation Suggestion);
 
-/// <summary>An "Other events" card's payload: the event to open.</summary>
 public sealed record EventCardPayload(int StoryEventId);
 
-/// <summary>
-/// The Related tab's series-connector parts (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §6): one row per story
-/// event with a main series (main series first, then the tie-ins with their issue ranges), an "Other events" rail for big events with no
-/// main series, the suggestion cards at the end of the Related rail, and the "Find relations" button. Replaces the old flat Same Event rail.
-/// </summary>
 public partial class DetailTabsViewModel
 {
-    /// <summary>How many event rows show before "Show all".</summary>
     public const int VisibleEventRowCap = 3;
 
     public ObservableCollection<EventRelationRow> EventRows { get; } = new();
 
-    /// <summary>What the view draws: the first <see cref="VisibleEventRowCap"/> rows, or all of them once "Show all" is clicked.</summary>
     public ObservableCollection<EventRelationRow> VisibleEventRows { get; } = new();
 
-    /// <summary>Events with no main series that span four or more series - one card each, opening the event.</summary>
     public ObservableCollection<PosterRailItem> OtherEventsRail { get; } = new();
 
     [ObservableProperty]
@@ -56,10 +46,8 @@ public partial class DetailTabsViewModel
 
     public bool HasOtherEvents => OtherEventsRail.Count > 0;
 
-    /// <summary>Opens a story event's page; set by the shell (the screens that host this view model don't otherwise reach the Continuity screen).</summary>
     public Action<int>? OpenStoryEvent { get; set; }
 
-    /// <summary>The last suggestions load, so tests can wait for it.</summary>
     internal Task SuggestionsLoaded { get; private set; } = Task.CompletedTask;
 
     private int _suggestionsGeneration;
@@ -84,15 +72,10 @@ public partial class DetailTabsViewModel
         }
     }
 
-    /// <summary>The last event-rows load, so tests can wait for it.</summary>
     internal Task EventRowsLoaded { get; private set; } = Task.CompletedTask;
 
     private int _eventRowsGeneration;
 
-    /// <summary>
-    /// Builds the event rows on a thread-pool thread and shows them when done (same shape as More Like This): a series in many events, or a
-    /// tie-in to a 40-series event, decodes dozens of covers, which stalled the page open on the UI thread (2026-10-29).
-    /// </summary>
     private void RefreshEventRows(int seriesId)
     {
         int generation = ++_eventRowsGeneration;
@@ -179,7 +162,6 @@ public partial class DetailTabsViewModel
             .Where(s => memberSeriesIds.Contains(s.Id))
             .ToDictionary(s => s.Id, s => s.Name);
 
-        // One decode per series, however many events it shows up in.
         var covers = new Dictionary<int, Avalonia.Media.Imaging.Bitmap?>();
         Avalonia.Media.Imaging.Bitmap? CoverOf(int id) => covers.TryGetValue(id, out var c) ? c : covers[id] = RailCoverFor(context, id);
 
@@ -243,13 +225,11 @@ public partial class DetailTabsViewModel
             }
         }
 
-        // Newest event first; undated ones last.
         var ordered = rows.OrderBy(r => r.Start is null).ThenByDescending(r => r.Start).ThenBy(r => r.Row.Title, StringComparer.OrdinalIgnoreCase)
             .Select(r => r.Row).ToList();
         return (ordered, other);
     }
 
-    /// <summary>"Tie-in · #33–34" → "#33–34": the row already says it's the event's tie-ins.</summary>
     private static string? IssueRangeFrom(string? reason)
     {
         const string Prefix = "Tie-in · ";
@@ -267,9 +247,6 @@ public partial class DetailTabsViewModel
         OnPropertyChanged(nameof(HasHiddenEventRows));
     }
 
-    // ----- Suggestions (§6.3) -----
-
-    /// <summary>Appends this series' suggestions to the end of the Related rail, from a thread-pool thread (same shape as More Like This).</summary>
     private void RefreshSuggestions(int seriesId)
     {
         int generation = ++_suggestionsGeneration;
@@ -285,7 +262,6 @@ public partial class DetailTabsViewModel
             }
             catch (Exception ex)
             {
-                // A missing suggestion is never worth failing the page over.
                 DiagnosticsService.LogMilestone($"Detail: related-series suggestions failed ({ex.GetType().Name}: {ex.Message}).");
                 return;
             }
@@ -334,7 +310,6 @@ public partial class DetailTabsViewModel
         return items;
     }
 
-    /// <summary>Saves a suggestion as your own relation. Deferred a tick: the button is inside the card the refresh replaces.</summary>
     [RelayCommand]
     private void AcceptSuggestion(object? payload)
     {
@@ -373,15 +348,12 @@ public partial class DetailTabsViewModel
         });
     }
 
-    // ----- Find relations (§5.2) -----
-
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(FindRelationsCommand))]
     private bool _isFindingRelations;
 
     private bool CanFindRelations() => !IsFindingRelations;
 
-    /// <summary>The Related tab's "Find relations": the whole connector, Metron included, as an Activity Center job; then the tab reloads.</summary>
     [RelayCommand(CanExecute = nameof(CanFindRelations))]
     private async Task FindRelations()
     {

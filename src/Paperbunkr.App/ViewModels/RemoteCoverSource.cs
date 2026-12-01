@@ -8,11 +8,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// A cover that loads itself the first time something reads <see cref="Image"/>. Rows of a virtualized list only bind - and so only read -
-/// <see cref="Image"/> while they are realized, which is what keeps a 3000-row Wanted list from downloading 3000 covers: the request
-/// happens at bind time, not at construction. A row with no usable URL never loads and <see cref="Image"/> stays null (the view shows a placeholder).
-/// </summary>
 public sealed class RemoteCoverSource : ObservableObject
 {
     private readonly string? _url;

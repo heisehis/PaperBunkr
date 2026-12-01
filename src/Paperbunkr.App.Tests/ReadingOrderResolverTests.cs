@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Covers <see cref="ReadingOrderResolver"/> (docs/superpowers/specs/2026-09-21-comic-reader-flow-and-defaults-design.md §1) against a real temp SQLite database.</summary>
 public class ReadingOrderResolverTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_reading_order_test_{Guid.NewGuid():N}.db");
@@ -183,8 +182,6 @@ public class ReadingOrderResolverTests : IDisposable
         Assert.Null(ReadingOrderResolver.ResolveContext(_context, a.Issues.Single().Id, readingListId: null));
     }
 
-    // ----- Explicit Story Event anchor (docs/superpowers/specs/2026-09-25-event-map-design.md §5) -----
-
     private int AddEvent(string name, params Issue[] inOrder)
     {
         var evt = new StoryEvent { Name = name };
@@ -214,7 +211,7 @@ public class ReadingOrderResolverTests : IDisposable
         var next = ReadingOrderResolver.ResolveNeighbour(_context, a2.Id, a.Id, null, forward: true, storyEventId: eventId);
 
         Assert.NotNull(next);
-        Assert.Equal(a1.Id, next!.To.Id);         // event order, not series order; B #1 skipped
+        Assert.Equal(a1.Id, next!.To.Id);
         Assert.Equal(3, next.ToPosition);
         Assert.Equal(3, next.Total);
         Assert.Equal("Event: Crossover", next.SourceLabel);

@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary><see cref="FirstPageAd"/> (docs/superpowers/specs/2026-10-11-series-checks-and-bulk-fixes-design.md §3) against a real temp SQLite database.</summary>
 public class FirstPageAdTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"pb_firstpagead_{Guid.NewGuid():N}.db");

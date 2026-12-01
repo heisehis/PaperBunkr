@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The tiny "name this workspace" overlay VM (docs/superpowers/specs/2026-09-03-library-saved-
-/// workspaces-design.md).
-/// </summary>
 public class WorkspaceNameViewModelTests
 {
     [Fact]

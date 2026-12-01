@@ -11,7 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels.LibraryActions;
 
-/// <summary>Which kinds of target an action applies to.</summary>
 [Flags]
 public enum LibraryActionTargets
 {
@@ -23,23 +22,15 @@ public enum LibraryActionTargets
     Local = Issue | Series,
 }
 
-/// <summary>
-/// One Library action (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §1): a stable <see cref="Id"/> (the future
-/// shortcut-remapping key), the kinds it <see cref="AppliesTo"/>, and <see cref="Build"/>, which turns a context into the menu/bar entry
-/// (label with the target's count, enabled state, ✓, children) or null when it doesn't apply.
-/// </summary>
 public sealed record LibraryAction(string Id, LibraryActionTargets AppliesTo, Func<LibraryActionContext, ContextMenuEntry?> Build);
 
-/// <summary>One slot of the selection bar: an action's entry, or a group separator. <see cref="IsTrailing"/> slots sit at the right edge.</summary>
 public sealed record LibraryBarItem(ContextMenuEntry? Entry, bool IsSeparator, bool IsTrailing, string? ActionId)
 {
-    /// <summary>Tooltip: the label, plus the shortcut when there is one.</summary>
     public string ToolTip => Entry is null ? string.Empty
         : string.IsNullOrEmpty(Entry.InputGesture) ? Entry.Header ?? string.Empty : $"{Entry.Header} ({Entry.InputGesture})";
 
     public bool HasChildren => Entry?.Children is { Count: > 0 };
 
-    /// <summary>Flattened for the bar's compiled bindings (an icon-only button's accessible name is its label).</summary>
     public string Label => Entry?.Header ?? string.Empty;
 
     public Symbol Icon => Entry?.Icon ?? Symbol.Circle;
@@ -51,11 +42,6 @@ public sealed record LibraryBarItem(ContextMenuEntry? Entry, bool IsSeparator, b
     public string AutomationId => ActionId is null ? string.Empty : $"LibraryBarAction_{ActionId}";
 }
 
-/// <summary>
-/// Every Library action, defined once and read by the three surfaces: the right-click menus (<see cref="BuildMenu"/>), the selection bar
-/// (<see cref="BuildBar"/>) and the keyboard (<see cref="TryGetKeyCommand"/>), so a label, its icon and its shortcut can't drift apart.
-/// Menu and bar order are plain id lists below; <c>"|"</c> is a separator and, on the bar, <c>"&gt;"</c> starts the right-aligned part.
-/// </summary>
 public sealed class LibraryActionCatalog
 {
     private const string Sep = "|";
@@ -113,10 +99,6 @@ public sealed class LibraryActionCatalog
         Trail, "delete", "clear-selection",
     };
 
-    /// <summary>
-    /// Which catalog action each Library input-service action runs on the current selection, plus which child to run for a submenu action (the rating's star count). The
-    /// bindings themselves live in the input service (<see cref="InputActions"/>) and are remappable; this only says what an action means for the selection at hand.
-    /// </summary>
     public static readonly IReadOnlyDictionary<string, (string ActionId, string? Child)> KeyActions = new Dictionary<string, (string, string?)>
     {
         [InputActionIds.LibraryEdit] = ("edit", null),
@@ -139,7 +121,6 @@ public sealed class LibraryActionCatalog
 
     private readonly IInputService _input;
 
-    /// <param name="input">Supplies the shortcut each entry shows; null means the application's input service.</param>
     public LibraryActionCatalog(LibraryScreenViewModel vm, IInputService? input = null)
     {
         _vm = vm;
@@ -147,14 +128,8 @@ public sealed class LibraryActionCatalog
         _actions = CreateActions().ToDictionary(a => a.Id);
     }
 
-    /// <summary>
-    /// The shortcut text for an entry: the first keyboard binding of <paramref name="inputActionId"/> as it is bound <em>now</em>, so a remap in Preferences shows in the menu and the bar.
-    /// An input service that does not know the action at all (the do-nothing one a test or design-time host has) falls back to the action's shipped default, so a menu built without
-    /// a live service still reads as it always did; an action the user has deliberately unbound shows no shortcut.
-    /// </summary>
     private string? Hint(string inputActionId) => _input.ShortcutText(inputActionId);
 
-    /// <summary>"Alt+Shift+0…5" for the rating submenu when the star shortcuts still share a prefix, otherwise just the first one.</summary>
     private string? RatingRangeHint()
     {
         string? first = Hint(InputActionIds.LibraryRate0);
@@ -174,10 +149,6 @@ public sealed class LibraryActionCatalog
 
     public IReadOnlyCollection<LibraryAction> All => _actions.Values;
 
-    // ===================== Contexts =====================
-
-    /// <summary>The context for a right-click on <paramref name="target"/> (an issue row or series card): the selection ∪ that tile - the
-    /// same set the union-based commands act on - so the label's count always matches what runs.</summary>
     public LibraryActionContext? ForMenu(object? target)
     {
         switch (target)
@@ -219,7 +190,6 @@ public sealed class LibraryActionCatalog
         }
     }
 
-    /// <summary>The context for the selection bar and the keyboard: the current selection, or null when nothing is selected.</summary>
     public LibraryActionContext? ForSelection()
     {
         if (_vm.Selection.Count > 0)
@@ -252,8 +222,6 @@ public sealed class LibraryActionCatalog
         return null;
     }
 
-    // ===================== Surfaces =====================
-
     public IReadOnlyList<ContextMenuEntry> BuildMenu(LibraryActionContext context)
     {
         string[] order = (context.IsSeries, context.IsRemote) switch
@@ -273,7 +241,6 @@ public sealed class LibraryActionCatalog
         return ContextMenuEntry.Compact(entries);
     }
 
-    /// <summary>The bar's slots, left to right; separators are collapsed like a menu's (no leading/trailing/doubled ones).</summary>
     public IReadOnlyList<LibraryBarItem> BuildBar(LibraryActionContext context)
     {
         var items = new List<LibraryBarItem>();
@@ -310,8 +277,6 @@ public sealed class LibraryActionCatalog
         return items;
     }
 
-    /// <summary>The command (and parameter) the input-service action <paramref name="inputActionId"/> runs on the current selection, or false when it isn't a Library selection
-    /// action or doesn't apply right now (nothing selected, the entry is disabled, the command can't run).</summary>
     public bool TryGetKeyCommand(string inputActionId, out ICommand? command, out object? parameter)
     {
         command = null;
@@ -357,8 +322,6 @@ public sealed class LibraryActionCatalog
 
         return (action.AppliesTo & kind) == 0 ? null : action.Build(context);
     }
-
-    // ===================== The actions =====================
 
     private IEnumerable<LibraryAction> CreateActions()
     {
@@ -456,8 +419,6 @@ public sealed class LibraryActionCatalog
             ? ContextMenuEntry.Item(c.IsMulti ? $"Scrape and organize {c.Count} series…" : "Scrape and organize…", _vm.ScrapeAndOrganizeSeriesCommand, c.AnchorId, Symbol.ArrowSync)
             : ContextMenuEntry.Item(c.IsMulti ? $"Scrape and organize {c.Count}…" : "Scrape and organize…", _vm.ScrapeAndOrganizeCommand, c.AnchorId, Symbol.ArrowSync));
 
-        // Series identity after scraping (docs/superpowers/specs/2026-10-22-scrape-series-split-and-series-fields-design.md Q4/Q5): shown only
-        // on a single series that has something to undo or clear.
         yield return new("restore-series-name", series, c => !c.IsMulti && _vm.NameBeforeScrape(c.AnchorId) is { } before
             ? ContextMenuEntry.Item($"Restore name “{before}”", _vm.RestoreSeriesNameCommand, c.AnchorId, Symbol.History)
             : null);
@@ -479,8 +440,6 @@ public sealed class LibraryActionCatalog
         yield return new("clear-data", issue, c =>
             ContextMenuEntry.Item(c.IsMulti ? $"Clear Data of {c.Count}…" : "Clear Data…", _vm.ClearDataCommand, c.Target, Symbol.Eraser));
 
-        // The fix-ups that came from ComicRack scripts (docs/superpowers/specs/2026-10-04-ce-preset-audit-overview-design.md), kept together in one submenu so the menu stays short.
-        // A series offers the ones that make sense for all of its books; the two that are about one book's own values or pages are for books only.
         yield return new("tidy", local, c =>
         {
             string of = c.IsMulti ? (c.IsSeries ? $" ({c.Count} series)" : $" ({c.Count})") : string.Empty;
@@ -533,7 +492,6 @@ public sealed class LibraryActionCatalog
             ContextMenuEntry.Item(!c.IsSeries && c.Count == 1 ? "Copy file path" : "Copy file paths", _vm.CopyFilePathsCommand, c.Target, Symbol.DocumentCopy,
                 isEnabled: c.HasFile, inputGesture: Hint(InputActionIds.LibraryCopyPaths)));
 
-        // Exactly two selected: put the two files side by side (docs/superpowers/specs/2026-09-26-comic-reader-compare-design.md #11).
         yield return new("compare", issue, c => c is { IsMenu: true, Count: 2 }
             ? ContextMenuEntry.Item("Compare files…", _vm.CompareSelectedIssuesCommand, c.AnchorId, Symbol.ArrowSwap)
             : null);
@@ -582,10 +540,6 @@ public sealed class LibraryActionCatalog
         });
     }
 
-    /// <summary>
-    /// "Detail layout ▸" on one series (docs/superpowers/specs/2026-10-19-detail-layouts-v2-design.md, Q8/Q11): Follow the default, or one
-    /// of the named comic / manga detail layouts used only for this series. ✓ on what the series uses now. Null outside the app shell.
-    /// </summary>
     private ContextMenuEntry? BuildDetailLayout(LibraryActionContext c)
     {
         if (c is not { IsMenu: true, Count: 1, Card: { } card })
@@ -616,8 +570,6 @@ public sealed class LibraryActionCatalog
         return ContextMenuEntry.SubMenu("Detail layout", children, Symbol.Grid);
     }
 
-    /// <summary>"My Rating ▸" - None and 1-5 stars (✓ only when every targeted book shares the rating, CE's <c>GetRating()</c> -1 rule), then
-    /// Quick Rate… for a single book.</summary>
     private ContextMenuEntry? BuildRating(LibraryActionContext c)
     {
         int? common = _vm.CommonRating(c.Target.Ids);
@@ -641,9 +593,6 @@ public sealed class LibraryActionCatalog
         return menu is null ? null : menu with { InputGesture = RatingRangeHint() };
     }
 
-    /// <summary>Content Type / Reading Direction / Publication Status / Reading Status over every series of the target - folded under
-    /// "Series ▸" on an issue menu, inline on a series menu (its long-standing shape). ✓ when all targeted series share the value. Always four
-    /// slots, in that order; Reading Direction is null unless the clicked series is manga-family.</summary>
     private IReadOnlyList<ContextMenuEntry?> SeriesSetters(LibraryActionContext c)
     {
         var seriesIds = c.SeriesIds;
@@ -744,7 +693,6 @@ public sealed class LibraryActionCatalog
         return _vm.VisibleSeriesCards.Where(c => set.Contains(c.SeriesId)).ToList();
     }
 
-    /// <summary>The selected ids in on-screen order (any not on screen - there shouldn't be, after pruning - go last).</summary>
     private static IReadOnlyList<int> OrderedSelection(IReadOnlySet<int> selected, IEnumerable<int> visibleOrder) =>
         visibleOrder.Where(selected.Contains).Concat(selected).Distinct().ToList();
 }

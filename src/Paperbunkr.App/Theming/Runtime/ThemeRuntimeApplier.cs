@@ -9,7 +9,6 @@ using FluentAvalonia.Styling;
 
 namespace Paperbunkr.App.Theming.Runtime;
 
-/// <summary>Raised when committing a theme to the live resources failed and the previous values were put back.</summary>
 public sealed class ThemeApplyException : Exception
 {
     public ThemeApplyException(string message, Exception inner)
@@ -18,25 +17,18 @@ public sealed class ThemeApplyException : Exception
     }
 }
 
-/// <summary>
-/// Everything one theme application will change, computed before anything live is touched (design doc section 10.1, steps 2 and 3). Building a
-/// plan can fail (a bad material, an undecodable image); committing one is a list of dictionary writes, which is what makes the switch safe.
-/// </summary>
 public sealed class ThemeApplyPlan
 {
     public Dictionary<string, object?> Resources { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Keys this theme does not set and that must not linger from the previous theme (optional metrics, materials).</summary>
     public HashSet<string> Removals { get; } = new(StringComparer.Ordinal);
 
     public ThemeVariant Variant { get; set; } = ThemeVariant.Dark;
 
-    /// <summary>The accent pushed into FluentAvalonia's own accent system so stock controls match.</summary>
     public Color? Accent { get; set; }
 
     public Color GlowColor { get; set; }
 
-    /// <summary>Hover / pressed / disabled skins of styled component roles. Applied as styles after the commit (see <see cref="ThemeStateStyleHost"/>).</summary>
     public List<ThemeStateSkin> StateSkins { get; } = new();
 
     public void SetColor(string key, Color color)
@@ -46,14 +38,8 @@ public sealed class ThemeApplyPlan
     }
 }
 
-/// <summary>
-/// The legacy <c>Pb*</c> bridge (design doc section 6.5): projects a <see cref="ResolvedTheme"/> onto the resource keys the app's XAML has
-/// always consumed, and commits them. The only code that mutates <c>Application.Current.Resources</c> for a theme; it runs on the UI thread,
-/// writes only values that actually changed, and restores what it overwrote if a write throws.
-/// </summary>
 public static class ThemeRuntimeApplier
 {
-    /// <summary>Pure with respect to the application: reads the theme, produces a plan.</summary>
     public static ThemeApplyPlan BuildPlan(ResolvedTheme theme, Func<Color, ThemeApplyPlan, bool>? addGlow = null)
     {
         var plan = new ThemeApplyPlan
@@ -82,7 +68,6 @@ public static class ThemeRuntimeApplier
                     plan.Resources[$"Pb{role.ResourceKey}"] = token.Value.Number;
                     break;
                 case ThemeResourceForm.CornerRadius when token is { Value.Kind: ThemeValueKind.Number }:
-                    // CornerRadius, not double: Border.CornerRadius will not take a bare number from a resource.
                     plan.Resources[$"Pb{role.ResourceKey}"] = new CornerRadius(token.Value.Number);
                     break;
                 case ThemeResourceForm.Number:
@@ -102,14 +87,8 @@ public static class ThemeRuntimeApplier
         return plan;
     }
 
-    /// <summary>
-    /// Writes the plan into the live resources. All or nothing: if any write throws, every key already written is restored and a
-    /// <see cref="ThemeApplyException"/> is thrown. Values equal to what is already there are skipped, so re-applying the same theme
-    /// (or a theme that shares most of its palette) does not make every bound control re-evaluate.
-    /// </summary>
     public static void Commit(ThemeApplyPlan plan) => Commit(plan, null);
 
-    /// <summary>Test seam: <paramref name="beforeWrite"/> is called with each key just before it is written, so a test can make the Nth write fail.</summary>
     internal static void Commit(ThemeApplyPlan plan, Action<string>? beforeWrite)
     {
         if (Application.Current is not { } app)
@@ -146,9 +125,6 @@ public static class ThemeRuntimeApplier
                 }
             }
 
-            // RequestedThemeVariant is a StyledProperty and enforces thread ownership; production always calls from the UI thread. The guard
-            // only matters for test-runner threads the dispatcher does not own, where skipping is safe (marshaling there deadlocks, as no
-            // loop is pumping).
             if (Dispatcher.UIThread.CheckAccess() && app.RequestedThemeVariant != plan.Variant)
             {
                 app.RequestedThemeVariant = plan.Variant;
@@ -177,7 +153,6 @@ public static class ThemeRuntimeApplier
                 }
                 catch
                 {
-                    // Best effort: keep restoring the rest.
                 }
             }
 
@@ -214,7 +189,6 @@ public static class ThemeRuntimeApplier
         return null;
     }
 
-    /// <summary>Value equality for the kinds of object a plan holds. A brush is "the same" when it paints the same solid colour.</summary>
     private static bool SameValue(object? current, object? next)
     {
         if (ReferenceEquals(current, next))
@@ -234,7 +208,7 @@ public static class ThemeRuntimeApplier
 
         if (current is IBrush || next is IBrush)
         {
-            return false; // gradients and images are rebuilt, never compared
+            return false;
         }
 
         return current.Equals(next);

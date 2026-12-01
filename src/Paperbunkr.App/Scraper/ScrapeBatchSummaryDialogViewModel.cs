@@ -7,17 +7,6 @@ using Paperbunkr.Data.ComicVine.Scraping;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>
-/// Backs <see cref="ScrapeBatchSummaryDialogView"/> (docs/superpowers/specs/2026-09-24-scraper-
-/// review-tables-and-batch-summary-design.md §3.2) - CE's real <c>FinishForm</c>, the blocking modal
-/// shown at the end of a scrape batch, but with Paperbunkr's own richer per-bucket breakdown
-/// (<see cref="ScrapeBatchResult.Outcomes"/>) instead of CE's plain scraped/skipped pair. Shown only
-/// at the end of an <b>interactive</b> batch (<c>ScrapeCoordinator.ScrapeIssuesAsync</c>'s own
-/// wiring) - an unattended/scheduled run keeps using the Activity Center job result exclusively,
-/// matching the existing headless-automation gate everywhere else in this scraper never showing a
-/// modal on such a run. Informational only: a single OK button, no per-row retry action (CE never had
-/// one either).
-/// </summary>
 public sealed partial class ScrapeBatchSummaryDialogViewModel : ObservableObject
 {
     private readonly Action _resolve;

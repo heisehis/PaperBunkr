@@ -12,11 +12,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 {
 	public static class WebpImage
 	{
-		// Written fresh for Paperbunkr (docs/onboarding.md §2/§4): the original ComicRackCE shim
-		// baked "Resources\x86\libwebp.dll" / "Resources\x64\libwebp.dll" directly into the
-		// DllImport attribute strings and hand-picked the 32/64-bit entry point at call time. Modern
-		// .NET resolves the process bitness for us and NativeLibrary.SetDllImportResolver lets a
-		// single bare "libwebp" import name be pointed at the right binary at load time instead.
 		private static class NativeMethods
 		{
 			static NativeMethods()

@@ -16,7 +16,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Queue tab's grouping, sorting, filtering, expansion and in-place reconciling (docs/superpowers/specs/2026-09-21-wanted-screen-redesign-design.md 2).</summary>
 public class WantedQueueTests : IDisposable
 {
     private static readonly DateTime Today = new(2026, 9, 19);
@@ -55,7 +54,6 @@ public class WantedQueueTests : IDisposable
 
     private static IEnumerable<QueueGroupViewModel> Groups(WantedScreenViewModel vm) => vm.QueueItems.OfType<QueueGroupViewModel>();
 
-    /// <summary>Requests <paramref name="numbers"/> of a series as due wants (store dates in the past); returns the wanted ids by number.</summary>
     private Dictionary<string, int> SeedSeries(int volumeId, string name, params string[] numbers)
     {
         using var context = NewContext();
@@ -101,15 +99,13 @@ public class WantedQueueTests : IDisposable
         var vm = Create();
         vm.Refresh();
 
-        Assert.Equal(new[] { "Zed", "Aardvark" }, Groups(vm).Select(g => g.Name));                 // a failure jumps the queue
+        Assert.Equal(new[] { "Zed", "Aardvark" }, Groups(vm).Select(g => g.Name));
 
         vm.QueueSortText = "A–Z";
         Assert.Equal(new[] { "Aardvark", "Zed" }, Groups(vm).Select(g => g.Name));
 
         using (var context = NewContext())
         {
-            // Both pinned: WantedService.Request stamps DateTime.UtcNow, so leaving Zed's real-clock stamp made this
-            // test start failing once the real date passed Today + 5 (2026-09-24).
             context.WantedIssues.Single(w => w.Id == zed["1"]).CreatedAt = Today;
             context.WantedIssues.Single(w => w.Id == aardvark["1"]).CreatedAt = Today.AddDays(5);
             context.SaveChanges();
@@ -132,16 +128,16 @@ public class WantedQueueTests : IDisposable
         var aardvark = Groups(vm).Single(g => g.Name == "Aardvark");
         Assert.False(aardvark.IsExpanded);
         Assert.DoesNotContain(Issues(vm), i => i.Title.StartsWith("Aardvark"));
-        Assert.Contains(Issues(vm), i => i.Title == "Zed #1");                                     // has a candidate to review
+        Assert.Contains(Issues(vm), i => i.Title == "Zed #1");
         Assert.Equal("2 wanted", aardvark.Summary);
 
         vm.ToggleGroupCommand.Execute(aardvark);
         Assert.Equal(new[] { "Aardvark #1", "Aardvark #2" }, Issues(vm).Where(i => i.Title.StartsWith("Aardvark")).Select(i => i.Title));
 
-        vm.Refresh();                                                                              // a reload keeps what the user opened
+        vm.Refresh();
         Assert.True(Groups(vm).Single(g => g.Name == "Aardvark").IsExpanded);
 
-        vm.ToggleGroupCommand.Execute(Groups(vm).Single(g => g.Name == "Zed"));                    // and closes what they closed, even one that wants attention
+        vm.ToggleGroupCommand.Execute(Groups(vm).Single(g => g.Name == "Zed"));
         vm.Refresh();
         Assert.DoesNotContain(Issues(vm), i => i.Title == "Zed #1");
     }
@@ -161,7 +157,7 @@ public class WantedQueueTests : IDisposable
         Assert.Equal(new[] { "Zed" }, Groups(vm).Select(g => g.Name));
         Assert.True(vm.QueueChips.Single(c => c.Filter == QueueFilter.Failed).IsActive);
         Assert.False(vm.QueueChips.Single(c => c.Filter == QueueFilter.All).IsActive);
-        Assert.Equal(3, vm.QueueCount);                                                            // the tab still counts everything
+        Assert.Equal(3, vm.QueueCount);
 
         vm.SetQueueFilterCommand.Execute(vm.QueueChips.Single(c => c.Filter == QueueFilter.Downloading));
         Assert.Empty(vm.QueueItems);
@@ -188,7 +184,7 @@ public class WantedQueueTests : IDisposable
     public void AReload_KeepsEveryRowInstanceInPlace_EvenWhenAnIssueChangesStage()
     {
         var zed = SeedSeries(2, "Zed", "1", "2", "3");
-        SetStatus(zed["1"], WantedIssueStatus.Failed);                                            // keeps the group open
+        SetStatus(zed["1"], WantedIssueStatus.Failed);
         var vm = Create();
         vm.Refresh();
         var before = vm.QueueItems.ToList();
@@ -199,7 +195,7 @@ public class WantedQueueTests : IDisposable
         vm.Refresh();
 
         Assert.Equal(before.Count, vm.QueueItems.Count);
-        Assert.All(before.Zip(vm.QueueItems), pair => Assert.Same(pair.First, pair.Second));       // nothing was rebuilt, so nothing jumped
+        Assert.All(before.Zip(vm.QueueItems), pair => Assert.Same(pair.First, pair.Second));
         Assert.Equal(QueueStage.Downloading, second.Stage);
         Assert.Same(second, Assert.Single(vm.DownloadStrip));
     }
@@ -249,7 +245,7 @@ public class WantedQueueTests : IDisposable
         _confirmAnswer = false;
         vm.IgnoreGroupCommand.Execute(group);
         Assert.Equal(new[] { "I have all" }, _confirmations);
-        Assert.Equal(3, vm.QueueCount);                                                            // declined: nothing changed
+        Assert.Equal(3, vm.QueueCount);
 
         _confirmAnswer = true;
         vm.IgnoreGroupCommand.Execute(group);
@@ -268,7 +264,7 @@ public class WantedQueueTests : IDisposable
         SetStatus(zed["2"], WantedIssueStatus.Failed);
         var vm = Create();
         vm.Refresh();
-        vm.QueueFilter = QueueFilter.Wanted;                                                       // only #1 is listed, so only #1 is touched
+        vm.QueueFilter = QueueFilter.Wanted;
 
         vm.RemoveGroupCommand.Execute(Groups(vm).Single());
 
@@ -322,7 +318,7 @@ public class WantedQueueTests : IDisposable
         Assert.DoesNotContain(Issues(vm).Concat(vm.QueueItems.OfType<QueueIssueViewModel>()), i => i.Id == zed["1"]);
         using var context = NewContext();
         Assert.Equal(1, context.WatchedSeries.Count());
-        Assert.Equal(1, context.WantedIssues.Count());                                             // cascaded
+        Assert.Equal(1, context.WantedIssues.Count());
         Assert.Contains(_toasts, t => t.Message == "No longer tracking Zed.");
     }
 
@@ -343,8 +339,8 @@ public class WantedQueueTests : IDisposable
         vm.Refresh();
 
         Assert.Same(row, vm.SeriesRows.Single());
-        Assert.True(row.WatchFutureReleases);                                                      // took the stored value
-        Assert.Empty(_toasts);                                                                     // ...without looking like a click
+        Assert.True(row.WatchFutureReleases);
+        Assert.Empty(_toasts);
     }
 
     [Fact]

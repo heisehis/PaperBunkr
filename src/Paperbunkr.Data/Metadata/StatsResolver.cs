@@ -6,22 +6,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Read-only query/compute layer for the Stats dashboard (docs/superpowers/specs/2026-09-08-
-/// stats-v2-mangabaka-design.md §7). Split out of <see cref="InsightsResolver"/>, which used to hold
-/// this content before Insights and Stats became separate nav-rail screens - same shape:
-/// static, no persistence of its own, a pure function of <c>(db state, range, now)</c> so every
-/// tile is independently unit-testable against an in-memory context.
-/// </summary>
 public static class StatsResolver
 {
     public static StatsSnapshot Build(PaperbunkrDbContext context, InsightsRange range, DateTime nowUtc)
     {
-        // Reading activity counts every book you actually read, including ones from remote libraries (docs/superpowers/specs/
-        // 2026-09-19-remote-library-sharing-design.md section 8): their reading events are recorded like any other, and joining
-        // them to issues needs those rows. IgnoreQueryFilters is what lifts the default local-only filter here.
-        // Library-SIZE figures (breakdown, composition, growth, publication years, creators, content ratings) still use only
-        // the local issues - a remote series is not something you own.
         var readIssues = context.Issues.IgnoreQueryFilters().AsNoTrackingWithIdentityResolution()
             .Include(i => i.Series)
             .Include(i => i.Tags)
@@ -62,7 +50,13 @@ public static class StatsResolver
             TopAuthors: ComputeTopCreators(issues, i => new[] { i.Writer }),
             TopArtists: ComputeTopCreators(issues, i => new[] { i.Penciller, i.Inker, i.Colorist }),
             Trend: ComputeTrend(events, realSpans, range, nowUtc, finishedInRange, readingActivity),
-            BurnDown: ComputeBurnDown(snapshots, range, nowUtc));
+            BurnDown: ComputeBurnDown(snapshots, range, nowUtc, s => s.BacklogComics),
+            BurnDownByScope: new Dictionary<BacklogScope, BurnDownData>
+            {
+                [BacklogScope.Comics] = ComputeBurnDown(snapshots, range, nowUtc, s => s.BacklogComics),
+                [BacklogScope.Books] = ComputeBurnDown(snapshots, range, nowUtc, s => s.BacklogBooks),
+                [BacklogScope.All] = ComputeBurnDown(snapshots, range, nowUtc, s => s.BacklogBooks is int books ? s.BacklogComics + books : null),
+            });
     }
 
     internal static DateTime? RangeStartUtc(InsightsRange range, DateTime nowUtc) => range switch
@@ -73,8 +67,6 @@ public static class StatsResolver
         InsightsRange.AllTime => null,
         _ => nowUtc.AddDays(-90),
     };
-
-    // --- At a glance (moved from InsightsResolver unchanged) -------------------------------
 
     private static LifetimeTotals ComputeLifetime(List<Issue> issues, List<Book> books, List<ReadingEvent> events)
     {
@@ -186,11 +178,6 @@ public static class StatsResolver
         return buckets;
     }
 
-    /// <summary>The weekly/monthly bucket boundaries <see cref="ComputePace"/>'s bar chart uses, extracted so
-    /// <see cref="ComputeTrend"/>'s sparklines (docs/superpowers/specs/2026-09-22-insights-period-over-period-
-    /// deltas-design.md) draw over the identical buckets instead of a second bucketing scheme. Boundaries are in
-    /// local time, matching every other bucket/heatmap computation in this class. <paramref name="finishedLocal"/>
-    /// is only consulted for <see cref="InsightsRange.AllTime"/>'s month count (<see cref="MonthsSpan"/>).</summary>
     private static IReadOnlyList<(DateTime Start, DateTime End, string Label)> BucketBoundaries(
         InsightsRange range, DateTime nowUtc, IReadOnlyList<DateTime> finishedLocal)
     {
@@ -232,10 +219,6 @@ public static class StatsResolver
         return Math.Max(1, ((nowLocal.Year - earliest.Year) * 12) + nowLocal.Month - earliest.Month + 1);
     }
 
-    /// <summary>Replaces the old 3-bucket Read/InProgress/Unread Completion donut - the real
-    /// <see cref="ReadingStatus"/>/<see cref="ContentType"/> enums, series-level, all values shown
-    /// including Unknown (design §6.5 - honest for a freshly-migrated CE library where almost every
-    /// series is Unknown, rather than hiding or folding that bucket away).</summary>
     private static BreakdownData ComputeBreakdown(List<Issue> issues, List<Book> books)
     {
         var seriesSeen = issues.Where(i => i.Series is not null).Select(i => i.Series!).Distinct().ToList();
@@ -286,7 +269,7 @@ public static class StatsResolver
 
     private static IReadOnlyList<RatingBucket> ComputeRatings(List<Issue> issues)
     {
-        var counts = new int[6]; // index 1..5
+        var counts = new int[6];
         foreach (var issue in issues)
         {
             if (issue.Rating is { } r and > 0)
@@ -309,15 +292,6 @@ public static class StatsResolver
         return ReadingPageMath.EstimatePagesFromChars(book.CharacterCount ?? 0);
     }
 
-    // --- New in v2 (design §6) ---------------------------------------------------------------
-
-    /// <summary>
-    /// One real (non-backfilled) Opened→Finished journey. The backfill migration
-    /// (<c>ReadingEventBackfill</c>) writes a backfilled item's Opened and Finished rows at the
-    /// identical <see cref="ReadingEvent.TimestampUtc"/> - that equality is the reliable signal a
-    /// pair is backfilled, not a real reading session, since two real events at the exact same
-    /// instant is not a realistic reading act.
-    /// </summary>
     private readonly record struct RealSpan(ReadingItemType ItemType, int ItemId, DateTime OpenedUtc, DateTime FinishedUtc)
     {
         public double Days => (FinishedUtc - OpenedUtc).TotalDays;
@@ -334,8 +308,6 @@ public static class StatsResolver
             int openIdx = 0;
             foreach (var finish in finishes)
             {
-                // Pair each Finished with the most recent Opened at or before it (re-reads walk
-                // forward through their own Opened rows rather than always reusing the first one).
                 while (openIdx + 1 < opens.Count && opens[openIdx + 1].TimestampUtc <= finish.TimestampUtc)
                 {
                     openIdx++;
@@ -349,7 +321,7 @@ public static class StatsResolver
                 var open = opens[openIdx];
                 if (open.TimestampUtc == finish.TimestampUtc)
                 {
-                    continue; // backfill signature - not a real journey
+                    continue;
                 }
 
                 spans.Add(new RealSpan(group.Key.ItemType, group.Key.ItemId, open.TimestampUtc, finish.TimestampUtc));
@@ -432,13 +404,6 @@ public static class StatsResolver
     private static string? ResolveTitle(ReadingItemType type, int itemId, List<Issue> issues)
         => type == ReadingItemType.Comic ? issues.FirstOrDefault(i => i.Id == itemId)?.Series?.Name : null;
 
-    /// <summary>
-    /// <b>Bug fix (found 2026-09-22, docs/superpowers/specs/2026-09-22-insights-period-over-period-deltas-
-    /// design.md):</b> <see cref="ReadingActivityData.AvgDaysToComplete"/> used to average every
-    /// <paramref name="realSpans"/> ever logged regardless of <paramref name="range"/>, so it never actually
-    /// moved when the range selector changed even after reading comics inside that window. It now filters to
-    /// spans finished within the range, same boundary <paramref name="inRange"/> events already use.
-    /// </summary>
     private static ReadingActivityData ComputeReadingActivity(IReadOnlyList<RealSpan> realSpans, List<ReadingEvent> inRange, InsightsRange range, DateTime nowUtc)
     {
         DateTime? rangeStart = RangeStartUtc(range, nowUtc);
@@ -452,7 +417,6 @@ public static class StatsResolver
         }
         else
         {
-            // AllTime: span from the earliest event ever logged, not an arbitrary fixed window.
             DateTime earliest = inRange.Count > 0 ? inRange.Min(e => e.TimestampUtc) : nowUtc;
             rangeDays = Math.Max(1, (nowUtc - earliest).TotalDays);
         }
@@ -463,13 +427,6 @@ public static class StatsResolver
         return new ReadingActivityData(avgDays, avgPerDay);
     }
 
-    /// <summary>
-    /// Period-over-period deltas + sparklines for the three range-scoped Reading Activity tiles (design doc
-    /// above, item #6 of the "Insights pitch"). <c>null</c> for <see cref="InsightsRange.AllTime"/> (no
-    /// meaningful "prior period" for a lifetime figure) or when there isn't enough history to cover a full
-    /// prior window the same length as <paramref name="range"/> - in either case the tiles render exactly as
-    /// they do today, no badge, no sparkline.
-    /// </summary>
     private static TrendData? ComputeTrend(
         List<ReadingEvent> events, IReadOnlyList<RealSpan> realSpans, InsightsRange range, DateTime nowUtc,
         FinishedInRange currentFinished, ReadingActivityData currentActivity)
@@ -477,7 +434,7 @@ public static class StatsResolver
         DateTime? rangeStart = RangeStartUtc(range, nowUtc);
         if (rangeStart is not { } start)
         {
-            return null; // AllTime
+            return null;
         }
 
         TimeSpan windowLength = nowUtc - start;
@@ -486,7 +443,7 @@ public static class StatsResolver
 
         if (events.Count == 0 || events.Min(e => e.TimestampUtc) > priorStart)
         {
-            return null; // not enough history to cover a full prior window
+            return null;
         }
 
         var priorEvents = events.Where(e => e.TimestampUtc >= priorStart && e.TimestampUtc < priorEnd).ToList();
@@ -518,7 +475,7 @@ public static class StatsResolver
         {
             if (prior <= 0 && current <= 0)
             {
-                return null; // nothing happened in either window
+                return null;
             }
 
             if (prior <= 0)
@@ -527,7 +484,7 @@ public static class StatsResolver
             }
 
             double pct = (current - prior) / prior * 100.0;
-            bool isGood = lowerIsBetter ? pct <= 0 : pct >= 0; // flat/no-change reads as neutral-good, not danger
+            bool isGood = lowerIsBetter ? pct <= 0 : pct >= 0;
             return new TileTrend(pct, ShowNew: false, IsGoodDirection: isGood, sparkline);
         }
 
@@ -537,16 +494,12 @@ public static class StatsResolver
             AvgDaysToComplete: BuildTile(currentActivity.AvgDaysToComplete, priorAvgDays, lowerIsBetter: true, avgDaysSparkline));
     }
 
-    /// <summary>
-    /// Backlog burn-down for the Insights screen (docs/superpowers/specs/2026-09-22-insights-backlog-
-    /// burndown-design.md). Evaluated in a fixed precedence: <see cref="BurnDownData.IsCleared"/> first
-    /// (a statement about right now, not a trend, so it isn't gated behind a history minimum), then
-    /// <see cref="BurnDownData.HasEnoughHistory"/> (at least 7 <paramref name="snapshots"/> ever recorded),
-    /// then a linear-regression projection over the last 30 real snapshot rows (or all of them if fewer).
-    /// <paramref name="snapshots"/> must already be ordered by <see cref="LibrarySnapshot.SnapshotDate"/>.
-    /// </summary>
-    private static BurnDownData ComputeBurnDown(List<LibrarySnapshot> snapshots, InsightsRange range, DateTime nowUtc)
+    internal static BurnDownData ComputeBurnDown(List<LibrarySnapshot> allSnapshots, InsightsRange range, DateTime nowUtc, Func<LibrarySnapshot, int?> backlogOf)
     {
+        var snapshots = allSnapshots
+            .Where(s => backlogOf(s) is not null)
+            .Select(s => new LibrarySnapshot { SnapshotDate = s.SnapshotDate, BacklogComics = backlogOf(s)!.Value })
+            .ToList();
         DateTime? rangeStart = RangeStartUtc(range, nowUtc);
         DateOnly? rangeStartLocal = rangeStart is { } start ? DateOnly.FromDateTime(start.ToLocalTime()) : null;
         var points = snapshots
@@ -565,9 +518,6 @@ public static class StatsResolver
             return new BurnDownData(points, ProjectedPoints: null, ProjectedClearDate: null, HasEnoughHistory: false, IsCleared: false);
         }
 
-        // Rolling window: the most recent 30 real snapshot rows, not a calendar-day cutoff - a day the
-        // app never opens on is a gap, not a zero, so counting by row keeps the slope meaningful even
-        // when the app isn't opened daily.
         var window = snapshots.Count > 30 ? snapshots.Skip(snapshots.Count - 30).ToList() : snapshots;
         var latest = window[^1];
         var earliest = window[0];
@@ -583,7 +533,7 @@ public static class StatsResolver
             denominator += (xs[i] - xMean) * (xs[i] - xMean);
         }
 
-        double slope = denominator > 0 ? numerator / denominator : 0; // backlog change per day
+        double slope = denominator > 0 ? numerator / denominator : 0;
 
         if (slope >= 0)
         {
@@ -605,8 +555,6 @@ public static class StatsResolver
             .ToDictionary(g => g.Key, g => g.Count());
     }
 
-    /// <summary>Cumulative growth by add-date, stacked by the item's *current* status/type/rating -
-    /// design §6.4's accepted simplification (no historical status-change tracking exists).</summary>
     private static LibraryGrowthData ComputeLibraryGrowth(List<Issue> issues, List<Book> books)
     {
         var points = issues.Where(i => i.AddedTime is not null)
@@ -647,10 +595,6 @@ public static class StatsResolver
             .ToList();
     }
 
-    /// <summary><paramref name="fieldSelector"/> returns one issue's raw field(s) to parse (Writer
-    /// for Authors; Penciller+Inker+Colorist for Artists). Comma-split, trimmed, de-duped
-    /// per-issue-per-name first (so one person credited in two of the three Artist fields on the
-    /// same issue counts once for that issue), then counted across the library. Top 10.</summary>
     private static IReadOnlyList<CompositionSlice> ComputeTopCreators(List<Issue> issues, Func<Issue, IEnumerable<string?>> fieldSelector)
     {
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -703,7 +647,8 @@ public sealed record StatsSnapshot(
     IReadOnlyList<CompositionSlice> TopAuthors,
     IReadOnlyList<CompositionSlice> TopArtists,
     TrendData? Trend,
-    BurnDownData BurnDown);
+    BurnDownData BurnDown,
+    IReadOnlyDictionary<BacklogScope, BurnDownData>? BurnDownByScope = null);
 
 public sealed record LifetimeTotals(int ItemsRead, long PagesRead, int SeriesRead);
 
@@ -726,17 +671,8 @@ public sealed record CompositionData(
 
 public sealed record RatingBucket(int Stars, int Count);
 
-/// <summary>One Highlights card (design §6.1). <see cref="Titles"/> has more than one entry when
-/// several items tie for the top spot - rendered as "Title and N others". <see cref="SeriesId"/>/
-/// <see cref="IssueId"/> (docs/superpowers/specs/2026-09-23-insights-redesign-design.md) are populated
-/// only by <see cref="RecapResolver"/>'s three coverable tiles (Top Series, Highest Rated, Most Reread)
-/// so <c>RecapViewModel</c> can resolve a cover key for the first tied item - left null by every
-/// <see cref="StatsResolver"/> construction of this type, since the Trends tab's own Highlights card
-/// doesn't show covers.</summary>
 public sealed record HighlightGroup(IReadOnlyList<string> Titles, string Detail, int? SeriesId = null, int? IssueId = null)
 {
-    /// <summary>"Title" or "Title and N others" (matches MangaBaka's own copy for a tie) - computed
-    /// rather than stored so XAML can bind it directly without a converter.</summary>
     public string DisplayTitle => Titles.Count switch
     {
         0 => string.Empty,
@@ -756,22 +692,10 @@ public sealed record HighlightsData(
 
 public sealed record ReadingActivityData(double AvgDaysToComplete, double AvgIssuesPerDay);
 
-/// <summary>Period-over-period deltas for the three range-scoped Reading Activity tiles (design doc
-/// 2026-09-22-insights-period-over-period-deltas). Any/all of the three can be null - see
-/// <c>StatsResolver.ComputeTrend</c>.</summary>
 public sealed record TrendData(TileTrend? FinishedItems, TileTrend? AvgIssuesPerDay, TileTrend? AvgDaysToComplete);
 
-/// <summary>One tile's delta + sparkline. <see cref="PercentChange"/> is null exactly when
-/// <see cref="ShowNew"/> is true (prior-window baseline was 0, current value isn't - render "new" instead of
-/// a percent). <see cref="IsGoodDirection"/> already accounts for the tile's own better-direction rule (e.g.
-/// fewer days to finish is an improvement) - true always means "render the success brush".</summary>
 public sealed record TileTrend(double? PercentChange, bool ShowNew, bool IsGoodDirection, IReadOnlyList<double> SparklinePoints);
 
-/// <summary>Backlog burn-down chart data (design 2026-09-22-insights-backlog-burndown). <see cref="Points"/>
-/// is real snapshot history within the selected range; <see cref="ProjectedPoints"/> (when non-null) is
-/// exactly two points - the latest real point and the projected zero-crossing - the dashed continuation's
-/// endpoints. See <c>StatsResolver.ComputeBurnDown</c> for the precedence between <see cref="IsCleared"/>,
-/// <see cref="HasEnoughHistory"/>, and the projection fields.</summary>
 public sealed record BurnDownData(
     IReadOnlyList<BurnDownPoint> Points,
     IReadOnlyList<BurnDownPoint>? ProjectedPoints,
@@ -780,6 +704,8 @@ public sealed record BurnDownData(
     bool IsCleared);
 
 public sealed record BurnDownPoint(DateOnly Date, int BacklogCount);
+
+public enum BacklogScope { Comics, Books, All }
 
 public sealed record GrowthPoint(DateTime AddedDate, string ReadingStatus, string MediaType, string ContentRating, int? SeriesId);
 

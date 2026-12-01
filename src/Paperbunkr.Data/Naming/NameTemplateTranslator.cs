@@ -2,7 +2,6 @@ using System.Text;
 
 namespace Paperbunkr.Data.Naming;
 
-/// <summary>Outcome of <see cref="NameTemplateTranslator.Translate"/>: the translated template, or why it could not be translated.</summary>
 public sealed record TranslationResult(bool Success, string? Template, string? Error)
 {
     public static TranslationResult Ok(string template) => new(true, template, null);
@@ -10,21 +9,8 @@ public sealed record TranslationResult(bool Success, string? Template, string? E
     public static TranslationResult Fail(string error) => new(false, null, error);
 }
 
-/// <summary>
-/// Converts a template written in the acquisition importer's original grammar (CE's <c>ExtendedStringFormater</c>: <c>{token}</c>,
-/// <c>{token:000}</c>, <c>[optional group]</c>, <c>\</c> escapes) into the Organizer grammar (<c>{prefix&lt;name(args)&gt;postfix}</c>) that
-/// <see cref="TemplateEvaluator"/> understands, so both features share one engine
-/// (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md section 5).
-/// <para>
-/// The translation is deliberately conservative. The two grammars are not equivalent in general, and a wrong guess would silently rename files, so
-/// anything that cannot be expressed exactly is <b>refused</b> with a reason instead of approximated: an optional group holding more than one token
-/// (the Organizer grammar drops a group per token, not per bracket), nested groups, a numeric format that is not plain zeros, a numeric format on a
-/// token the engine cannot pad, a literal <c>{</c>, <c>}</c> or (in a prefix) <c>&lt;</c>, and unknown tokens. It never throws.
-/// </para>
-/// </summary>
 public static class NameTemplateTranslator
 {
-    /// <summary>Import token -> (Organizer token name, whether the token accepts a zero-pad width, width used when the import template gives no format).</summary>
     private static readonly IReadOnlyDictionary<string, (string Name, bool CanPad, int DefaultWidth)> Tokens =
         new Dictionary<string, (string, bool, int)>(StringComparer.Ordinal)
         {
@@ -34,7 +20,7 @@ public static class NameTemplateTranslator
             ["volumeyear"] = ("volumeyear", false, 0),
             ["number"] = ("number", true, 0),
             ["year"] = ("year", true, 0),
-            ["month"] = ("month#", true, 2),     // the import grammar's {month} is the two-digit number, not the month name
+            ["month"] = ("month#", true, 2),
             ["day"] = ("Day", true, 2),
             ["format"] = ("format", false, 0),
             ["publisher"] = ("publisher", false, 0),
@@ -130,7 +116,6 @@ public static class NameTemplateTranslator
         Postfix,
     }
 
-    /// <summary>Appends one literal character where the Organizer grammar can carry it; <c>{</c> and <c>}</c> never can, and <c>&lt;</c> cannot sit in a group's prefix.</summary>
     private static bool AppendLiteral(StringBuilder builder, char c, LiteralPosition position, out string? error)
     {
         error = null;
@@ -144,7 +129,6 @@ public static class NameTemplateTranslator
         return true;
     }
 
-    /// <summary>Index of the ']' closing the group opened at <paramref name="open"/>, honouring escapes; nested groups are refused.</summary>
     private static int FindGroupEnd(string template, int open, out string? error)
     {
         error = null;
@@ -173,7 +157,6 @@ public static class NameTemplateTranslator
         return -1;
     }
 
-    /// <summary>One optional group. Exactly one token becomes <c>{prefix&lt;name&gt;postfix}</c>; no token is plain text; more than one is refused.</summary>
     private static string? TranslateGroup(string body, out string? error)
     {
         error = null;
@@ -229,11 +212,9 @@ public static class NameTemplateTranslator
             }
         }
 
-        // No token: the group is always shown, so it is just its text.
         return token is null ? prefix.ToString() : "{" + prefix + "<" + token + ">" + postfix + "}";
     }
 
-    /// <summary>The Organizer token expression (name plus optional pad width) for the inside of one <c>{...}</c>.</summary>
     private static string? TranslateToken(string inner, out string? error)
     {
         error = null;

@@ -20,15 +20,8 @@ public enum ActivityDrawerTab
     Scheduled,
 }
 
-/// <summary>One row in the drawer's read-only "Scheduled" tab.</summary>
 public sealed record UpcomingTaskRow(string DisplayName, string NextRunLabel);
 
-/// <summary>
-/// Backs both tiers of the Activity Center (docs/superpowers/specs/2026-09-03-activity-center-
-/// design.md): the peek popover (<see cref="IsPeekOpen"/>) and the full drawer
-/// (<see cref="IsDrawerOpen"/>). Projects <see cref="IActivityService"/>'s collections into
-/// display-ready lists and owns the History tab's paged DB query.
-/// </summary>
 public sealed partial class ActivityCenterViewModel : ViewModelBase
 {
     private const int HistoryPageSize = 40;
@@ -40,7 +33,6 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
     private int _historyLoaded;
     private CancellationTokenSource? _historyCts;
 
-    /// <param name="dispatch">Marshals the projection rebuild onto the UI thread. Defaults to a <c>Dispatcher.UIThread</c>-aware post; tests pass <c>a =&gt; a()</c>.</param>
     private Services.Scheduling.ISchedulerService? _scheduler;
 
     public ActivityCenterViewModel(IActivityService activity, Action<ActivityLink> followLink, Services.Scheduling.ISchedulerService? scheduler = null, Action<Action>? dispatch = null, ITrackerAutoSyncService? trackerSync = null)
@@ -73,7 +65,6 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The scheduler's enabled tasks, soonest-first - the read-only "Scheduled" drawer tab.</summary>
     public ObservableCollection<UpcomingTaskRow> UpcomingTasks { get; } = new();
 
     public ObservableCollection<TrackerRetryRow> TrackerRetries { get; } = new();
@@ -134,8 +125,6 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
         _followLink(new ActivityLink(ActivityLinkKind.Preferences, "Automation"));
     }
 
-    // ---- open state ----
-
     [ObservableProperty]
     private bool _isPeekOpen;
 
@@ -151,8 +140,6 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
 
     public bool IsActiveTab => ActiveTab == ActivityDrawerTab.Active;
 
-    // SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md)
-    // for the two history filter pickers - string-only, IsStrict; unknown text is ignored.
     public string[] HistoryKindNames { get; } = Enum.GetNames<ActivityHistoryKindOption>();
 
     public string[] HistoryAgeNames { get; } = Enum.GetNames<ActivityHistoryAgeOption>();
@@ -202,18 +189,14 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsOpen));
     }
 
-    // ---- projections ----
-
     public ObservableCollection<ActivityJob> RunningJobs { get; } = new();
 
     public ObservableCollection<ActivityJob> RecentJobs { get; } = new();
 
-    /// <summary>The running jobs with a section heading before each group of related work - see <see cref="ActivityJobGrouping"/>. What the drawer's Active tab binds; <see cref="RunningJobs"/> stays the flat source of truth (counts, peek).</summary>
     public ObservableCollection<object> RunningJobsGrouped { get; } = new();
 
     public ObservableCollection<ActivityAlertViewModel> Alerts { get; } = new();
 
-    /// <summary>The peek shows only the newest few finished jobs.</summary>
     public ObservableCollection<ActivityJob> RecentJobsForPeek { get; } = new();
 
     [ObservableProperty]
@@ -286,8 +269,6 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
         }
     }
 
-    // ---- history tab ----
-
     public ObservableCollection<ActivityHistoryRow> HistoryRows { get; } = new();
 
     [ObservableProperty]
@@ -346,7 +327,7 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
             }
             catch
             {
-                return; // history is best-effort; a read failure just leaves the tab empty
+                return;
             }
 
             if (cts.IsCancellationRequested)
@@ -405,8 +386,6 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
         });
     }
 
-    // ---- commands ----
-
     [RelayCommand]
     private void TogglePeek()
     {
@@ -429,11 +408,6 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
     [RelayCommand]
     private void OpenDrawer()
     {
-        // Deferred: this command runs from the "See all →" Button.Click still routing through the
-        // peek Popup's own content. Closing the popup synchronously here detaches that same
-        // button's visual tree mid-route, which crashes Avalonia's detach walk with an
-        // ArgumentOutOfRangeException (see Paperbunkr.App.Controls.SuggestBox.Commit for the fully
-        // diagnosed case).
         Dispatcher.UIThread.Post(() => IsPeekOpen = false);
         IsDrawerOpen = true;
         ActiveTab = ActivityDrawerTab.Active;
@@ -470,9 +444,6 @@ public sealed partial class ActivityCenterViewModel : ViewModelBase
         {
             _followLink(link);
 
-            // Deferred: this command runs from a job/alert row Button.Click still routing through
-            // the peek Popup's own content - see OpenDrawer above for the fully diagnosed crash
-            // Close() (which also sets IsPeekOpen = false) would cause if called synchronously here.
             Dispatcher.UIThread.Post(Close);
         }
     }
@@ -502,7 +473,6 @@ public sealed class TrackerRetryRow
     public System.Windows.Input.ICommand DismissCommand { get; }
 }
 
-/// <summary>History "type" filter options - values line up with <see cref="ActivityJobKind"/> plus an "All" sentinel of -1.</summary>
 public enum ActivityHistoryKindOption
 {
     All = -1,

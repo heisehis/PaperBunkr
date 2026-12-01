@@ -10,29 +10,14 @@
              x:Name="Root"
              x:DataType="vm:PreferencesScreenViewModel">
 
-    <!--
-        Sidebar + hard-switch pane (docs/superpowers/specs/2026-08-28-preferences-rework-design.md).
-        The single-scroll/tile-hub shell from 2026-09-07-preferences-tile-hub-redesign-design.md was
-        tried and reverted the same session - too annoying to navigate once actually built (user
-        feedback) - so this is back to one section visible at a time. Kept from that pass: sidebar
-        items now show an icon (a literal fi:SymbolIcon per button - no converter needed since each
-        item is a distinct hardcoded button, not a data-templated repeater) instead of plain text;
-        every section's individual settings restructured onto SettingsRow where they fit (see each
-        *Section.axaml); the Windows 11 skin fix and 3 new skins.
-    -->
     <UserControl.Styles>
-        <!-- Sidebar section nav -->
         <Style Selector="Button.prefNavItem">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
-        <!-- Nav items fill the sidebar edge to edge, so an outside focus ring would be cut by the sidebar: draw it inside instead. It is an adorner
-             rather than a BoxShadow on the button's presenter because Avalonia paints no inset shadow on a control that has a border, and these
-             items have their active-section bar as one (the ring never showed at all). -->
         <Style Selector="Button.prefNavItem">
             <Setter Property="FocusAdorner" Value="{DynamicResource PbFocusAdornerInside}" />
         </Style>
 
-        <!-- Search box -->
         <Style Selector="Border.prefSearchBox">
             <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -48,9 +33,6 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
 
-        <!-- Settings group card (design-language restyle of the old groupBox/groupHeader) - still
-             used by every group not yet converted to SettingsRow (docs/superpowers/specs/2026-09-07-
-             preferences-tile-hub-redesign-design.md §4's deferred list). -->
         <Style Selector="Border.card">
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
@@ -59,9 +41,6 @@
             <Setter Property="Padding" Value="14,12" />
         </Style>
 
-        <!-- Light caption-style group label (design.md item 2) - replaces groupBox/groupHeader's
-             card chrome for groups converted to SettingsRow: small, uppercase, no border/background,
-             so long sections stay scannable without the heavier old card treatment. -->
         <Style Selector="TextBlock.settingsGroupCaption">
             <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMicro}" />
             <Setter Property="FontWeight" Value="Bold" />
@@ -69,8 +48,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
             <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
-
-        <!-- Header-row action buttons (kept: already token-based) -->
 
         <Style Selector="Button.sideItemButton">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -80,12 +57,10 @@
             <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
 
-        <!-- Search-result "pulse" target - the shell code-behind toggles the .searchPulse class. -->
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Header -->
         <StackPanel Grid.Row="0" Margin="24,20,24,14" Spacing="12">
             <TextBlock Classes="pbTextHeading" Text="PREFERENCES" />
             <Border Classes="prefSearchBox" MaxWidth="360" HorizontalAlignment="Left">
@@ -106,7 +81,6 @@
 
         <Grid Grid.Row="1" ColumnDefinitions="220,*">
 
-            <!-- Sidebar -->
             <Border Grid.Column="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,1,0">
                 <Panel>
                     <ScrollViewer IsVisible="{Binding !IsSearching}">
@@ -131,7 +105,6 @@
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <fi:SymbolIcon Symbol="Folder" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
                                     <TextBlock Text="Library" VerticalAlignment="Center" />
-                                    <!-- Something in Library Health needs a decision (docs/superpowers/specs/2026-09-25-needs-review-into-library-health-design.md). -->
                                     <Border Width="8" Height="8" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbAccentBrush}" VerticalAlignment="Center"
                                             IsVisible="{Binding NeedsReview.HasPendingItems}"
                                             ToolTip.Tip="Library Health has items to review"
@@ -239,7 +212,6 @@
                 </Panel>
             </Border>
 
-            <!-- Content pane - one section visible at a time (hard switch) -->
             <Panel Grid.Column="1" x:Name="ContentHost">
                 <pref:GeneralSection IsVisible="{Binding IsGeneralSection}" />
                 <pref:AppearanceSection IsVisible="{Binding IsAppearanceSection}" />
@@ -248,14 +220,12 @@
                 <pref:ReaderSection IsVisible="{Binding IsReaderSection}" />
                 <pref:KeyboardShortcutsSection IsVisible="{Binding IsKeyboardShortcutsSection}" />
                 <pref:ConnectionsSection IsVisible="{Binding IsConnectionsSection}" />
-                <!-- Own view model: the wrapper carries the visibility binding (against the screen's DataContext), the section the Acquisition one. -->
                 <Panel IsVisible="{Binding IsOrganizeScrapeSection}">
                     <pref:OrganizeScrapeSection DataContext="{Binding OrganizeScrape}" />
                 </Panel>
                 <Panel IsVisible="{Binding IsAcquisitionSection}">
                     <pref:AcquisitionSection DataContext="{Binding Acquisition}" />
                 </Panel>
-                <!-- Own view model, set after construction: the wrapper carries the visibility binding, the section the Sharing one. -->
                 <Panel IsVisible="{Binding IsSharingSection}">
                     <pref:SharingSection DataContext="{Binding Sharing}" />
                 </Panel>

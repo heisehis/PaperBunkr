@@ -15,9 +15,6 @@
              x:DataType="vm:BookDetailScreenViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <!-- Book Detail as a book jacket (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §4): a colour wash in the book's spine
-         colour behind a flat cover with its spine edge, the serif title, flap copy, Continue / Edit / ⋯, the chapter ribbon and the series as
-         spines; then four tabs. A compact title bar pins once the jacket scrolls away. Series mode: a fanned stack, a per-book ribbon, the books. -->
     <UserControl.Styles>
         <Style Selector="Button.listRow">
             <Setter Property="Background" Value="Transparent" />
@@ -44,7 +41,6 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
-        <!-- Show more / Show less: a down chevron that flips to point up while the synopsis is open, on the shared chevron motion. -->
         <Style Selector="fi|SymbolIcon.synopsisChevron">
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
             <Setter Property="RenderTransform" Value="none" />
@@ -57,7 +53,6 @@
         <Style Selector="fi|SymbolIcon.synopsisChevron.open">
             <Setter Property="RenderTransform" Value="rotate(180deg)" />
         </Style>
-        <!-- The jacket's cover: flat, with a darker strip down its left edge for the spine. -->
         <Style Selector="Border.jacketCover">
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -70,7 +65,6 @@
     <ScrollViewer x:Name="DetailScroller">
         <Grid>
 
-            <!-- ================= BOOK MODE ================= -->
             <StackPanel Margin="0,0,0,48" IsVisible="{Binding IsBookMode}">
                 <books:CoverWash x:Name="Jacket" CoverKey="{Binding JacketCoverKey}" Padding="24,20,24,24">
                     <StackPanel Spacing="16">
@@ -82,7 +76,6 @@
                         </Button>
 
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="40">
-                            <!-- Cover with a spine edge -->
                             <Panel Grid.Column="0" VerticalAlignment="Top">
                                 <Border Classes="jacketCover" Width="220" Height="330" Background="{Binding CoverBrush}"
                                         controls:SharedElement.Key="{Binding JacketFlightKey}" controls:SharedElement.ImageSource="{Binding CoverImage}">
@@ -116,7 +109,6 @@
                                                          AutomationProperties.Name="Reading status" AutomationProperties.AutomationId="BookDetailStatus" />
                                 </StackPanel>
 
-                                <!-- Flap copy -->
                                 <TextBlock Classes="pbTextBody" Text="{Binding Summary}" Foreground="{DynamicResource PbTextMutedBrush}"
                                            FontFamily="{DynamicResource PbBookTitleFontFamily}" TextWrapping="Wrap" Margin="0,4,0,0"
                                            MaxLines="4" TextTrimming="WordEllipsis" IsVisible="{Binding !IsSynopsisExpanded}" />
@@ -131,7 +123,6 @@
                                     </StackPanel>
                                 </Button>
 
-                                <!-- Actions -->
                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                                     <Button Classes="primary" Command="{Binding ContinueCommand}" AutomationProperties.AutomationId="BookDetailContinue">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -171,7 +162,6 @@
                                     </Popup>
                                 </StackPanel>
 
-                                <!-- The chapter ribbon, with the series standing as spines beside it. -->
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="32" Margin="0,16,0,0">
                                     <books:ChapterRibbon Grid.Column="0" MaxWidth="520" HorizontalAlignment="Left" Width="520" VerticalAlignment="Bottom"
                                                          Segments="{Binding RibbonSegments}" Caption="{Binding RibbonCaption}"
@@ -203,7 +193,6 @@
                 </books:CoverWash>
 
                 <StackPanel Margin="24,8,24,0">
-                    <!-- Tabs (redesign §4.1). One StackPanel on purpose: TabStrip.Step groups a strip by visual parent. -->
                     <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
                         <StackPanel Orientation="Horizontal" Spacing="20">
                             <Button Classes="tab" Classes.active="{Binding IsOverviewTab}" Content="Overview"
@@ -225,7 +214,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- ===== Overview ===== -->
                     <StackPanel IsVisible="{Binding IsOverviewTab}" controls:Replace.On="{Binding IsOverviewTab}" Spacing="16" Margin="0,16,0,0">
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                             <Border Grid.Column="0" Classes="card">
@@ -295,7 +283,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- ===== Contents ===== -->
                     <StackPanel IsVisible="{Binding IsChaptersTab}" controls:Replace.On="{Binding IsChaptersTab}" Margin="0,16,0,0">
                         <ItemsControl ItemsSource="{Binding ChapterGroups}" IsVisible="{Binding HasChapters}">
                             <ItemsControl.ItemTemplate>
@@ -336,7 +323,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- ===== Notes ===== the only place Export lives. -->
                     <StackPanel IsVisible="{Binding IsNotesTab}" controls:Replace.On="{Binding IsNotesTab}" Margin="0,16,0,0" Spacing="12">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasNotes}" VerticalAlignment="Center">
@@ -411,7 +397,6 @@
                         </ItemsControl>
                     </StackPanel>
 
-                    <!-- ===== Your reading ===== -->
                     <StackPanel IsVisible="{Binding IsYourReadingTab}" controls:Replace.On="{Binding IsYourReadingTab}" Margin="0,16,0,0">
                         <ItemsControl ItemsSource="{Binding StatTiles}" AutomationProperties.AutomationId="BookDetailStats" IsVisible="{Binding ShowStats}">
                             <ItemsControl.ItemsPanel>
@@ -432,7 +417,6 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- ================= SERIES MODE ================= -->
             <StackPanel Margin="0,0,0,48" IsVisible="{Binding IsSeriesMode}">
                 <books:CoverWash CoverKey="{Binding JacketCoverKey}" Padding="24,20,24,24">
                     <StackPanel Spacing="16">
@@ -443,7 +427,6 @@
                             </StackPanel>
                         </Button>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="40">
-                            <!-- The fanned stack: up to three covers, the first in front. -->
                             <ItemsControl Grid.Column="0" ItemsSource="{Binding SeriesStack}" Width="240" Height="300" VerticalAlignment="Top">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><books:FannedStackPanel /></ItemsPanelTemplate>
@@ -495,7 +478,6 @@
         </Grid>
     </ScrollViewer>
 
-    <!-- Compact title bar (redesign §4.1): pins once the jacket has scrolled away, so Continue stays one click away. -->
     <Border x:Name="CompactBar" IsVisible="False" VerticalAlignment="Top" Padding="24,8"
             Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">

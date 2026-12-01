@@ -11,8 +11,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Keyboard reach on the Manga detail screen (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-detail-home-smart-design.md):
-/// focus lands on a chapter row with no prior click, Up/Down step between rows, a tab switch keeps focus inside, and no focus ring is clipped.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MangaDetailScreenFocusTests : IDisposable
 {

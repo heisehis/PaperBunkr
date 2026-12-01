@@ -4,43 +4,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>
-/// A stateful, forward-only Skia scanline-decode walk through one webtoon-strip page (docs/
-/// superpowers/specs/2026-09-09-reader-webtoon-strip-band-decode-design.md §4.1, rev 5). Exists
-/// because <c>SKCodec.GetPixels(..., SKCodecOptions{Subset})</c> - the API an earlier revision of
-/// this design assumed would give independent per-band decode - is rejected outright by Skia's own
-/// JPEG and PNG codecs (<c>onGetPixels</c> returns <c>kUnimplemented</c> for any subset request,
-/// verified by reading Skia's actual <c>SkJpegCodec.cpp</c>/<c>SkPngCodec.cpp</c> source). Real
-/// row-range extraction only exists, for formats that support it at all, via
-/// <see cref="SKCodec.StartScanlineDecode(SKImageInfo)"/> + <see cref="SKCodec.SkipScanlines"/> +
-/// <see cref="SKCodec.GetScanlines"/>, which can only move forward through the image, never seek
-/// backward - hence this class holds an open session rather than treating each band as an
-/// independent, stateless decode call.
-///
-/// <b>Not every format supports this</b> (rev 5, found by actually running it, not just reading
-/// source): PNG's codec implements neither a working scanline path nor a working incremental-
-/// decode-with-subset path in this SkiaSharp build - <see cref="TryCreate"/> probes
-/// <see cref="SKCodec.StartScanlineDecode(SKImageInfo)"/> up front and returns
-/// <see langword="null"/> if it doesn't succeed, so the caller (<see cref="ReaderImagePipeline"/>)
-/// can fall back to the ordinary whole-page decode path for that strip rather than assume banding
-/// always works.
-///
-/// Deliberately has no lock of its own - the <em>caller</em> supplies one via
-/// <paramref name="withLock"/> on every call to <see cref="ReadBand"/> (see that method's own doc
-/// comment for why this should be a lock scoped to this one session, not the pipeline's global
-/// container-read lock), chunked (design rev 4) so a large reverse-scroll-restart skip never holds
-/// it for its full duration, only one <see cref="ReaderImagePipeline.BandHeight"/>-sized chunk at a
-/// time. This class is otherwise a plain, independently-testable decode primitive: pass a no-op
-/// passthrough for the lock in a test and every other behavior (forward-only contract, correct
-/// pixels, chunk count) is verifiable without the pipeline at all.
-///
-/// <b>Progressive JPEG is held whole</b> (2026-10-10). A progressive file stores the picture as several passes over the whole
-/// image, so the codec has to read all of it before it can produce the first row: measured on a 720x12,041 page, opening a
-/// scanline session cost 70-113 ms and held about 34 MB, against 0-10 ms and 1 MB for a baseline file, and because a session
-/// only moves forward, every scroll back up paid that again. For those pages this class decodes the image once and serves
-/// any band, in any order, as a copy of its rows (<see cref="CanSeek"/>). Same memory as the codec was already holding, one
-/// decode per page instead of one per change of direction.
-/// </summary>
 internal sealed class StripDecodeSession : IDisposable
 {
     private readonly SKCodec? _codec;
@@ -62,13 +25,8 @@ internal sealed class StripDecodeSession : IDisposable
         PixelSize = new PixelSize(whole.Width, whole.Height);
     }
 
-    /// <summary>True when any band can be read at any time (the image is held decoded); false for the forward-only scanline walk.</summary>
     public bool CanSeek => _codec is null;
 
-    /// <summary>
-    /// Whether <paramref name="bytes"/> is a progressive JPEG: its frame header is SOF2 (marker FFC2), not baseline SOF0 or
-    /// extended SOF1. Walks the marker segments up to the first frame header; anything that is not a JPEG is not progressive.
-    /// </summary>
     internal static bool IsProgressiveJpeg(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8)
@@ -88,7 +46,7 @@ internal sealed class StripDecodeSession : IDisposable
             byte marker = bytes[i + 1];
             if (marker == 0xFF)
             {
-                i++; // fill byte
+                i++;
                 continue;
             }
 
@@ -99,12 +57,12 @@ internal sealed class StripDecodeSession : IDisposable
 
             if (marker == 0xDA || marker == 0xD9)
             {
-                return false; // scan data or end of image before any frame header
+                return false;
             }
 
             if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8))
             {
-                i += 2; // markers with no length
+                i += 2;
                 continue;
             }
 
@@ -120,7 +78,6 @@ internal sealed class StripDecodeSession : IDisposable
         return false;
     }
 
-    /// <summary>Decodes <paramref name="bytes"/> whole and returns a session that can read any band in any order, or null if it does not decode.</summary>
     internal static StripDecodeSession? TryCreateWhole(byte[] bytes, Action<Action> withLock)
     {
         SKBitmap? whole = null;
@@ -142,20 +99,10 @@ internal sealed class StripDecodeSession : IDisposable
         }
     }
 
-    /// <summary>
-    /// Opens a scanline-decode session on <paramref name="bytes"/>, or returns
-    /// <see langword="null"/> if this format/image doesn't actually support scanline decode (PNG,
-    /// per rev 5's finding - <c>SKCodecResult.Unimplemented</c>) or the bytes aren't a decodable
-    /// image at all. Uses the codec's own reported native <c>SKColorType</c>/<c>SKAlphaType</c>
-    /// rather than forcing a fixed one - an earlier draft hardcoded <c>Rgba8888</c>/<c>Opaque</c>
-    /// and PNG's <c>StartScanlineDecode</c> failed with <c>InvalidConversion</c> as a result; the
-    /// codec's own native format always succeeds (no conversion requested at all).
-    /// </summary>
     public static StripDecodeSession? TryCreate(byte[] bytes, Action<Action> withLock)
     {
         if (IsProgressiveJpeg(bytes))
         {
-            // Null here (it would not decode) sends the page down the pipeline's ordinary whole-page path, like any other failure.
             return TryCreateWhole(bytes, withLock);
         }
 
@@ -195,29 +142,10 @@ internal sealed class StripDecodeSession : IDisposable
         }
     }
 
-    /// <summary>The strip's true pixel size, read from the header at construction.</summary>
     public PixelSize PixelSize { get; }
 
-    /// <summary>The next source row this session hasn't yet skipped past or read. 0 before any <see cref="ReadBand"/> call.</summary>
     public int NextUnreadRow { get; private set; }
 
-    /// <summary>
-    /// Reads <paramref name="bandHeightRows"/> rows starting at <paramref name="bandStart"/> -
-    /// <b>forward-only</b>: <paramref name="bandStart"/> must be &gt;= <see cref="NextUnreadRow"/>.
-    /// A caller that needs an earlier row than this session has already passed must dispose this
-    /// session and open a fresh one (design §4.1's "backward or far-forward request" path) - this
-    /// method does not attempt to detect or recover from that itself, by design, so the forward-only
-    /// contract stays simple and testable.
-    /// </summary>
-    /// <param name="withLock">
-    /// Invoked once per chunk (at most <see cref="ReaderImagePipeline.BandHeight"/> rows of
-    /// skip-or-read work each) - the caller's lock-acquire-run-release wrapper.
-    /// <b>Should be a lock scoped to this specific session</b> (design rev 5) - these calls touch
-    /// only already-in-memory bytes on this session's own private <see cref="SKCodec"/>, never the
-    /// container, so reusing a pipeline-wide container-read lock here would only add unrelated
-    /// contention. A test can pass <c>action =&gt; action()</c> to run with no real locking at all.
-    /// </param>
-    /// <returns>The decoded band as an <see cref="SKBitmap"/> (caller disposes), or <see langword="null"/> if the strip's total height is exhausted before <paramref name="bandHeightRows"/> rows could be read, or any codec call failed/faulted (this session is then unusable and should be disposed).</returns>
     public SKBitmap? ReadBand(int bandStart, int bandHeightRows, Action<Action> withLock)
     {
         if (_codec is null)
@@ -239,8 +167,6 @@ internal sealed class StripDecodeSession : IDisposable
             return null;
         }
 
-        // Clip to the strip's real remaining height - the last band is usually shorter than a full
-        // BandHeight.
         int rowsAvailable = PixelSize.Height - bandStart;
         int rowsToRead = Math.Min(bandHeightRows, rowsAvailable);
         if (rowsToRead <= 0)
@@ -290,7 +216,6 @@ internal sealed class StripDecodeSession : IDisposable
         return bandBitmap;
     }
 
-    /// <summary>A copy of the requested rows out of the held image. <see cref="NextUnreadRow"/> stays 0: nothing is ever "passed".</summary>
     private SKBitmap? ReadBandFromWhole(int bandStart, int bandHeightRows, Action<Action> withLock)
     {
         if (bandHeightRows <= 0 || bandStart < 0 || bandStart >= PixelSize.Height)
@@ -302,7 +227,6 @@ internal sealed class StripDecodeSession : IDisposable
         SKBitmap? band = null;
         withLock(() =>
         {
-            // Under the lock the caller supplies, like every codec call: Dispose runs under the same one.
             if (_whole is not { } whole)
             {
                 return;

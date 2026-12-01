@@ -15,10 +15,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Keyboard behaviour that only shows up in the real main window (the shell's key handlers, the real input service, the app's real styles), with a library that has something in it. A screen hosted
-/// bare in a test window has repeatedly passed where the real one failed, so these walk the real thing.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class RealWindowKeyboardTests : IDisposable
 {
@@ -442,7 +438,6 @@ public class RealWindowKeyboardTests : IDisposable
 
             Assert.True(reached > 80, "Down got past the first group of 80 (highest series reached " + reached + "); trail: " + string.Join(",", trail.Take(60)) + "; focus now " + Describe(window.FocusManager!.GetFocusedElement()));
 
-            // And back up again: from wherever that left focus, Up has to climb out of the later groups into the first.
             var upTrail = new List<int>();
             int lowest = int.MaxValue;
             for (int i = 0; i < 200; i++)
@@ -470,7 +465,6 @@ public class RealWindowKeyboardTests : IDisposable
         {
             using var styles = AppStyles();
             using var tokens = AppResources();
-            // The shell takes its input service from the locator at construction, and the default is the do-nothing one with no actions to list.
             var previousService = InputServiceLocator.Current;
             InputServiceLocator.Current = new InputService(InputActionCatalog.CreateWithCoreActions(), new MemoryKeymapStore());
             try
@@ -488,7 +482,6 @@ public class RealWindowKeyboardTests : IDisposable
             rows[0].Focus(NavigationMethod.Directional);
             RunLayout(window);
 
-            // Down walks the list a row at a time, and the editor follows the focused row.
             for (int i = 1; i <= 3; i++)
             {
                 Press(window, Key.Down);
@@ -496,7 +489,6 @@ public class RealWindowKeyboardTests : IDisposable
                 Assert.Same(rows[i].DataContext, vm.Preferences.Shortcuts.SelectedRow);
             }
 
-            // Right goes into the editor pane, and Left comes back to the row that is selected.
             Press(window, Key.Right);
             var inPane = window.FocusManager!.GetFocusedElement();
             Assert.True(inPane is Visual v && v.GetVisualAncestors().OfType<ScrollViewer>().Any(s => s.Name == "PaneScroll"), "Right entered the editor pane, focus is on " + Describe(inPane));
@@ -598,7 +590,6 @@ public class RealWindowKeyboardTests : IDisposable
             var screen = window.GetVisualDescendants().OfType<LibraryScreen>().First();
             bool IsCard(object? e) => e is Button b && b.Classes.Contains("card");
 
-            // From a toolbar button, a few Down presses must reach the grid.
             var toolbarButton = screen.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled && b.Focusable && !b.Classes.Contains("card")
                 && b.TranslatePoint(default, window)!.Value.Y < 90 && b.TranslatePoint(default, window)!.Value.X > 300).OrderBy(b => b.TranslatePoint(default, window)!.Value.X).First();
             toolbarButton.Focus(NavigationMethod.Directional);
@@ -612,7 +603,6 @@ public class RealWindowKeyboardTests : IDisposable
 
             Assert.True(IsCard(window.FocusManager!.GetFocusedElement()), "Down from the toolbar reached the grid: " + string.Join(" -> ", toolbarTrail));
 
-            // And in the grid, Down has to carry on past the first group (20 series each).
             static string? NameOf(object? element) => element is Control { DataContext: var data } ? (data is Paperbunkr.App.Models.IssueListRow row ? row.SeriesName : data is Paperbunkr.App.Models.SeriesCardSample card ? card.Name : null) : null;
             var letters = new List<char>();
             for (int i = 0; i < 80; i++)
@@ -628,7 +618,6 @@ public class RealWindowKeyboardTests : IDisposable
 
             Assert.True(letters.Count >= 2 || !alphabetical, "Down reached a second letter group: " + string.Join(",", letters) + " ... focus on " + Describe(window.FocusManager!.GetFocusedElement()));
 
-            // And back up through the groups to the first.
             var up = new List<char>();
             for (int i = 0; i < 120; i++)
             {

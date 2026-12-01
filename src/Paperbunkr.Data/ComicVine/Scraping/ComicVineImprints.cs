@@ -1,23 +1,7 @@
 namespace Paperbunkr.Data.ComicVine.Scraping;
 
-/// <summary>
-/// Static imprint -&gt; parent-publisher map, ported verbatim from CE's real <c>cvimprints.py</c>
-/// (design doc §3) - the full 70-entry table, re-extracted directly from the actual extracted
-/// <c>ComicVineScraper-1.0.102</c> plugin source once it became available again on disk this session
-/// (a prior pass shipped only 8 hand-verified entries and explicitly flagged the rest as
-/// not-safe-to-guess; this replaces that placeholder). CE's own docstring is explicit: "Both the
-/// passed in and returned strings for these methods must EXACTLY match their corresponding values in
-/// the ComicVine database (i.e. case, punctuation, etc.)" - exact-match only, no normalization.
-///
-/// The user-editable override list (CE's advanced <c>IMPRINT=X--&gt;Y</c> settings lines) is a
-/// separate mechanism - see <see cref="FindParentPublisher"/>'s <paramref name="userOverrides"/>
-/// parameter, checked first so a user's own mapping always wins over this static table.
-/// </summary>
 public static class ComicVineImprints
 {
-    // Parent-publisher name constants match CE's own literal strings exactly (cvimprints.py's
-    // __ACTIONLAB/__DC/etc. module constants) - e.g. "Image" not "Image Comics", "Boom!" not
-    // "Boom! Studios" - since CE's own docstring requires an exact ComicVine-database-string match.
     private const string ActionLab = "Action Lab";
     private const string Amryl = "Amryl Entertainment";
     private const string Ape = "Ape Entertainment";
@@ -48,7 +32,7 @@ public static class ComicVineImprints
         ["2000AD"] = Dc,
         ["Adventure"] = Malibu,
         ["Aircel Publishing"] = Malibu,
-        ["America's Best Comics"] = Dc, // originally image
+        ["America's Best Comics"] = Dc,
         ["Amerotica "] = Nbm,
         ["Antimatter"] = Amryl,
         ["Apparat"] = Avatar,
@@ -75,7 +59,7 @@ public static class ComicVineImprints
         ["Focus"] = Dc,
         ["Helix"] = Dc,
         ["Hero Comics"] = Heroic,
-        ["Homage comics"] = Dc, // i.e. wildstorm
+        ["Homage comics"] = Dc,
         ["Hudson Street Press"] = Penguin,
         ["Icon Comics"] = Marvel,
         ["Impact"] = Dc,
@@ -119,12 +103,6 @@ public static class ComicVineImprints
         ["Zuda Comics"] = Dc,
     };
 
-    /// <summary>
-    /// Resolves <paramref name="imprint"/> to its parent publisher: checks
-    /// <paramref name="userOverrides"/> first (a user's own mapping always wins), then the static
-    /// table above, and returns <paramref name="imprint"/> unchanged if neither has an exact match -
-    /// matching CE's own fallback behavior exactly.
-    /// </summary>
     public static string FindParentPublisher(string imprint, IReadOnlyDictionary<string, string>? userOverrides = null)
     {
         string trimmed = imprint.Trim();

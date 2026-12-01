@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>What an on-demand Metron look-up for one series found.</summary>
 public sealed record MetronUniverseLookupResult(bool Reachable, IReadOnlyList<string> Universes, int IssuesChecked)
 {
     public string Describe() => !Reachable
@@ -20,7 +19,6 @@ public sealed record MetronUniverseLookupResult(bool Reachable, IReadOnlyList<st
 
 public sealed record MetronUniverseScanResult(IReadOnlyList<MetronUniverseInfo> Universes, int IssuesChecked);
 
-/// <summary>Looks up issue universe associations using stored provider identities. Discovery is read-only; callers choose when to persist memberships.</summary>
 public static class ContinuityMetronSeriesLookup
 {
     private const int MaxIssuesToTry = 4;
@@ -86,9 +84,6 @@ public static class ContinuityMetronSeriesLookup
 
         }
 
-        // ComicVine scraping may have preserved only the series identity. Metron can bridge that
-        // exact external ID to its series; inspect a small sample of that series' issues for the
-        // universe tags. Never substitute a name search here.
         if (found.Count == 0 && comicVineSeriesId is int cvSeriesId && provider is IComicSeriesLookup seriesLookup)
         {
             var seriesHits = await seriesLookup.FindSeriesByComicVineIdAsync(cvSeriesId, cancellationToken).ConfigureAwait(false);
@@ -114,7 +109,6 @@ public static class ContinuityMetronSeriesLookup
         return new MetronUniverseScanResult(found.Values.ToList(), attempted);
     }
 
-    /// <summary>Existing detail-screen action: perform the read-only lookup, then apply its findings using the shared scraper path.</summary>
     public static async Task<MetronUniverseLookupResult> RunAsync(PaperbunkrDbContext context, int seriesId, IComicProvider provider, CancellationToken cancellationToken)
     {
         MetronUniverseScanResult scan;

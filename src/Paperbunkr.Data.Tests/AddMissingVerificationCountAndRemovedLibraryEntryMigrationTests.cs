@@ -5,15 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddMissingVerificationCountAndRemovedLibraryEntry</c> migration
-/// (docs/superpowers/specs/2026-09-06-missing-files-library-health-design.md): a plain int column
-/// on Issues, a plain nullable DateTime column on AppSettings, and a brand-new RemovedLibraryEntries
-/// table. <c>Down</c> drops the new table but is a deliberate no-op for the two column adds (see the
-/// migration's own comment) - a <c>DropColumn</c> on Issues/AppSettings would trigger SQLite's
-/// full-table rebuild, silently dropping the orphaned <c>LibraryGroupField</c> family of columns and
-/// breaking later <c>Down()</c> steps in a rollback chain.
-/// </summary>
 public class AddMissingVerificationCountAndRemovedLibraryEntryMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260906030530_AddScheduledTaskState";

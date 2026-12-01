@@ -18,10 +18,8 @@ public enum BookWriteBackResult
 {
     Success,
 
-    /// <summary>Everything the file should hold is already in it.</summary>
     SkippedAlreadyCurrent,
 
-    /// <summary>Only EPUB has a free, safe writer. PDF / FB2 / MOBI are a deliberate, visible skip.</summary>
     SkippedUnsupportedFormat,
 
     SkippedMissingFile,
@@ -35,12 +33,6 @@ public readonly record struct BookWriteBackOutcome(BookWriteBackResult Result, s
         or BookWriteBackResult.SkippedMissingFile or BookWriteBackResult.SkippedReadOnly;
 }
 
-/// <summary>
-/// Writes a <see cref="Book"/>'s metadata back into its EPUB's OPF (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §7).
-/// Same safety shape as the comic write-back: patch a sibling <c>.pbwrite-*.tmp</c> copy, prove it still opens, then swap it in with
-/// <see cref="File.Replace(string,string,string?)"/> while the live-folder watcher is told to ignore the churn
-/// (<see cref="FileWriteBackCoordinator"/>), so the book is never flagged missing. Never throws: every failure is an outcome.
-/// </summary>
 public class BookFileWriteBackService
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -55,7 +47,6 @@ public class BookFileWriteBackService
         _contextFactory = contextFactory;
     }
 
-    /// <summary>The "automatic" path: does nothing unless both write-back switches are on. Returns the number of files rewritten.</summary>
     public async Task<int> AutoWriteAsync(IEnumerable<int> bookIds, CancellationToken ct = default)
     {
         using (var context = _contextFactory())
@@ -122,7 +113,6 @@ public class BookFileWriteBackService
         }
     }
 
-    /// <summary>Patches the EPUB at <paramref name="path"/> in place (via a validated sibling copy). Exposed for tests.</summary>
     internal static BookWriteBackOutcome PatchEpub(string path, OpfBookData data)
     {
         string tempPath = path + ".pbwrite-" + Guid.NewGuid().ToString("N") + ".tmp";
@@ -162,7 +152,6 @@ public class BookFileWriteBackService
                 document.Save(writer, SaveOptions.DisableFormatting);
             }
 
-            // Prove the patched copy still opens before it replaces the original.
             using (new EpubBookSource(tempPath))
             {
             }

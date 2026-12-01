@@ -9,7 +9,6 @@ using Paperbunkr.Data.ReadingLists.Matching;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Matching-relevant identity at a committed operation boundary.</summary>
 internal sealed record ReadingListIssueIdentity(
     int IssueId,
     int SeriesId,
@@ -23,11 +22,6 @@ internal sealed record ReadingListIssueIdentity(
     string? MetronIssueId,
     string? MetronSeriesId);
 
-/// <summary>
-/// Captures identity and runs the existing conservative healer after an operation has saved. The
-/// changed issue set includes every issue in an affected series, so a series rename can find rows
-/// that were waiting for any comic in that series.
-/// </summary>
 internal static class ReadingListHealingCoordinator
 {
     public static IReadOnlyDictionary<int, ReadingListIssueIdentity> Capture(
@@ -97,8 +91,6 @@ internal static class ReadingListHealingCoordinator
         }
         catch (Exception ex) when (ex is DbUpdateException or InvalidOperationException or SqliteException)
         {
-            // The metadata operation has already committed. A busy or stale read must never turn
-            // that successful edit into an apparent failure; the list can be rechecked later.
             return HealResult.Nothing;
         }
     }

@@ -4,18 +4,10 @@ using Paperbunkr.Data.Events;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>What <see cref="ReadingListMerger.Merge"/> did.</summary>
 public sealed record ReadingListMergeResult(int AddedCount, int FilledCount, bool DeletedOther);
 
-/// <summary>
-/// Merges one reading list into another (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §7, decision
-/// Q16). The target keeps its order; each issue only the other list has goes in right after the last issue both lists share that
-/// precedes it in the other list (at the top when none does). The other list's notes, role and group label fill the target's
-/// blanks and never overwrite them. The caller owns <c>SaveChanges</c>; the change is announced once.
-/// </summary>
 public static class ReadingListMerger
 {
-    /// <summary>How many issues <see cref="Merge"/> would add - for the confirm dialog.</summary>
     public static int CountToAdd(PaperbunkrDbContext context, int intoListId, int fromListId)
     {
         var into = context.ReadingListItems.Where(i => i.ReadingListId == intoListId).Select(i => i.IssueId).ToHashSet();
@@ -42,7 +34,7 @@ public static class ReadingListMerger
 
         var added = new List<int>();
         int filled = 0;
-        ReadingListItem? anchor = null;          // the last shared item seen so far, walking the other list in order
+        ReadingListItem? anchor = null;
         int insertedAfterAnchor = 0;
         foreach (var source in from.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
         {

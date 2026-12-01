@@ -6,8 +6,6 @@
              x:Class="Paperbunkr.App.Controls.Books.ChapterRibbon"
              x:Name="Root" ClipToBounds="False">
 
-    <!-- Progress through a book chapter by chapter, or a series book by book (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §2).
-         Each segment is a button: it opens that chapter (or that book); the keyboard moves between them with the arrow keys. -->
     <UserControl.Styles>
         <Style Selector="Button.ribbonSegment">
             <Setter Property="Background" Value="Transparent" />

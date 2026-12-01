@@ -7,7 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Reading units, paged/scroll layout, the footer and Go to page (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookReaderLayoutTests : IDisposable
 {
@@ -36,7 +35,6 @@ public class BookReaderLayoutTests : IDisposable
         }
     }
 
-    // The fixture's second file packs two contents entries ("The End", "Epilogue"), so the book has three units in two files.
     private BookReaderScreenViewModel Open(string? printPageList = null)
     {
         EpubFixture.Create(_epub, packedChapter2: true, printPageList: printPageList);
@@ -117,10 +115,10 @@ public class BookReaderLayoutTests : IDisposable
     public void LayoutIsRememberedAndPagedRefusesAutoScroll()
     {
         var vm = Open();
-        Assert.True(vm.IsPaged); // the default
+        Assert.True(vm.IsPaged);
 
         vm.ToggleAutoScrollCommand.Execute(null);
-        vm.IsAutoScrolling = true; // the font sheet's switch
+        vm.IsAutoScrolling = true;
         Assert.False(vm.IsAutoScrolling);
 
         vm.SetLayoutCommand.Execute(BookReaderLayout.Scroll);
@@ -132,7 +130,7 @@ public class BookReaderLayoutTests : IDisposable
         vm.ToggleAutoScrollCommand.Execute(null);
         Assert.True(vm.IsAutoScrolling);
         vm.Layout = BookReaderLayout.Paged;
-        Assert.False(vm.IsAutoScrolling); // switching to paged stops it
+        Assert.False(vm.IsAutoScrolling);
     }
 
     [Fact]
@@ -182,7 +180,7 @@ public class BookReaderLayoutTests : IDisposable
         vm.GoToPageText = "2";
         vm.GoToPageCommand.Execute(null);
 
-        Assert.Equal(1, vm.CurrentUnitIndex); // page 2's marker sits in "The End", before the Epilogue
+        Assert.Equal(1, vm.CurrentUnitIndex);
         Assert.StartsWith("p. 2 of 2", vm.ProgressLabel);
     }
 }

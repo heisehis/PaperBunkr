@@ -12,7 +12,6 @@ public sealed record RecommendationCandidate(int SourceSeriesId, int TargetSerie
 public sealed record RecommendationSignals(decimal RelationScore, decimal ContinuityScore, decimal EventScore, decimal CollectionScore,
     decimal CharacterScore, decimal CreatorScore, decimal GenreScore, decimal TagScore, decimal PublisherScore = 0, decimal EraScore = 0);
 
-/// <summary>Local, read-only recommendations. Scalar/index projections discover candidates; only the best 200 get a full score.</summary>
 public static class RecommendationResolver
 {
     public const int CandidateLimit = 200;
@@ -29,7 +28,6 @@ public static class RecommendationResolver
             .Select(s => new { s.Id, s.Name, s.Genre, s.Publisher, s.Imprint }).ToDictionary(s => s.Id);
         if (!metadata.TryGetValue(seriesId, out var source)) return Array.Empty<RecommendationCandidate>();
 
-        // These are bounded scalar rows, not tracked graphs with thousands of Issues/Tags/Creators materialised per series.
         var characters = context.CharacterAppearances.AsNoTracking().Where(a => !a.Issue!.IsPlaceholder)
             .Select(a => new { a.Issue!.SeriesId, a.CharacterId }).Distinct().ToList()
             .GroupBy(a => a.SeriesId).ToDictionary(g => g.Key, g => g.Select(a => a.CharacterId).ToHashSet());
@@ -52,7 +50,6 @@ public static class RecommendationResolver
         string? Dominant(IEnumerable<string?> values, string? fallback) => values.Where(v => !string.IsNullOrWhiteSpace(v))
             .GroupBy(v => v!.Trim(), StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.Key).FirstOrDefault() ?? fallback;
-        // Issue metadata is the editable source of truth; the legacy series publisher is only a fallback.
         var publication = metadata.Values.ToDictionary(s => s.Id, s => (
             Publisher: Dominant(publicationRows[s.Id].Select(i => i.Publisher), s.Publisher),
             Imprint: Dominant(publicationRows[s.Id].Select(i => i.Imprint), s.Imprint),

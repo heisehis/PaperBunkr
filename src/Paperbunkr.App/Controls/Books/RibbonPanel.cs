@@ -7,7 +7,6 @@ using Paperbunkr.App.Services.Books;
 
 namespace Paperbunkr.App.Controls.Books;
 
-/// <summary>Lays the ribbon's segments out in one row, each as wide as its <see cref="RibbonSegment.Weight"/> share (read from the child's DataContext).</summary>
 public sealed class RibbonPanel : Panel
 {
     public const double Gap = 4;

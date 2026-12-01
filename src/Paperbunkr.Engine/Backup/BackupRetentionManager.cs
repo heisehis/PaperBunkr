@@ -6,9 +6,6 @@ using cYo.Common.Win32;
 
 namespace cYo.Projects.ComicRack.Engine.Backup
 {
-	/// <summary>
-	/// Manages backup retention policy.
-	/// </summary>
 	internal class BackupRetentionManager
 	{
 		public void CleanOldBackups(string backupLocation, int backupsToKeep)

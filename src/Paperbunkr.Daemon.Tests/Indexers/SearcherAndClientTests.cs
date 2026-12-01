@@ -31,22 +31,21 @@ public class ReleaseSearcherTests
         var found = await searcher.SearchAsync(new IndexerQuery("X-Men", "5"), CancellationToken.None);
 
         Assert.Single(found);
-        Assert.Equal(new[] { "X-Men 5" }, indexer.Queries);           // stopped at the first accepted hit
+        Assert.Equal(new[] { "X-Men 5" }, indexer.Queries);
         Assert.DoesNotContain(indexer.Queries, q => q.Contains("X Men"));
     }
 
     [Fact]
     public async Task FallsBackToTheSanitizedAlias_OnlyWhenTheStrictPassYieldsNothingAcceptable()
     {
-        // Strict text finds only an unrelated release; the alias text finds the real one.
         var indexer = new FakeIndexer(q => q.StartsWith("Amazing Spider Man") ? new[] { R("Amazing Spider Man 005 (2026)") } : new[] { R("Totally Different 5") });
         var searcher = new ReleaseSearcher(indexer, new ScoringOptions());
 
         var found = await searcher.SearchAsync(new IndexerQuery("Amazing Spider-Man", "5"), CancellationToken.None);
 
         Assert.Single(found);
-        Assert.Contains(indexer.Queries, q => q.StartsWith("Amazing Spider-Man "));   // strict tried first
-        Assert.Contains(indexer.Queries, q => q.StartsWith("Amazing Spider Man "));   // then the alias
+        Assert.Contains(indexer.Queries, q => q.StartsWith("Amazing Spider-Man "));
+        Assert.Contains(indexer.Queries, q => q.StartsWith("Amazing Spider Man "));
         Assert.True(indexer.Queries.FindIndex(q => q.StartsWith("Amazing Spider-Man ")) < indexer.Queries.FindIndex(q => q.StartsWith("Amazing Spider Man ")));
     }
 
@@ -80,7 +79,7 @@ public class ReleaseSearcherTests
         var found = await searcher.SearchAsync(new IndexerQuery("Batman", "5"), CancellationToken.None);
 
         Assert.Equal(2, found.Count);
-        Assert.Equal(new[] { "a", "b" }, found.Select(f => f.Release.Guid));   // "a" kept at its best score (50 seeders)
+        Assert.Equal(new[] { "a", "b" }, found.Select(f => f.Release.Guid));
         Assert.True(found[0].Score >= found[1].Score);
     }
 }
@@ -136,9 +135,9 @@ public class ProwlarrSearchClientTests
 
         var found = await client.SearchAsync("Spawn 263", CancellationToken.None);
 
-        Assert.Equal(new[] { "g1", "g3" }, found.Select(f => f.Guid));           // usenet and the blank-title row are dropped
-        Assert.Equal("magnet:?xt=urn:btih:AAA", found[0].DownloadUrl);           // magnet preferred over the .torrent URL
-        Assert.Equal("http://p/dl/3", found[1].DownloadUrl);                     // falls back to downloadUrl when there is no magnet
+        Assert.Equal(new[] { "g1", "g3" }, found.Select(f => f.Guid));
+        Assert.Equal("magnet:?xt=urn:btih:AAA", found[0].DownloadUrl);
+        Assert.Equal("http://p/dl/3", found[1].DownloadUrl);
         Assert.Equal(12, found[0].Seeders);
         Assert.Equal(50L * 1024 * 1024, found[0].SizeBytes);
         Assert.Equal("IndexerA", found[0].Indexer);

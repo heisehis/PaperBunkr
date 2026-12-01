@@ -2,11 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddPreOpenNextIssue</c> migration (docs/superpowers/specs/2026-09-25-comic-reader-performance-
-/// design.md A): <c>AppSettings.PreOpenNextIssue</c>, default on. <c>Down</c> is a deliberate no-op, so - per the up-down-up
-/// antipattern note - only the migrate-to-HEAD default and round-trip are asserted.
-/// </summary>
 public class AddPreOpenNextIssueMigrationTests : IDisposable
 {
     private readonly string _dbPath;

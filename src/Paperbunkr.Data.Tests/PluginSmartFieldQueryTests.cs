@@ -4,12 +4,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Plugin smart fields in the Smart List engine (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-
-/// design.md §D1): a <see cref="SmartListField.CustomValue"/> condition on a registered plugin field compares as its declared type, a
-/// missing value of a typed field never matches, and an unregistered name keeps CE's text comparison. The registry is process-wide,
-/// so these tests use field names no other test touches and restore it afterwards.
-/// </summary>
 public sealed class PluginSmartFieldQueryTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_pluginfields_{Guid.NewGuid():N}.db");
@@ -77,7 +71,6 @@ public sealed class PluginSmartFieldQueryTests : IDisposable
     [Fact]
     public void A_number_field_compares_numerically_not_as_text()
     {
-        // As text "40" < "5"; as numbers it isn't.
         Assert.Equal(new[] { "2" }, Numbers("pfq.days", SmartListOperator.GreaterThan, "5"));
         Assert.Equal(new[] { "1" }, Numbers("pfq.days", SmartListOperator.LessThan, "5"));
         Assert.Equal(new[] { "1", "2" }, Numbers("pfq.days", SmartListOperator.InRange, "1", "100"));
@@ -107,7 +100,6 @@ public sealed class PluginSmartFieldQueryTests : IDisposable
     [Fact]
     public void A_text_field_and_an_unregistered_name_keep_the_text_comparison()
     {
-        // CE: a missing custom value is the empty string, so "is ''" matches every issue without it.
         Assert.Equal(new[] { "2", "3", "4" }, Numbers("pfq.mood", SmartListOperator.Is, ""));
         Assert.Equal(new[] { "1" }, Numbers("pfq.mood", SmartListOperator.Is, "calm"));
 

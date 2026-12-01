@@ -7,17 +7,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// One column of a detail list (docs/superpowers/specs/2026-10-19-detail-layouts-v2-design.md). <see cref="Field"/> is an
-/// <see cref="IssueListSortField"/> name (any Library field with a Display projection) or a detail-only key
-/// (<see cref="DetailColumnKeys"/>). A string so one list holds both kinds and v1 JSON (<c>"Field":"FullTitle"</c>) still reads.
-/// </summary>
 public sealed record DetailListColumn(string Field, bool Visible = true, double Width = 120);
 
-/// <summary>
-/// State saved for one detail type (v2). Comic: Poster captions and overlays, List columns, Card elements, cover fit, sort and
-/// group. Manga: chapter columns, sort and group. The <c>Legacy*</c> members only read v1 JSON and are never written.
-/// </summary>
 public sealed record DetailListLayoutState(
     DetailIssueViewMode ViewMode = DetailIssueViewMode.Poster,
     IReadOnlyList<IssueListSortField>? CaptionFields = null,
@@ -75,13 +66,10 @@ public sealed record DetailListLayoutState(
         });
 }
 
-/// <summary>The grouping values a detail layout stores: today's grouping, none, or a Library group field / virtual tag.</summary>
 public static class DetailGrouping
 {
-    /// <summary>Comic default: one section per run (volume), headed "{writer} ({volume})" - the grouping the Issues tab always had.</summary>
     public const string Run = "run";
 
-    /// <summary>Manga default: one section per volume, "No volume" last.</summary>
     public const string Volume = "volume";
 
     public const string None = "none";
@@ -101,10 +89,8 @@ public static class DetailGrouping
         value is not null && value.StartsWith(VirtualTagPrefix, StringComparison.Ordinal) && int.TryParse(value[VirtualTagPrefix.Length..], out int id) ? id : null;
 }
 
-/// <summary>The detail-only column keys, and how every column key reads as a name.</summary>
 public static class DetailColumnKeys
 {
-    /// <summary>The read / in-progress glyph (comic and manga).</summary>
     public const string ReadStatus = "ReadStatus";
 
     public const string NewStatus = "NewStatus";
@@ -116,7 +102,6 @@ public static class DetailColumnKeys
 
     public static IReadOnlyList<string> MangaOnly { get; } = new[] { NewStatus, ReadStatus, Bookmark, Missing, Progress };
 
-    /// <summary>Library fields that can be a column (they have a Display projection), in catalog order.</summary>
     public static IReadOnlyList<IssueListSortField> CatalogColumns { get; } =
         IssueListFieldCatalog.ColumnFields.Select(d => d.Field).ToList();
 
@@ -141,7 +126,6 @@ public static class DetailColumnKeys
     };
 }
 
-/// <summary>Tolerant JSON, v1 upgrade and catalog normalization for detail-screen layouts.</summary>
 public static class DetailListLayoutStateJson
 {
     public const double MinColumnWidth = 24;
@@ -173,7 +157,6 @@ public static class DetailListLayoutStateJson
         }
     }
 
-    /// <summary>Upgrades v1 members, drops unknown fields, clamps widths and fills anything missing from the built-in defaults.</summary>
     public static DetailListLayoutState Normalize(DetailListLayoutState state, bool manga = false)
     {
         var comic = DetailListLayoutState.ComicDefault;
@@ -202,7 +185,6 @@ public static class DetailListLayoutStateJson
         };
     }
 
-    /// <summary>v1 (2026-10-18) stored Poster/Card as fixed field sets and the chapter sort as Number/Date; map them onto v2 (spec Q13).</summary>
     private static DetailListLayoutState Upgrade(DetailListLayoutState state)
     {
         if (state.LegacyPosterFields is { } poster && state.CaptionFields is null)
@@ -275,7 +257,6 @@ public static class DetailListLayoutStateJson
     {
         if (elements is null) return fallback.ToList();
 
-        // An issue card has no series summary line; keep everything else the Library tiles offer.
         return elements.Where(e => Enum.IsDefined(e) && e != TileTextElement.Summary).Distinct().ToList();
     }
 
@@ -304,13 +285,11 @@ public enum DetailListFieldKind
     Status,
 }
 
-/// <summary>A rendered value for one configurable detail-list column.</summary>
 public sealed record DetailListCell(string Field, string Text, double Width, DetailListFieldKind Kind = DetailListFieldKind.Text, string Header = "")
 {
     public string AccessibleLabel => string.IsNullOrWhiteSpace(Header) ? Text : $"{Header}: {Text}";
 }
 
-/// <summary>One header cell above a detail list: the column's name and width, the target of the resize and reorder drags.</summary>
 public sealed partial class DetailListHeaderCell : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     public required string Field { get; init; }

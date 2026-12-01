@@ -8,11 +8,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Backs the persistent bottom status bar (docs/superpowers/specs/2026-09-03-activity-center-
-/// design.md). Left region: a static library total. Right region: the activity indicator, which
-/// mirrors <see cref="IActivityService"/> aggregate state and toggles the Activity Center.
-/// </summary>
 public sealed partial class StatusBarViewModel : ViewModelBase
 {
     private readonly IActivityService _activity;
@@ -32,11 +27,9 @@ public sealed partial class StatusBarViewModel : ViewModelBase
     [ObservableProperty]
     private string _contextText = "";
 
-    /// <summary>True when any non-upkeep job is running - drives the indicator's pulse + visibility beyond the idle dot.</summary>
     [ObservableProperty]
     private bool _hasActiveJobs;
 
-    /// <summary>"340 / 1,200", "2 running", or "" when idle.</summary>
     [ObservableProperty]
     private string _indicatorText = "";
 
@@ -48,7 +41,6 @@ public sealed partial class StatusBarViewModel : ViewModelBase
 
     public IRelayCommand ToggleActivityCenterCommand { get; }
 
-    /// <summary>Re-query the library total. Cheap aggregate; throttled to once / 3s. Runs on a background thread.</summary>
     public void RefreshLibraryStats(bool force = false)
     {
         if (!force && DateTime.UtcNow - _lastStatsRefreshUtc < TimeSpan.FromSeconds(3))
@@ -62,13 +54,11 @@ public sealed partial class StatusBarViewModel : ViewModelBase
             try
             {
                 var (comics, bytes) = _libraryStatsProvider();
-                // "issue", not "comic" - the total spans manga/manhwa/manhua too (2026-09-26 library audit).
                 string text = $"{comics:N0} issue{(comics == 1 ? "" : "s")} · {FormatBytes(bytes)}";
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => ContextText = text);
             }
             catch
             {
-                // A status-line number is never worth surfacing a failure for.
             }
         });
     }
@@ -96,7 +86,6 @@ public sealed partial class StatusBarViewModel : ViewModelBase
         UnreadAlertCount = _activity.Alerts.Count;
         HasAlerts = UnreadAlertCount > 0;
 
-        // A finished scan/import changes the library total.
         RefreshLibraryStats();
     }
 

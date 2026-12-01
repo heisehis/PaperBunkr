@@ -18,24 +18,16 @@
              x:DataType="vm:ContinuityPageViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <!-- A continuity's Overview (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Continuity page"):
-         Add series (when open), Needs attention, Series as runs (Automatic) or a draggable wall (Custom), then Events in order. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <!-- Key characters / teams: the shared entity tile (docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §8). Open on the map
-             moved from a hover button on the art to the tile's context menu (this view model's IContextMenuProvider). -->
         <DataTemplate x:Key="EntityTileTemplate" x:DataType="cs:OverviewEntity">
             <epv:EntityTile DataContext="{Binding Tile}" Margin="0,0,8,8"
                             Command="{Binding $parent[views:ContinuityOverviewView].((vm:ContinuityPageViewModel)DataContext).OpenEntityCommand}"
                             CommandParameter="{Binding $parent[ContentPresenter].DataContext}" />
         </DataTemplate>
-        <!-- The hover buttons' dark #B0000000 scrim and white glyphs are deliberate: they always sit on arbitrary cover art,
-             the same exemption DetailHero documents (and OverlayShell's own scrim uses). -->
-        <!-- One poster: a member series (progress ring, name, years; hover: note, remove; the multi-select tick) or a dimmed
-             placeholder for a continuation you don't own, which opens comics.org. -->
         <DataTemplate x:Key="PosterTemplate" x:DataType="models:ContinuityPosterItem">
             <StackPanel Orientation="Horizontal">
                 <fi:SymbolIcon Symbol="ArrowRight" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentBrush}"
@@ -115,7 +107,6 @@
 
     <StackPanel Margin="24,16,24,0" Spacing="18">
 
-        <!-- Browse the selected continuity's Metron universe independently of library-wide Suggestions & checks. -->
         <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12"
                 IsVisible="{Binding IsMetronSeriesBrowserOpen}">
             <StackPanel Spacing="8">
@@ -163,7 +154,6 @@
             </StackPanel>
         </Border>
 
-        <!-- Add series -->
         <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12"
                 IsVisible="{Binding IsAddingSeries}">
             <StackPanel Spacing="8">
@@ -193,7 +183,6 @@
                                               CommandParameter="{Binding}" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                        <!-- "Also in: X, Y" - the series already belongs to other continuities (smart features §7.1). -->
                                         <TextBlock Text="{Binding OtherContinuities}" IsVisible="{Binding HasOtherContinuities}" FontSize="11"
                                                    Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding OtherContinuities}" />
                                     </StackPanel>
@@ -208,7 +197,6 @@
             </StackPanel>
         </Border>
 
-        <!-- Needs attention -->
         <Border Classes="attention" IsVisible="{Binding HasAttention}">
             <WrapPanel>
                 <TextBlock Text="Needs attention" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}"
@@ -218,9 +206,6 @@
                 <Button Classes="attentionItem" Content="{Binding ConnectionsAttention.Text}"
                         IsVisible="{Binding ConnectionsAttention, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
                     <Button.Flyout>
-                        <!-- Fixed width, no sideways scroll: Fluent's flyout caps its content near 456px, so anything wider
-                             was clipped (the Accept / Dismiss buttons fell off the right edge). Virtualized - a big continuity
-                             can have well over a hundred to review. -->
                         <Flyout Placement="BottomEdgeAlignedLeft">
                             <StackPanel Width="400" Spacing="6">
                                 <TextBlock Text="{Binding ConnectionsAttention.Text}" Classes="csSection" />
@@ -295,7 +280,6 @@
             </WrapPanel>
         </Border>
 
-        <!-- Series -->
         <StackPanel Spacing="10">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Grid.Column="0" Classes="csSection" Text="{Binding SeriesHeader}" />
@@ -328,7 +312,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Automatic: runs, then Standalone -->
             <StackPanel Spacing="14" IsVisible="{Binding IsAutomaticOrder}">
                 <ItemsControl ItemsSource="{Binding Runs}">
                     <ItemsControl.ItemTemplate>
@@ -344,15 +327,12 @@
                 </ItemsControl>
                 <StackPanel Spacing="6" IsVisible="{Binding HasStandalone}">
                     <TextBlock Text="Standalone" Classes="csFaint" FontSize="11" IsVisible="{Binding HasRuns}" />
-                    <!-- Virtualized (a big continuity has hundreds of standalone series); posters are a fixed size, so the uniform
-                         wrap panel the Library grids use fits. -->
                     <ItemsControl ItemsSource="{Binding StandalonePosters}" ItemTemplate="{StaticResource PosterTemplate}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:VirtualizingWrapPanel ItemWidth="108" ItemHeight="222" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </StackPanel>
             </StackPanel>
 
-            <!-- Custom: the stored order, dragged (Ctrl+←/→ on a focused poster does the same) -->
             <StackPanel Spacing="6" IsVisible="{Binding IsCustomOrder}">
                 <TextBlock Text="Drag posters to arrange them. This order sets the map's lanes and the reading-list export." Classes="csFaint" />
                 <ItemsControl x:Name="CustomWall" ItemsSource="{Binding CustomPosters}" ItemTemplate="{StaticResource PosterTemplate}"
@@ -378,7 +358,6 @@
                 </ItemsControl>
             </ScrollViewer>
         </StackPanel>
-        <!-- Events in order -->
         <StackPanel Spacing="4" IsVisible="{Binding HasEvents}">
             <TextBlock Classes="csSection" Text="{Binding EventsHeader}" Margin="0,0,0,6" />
             <ItemsControl ItemsSource="{Binding EventsInOrder}">

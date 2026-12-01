@@ -10,11 +10,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Draws a collection's icon of any kind (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md): a FluentIcons symbol or a bundled hero shape in
-/// <see cref="Accent"/>, a publisher logo or a "My icons" image in its own colours, all fitted into an <see cref="IconSize"/> square. <see cref="Value"/> is the stored
-/// <c>Collection.IconGlyph</c> text; a value that cannot be drawn leaves the control empty (callers show the accent dot instead, through their own HasGlyph).
-/// </summary>
 public sealed class CollectionGlyphView : Decorator
 {
     public static readonly StyledProperty<string?> ValueProperty =
@@ -41,7 +36,6 @@ public sealed class CollectionGlyphView : Decorator
 
     public IBrush? Accent { get => GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
 
-    /// <summary>What is drawn now, for tests: the kind, or null when empty.</summary>
     public CollectionIconKind? DrawnKind { get; private set; }
 
     private void Rebuild()
@@ -74,7 +68,6 @@ public sealed class CollectionGlyphView : Decorator
         var image = new Image { Width = size, Height = size, Stretch = Stretch.Uniform };
         int version = _loadVersion;
 
-        // Twice the display size so the downscale stays crisp at 150-200 % scaling; rendered off the UI thread and cached.
         int box = (int)Math.Ceiling(size * 2);
         _ = CollectionIconImages.GetAsync(fileName, box).ContinueWith(task =>
         {
@@ -97,7 +90,6 @@ public sealed class CollectionGlyphView : Decorator
         return symbol;
     }
 
-    /// <summary>The accent, or with none set the inherited foreground (a local null would hide the icon).</summary>
     private void SetForeground(SymbolIcon symbol)
     {
         if (Accent is { } accent)
@@ -123,7 +115,6 @@ public sealed class CollectionGlyphView : Decorator
         return path;
     }
 
-    /// <summary>The accent, or with none set (the picker's tiles) the inherited text colour, like a <see cref="SymbolIcon"/>.</summary>
     private void SetFill(Avalonia.Controls.Shapes.Path path)
     {
         if (Accent is { } accent)

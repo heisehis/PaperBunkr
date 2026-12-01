@@ -3,7 +3,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Pure helpers behind the Edit Collection dialog's custom-accent flyout.</summary>
 public class AccentColorInputTests
 {
     [Theory]

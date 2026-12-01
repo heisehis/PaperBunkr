@@ -4,10 +4,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="NavigationCliArgs.TryParseOpenArg"/> (docs/superpowers/specs/2026-08-30-
-/// app-shell-navigation-history-design.md) - pure string parsing, no Avalonia app context needed.
-/// </summary>
 public class NavigationCliArgsTests
 {
     [Theory]
@@ -99,12 +95,6 @@ public class NavigationCliArgsTests
     }
 }
 
-/// <summary>
-/// Exercises <see cref="NavigationCliArgs.TryParseFilePathArg"/> (docs/superpowers/specs/2026-09-13-
-/// open-file-on-launch-design.md) - the bare file-path shape Windows' own file-association launch
-/// command line produces, distinct from <see cref="NavigationCliArgs.TryParseOpenArg"/>'s
-/// <c>--open kind:id</c> convention.
-/// </summary>
 public class NavigationCliArgsFilePathTests : IDisposable
 {
     private readonly string _root;
@@ -177,11 +167,6 @@ public class NavigationCliArgsFilePathTests : IDisposable
     }
 }
 
-/// <summary>
-/// Exercises <see cref="NavigationCliArgs.TryParseBookFilePathArg"/> (docs/superpowers/specs/
-/// 2026-09-16-book-file-associations-design.md) - the Books-side counterpart to
-/// <see cref="NavigationCliArgsFilePathTests"/>, against the independent Books extension set.
-/// </summary>
 public class NavigationCliArgsBookFilePathTests : IDisposable
 {
     private readonly string _root;
@@ -221,10 +206,6 @@ public class NavigationCliArgsBookFilePathTests : IDisposable
         Assert.Equal(expectedFormat, format);
     }
 
-    // ".zip"/".fb2.zip" deliberately stay unrecognized here - Windows has no way to key an
-    // association off a compound extension, so a bare ".zip" argument is indistinguishable from an
-    // ordinary comic archive at this layer and stays routed through TryParseFilePathArg instead
-    // (see the method's own doc comment).
     [Fact]
     public void TryParseBookFilePathArg_ZipExtension_Fails()
     {
@@ -237,7 +218,6 @@ public class NavigationCliArgsBookFilePathTests : IDisposable
         Assert.Null(path);
     }
 
-    // ".pdf" deliberately stays comic-only (FileAssociationService.BookFormats' own doc comment).
     [Fact]
     public void TryParseBookFilePathArg_PdfExtension_Fails()
     {

@@ -3,7 +3,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Exercises <see cref="SortStrategies"/>/<see cref="GroupStrategies"/> (docs/superpowers/specs/2026-08-18-issue-list-pluggable-sort-group-design.md) in isolation, independent of any specific field.</summary>
 public class SortGroupStrategiesTests
 {
     private static readonly IBrush Brush = Brushes.Black;
@@ -69,7 +68,7 @@ public class SortGroupStrategiesTests
         var (key, order) = GroupStrategies.NumericBucket(r => r.PageCount);
         Assert.Equal("22", key(Row(pageCount: 22)));
         Assert.Equal("Unknown", key(Row(pageCount: null)));
-        Assert.True(order("5", "22") < 0); // numeric, not lexical (would be "22" < "5" lexically)
+        Assert.True(order("5", "22") < 0);
     }
 
     [Fact]
@@ -92,7 +91,6 @@ public class SortGroupStrategiesTests
     [Fact]
     public void TriState_GroupOrder_IsUnknownThenNoThenYes_NotAlphabetical()
     {
-        // Alphabetically "Final issue" < "Not final" < "Unknown" - the real rank order must differ.
         var (_, order) = GroupStrategies.TriState(r => r.IsFinalIssue, "Final issue", "Not final", "Unknown");
         Assert.True(order("Unknown", "Not final") < 0);
         Assert.True(order("Not final", "Final issue") < 0);

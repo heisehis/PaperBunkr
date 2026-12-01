@@ -4,11 +4,6 @@ using Avalonia.Controls;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Lays each child across a fraction of the panel's width (<see cref="StartProperty"/>..<see cref="EndProperty"/>, 0..1), full height. Used by the
-/// creator career timeline (docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §4.3) to place a run's bar along the active years
-/// without binding grid definitions (which aren't in the visual tree and can't bind).
-/// </summary>
 public class FractionPanel : Panel
 {
     public static readonly AttachedProperty<double> StartProperty =
@@ -17,7 +12,6 @@ public class FractionPanel : Panel
     public static readonly AttachedProperty<double> EndProperty =
         AvaloniaProperty.RegisterAttached<FractionPanel, Control, double>("End", 1);
 
-    /// <summary>Narrowest width a child gets, so a one-issue run is still something to see and click.</summary>
     public static readonly StyledProperty<double> MinChildWidthProperty =
         AvaloniaProperty.Register<FractionPanel, double>(nameof(MinChildWidth), 8);
 
@@ -58,7 +52,6 @@ public class FractionPanel : Panel
         return finalSize;
     }
 
-    /// <summary>The x and width for a start/end fraction pair, clamped inside <paramref name="total"/>.</summary>
     public static (double X, double Width) Span(double start, double end, double total, double minWidth)
     {
         start = Math.Clamp(start, 0, 1);

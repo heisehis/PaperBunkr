@@ -5,38 +5,26 @@ namespace Paperbunkr.Data.Metadata;
 
 public enum UpNextReason
 {
-    /// <summary>One to three issues left in a series you have started.</summary>
     AlmostDone,
 
-    /// <summary>The next unread entry of a reading list you have started.</summary>
     NextInList,
 
-    /// <summary>You were reading this series but have not touched it for a while.</summary>
     Stalled,
 
-    /// <summary>You read from this series recently.</summary>
     Recent,
 }
 
-/// <summary>One row of Home's Up Next list: the issue to open and the single reason it is here.</summary>
-/// <param name="PagesLeft">For the time-left estimate; 0 when the page count is unknown.</param>
 public sealed record UpNextItem(int IssueId, int SeriesId, string SeriesName, string IssueLabel, UpNextReason Reason, string ReasonText, int PagesLeft);
 
-/// <summary>
-/// Home's "Up Next" (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.4): for each series you are part-way through, the
-/// next unread issue, ranked. Series with an issue in progress are left out - Continue Reading already shows those - so nothing appears
-/// in both rows. The score is a sum of a few fixed weights; it orders the list and is never shown, only the strongest reason is.
-/// </summary>
 public static class UpNextResolver
 {
     public const int DefaultLimit = 5;
 
-    // The weights. Kept together so the ordering test and anyone tuning them look in one place.
-    internal const double RecencyMax = 30;          // read today
-    internal const int RecencyHorizonDays = 60;     // ...fading to nothing by here
-    internal const double AlmostDoneBonus = 25;     // 1-3 issues left
-    internal const double NextInListBonus = 20;     // the next entry of a started reading list
-    internal const double StalledBonus = 12;        // resurfaces a series left for over three weeks
+    internal const double RecencyMax = 30;
+    internal const int RecencyHorizonDays = 60;
+    internal const double AlmostDoneBonus = 25;
+    internal const double NextInListBonus = 20;
+    internal const double StalledBonus = 12;
     internal const int AlmostDoneMaxUnread = 3;
 
     public static IReadOnlyList<UpNextItem> Build(PaperbunkrDbContext context, DateTime nowUtc, int limit = DefaultLimit)
@@ -52,7 +40,6 @@ public static class UpNextResolver
         return Build(series, lists, id => lastEvent.TryGetValue(id, out var last) ? last : null, nowUtc, limit);
     }
 
-    /// <summary><paramref name="series"/> must have their issues loaded and <paramref name="lists"/> their items.</summary>
     public static IReadOnlyList<UpNextItem> Build(
         IReadOnlyCollection<Series> series, IEnumerable<ReadingList> lists, Func<int, DateTime?> lastEventUtc, DateTime nowUtc, int limit = DefaultLimit)
     {
@@ -67,7 +54,6 @@ public static class UpNextResolver
                 continue;
             }
 
-            // An issue in progress means the series is already in Continue Reading.
             if (s.Issues.Any(i => !i.IsPlaceholder && i.IsInProgress()))
             {
                 continue;
@@ -84,7 +70,6 @@ public static class UpNextResolver
                 continue;
             }
 
-            // Next in reading order; a series you have not started is only here for the reading list that points into it.
             var listNext = unread.FirstOrDefault(i => listNextIssueIds.Contains(i.Id));
             var next = progress.ReadCount >= 1 ? unread[0] : listNext;
             if (next is null)
@@ -108,8 +93,6 @@ public static class UpNextResolver
                 + (nextInList ? NextInListBonus : 0)
                 + (stalled ? StalledBonus : 0);
 
-            // One reason only: the most specific thing that is true of this series. Recency moves almost every row, so as a reason it
-            // is the fallback - otherwise every row would say "you read this recently" and none would say why it is ahead of the others.
             var reason = almostDone ? UpNextReason.AlmostDone
                 : nextInList ? UpNextReason.NextInList
                 : stalled ? UpNextReason.Stalled
@@ -130,7 +113,6 @@ public static class UpNextResolver
             .ToList();
     }
 
-    /// <summary>For every reading list with at least one read entry, the first entry not yet read.</summary>
     private static HashSet<int> NextIssuesOfStartedLists(IEnumerable<ReadingList> lists, Dictionary<int, Issue> issueById)
     {
         var next = new HashSet<int>();

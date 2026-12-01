@@ -5,10 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="LibraryPathRepairService"/> - startup self-heal for comics whose <c>FilePath</c> got
-/// repointed at a <c>~RF*.TMP</c> ReplaceFile backup by the pre-fix write-back / folder-watch bug.
-/// </summary>
 public class LibraryPathRepairServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -79,7 +75,7 @@ public class LibraryPathRepairServiceTests : IDisposable
     [Fact]
     public void FlagsMissing_WhenTheRealFileIsGone()
     {
-        string real = Path.Combine(_root, "Gone 003.cbz"); // never created
+        string real = Path.Combine(_root, "Gone 003.cbz");
         int id = Seed(real + "~RFdeadbeef.TMP");
 
         var result = Run();
@@ -101,7 +97,7 @@ public class LibraryPathRepairServiceTests : IDisposable
 
         Assert.Equal(0, result.Reconnected);
         Assert.Equal(1, result.NeedsManualReview);
-        Assert.EndsWith("~RF11223344.TMP", Get(broken).FilePath);   // untouched - not auto-merged
+        Assert.EndsWith("~RF11223344.TMP", Get(broken).FilePath);
         Assert.Equal(real, Get(reimported).FilePath);
     }
 

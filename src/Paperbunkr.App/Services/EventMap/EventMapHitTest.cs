@@ -6,7 +6,6 @@ public enum EventMapHitKind { Empty, Card, Band, Lane, Corner }
 
 public readonly record struct EventMapHit(EventMapHitKind Kind, int Index = -1);
 
-/// <summary>Maps a canvas point to its pinned chrome or its scaled content.</summary>
 public static class EventMapHitTest
 {
     public static EventMapHit At(Point point, EventMapLayoutResult layout, EventMapMetrics metrics,

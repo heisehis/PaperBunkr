@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.ReadingLists.Matching;
 
-/// <summary>One comic in the library as the matcher sees it. Number, volume and year are the effective values (an accepted proposal counts).</summary>
 public sealed record LibraryIssue(
     int Id,
     int SeriesId,
@@ -18,12 +17,6 @@ public sealed record LibraryIssue(
     int PageCount,
     long FileSize);
 
-/// <summary>
-/// Everything the matcher needs from the library, read once per import or recheck (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-
-/// design.md §5.4, decision D2) instead of a full series-table load per entry. Holds every real (non-placeholder) issue, indexed by provider
-/// id and by series key. Provider ids come from <see cref="ComicMetadataExternalId"/>, which the scraper and the embedded-metadata reader
-/// already maintain.
-/// </summary>
 public sealed class LibraryIndex
 {
     private readonly Dictionary<(ComicProvider Provider, string Id), List<LibraryIssue>> _byProviderId = new();
@@ -41,7 +34,6 @@ public sealed class LibraryIndex
             Add(bySeries, issue.SeriesId, issue);
         }
 
-        // A series' alternate titles answer for it too: every issue of that series is reachable under each title's key.
         foreach (var (seriesId, title) in alternateTitles ?? [])
         {
             string key = SeriesKeys.Of(title);
@@ -74,13 +66,11 @@ public sealed class LibraryIndex
     public IReadOnlyList<LibraryIssue> WithProviderId(ComicProvider provider, string? externalId) =>
         !string.IsNullOrWhiteSpace(externalId) && _byProviderId.TryGetValue((provider, externalId.Trim()), out var found) ? found : [];
 
-    /// <summary>Issues of every series row whose name (or alternate title) has this key - all rows, not the first one found.</summary>
     public IReadOnlyList<LibraryIssue> InSeries(string seriesKey) =>
         _bySeriesKey.TryGetValue(seriesKey, out var found) ? found : [];
 
     public static LibraryIndex Load(PaperbunkrDbContext context)
     {
-        // Latest accepted proposal per issue and field: the same overlay IssueMetadataExtensions.Effective* applies, read in one query.
         var accepted = new Dictionary<(int IssueId, MetadataProposalField Field), string?>();
         var fields = new[] { MetadataProposalField.Number, MetadataProposalField.Volume, MetadataProposalField.Year };
         foreach (var p in context.MetadataProposals.AsNoTracking()

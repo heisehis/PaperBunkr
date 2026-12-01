@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
 
-#pragma warning disable CS8981 // Type names intentionally mirror the existing Atom XML schema.
+#pragma warning disable CS8981
 
 namespace cYo.Common.Net.News
 {

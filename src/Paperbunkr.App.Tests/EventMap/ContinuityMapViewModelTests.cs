@@ -8,10 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>
-/// The map's continuity scope (docs/superpowers/specs/2026-09-27-continuity-map-design.md §4), with injected data and synchronous
-/// runners. The screen-side tests that were here moved with the screen to ContinuityScreen/*Tests (2026-09-28 redesign).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContinuityMapViewModelTests : IDisposable
 {
@@ -131,8 +127,8 @@ public class ContinuityMapViewModelTests : IDisposable
         var vm = harness.Create(ContinuityMapTests.Sample());
         await vm.LoadContinuityAsync(7);
 
-        vm.OpenBand(1);      // Planet Hulk's band
-        vm.OpenBand(0);      // a between-events band: nothing to open
+        vm.OpenBand(1);
+        vm.OpenBand(0);
         TestDispatcher.Drain();
         vm.ShowDuplicatesCommand.Execute(null);
 

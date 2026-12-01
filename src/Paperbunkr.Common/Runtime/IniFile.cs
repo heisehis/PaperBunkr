@@ -429,11 +429,6 @@ namespace cYo.Common.Runtime
 			}
 		}
 
-		/// <summary>
-		/// Same as <see cref="GetDefaultLocations(string)"/> but doesn't include the <see cref="IniFile.StartupFolder"/>
-		/// </summary>
-		/// <param name="file"></param>
-		/// <returns></returns>
 		public static IEnumerable<string> GetUserLocations(string file)
 		{
 			yield return Path.Combine(CommonApplicationDataFolder, file);
@@ -471,8 +466,8 @@ namespace cYo.Common.Runtime
 
 		private static string MakeApplicationPath(string folder)
 		{
-			folder = Path.Combine(folder, ApplicationInfo.CompanyName);
-			folder = Path.Combine(folder, ApplicationInfo.ProductName);
+			folder = Path.Combine(folder, ApplicationInfo.CeCompanyName);
+			folder = Path.Combine(folder, ApplicationInfo.CeProductName);
 			return folder;
 		}
 	}

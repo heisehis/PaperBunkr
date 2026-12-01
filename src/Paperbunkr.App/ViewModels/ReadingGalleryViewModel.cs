@@ -18,12 +18,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Reading Lists gallery home (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §2, decisions S3/H1/Q11/Q17/Q18):
-/// a "Continue reading" strip, then one grid of folder and list tiles for the current folder (folders first, in the manual order kept by
-/// <see cref="ReadingListFolders"/>), a breadcrumb, and tag chips that filter every list flat. Folder semantics follow ComicRack CE's list
-/// folders (see the organize spec); the gallery presentation itself is a Paperbunkr deviation.
-/// </summary>
 public partial class ReadingGalleryViewModel : ViewModelBase
 {
     public Func<PreparedImport, Task>? RequestImportReview { get; set; }
@@ -42,14 +36,12 @@ public partial class ReadingGalleryViewModel : ViewModelBase
     private List<ReadingListFolder> _folders = new();
     private List<ListStats> _lists = new();
 
-    /// <summary>What the gallery knows about each list after <see cref="Refresh"/>.</summary>
     private sealed record ListStats(
         int Id, string Name, int? FolderId, int SortOrder, int Total, int Read, int OwnedUnread, IReadOnlyList<string> CoverKeys,
         string? CoverImageUrl, IReadOnlyList<string> Tags, string? NextLabel, string? FirstCoverKey,
         IReadOnlyList<ReadingProgressSegment> ProgressSegments,
         ReadingListType Type, string? Source, bool HasContinuity, string? Description);
 
-    /// <summary>Test seam for the forecast's clock.</summary>
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
     private IReadOnlyList<DateTime> _finishedComicUtc = Array.Empty<DateTime>();
@@ -72,11 +64,9 @@ public partial class ReadingGalleryViewModel : ViewModelBase
 
     public ObservableCollection<ReadingTagChip> TagChips { get; } = new();
 
-    /// <summary>The folder being shown; null = the top level.</summary>
     [ObservableProperty]
     private int? _currentFolderId;
 
-    /// <summary>The tag chip picked; while set, the grid shows every matching list flat and the Continue row hides.</summary>
     [ObservableProperty]
     private string? _activeTag;
 
@@ -103,7 +93,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
 
     public string? CurrentFolderName => CurrentFolderId is int id ? _folders.FirstOrDefault(f => f.Id == id)?.Name : null;
 
-    /// <summary>Loads folders and lists and rebuilds the current view.</summary>
     public void Refresh()
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -341,8 +330,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         }
     }
 
-    // --- Navigation ---
-
     [RelayCommand]
     public void OpenFolder(int? folderId)
     {
@@ -397,7 +384,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowContinueRow));
     }
 
-    /// <summary>Filter by a tag from outside (a tag chip in a list's hero).</summary>
     public void FilterByTag(string tag)
     {
         ActiveTag = tag;
@@ -406,12 +392,9 @@ public partial class ReadingGalleryViewModel : ViewModelBase
 
     partial void OnActiveTagChanged(string? value) => OnPropertyChanged(nameof(ShowContinueRow));
 
-    /// <summary>The Continue row shows at the top level only, and not while a tag filter is on.</summary>
     public bool ShowContinueRow => ActiveTag is null && CurrentFolderId is null && ContinueCards.Count > 0;
 
     partial void OnCurrentFolderIdChanged(int? value) => OnPropertyChanged(nameof(ShowContinueRow));
-
-    // --- Folders and lists ---
 
     [RelayCommand]
     private void CreateFolder(ReadingGalleryTile? parent)
@@ -443,7 +426,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         });
     }
 
-    /// <summary>A blank list created in <paramref name="folder"/> (or the current folder), then opened.</summary>
     [RelayCommand]
     private void CreateListInFolder(ReadingGalleryTile? folder)
     {
@@ -496,7 +478,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
     [RelayCommand]
     private Task ExportListAs(ReadingListExportRequest? request) => request is null ? Task.CompletedTask : _exportList(request);
 
-    /// <summary>Every folder as (id, indented label) for "Move to folder ▸", tree order.</summary>
     public IReadOnlyList<(int? Id, string Label)> MoveTargets()
     {
         var byId = _folders.ToDictionary(f => f.Id);
@@ -510,7 +491,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         return targets;
     }
 
-    /// <summary>Delete from a menu: confirmed with a dialog. A folder's contents move up a level; a list's comics stay in the library.</summary>
     [RelayCommand]
     private async Task DeleteTile(ReadingGalleryTile? tile)
     {
@@ -543,8 +523,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
 
         Dispatcher.UIThread.Post(Refresh);
     }
-
-    // --- Inline rename ---
 
     [RelayCommand]
     private void BeginRename(ReadingGalleryTile? tile)
@@ -605,8 +583,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         }
     }
 
-    // --- Drag and drop (Q17) ---
-
     private IReadOnlyList<SidebarSlot> LevelSlots() =>
         Tiles.Select(t => new SidebarSlot(t.IsFolder, t.Id, 0, t.ParentFolderId)).ToList();
 
@@ -615,7 +591,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
     public bool CanDrop(ReadingGalleryTile source, ReadingGalleryTile target, SidebarDropZone zone) =>
         ActiveTag is null && ReadingSidebarTree.ResolveDrop(SlotOf(source), SlotOf(target), zone, LevelSlots()) is not null;
 
-    /// <summary>Applies a tile drop: before/after a tile of the same kind reorders, into a folder moves inside.</summary>
     public bool ApplyDrop(ReadingGalleryTile source, ReadingGalleryTile target, SidebarDropZone zone)
     {
         if (ActiveTag is not null || ReadingSidebarTree.ResolveDrop(SlotOf(source), SlotOf(target), zone, LevelSlots()) is not { } move)
@@ -639,8 +614,6 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         Dispatcher.UIThread.Post(Refresh);
         return true;
     }
-
-    // --- Folder import / export ---
 
     [RelayCommand]
     private async Task ImportFolder()
@@ -711,6 +684,5 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The folder a list sits in (for the list page's caption link and rail).</summary>
     public int? FolderOf(int listId) => _lists.FirstOrDefault(l => l.Id == listId)?.FolderId;
 }

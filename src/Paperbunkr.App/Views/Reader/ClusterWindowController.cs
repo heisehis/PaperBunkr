@@ -7,14 +7,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.Views.Reader;
 
-/// <summary>
-/// Shows one floating reader cluster (<see cref="ReaderCluster"/>) in its own small owned window over the book reader's NativeWebView
-/// (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §5.2): Avalonia cannot draw over the native page in the same window,
-/// but an owned window always sits above its owner. The window is sized to the cluster, pinned to an <see cref="ClusterAnchor"/> of the host
-/// (the reader's root grid) and follows the owner as it moves or resizes. Only the cluster's own pixels are window, so clicks anywhere else
-/// still reach the page. The window never keeps activation: after a click it hands focus back to the reader, so keys keep reaching the input
-/// service. Same lifecycle as <see cref="OverlayWindowController"/>, which the reader's panels use.
-/// </summary>
 internal sealed class ClusterWindowController
 {
     private readonly Control _content;
@@ -71,11 +63,8 @@ internal sealed class ClusterWindowController
         _host.LayoutUpdated += OnHostLayoutUpdated;
         _owner.PositionChanged += OnOwnerPositionChanged;
 
-        // Bindings on the cluster resolve against the reader's view model, which a separate window does not inherit.
         _wrapper = new UserControl { Content = _content, DataContext = host.DataContext };
 
-        // Size and place the window before it is shown, as the highlight popup does: a window shown first and moved later can open at the
-        // screen's default spot (and, if its size is not known yet, stay there).
         _wrapper.Measure(Size.Infinity);
         var size = _wrapper.DesiredSize;
         var window = new OverlayHostWindow
@@ -129,9 +118,6 @@ internal sealed class ClusterWindowController
         _window = null;
     }
 
-    // A cluster window must never take activation. Handing activation back to the reader after a click (the first version) moved focus off the
-    // pressed button between press and release, and a Button that loses focus drops its press, so no click ever fired. WS_EX_NOACTIVATE lets the
-    // window take clicks while the reader keeps activation and keyboard focus.
     private const int GwlExStyle = -20;
     private const long WsExNoActivate = 0x08000000L;
 

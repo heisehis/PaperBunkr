@@ -2,14 +2,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="PdfBookSource"/> (docs/superpowers/specs/
-/// 2026-08-09-novels-epub-pdf-support-design.md §4/§9.1) against a real synthetic PDF fixture
-/// (<see cref="PdfFixture"/>). The fixture has no outline/bookmarks (PDFium's public C API doesn't
-/// expose bookmark *writing*, only reading) - covers the "no chapters found" single-synthetic-
-/// chapter path, which is also the path most real-world PDF novels without a tagged outline will
-/// hit.
-/// </summary>
 public class PdfBookSourceTests : IDisposable
 {
     private readonly string _pdfPath;

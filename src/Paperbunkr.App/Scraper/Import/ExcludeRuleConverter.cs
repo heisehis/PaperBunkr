@@ -7,26 +7,11 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Scraper.Import;
 
-/// <summary>The converted exclude rule: a group naming the books to <em>skip</em> (null = skip none), or the reason the rules could not be carried over exactly.</summary>
 public sealed record ExcludeConversion(PluginConditionGroup? Group, string? RejectedBecause)
 {
     public bool Rejected => RejectedBecause is not null;
 }
 
-/// <summary>
-/// Turns a Library Organizer profile's exclude rules into an <see cref="OrganizerProfile.ExcludeRuleJson"/> group
-/// (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md; lives in the app project because the rule JSON is a Paperbunkr.Plugins.Abstractions type), exactly or not at all.
-/// </summary>
-/// <remarks>
-/// <para>Our profile's rule names the books to <em>skip</em>. The plugin's <c>ExcludeMode</c> has two meanings (<c>locommon.py:615-630</c>):
-/// <c>Do not</c> skips the books that fall under the rules, which is our model as it stands; <c>Only</c> organizes <em>only</em> those books, so the ones to skip are the
-/// books that do <em>not</em> fall under the rules. <see cref="PluginConditionGroup"/> has no group-level Not, so that complement is built by De Morgan: every group's
-/// mode flips and every condition's Not flips.</para>
-/// <para>A plugin group with no rules reports "no result" and is ignored by its parent, and a profile with no rules at all moves everything in either mode, so empty
-/// groups drop out and an empty tree converts to null.</para>
-/// <para>A rule that cannot be matched exactly (an unknown or date field, a numeric <c>is</c>, a text <c>greater than</c>, a Yes/No value other than <c>Yes</c>) rejects the
-/// whole profile: dropping or approximating it would change which files move.</para>
-/// </remarks>
 public static class ExcludeRuleConverter
 {
     public static ExcludeConversion Convert(LopExcludeRules rules)
@@ -96,7 +81,6 @@ public static class ExcludeRuleConverter
             }
         }
 
-        // The plugin ignores a group that has no rules (it reports no result), so it must not count as true or false here either.
         return conditions.Count == 0 && children.Count == 0 ? (null, null) : (new PluginConditionGroup(mode, conditions, children), null);
     }
 
@@ -153,7 +137,6 @@ public static class ExcludeRuleConverter
         }
     }
 
-    // The plugin compares text case-sensitively (`field_data == value`, `value in field_data`), so the native condition must too.
     private static PluginCondition Text(LopFieldMap.Entry entry, SmartListOperator op, string value, bool not) =>
         new(entry.Field, op, value, Not: not, IgnoreCase: false);
 
@@ -163,7 +146,6 @@ public static class ExcludeRuleConverter
         return string.Equals(op, "Any", StringComparison.OrdinalIgnoreCase) || string.Equals(op, "All", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>The complement of <paramref name="group"/> by De Morgan: modes flip, every condition's Not flips.</summary>
     private static PluginConditionGroup Negate(PluginConditionGroup group) => new(
         group.Mode == SmartListGroupMode.And ? SmartListGroupMode.Or : SmartListGroupMode.And,
         group.Conditions.Select(c => c with { Not = !c.Not }).ToList(),

@@ -5,10 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Exercises <see cref="IssueListScreenViewModel"/> (docs/superpowers/specs/2026-08-18-issue-list-pluggable-sort-group-design.md).
-/// Since the merge into Library as a view mode, this VM has no DB access of its own - <see
-/// cref="IssueListScreenViewModel.SetRows"/> is fed directly with in-memory <see cref="Issue"/>
-/// entities, matching how <see cref="LibraryScreenViewModel"/> calls it in production.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class IssueListScreenViewModelTests
 {
@@ -55,12 +51,6 @@ public class IssueListScreenViewModelTests
         Assert.Equal("Zebra", vm.Rows[1].Title);
     }
 
-    /// <summary>
-    /// Real bug found via on-screen verification: the toolbar pill's label is a plain computed
-    /// property, not an [ObservableProperty] - changing SortField/GroupField reordered the data
-    /// correctly (the automated test above already covered that) but the pill kept showing its
-    /// stale default label, since nothing raised PropertyChanged for it.
-    /// </summary>
     [Fact]
     public void SortFieldLabel_UpdatesWhenSortFieldChanges()
     {
@@ -140,8 +130,6 @@ public class IssueListScreenViewModelTests
 
         vm.GroupField = IssueListGroupField.Publisher;
 
-        // Two sections => two headers, each immediately followed by its own rows; header Count
-        // matches the section size, and every non-header entry is an IssueListRow.
         var headers = vm.FlatRows.OfType<GridSectionHeader>().ToList();
         Assert.Equal(vm.Groups.Count, headers.Count);
         Assert.Equal(vm.Groups.Select(g => g.Items.Count), headers.Select(h => h.Count));
@@ -190,8 +178,6 @@ public class IssueListScreenViewModelTests
         Assert.Equal(42, openedId);
     }
 
-    // --- docs/superpowers/specs/2026-09-12-library-sort-group-axes-design.md §1 ---
-
     [Fact]
     public void SetVirtualTagSortField_SortsByThatTagsEvaluatedValue()
     {
@@ -205,7 +191,6 @@ public class IssueListScreenViewModelTests
 
         Assert.Equal(IssueListSortField.VirtualTag, vm.SortField);
         Assert.Equal(tag.Id, vm.SortVirtualTagId);
-        // Ascending by evaluated Writer value: "Adam" (issue "Two") before "Zeb" (issue "One").
         Assert.Equal("Two", vm.Rows[0].Title);
         Assert.Equal("One", vm.Rows[1].Title);
     }
@@ -253,8 +238,6 @@ public class IssueListScreenViewModelTests
         Assert.Equal("Tag A", Assert.Single(vm.AvailableVirtualTags).Name);
     }
 
-    /// <summary>A selected Virtual Tag deleted after selection (no longer in the enabled-tags list)
-    /// must fall back to the default sort field rather than throwing when resolving the descriptor.</summary>
     [Fact]
     public void SortRows_SelectedVirtualTagNoLongerExists_FallsBackWithoutThrowing()
     {
@@ -264,8 +247,6 @@ public class IssueListScreenViewModelTests
         vm.SetRows(new[] { MakeIssue("Series A", "One") });
         vm.SetVirtualTagSortFieldCommand.Execute(new VirtualTagOption(tag.Id, tag.Name));
 
-        // The tag is now gone from the available set (e.g. deleted), but SortField/SortVirtualTagId
-        // still point at it until something else changes them.
         var ex = Record.Exception(() => vm.SetVirtualTags(Array.Empty<VirtualTagDefinition>()));
 
         Assert.Null(ex);

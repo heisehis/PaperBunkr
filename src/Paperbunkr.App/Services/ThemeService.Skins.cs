@@ -8,18 +8,12 @@ using Paperbunkr.App.Theming.Runtime;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Phase 3 of the v2 theme engine (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md): surface materials, component-role
-/// skins, typography roles, the scrollbar metrics and the semantic icon set, all added to the same apply transaction as the colour tokens.
-/// </summary>
 public partial class ThemeService
 {
-    /// <summary>Decoded material images, kept across applies so toggling True Black or an override does not re-decode a texture.</summary>
     private readonly Dictionary<string, Bitmap> _materialImages = new(StringComparer.OrdinalIgnoreCase);
 
     private List<ThemeDiagnostic> _applyDiagnostics = new();
 
-    /// <summary>Findings from building the live theme that the pure resolver cannot know (a font that is not installed, an image that would not decode).</summary>
     public IReadOnlyList<ThemeDiagnostic> ApplyDiagnostics => _applyDiagnostics;
 
     partial void ContributeToPlan(ResolvedTheme theme, ThemeApplyPlan plan)
@@ -48,7 +42,6 @@ public partial class ThemeService
 
     partial void AfterCommit(ResolvedTheme theme)
     {
-        // Icons are not resources: ThemedIcon asks for them by name, and redraws when the set changes.
         string familyKey = theme.FamilyKey;
         ThemeIconSource.Set(
             name => ThemeIconOverride.Parse(theme.Text("icons." + name)),
@@ -57,14 +50,8 @@ public partial class ThemeService
         AfterCommitExtensions(theme);
     }
 
-    /// <summary>Hook for the later phases (layouts, motion) to publish their own non-resource state.</summary>
     partial void AfterCommitExtensions(ResolvedTheme theme);
 
-    /// <summary>
-    /// The scrollbar metrics a theme may set (<c>metrics.scrollbarWidth</c>, <c>metrics.scrollbarThumbOpacity</c>). The width goes to the
-    /// framework's own <c>ScrollBarSize</c> resource, which its scrollbar template sizes itself from; a theme that sets neither removes
-    /// both keys, so the framework's defaults are back rather than a previous theme's values lingering.
-    /// </summary>
     private static void ProjectScrollbar(ResolvedTheme theme, ThemeApplyPlan plan)
     {
         if (theme.Number("metrics.scrollbarWidth") is { } width && width is >= 2 and <= 40)
@@ -82,6 +69,5 @@ public partial class ThemeService
         }
     }
 
-    /// <summary>The semantic icon names a theme can replace, with the built-in glyph each falls back to (for documentation and the Appearance UI).</summary>
     public static IReadOnlyCollection<string> ThemeableIconNames => ThemeIconRegistry.Names;
 }

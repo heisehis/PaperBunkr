@@ -8,12 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// The "Fill character images" task (docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3): a small batch per run of
-/// characters, teams and creators that have a provider id but have never been checked, most appearances first, so strips and chips get images
-/// without every page being opened. Stops at the first failure (offline, quota, API error) and leaves the rest for the next run; the pattern of
-/// <c>ContinuityUniverseSweep</c>.
-/// </summary>
 public sealed class EntityImageSweep
 {
     public const int DefaultBatchSize = 20;
@@ -34,7 +28,6 @@ public sealed class EntityImageSweep
             : Checked == 0 ? "No new characters, teams or creators to look up" : $"Checked {Checked} for images";
     }
 
-    /// <summary>The next entities to look up, most appearances first: those with a Metron or ComicVine id and no check stamp.</summary>
     public static IReadOnlyList<(ComicMetadataEntityKind Kind, int Id)> Candidates(PaperbunkrDbContext context, int take)
     {
         var withIds = context.ComicMetadataExternalIds
@@ -55,7 +48,6 @@ public sealed class EntityImageSweep
             .Where(t => teamIds.Contains(t.Id) && t.ImageCheckedAt == null)
             .Select(t => new { t.Id, Count = t.Appearances.Count })
             .ToList().Select(t => (ComicMetadataEntityKind.Team, t.Id, t.Count)));
-        // Creators with a Metron/ComicVine id, or credited on a series linked to AniList or MangaDex (manga creators rarely have the former).
         var creatorIds = withIds[ComicMetadataEntityKind.Creator].ToList();
         var mangaLinkedSeries = context.ExternalMediaIds
             .Where(e => e.Provider == ExternalMetadataProvider.AniList || e.Provider == ExternalMetadataProvider.MangaDex)

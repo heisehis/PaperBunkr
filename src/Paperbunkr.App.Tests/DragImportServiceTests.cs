@@ -5,16 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="DragImportService"/> (docs/superpowers/specs/
-/// 2026-08-31-drag-and-drop-import-design.md) against real synthetic .cbz fixtures
-/// (<see cref="CbzFixture"/>) and a real temp SQLite database - same "generate via the real code
-/// path" precedent as <see cref="LibraryFolderScannerTests"/>. Covers the new glue: folder
-/// expansion + <see cref="WatchedFolder"/> registration, extension bucketing, issue-id resolution
-/// for already-in-library files, and one bad reading-list file not aborting a mixed batch. Real
-/// on-screen drag-and-drop wiring is not automatable here (FlaUI can't simulate an OS file drag) -
-/// flagged for a manual check, per the spec's Testing section.
-/// </summary>
 public class DragImportServiceTests : IDisposable
 {
     private readonly string _dbPath;

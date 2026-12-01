@@ -1,14 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!--
-        Shared chrome for the Books readers (docs/superpowers/specs/2026-09-03-books-reader-hud-
-        redesign-design.md) - promoted out of BookReaderScreen.axaml's own <UserControl.Styles> (where
-        these were originally EPUB-only) so PdfPageReaderScreen.axaml can use the identical button/
-        overlay visual language instead of its own separate hardcoded styling. App-wide StyleInclude
-        (App.axaml), same pattern as ScreenChrome.axaml, rather than a per-screen merge, since both
-        readers - and the new ReaderChrome/ReaderListDrawer/ReaderSettingsSheet controls that consume
-        these classes - need them.
-    -->
 
     <Style Selector="Button.chromeIcon">
         <Setter Property="Width" Value="36" />
@@ -44,9 +35,6 @@
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
 
-    <!-- Collapsible TOC group header (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-
-         design.md, TOC grouping) - deliberately plainer than tocRow (no active/selected state of its
-         own, it's a section toggle, not a navigable destination). -->
     <Style Selector="Button.tocGroupHeader">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />

@@ -3,10 +3,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="DialogService"/> / <see cref="ConfirmDialogViewModel"/> (docs/superpowers/specs/
-/// 2026-09-06-feedback-notification-system-design.md §2 / plan Step 2).
-/// </summary>
 public class DialogServiceTests
 {
     [Fact]
@@ -111,13 +107,11 @@ public class DialogServiceTests
         var first = service.ShowAsync(new ConfirmDialogRequest("First"));
         var second = service.ShowAsync(new ConfirmDialogRequest("Second"));
 
-        // The second request must not have overwritten the first's still-visible content.
         Assert.Equal("First", vm.Message);
 
         vm.PrimaryCommand.Execute(null);
         Assert.Equal(0, await first);
 
-        // Resolving the first should have presented the queued second request.
         Assert.Equal("Second", vm.Message);
         Assert.True(vm.IsOpen);
 

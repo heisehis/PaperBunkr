@@ -6,12 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Creator and publisher affinity (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md §3): who you actually like, ranked by
-/// <c>average rating x completion rate</c> rather than by how much of them you happen to own (which is what Top Lists already shows).
-/// Creators come from the normalized <see cref="CreatorCredit"/> index so spelling variants merge. Comics and manga only - books carry no
-/// rating or credits. The pitch's "unowned works by top creators" half is deliberately absent: nothing local knows a creator's unowned works.
-/// </summary>
 public static class AffinityResolver
 {
     public const int MinSeries = 3;
@@ -46,7 +40,6 @@ public static class AffinityResolver
 
         var rows = credits.Select(c => new AffinityCredit(c.CreatorId, c.Creator!.Name, c.Role ?? string.Empty, Map(c.Issue!))).ToList();
 
-        // Publisher affinity needs every issue, not only credited ones.
         foreach (var i in context.Issues.AsNoTracking().Include(i => i.Series).Where(i => !i.IsPlaceholder).ToList())
         {
             Map(i);

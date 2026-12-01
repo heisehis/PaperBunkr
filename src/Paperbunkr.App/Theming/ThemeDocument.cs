@@ -6,7 +6,6 @@ using System.Text.Json.Nodes;
 
 namespace Paperbunkr.App.Theming;
 
-/// <summary>What kind of variant this is. <see cref="Oled"/> uses dark native chrome but is its own designed variant, not "every surface black".</summary>
 public enum ThemeVariantKind
 {
     Light,
@@ -15,29 +14,24 @@ public enum ThemeVariantKind
     HighContrast,
 }
 
-/// <summary>A value exactly as an author wrote it, with the JSON path it came from (for error messages). Either a literal or a <c>{ "ref": "..." }</c>.</summary>
 public readonly record struct ThemeRawEntry(JsonNode Node, string JsonPath)
 {
-    /// <summary>The target path when this entry is a reference object, else null.</summary>
     public string? RefTarget =>
         Node is JsonObject { Count: 1 } obj && obj.TryGetPropertyValue("ref", out var target) && target is JsonValue value && value.TryGetValue(out string? path)
             ? ThemeTokenPaths.Normalize(path)
             : null;
 }
 
-/// <summary>Path helpers shared by the parser, the resolver and the override store.</summary>
 public static class ThemeTokenPaths
 {
     public const string ComponentPrefix = "component:";
 
-    /// <summary>"semantic.surface.canvas" and "surface.canvas" name the same role; the engine stores roles without the "semantic." prefix.</summary>
     public static string Normalize(string? path)
     {
         string trimmed = (path ?? string.Empty).Trim();
         return trimmed.StartsWith("semantic.", StringComparison.Ordinal) ? trimmed["semantic.".Length..] : trimmed;
     }
 
-    /// <summary>The flat key of one component property in one state, e.g. <c>component:button.primary:hover:background</c>.</summary>
     public static string Component(string role, string state, string property) => $"{ComponentPrefix}{role}:{state}:{property}";
 
     public static bool IsComponent(string path) => path.StartsWith(ComponentPrefix, StringComparison.Ordinal);
@@ -61,10 +55,6 @@ public static class ThemeTokenPaths
     }
 }
 
-/// <summary>
-/// One set of authored values: either the family's shared base or one variant's differences. Token-like sections are flattened to dotted paths
-/// (so inheritance, overrides and references all work on one dictionary); structured sections (materials, motion, layouts) stay as JSON.
-/// </summary>
 public sealed class ThemeLayer
 {
     public Dictionary<string, ThemeRawEntry> Tokens { get; } = new(StringComparer.Ordinal);
@@ -73,7 +63,6 @@ public sealed class ThemeLayer
 
     public Dictionary<string, JsonObject> Motion { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Screen name ("Home") to its layout tree.</summary>
     public Dictionary<string, JsonObject> Layouts { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
@@ -83,7 +72,6 @@ public sealed class ThemeVariantDefinition
 
     public required string Name { get; init; }
 
-    /// <summary>"Light" or "Dark" - which native control chrome this variant needs.</summary>
     public required string Mode { get; init; }
 
     public required ThemeVariantKind Kind { get; init; }
@@ -93,10 +81,6 @@ public sealed class ThemeVariantDefinition
     public bool IsLight => string.Equals(Mode, "Light", StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>
-/// A theme family as loaded (design doc sections 5.3 and 5.4): shared base values plus one or more variants that declare only their differences.
-/// A legacy <c>theme.json</c> (no <c>schemaVersion</c>) becomes a family with one variant, in memory only - the file is never rewritten.
-/// </summary>
 public sealed class ThemeDocument
 {
     public const int CurrentSchemaVersion = 2;
@@ -105,10 +89,8 @@ public sealed class ThemeDocument
 
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
 
-    /// <summary>Stable identity across updates (reverse-DNS style for v2; "legacy.&lt;key&gt;" for an adapted v1 theme). User overrides are keyed by it.</summary>
     public required string Id { get; init; }
 
-    /// <summary>The install key: the built-in folder name or the package's file name.</summary>
     public required string Key { get; init; }
 
     public required string Name { get; init; }
@@ -128,12 +110,10 @@ public sealed class ThemeDocument
 
     public bool HasMultipleVariants => Variants.Count > 1;
 
-    /// <summary>The persisted key of one variant: the bare family key for a single-variant family (so every existing key stays valid), else <c>family:variant</c>.</summary>
     public string ThemeKeyFor(ThemeVariantDefinition variant) => HasMultipleVariants ? ComposeKey(Key, variant.Id) : Key;
 
     public static string ComposeKey(string familyKey, string variantId) => $"{familyKey}:{variantId}";
 
-    /// <summary>Splits a persisted theme key into its family key and (possibly absent) variant id.</summary>
     public static (string FamilyKey, string? VariantId) SplitKey(string themeKey)
     {
         int colon = themeKey.IndexOf(':');
@@ -141,13 +121,8 @@ public sealed class ThemeDocument
     }
 }
 
-/// <summary>
-/// Reads a <c>theme.json</c> into a <see cref="ThemeDocument"/>: detects the schema, adapts legacy files, flattens the token sections and
-/// collects diagnostics with JSON paths. Pure - it is handed a callback for files a v2 theme references inside its own package.
-/// </summary>
 public static class ThemeDocumentParser
 {
-    /// <summary>Guards against a pathological package rather than an honest large one (design doc section 5.5).</summary>
     public const int MaxTokens = 4000;
     public const int MaxDepth = 16;
     public const int MaxVariants = 8;
@@ -158,10 +133,6 @@ public static class ThemeDocumentParser
 
     private static readonly string[] TokenSections = { "palette", "semantic", "metrics", "settings", "typography", "icons", "surfaces" };
 
-    /// <summary>
-    /// Returns null (with an error diagnostic) when the file cannot be used at all. <paramref name="readPackageFile"/> resolves a normalized
-    /// relative path inside the theme's own package to its text, or null when it does not exist; it is only called for v2 layout / motion files.
-    /// </summary>
     public static ThemeDocument? Parse(string json, string key, List<ThemeDiagnostic> diagnostics, Func<string, string?>? readPackageFile = null)
     {
         JsonNode? root;
@@ -275,7 +246,6 @@ public static class ThemeDocumentParser
 
         if (document.Variants.Count == 0)
         {
-            // A family may ship a single look without spelling out a variants block.
             string mode = NormalizeMode(ReadString(root, "mode"), ThemeDocument.DefaultVariantId);
             document.Variants.Add(new ThemeVariantDefinition
             {
@@ -422,7 +392,6 @@ public static class ThemeDocumentParser
             string layoutJsonPath = $"{jsonPath}.layouts.{screen}";
             JsonObject? tree = node as JsonObject;
 
-            // A string names a file inside the package ("layouts/home.json").
             if (tree is null && node is JsonValue value && value.TryGetValue(out string? file) && file is not null)
             {
                 if (!ThemePackagePaths.TryNormalize(file, out string normalized))
@@ -474,7 +443,6 @@ public static class ThemeDocumentParser
             return "Dark";
         }
 
-        // No mode written: a variant called "light" is light; everything else gets dark chrome (the engine-wide default).
         return variantId.Contains("light", StringComparison.OrdinalIgnoreCase) ? "Light" : "Dark";
     }
 
@@ -515,13 +483,8 @@ public static class ThemeDocumentParser
     }
 }
 
-/// <summary>Validation of paths that a theme uses to point at files inside its own package (design doc section 5.2).</summary>
 public static class ThemePackagePaths
 {
-    /// <summary>
-    /// True for a relative path that stays inside the package: no drive or root, no <c>..</c> segment, no URL scheme, no empty segment.
-    /// <paramref name="normalized"/> uses forward slashes.
-    /// </summary>
     public static bool TryNormalize(string? path, out string normalized)
     {
         normalized = string.Empty;

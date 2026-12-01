@@ -12,18 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tracking.Adapters;
 
-/// <summary>
-/// MangaBaka (mangabaka.org) push-only adapter (docs/superpowers/specs/2026-08-23-mangabaka-
-/// tracker-adapter-design.md) - corrects this session's own earlier conclusion
-/// (`2026-08-23-mangabaka-metadata-provider-design.md`) that MangaBaka "cannot be a tracker": a
-/// real authenticated personal-library API exists (`PUT/PATCH /v1/my/library/{series_id}`), just
-/// not reachable from the unauthenticated search/get endpoints <see cref="Metadata.MangaBakaMetadataProvider"/>
-/// calls. PAT-authenticated, no OAuth flow, same reasoning <see cref="BangumiTrackerAdapter"/>'s own
-/// doc comment gives for skipping Bangumi's OAuth - simpler and no flakiness to work around here,
-/// just a smaller implementation surface. Stored as a plain <see cref="CredentialKind.ApiKey"/>.
-/// Search is not duplicated here - <see cref="Metadata.MangaBakaMetadataProvider"/> already
-/// implements <see cref="ITrackerSearchProvider"/> for that half.
-/// </summary>
 public sealed class MangaBakaTrackerAdapter : ITrackerAdapter, ITrackerDetailedPush
 {
     private const string ApiBase = "https://api.mangabaka.org/v1";
@@ -37,18 +25,12 @@ public sealed class MangaBakaTrackerAdapter : ITrackerAdapter, ITrackerDetailedP
 
     public TrackingService Service => TrackingService.MangaBaka;
 
-    /// <summary>Sanitized first (<see cref="TrackerCredentialSanitizer.SanitizeToken"/>) - same
-    /// "no exchange call to catch a bad paste early" reasoning as <see cref="BangumiTrackerAdapter.CompleteConnect"/>.</summary>
     public static void CompleteConnect(PaperbunkrDbContext context, string personalAccessToken) =>
         CredentialStore.Set(context, nameof(TrackingService.MangaBaka), CredentialKind.ApiKey, TrackerCredentialSanitizer.SanitizeToken(personalAccessToken));
 
     public async Task<bool> PushEntryAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken) =>
         (await PushEntryDetailedAsync(context, link, payload, cancellationToken).ConfigureAwait(false)).Success;
 
-    /// <summary>Same as <see cref="PushEntryAsync"/> but returns MangaBaka's real error body
-    /// instead of collapsing every failure into a bare <see langword="false"/> - added after a live
-    /// "sync failed" report gave no way to tell an invalid/unscoped PAT apart from a malformed
-    /// request or a server-side rejection.</summary>
     public async Task<(bool Success, string? ErrorDetail)> PushEntryDetailedAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken)
     {
         string? token = CredentialStore.Get(context, nameof(TrackingService.MangaBaka), CredentialKind.ApiKey);
@@ -57,10 +39,6 @@ public sealed class MangaBakaTrackerAdapter : ITrackerAdapter, ITrackerDetailedP
             return (false, "Not connected - no PAT saved.");
         }
 
-        // Dictionary, not an anonymous object - an omitted key leaves that field untouched on
-        // MangaBaka's side, so an ordinary status/progress-only sync (UpdateScore/UpdateFinishDate
-        // both default false) never sends rating/finish_date as null and clobbers a value the user
-        // set independently there.
         var body = new Dictionary<string, object?>
         {
             ["state"] = MangaBakaLibraryStateMapper.ToState(payload.Status),
@@ -82,11 +60,6 @@ public sealed class MangaBakaTrackerAdapter : ITrackerAdapter, ITrackerDetailedP
             return (true, null);
         }
 
-        // PUT only updates an existing library entry - confirmed live 2026-09-18 (a real PAT got a
-        // real 404 NOT_FOUND for a series never added to that account's MangaBaka library before,
-        // not the 401 a bad/unscoped PAT would give). POST creates it; retry with that once, same
-        // "create-then-update" two-step MangaUpdatesTrackerAdapter already uses for its own list-
-        // entry endpoint.
         if (statusCode == HttpStatusCode.NotFound)
         {
             (ok, statusCode, rawBody) = await SendLibraryRequestAsync(HttpMethod.Post, link.ExternalId, token, body, cancellationToken).ConfigureAwait(false);
@@ -129,13 +102,6 @@ public sealed class MangaBakaTrackerAdapter : ITrackerAdapter, ITrackerDetailedP
         }
     }
 
-    /// <summary>`GET /v1/my/library/{series_id}` - documented in `docs/mangabaka-metadata-ui-
-    /// research.md` finding 19 (a real endpoint, confirmed via the user-supplied OpenAPI spec, never
-    /// previously called since `ITrackerAdapter` was push-only until this pass). Assumed to wrap its
-    /// body in the same `{ data: {...} }` envelope every other MangaBaka endpoint this codebase calls
-    /// uses (`/v1/series/search`, `/v1/series/{id}`) - not independently re-confirmed against a live
-    /// PAT this session, same "first thing to verify once a real PAT exists" caveat this file's own
-    /// `PUT`-upsert assumption already carries.</summary>
     public async Task<TrackerRemoteEntry?> GetEntryAsync(PaperbunkrDbContext context, TrackingLink link, CancellationToken cancellationToken)
     {
         var result = await GetEntryOutcomeAsync(context, link, cancellationToken).ConfigureAwait(false);
@@ -198,12 +164,6 @@ public sealed class MangaBakaTrackerAdapter : ITrackerAdapter, ITrackerDetailedP
     }
 }
 
-/// <summary>
-/// <see cref="ReadingStatus"/> -&gt; MangaBaka's `state` string enum. Lossless 1:1 mapping - both
-/// are 7-value enums that line up directly, unlike <see cref="BangumiCollectionTypeMapper"/>'s own
-/// forced collapse of <see cref="ReadingStatus.ReReading"/> into plain reading (Bangumi's service
-/// only has 5 states; MangaBaka has a dedicated "rereading" state).
-/// </summary>
 public static class MangaBakaLibraryStateMapper
 {
     public static string ToState(ReadingStatus status) => status switch
@@ -214,11 +174,9 @@ public static class MangaBakaLibraryStateMapper
         ReadingStatus.Paused => "paused",
         ReadingStatus.Dropped => "dropped",
         ReadingStatus.ReReading => "rereading",
-        _ => "considering", // ReadingStatus.Unknown - MangaBaka's own "not yet decided" bucket, the closest semantic match.
+        _ => "considering",
     };
 
-    /// <summary>Reverse of <see cref="ToState"/> - lossless both ways per this file's own summary
-    /// (both are 7-value enums that line up 1:1).</summary>
     public static ReadingStatus FromState(string? state) => state switch
     {
         "plan_to_read" => ReadingStatus.Planned,

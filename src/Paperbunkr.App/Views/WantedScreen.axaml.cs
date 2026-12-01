@@ -11,16 +11,12 @@ namespace Paperbunkr.App.Views;
 
 public partial class WantedScreen : UserControl
 {
-    /// <summary>Keeps keyboard focus inside the screen (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md): the
-    /// Queue/Series/Releases bodies are permanently attached and toggled by <c>IsVisible</c>, and a row's own Remove/Grab button (or a
-    /// refresh) drops the row focus lived in. Falls back to the last-used row of the visible list, else the active tab header.</summary>
     private readonly FocusReclaimer _focus;
 
     private int? _lastRowIndex;
 
     private readonly AttachedInputRegistration _screenInput;
 
-    /// <summary>The input service this screen's actions arrive through: the application's, unless a test supplies its own.</summary>
     public IInputService InputService
     {
         get => _screenInput.Service;
@@ -38,8 +34,6 @@ public partial class WantedScreen : UserControl
         });
         _focus = new FocusReclaimer(this, () => DataContext is WantedScreenViewModel, FocusFallback);
         KeyDown += (_, e) => e.Handled = FocusReclaimer.TryMoveDirectionally(this, e);
-        // Avalonia's ItemsControl runs its own arrow-key navigation over the list's containers on the way up (after the focused row's own handlers, before this screen's), and with a virtualizing
-        // list that drops focus altogether, so Up and Down on a row went nowhere. These lists get the directional move first instead.
         AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Source is Visual source && source.GetSelfAndVisualAncestors().OfType<ItemsControl>().Any(l => l.Classes.Contains("vlist")))

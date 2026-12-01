@@ -4,12 +4,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Pure tap-zone resolution (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md section 4): Mihon's layouts plus Paperbunkr's Default.</summary>
 public class TapZoneResolverTests
 {
     private static readonly Size Canvas = new(900, 900);
 
-    // Centres of the 3x3 grid cells.
     private const double L = 150, M = 450, R = 750;
     private const double T = 150, C = 450, B = 750;
 
@@ -18,8 +16,6 @@ public class TapZoneResolverTests
 
     private static TapAction Mouse(TapZoneLayout layout, double x, double y, bool zonesForMouse = true, bool continuous = false) =>
         TapZoneResolver.Resolve(new Point(x, y), Canvas, layout, TapZoneInvert.None, TapInput.Mouse, zonesForMouse, false, false, continuous);
-
-    // --- Default = today's behaviour ---
 
     [Theory]
     [InlineData(100, TapAction.Left)]
@@ -57,8 +53,6 @@ public class TapZoneResolverTests
         Assert.Equal(TapAction.None, Mouse(TapZoneLayout.Disabled, R, C));
     }
 
-    // --- Named layouts, every grid cell (rows top, centre, bottom; columns left, middle, right) ---
-
     [Theory]
     [InlineData(L, T, TapAction.Previous)] [InlineData(M, T, TapAction.Previous)] [InlineData(R, T, TapAction.Previous)]
     [InlineData(L, C, TapAction.Previous)] [InlineData(M, C, TapAction.Menu)] [InlineData(R, C, TapAction.Next)]
@@ -82,8 +76,6 @@ public class TapZoneResolverTests
     [InlineData(L, C, TapAction.Left)] [InlineData(M, C, TapAction.Menu)] [InlineData(R, C, TapAction.Right)]
     [InlineData(L, B, TapAction.Left)] [InlineData(M, B, TapAction.Menu)] [InlineData(R, B, TapAction.Right)]
     public void RightAndLeft_EveryCell(double x, double y, TapAction expected) => Assert.Equal(expected, Touch(TapZoneLayout.RightAndLeft, x, y));
-
-    // --- Uncovered area: menu for touch, nothing for the mouse ---
 
     [Fact]
     public void UncoveredArea_IsMenuForTouch_AndNothingForMouse()
@@ -111,8 +103,6 @@ public class TapZoneResolverTests
     public void MouseOptOut_DoesNotAffectTouch() =>
         Assert.Equal(TapAction.Next, TapZoneResolver.Resolve(new Point(R, C), Canvas, TapZoneLayout.Kindlish, TapZoneInvert.None, TapInput.Touch, false, false, false, false));
 
-    // --- Right-to-left mirroring ---
-
     [Fact]
     public void RightToLeft_MirrorsReadingOrderRegions()
     {
@@ -127,8 +117,6 @@ public class TapZoneResolverTests
         Assert.Equal(TapAction.Left, Touch(TapZoneLayout.RightAndLeft, L, C, rtl: true));
         Assert.Equal(TapAction.Right, Touch(TapZoneLayout.RightAndLeft, R, C, rtl: true));
     }
-
-    // --- Manual invert ---
 
     [Fact]
     public void InvertHorizontal_MirrorsLeftAndRight()

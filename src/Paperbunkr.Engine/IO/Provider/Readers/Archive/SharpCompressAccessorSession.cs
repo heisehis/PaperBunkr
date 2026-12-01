@@ -7,17 +7,6 @@ using SharpCompress.Readers;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
 {
-	/// <summary>
-	/// Keep-open <see cref="IComicAccessorSession"/> over a SharpCompress <see cref="IArchive"/> -
-	/// backs <see cref="SharpCompressEngine"/> (zip/rar/7z/tar when configured) and
-	/// <see cref="TarSharpZipEngine"/> (always, replacing its forward-only <c>TarInputStream</c>
-	/// for the session path). The archive is opened once; entries are enumerated once and cached.
-	///
-	/// Non-solid formats (zip, tar, non-solid rar) give cheap any-order reads. For a <b>solid</b>
-	/// archive SharpCompress's per-entry <c>OpenEntryStream()</c> throws; the session then drives a
-	/// forward-only <see cref="IReader"/> from the start, caching every entry it passes (§4.2). A
-	/// backward jump past the reader re-opens it from the beginning.
-	/// </summary>
 	public sealed class SharpCompressAccessorSession : IComicAccessorSession
 	{
 		private readonly Stream _stream;

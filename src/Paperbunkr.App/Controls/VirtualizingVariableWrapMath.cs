@@ -3,11 +3,6 @@ using System.Collections.Generic;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Result of packing a variable-width, uniform-height wrapping flow. <see cref="RowOfItem"/> and
-/// <see cref="XOfItem"/> are per-item; <see cref="FirstItemOfRow"/> has <see cref="TotalRows"/> + 1
-/// entries (last = item count) so a row's item span is <c>[FirstItemOfRow[r], FirstItemOfRow[r+1])</c>.
-/// </summary>
 public readonly record struct VariableWrapLayout(
     IReadOnlyList<int> RowOfItem,
     IReadOnlyList<double> XOfItem,
@@ -19,20 +14,8 @@ public readonly record struct VariableWrapLayout(
         new(Array.Empty<int>(), Array.Empty<double>(), new[] { 0 }, 0, 0);
 }
 
-/// <summary>
-/// Pure greedy row-packing math for <see cref="VirtualizingVariableWrapPanel"/> - variable per-item
-/// width, uniform row height. Same "extract the geometry, keep the Avalonia caller thin" split as
-/// <see cref="VirtualizingWrapGridMath"/> (which stays the uniform-cell fast path the four fixed
-/// Library/Books density grids use); this one exists only for Panorama, whose whole point is that
-/// each cover renders at its real aspect ratio. Reuses <see cref="RealizedRange"/> from that file.
-/// </summary>
 public static class VirtualizingVariableWrapMath
 {
-    /// <summary>
-    /// Left-to-right greedy packing: each item stays on the current row unless it would overflow
-    /// <paramref name="availableWidth"/> and the row already holds at least one item. Row height is
-    /// uniform, so an item's Y is still just <c>row * (itemHeight + lineSpacing)</c>.
-    /// </summary>
     public static VariableWrapLayout ComputeLayout(
         IReadOnlyList<double> itemWidths, double availableWidth,
         double itemHeight, double itemSpacing, double lineSpacing)
@@ -65,18 +48,13 @@ public static class VirtualizingVariableWrapMath
             x += w + itemSpacing;
         }
 
-        firstOfRow.Add(count); // sentinel so row r spans [firstOfRow[r], firstOfRow[r + 1])
+        firstOfRow.Add(count);
         int totalRows = row + 1;
         double rowStride = itemHeight + lineSpacing;
         double totalHeight = totalRows * rowStride - lineSpacing;
         return new VariableWrapLayout(rowOf, xOf, firstOfRow, totalRows, totalHeight);
     }
 
-    /// <summary>
-    /// Inclusive item-index range whose rows intersect <c>[viewportTop, viewportBottom]</c> grown
-    /// by <paramref name="bufferRows"/> on each side. <see cref="RealizedRange.IsEmpty"/> when the
-    /// layout has no rows or the viewport sits past the end.
-    /// </summary>
     public static RealizedRange ComputeRealizedRange(
         VariableWrapLayout layout, double viewportTop, double viewportBottom,
         double itemHeight, double lineSpacing, int bufferRows)
@@ -102,11 +80,6 @@ public static class VirtualizingVariableWrapMath
         return firstIndex > lastIndex ? new RealizedRange(-1, -1) : new RealizedRange(firstIndex, lastIndex);
     }
 
-    /// <summary>
-    /// Index of the item in <paramref name="targetRow"/> whose X is closest to
-    /// <paramref name="anchorX"/> - the column-preserving target for an Up/Down arrow-key move.
-    /// Returns -1 if <paramref name="targetRow"/> is out of range.
-    /// </summary>
     public static int NearestInRow(VariableWrapLayout layout, int targetRow, double anchorX)
     {
         if (targetRow < 0 || targetRow >= layout.TotalRows)

@@ -5,15 +5,8 @@ using System.Text;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Builds a minimal, hand-authored valid FB2 file (two top-level sections, one with a nested
-/// sub-section, inline emphasis/strong, a base64 cover binary, optional calibre-style series via
-/// &lt;sequence&gt;) for testing <c>Fb2BookSource</c> against a real file rather than a mock - same
-/// "generate via the real code path" precedent as <see cref="EpubFixture"/>/<see cref="CbzFixture"/>.
-/// </summary>
 internal static class Fb2Fixture
 {
-    /// <summary>A trivial 1x1 GIF's bytes, reused only as "some real base64 payload" - the test suite never decodes it as an actual image.</summary>
     private static readonly byte[] s_coverBytes = { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00 };
 
     public static string Create(string path, string title = "Test Novel", string author = "Ada Author", string? seriesName = null, bool zipWrapped = false, bool malformed = false, string? extraTitleInfo = null, string? publishInfoXml = null)

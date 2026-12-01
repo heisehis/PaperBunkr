@@ -49,7 +49,7 @@ public class BookUnitSlicerTests
 
         Assert.Equal(0, set.UnitOf(0, FileA, "pb-p2"));
         Assert.Equal(1, set.UnitOf(0, FileA, "pb-p3"));
-        Assert.Equal(1, set.UnitOf(0, FileA, "c2")); // a contents anchor works as a block id too
+        Assert.Equal(1, set.UnitOf(0, FileA, "c2"));
         Assert.Equal(0, set.UnitOf(0, FileA, null));
         Assert.Equal(2, set.UnitOf(1, FileB, "pb-p1"));
     }

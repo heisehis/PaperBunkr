@@ -13,11 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Appearance gallery tile (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q4) drawn for every built-in theme with the app styles:
-/// each tile carries the theme's own canvas (a gradient where the theme has one) and its name. With PB_RENDER_OUT set it writes a contact sheet
-/// of all tiles for a human look.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeGalleryTileRenderTests : IDisposable
 {
@@ -88,7 +83,6 @@ public class ThemeGalleryTileRenderTests : IDisposable
             Assert.All(themes, t => Assert.NotNull(t.CanvasBrush));
             Assert.All(themes, t => Assert.NotNull(t.NavigationBrush));
 
-            // A family that ships a gradient material keeps it on its tile; a legacy theme is a flat colour.
             Assert.IsType<LinearGradientBrush>(themes.Single(t => t.Key == "abyss:dark").NavigationBrush);
             Assert.IsType<SolidColorBrush>(themes.Single(t => t.Key == "default").CanvasBrush);
             Assert.Equal("Georgia", themes.Single(t => t.Key == "newsprint:paper").HeadingFontFamily.Name);

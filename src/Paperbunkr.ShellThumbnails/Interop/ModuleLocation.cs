@@ -3,12 +3,6 @@ using Paperbunkr.ShellThumbnails.Com;
 
 namespace Paperbunkr.ShellThumbnails.Interop;
 
-/// <summary>
-/// The folder this handler DLL was loaded from. Inside Windows' thumbnail surrogate <see cref="AppContext.BaseDirectory"/>
-/// is dllhost.exe's folder (System32) - verified 2026-09-30 when pdfium.dll next to the DLL wasn't found - so the
-/// neighbours it ships with (pdfium.dll, Resources\ddjvu.exe) are located from the module that contains our own code.
-/// Falls back to <see cref="AppContext.BaseDirectory"/> when the DLL isn't native (tests run it as a managed assembly).
-/// </summary>
 internal static unsafe partial class ModuleLocation
 {
     private const uint FromAddress = 0x4;

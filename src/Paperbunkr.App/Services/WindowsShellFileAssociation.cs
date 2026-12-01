@@ -2,7 +2,6 @@ using cYo.Common.Win32;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Real <see cref="IShellFileAssociation"/> - wraps the already-ported, already-working <see cref="ShellRegister"/> directly.</summary>
 public class WindowsShellFileAssociation : IShellFileAssociation
 {
     public bool IsRegistered(string typeId, string extension) => ShellRegister.IsFileOpenRegistered(typeId, extension);

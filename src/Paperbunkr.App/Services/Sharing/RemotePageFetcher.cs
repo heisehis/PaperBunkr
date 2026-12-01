@@ -8,13 +8,6 @@ using Paperbunkr.Sharing.Client;
 
 namespace Paperbunkr.App.Services.Sharing;
 
-/// <summary>
-/// Fetches page bytes of a remote issue for the reader (docs/superpowers/specs/2026-09-19-remote-library-
-/// sharing-design.md §7.3): cache first, then the network, with hard bounds so a fast page flip or an
-/// aggressive prefetch can't flood the host or the disk - at most <see cref="MaxConcurrent"/> requests in
-/// flight, identical concurrent requests share one fetch, and a cancelled request stores nothing and hands
-/// nothing to the decoder.
-/// </summary>
 public sealed class RemotePageFetcher : IDisposable
 {
     private readonly Func<int, ShareClient> _clientFor;
@@ -33,17 +26,10 @@ public sealed class RemotePageFetcher : IDisposable
 
     public int MaxConcurrent { get; }
 
-    /// <summary>Requests currently holding a network slot - observable for the bounded-concurrency tests.</summary>
     public int InFlight => MaxConcurrent - _slots.CurrentCount;
 
-    /// <summary>Test hook: observes the highest number of concurrent network fetches.</summary>
     public int PeakInFlight { get; private set; }
 
-    /// <summary>
-    /// The page's bytes, from disk if cached, else fetched. Returns null only when the host says the page
-    /// no longer exists. Throws <see cref="OperationCanceledException"/> when cancelled (nothing cached,
-    /// nothing returned) and a <see cref="ShareClientException"/> when the host can't be reached.
-    /// </summary>
     public byte[]? GetPage(int sourceId, int remoteIssueId, int pageIndex, CancellationToken cancellationToken)
     {
         if (_cache.TryGet(sourceId, remoteIssueId, pageIndex, out byte[]? cached))
@@ -54,9 +40,6 @@ public sealed class RemotePageFetcher : IDisposable
         cancellationToken.ThrowIfCancellationRequested();
 
         var key = (sourceId, remoteIssueId, pageIndex);
-        // Shared by every caller asking for this exact page at once. The fetch itself is deliberately NOT tied to
-        // any one caller's token: another caller may still want the result. Each caller still leaves as soon as
-        // its own token fires (the Wait below), and a fetch nobody waits for finishes into the cache harmlessly.
         Lazy<Task<byte[]?>> shared = _inflight.GetOrAdd(key, k => new Lazy<Task<byte[]?>>(() => FetchAsync(k.Source, k.Issue, k.Page)));
         try
         {
@@ -79,7 +62,6 @@ public sealed class RemotePageFetcher : IDisposable
         }
     }
 
-    /// <summary>Page count of a remote issue from the host (a 404 - the issue is no longer shared - is 0).</summary>
     public async Task<int> GetPageCountAsync(int sourceId, int remoteIssueId, CancellationToken cancellationToken)
     {
         var pages = await _clientFor(sourceId).GetPagesAsync(remoteIssueId, cancellationToken).ConfigureAwait(false);
@@ -95,7 +77,6 @@ public sealed class RemotePageFetcher : IDisposable
         {
             PeakInFlight = Math.Max(PeakInFlight, InFlight);
 
-            // Another request may have cached it while this one waited for a slot.
             if (_cache.TryGet(sourceId, remoteIssueId, pageIndex, out byte[]? cached))
             {
                 return cached;
@@ -116,12 +97,6 @@ public sealed class RemotePageFetcher : IDisposable
     }
 }
 
-/// <summary>
-/// A remote issue presented to the reader as an <see cref="ImageProvider"/> (docs/superpowers/specs/
-/// 2026-09-19-remote-library-sharing-design.md §7.3): pages are just indexes, and their bytes come from a
-/// <see cref="RemotePageFetcher"/>. Feeding <c>ReaderImagePipeline</c> through this keeps the whole decode,
-/// cache, prefetch and strip-band machinery unchanged - remote reading is a new byte source, not a new reader.
-/// </summary>
 internal sealed class RemoteImageProvider : ImageProvider
 {
     private readonly int _pageCount;
@@ -136,15 +111,12 @@ internal sealed class RemoteImageProvider : ImageProvider
         SourceKey = $"remote://{sourceId}/{remoteIssueId}";
     }
 
-    /// <summary>The synthetic "path" used as this provider's <c>Source</c>; there is no file behind it.</summary>
     public string SourceKey { get; }
 
     public override bool IsSlow => true;
 
     public override string CreateHash() => _hash;
 
-    // The base class verifies the source is a real file before parsing and swallows the failure, which would
-    // leave this provider with zero pages. There is no file behind a remote issue.
     protected override void OnCheckSource()
     {
     }
@@ -161,10 +133,6 @@ internal sealed class RemoteImageProvider : ImageProvider
         _readPage(index) ?? throw new InvalidOperationException($"Page {index} is no longer available from the host.");
 }
 
-/// <summary>
-/// Lock-free, concurrent page reads for the reader pipeline (the same shape as its PDF session: entries are
-/// addressed by page index as a string). Disposing cancels any read still waiting on the network.
-/// </summary>
 internal sealed class RemoteAccessorSession : IComicAccessorSession
 {
     private readonly Func<int, CancellationToken, byte[]?> _read;

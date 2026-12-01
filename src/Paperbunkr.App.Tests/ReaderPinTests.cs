@@ -12,7 +12,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The pinned reference page (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #29): the pure geometry, the copy and its lifetime, and dragging it on the real screen.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderPinTests : IDisposable
 {
@@ -59,8 +58,6 @@ public class ReaderPinTests : IDisposable
         }
     }
 
-    // ===== Pure geometry =====
-
     [Fact]
     public void Sizes_CycleAndStepAndHaveWidths()
     {
@@ -69,7 +66,7 @@ public class ReaderPinTests : IDisposable
         Assert.Equal(400, ReaderPinMath.WidthFor(PinSize.Large));
         Assert.Equal(PinSize.Small, ReaderPinMath.Next(PinSize.Large));
         Assert.Equal(PinSize.Large, ReaderPinMath.Next(PinSize.Medium));
-        Assert.Equal(PinSize.Large, ReaderPinMath.Step(PinSize.Large, up: true));      // the ends hold
+        Assert.Equal(PinSize.Large, ReaderPinMath.Step(PinSize.Large, up: true));
         Assert.Equal(PinSize.Small, ReaderPinMath.Step(PinSize.Small, up: false));
         Assert.Equal(PinSize.Small, ReaderPinMath.Step(PinSize.Medium, up: false));
     }
@@ -85,8 +82,8 @@ public class ReaderPinTests : IDisposable
     [Fact]
     public void TheCopy_KeepsTheAspectRatio_AndIsNeverEnlarged()
     {
-        Assert.Equal(new PixelSize(400, 600), ReaderPinMath.CopySize(new PixelSize(1200, 1800)));   // long side 600
-        Assert.Equal(new PixelSize(64, 96), ReaderPinMath.CopySize(new PixelSize(64, 96)));          // a small page stays as it is
+        Assert.Equal(new PixelSize(400, 600), ReaderPinMath.CopySize(new PixelSize(1200, 1800)));
+        Assert.Equal(new PixelSize(64, 96), ReaderPinMath.CopySize(new PixelSize(64, 96)));
         Assert.Equal(new PixelSize(600, 300), ReaderPinMath.CopySize(new PixelSize(2400, 1200)));
         Assert.Equal(new PixelSize(1, 1), ReaderPinMath.CopySize(default));
     }
@@ -94,11 +91,9 @@ public class ReaderPinTests : IDisposable
     [Fact]
     public void TheCorners_LeaveRoomForTheChromeClusters()
     {
-        Assert.True(ReaderPinMath.MarginFor(PinCorner.TopRight).Top >= 64);                // below the navigate and actions clusters
-        Assert.True(ReaderPinMath.MarginFor(PinCorner.BottomLeft).Bottom >= 90);           // above the view cluster and page-turn strip
+        Assert.True(ReaderPinMath.MarginFor(PinCorner.TopRight).Top >= 64);
+        Assert.True(ReaderPinMath.MarginFor(PinCorner.BottomLeft).Bottom >= 90);
     }
-
-    // ===== The view model =====
 
     [Fact]
     public void Pinning_TakesACopyOfTheDisplayedPage_WithACaption_AndUnpinClearsIt()
@@ -113,7 +108,7 @@ public class ReaderPinTests : IDisposable
 
         Assert.True(vm.HasPin);
         Assert.NotNull(vm.PinnedImage);
-        Assert.NotSame(vm.CurrentPage, vm.PinnedImage);                     // a copy: the pipeline cannot drop it
+        Assert.NotSame(vm.CurrentPage, vm.PinnedImage);
         Assert.Contains("page 3", vm.PinnedCaption);
         Assert.Contains(toasts, t => t.Title == "Page pinned");
 
@@ -131,7 +126,7 @@ public class ReaderPinTests : IDisposable
         var pinned = vm.PinnedImage;
 
         vm.GoToPage(1);
-        vm.LoadIssue(_issueB);                                              // the recap-page case: read on into the next issue
+        vm.LoadIssue(_issueB);
 
         Assert.Same(pinned, vm.PinnedImage);
         Assert.True(vm.HasPin);
@@ -191,8 +186,6 @@ public class ReaderPinTests : IDisposable
         Assert.Contains(new ReaderPageContextMenuBuilder(vm).Build(null)!, e => e.Header == "Unpin reference page");
     }
 
-    // ===== On screen =====
-
     [Fact]
     public void ShiftP_PinsThePage_AndDraggingItSnapsToTheNearestCorner()
     {
@@ -208,7 +201,7 @@ public class ReaderPinTests : IDisposable
 
             var panel = screen.PinPanel;
             var centre = panel.TranslatePoint(new Point(panel.Bounds.Width / 2, panel.Bounds.Height / 2), window)!.Value;
-            var target = new Point(120, 600);                                 // bottom-left of the 900x700 window
+            var target = new Point(120, 600);
             window.MouseMove(centre);
             window.MouseDown(centre, MouseButton.Left);
             window.MouseMove(new Point((centre.X + target.X) / 2, (centre.Y + target.Y) / 2));
@@ -234,7 +227,7 @@ public class ReaderPinTests : IDisposable
             vm.PinCurrentPageCommand.Execute(null);
             window.UpdateLayout();
             var pin = screen.PinPanel.TranslatePoint(new Point(0, 0), window)!.Value;
-            var below = new Point(pin.X + 40, pin.Y + screen.PinPanel.Bounds.Height + 60);   // right half of the page, under the pin
+            var below = new Point(pin.X + 40, pin.Y + screen.PinPanel.Bounds.Height + 60);
             Assert.True(below.Y < 690, $"pin at {pin}, height {screen.PinPanel.Bounds.Height}");
             Assert.Equal("PAGE 1 / 4", vm.PageLabel);
 
@@ -243,7 +236,7 @@ public class ReaderPinTests : IDisposable
             window.MouseUp(below, MouseButton.Left);
             ReaderScreenTestHost.Pump(window, () => vm.PageLabel == "PAGE 2 / 4");
 
-            Assert.Equal("PAGE 2 / 4", vm.PageLabel);                           // the click went through to the page
+            Assert.Equal("PAGE 2 / 4", vm.PageLabel);
             Assert.True(vm.HasPin);
         }
         finally

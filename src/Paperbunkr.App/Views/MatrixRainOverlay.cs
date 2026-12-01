@@ -10,23 +10,8 @@ using Paperbunkr.App.Theming.Motion;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Matrix theme's animated code-rain background layer (docs/superpowers/specs/2026-09-16-theme-
-/// system-design.md § Matrix rain effect). Mounted once in MainWindow.axaml, <c>IsVisible</c> bound
-/// to <c>MainViewModel.IsMatrixThemeActive</c>. Mirrors <c>PageCanvas</c>'s composition-visual setup
-/// exactly (<see cref="ElementComposition.GetElementVisual"/> → <c>Compositor.CreateCustomVisual</c>
-/// → <see cref="ElementComposition.SetElementChildVisual"/> in <c>OnAttachedToVisualTree</c>).
-/// </summary>
 public sealed class MatrixRainOverlay : Control
 {
-    /// <summary>
-    /// Attached property any content-bearing Border/Panel can set to register its bounds as an
-    /// opaque backplate the rain must not render behind (overdraw constraint, § Matrix rain effect).
-    /// Currently registered nowhere: an earlier pass marked MainWindow.axaml's two screen-hosting
-    /// <c>TransitioningContentControl</c>s, but those span the entire content area and have no
-    /// background of their own, so registering them clipped the whole rain out (it never rendered).
-    /// Only mark a control that is genuinely opaque AND covers a small part of the overlay.
-    /// </summary>
     public static readonly AttachedProperty<bool> IsOpaqueBackplateProperty =
         AvaloniaProperty.RegisterAttached<MatrixRainOverlay, Control, bool>("IsOpaqueBackplate");
 
@@ -78,9 +63,6 @@ public sealed class MatrixRainOverlay : Control
 
     private static void OnBackplateLayoutUpdated(object? sender, EventArgs e)
     {
-        // Any registered backplate's own layout changing is a cue every live overlay should
-        // recompute its exclude rects - cheap (a handful of controls at most), and layout changes
-        // are inherently infrequent compared to render frames.
         foreach (var overlay in LiveOverlays)
         {
             overlay.RecomputeExcludeRects();
@@ -96,7 +78,7 @@ public sealed class MatrixRainOverlay : Control
 
     public MatrixRainOverlay()
     {
-        IsHitTestVisible = false; // decorative only - never intercepts pointer input from real content above it
+        IsHitTestVisible = false;
     }
 
     private bool _attached;
@@ -106,10 +88,6 @@ public sealed class MatrixRainOverlay : Control
         base.OnPropertyChanged(change);
         if (change.Property == IsVisibleProperty)
         {
-            // The overlay is mounted with IsVisible=false whenever another theme is active and only
-            // flips true on a live switch to Matrix - an element that was invisible when it attached
-            // may not have a composition visual to hang the custom visual on yet, so (re)try the
-            // setup the moment it becomes visible instead of relying on the attach-time attempt.
             EnsureVisual();
             SendRunState();
         }
@@ -195,10 +173,6 @@ public sealed class MatrixRainOverlay : Control
             return;
         }
 
-        // Self-contained: loads the Matrix theme's own glyphs/text color directly rather than
-        // requiring a binding chain from the ViewModel layer - this overlay only ever renders while
-        // Matrix is the active theme (IsVisible is bound to exactly that condition), so there's
-        // nothing to parameterize by a different active theme's colors.
         try
         {
             var theme = _themeService.LoadTheme("matrix");
@@ -207,16 +181,9 @@ public sealed class MatrixRainOverlay : Control
         }
         catch
         {
-            // Matrix theme.json missing/invalid - overlay simply stays blank rather than crashing
-            // the app shell; IsVisible only turns true when the theme was actually selectable in the
-            // first place, so this is a defensive fallback, not an expected path.
         }
     }
 
-    /// <summary>
-    /// Recomputes exclude rects from <see cref="BackplateRegistry"/>, translated into this overlay's
-    /// own coordinate space (the registry holds arbitrary controls elsewhere in the visual tree).
-    /// </summary>
     private void RecomputeExcludeRects()
     {
         if (_visual is null)
@@ -244,11 +211,6 @@ public sealed class MatrixRainOverlay : Control
         _visual.SendHandlerMessage(new MatrixRainExcludeRects(rects));
     }
 
-    /// <summary>
-    /// Whether the frame loop should be running right now: visible, not reduced-motion, not
-    /// battery-throttled - asked of the shared policy (<c>MotionPolicy.AllowsContinuous</c>: Full motion, High quality, battery
-    /// not low), the same answer every continuous decoration gets, rather than a second database read.
-    /// </summary>
     private void SendRunState()
     {
         if (_visual is null)

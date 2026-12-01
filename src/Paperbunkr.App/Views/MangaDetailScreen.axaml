@@ -14,16 +14,7 @@
              x:Name="Screen"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <!--
-        Manga/Manhua/Manhwa detail, rebuilt on the shared DetailHero / DetailBand / DetailTabs
-        controls for UI rework Phase 5 (docs/superpowers/specs/2026-08-28-detail-screens-streaming-
-        redesign-design.md). Distinct from the comic screen by its Chapters tab: a release feed with
-        volume section headers, scanlation groups, relative dates, and NEW badges - no cover tiles
-        (manga chapters have no variant covers). A tracker-progress ring + native-title line are a
-        deferred follow-up (needs provider-payload parsing).
-    -->
     <UserControl.Styles>
-        <!-- See DetailScreen.axaml for why this splits into a control-level + a /template/ style. -->
         <Style Selector="controls|SuggestBox.contentTypePicker">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
@@ -35,7 +26,6 @@
         </Style>
         <Style Selector="controls|SuggestBox.contentTypePicker /template/ TextBox#PART_TextBox">
             <Setter Property="Padding" Value="10,0" />
-            <!-- Same 28 px as the Undo / Needs review buttons beside it (2026-10-20 remaining screens Q2). -->
             <Setter Property="MinHeight" Value="{DynamicResource PbControlHeight}" />
         </Style>
 
@@ -119,7 +109,6 @@
             </views:DetailBand>
 
             <StackPanel Margin="24,0,24,0">
-                <!-- Unified tab strip -->
                 <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,18,0,0">
                     <StackPanel Orientation="Horizontal" Spacing="20">
                         <Button Classes="tab" Classes.active="{Binding IsChaptersTab}" Command="{Binding GoChaptersTabCommand}">
@@ -151,7 +140,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Chapters tab: release feed -->
                 <StackPanel IsVisible="{Binding IsChaptersTab}" controls:Replace.On="{Binding IsChaptersTab}" Margin="0,16,0,0">
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
                         <Button Classes="filterChip" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.All}}"
@@ -186,7 +174,6 @@
                     <TextBlock IsVisible="{Binding !HasChapters}" Text="No chapters match this filter." FontSize="13"
                                Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,10,0,0" />
 
-                    <!-- Draggable chapter-table header (resize / reorder columns); 23px = card border + card padding + row padding. -->
                     <views:DetailListHeader x:Name="ChapterListHeader" Cells="{Binding ChapterHeaderCells}" IsVisible="{Binding HasChapters}"
                                             LeadingInset="23,0,0,0" Margin="0,10,0,6" />
 
@@ -226,7 +213,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- Missing chapters (below the list): what MangaDex lists that this library lacks. Reads the cached list on open; "Check MangaDex" fetches it. Report-only. -->
                     <Border Classes="card" Margin="0,12,0,0" DataContext="{Binding MissingChapters}" x:DataType="vm:MissingChaptersViewModel" IsVisible="{Binding IsVisible}">
                         <StackPanel Spacing="8">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -274,7 +260,6 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Related / Details / Activity - the shared DetailTabs content -->
                 <Border IsVisible="{Binding !IsChaptersTab}">
                     <views:DetailTabs DataContext="{Binding Tabs}" />
                 </Border>

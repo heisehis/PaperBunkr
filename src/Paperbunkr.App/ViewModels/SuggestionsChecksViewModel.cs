@@ -17,14 +17,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Continuity screen's Suggestions &amp; checks panel (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md): the
-/// three review queues that used to sit in the sidebar - new story-event suggestions (docs/superpowers/specs/
-/// 2026-09-17-storyevent-continuity-autopopulate-design.md Phase 1), possible duplicate events (docs/superpowers/specs/
-/// 2026-09-27-story-event-resolver-design.md §4) and shared-universe suggestions (the same design, Phase 2) - plus the Check story events
-/// button (the Check Wikidata button was removed 2026-10-12). Behaviour is ported unchanged; every row removal now waits one dispatcher tick, because the clicked
-/// button lives in the row being removed (CLAUDE.md, routed-event detach rule).
-/// </summary>
 public partial class SuggestionsChecksViewModel : ViewModelBase
 {
     private readonly Action<string, string> _notify;
@@ -36,10 +28,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
     private readonly Action _storyEventsChanged;
     private CancellationTokenSource? _metronScanCancellation;
 
-    /// <param name="openEvent">Opens a story event (after accepting a suggestion).</param>
-    /// <param name="openContinuity">Opens a continuity (after accepting a shared-universe suggestion).</param>
-    /// <param name="afterIdentityWork">The shell's reaction to a sweep or merge: follow a merged-away open event, refresh the sidebar.</param>
-    /// <param name="changed">Any count here changed (the sidebar badge).</param>
     public SuggestionsChecksViewModel(
         Action<string, string> notify,
         IActivityService activity,
@@ -58,13 +46,10 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         _storyEventsChanged = storyEventsChanged ?? (() => { });
     }
 
-    /// <summary>Test seam: how identity work leaves the UI thread. Null = a thread-pool task (tests pass a synchronous runner).</summary>
     internal Func<Func<Task>, Task>? IdentityRunner { get; set; }
 
-    /// <summary>Test seam: the reading-order sources the smart connector asks (CBRO, Metron lists). Null = the live ones.</summary>
     internal Func<StoryEventChecks.EventOrderInputs>? OrderInputs { get; set; }
 
-    /// <summary>Test seam: the provider sources the sweep uses. Null = whatever credentials are saved.</summary>
     internal Func<IReadOnlyDictionary<ComicProvider, IArcIdentitySource>>? IdentitySources { get; set; }
 
     public ObservableCollection<StoryEventCandidateRowViewModel> NewStoryEventCandidates { get; } = new();
@@ -85,7 +70,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
 
     public bool HasSelectedContinuitySuggestions => SelectedContinuitySuggestionCount > 0;
 
-    /// <summary>Everything waiting here - the sidebar row's badge.</summary>
     public int TotalCount => NewStoryEventCandidates.Count + PossibleDuplicates.Count + NewContinuitySuggestions.Count;
 
     public bool IsEmpty => TotalCount == 0;
@@ -102,7 +86,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
     [ObservableProperty]
     private string? _storyEventCheckResult;
 
-    /// <summary>Set when the panel was opened at one pair ("Possible duplicate: X" on an event page), so the view can scroll to it.</summary>
     [ObservableProperty]
     private int? _focusedDuplicateEventId;
 
@@ -120,16 +103,8 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         _changed();
     }
 
-    // --- New story-event suggestions: local-only on load, verified once on Accept. ---
-
-    // Bumped by every refresh, so a background read that was overtaken is dropped.
     private int _candidatesGeneration;
 
-    /// <summary>
-    /// Same as <see cref="RefreshStoryEventCandidates"/>, with both resolvers on a thread-pool thread (0.25-0.5 s of every
-    /// visit to the Continuity screen that had to reload, 2026-10-11 measurement). The lists keep what they showed until the
-    /// new ones arrive. Logs and falls back to the synchronous refresh on failure.
-    /// </summary>
     public async Task RefreshStoryEventCandidatesAsync()
     {
         if (!CanChangeStoryEvents) return;
@@ -191,7 +166,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
             _openEvent(storyEventId);
         });
 
-        // Fill the event's other provider id and merge it if it duplicates one already here - in the background, silent unless it merges.
         _ = CheckEventIdentityInBackground(storyEventId);
     }
 
@@ -199,7 +173,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
     {
         using (var context = PaperbunkrDb.CreateContext())
         {
-            // One last verification against ComicVine/Metron (if configured) - an explicit action, so a short wait is fine.
             var verified = VerifyStoryEventCandidate is { } verify
                 ? await verify(context, candidate)
                 : (await ArcExternalVerificationService.VerifyAsync(context, new[] { candidate }, CancellationToken.None)).Single();
@@ -210,8 +183,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
             storyEvent.MetronArcId ??= verified.MetronArcId;
             context.SaveChanges();
 
-            // Position order lets AddMember's auto-incrementing Position reproduce the verified order; each member takes the role the
-            // detector is sure of, and weaker guesses are held as suggestions.
             var detected = MemberRoleDetection.AddDetectedMembers(
                 context, storyEvent.Id,
                 verified.Members.OrderBy(m => m.Position ?? int.MaxValue).ThenBy(m => m.Issue.Year ?? int.MaxValue).Select(m => m.Issue.Id).ToList());
@@ -234,9 +205,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         });
     }
 
-    // --- Possible duplicates (the Story Event resolver's review list). ---
-
-    /// <summary>Local only - rebuilds the review list from cached ids, aliases and member overlap.</summary>
     public void RefreshPossibleDuplicates()
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -267,7 +235,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         return ProviderArcIdentitySource.CreateAvailable(context);
     }
 
-    /// <summary>"Check story events": the weekly task's two steps (resolver, then smart connector), now, as one Activity job.</summary>
     [RelayCommand]
     private async Task CheckStoryEventsAsync()
     {
@@ -340,7 +307,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         catch (OperationCanceledException)
         {
             MetronCheckResult = "Metron check cancelled. Any findings already in the review queue were kept.";
-            // Disposing the activity handle marks this run cancelled.
         }
         catch (Exception ex)
         {
@@ -424,7 +390,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         });
     }
 
-    /// <summary>After accepting a suggestion: id completion and matching for that one event, in the background. Silent unless it merges.</summary>
     internal Task CheckEventIdentityInBackground(int storyEventId) => CheckEventIdentitiesInBackground(new[] { storyEventId });
 
     private Task CheckEventIdentitiesInBackground(IReadOnlyCollection<int> storyEventIds)
@@ -447,7 +412,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
             }, TaskScheduler.Default);
     }
 
-    /// <summary>Merge. Deferred one tick: the clicked row belongs to the list this rebuilds.</summary>
     private void MergeDuplicate(StoryEventDuplicateRowViewModel row)
     {
         if (row.Item.EventBId is not int other)
@@ -477,7 +441,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         });
     }
 
-    /// <summary>"Not the same" - remembered, never proposed again. Deferred like <see cref="MergeDuplicate"/>.</summary>
     private void DismissDuplicate(StoryEventDuplicateRowViewModel row)
     {
         if (row.Item.EventBId is not int other)
@@ -497,7 +460,6 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         });
     }
 
-    /// <summary>"Check again" on a sources-disagree row: clear the note and re-run id completion for that event.</summary>
     private void CheckDuplicateAgain(StoryEventDuplicateRowViewModel row)
     {
         int eventId = row.Item.EventAId;

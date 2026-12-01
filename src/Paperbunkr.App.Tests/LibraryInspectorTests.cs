@@ -10,11 +10,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library inspector's series state (docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 3): which issue
-/// Continue resumes, the issue strip's chips, and where the synopsis comes from. View-model level, same temp-database isolation
-/// as <see cref="LibraryPreviewPanelViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryInspectorTests : IDisposable
 {

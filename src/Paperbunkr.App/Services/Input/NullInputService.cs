@@ -4,11 +4,6 @@ using Avalonia.Input;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>
-/// An <see cref="IInputService"/> that does nothing: every <c>Process*</c> call returns false, registrations are no-ops, there are no actions or bindings. It is what
-/// consumers fall back to when no real service was supplied, so the many existing tests that construct a view model with its default constructor keep compiling and
-/// behave as before.
-/// </summary>
 public sealed class NullInputService : IInputService
 {
     private sealed class NoopDisposable : IDisposable
@@ -26,7 +21,7 @@ public sealed class NullInputService : IInputService
     {
     }
 
-#pragma warning disable CS0067 // Never raised: nothing ever triggers an action here.
+#pragma warning disable CS0067
     public event EventHandler<InputActionEventArgs>? ActionTriggered;
 
     public event EventHandler? BindingsChanged;
@@ -79,11 +74,6 @@ public sealed class NullInputService : IInputService
     public IReadOnlyList<InputConflict> FindConflicts(InputAction action, InputBinding binding) => [];
 }
 
-/// <summary>
-/// The app's single <see cref="IInputService"/>, set once by the composition root (<c>App.axaml.cs</c>) before any window is built. There is no DI container in this app,
-/// so consumers that cannot be handed the service through a constructor (controls created from XAML) read it here; everything else takes it as an optional constructor
-/// parameter defaulting to this. Until startup sets it, it is the do-nothing <see cref="NullInputService"/>, which is also what headless tests see.
-/// </summary>
 public static class InputServiceLocator
 {
     public static IInputService Current { get; set; } = NullInputService.Instance;

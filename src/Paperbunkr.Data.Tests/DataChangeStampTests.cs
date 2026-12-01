@@ -4,11 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="DataChangeStamp"/> (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md §4.6). The counter is
-/// process-wide and other test classes write in parallel, so these assert that it moved, never that it stayed still; what must
-/// not move it is covered through <see cref="DataChangeStamp.IsWrite"/>.
-/// </summary>
 public class DataChangeStampTests : IDisposable
 {
     private readonly string _dbPath;
@@ -49,7 +44,7 @@ public class DataChangeStampTests : IDisposable
     [InlineData("DELETE FROM \"ActivityRuns\"", true)]
     [InlineData("INSERT INTO \"SeriesActivityEvents\" (\"Detail\", \"Kind\") VALUES (@p0, @p1) RETURNING \"Id\";", false)]
     [InlineData("UPDATE \"TrackingLinks\" SET \"LastSyncedAt\" = @p0 WHERE \"Id\" = @p1 RETURNING 1;", false)]
-    [InlineData("UPDATE \"TrackingLinks\" SET \"LastSyncedAt\" = @p0\r\nWHERE \"Id\" = @p1\r\nRETURNING 1;", false)]   // as EF writes it
+    [InlineData("UPDATE \"TrackingLinks\" SET \"LastSyncedAt\" = @p0\r\nWHERE \"Id\" = @p1\r\nRETURNING 1;", false)]
     [InlineData("INSERT INTO \"ActivityRuns\" (\"FinishedUtc\", \"Title\")\r\nVALUES (@p0, @p1)\r\nRETURNING \"Id\";", false)]
     [InlineData("UPDATE \"TrackingLinks\" SET \"LastSyncedAt\" = @p0, \"Progress\" = @p1 WHERE \"Id\" = @p2 RETURNING 1;", true)]
     public void IsWrite_TreatsEverythingButSelectAndPragmaAsAWrite(string? sql, bool expected) =>

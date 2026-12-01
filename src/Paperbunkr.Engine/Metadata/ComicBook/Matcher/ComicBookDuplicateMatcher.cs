@@ -28,22 +28,19 @@ namespace cYo.Projects.ComicRack.Engine
 			if (MatchOperator != 0)
 				return items;
 
-			// Duplicates by metadata
 			var metaGroups = items
 				.GroupBy(b => b, duplicateComparer)
 				.Where(g => g.Count() > 1)
 				.SelectMany(g => g).ToList();
 
-			// Duplicates by path
 			var pathGroups = items
 				.GroupBy(b => b, filePathComparer)
 				.Where(g => g.Count() > 1)
 				.SelectMany(g => g).ToList();
 
-			// Union to remove overlaps and duplicates
 			return metaGroups
 				.Concat(pathGroups)
-				.Distinct() // Removes books that are both metadata AND path duplicates
+				.Distinct()
 				.ToList();
 		}
 

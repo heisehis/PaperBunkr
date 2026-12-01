@@ -9,13 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Daemon.Import;
 
-/// <summary>
-/// Imports a finished download (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §6). The download's files are never modified:
-/// each comic is <b>copied</b> to a temp folder, repacked to .cbz if needed and tagged with a <c>ComicInfo.xml</c> when it has no usable one, named from
-/// the user's template, moved into the destination library folder, handed to the library scanner, and any reading-list placeholder for it is relinked.
-/// A multi-file download (a pack) is inspected and each file matched to its own wanted issue - by file name, then by the archive's own ComicInfo -
-/// never mapped wholesale onto one issue.
-/// </summary>
 public sealed class ImportProcessor(
     Func<PaperbunkrDbContext> createContext,
     ILibraryIngester ingester,
@@ -42,7 +35,6 @@ public sealed class ImportProcessor(
                 .Where(w => w.WatchedSeriesId == primary.WatchedSeriesId && Open.Contains(w.Status)).ToList();
         }
 
-        // Problems that are the user's to fix, not the release's: keep the download and try again later; never fail or blocklist.
         if (string.IsNullOrWhiteSpace(settings.DestinationFolderPath) || !Directory.Exists(settings.DestinationFolderPath))
         {
             return ImportOutcome.Deferred("Choose a destination library folder in Preferences → Acquisition so finished downloads can be imported.");
@@ -94,7 +86,6 @@ public sealed class ImportProcessor(
             }
             catch (IOException ex)
             {
-                // A disk problem (full, locked, no permission) is not the release's fault: defer rather than blocklist a good file.
                 return ImportOutcome.Deferred($"Couldn't write into the library folder: {ex.Message}");
             }
             catch (UnauthorizedAccessException ex)
@@ -111,7 +102,6 @@ public sealed class ImportProcessor(
             };
         }
 
-        // A pack that didn't contain the issue it was grabbed for must not be re-imported forever: settle that row.
         if (!imported.Contains(wantedIssueId))
         {
             SettleMissingPrimary(wantedIssueId, download);
@@ -120,7 +110,6 @@ public sealed class ImportProcessor(
         return new ImportOutcome(imported) { Unmatched = unmatched, RemoveTorrent = settings.MoveOriginalOnImport && unmatched.Count == 0 };
     }
 
-    /// <summary>Pairs each archive with the open wanted issue it satisfies. One file in a non-pack download belongs to the issue it was grabbed for.</summary>
     private static (List<(DownloadFile File, WantedIssue Wanted)> Pairs, List<string> Unmatched) MapFiles(
         WantedIssue primary, List<WantedIssue> openRows, List<DownloadFile> archives, DownloadStatus download)
     {
@@ -142,7 +131,6 @@ public sealed class ImportProcessor(
             var row = openRows.FirstOrDefault(w => !taken.Contains(w.Id) && ReleaseEvaluator.Evaluate(
                 new IndexerRelease { Title = title, DownloadUrl = "x" }, new IndexerQuery(seriesName, w.IssueNumber), new ScoringOptions()) is not null);
 
-            // A file name that gives nothing away ("scan_0007.cbz"): fall back to the archive's own ComicInfo.xml.
             if (row is null && download.SavePath is not null && ResolveSafely(download.SavePath, file.Path) is { } full && File.Exists(full)
                 && ComicArchive.TryReadIdentity(full) is var (series, number))
             {
@@ -177,7 +165,6 @@ public sealed class ImportProcessor(
             var relative = ImportNaming.FormatPath(settings.RenameTemplate, watched, wanted, sourcePath, ".cbz");
             var destination = UniquePath(Path.Combine(settings.DestinationFolderPath, relative.Replace('/', Path.DirectorySeparatorChar)));
 
-            // The template can never place a file outside the library folder.
             var root = Path.GetFullPath(settings.DestinationFolderPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             if (!Path.GetFullPath(destination).StartsWith(root, StringComparison.OrdinalIgnoreCase))
             {
@@ -205,7 +192,6 @@ public sealed class ImportProcessor(
         wanted.IssueId = issueId;
         wanted.ImportedAt = _now();
 
-        // Pending is written in the same save that marks the issue imported: if the app dies right after, the retry sweep still finds this row.
         if (issueId is not null && scrapeOnImport)
         {
             wanted.ScrapeStatus = ScrapeStatus.Pending;
@@ -237,7 +223,6 @@ public sealed class ImportProcessor(
         events.Publish(new IssueFailedEvent(wanted.Id, $"{wanted.WatchedSeries?.Name} #{wanted.IssueNumber}", reason));
     }
 
-    /// <summary>The file path inside the download folder, or <c>null</c> if it would escape it (a hostile torrent with "..\" in a path).</summary>
     private static string? ResolveSafely(string savePath, string relative)
     {
         var root = Path.GetFullPath(savePath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -245,7 +230,6 @@ public sealed class ImportProcessor(
         return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
     }
 
-    /// <summary>Never overwrites: "X.cbz" becomes "X (2).cbz" when it exists.</summary>
     private static string UniquePath(string path)
     {
         if (!File.Exists(path))

@@ -5,13 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="DetailsColumnsContextMenuBuilder"/> (docs/superpowers/specs/2026-08-31-
-/// keyboard-operability-design.md) - Library's Details-table header column picker, formerly dead
-/// (found during a broader sweep, beyond the originally-scoped four dead menus). Joins
-/// <see cref="AvaloniaTestCollection"/> defensively - a real cross-class failure cascade this
-/// session traced to an Avalonia-dependent test class running outside this collection.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DetailsColumnsContextMenuBuilderTests
 {

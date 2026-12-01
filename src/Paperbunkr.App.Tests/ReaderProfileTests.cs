@@ -7,7 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Reader profiles: state JSON, the overlay, selection, per-field precedence, built-ins and deletion (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md).</summary>
 public class ReaderProfileTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_reader_profile_test_{Guid.NewGuid():N}.db");
@@ -34,8 +33,6 @@ public class ReaderProfileTests : IDisposable
 
     private WorkspaceService CreateService() => new(() => new PaperbunkrDbContext(_dbOptions));
 
-    // --- State JSON ---
-
     [Fact]
     public void StateJson_RoundTrips_AndOmitsUnsetFields()
     {
@@ -60,8 +57,6 @@ public class ReaderProfileTests : IDisposable
     public void StateJson_IgnoresUnknownKeys_AndKeepsTheKnownOnes() =>
         Assert.Equal(new ReaderProfileState(Gamma: 5), ReaderProfileStateJson.Deserialize("{\"Gamma\":5,\"FromTheFuture\":true}"));
 
-    // --- Overlay ---
-
     [Fact]
     public void Overlay_NoProfile_ReturnsTheSettingsThemselves()
     {
@@ -82,9 +77,9 @@ public class ReaderProfileTests : IDisposable
         Assert.Equal(ImageFitMode.FitHeight, effective.DefaultPageFitMode);
         Assert.Equal(-8, effective.DefaultBrightness);
         Assert.Equal(ReaderChromeHoverMode.Ambient, effective.ReaderChromeHoverMode);
-        Assert.Equal("WhiteSmoke", effective.BackgroundColor);        // not set by the profile
-        Assert.Equal(4.5, effective.MouseWheelSpeed);                   // copied through
-        Assert.Equal(ImageFitMode.Original, settings.DefaultPageFitMode); // the input is untouched
+        Assert.Equal("WhiteSmoke", effective.BackgroundColor);
+        Assert.Equal(4.5, effective.MouseWheelSpeed);
+        Assert.Equal(ImageFitMode.Original, settings.DefaultPageFitMode);
         Assert.Equal(3, settings.DefaultBrightness);
     }
 
@@ -116,8 +111,6 @@ public class ReaderProfileTests : IDisposable
         Assert.Equal(TapZoneLayout.LShaped, e.ContinuousTapZoneLayout);
         Assert.Equal(TapZoneInvert.Vertical, e.ContinuousTapZoneInvert);
     }
-
-    // --- Selection ---
 
     private static Workspace Row(int id, string name = "P") => new() { Id = id, Screen = WorkspaceScreen.Reader, Name = name };
 
@@ -179,7 +172,7 @@ public class ReaderProfileTests : IDisposable
         Assert.False(resolved.IsSession);
         Assert.Null(resolved.SessionState);
         Assert.Equal(ImageFitMode.FitHeight, resolved.Effective.DefaultPageFitMode);
-        Assert.NotEqual(ImageFitMode.FitHeight, settings.DefaultPageFitMode);   // the tracked entity is untouched
+        Assert.NotEqual(ImageFitMode.FitHeight, settings.DefaultPageFitMode);
     }
 
     [Fact]
@@ -206,8 +199,6 @@ public class ReaderProfileTests : IDisposable
         Assert.Same(settings, resolved.Effective);
     }
 
-    // --- Precedence ---
-
     [Fact]
     public void FitMode_SessionBeatsIssueAndSeries_ThenTheChainAsBefore()
     {
@@ -220,7 +211,6 @@ public class ReaderProfileTests : IDisposable
         Assert.Equal(ImageFitMode.FitHeight, ReaderProfileResolution.FitMode(null, issue, series, settings));
         Assert.Equal(ImageFitMode.FitWidth, ReaderProfileResolution.FitMode(null, new Issue(), series, settings));
         Assert.Equal(ImageFitMode.Original, ReaderProfileResolution.FitMode(null, new Issue(), new Series { Name = "S" }, settings));
-        // A session profile that does not set fit mode leaves the chain alone.
         Assert.Equal(ImageFitMode.FitHeight, ReaderProfileResolution.FitMode(new ReaderProfileState(Brightness: 1), issue, series, settings));
     }
 
@@ -247,8 +237,6 @@ public class ReaderProfileTests : IDisposable
         Assert.Equal(new ReaderProfileResolution.Adjustment(20, 25), ReaderProfileResolution.Adjust(null, 5f, 20));
         Assert.Equal(new ReaderProfileResolution.Adjustment(20, 20), ReaderProfileResolution.Adjust(null, null, 20));
     }
-
-    // --- Built-ins and storage ---
 
     [Fact]
     public void EnsureBuiltInsSeeded_SeedsTheThreeReaderProfiles_Once()

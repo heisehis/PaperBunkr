@@ -11,17 +11,10 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views.Preferences;
 
-/// <summary>
-/// Preferences &gt; Keyboard Shortcuts (docs/superpowers/specs/2026-10-04-keyboard-shortcuts-master-detail-design.md): a grouped action list beside an editor for the selected action.
-/// The code-behind only does what XAML cannot: stacks the two panes in a narrow window, selects a row as it takes focus (so arrowing down the list updates the editor), and moves focus
-/// between the list and the editor with Right and Left.
-/// </summary>
 public partial class KeyboardShortcutsSection : UserControl
 {
-    /// <summary>Below this width the editor drops under the list instead of sitting beside it.</summary>
     private const double NarrowWidth = 760;
 
-    /// <summary>Height of the list when it is stacked above the editor in a narrow window.</summary>
     private const double StackedListHeight = 320;
 
     private PreferencesScreenViewModel? _vm;
@@ -33,14 +26,10 @@ public partial class KeyboardShortcutsSection : UserControl
         SizeChanged += (_, e) => ApplyLayout(e.NewSize.Width < NarrowWidth);
         DataContextChanged += OnDataContextChanged;
 
-        // Taking focus selects the row, so Up and Down through the list drive the editor. The select can rebuild the list, but the editor posts that rebuild to run after this event.
         AddHandler(GotFocusEvent, OnRowGotFocus);
 
-        // Avalonia's ItemsControl runs its own arrow-key navigation over the list's containers ahead of the screen's bubbling handler; the list takes the directional move first instead
-        // (the same reason WantedScreen tunnels it). Right on a row goes into the editor.
         GroupList.AddHandler(KeyDownEvent, OnListKeyDownTunnel, RoutingStrategies.Tunnel);
 
-        // Left in the editor goes back to the selected row. It bubbles from the focused control, so a capture box (which handles every key itself) never reaches it.
         PaneScroll.AddHandler(KeyDownEvent, OnPaneKeyDown);
     }
 
@@ -114,7 +103,6 @@ public partial class KeyboardShortcutsSection : UserControl
         }
         else if (e.Key is Key.Up or Key.Down)
         {
-            // The screen-wide directional search treats the Preferences sidebar's items as rows at the same height, so it would hop out of the list; step through the list's own rows instead.
             var rows = GroupList.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("ksRow") && b.IsEffectivelyVisible).ToList();
             int step = e.Key == Key.Down ? 1 : -1;
             int target = rows.IndexOf(button) + step;
@@ -126,7 +114,6 @@ public partial class KeyboardShortcutsSection : UserControl
             }
             else if (target < 0)
             {
-                // Up from the first row goes back to the search box, which only browses until Enter, F2 or a click (see TextEntryMode).
                 SearchBox.Focus(NavigationMethod.Directional);
                 e.Handled = true;
             }
@@ -151,8 +138,6 @@ public partial class KeyboardShortcutsSection : UserControl
             return;
         }
 
-        // Once the pane has swapped to the new action (and the list has rebuilt, if it needed to), keep that action's row in view. When the selection came from the "Show that action" link,
-        // the link has just left the tree and focus is nowhere, so land it on the row instead of dropping the keyboard user at the top of the page.
         Dispatcher.UIThread.Post(() =>
         {
             if (FindSelectedRowButton() is not { } button)

@@ -6,14 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The <c>AddRemoteSources</c> migration (docs/superpowers/specs/2026-09-19-remote-library-sharing-
-/// design.md §7.1). Adding foreign keys to <c>Issues</c>/<c>Series</c> makes EF's SQLite provider
-/// rebuild both tables, so the important claim is that existing rows survive that rebuild untouched -
-/// verified by seeding at the previous schema with raw SQL (never through the current EF model, which
-/// already has the new columns) and migrating forward. <c>Down()</c> is a deliberate no-op per the
-/// project's orphan-column convention, so nothing here rolls back.
-/// </summary>
 public class AddRemoteSourcesMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260920155556_AddPullListReleaseHidden";
@@ -28,7 +20,6 @@ public class AddRemoteSourcesMigrationTests : IDisposable
     private PaperbunkrDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options);
 
-    /// <summary>Inserts one row into <paramref name="table"/> at the *current physical schema*, giving every NOT NULL column that has no default a neutral value - so the seed keeps working as unrelated columns are added.</summary>
     private static long InsertRaw(SqliteConnection connection, string table, IDictionary<string, object> overrides)
     {
         var values = new Dictionary<string, object>(overrides);
@@ -130,7 +121,6 @@ public class AddRemoteSourcesMigrationTests : IDisposable
         context.RemoteSources.AddRange(source, other);
         context.SaveChanges();
 
-        // Many local rows (both remote columns null) never collide with each other.
         var local = new Series { Name = "Local" };
         var a = new Series { Name = "Mirror A", RemoteSourceId = source.Id, RemoteSeriesId = 1 };
         var sameIdOtherSource = new Series { Name = "Mirror B", RemoteSourceId = other.Id, RemoteSeriesId = 1 };

@@ -11,12 +11,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Gcd;
 
-/// <summary>
-/// Turns a Grand Comics Database SQLite dump into Paperbunkr's compact extract (docs/superpowers/specs/2026-09-27-gcd-data-design.md
-/// §1): comic-publication series (with a normalized <c>name_key</c> for matching), non-variant issues with their key and on-sale
-/// dates, every series bond, and a <c>meta</c> table carrying the dump date and GCD's licence and credit. Run by the repo tool
-/// <c>tools/Paperbunkr.GcdExtract</c> - never by the app.
-/// </summary>
 public static partial class GcdExtractor
 {
     public const int SchemaVersion = 2;
@@ -25,8 +19,6 @@ public static partial class GcdExtractor
 
     private static readonly Regex DumpDateName = new(@"(?<d>\d{4}-\d{2}-\d{2})", RegexOptions.Compiled);
 
-    /// <summary>Builds <c>gcd.sqlite</c>, <c>gcd-{dumpDate}.zip</c> and <c>gcd-data.json</c> in <paramref name="outDir"/>.</summary>
-    /// <param name="url">The release-asset URL the manifest should point at; a placeholder is written when null.</param>
     public static GcdManifest Build(string dumpPath, string outDir, string? url = null, string? dumpDate = null, Action<string>? log = null)
     {
         Directory.CreateDirectory(outDir);

@@ -14,7 +14,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Detail screen's issue grid: arrow keys move through it in two dimensions, including up and down between rows.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DetailGridArrowTests : IDisposable
 {
@@ -124,8 +123,6 @@ public class DetailGridArrowTests : IDisposable
             window.Show();
             RunLayout(window);
 
-            // Two live buttons, side by side, added inside the screen: whatever the screen's own buttons are doing without a view model, an arrow press on one of these has to reach the screen's
-            // directional handler and move focus to the other.
             var root = screen.GetVisualDescendants().OfType<Panel>().First(p => p.IsEffectivelyVisible && p.Bounds.Width > 100);
             var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 40, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
             var left = new Button { Content = "left", Focusable = true };

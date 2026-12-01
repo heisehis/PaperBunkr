@@ -9,11 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Draws a tap zone layout as coloured regions labelled Previous / Next / Menu / Left / Right (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md section 4).
-/// It samples <see cref="TapZoneResolver"/> itself, so what it shows is exactly what a tap does. Used as the live preview in Preferences and as the reader's brief "Show tap zones"
-/// flash. Pure drawing: not hit-testable, colours come from theme resources so it follows the skin.
-/// </summary>
 public sealed class TapZoneOverlay : Control
 {
     public static readonly StyledProperty<TapZoneLayout> LayoutProperty =
@@ -28,7 +23,6 @@ public sealed class TapZoneOverlay : Control
     public static readonly StyledProperty<bool> IsContinuousProperty =
         AvaloniaProperty.Register<TapZoneOverlay, bool>(nameof(IsContinuous));
 
-    /// <summary>Draws a page-shaped frame around the zones (Preferences preview) instead of filling the whole control (reader flash).</summary>
     public static readonly StyledProperty<bool> ShowFrameProperty =
         AvaloniaProperty.Register<TapZoneOverlay, bool>(nameof(ShowFrame));
 
@@ -55,10 +49,8 @@ public sealed class TapZoneOverlay : Control
 
     public bool ShowFrame { get => GetValue(ShowFrameProperty); set => SetValue(ShowFrameProperty, value); }
 
-    /// <summary>What the overlay says when the layout has no zones at all (disabled, or the default in continuous mode).</summary>
     public static string EmptyCaption => "No tap zones";
 
-    /// <summary>Short label drawn inside a region.</summary>
     internal static string LabelFor(TapAction action) => action switch
     {
         TapAction.Previous => "Previous",
@@ -69,10 +61,6 @@ public sealed class TapZoneOverlay : Control
         _ => string.Empty,
     };
 
-    /// <summary>
-    /// The layout as a list of rectangles on the unit square, one per run of equal actions (rows with identical runs are merged vertically). Sampled from the resolver
-    /// with touch input so the menu area shows; empty when nothing would react.
-    /// </summary>
     internal static IReadOnlyList<(Rect Rect, TapAction Action)> BuildRegions(TapZoneLayout layout, TapZoneInvert invert, bool rightToLeft, bool continuous)
     {
         var size = new Size(Cells, Cells);
@@ -151,7 +139,6 @@ public sealed class TapZoneOverlay : Control
         var frame = new Rect(0, 0, Bounds.Width, Bounds.Height);
         if (ShowFrame)
         {
-            // A page-shaped (3:4) frame centred in the available space.
             double width = Math.Min(Bounds.Width, Bounds.Height * 0.75);
             double height = width / 0.75;
             frame = new Rect((Bounds.Width - width) / 2, (Bounds.Height - height) / 2, width, height);

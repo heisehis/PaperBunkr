@@ -3,7 +3,6 @@ using Paperbunkr.Data.ComicVine.Scraping;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>Reading order within a story arc, ported from the user's fork of the ComicVine Scraper (book/arcorder.py, database/comicvine/cvdb.py).</summary>
 public class StoryArcOrderResolverTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("arcorder-").FullName;
@@ -27,12 +26,12 @@ public class StoryArcOrderResolverTests : IDisposable
         {
             Issue(3, "1", "2025-03-05", "2025-05-01"),
             Issue(1, "10", "2025-01-01", "2025-03-01"),
-            Issue(2, "2", "2025-03-05", "2025-04-01"),   // same store date as #3: the earlier cover date wins
+            Issue(2, "2", "2025-03-05", "2025-04-01"),
         };
 
         var positions = await Resolver(issues).ComputeAsync([Arc], issueId: 2, default);
 
-        Assert.Equal(["2"], positions.Numbers);           // 1 is the January issue, 2 the earlier-cover March one
+        Assert.Equal(["2"], positions.Numbers);
         Assert.Equal(3, positions.AlternateCount);
     }
 
@@ -49,7 +48,7 @@ public class StoryArcOrderResolverTests : IDisposable
         var resolver = Resolver(issues);
 
         Assert.Equal(["1"], (await resolver.ComputeAsync([Arc], 7, default)).Numbers);
-        Assert.Equal(["2"], (await resolver.ComputeAsync([Arc], 8, default)).Numbers);   // 2 before 10, not string order
+        Assert.Equal(["2"], (await resolver.ComputeAsync([Arc], 8, default)).Numbers);
         Assert.Equal(["3"], (await resolver.ComputeAsync([Arc], 9, default)).Numbers);
     }
 
@@ -63,7 +62,7 @@ public class StoryArcOrderResolverTests : IDisposable
         var positions = await resolver.ComputeAsync([new ComicVineIdName(1, "A"), new ComicVineIdName(2, "B")], 6, default);
 
         Assert.Equal(["2", "2"], positions.Numbers);
-        Assert.Equal(2, positions.AlternateCount);        // arc A's size, not B's
+        Assert.Equal(2, positions.AlternateCount);
     }
 
     [Fact]
@@ -73,7 +72,7 @@ public class StoryArcOrderResolverTests : IDisposable
             .ComputeAsync([Arc, new ComicVineIdName(null, "No id")], issueId: 99, default);
 
         Assert.Equal([string.Empty, string.Empty], positions.Numbers);
-        Assert.Null(positions.AlternateCount);   // as in the fork: not found means (-1, -1), no count either
+        Assert.Null(positions.AlternateCount);
         Assert.True(positions.IsEmpty);
     }
 
@@ -107,8 +106,8 @@ public class StoryArcOrderResolverTests : IDisposable
         File.WriteAllText(path, """{ "77": { "2": 1 } }""");
         var resolver = Resolver([Issue(1, "1", "2025-01-01", null), Issue(2, "2", "2025-02-01", null)], overrides: path);
 
-        Assert.Equal(["1"], (await resolver.ComputeAsync([Arc], 2, default)).Numbers);    // overridden: computed would be 2
-        Assert.Equal(["1"], (await resolver.ComputeAsync([Arc], 1, default)).Numbers);    // untouched: computed
+        Assert.Equal(["1"], (await resolver.ComputeAsync([Arc], 2, default)).Numbers);
+        Assert.Equal(["1"], (await resolver.ComputeAsync([Arc], 1, default)).Numbers);
     }
 
     [Fact]

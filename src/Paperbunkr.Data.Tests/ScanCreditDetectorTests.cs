@@ -3,14 +3,11 @@ using Paperbunkr.Data.Metadata.ScanCredits;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary><see cref="ScanCreditDetector"/>, <see cref="ScanCreditCatalog"/> and <see cref="ScanCreditSettings"/> (docs/superpowers/specs/2026-10-11-scan-credits-design.md).</summary>
 public class ScanCreditDetectorTests
 {
     private static readonly string[] Nothing = [];
 
     private static string? Detect(string fileName, params string[] known) => ScanCreditDetector.Detect(fileName, known);
-
-    // --- The usual release-name shapes ---
 
     [Theory]
     [InlineData("Saga 054 (2018) (Digital) (Zone-Empire).cbz", "Zone-Empire")]
@@ -68,8 +65,6 @@ public class ScanCreditDetectorTests
         Assert.Null(Detect("The Nileometer 001.cbz"));
     }
 
-    // --- Things the book already says about itself are not credits ---
-
     [Fact]
     public void ABracketThatRepeatsAFieldOfTheBook_IsSkipped()
     {
@@ -99,8 +94,6 @@ public class ScanCreditDetectorTests
         Assert.Null(ScanCreditDetector.Detect(new Issue { Series = new Series { Name = "S" } }));
     }
 
-    // --- The user's additions ---
-
     [Fact]
     public void AUserIgnoredWord_StopsABracketFromBeingACredit()
     {
@@ -127,8 +120,6 @@ public class ScanCreditDetectorTests
         Assert.Equal("Big Crew", ScanCreditDetector.Detect("Thing 001 Big Crew.cbz", Nothing, catalog));
     }
 
-    // --- Merging into Scan Information ---
-
     [Theory]
     [InlineData(null, "Zone-Empire", "Zone-Empire")]
     [InlineData("", "Zone-Empire", "Zone-Empire")]
@@ -144,8 +135,6 @@ public class ScanCreditDetectorTests
     {
         Assert.Null(ScanCreditDetector.Merge("c2c, zone-empire", "Zone-Empire"));
     }
-
-    // --- The settings file ---
 
     [Fact]
     public void Settings_RoundTrip_AndDropBlanksAndRepeats()

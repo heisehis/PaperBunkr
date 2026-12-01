@@ -12,13 +12,6 @@
              x:DataType="vm:CoverPickerViewModel"
              x:Name="Root">
 
-    <!--
-        Cover picker flyout content (docs/superpowers/specs/2026-09-17-reader-save-page-and-cover-
-        picker-design.md) - embedded inside a Button.Flyout at each of the 3 "Change/Set Cover…"
-        entry points. 3 tabs: Browse File (today's only option, unchanged), From Series, From
-        Reading List. Tab-active state is 3 plain bools (IsXxxTabActive), same shape as
-        LibrarySection's own Folders/Maintenance 2-tab toggle - no converter class needed.
-    -->
     <UserControl.Styles>
         <Style Selector="Button.coverCandidate">
             <Setter Property="Background" Value="Transparent" />
@@ -33,10 +26,8 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Shown in a Flyout, whose presenter is already the floating-panel card: no second card here (audit shot 5). -->
     <Border Width="460">
         <StackPanel Spacing="10">
-            <!-- Equal-width segments in one row so every tab fits; a hidden "External" tab takes no cell. -->
             <Border Classes="segGroup" HorizontalAlignment="Stretch">
             <UniformGrid Rows="1" ColumnSpacing="2">
                 <Button Classes="segItem" Classes.active="{Binding IsBrowseFileTabActive}"
@@ -51,7 +42,6 @@
             </UniformGrid>
             </Border>
 
-            <!-- Browse File -->
             <StackPanel Spacing="8" IsVisible="{Binding IsBrowseFileTabActive}">
                 <TextBlock Text="Choose an image file from disk." FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
                 <Button Classes="primary" Content="Browse…" Command="{Binding BrowseFileCommand}" HorizontalAlignment="Left" />
@@ -59,7 +49,6 @@
                         IsVisible="{Binding IsSeriesTarget}" HorizontalAlignment="Left" />
             </StackPanel>
 
-            <!-- From Series -->
             <StackPanel Spacing="8" IsVisible="{Binding IsSeriesTabActive}">
                 <TextBlock Text="No other issues in this series have a cover yet." FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
                            IsVisible="{Binding !HasSeriesCandidates}" />
@@ -67,7 +56,6 @@
                     <ItemsControl ItemsSource="{Binding SeriesCandidates}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <!-- Virtualized: an entity page offers every appearance as a candidate, thousands for a big character. 64x94 tile + 4 px margin. -->
                                 <controls:VirtualizingWrapPanel ItemWidth="72" ItemHeight="102" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
@@ -84,7 +72,6 @@
                 </ScrollViewer>
             </StackPanel>
 
-            <!-- From Reading List -->
             <StackPanel Spacing="8" IsVisible="{Binding IsReadingListTabActive}">
                 <TextBlock Text="No other issues in a shared reading list have a cover yet." FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
                            IsVisible="{Binding !HasReadingListCandidates}" />
@@ -92,7 +79,6 @@
                     <ItemsControl ItemsSource="{Binding ReadingListCandidates}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <!-- Virtualized: an entity page offers every appearance as a candidate, thousands for a big character. 64x94 tile + 4 px margin. -->
                                 <controls:VirtualizingWrapPanel ItemWidth="72" ItemHeight="102" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
@@ -109,7 +95,6 @@
                 </ScrollViewer>
             </StackPanel>
 
-            <!-- From External Provider (MangaBaka's multi-cover archive) -->
             <StackPanel Spacing="8" IsVisible="{Binding IsExternalProviderTabActive}">
                 <TextBlock Text="Loading covers…" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
                            IsVisible="{Binding IsLoadingExternalProviderCandidates}" />
@@ -119,7 +104,6 @@
                     <ItemsControl ItemsSource="{Binding ExternalProviderCandidates}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <!-- Virtualized: an entity page offers every appearance as a candidate, thousands for a big character. 64x94 tile + 4 px margin. -->
                                 <controls:VirtualizingWrapPanel ItemWidth="72" ItemHeight="102" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>

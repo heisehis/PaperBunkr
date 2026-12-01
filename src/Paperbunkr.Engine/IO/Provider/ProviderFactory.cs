@@ -76,7 +76,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 
 		protected virtual FileFormat GetActualSourceFormat(string source)
         {
-            //Just returns the source format based on the extension
             return GetSourceFormat(source);
         }
 

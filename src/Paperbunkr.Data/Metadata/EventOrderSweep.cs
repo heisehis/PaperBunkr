@@ -37,12 +37,6 @@ public sealed record EventOrderSummary(int CbroChecked, int CbroMatched, int Met
     }
 }
 
-/// <summary>
-/// Collects what the outside reading orders say about where each story event sits (docs/superpowers/specs/2026-10-12-continuity-sources-design.md §4):
-/// the event's position in the Comic Book Reading Orders Marvel/DC timelines, and the lists before and after it in Metron's EVENT reading lists. Only
-/// writes <see cref="EventOrderEvidence"/>; <see cref="EventChronology"/> reads the ranks and <see cref="EventConnectorSweep"/> turns the Metron
-/// neighbours into relations. An event nothing matched is recorded as "looked, found nothing" so it is not looked up again until the next refresh.
-/// </summary>
 public static class EventOrderSweep
 {
     public static readonly TimeSpan CbroRefreshAfter = TimeSpan.FromDays(7);
@@ -51,7 +45,6 @@ public static class EventOrderSweep
 
     public const int DefaultMetronBatchSize = 20;
 
-    /// <summary>When an event has several same-named timeline entries ("Secret Wars" 1984 / 2015), only one whose year is within this many years of the event's is taken.</summary>
     private const int YearTolerance = 3;
 
     internal sealed record EventInfo(int Id, string Name, HashSet<string> Keys, int? Year);
@@ -80,7 +73,6 @@ public static class EventOrderSweep
             (metronChecked, metronMatched, stopped) = await RunMetronAsync(contextFactory, metron, Math.Max(1, metronBatchSize), nowUtc, cancellationToken).ConfigureAwait(false);
             if (stopped is not null)
             {
-                // A rate limit, daily quota or login hold: the rest of the batch waits for the next run.
                 problem = problem is null ? $"Metron stopped early: {stopped}" : problem;
             }
         }
@@ -111,7 +103,7 @@ public static class EventOrderSweep
         var entries = await cbro.GetEntriesAsync(cancellationToken).ConfigureAwait(false);
         if (entries.Count == 0)
         {
-            return (0, 0);       // an unreadable page is not "no event is listed": keep what we had
+            return (0, 0);
         }
 
         var byKey = new Dictionary<string, List<CbroTimelineEntry>>(StringComparer.Ordinal);
@@ -167,7 +159,6 @@ public static class EventOrderSweep
         return (events.Count, matched);
     }
 
-    /// <summary>The one timeline entry an event is, or null: no entry, or several that cannot be told apart by year.</summary>
     private static CbroTimelineEntry? Match(EventInfo e, Dictionary<string, List<CbroTimelineEntry>> byKey)
     {
         var candidates = e.Keys.SelectMany(k => byKey.GetValueOrDefault(k) ?? new List<CbroTimelineEntry>()).Distinct().ToList();
@@ -246,7 +237,6 @@ public static class EventOrderSweep
 
     internal static List<EventInfo> LoadEvents(PaperbunkrDbContext context)
     {
-        // Flat queries joined in memory: one projection with nested collections and a Min needs SQL APPLY, which SQLite has not got.
         var events = context.StoryEvents.AsNoTracking().ToList();
         var aliases = context.StoryEventAliases.AsNoTracking().Select(a => new { a.StoryEventId, a.Key }).ToList()
             .GroupBy(a => a.StoryEventId).ToDictionary(g => g.Key, g => g.Select(a => a.Key).ToList());

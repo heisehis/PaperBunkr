@@ -8,13 +8,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="PluginActivityAdapter"/> against a real <see cref="ActivityService"/> (docs/superpowers/
-/// specs/2026-09-20-plugin-api-4-1-design.md §4): every plugin job is a visible, plugin-attributed
-/// <see cref="ActivityJobKind.Plugin"/> row; toast policy is host-controlled; alert severities map
-/// one-to-one; and dedupe keys are scoped to the plugin. Plain <c>[Fact]</c> like
-/// <see cref="ActivityServiceTests"/> - dispatch is synchronous and persistence is captured.
-/// </summary>
 public class PluginActivityAdapterTests
 {
     private static ActivityService CreateService(out List<ActivityRun> recorded)
@@ -208,8 +201,6 @@ public class PluginActivityAdapterTests
         var cloneB = (PaperbunkrPluginEnvironment)baseEnvironment.Clone();
         cloneB.PluginKey = "b";
 
-        // Fetched only after both clones have their keys - and each Activity is built per access, so a
-        // clone taken earlier could not have leaked its key into the other.
         using var a = cloneA.Activity.StartJob("Job");
         using var b = cloneB.Activity.StartJob("Job");
 

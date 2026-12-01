@@ -5,26 +5,14 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// The match keys a story event is known by (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §2). ComicVine and
-/// Metron spell the same arc differently - "Hulk: Planet Hulk" vs "Planet Hulk" - and <see cref="TitleNormalizer.NamesMatch"/>
-/// can't see through that (<c>HulkPlanetHulk</c> ≠ <c>PlanetHulk</c>). Two events "match by name" when their key sets overlap.
-/// </summary>
 public static class EventNameKeys
 {
     private static readonly Regex YearSuffix = new(@"\s*\((?:19|20)\d{2}\)\s*$", RegexOptions.Compiled);
 
-    /// <summary>"X: rest", "X - rest", "X – rest", "X — rest": the prefix candidate and the remainder.</summary>
     private static readonly Regex PrefixForm = new(@"^\s*(?<prefix>[^:–—]+?)\s*(?::|\s[-–—]\s)\s*(?<rest>.+?)\s*$", RegexOptions.Compiled);
 
-    /// <summary>The single matching key for one name: <see cref="TitleNormalizer.StripDown"/>, lower-cased.</summary>
     public static string Key(string name) => TitleNormalizer.StripDown(name).ToLowerInvariant();
 
-    /// <summary>
-    /// Every key for an event: its name; the name without a trailing "(2015)"; the name with a leading series prefix removed when the
-    /// prefix names one of the event's own <paramref name="memberSeriesNames"/> (so "Cataclysm: The Ultimates' Last Stand" keeps its
-    /// colon unless a member series is called "Cataclysm"); and every alias key.
-    /// </summary>
     public static HashSet<string> For(string name, IEnumerable<string> memberSeriesNames, IEnumerable<string>? aliasKeys = null)
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -41,7 +29,6 @@ public static class EventNameKeys
         return keys;
     }
 
-    /// <summary>The name with a member-series prefix removed ("Planet Hulk" for "Hulk: Planet Hulk" with a Hulk member), or null when the name has none.</summary>
     public static string? WithoutSeriesPrefix(string name, IEnumerable<string> memberSeriesNames)
     {
         var match = PrefixForm.Match(name);

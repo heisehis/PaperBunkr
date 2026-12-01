@@ -10,19 +10,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The info panel, and the shared key bindings for the in-reader reference commands, on the reader view model (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #28). Kept in its own file so the
-/// already-large reader view model does not grow further.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
-    /// <summary>The slide-in info panel (read-only metadata of the open issue).</summary>
     public ReaderInfoPanelViewModel Info { get; } = new();
 
-    /// <summary>Raised with the series id when "Open details" is chosen in the panel; the shell navigates to the Detail screen.</summary>
     public event Action<int>? OpenDetailsRequested;
 
-    /// <summary>Raised with the issue id when "Edit properties" is chosen in the panel; the shell opens Issue Properties.</summary>
     public event Action<int>? EditPropertiesRequested;
     public event Action<ComicMetadataEntityKind, string>? OpenEntityRequested;
 
@@ -57,7 +50,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Fills the info panel for the issue that just loaded (called from <c>Load</c>). The panel closes so a new issue never opens with the previous one's panel showing.</summary>
     private void RefreshInfoPanel(PaperbunkrDbContext context, Issue issue, Series series)
     {
         var context0 = ReadingOrderResolver.ResolveContext(context, issue.Id, _activeReadingListId, _activeStoryEventId, _activeQueue);

@@ -5,13 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the hand-edited <c>AddIssueTags</c> migration's raw-SQL backfill against a real
-/// SQLite database carrying pre-migration Genre/Tags CSV data (docs/superpowers/specs/2026-08-23-
-/// weighted-categorized-tags-design.md) - same shape as
-/// <see cref="MetadataModelPhase1MigrationTests"/>, catching a regression back to a naive
-/// scaffolded migration that would drop Genre/Tags before the backfill could read them.
-/// </summary>
 public class AddIssueTagsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260823101734_SeriesMetadataProposals";
@@ -84,8 +77,6 @@ public class AddIssueTagsMigrationTests : IDisposable
             Assert.Empty(issue3.Tags);
         }
 
-        // Old flat columns are gone - a compile-time guarantee everywhere else, but this confirms
-        // the migration actually dropped them at the schema level too.
         using (var context = CreateContext())
         {
             var columns = context.Database.SqlQueryRaw<string>("SELECT name FROM pragma_table_info('Issues') WHERE name IN ('Genre', 'Tags');").ToList();

@@ -9,15 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// The provider ids in a comic's embedded <c>MetronInfo.xml</c> (docs/superpowers/specs/2026-10-05-
-/// metroninfo-write-back-design.md, D12). <see cref="EmbeddedComicInfoReader"/> already falls back to
-/// that file for a book with no <c>ComicInfo.xml</c>, but the result is a <see cref="ComicInfo"/>,
-/// which has nowhere to put an id - so a file Metron-Tagger identified used to arrive unlinked.
-///
-/// Read straight from <c>.cbz</c> and image folders only, the formats the write side produces; the
-/// archive engines have no "give me this entry" call for the rest.
-/// </summary>
 public sealed record EmbeddedMetronIds(
     IReadOnlyDictionary<ComicProvider, int> IssueIds,
     int? GcdIssueId,
@@ -62,7 +53,6 @@ public sealed record EmbeddedMetronIds(
         }
     }
 
-    /// <summary>Null when the document names no id Paperbunkr has a home for.</summary>
     public static EmbeddedMetronIds? FromDocument(MetronInfo? document)
     {
         if (document is null)
@@ -75,7 +65,6 @@ public sealed record EmbeddedMetronIds(
         ComicProvider? primary = null;
         foreach (var id in document.Ids)
         {
-            // Every id we store is a whole number; a slug or uuid is some other source's shape.
             if (!int.TryParse(id.Value?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int value) || value <= 0)
             {
                 continue;
@@ -107,8 +96,6 @@ public sealed record EmbeddedMetronIds(
             return null;
         }
 
-        // Series id= is "the identification number from the source of information", i.e. the primary
-        // ID's source. Without a primary of ours there is no telling whose number it is.
         int? seriesId = primary is not null
             && int.TryParse(document.Series?.Id?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) && parsed > 0
             ? parsed
@@ -117,11 +104,6 @@ public sealed record EmbeddedMetronIds(
         return new EmbeddedMetronIds(issueIds, gcdIssueId, primary, seriesId, document.Series?.Name);
     }
 
-    /// <summary>
-    /// Links <paramref name="issue"/> (already saved, so it has an id) to these ids. Only fills gaps: a
-    /// provider the issue or its series is already linked to, or a GCD id it already has, wins over
-    /// the file. Saves as it goes.
-    /// </summary>
     public void ApplyTo(PaperbunkrDbContext context, Issue issue)
     {
         foreach (var (provider, externalId) in IssueIds)
@@ -132,8 +114,6 @@ public sealed record EmbeddedMetronIds(
             }
         }
 
-        // The series id belongs to the series the file names. The issue may have been filed under a
-        // different one (a filename-derived reassignment), which must not inherit it.
         if (Primary is ComicProvider primary && PrimarySeriesId is int seriesId
             && context.Series.Where(s => s.Id == issue.SeriesId).Select(s => s.Name).FirstOrDefault() is { } seriesName
             && !string.IsNullOrWhiteSpace(SeriesName) && TitleNormalizer.NamesMatch(seriesName, SeriesName)

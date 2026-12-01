@@ -6,11 +6,6 @@ using Xunit;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="TrackerAdapterFactory"/>/<see cref="TrackerProviderMap"/> - the single
-/// source of truth that replaced four duplicated per-service switches whose silent omissions
-/// caused a real "MangaDex never synced" bug.
-/// </summary>
 public class TrackerAdapterFactoryTests : IDisposable
 {
     private readonly string _dbPath;

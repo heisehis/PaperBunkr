@@ -15,7 +15,6 @@ public class TorrentHashTests
     {
         Assert.Equal(Hex, TorrentHash.FromMagnet($"magnet:?xt=urn:btih:{Hex.ToUpperInvariant()}&dn=Spawn+263&tr=udp%3A%2F%2Fx"));
 
-        // Base32 of the same 20 bytes.
         var bytes = Convert.FromHexString(Hex);
         Assert.Equal(Hex, TorrentHash.FromMagnet($"magnet:?xt=urn:btih:{Base32(bytes)}"));
     }
@@ -50,8 +49,8 @@ public class TorrentHashTests
     [Theory]
     [InlineData("")]
     [InlineData("not a torrent")]
-    [InlineData("d4:name1:ae")]                  // valid bencode, no info dictionary
-    [InlineData("d4:infod6:lengthi3e")]          // truncated
+    [InlineData("d4:name1:ae")]
+    [InlineData("d4:infod6:lengthi3e")]
     public void FromTorrentFile_ReturnsNullForNonTorrents(string text) => Assert.Null(TorrentHash.FromTorrentFile(Encoding.ASCII.GetBytes(text)));
 
     private static string Base32(byte[] bytes)
@@ -96,7 +95,7 @@ public class QBittorrentClientTests
             var body = request.Content is null ? string.Empty : await ReadAsync(request.Content);
             Calls.Add((request.Method, path, body));
 
-            if (request.Headers.Referrer is null) return new HttpResponseMessage(HttpStatusCode.BadRequest);   // the API requires a Referer
+            if (request.Headers.Referrer is null) return new HttpResponseMessage(HttpStatusCode.BadRequest);
 
             if (path.StartsWith("/api/v2/auth/login")) return new HttpResponseMessage(LoginStatus) { Content = new StringContent(LoginBody(body)) };
             if (ForbidNext > 0) { ForbidNext--; return new HttpResponseMessage(HttpStatusCode.Forbidden); }
@@ -171,8 +170,8 @@ public class QBittorrentClientTests
 
         var call = api.Calls.Last(c => c.PathAndQuery.StartsWith("/api/v2/torrents/info"));
         Assert.Contains("category=paperbunkr-comics", call.PathAndQuery);
-        Assert.Contains("hashes=" + Hash, call.PathAndQuery);          // hashes are normalized to lower case
-        var status = Assert.Single(found);                              // the other category's torrent never surfaces
+        Assert.Contains("hashes=" + Hash, call.PathAndQuery);
+        var status = Assert.Single(found);
         Assert.Equal("Spawn 263", status.Name);
         Assert.Equal(0.5, status.Progress);
         Assert.Equal(DownloadState.Downloading, status.State);
@@ -255,7 +254,7 @@ public class QBittorrentClientTests
         var notFound = new FakeFetch(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
         var ex = await Assert.ThrowsAsync<DownloadClientException>(() => Create(api, notFound).AddAsync("http://x/y", CancellationToken.None));
         Assert.Contains("404", ex.Message);
-        Assert.DoesNotContain(api.Calls, c => c.PathAndQuery.StartsWith("/api/v2/torrents/add"));   // nothing was sent to the client
+        Assert.DoesNotContain(api.Calls, c => c.PathAndQuery.StartsWith("/api/v2/torrents/add"));
     }
 
     [Fact]
@@ -284,7 +283,7 @@ public class QBittorrentClientTests
     {
         var api = new FakeQBit { ForbidNext = 1, InfoJson = "[" + Torrent("Spawn 263") + "]" };
         var client = Create(api);
-        await client.GetStatusAsync(null, CancellationToken.None);   // logs in, then the first info call is 403 -> log in again -> retry
+        await client.GetStatusAsync(null, CancellationToken.None);
 
         Assert.Equal(2, api.Calls.Count(c => c.PathAndQuery.StartsWith("/api/v2/auth/login")));
         Assert.Equal(2, api.Calls.Count(c => c.PathAndQuery.StartsWith("/api/v2/torrents/info")));
@@ -293,7 +292,7 @@ public class QBittorrentClientTests
     [Fact]
     public async Task Remove_OnlyActsOnTorrentsInOurCategory()
     {
-        var foreign = new FakeQBit { InfoJson = "[]" };       // the category-locked query finds nothing for this hash
+        var foreign = new FakeQBit { InfoJson = "[]" };
         Assert.False(await Create(foreign).RemoveAsync(Hash, deleteFiles: true, CancellationToken.None));
         Assert.DoesNotContain(foreign.Calls, c => c.PathAndQuery.StartsWith("/api/v2/torrents/delete"));
 
@@ -309,7 +308,7 @@ public class QBittorrentClientTests
     {
         var ours = new FakeQBit { InfoJson = "[" + Torrent("Spawn 263") + "]" };
         var files = await Create(ours).GetFilesAsync(Hash, CancellationToken.None);
-        Assert.Equal(new[] { "Spawn 263.cbz" }, files.Select(f => f.Path));       // the nameless entry is dropped
+        Assert.Equal(new[] { "Spawn 263.cbz" }, files.Select(f => f.Path));
         Assert.Equal(52428800, files[0].SizeBytes);
 
         var foreign = new FakeQBit { InfoJson = "[]" };

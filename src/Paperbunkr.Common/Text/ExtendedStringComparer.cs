@@ -187,7 +187,6 @@ namespace cYo.Common.Text
 					cursor2++;
 				}
 
-                // Significands equal; use total length (including leading zeros) as tiebreaker
                 int totalLength1 = end1 - start1;
                 int totalLength2 = end2 - start2;
 

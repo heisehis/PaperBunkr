@@ -8,12 +8,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The dev-mode live log in a plugin's detail pane (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md
-/// §A2): the last <see cref="MaxLines"/> lines of <c>&lt;key&gt;.log</c>, re-read once a second while <see cref="Start"/>ed (a poll
-/// rather than a watcher - the host appends to this file itself, so a watcher would fire on every line). The screen starts it when
-/// the pane is shown and stops it when the pane is replaced, so a discarded pane never keeps a timer alive.
-/// </summary>
 public sealed partial class PluginLogPaneViewModel : ViewModelBase
 {
     public const int MaxLines = 200;
@@ -37,7 +31,6 @@ public sealed partial class PluginLogPaneViewModel : ViewModelBase
 
     public bool IsEmpty => Text.Length == 0;
 
-    /// <summary>Re-reads the tail. Only assigns when it changed, so an unchanged file doesn't re-render (or move the scroll).</summary>
     public void Refresh()
     {
         string next = string.Join(Environment.NewLine, _files.ReadTail(_pluginKey, MaxLines));

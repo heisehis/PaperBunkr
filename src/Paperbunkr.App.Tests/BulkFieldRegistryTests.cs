@@ -3,11 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BulkFieldRegistry"/>'s <c>Get</c>/<c>Set</c> round-trips - one representative
-/// field per <see cref="FieldKind"/>/list-vs-scalar combination, plus the deliberate exclusions
-/// (docs/superpowers/specs/2026-08-07-bulk-issue-editing-design.md §3).
-/// </summary>
 public class BulkFieldRegistryTests
 {
     private static BulkFieldDescriptor Find(string label) => Assert.Single(BulkFieldRegistry.All, f => f.Label == label);
@@ -40,9 +35,6 @@ public class BulkFieldRegistryTests
         Assert.Null(issue.Count);
     }
 
-    /// <summary>Alternate Count (docs/superpowers/specs/2026-09-12-issue-alternate-count-design.md) -
-    /// same Numeric shape as Count, added to the bulk registry once the underlying Issue column
-    /// existed (it was on the deliberately-absent list before that).</summary>
     [Fact]
     public void AlternateCountField_RoundTrips_AndParsesInvalidToNull()
     {
@@ -57,7 +49,6 @@ public class BulkFieldRegistryTests
         Assert.Null(issue.AlternateCount);
     }
 
-    /// <summary>Volume is a Text field, not Numeric (docs/superpowers/specs/2026-08-17-metadata-model-phase1-canonical-metadata-design.md) - preserves the original display value like Number, no int coercion.</summary>
     [Fact]
     public void VolumeField_RoundTrips_AsText()
     {
@@ -72,7 +63,6 @@ public class BulkFieldRegistryTests
         Assert.Null(issue.Volume);
     }
 
-    /// <summary>Color Mode is FieldKind.Enum (replaced the old bool "Black and White" field, docs/superpowers/specs/2026-08-17-metadata-model-phase1-canonical-metadata-design.md).</summary>
     [Fact]
     public void EnumField_RoundTrips()
     {

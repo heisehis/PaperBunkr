@@ -3,11 +3,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="SpreadLayoutMath"/>'s pure pairing/sizing math (docs/superpowers/specs/
-/// 2026-08-15-reader-double-page-spread-design.md §2/§4). Plain <see cref="PixelSize"/>/
-/// <see cref="Rect"/> inputs - no Avalonia app context needed.
-/// </summary>
 public class SpreadLayoutMathTests
 {
     [Fact]
@@ -33,8 +28,6 @@ public class SpreadLayoutMathTests
     [Fact]
     public void ComputeCombinedSize_SameAspectDifferentSize_SplitsEvenly()
     {
-        // Both 0.5 aspect (width:height) - scaling b up to a's height should land it at exactly a's
-        // own width, so the two halves split the combined width evenly.
         var result = SpreadLayoutMath.ComputeCombinedSize(new PixelSize(400, 800), new PixelSize(300, 600));
 
         Assert.Equal(800, result.Combined.Width);
@@ -45,8 +38,6 @@ public class SpreadLayoutMathTests
     [Fact]
     public void ComputeCombinedSize_DifferentAspects_WeightsWiderPageMoreHeavily()
     {
-        // a: 600x900 (aspect 0.667), b: 800x1000 (aspect 0.8) - b is proportionally wider once
-        // scaled to a's common height, so it should take up more than half the combined width.
         var result = SpreadLayoutMath.ComputeCombinedSize(new PixelSize(600, 900), new PixelSize(800, 1000));
 
         Assert.True(result.LeftWidthFraction < 0.5);

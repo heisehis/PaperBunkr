@@ -1,6 +1,5 @@
 namespace Paperbunkr.Data.Entities;
 
-/// <summary>A user-curated tag owned by a Story Event. Comic-derived tags are projected at read time.</summary>
 public class StoryEventTag
 {
     public int Id { get; set; }

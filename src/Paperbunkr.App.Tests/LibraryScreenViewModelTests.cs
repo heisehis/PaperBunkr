@@ -8,21 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises the Library sidebar's real content-type/collection filtering (docs/superpowers/specs/
-/// 2026-08-09-library-sidebar-categorization-design.md) and two independent data pipelines: the
-/// per-issue one every Display mode shared exclusively after docs/superpowers/specs/
-/// 2026-08-18-library-book-centric-redesign-design.md's Slice 3 (<see cref="LibraryScreenViewModel.IssueList"/>),
-/// and the original per-series aggregated-card one (<c>Covers</c>/<c>Groups</c>/<c>SortField</c>/
-/// <c>GroupField</c>), restored the same session as a real, switchable option via
-/// <see cref="LibraryContentGranularity"/> rather than staying permanently superseded. Both are
-/// always computed on every <see cref="LibraryScreenViewModel.LoadFromDatabase"/> call regardless
-/// of which <see cref="LibraryScreenViewModel.Granularity"/> is active - see that method's doc
-/// comment. Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/>
-/// to a temp SQLite file, matching <see cref="SmartScreenViewModelTests"/>'s pattern -
-/// <see cref="LibraryScreenViewModel"/> has no injected context-factory seam. Runs under
-/// <see cref="AvaloniaTestCollection"/> since cover brushes/images need a real Skia platform.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryScreenViewModelTests : IDisposable
 {
@@ -42,9 +27,6 @@ public class LibraryScreenViewModelTests : IDisposable
         using var context = PaperbunkrDb.CreateContext();
         context.Database.EnsureCreated();
 
-        // CosmeticThumbnailSettings is a static push-cache (docs/superpowers/specs/2026-09-13-
-        // preferences-cosmetic-toggles-design.md) - save/restore so a test that mutates it can't
-        // leak into another test in this collection.
         _originalFadeInThumbnails = CosmeticThumbnailSettings.FadeInThumbnails;
         _originalDogEarThumbnails = CosmeticThumbnailSettings.DogEarThumbnails;
         _originalShowToolTips = CosmeticThumbnailSettings.ShowToolTips;
@@ -77,9 +59,6 @@ public class LibraryScreenViewModelTests : IDisposable
         return series.Id;
     }
 
-    /// <summary>Every Display mode is per-issue now, so a series with no issues contributes no
-    /// rows at all (matching CE's real book-list model) - tests that need a visible tile use this
-    /// helper, not the bare <see cref="CreateSeries"/> above.</summary>
     private static int CreateSeriesWithIssue(string name, bool fileIsMissing = false, int? lastPageRead = null,
         string? publisher = null, string? genre = null, ContentType contentType = ContentType.Comic,
         DateTime? addedTime = null, DateTime? openedTime = null, long? fileSize = null)
@@ -98,10 +77,6 @@ public class LibraryScreenViewModelTests : IDisposable
             AddedTime = addedTime,
             OpenedTime = openedTime,
             FileSize = fileSize,
-            // IssueListRow reads Publisher/Genre from the Issue, not the Series (docs/superpowers/
-            // specs/2026-08-18-library-book-centric-redesign-design.md Slice 3) - set on both so
-            // both series-level search (MatchesSearch's default fields) and issue-level sort/group
-            // (IssueListFieldCatalog) see the same value.
             Publisher = publisher,
         };
         if (genre is not null)
@@ -159,7 +134,7 @@ public class LibraryScreenViewModelTests : IDisposable
 
         var background = vm.LoadFromDatabaseAsync();
         CreateSeries("Comic Two", ContentType.Comic);
-        vm.EnsureLoadedNow(); // loads now: the background read, started before "Comic Two", must not replace it
+        vm.EnsureLoadedNow();
         await background;
 
         Assert.Equal(2, vm.ContentTypes.Single(c => c.ContentType == ContentType.Comic).Count);
@@ -174,7 +149,7 @@ public class LibraryScreenViewModelTests : IDisposable
 
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
-        Assert.Equal(2, vm.ContentTypes.Count); // only Comic + Manga - no Manhua/Manhwa/Unknown rows
+        Assert.Equal(2, vm.ContentTypes.Count);
         Assert.Equal(2, vm.ContentTypes.Single(c => c.ContentType == ContentType.Comic).Count);
         Assert.Equal(1, vm.ContentTypes.Single(c => c.ContentType == ContentType.Manga).Count);
     }
@@ -245,9 +220,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.False(vm.HasCollections);
     }
 
-    // ===================== Staggered entrance trigger (docs/superpowers/specs/2026-09-07-chrome-
-    // content-motion-polish-design.md item 1) =====================
-
     [Fact]
     public void Constructor_LoadsFromDatabase_SetsPlayEntranceAnimation()
     {
@@ -270,9 +242,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.True(vm.PlayEntranceAnimation);
     }
 
-    // docs/superpowers/specs/2026-09-19-library-search-perf-design.md §6: search and filter swaps no
-    // longer stagger-fade every card in (it replayed on every keystroke); nav-in, view-mode change and
-    // sort/group still do.
     [Fact]
     public void FilterChange_DoesNotPlayEntranceAnimation()
     {
@@ -438,9 +407,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.True(row.DeleteConfirm.IsArmed);
         row.DeleteConfirm.TriggerCommand.Execute(null);
 
-        // The collection-remove command defers its refresh via Dispatcher.UIThread.Post (avoids
-        // detaching this same row's Delete button mid-route - see Paperbunkr.App.Controls.
-        // SuggestBox.Commit for the fully diagnosed case). Headless tests need an explicit pump.
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.Collections);
@@ -506,9 +472,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Equal("Some Novel", vm.CollectionTiles[2].Title);
         Assert.True(vm.HasAnyResults);
 
-        // Shared-element cover flight keys (docs/superpowers/specs/2026-09-04-navigation-transition-
-        // system-design.md) - Series/Issue tiles participate like every other grid; Book tiles don't
-        // (matches DetailHero's own null-SharedElementKey convention for Book Detail).
         Assert.Equal($"series-cover:{seriesId}", vm.CollectionTiles[0].SharedElementKey);
         Assert.Equal($"issue-cover:{issueId}", vm.CollectionTiles[1].SharedElementKey);
         Assert.Null(vm.CollectionTiles[2].SharedElementKey);
@@ -593,8 +556,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.All(vm.ContentTypes, c => Assert.False(c.IsActive));
     }
 
-    // --- Browse history (docs/superpowers/specs/2026-08-19-library-browse-history-design.md) ---
-
     [Fact]
     public void Construct_CanBrowsePrevious_IsFalse()
     {
@@ -630,8 +591,8 @@ public class LibraryScreenViewModelTests : IDisposable
 
         Assert.True(vm.IsAllSeriesActive);
         Assert.Equal(2, vm.IssueList.Rows.Count);
-        Assert.False(vm.CanBrowsePrevious); // back at the seeded starting entry
-        Assert.True(vm.CanBrowseNext); // the Manga selection is still there to redo
+        Assert.False(vm.CanBrowsePrevious);
+        Assert.True(vm.CanBrowseNext);
     }
 
     [Fact]
@@ -661,11 +622,11 @@ public class LibraryScreenViewModelTests : IDisposable
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
         vm.SelectContentTypeCommand.Execute(vm.ContentTypes.Single(c => c.ContentType == ContentType.Manga));
         vm.BrowsePreviousCommand.Execute(null);
-        Assert.True(vm.CanBrowseNext); // the Manga selection is redo-able right up until this next click
+        Assert.True(vm.CanBrowseNext);
 
         vm.SelectCollectionCommand.Execute(vm.Collections.Single());
 
-        Assert.False(vm.CanBrowseNext); // the abandoned Manga branch is gone, same as a real browser
+        Assert.False(vm.CanBrowseNext);
         Assert.True(vm.CanBrowsePrevious);
     }
 
@@ -677,7 +638,7 @@ public class LibraryScreenViewModelTests : IDisposable
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
         vm.SearchQuery = "Batman";
-        Assert.False(vm.CanBrowsePrevious); // reload already happened (unchanged existing behavior) - only the history push waits
+        Assert.False(vm.CanBrowsePrevious);
 
         vm.FlushSearchHistoryDebounce();
 
@@ -710,8 +671,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         vm.SelectContentTypeCommand.Execute(vm.ContentTypes.Single(c => c.ContentType == ContentType.Manga));
 
-        // Still just one step back to the seeded starting entry - re-selecting the same filter
-        // didn't push a second, redundant one.
         vm.BrowsePreviousCommand.Execute(null);
         Assert.False(vm.CanBrowsePrevious);
     }
@@ -757,7 +716,7 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.False(reloaded.ShowTileTitles);
 
         reloaded.ShowTileTitles = true;
-        reloaded.GridDensity = 0.6; // 150 * 0.6 = 90 < 108 threshold
+        reloaded.GridDensity = 0.6;
         Assert.True(reloaded.ShowTileTitles);
         Assert.False(reloaded.EffectiveShowTileTitles);
     }
@@ -765,9 +724,6 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void IssueList_Rows_PopulatedRegardlessOfDisplayMode()
     {
-        // Every Display mode now shares the exact same per-issue data (docs/superpowers/specs/
-        // 2026-08-18-library-book-centric-redesign-design.md Slice 3) - switching modes is a pure
-        // layout choice, not a data reload; IssueList.Rows is populated from construction.
         CreateSeriesWithIssue("Series A");
         CreateSeriesWithIssue("Series B");
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
@@ -796,10 +752,10 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void FilterUnreadOnly_AppliesPerIssueNotPerSeries()
     {
-        int seriesId = CreateSeriesWithIssue("Mixed Series", lastPageRead: 5); // one read issue
+        int seriesId = CreateSeriesWithIssue("Mixed Series", lastPageRead: 5);
         using (var context = PaperbunkrDb.CreateContext())
         {
-            context.Issues.Add(new Issue { SeriesId = seriesId, Number = "2", LastPageRead = null }); // one unread issue, same series
+            context.Issues.Add(new Issue { SeriesId = seriesId, Number = "2", LastPageRead = null });
             context.SaveChanges();
         }
 
@@ -807,8 +763,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         vm.FilterUnreadOnly = true;
 
-        // Every mode is per-issue now, so this applies per issue, not "series containing >=1
-        // unread issue" - only the actually-unread one survives.
         var row = Assert.Single(vm.IssueList.Rows);
         Assert.Equal("2", row.Number);
     }
@@ -835,10 +789,10 @@ public class LibraryScreenViewModelTests : IDisposable
         vm.SearchQuery = "spider";
         Assert.Equal("Amazing Spider-Man", Assert.Single(vm.IssueList.Rows).SeriesName);
 
-        vm.SearchQuery = "marvel"; // matches Publisher, not Name
+        vm.SearchQuery = "marvel";
         Assert.Equal("Amazing Spider-Man", Assert.Single(vm.IssueList.Rows).SeriesName);
 
-        vm.SearchQuery = "noir"; // matches Genre
+        vm.SearchQuery = "noir";
         Assert.Equal("Batman", Assert.Single(vm.IssueList.Rows).SeriesName);
 
         vm.SearchQuery = "";
@@ -988,8 +942,8 @@ public class LibraryScreenViewModelTests : IDisposable
     public void CombinedSearchAndFilters_AllApplyTogether()
     {
         int trackedId = CreateSeriesWithIssue("Marvel Hero", publisher: "Marvel", lastPageRead: null);
-        CreateSeriesWithIssue("Marvel Villain", publisher: "Marvel", lastPageRead: 3); // read - excluded by unread filter
-        CreateSeriesWithIssue("DC Hero", publisher: "DC", lastPageRead: null); // excluded by search text
+        CreateSeriesWithIssue("Marvel Villain", publisher: "Marvel", lastPageRead: 3);
+        CreateSeriesWithIssue("DC Hero", publisher: "DC", lastPageRead: null);
         AddTrackingLink(trackedId);
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
@@ -1020,7 +974,7 @@ public class LibraryScreenViewModelTests : IDisposable
         CreateSeriesWithIssue("Newer", addedTime: new DateTime(2026, 6, 1));
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
-        vm.IssueList.SortField = IssueListSortField.Added; // default direction: Descending
+        vm.IssueList.SortField = IssueListSortField.Added;
         Assert.Equal(new[] { "Newer", "Older" }, vm.IssueList.Rows.Select(r => r.SeriesName));
     }
 
@@ -1031,7 +985,7 @@ public class LibraryScreenViewModelTests : IDisposable
         CreateSeriesWithIssue("Read Recently", openedTime: new DateTime(2026, 6, 1));
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
-        vm.IssueList.SortField = IssueListSortField.Opened; // default direction: Descending
+        vm.IssueList.SortField = IssueListSortField.Opened;
         Assert.Equal(new[] { "Read Recently", "Read Long Ago" }, vm.IssueList.Rows.Select(r => r.SeriesName));
     }
 
@@ -1042,7 +996,7 @@ public class LibraryScreenViewModelTests : IDisposable
         CreateSeriesWithIssue("Large", fileSize: 900);
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
-        vm.IssueList.SortField = IssueListSortField.FileSize; // default direction: Descending
+        vm.IssueList.SortField = IssueListSortField.FileSize;
         Assert.Equal(new[] { "Large", "Small" }, vm.IssueList.Rows.Select(r => r.SeriesName));
     }
 
@@ -1107,16 +1061,9 @@ public class LibraryScreenViewModelTests : IDisposable
 
         vm.IssueList.GroupField = IssueListGroupField.Publisher;
 
-        Assert.Empty(vm.IssueList.Rows); // grouped mode populates Groups, not Rows
+        Assert.Empty(vm.IssueList.Rows);
         Assert.True(vm.IssueList.HasAnyResults);
     }
-
-    // --- Series granularity (Covers/Groups/SortField/GroupField) - restored as a real, switchable
-    // option alongside IssueList's own per-issue pipeline above; see this file's own top doc
-    // comment. Both pipelines are computed on every LoadFromDatabase regardless of which
-    // Granularity is active, so these assert on Covers/Groups directly without needing to first
-    // flip vm.Granularity to Series - only HasAnyResults/ShowAlphabetIndex actually read Granularity
-    // to decide which pipeline's results are "the" current ones.
 
     [Fact]
     public void Granularity_DefaultsToIssue()
@@ -1131,8 +1078,6 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void SeriesCards_SortViaSharedPool_ByRepresentativeRow()
     {
-        // 2026-09-03: one sort/group pool for both granularities - series cards sort via
-        // IssueListFieldCatalog against SeriesCardSample.RepresentativeRow.
         CreateSeriesWithIssue("Zebra");
         CreateSeriesWithIssue("Apple");
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
@@ -1146,7 +1091,6 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void SeriesCards_SortViaSharedPool_ByAPerIssueField()
     {
-        // A per-issue field (Publisher) applied to series cards resolves against the cover issue.
         CreateSeriesWithIssue("Zed's Series", publisher: "Zebra");
         CreateSeriesWithIssue("Abe's Series", publisher: "Apple");
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
@@ -1167,7 +1111,7 @@ public class LibraryScreenViewModelTests : IDisposable
         vm.IssueList.GroupField = IssueListGroupField.Publisher;
 
         Assert.Equal(new[] { "DC", "Marvel" }, vm.Groups.Select(g => g.Header));
-        Assert.Empty(vm.Covers); // grouped mode populates Groups, not Covers
+        Assert.Empty(vm.Covers);
     }
 
     [Fact]
@@ -1185,7 +1129,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         vm.IssueList.GroupField = IssueListGroupField.ContentType;
 
-        // Enum-declaration order (Comic before Manga), not alphabetical.
         Assert.Equal(new[] { "Comic", "Manga" }, vm.Groups.Select(g => g.Header));
     }
 
@@ -1219,9 +1162,6 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void SeriesFilterUnreadOnly_MatchesIfAnyIssueInSeriesIsUnread()
     {
-        // Deliberately different semantics from IssueList's per-issue filtering (tested above,
-        // Search_ScopedToSearchMode et al.): a series card represents the whole series, so it stays
-        // visible if ANY of its issues is unread, not just when every one of them is.
         CreateSeriesWithIssue("Partially Read", lastPageRead: null);
         int allReadSeriesId = CreateSeries("All Read", ContentType.Comic);
         using (var context = PaperbunkrDb.CreateContext())
@@ -1262,7 +1202,6 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void RevealSeries_ResolvesTheSeriesBeforeReveal()
     {
-        // Same not-asserting-real-OS-shell-side-effects convention as RevealIssue_ResolvesTheIssueBeforeReveal above.
         CreateSeriesWithIssue("Some Series");
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
         var card = Assert.Single(vm.Covers);
@@ -1303,7 +1242,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Equal(issueId, readerIssueId);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-16-reveal-in-explorer-and-fileless-entries-design.md §2/§3 - the manual "add a physical book" entry point.</summary>
     [Fact]
     public void CreatePlaceholderIssue_InvokesCallbackWithNewIssueAndSeriesIds_WasCreatedTrue()
     {
@@ -1338,13 +1276,13 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.NotNull(captured);
         Assert.Equal(existingSeriesId, captured!.Value.SeriesId);
         using var context = PaperbunkrDb.CreateContext();
-        Assert.Equal(1, context.Series.Count(s => s.Name == "Kilo Station")); // no duplicate series created
+        Assert.Equal(1, context.Series.Count(s => s.Name == "Kilo Station"));
     }
 
     [Fact]
     public void CreatePlaceholderIssue_MatchingExistingIssue_WasCreatedFalse_DoesNotFlagDeletable()
     {
-        CreateSeriesWithIssue("Existing Book"); // creates Series "Existing Book" + Issue Number "1"
+        CreateSeriesWithIssue("Existing Book");
         (int IssueId, int SeriesId, bool DeleteIfUnedited)? captured = null;
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { },
             goToNewIssueProperties: (issueId, seriesId, deleteIfUnedited) => captured = (issueId, seriesId, deleteIfUnedited));
@@ -1357,17 +1295,12 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.False(captured!.Value.DeleteIfUnedited);
     }
 
-    // ===================== Content Type / Reading Direction (docs/superpowers/specs/
-    // 2026-08-16-manga-content-type-classification-design.md) =====================
-
     [Fact]
     public void SetSeriesContentTypeManga_PersistsToTheSeries()
     {
         int seriesId = CreateSeries("A Series", ContentType.Comic);
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
-        // Tile context-menu commands take the raw SeriesId now (docs/superpowers/specs/
-        // 2026-08-18-library-book-centric-redesign-design.md Slice 3), not a card object.
         vm.SetSeriesContentTypeMangaCommand.Execute(seriesId);
 
         using var context = PaperbunkrDb.CreateContext();
@@ -1403,26 +1336,19 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Equal(ReadingMode.RightToLeft, series.ReadingMode);
     }
 
-    /// <summary>
-    /// The picker's default (Comic, unvisited) must never reset an existing matched series' real
-    /// classification - only a newly-created series ever gets the picker's value applied (docs/
-    /// superpowers/specs/2026-08-16-manga-content-type-classification-design.md §3).
-    /// </summary>
     [Fact]
     public void CreatePlaceholderIssue_MatchingExistingSeries_NeverOverwritesItsExistingContentType()
     {
         CreateSeries("Kilo Station", ContentType.Manga);
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
         vm.NewIssueSeriesName = "Kilo Station";
-        vm.NewIssueNumber = "1"; // matches CreateSeriesWithIssue's own default Number in other tests, but this series has no issue yet
+        vm.NewIssueNumber = "1";
 
-        vm.CreatePlaceholderIssueCommand.Execute(null); // picker left at its Comic default
+        vm.CreatePlaceholderIssueCommand.Execute(null);
 
         using var context = PaperbunkrDb.CreateContext();
         Assert.Equal(ContentType.Manga, context.Series.First(s => s.Name == "Kilo Station").ContentType);
     }
-
-    // ===================== Status (docs/superpowers/specs/2026-08-18-metadata-model-ui-gaps-status-and-bookmarks-design.md) =====================
 
     [Fact]
     public void SetSeriesStatusCompleted_PersistsToTheRightSeries()
@@ -1449,8 +1375,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Equal(SeriesStatus.Hiatus, context.Series.First(s => s.Id == seriesOneId).Status);
         Assert.Equal(SeriesStatus.Unknown, context.Series.First(s => s.Id == seriesTwoId).Status);
     }
-
-    // ===================== Reading Status (docs/superpowers/specs/2026-08-19-metadata-model-reading-status-design.md) =====================
 
     [Fact]
     public void SetSeriesReadingStatusCompleted_PersistsToTheRightSeries()
@@ -1492,10 +1416,6 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void RevealIssue_ResolvesTheIssueBeforeReveal()
     {
-        // RevealInExplorerHelper.RevealIssue itself needs a real file on disk to actually launch
-        // Explorer, which this unit test deliberately doesn't provide - this only exercises that
-        // the command resolves the right Issue row from the id without throwing, matching the
-        // existing project convention of not asserting real OS shell side effects in unit tests.
         int seriesId = CreateSeriesWithIssue("Some Series");
         using var context = PaperbunkrDb.CreateContext();
         int issueId = context.Issues.Single(i => i.SeriesId == seriesId).Id;
@@ -1505,13 +1425,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         Assert.Null(exception);
     }
-
-    // --- Saved List Layouts (docs/superpowers/specs/2026-08-17-library-saved-list-layouts-design.md) ---
-    // Sort/Group/ShowContinueReadingButton persist again as of the same-session follow-up that
-    // restored series-card Granularity as a real option (see this file's own top doc comment) -
-    // they're the series-card equivalent of IssueList's own Sort/Group persistence tested right
-    // below. Display mode/density/badges/search/filters remain real, still-persisted Library-level
-    // state, same as before.
 
     private static void SeedAppSettings(Action<AppSettings> configure)
     {
@@ -1597,8 +1510,6 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void SeriesGranularity_SortGroupChange_PersistsToTheSharedIssueListColumns()
     {
-        // 2026-09-03: one pool - a sort/group change while in Series granularity writes the same
-        // LibraryIssueListSort*/GroupField columns the per-issue side uses.
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
         vm.Granularity = LibraryContentGranularity.Series;
 
@@ -1629,9 +1540,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Equal(0.8, settings.LibraryGridDensity);
     }
 
-    // --- Configurable Details table columns (docs/superpowers/specs/2026-08-27-library-browsing-4b-
-    // toolbar-rework-design.md §8) ---
-
     [Fact]
     public void DetailsColumns_NullSetting_FallsBackToCuratedDefault()
     {
@@ -1639,7 +1547,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         var visible = vm.DetailsColumns.Where(c => c.IsVisible).Select(c => c.Field).ToArray();
         Assert.Equal(IssueListFieldCatalog.DefaultDetailsColumns, visible);
-        // Every column-eligible field is present (hidden ones appended for the right-click menu).
         Assert.Equal(IssueListFieldCatalog.ColumnFields.Count, vm.DetailsColumns.Count);
     }
 
@@ -1651,7 +1558,6 @@ public class LibraryScreenViewModelTests : IDisposable
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
         var visible = vm.DetailsColumns.Where(c => c.IsVisible).Select(c => c.Field).ToArray();
-        // "Bogus" is not an enum value; "Status" is sort-only (not column-eligible) - both skipped.
         Assert.Equal(new[] { IssueListSortField.Title, IssueListSortField.Series }, visible);
     }
 
@@ -1666,7 +1572,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         Assert.Equal("Title,Year", ReadAppSettings().LibraryDetailsColumns);
 
-        // A fresh VM reads the customization back.
         var reloaded = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
         Assert.Equal(
             new[] { IssueListSortField.Title, IssueListSortField.Year },
@@ -1704,10 +1609,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.True(settings.LibraryUseLanguageIcon);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-13-preferences-cosmetic-toggles-design.md - same
-    /// load-reflects/write-back contract as <see cref="Construct_ReflectsNonDefaultAppSettingsImmediately"/>/
-    /// <see cref="OverlayBadgeToggles_Changed_PersistToAppSettings"/>, plus the
-    /// <see cref="CosmeticThumbnailSettings"/> static push these 4 toggles additionally drive.</summary>
     [Fact]
     public void CosmeticThumbnailToggles_Construct_ReflectsAppSettings()
     {
@@ -1721,7 +1622,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
-        // Fade in and Tooltips are Preferences settings since 2026-10-04; the Library still seeds their static cache on load.
         Assert.False(vm.DogEarThumbnails);
         Assert.False(vm.NumericRatingThumbnails);
         Assert.False(CosmeticThumbnailSettings.FadeInThumbnails);
@@ -1830,8 +1730,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.DoesNotContain(vm.Collections, c => c.IsActive);
     }
 
-    // --- Delete Series/Issue (docs/superpowers/specs/2026-08-22-delete-functionality-design.md) ---
-
     [Fact]
     public void DeleteIssue_RemovesTheIssue_ButLeavesTheSeries()
     {
@@ -1847,7 +1745,7 @@ public class LibraryScreenViewModelTests : IDisposable
 
         using var verifyContext = PaperbunkrDb.CreateContext();
         Assert.Null(verifyContext.Issues.Find(issueId));
-        Assert.NotNull(verifyContext.Series.Find(seriesId)); // the (now-empty) series itself survives
+        Assert.NotNull(verifyContext.Series.Find(seriesId));
     }
 
     [Fact]
@@ -1866,9 +1764,6 @@ public class LibraryScreenViewModelTests : IDisposable
     [Fact]
     public void DeleteIssue_RemovesReadingListReferencesFirst_SoTheDeleteDoesNotThrow()
     {
-        // ReadingListItem.Issue's FK is Restrict, not Cascade - deleting a still-referenced Issue
-        // would throw a DbUpdateException unless the reference is removed first (real bug found and
-        // fixed in NeedsReviewViewModel.RemoveMissingFile while building this feature).
         int seriesId = CreateSeriesWithIssue("Kilo Station");
         int issueId;
         using (var context = PaperbunkrDb.CreateContext())
@@ -1887,8 +1782,6 @@ public class LibraryScreenViewModelTests : IDisposable
         using var verifyContext = PaperbunkrDb.CreateContext();
         Assert.Empty(verifyContext.ReadingListItems.Where(i => i.IssueId == issueId));
     }
-
-    // --- Mark as Read/Unread (docs/superpowers/specs/2026-08-23-mark-as-read-design.md) ---
 
     [Fact]
     public void MarkIssueRead_SetsLastPageReadToLastValidIndex_AndRefreshesTheGrid()
@@ -1925,8 +1818,6 @@ public class LibraryScreenViewModelTests : IDisposable
         using var verifyContext = PaperbunkrDb.CreateContext();
         Assert.Equal(0, verifyContext.Issues.Find(issueId)!.LastPageRead);
     }
-
-    // --- Multi-selection (docs/superpowers/specs/2026-08-24-library-multiselect-slice1-design.md) ---
 
     [Fact]
     public void ToggleIssueSelection_UpdatesSelectionAndSelectionCount()
@@ -1971,9 +1862,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.False(vm.IssueList.Rows[0].IsSelected);
     }
 
-    /// <summary>Re-sorting rebuilds every <see cref="IssueListRow"/> from scratch
-    /// (<c>IssueListScreenViewModel.Render</c>) - this guards against the selection silently
-    /// vanishing because the old row instances (and their flags) were discarded.</summary>
     [Fact]
     public void ChangingSortField_PreservesSelectionAcrossRebuiltRows()
     {
@@ -2023,8 +1911,6 @@ public class LibraryScreenViewModelTests : IDisposable
             goBulkIssueProperties: ids => bulkIds = ids);
         vmWithBulkCallback.ToggleIssueSelection(vmWithBulkCallback.IssueList.Rows[0], isShiftHeld: false);
 
-        // Right-clicking the OTHER (unselected) row extends the union to both - same precedent as
-        // DetailTabsViewModel.EditIssueProperties.
         vmWithBulkCallback.EditIssuePropertiesCommand.Execute(vmWithBulkCallback.IssueList.Rows[1].Id);
 
         Assert.NotNull(bulkIds);
@@ -2064,13 +1950,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Single(verifyContext.Issues);
     }
 
-    /// <summary>
-    /// Ctrl+A/Delete keyboard entry points (docs/superpowers/specs/2026-08-31-app-wide-and-library-
-    /// keyboard-shortcuts-design.md) - both dispatch by <see cref="LibraryScreenViewModel.IsSeriesGranularity"/>
-    /// to the same commands the context menu/action bar already use, so these tests only cover the
-    /// new "does the gesture reach the right grain" wiring, not re-verify the underlying select-all/
-    /// delete logic those existing tests already cover.
-    /// </summary>
     [Fact]
     public void SelectAllVisible_IssueGranularity_SelectsAllIssuesNotSeries()
     {
@@ -2156,9 +2035,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Equal(2, bulkIds!.Count);
     }
 
-    // --- Slice 2: bulk mark read/unread + add to reading list
-    //     (docs/superpowers/specs/2026-08-24-library-multiselect-slice2-design.md) ---
-
     [Fact]
     public void MarkSelectionRead_MarksEveryIssueInSelection_AndToasts()
     {
@@ -2187,8 +2063,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Contains("2", toast!.Value.Message);
     }
 
-    // 2026-09-26 library audit: the series-card selection bar now offers Mark Read/Unread and Add to List too,
-    // acting on every issue of the selected series.
     [Fact]
     public void MarkSelectionRead_SeriesSelection_MarksEveryIssueOfTheSelectedSeriesOnly()
     {
@@ -2307,7 +2181,7 @@ public class LibraryScreenViewModelTests : IDisposable
 
         vm.MarkSelectionReadCommand.Execute(null);
 
-        var call = Assert.Single(sync.MarkedRead); // one bulk action = one call = one job/toast/prompt downstream
+        var call = Assert.Single(sync.MarkedRead);
         Assert.Equal(new[] { seriesA, seriesB }.OrderBy(x => x), call.OrderBy(x => x));
     }
 
@@ -2363,7 +2237,6 @@ public class LibraryScreenViewModelTests : IDisposable
             listId = list.Id;
 
             alphaIssueId = context.Issues.Single(i => i.SeriesId == seriesA).Id;
-            // Alpha is already in the list - the bulk add must skip it, not duplicate it.
             context.ReadingListItems.Add(new ReadingListItem { ReadingListId = listId, IssueId = alphaIssueId, SortOrder = 0 });
             context.SaveChanges();
         }
@@ -2430,9 +2303,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         Assert.Equal(new[] { "First", "Second" }, vm.ReadingLists.Select(l => l.Name));
     }
-
-    // --- Slice 3: series selection + bulk delete/edit (docs/superpowers/specs/2026-08-24-library-
-    //     multiselect-slice3-design.md) ---
 
     [Fact]
     public void ToggleSeriesSelection_PlainClick_TogglesSelection()
@@ -2526,10 +2396,6 @@ public class LibraryScreenViewModelTests : IDisposable
         Assert.Equal(new[] { seriesA, seriesB }, receivedIds!.OrderBy(id => id));
     }
 
-    // --- Search suggestions (docs/superpowers/specs/2026-08-31-library-search-suggestions-design.md) ---
-
-    /// <summary>A minimal <c>IsSmart</c> collection - the rule's own conditions are never evaluated
-    /// by these tests, only its presence/name matter for suggestion matching.</summary>
     private static int CreateSmartCollection(string name)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -2564,15 +2430,14 @@ public class LibraryScreenViewModelTests : IDisposable
             vm.FlushSearchHistoryDebounce();
         }
 
-        // Re-searching an already-recorded query moves it to the front instead of duplicating it.
         vm.SearchQuery = "query3";
         vm.FlushSearchHistoryDebounce();
 
         var recent = JsonSerializer.Deserialize<List<string>>(ReadAppSettings().LibraryRecentSearches!)!;
-        Assert.Equal(8, recent.Count); // capped at MaxRecentSearchesStored
-        Assert.Equal("query3", recent[0]); // most-recent-first
-        Assert.DoesNotContain("query1", recent); // oldest evicted first
-        Assert.Single(recent, q => q == "query3"); // not duplicated
+        Assert.Equal(8, recent.Count);
+        Assert.Equal("query3", recent[0]);
+        Assert.DoesNotContain("query1", recent);
+        Assert.Single(recent, q => q == "query3");
     }
 
     [Fact]
@@ -2611,8 +2476,8 @@ public class LibraryScreenViewModelTests : IDisposable
 
         vm.SearchQuery = "wri: something";
 
-        Assert.Equal(SearchMode.All, vm.SearchMode); // "wri" isn't a recognized keyword, mode untouched
-        Assert.Single(vm.IssueList.Rows); // and the whole string is matched as free text, prefix included
+        Assert.Equal(SearchMode.All, vm.SearchMode);
+        Assert.Single(vm.IssueList.Rows);
     }
 
     [Fact]
@@ -2631,7 +2496,7 @@ public class LibraryScreenViewModelTests : IDisposable
         int seriesId1 = CreateSeriesWithIssue("Some Series");
         SetIssueFields(seriesId1, i => i.Writer = "Dan Abnett");
         int seriesId2 = CreateSeriesWithIssue("Other Series");
-        SetIssueFields(seriesId2, i => i.Writer = "Aidan Cross"); // contains "dan", doesn't start with it
+        SetIssueFields(seriesId2, i => i.Writer = "Aidan Cross");
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
         vm.SearchMode = SearchMode.Writer;
 
@@ -2735,11 +2600,10 @@ public class LibraryScreenViewModelTests : IDisposable
 
         CreateSmartCollection("Alpha Rule One");
         CreateSmartCollection("Alpha Rule Two");
-        vm.LoadFromDatabase(); // picks up the two collections created via a separate context above
+        vm.LoadFromDatabase();
 
         vm.SearchQuery = "alpha";
 
-        // Raw sources here total 5 (Recent, capped) + 6 (Value, capped) + 2 (SavedSearch) = 13.
         Assert.Equal(12, vm.SearchSuggestions.Count);
     }
 
@@ -2753,7 +2617,7 @@ public class LibraryScreenViewModelTests : IDisposable
         vm.SearchQuery = "Solo";
         Assert.NotEmpty(vm.SearchSuggestions);
 
-        vm.MoveSuggestionSelection(-1); // Up before ever moving down - clamps at 0, not -1
+        vm.MoveSuggestionSelection(-1);
         Assert.Equal(0, vm.SelectedSuggestionIndex);
 
         for (int i = 0; i < vm.SearchSuggestions.Count + 3; i++)
@@ -2771,7 +2635,7 @@ public class LibraryScreenViewModelTests : IDisposable
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
         vm.SearchQuery = "Batman";
 
-        vm.CommitSearchBox(); // no arrow-key selection made - commits the raw typed text immediately, not after the 800ms debounce
+        vm.CommitSearchBox();
 
         Assert.False(vm.IsSuggestionsOpen);
         var recent = JsonSerializer.Deserialize<List<string>>(ReadAppSettings().LibraryRecentSearches!)!;
@@ -2811,10 +2675,7 @@ public class LibraryScreenViewModelTests : IDisposable
 
             using var context = PaperbunkrDb.CreateContext();
             Assert.Single(context.Issues);
-            // Dropped as a folder-free loose file, so no WatchedFolder row.
             Assert.Empty(context.WatchedFolders);
-            // Job-tracked, not a direct toast (docs/superpowers/specs/2026-09-06-feedback-
-            // notification-system-design.md §6).
             var job = Assert.Single(activity.RecentJobs);
             Assert.Equal(ActivityJobStatus.Succeeded, job.Status);
             Assert.Contains("1 comic imported", job.ResultSummary);
@@ -2847,14 +2708,11 @@ public class LibraryScreenViewModelTests : IDisposable
         }
     }
 
-    // --- Drag-and-drop import toggle (docs/superpowers/specs/2026-09-04-behavior-settings-batch2-
-    // design.md §3.4, CE Settings.DisableDragDrop inverted) ---
-
     [Fact]
     public void DragDropImportEnabled_ReflectsAppSettings()
     {
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
-        Assert.True(vm.DragDropImportEnabled); // default
+        Assert.True(vm.DragDropImportEnabled);
 
         using (var context = PaperbunkrDb.CreateContext())
         {
@@ -2876,15 +2734,11 @@ public class LibraryScreenViewModelTests : IDisposable
 
         var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
-        // A path that would otherwise be probed by DragImportService - the disabled gate returns
-        // before the service is ever constructed, so this must not throw or add anything.
         await vm.ImportDroppedPathsAsync(new[] { Path.Combine(Path.GetTempPath(), "does-not-exist.cbz") });
 
         using var check = PaperbunkrDb.CreateContext();
         Assert.Empty(check.Issues.ToList());
     }
-
-    // --- RequestScrollIntoView (docs/superpowers/specs/2026-09-04-navigation-transition-system-design.md) ---
 
     [Fact]
     public void RequestScrollIntoView_SeriesCoverKey_RaisesScrollToIndexRequested_ForMatchingSeries()

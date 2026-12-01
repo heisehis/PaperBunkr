@@ -10,10 +10,6 @@ public enum DayPhaseKind
     Night,
 }
 
-/// <summary>
-/// Time-of-day phase for the Home greeting and light-theme sky (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md C2).
-/// Pure, local time: morning 05:00-11:59, afternoon 12:00-16:59, evening 17:00-20:59, night 21:00-04:59.
-/// </summary>
 public static class DayPhase
 {
     public static DayPhaseKind For(DateTime local) => local.Hour switch
@@ -32,7 +28,6 @@ public static class DayPhase
         _ => "Late-night reading?",
     };
 
-    /// <summary>The next moment the phase changes after <paramref name="local"/> - what the Home refresh timer waits for.</summary>
     public static DateTime NextBoundary(DateTime local)
     {
         int[] boundaries = { 5, 12, 17, 21 };

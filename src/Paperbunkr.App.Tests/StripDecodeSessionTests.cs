@@ -3,10 +3,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="StripDecodeSession"/>: band decoding of a long-strip page. Covers the whole-image mode added for progressive JPEG
-/// (2026-10-10), where any band can be read in any order, against the forward-only scanline walk used for baseline files.
-/// </summary>
 public class StripDecodeSessionTests
 {
     private const int Width = 64;
@@ -15,7 +11,6 @@ public class StripDecodeSessionTests
 
     private static readonly Action<Action> NoLock = action => action();
 
-    /// <summary>A baseline JPEG strip whose rows change colour every 256 rows, so each band is recognisable.</summary>
     private static byte[] StripJpeg()
     {
         using var bitmap = new SKBitmap(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Opaque));
@@ -52,11 +47,11 @@ public class StripDecodeSessionTests
     }
 
     [Theory]
-    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xC2, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0 }, true)]   // APP0 then SOF2
-    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xC0, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0 }, false)]  // APP0 then SOF0
-    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xC1, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0 }, false)]                                  // extended sequential
-    [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, false)]                                                    // PNG
-    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xC2 }, false)]                                                    // scan before any frame header
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xC2, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0 }, true)]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xC0, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0 }, false)]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xC1, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0 }, false)]
+    [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, false)]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xC2 }, false)]
     [InlineData(new byte[] { 0xFF, 0xD8 }, false)]
     [InlineData(new byte[0], false)]
     public void IsProgressiveJpeg_ReadsTheFrameHeaderMarker(byte[] bytes, bool expected)
@@ -67,7 +62,6 @@ public class StripDecodeSessionTests
     [Fact]
     public void AMarkerThatOnlyLooksLikeSof2InsideAnotherSegment_IsNotMistakenForOne()
     {
-        // An APP1 segment whose payload contains FF C2, followed by a real baseline frame header.
         byte[] bytes = { 0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x06, 0xFF, 0xC2, 0x00, 0x00, 0xFF, 0xC0, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0 };
 
         Assert.False(StripDecodeSession.IsProgressiveJpeg(bytes));
@@ -82,7 +76,7 @@ public class StripDecodeSessionTests
         Assert.Equal(Height, session.PixelSize.Height);
 
         using var third = session.ReadBand(2 * Band, Band, NoLock);
-        using var first = session.ReadBand(0, Band, NoLock);          // behind the band just read: no new session needed
+        using var first = session.ReadBand(0, Band, NoLock);
         using var second = session.ReadBand(Band, Band, NoLock);
         using var firstAgain = session.ReadBand(0, Band, NoLock);
 
@@ -90,7 +84,7 @@ public class StripDecodeSessionTests
         Assert.Equal((1, 0, 0), Middle(first!));
         Assert.Equal((0, 1, 0), Middle(second!));
         Assert.Equal((1, 0, 0), Middle(firstAgain!));
-        Assert.Equal(0, session.NextUnreadRow); // the pipeline reopens a session when a band is behind this
+        Assert.Equal(0, session.NextUnreadRow);
     }
 
     [Fact]
@@ -132,13 +126,9 @@ public class StripDecodeSessionTests
         Assert.Null(session.ReadBand(0, Band, NoLock));
     }
 
-    // StripBandPlan: the bands to decode, prefetch and keep around the ones on screen.
-
     [Fact]
     public void EveryBandThePlanAsksFor_IsABandItKeeps()
     {
-        // The bug this guards (2026-10-10): prefetching further out than the keep range evicted each prefetched band on the
-        // next scroll tick and queued it again, forever.
         for (int fringe = 0; fringe <= 6; fringe++)
         {
             for (int min = 0; min <= 5; min++)
@@ -161,13 +151,13 @@ public class StripDecodeSessionTests
     {
         for (int fringe = 0; fringe <= 6; fringe++)
         {
-            var plan = StripBandPlan.For(10, 11, fringe); // two bands on screen, far from the top
+            var plan = StripBandPlan.For(10, 11, fringe);
 
             Assert.True(plan.KeepMax - plan.KeepMin + 1 + (2 * StripBandPlan.EdgeBands) <= StripBandPlan.MaxResidentBands);
         }
 
         Assert.Equal(StripBandPlan.MaxResidentBands, ReaderMemoryBudget.ResidentBands);
-        Assert.Equal(12, StripBandPlan.MaxResidentBands); // 8 for the strip on screen + 2 each for one just above and one just below
+        Assert.Equal(12, StripBandPlan.MaxResidentBands);
     }
 
     [Fact]
@@ -177,7 +167,6 @@ public class StripDecodeSessionTests
         var after = StripBandPlan.For(6, 6, 4);
         var back = StripBandPlan.For(5, 5, 4);
 
-        // Everything "back" wants was still inside what "after" kept.
         Assert.True(back.PrefetchMin >= after.KeepMin);
         Assert.True(back.PrefetchMax <= after.KeepMax);
         Assert.Equal(before, back);
@@ -186,20 +175,16 @@ public class StripDecodeSessionTests
     [Fact]
     public void AFasterDecoder_PrefetchesFurther_ButOnlyUpToTheLimit()
     {
-        Assert.Equal(7, StripBandPlan.For(5, 5, 0).PrefetchMax);  // margin 1 + prefetch 1
-        Assert.Equal(7, StripBandPlan.For(5, 5, 6).PrefetchMax);  // capped at one band of prefetch
-        Assert.Equal(0, StripBandPlan.For(1, 1, 6).PrefetchMin);  // never before the first band
+        Assert.Equal(7, StripBandPlan.For(5, 5, 0).PrefetchMax);
+        Assert.Equal(7, StripBandPlan.For(5, 5, 6).PrefetchMax);
+        Assert.Equal(0, StripBandPlan.For(1, 1, 6).PrefetchMin);
     }
-
-    // BandsInView: what a strip page needs given where it sits against the viewport. A 720x12288 strip (3 bands) drawn at
-    // 45% is 5529.6 display units long; the viewport is 0..768.
 
     private const double StripDisplay = 12288 * 0.45;
 
     [Fact]
     public void AStripOnScreen_NeedsOnlyTheBandsTheViewportOverlaps()
     {
-        // The viewport shows display rows 2000..2768 of the strip: native rows 4444..6151, all in band 1.
         var view = StripBandPlan.BandsInView(stripStart: -2000, StripDisplay, 12288, 0, 768, 4096);
 
         Assert.Equal((StripReach.Visible, 1, 1), view);
@@ -208,7 +193,6 @@ public class StripDecodeSessionTests
     [Fact]
     public void AStripStraddlingABandEdge_NeedsBothBands()
     {
-        // Native row 4096 is display row 1843.2: put it mid-viewport.
         var view = StripBandPlan.BandsInView(stripStart: -1500, StripDisplay, 12288, 0, 768, 4096);
 
         Assert.Equal((StripReach.Visible, 0, 1), view);
@@ -224,8 +208,6 @@ public class StripDecodeSessionTests
     [Fact]
     public void AStripFarFromTheScreen_NeedsNothing()
     {
-        // The bug this guards (2026-10-10): an off-screen strip asked for every one of its bands, so a window of several
-        // strips wanted more than the cache could hold and re-decoded them continuously.
         Assert.Equal(StripReach.Far, StripBandPlan.BandsInView(stripStart: 768 + 769, StripDisplay, 12288, 0, 768, 4096).Reach);
         Assert.Equal(StripReach.Far, StripBandPlan.BandsInView(stripStart: -StripDisplay - 769, StripDisplay, 12288, 0, 768, 4096).Reach);
         Assert.Equal(StripReach.Far, StripBandPlan.BandsInView(0, 0, 12288, 0, 768, 4096).Reach);

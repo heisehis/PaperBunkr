@@ -7,14 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// First test coverage for <see cref="MangaDetailScreenViewModel"/> (docs/superpowers/specs/
-/// 2026-08-23-manga-detail-screen-design.md) - the manga/manhua/manhwa-specific detail screen.
-/// Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite file, same
-/// approach as <see cref="DetailScreenViewModelTests"/>, since this view model has no injected
-/// context-factory seam of its own. Joins <see cref="AvaloniaTestCollection"/> since that override
-/// is a shared static other test classes also mutate.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MangaDetailScreenViewModelTests : IDisposable
 {
@@ -129,10 +121,6 @@ public class MangaDetailScreenViewModelTests : IDisposable
         Assert.Equal(chapter2.Id, capturedIssueId);
     }
 
-    /// <summary>
-    /// Continue picks the in-progress chapter over the never-opened one, same priority as
-    /// <see cref="DetailScreenViewModel"/>'s own Continue logic.
-    /// </summary>
     [Fact]
     public void Continue_PicksInProgressChapterOverNeverOpened()
     {
@@ -160,9 +148,6 @@ public class MangaDetailScreenViewModelTests : IDisposable
         using var context = new PaperbunkrDbContext(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options);
         Assert.Equal(ContentType.Comic, context.Series.Find(_seriesId)!.ContentType);
     }
-
-    // --- Apply-from-Provider header additions (docs/superpowers/specs/2026-08-23-apply-from-
-    // provider-design.md) ---
 
     [Fact]
     public void LoadSeries_NoProviderSourcedFields_AttributionsAreNull()
@@ -273,8 +258,6 @@ public class MangaDetailScreenViewModelTests : IDisposable
         Assert.Equal(string.Empty, vm.VolumeCountBadge);
     }
 
-    // --- Mark as Read/Unread (docs/superpowers/specs/2026-08-23-mark-as-read-design.md) ---
-
     [Fact]
     public void MarkChapterRead_SetsLastPageReadToLastValidIndex_AndReflectsOnTheReloadedRow()
     {
@@ -298,12 +281,6 @@ public class MangaDetailScreenViewModelTests : IDisposable
         Assert.True(vm.Chapters.Single(c => c.DisplayNumber == "#3").IsRead);
     }
 
-    /// <summary>Manga counterpart of the comic-screen bug fix (docs/superpowers/specs/2026-09-04-
-    /// detail-screen-icons-and-glyphs-design.md Part 4 revision - "the unread doesn't update when i
-    /// finish reading a comic"). Manga's <c>MarkChapterReadState</c> already calls
-    /// <see cref="MangaDetailScreenViewModel.ReloadCurrentSeries"/> (a full reload), so it was never
-    /// affected by that bug, but there was no test proving the hero's unread count actually moves -
-    /// this locks it in.</summary>
     [Fact]
     public void MarkChapterRead_UpdatesTheHeroUnreadCountImmediately()
     {
@@ -315,7 +292,7 @@ public class MangaDetailScreenViewModelTests : IDisposable
 
         var vm = CreateViewModel();
         vm.LoadSeries(_seriesId);
-        Assert.Equal("3 chapters  ·  2 unread", ((IDetailHeaderSource)vm).IssueSummaryLine); // #2 in progress + #3 unread
+        Assert.Equal("3 chapters  ·  2 unread", ((IDetailHeaderSource)vm).IssueSummaryLine);
 
         vm.MarkChapterReadCommand.Execute(vm.Chapters.Single(c => c.DisplayNumber == "#3"));
 
@@ -327,7 +304,7 @@ public class MangaDetailScreenViewModelTests : IDisposable
     {
         var vm = CreateViewModel();
         vm.LoadSeries(_seriesId);
-        var chapter = vm.Chapters.Single(c => c.DisplayNumber == "#1"); // seeded fully-read (LastPageRead 10 == PageCount 10)
+        var chapter = vm.Chapters.Single(c => c.DisplayNumber == "#1");
         Assert.True(chapter.IsRead);
 
         vm.MarkChapterUnreadCommand.Execute(chapter);
@@ -343,15 +320,13 @@ public class MangaDetailScreenViewModelTests : IDisposable
     {
         var vm = CreateViewModel();
         vm.LoadSeries(_seriesId);
-        var chapter = vm.Chapters.Single(c => c.DisplayNumber == "#3"); // seeded with no PageCount
+        var chapter = vm.Chapters.Single(c => c.DisplayNumber == "#3");
 
         var exception = Record.Exception(() => vm.MarkChapterReadCommand.Execute(chapter));
 
         Assert.Null(exception);
         Assert.False(vm.Chapters.Single(c => c.DisplayNumber == "#3").IsRead);
     }
-
-    // --- Streaming redesign (docs/superpowers/specs/2026-08-28-detail-screens-streaming-redesign-design.md) ---
 
     [Fact]
     public void LoadSeries_SecondaryTitle_UsesNativeOrRomanizedAltTitle_NotThePrimaryName()
@@ -360,7 +335,7 @@ public class MangaDetailScreenViewModelTests : IDisposable
         {
             var series = context.Series.Include(s => s.Titles).Single(s => s.Id == _seriesId);
             series.Titles.Add(new SeriesTitle { Value = "テストマンガ", Type = SeriesTitleType.Native });
-            series.Titles.Add(new SeriesTitle { Value = "Test Manga", Type = SeriesTitleType.Romanized }); // equals primary name - skipped
+            series.Titles.Add(new SeriesTitle { Value = "Test Manga", Type = SeriesTitleType.Romanized });
             context.SaveChanges();
         }
 
@@ -393,7 +368,6 @@ public class MangaDetailScreenViewModelTests : IDisposable
         {
             context.Issues.Single(i => i.Number == "1").Volume = "1";
             context.Issues.Single(i => i.Number == "2").Volume = "2";
-            // #3 keeps no volume
             context.SaveChanges();
         }
 
@@ -409,9 +383,9 @@ public class MangaDetailScreenViewModelTests : IDisposable
     {
         using (var context = new PaperbunkrDbContext(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options))
         {
-            context.Issues.Single(i => i.Number == "3").ReleasedTime = DateTime.Now.AddDays(-3);   // unread + recent -> NEW
-            context.Issues.Single(i => i.Number == "2").ReleasedTime = DateTime.Now.AddDays(-40);  // unread + old   -> not NEW
-            context.Issues.Single(i => i.Number == "1").ReleasedTime = DateTime.Now.AddDays(-1);   // read + recent  -> not NEW
+            context.Issues.Single(i => i.Number == "3").ReleasedTime = DateTime.Now.AddDays(-3);
+            context.Issues.Single(i => i.Number == "2").ReleasedTime = DateTime.Now.AddDays(-40);
+            context.Issues.Single(i => i.Number == "1").ReleasedTime = DateTime.Now.AddDays(-1);
             context.SaveChanges();
         }
 
@@ -422,8 +396,6 @@ public class MangaDetailScreenViewModelTests : IDisposable
         Assert.False(vm.Chapters.Single(c => c.DisplayNumber == "#2").IsNew);
         Assert.False(vm.Chapters.Single(c => c.DisplayNumber == "#1").IsNew);
     }
-
-    // --- Icons & glyphs (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-design.md) ---
 
     [Fact]
     public void HeroActions_CarryPlayEditImageIcons()
@@ -454,9 +426,9 @@ public class MangaDetailScreenViewModelTests : IDisposable
         var vm = CreateViewModel();
         vm.LoadSeries(_seriesId);
 
-        Assert.True(vm.Chapters.Single(c => c.DisplayNumber == "#1").ShowReadGlyph);   // 10/10
-        Assert.False(vm.Chapters.Single(c => c.DisplayNumber == "#2").ShowReadGlyph);  // 3/10 in progress
-        Assert.False(vm.Chapters.Single(c => c.DisplayNumber == "#3").ShowReadGlyph);  // unread
+        Assert.True(vm.Chapters.Single(c => c.DisplayNumber == "#1").ShowReadGlyph);
+        Assert.False(vm.Chapters.Single(c => c.DisplayNumber == "#2").ShowReadGlyph);
+        Assert.False(vm.Chapters.Single(c => c.DisplayNumber == "#3").ShowReadGlyph);
     }
 
     [Fact]
@@ -491,8 +463,6 @@ public class MangaDetailScreenViewModelTests : IDisposable
         var badges = ((IDetailHeaderSource)vm).MetaBadges.All;
         Assert.Contains(badges, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Publisher && b.MarkValue == "Shueisha");
         Assert.Contains(badges, b => b.Text == "Ongoing");
-        // chapter count / unread: a separate plain-text line (Part 4 revision, user direction), not
-        // a badge - #2 (in progress) + #3 (unread) are unread.
         Assert.Equal("3 chapters  ·  2 unread", ((IDetailHeaderSource)vm).IssueSummaryLine);
     }
 

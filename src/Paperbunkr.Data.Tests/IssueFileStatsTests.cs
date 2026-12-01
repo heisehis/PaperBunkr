@@ -4,7 +4,6 @@ using Paperbunkr.Data.Library;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>2026-09-26 library audit: FileSize/FileModifiedTime/FileCreationTime were never populated (status bar read "0 MB").</summary>
 public class IssueFileStatsTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"paperbunkr_filestats_{Guid.NewGuid():N}");

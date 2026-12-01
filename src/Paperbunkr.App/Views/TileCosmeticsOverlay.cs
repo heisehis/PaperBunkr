@@ -8,27 +8,12 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// One custom-rendered overlay for a Library Poster/Panorama cover: the binding spine (docs/superpowers/specs/2026-09-21-
-/// cosmetics-pitch-design.md #1) and the read-progress bar along the bottom edge (docs/superpowers/specs/2026-10-04-library-
-/// redesign-design.md, Slice 2 - it replaced the hover progress ring, so progress reads at a glance and the bottom-right
-/// corner is free for the rating and dog-ear). Deliberately a single <see cref="Control"/> with no template, no bindings and
-/// no per-tile subscriptions beyond one static event: the scroll-smoothness pass (2026-09-19) priced every extra part in a
-/// card's realization cost. It reads its own <see cref="StyledElement.DataContext"/> as an <see cref="ITileProgressSource"/>.
-/// Never hit-testable, so it can't steal clicks from the tile.
-/// </summary>
 public sealed class TileCosmeticsOverlay : Control
 {
     private const double SpineWidth = 16;
 
-    /// <summary>Height of the progress bar. Thin enough to leave the art alone, thick enough to read on a 150px cover.</summary>
     public const double BarHeight = 4;
 
-    // Flat overlays drawn over arbitrary cover art, so they are fixed neutral tones (black shade,
-    // white highlight) rather than skin tokens; only the bar's value is themed.
-    // One soft crease, no hard 1px line (a hard highlight line read as a stray scan line on-screen): a shade at
-    // the edge, a slightly darker hinge groove ~8px in, a faint highlight just past it, then fading to nothing.
-    // Offsets are fractions of SpineWidth. Built mirrored for right-to-left.
     private static LinearGradientBrush BuildSpine(bool mirrored) => new()
     {
         StartPoint = new RelativePoint(mirrored ? 1 : 0, 0.5, RelativeUnit.Relative),
@@ -53,11 +38,6 @@ public sealed class TileCosmeticsOverlay : Control
         DataContextChanged += (_, _) => InvalidateVisual();
     }
 
-    /// <summary>
-    /// Whether a cover gets a progress bar: only while it is in progress. Nothing read draws nothing, and a finished one is
-    /// marked by its badge instead, so a full bar never sits under every cover of a read-through library. Pure, so the rule
-    /// is unit-tested.
-    /// </summary>
     public static bool ShowsProgressBar(double readFraction, bool isFinished) =>
         !isFinished && readFraction > 0.005 && readFraction < 0.999;
 
@@ -90,14 +70,12 @@ public sealed class TileCosmeticsOverlay : Control
             DrawBar(context, source);
         }
 
-        // Membership dots (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md): the store is empty unless the setting is on.
         if (DataContext is ITileCollectionSource { CollectionBadges.Count: > 0 } collections)
         {
             DrawBadges(context, collections.CollectionBadges);
         }
     }
 
-    /// <summary>Diameter and gap of a membership dot, and the most dots drawn before "+N".</summary>
     public const double BadgeSize = 6;
     public const double BadgeGap = 3;
     public const int MaxBadgeDots = 3;
@@ -105,10 +83,6 @@ public sealed class TileCosmeticsOverlay : Control
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Color, IBrush> DotBrushes = new();
 
-    /// <summary>
-    /// The dot rectangles for <paramref name="count"/> badges on a cover of the given height: at most <see cref="MaxBadgeDots"/>, bottom-left,
-    /// above the progress bar and clear of the bottom-right corner (rating, dog-ear). Pure, so the placement is unit-tested.
-    /// </summary>
     public static IReadOnlyList<Rect> BadgeDotRects(int count, double height)
     {
         int shown = Math.Min(count, MaxBadgeDots);
@@ -153,7 +127,6 @@ public sealed class TileCosmeticsOverlay : Control
             : new Rect(0, 0, SpineWidth, h));
     }
 
-    /// <summary>The bar fills from the side reading starts on: left for left-to-right, right for a right-to-left book.</summary>
     private void DrawBar(DrawingContext context, ITileProgressSource source)
     {
         double w = Bounds.Width;

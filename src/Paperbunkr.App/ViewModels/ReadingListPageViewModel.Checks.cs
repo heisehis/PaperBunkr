@@ -21,22 +21,12 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The list page's forecast, Checks strip (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §6, decision K1), exports, and
-/// the continuity Rebuild and canonical check. Ported from the previous screen's tracking partial: the completion forecast, overlap banner with compare/merge, checklist and CSV export
-/// (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §5-§7), and a continuity list's Rebuild plus the check
-/// against ComicVine/Metron (docs/superpowers/specs/2026-09-28-reading-lists-build-from-events-design.md §2-§3).
-/// </summary>
 public partial class ReadingListPageViewModel
 {
-    // --- Forecast (§5) ---
-
     private IReadOnlyList<DateTime>? _finishedComicTimestamps;
 
-    /// <summary>Test seam for the forecast's clock.</summary>
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
-    /// <summary>" · at your pace, done by ~Nov 2026 · 2 still missing", or empty.</summary>
     [ObservableProperty]
     private string _forecastSuffix = string.Empty;
 
@@ -46,7 +36,6 @@ public partial class ReadingListPageViewModel
         OnPropertyChanged(nameof(MetaLine));
     }
 
-    /// <summary>Drops the cached reading pace, so the next list load re-reads it (called on every visit to the screen).</summary>
     public void InvalidateForecast() => _finishedComicTimestamps = null;
 
     private void UpdateForecast(int unread, int missingUnread)
@@ -65,11 +54,8 @@ public partial class ReadingListPageViewModel
               + (forecast.MissingUnread > 0 ? $" · {forecast.MissingUnread} still missing" : string.Empty);
     }
 
-    // --- Overlap (§7) ---
-
     private IReadOnlyList<ReadingListOverlapPair> _overlaps = Array.Empty<ReadingListOverlapPair>();
 
-    /// <summary>Partners of the open list, highest overlap first.</summary>
     public ObservableCollection<OverlapPartner> OverlapPartners { get; } = new();
 
     [ObservableProperty]
@@ -79,7 +65,6 @@ public partial class ReadingListPageViewModel
 
     public bool HasOverlap => CurrentOverlap is not null && IsListOpen;
 
-    /// <summary>The Checks strip shows when it has at least one line (K1).</summary>
     public bool HasChecks => HasOverlap || HasCanonicalPanel || HasRebuildNote || HasChronologyCheck;
 
     private void RaiseChecks()
@@ -95,7 +80,6 @@ public partial class ReadingListPageViewModel
 
     public string MoreOverlapsLabel => OverlapPartners.Count > 1 ? $"+{OverlapPartners.Count - 1} more" : string.Empty;
 
-    /// <summary>Overlap pairs across every list, then the open list's partners (the Checks strip's first line).</summary>
     private void RefreshOverlaps(PaperbunkrDbContext context)
     {
         var lists = context.ReadingListItems.AsNoTracking()
@@ -137,7 +121,6 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    /// <summary>"Not a duplicate": permanent for the pair (decision Q26).</summary>
     [RelayCommand]
     private void DismissOverlap()
     {
@@ -159,7 +142,6 @@ public partial class ReadingListPageViewModel
         Dispatcher.UIThread.Post(Reload);
     }
 
-    /// <summary>The Compare overlay (Q25), or null when closed.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsComparing))]
     private ReadingListCompareViewModel? _compare;
@@ -181,7 +163,6 @@ public partial class ReadingListPageViewModel
         Compare = ReadingListCompareViewModel.Build(context, active, partner.ListId, () => Compare = null, () => _ = MergeOverlap());
     }
 
-    /// <summary>Merge the partner list into the open one (Q16), after a confirm that states the numbers.</summary>
     [RelayCommand]
     private async Task MergeOverlap()
     {
@@ -222,8 +203,6 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    // --- Exports (§6) ---
-
     [RelayCommand]
     private async Task ExportChecklist()
     {
@@ -247,7 +226,6 @@ public partial class ReadingListPageViewModel
                 model = ReadingListChecklist.Build(context, listId, DateTime.Now);
             }
 
-            // Written next to the target first, then moved into place: a failure never leaves a half-written PDF behind.
             string temp = path + ".partial";
             await Task.Run(() =>
             {
@@ -292,8 +270,6 @@ public partial class ReadingListPageViewModel
         StatusMessage = $"Exported to {path}.";
     }
 
-    // --- Continuity link and Rebuild (spec B §2) ---
-
     private int? _linkedContinuityId;
     private ContinuityOrderKind? _linkedContinuityOrder;
 
@@ -308,7 +284,6 @@ public partial class ReadingListPageViewModel
         ? string.Empty
         : $"from {ContinuityLinkName} · {(_linkedContinuityOrder == ContinuityOrderKind.PublicationOrder ? "publication order" : "story order")}";
 
-    /// <summary>"Rebuilt · 12 added · 3 removed · 40 moved" - dismissible note under the header.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRebuildNote))]
     private string? _rebuildNote;
@@ -320,7 +295,6 @@ public partial class ReadingListPageViewModel
     [RelayCommand]
     private void DismissRebuildNote() => RebuildNote = null;
 
-    /// <summary>Navigation to a continuity's page from the "from X" link; set by MainViewModel.</summary>
     public Action<int>? OpenContinuity { get; set; }
 
     [RelayCommand]
@@ -362,20 +336,16 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    // --- Check against ComicVine/Metron (spec B §3) ---
-
     private StoryEvent? _linkedStoryEvent;
     private CanonicalDiff? _canonicalDiff;
     private bool _preferMetron;
 
-    /// <summary>Test seam: resolves a reading-list source by key (production: the registry, which needs credentials).</summary>
     internal Func<string, IReadingListSource?> GetSource { get; set; } = key =>
     {
         using var context = PaperbunkrDb.CreateContext();
         return ReadingListSourceRegistry.Get(context, key);
     };
 
-    /// <summary>"Check against ComicVine" (or Metron) in the Manage menu; empty when the list can't be checked.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanCheckCanonical))]
     private string _checkCanonicalLabel = string.Empty;
@@ -519,7 +489,6 @@ public partial class ReadingListPageViewModel
             context.SaveChanges();
         }
 
-        // Re-compute from the provider order already fetched - no second request.
         Dispatcher.UIThread.Post(() =>
         {
             LoadReadingList(diff.ListId);

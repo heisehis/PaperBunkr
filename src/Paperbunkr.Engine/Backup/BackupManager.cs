@@ -11,9 +11,6 @@ using cYo.Common.Threading;
 
 namespace cYo.Projects.ComicRack.Engine.Backup
 {
-	/// <summary>
-	/// Coordinates the backup process.
-	/// </summary>
 	public class BackupManager : DisposableObject
 	{
 		private readonly ProcessingQueue<IEnumerable<BackupFileEntry>> backupQueue;
@@ -87,7 +84,6 @@ namespace cYo.Projects.ComicRack.Engine.Backup
 				}
 				catch (ArgumentException)
 				{
-					// Skip unsupported backup options
 				}
 			}
 
@@ -98,7 +94,7 @@ namespace cYo.Projects.ComicRack.Engine.Backup
 		{
 			if (disposing)
 			{
-				backupQueue.Stop(abort: false, 180_000); // Will give the backup the time to finish (3 min) at shutdown.
+				backupQueue.Stop(abort: false, 180_000);
 				backupQueue.Dispose();
 			}
 			base.Dispose(disposing);

@@ -9,11 +9,6 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="ExcludeRuleConverter"/> (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md): a Library Organizer profile's exclude rules become the group the
-/// organizer evaluates, exactly or not at all. The core check is an equivalence test: a port of the plugin's own <c>check_metadata_rules</c> decides which books it
-/// would leave alone, and the converted rule, run through the app's real rules engine from its stored JSON, must leave exactly the same ones alone.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ExcludeRuleConverterTests : IDisposable
 {
@@ -28,7 +23,6 @@ public class ExcludeRuleConverterTests : IDisposable
         using var context = PaperbunkrDb.CreateContext();
         context.Database.Migrate();
 
-        // Every combination of the values the generated rules look at.
         foreach (bool complete in new[] { false, true })
         {
             var series = new Series { Name = complete ? "Done" : "Going", Status = complete ? SeriesStatus.Completed : SeriesStatus.Ongoing };
@@ -60,8 +54,6 @@ public class ExcludeRuleConverterTests : IDisposable
         {
         }
     }
-
-    // --- The plugin's own logic (locommon.py:203-362, 582-630), ported as the reference ---
 
     private static string Text(Issue b, string field) => field switch
     {
@@ -112,7 +104,6 @@ public class ExcludeRuleConverterTests : IDisposable
         return total == 0 ? null : op == "Any" ? (count > 0 ? 1 : 0) : (count == total ? 1 : 0);
     }
 
-    /// <summary>The plugin's <c>check_metadata_rules</c>: true when the book is organized.</summary>
     private static bool PluginOrganizes(LopExcludeRules rules, Issue b)
     {
         int count = 0, total = 0;
@@ -137,7 +128,6 @@ public class ExcludeRuleConverterTests : IDisposable
         return rules.ExcludeMode == "Only" ? qualifies : !qualifies;
     }
 
-    /// <summary>The ids our organizer would leave alone: the stored JSON, read back and run through the real rules engine, as <c>OrganizeCoordinator</c> does.</summary>
     private static HashSet<int> Excluded(ExcludeConversion conversion)
     {
         if (conversion.Group is null)
@@ -158,12 +148,9 @@ public class ExcludeRuleConverterTests : IDisposable
 
     private static LopExcludeRules Rules(string op, string mode, params LopRuleNode[] rules) => new(op, mode, rules);
 
-    // --- The equivalence check ---
-
     [Fact]
     public void TheSuppliedMarvelDcProfile_LeavesAloneExactlyTheBooksThePluginWould()
     {
-        // 01 - Marvel-DC - Main/Limited/B&W/Annual.lop: All of [ Any(Format is ...), All(Tags does not contain ...), Any(Publisher is ...) ], Only.
         var rules = Rules("All", "Only",
             G("Any", R("Format", "is", "Annual"), R("Format", "is", "TPB")),
             G("All", R("Notes", "does not contain", "z"), R("Notes", "does not contain", "q")),
@@ -232,8 +219,6 @@ public class ExcludeRuleConverterTests : IDisposable
 
     private static string Describe(IReadOnlyList<LopRuleNode> nodes) =>
         string.Join("; ", nodes.Select(n => n is LopRule r ? $"{r.Field} {r.Operator} '{r.Value}'" : $"[{((LopRuleGroup)n).Operator}: {Describe(((LopRuleGroup)n).Children)}]"));
-
-    // --- Shape ---
 
     [Fact]
     public void DoNot_KeepsTheRulesAsTheyAre_CaseSensitive()
@@ -317,8 +302,6 @@ public class ExcludeRuleConverterTests : IDisposable
     {
         Assert.False(ExcludeRuleConverter.Convert(Rules("Any", "Do not", R("main character or team", "is", "x"))).Rejected);
     }
-
-    // --- Rules that cannot be carried over exactly reject the whole profile ---
 
     [Theory]
     [InlineData("Start Year", "is", "2000")]

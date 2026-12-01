@@ -3,12 +3,6 @@ using Paperbunkr.ShellThumbnails.Interop;
 
 namespace Paperbunkr.ShellThumbnails;
 
-/// <summary>
-/// DjVu page 1 via DjVuLibre's <c>ddjvu.exe</c> - the same tool and arguments the engine's
-/// <c>DjVuImage.GetBitmap</c> uses - converted to TIFF and decoded with WIC. Only available when
-/// <c>Resources\ddjvu.exe</c> is installed next to the handler; <see cref="IsAvailable"/> is what the app checks
-/// before offering the DjVu thumbnail toggle.
-/// </summary>
 internal static class DjvuRenderer
 {
     public static string ToolPath => Path.Combine(ModuleLocation.Directory, "Resources", "ddjvu.exe");
@@ -28,7 +22,7 @@ internal static class DjvuRenderer
         {
             using (var file = File.Create(input))
             {
-                stream.CopyTo(file); // stream is a DeadlineStream - a slow copy stops at the deadline
+                stream.CopyTo(file);
             }
 
             var start = new ProcessStartInfo(ToolPath, $"-format=tiff -page=1 -size={maxSide}x{maxSide} \"{input}\" \"{output}\"")

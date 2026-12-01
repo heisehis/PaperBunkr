@@ -10,13 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Scheduling;
 
-/// <summary>
-/// Default <see cref="ISchedulerService"/>
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 1).
-/// Hand-composed in <c>MainViewModel</c>. Never touches the UI thread directly - it only calls
-/// <see cref="IActivityService"/> (which marshals) and raises its own <see cref="Changed"/> event
-/// through the injected dispatch seam.
-/// </summary>
 public sealed class SchedulerService : ISchedulerService, IDisposable
 {
     private const int MaxConcurrent = 2;
@@ -30,9 +23,9 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
     private readonly Action<Action> _dispatch;
 
     private readonly object _gate = new();
-    private readonly HashSet<string> _inFlight = new();       // queued or running
+    private readonly HashSet<string> _inFlight = new();
     private readonly List<SchedulerResourceClass> _runningClasses = new();
-    private readonly List<string> _queue = new();             // task ids, priority order
+    private readonly List<string> _queue = new();
     private CancellationTokenSource _lifetime = new();
     private PeriodicTimer? _timer;
     private IReadOnlyList<ScheduledTaskRow> _rows = Array.Empty<ScheduledTaskRow>();
@@ -42,7 +35,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
     {
     }
 
-    /// <summary>Where each finished run is announced (the plugin <c>ScheduledTaskRan</c> hook listens there). Tests supply their own.</summary>
     internal Paperbunkr.Data.Events.LibraryEvents Events { get; set; } = Paperbunkr.Data.Events.LibraryEvents.Default;
 
     internal SchedulerService(
@@ -66,7 +58,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
 
     public event EventHandler? Changed;
 
-    /// <summary>Test seam - seed + one due-check, without starting the real timer.</summary>
     internal void RunStartupPassForTest()
     {
         _store.SeedMissing(_catalog);
@@ -74,7 +65,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
         CheckCycle();
     }
 
-    /// <summary>Test seam - re-evaluate due tasks now.</summary>
     internal void RunDueCheckForTest() => CheckCycle();
 
     public void Start()
@@ -166,8 +156,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
         CheckCycle();
     }
 
-    // ----- the cycle + queue -----
-
     private void CheckCycle()
     {
         var states = _store.LoadAll().ToDictionary(s => s.TaskId);
@@ -194,7 +182,7 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
 
                 if (SameKindActive(d.ActivityKind))
                 {
-                    _store.RecordRun(d.Id, ScheduledRunStatus.Skipped, now.UtcDateTime); // no-op, kept explicit
+                    _store.RecordRun(d.Id, ScheduledRunStatus.Skipped, now.UtcDateTime);
                     continue;
                 }
 
@@ -233,7 +221,7 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
 
                 if (next is null)
                 {
-                    return; // everything queued shares a class with something running
+                    return;
                 }
 
                 _queue.Remove(next.Id);
@@ -266,8 +254,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
             {
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, handle.CancellationToken);
 
-                // One heavy job at a time across the whole app, behind anything the user started by hand
-                // (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md §4.3). The job stays Queued while it waits.
                 using var laneSlot = descriptor.UsesHeavyJobLane
                     ? HeavyJobLane.Activate(await HeavyJobLane.Shared.EnterAsync(isManual, linked.Token).ConfigureAwait(false))
                     : null;
@@ -280,7 +266,7 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
             }
             catch (OperationCanceledException)
             {
-                handle.Dispose(); // records as Cancelled; no LastRunUtc stamp
+                handle.Dispose();
             }
             catch (Exception ex)
             {
@@ -291,7 +277,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
             }
             finally
             {
-                // Plugin API 4.5 ScheduledTaskRan (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §B).
                 Events.Raise(new Paperbunkr.Data.Events.ScheduledTaskRanEvent(
                     descriptor.Id, descriptor.DisplayName, startedUtc, _now().UtcDateTime - startedUtc, outcome, message));
 
@@ -327,8 +312,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
         var priority = _catalog.ToDictionary(d => d.Id, d => d.Priority);
         _queue.Sort((a, b) => priority.GetValueOrDefault(a, 99).CompareTo(priority.GetValueOrDefault(b, 99)));
     }
-
-    // ----- row projection -----
 
     private void RebuildRows()
     {
@@ -382,7 +365,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
 
     private void RefreshRunStatus()
     {
-        // ActivityService changed (a job settled elsewhere) - re-project so IsRunning/IsQueued track.
         RebuildRows();
     }
 
@@ -426,8 +408,6 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
 
         return $"in {(int)delta.TotalDays} d";
     }
-
-    // ----- notification level -----
 
     private ScheduledTaskNotificationLevel CurrentNotificationLevel()
     {

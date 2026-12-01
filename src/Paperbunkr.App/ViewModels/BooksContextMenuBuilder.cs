@@ -9,14 +9,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Builds the Books screen's right-click menus as plain <see cref="ContextMenuEntry"/> data - same
-/// mechanism/shape as <see cref="LibraryContextMenuBuilder"/> (docs/superpowers/specs/2026-08-29-
-/// context-menu-rebuild-design.md), just for the two targets this screen's grid has: a book tile
-/// and a series-group header. No multi-select awareness here (unlike Library's builder) - this
-/// screen's Edit…/Delete Book tile actions were already single-book before the old broken
-/// `ContextMenu` markup, and widening their scope to the current selection wasn't asked for.
-/// </summary>
 public sealed class BooksContextMenuBuilder
 {
     private readonly BooksScreenViewModel _vm;
@@ -41,9 +33,6 @@ public sealed class BooksContextMenuBuilder
         AddIfPresent(entries, ContextMenuEntry.SubMenu("Rate", RatingChildren(card.BookId), Symbol.Star));
         AddIfPresent(entries, ContextMenuEntry.SubMenu("Add to Collection", CollectionChildren(card.BookId), Symbol.CollectionsAdd));
 
-        // Plugin API v2 Books hook (docs/superpowers/specs/2026-09-05-plugin-api-v2-remaining-hooks-
-        // plan.md §3/§4) - one entry per enabled command, same "no anchor if nothing's registered"
-        // gating Library's own plugin entry uses (_vm.HasPluginHost).
         var pluginCommands = _vm.HasPluginHost
             ? _vm.NovelBooksPluginCommands.Where(c => c.ShowsInMenu(Command.MenuNames.Books)).ToList()
             : new List<Command>();

@@ -7,12 +7,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="StatsScreenViewModel"/> - the session cache and event-driven invalidation
-/// (docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-design.md §7). Mirrors
-/// <see cref="InsightsScreenViewModelTests"/>'s shape; tile computation itself is covered by
-/// <c>StatsResolverTests</c> (Paperbunkr.Data.Tests).
-/// </summary>
 public class StatsScreenViewModelTests : IDisposable
 {
     private readonly string? _originalOverride;
@@ -66,7 +60,7 @@ public class StatsScreenViewModelTests : IDisposable
         Assert.NotSame(first90, vm.Snapshot);
 
         vm.Range = InsightsRange.Days90;
-        Assert.Same(first90, vm.Snapshot); // served from cache, same instance
+        Assert.Same(first90, vm.Snapshot);
     }
 
     [Fact]
@@ -99,7 +93,6 @@ public class StatsScreenViewModelTests : IDisposable
     [Fact]
     public void FinishedTrend_PopulatesFromSnapshot_AndClearsForAllTime()
     {
-        // 2026-09-05 clock (NewVm): Days90's prior window needs history back to 2026-03-08.
         using (var ctx = PaperbunkrDb.CreateContext())
         {
             ctx.ReadingEvents.Add(new ReadingEvent { ItemType = ReadingItemType.Comic, ItemId = 1, Kind = ReadingEventKind.Opened, TimestampUtc = new DateTime(2026, 3, 8, 0, 0, 0, DateTimeKind.Utc) });
@@ -112,7 +105,7 @@ public class StatsScreenViewModelTests : IDisposable
 
         Assert.NotNull(vm.FinishedTrend);
         Assert.True(vm.FinishedTrend!.IsUp);
-        Assert.Equal("new", vm.FinishedTrend.Text); // prior window had no Finished events at all
+        Assert.Equal("new", vm.FinishedTrend.Text);
 
         vm.Range = InsightsRange.AllTime;
         Assert.Null(vm.FinishedTrend);
@@ -125,7 +118,7 @@ public class StatsScreenViewModelTests : IDisposable
     {
         var vm = NewVm();
         vm.Refresh();
-        Assert.False(vm.HasBurnDownData); // no LibrarySnapshot rows at all yet
+        Assert.False(vm.HasBurnDownData);
         Assert.Equal(string.Empty, vm.BurnDownStatusText);
 
         using (var ctx = PaperbunkrDb.CreateContext())
@@ -135,7 +128,7 @@ public class StatsScreenViewModelTests : IDisposable
             ctx.SaveChanges();
         }
 
-        vm.Range = InsightsRange.Days30; // forces a rebuild against the fresh rows
+        vm.Range = InsightsRange.Days30;
         Assert.True(vm.HasBurnDownData);
         Assert.Equal("No backlog - all caught up", vm.BurnDownStatusText);
     }

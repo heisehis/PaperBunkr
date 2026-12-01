@@ -11,11 +11,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The per-plugin log files (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md §1): what a line
-/// looks like, that the file is capped and rolled, that a hostile key can't escape the folder, that logging never
-/// throws into the plugin, and that the host writes a plugin's own failures into its log.
-/// </summary>
 public sealed class PluginLogFilesTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"paperbunkr_pluginlogs_{Guid.NewGuid():N}");
@@ -139,9 +134,9 @@ public sealed class PluginLogFilesTests : IDisposable
         string path = _files.PathFor("p");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, new string('a', (int)PluginLogFiles.MaxBytes));
-        new PluginLogger(_files, "p").Info("one");                                   // rolls: the a's move to p.1.log
+        new PluginLogger(_files, "p").Info("one");
         File.AppendAllText(path, new string('b', (int)PluginLogFiles.MaxBytes));
-        new PluginLogger(_files, "p").Info("two");                                   // rolls again, replacing p.1.log
+        new PluginLogger(_files, "p").Info("two");
 
         Assert.Equal(2, Directory.GetFiles(Path.Combine(_root, "plugins")).Length);
         string previous = File.ReadAllText(Path.Combine(_root, "plugins", "p.1.log"));
@@ -182,7 +177,6 @@ public sealed class PluginLogFilesTests : IDisposable
     [Fact]
     public void Logging_never_throws_even_when_the_folder_cannot_be_used()
     {
-        // A file where the folder should be: CreateDirectory and AppendAllText both fail.
         string blocker = Path.Combine(_root, "blocked");
         Directory.CreateDirectory(_root);
         File.WriteAllText(blocker, "i am a file");
@@ -190,7 +184,7 @@ public sealed class PluginLogFilesTests : IDisposable
 
         var log = new PluginLogger(broken, "p");
         log.Info("x");
-        log.Error("y", new Exception("z"));   // must not throw
+        log.Error("y", new Exception("z"));
     }
 
     [Fact]
@@ -218,8 +212,6 @@ public sealed class PluginLogFilesTests : IDisposable
         }
     }
 
-    // ---- the real environment ----
-
     [Fact]
     public void The_real_environment_logs_as_the_plugin_that_owns_each_clone()
     {
@@ -242,8 +234,6 @@ public sealed class PluginLogFilesTests : IDisposable
         Assert.DoesNotContain("from beta", Read("alpha"));
         Assert.Contains("from beta", Read("beta"));
     }
-
-    // ---- the host writes a plugin's failures into its own log ----
 
     [Fact]
     public async Task A_failing_plugin_command_run_directly_is_logged_in_its_own_log()
@@ -295,10 +285,8 @@ public sealed class PluginLogFilesTests : IDisposable
         host.DetachDomainEvents();
         string log = Read("flaky2");
         Assert.Contains("[ERR]", log);
-        Assert.Equal(1, log.Split("nope").Length - 1);   // reported once per session, not once per event
+        Assert.Equal(1, log.Split("nope").Length - 1);
     }
-
-    // ---- the Plugin screen's "Open log folder" ----
 
     private PluginPackageDetailViewModel Detail(string name, PluginHostService host, Action<string> openFolder)
     {
@@ -329,7 +317,7 @@ public sealed class PluginLogFilesTests : IDisposable
     {
         var detail = Detail("installed4", new PluginHostService { LogFiles = _files }, _ => throw new InvalidOperationException("explorer is unavailable"));
 
-        detail.OpenLogFolderCommand.Execute(null);   // must not throw
+        detail.OpenLogFolderCommand.Execute(null);
     }
 
     private sealed class NoFilePicker : IFilePickerService

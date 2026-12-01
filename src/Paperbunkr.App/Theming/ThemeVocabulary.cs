@@ -5,40 +5,28 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Theming;
 
-/// <summary>How a resolved token is written into the live application resources (the legacy <c>Pb*</c> bridge, design doc section 6.5).</summary>
 public enum ThemeResourceForm
 {
-    /// <summary>Not written anywhere - consumed by the engine only.</summary>
     None,
 
-    /// <summary><c>Pb{Key}Color</c> and <c>Pb{Key}Brush</c>.</summary>
     ColorAndBrush,
 
-    /// <summary><c>Pb{Key}Color</c> only (the hero gradient stops and scrim are consumed as colours inside gradients).</summary>
     ColorOnly,
 
-    /// <summary><c>Pb{Key}</c> as a double.</summary>
     Number,
 
-    /// <summary><c>Pb{Key}</c> as a uniform <c>CornerRadius</c>.</summary>
     CornerRadius,
 }
 
-/// <summary>Lets a derivation rule read other tokens without knowing how the resolver stores them.</summary>
 public interface IThemeDerivationContext
 {
     bool IsLight { get; }
 
-    /// <summary>The resolved colour of another role, or null when it cannot be resolved (a cycle, or genuinely nothing to go on).</summary>
     Color? Color(string path);
 
-    /// <summary>The first palette entry among <paramref name="names"/> that the theme defines as a colour.</summary>
     Color? Palette(params string[] names);
 }
 
-/// <summary>
-/// One known token: its type, where it lands in the legacy resources, and how to compute it when a theme does not set it.
-/// </summary>
 public sealed record ThemeRole(
     string Path,
     ThemeValueKind Kind,
@@ -47,18 +35,11 @@ public sealed record ThemeRole(
     Func<IThemeDerivationContext, ThemeValue?>? Derive = null,
     string? Description = null);
 
-/// <summary>
-/// The engine's published token vocabulary (design doc section 6.1): the semantic roles, the metrics and the settings a theme can set, each with
-/// a deterministic derivation so a small theme stays valid. The first block mirrors the legacy <c>theme.json</c> colour fields one to one,
-/// which is what keeps every existing theme byte-identical through the bridge; the second block is new in v2.
-/// </summary>
 public static class ThemeVocabulary
 {
-    // Text placed on a filled accent / badge: a warm near-black or a warm near-white, whichever reads better.
     private static readonly Color InkDark = Color.Parse("#241505");
     private static readonly Color InkLight = Color.Parse("#FFF8EC");
 
-    /// <summary>What a role falls back to when the theme gives nothing to derive from: the <c>default</c> theme for dark, <c>daylight</c> for light.</summary>
     private static readonly Dictionary<string, (string Dark, string Light)> ModeDefaults = new(StringComparer.Ordinal)
     {
         ["surface.canvas"] = ("#0A0B0D", "#F7F3EC"),
@@ -88,19 +69,13 @@ public static class ThemeVocabulary
 
     public static ThemeRole? Find(string path) => ByPath.TryGetValue(path, out var role) ? role : null;
 
-    /// <summary>
-    /// The roles that depend on the accent. When a user layer replaces <c>action.primary</c>, a theme's own authored value for these is stale
-    /// (it was tuned for the theme's accent), so they are re-derived - exactly what the pre-v2 accent override did.
-    /// </summary>
     public static IReadOnlyList<string> AccentDependents { get; } = new[] { "text.accent", "action.soft", "glow.color" };
 
-    /// <summary>The surfaces the legacy True Black option forces to pure black.</summary>
     public static IReadOnlyList<string> TrueBlackSurfaces { get; } = new[]
     {
         "surface.canvas", "surface.navigation", "surface.recessed", "surface.default", "surface.raised", "surface.overlay",
     };
 
-    /// <summary>Text / background pairs checked for contrast (design doc section 13.1). Report-only.</summary>
     public static IReadOnlyList<(string Foreground, string Background, double Target, string Label)> ContrastPairs { get; } = new[]
     {
         ("text.primary", "surface.canvas", 4.5, "Text"),
@@ -119,7 +94,6 @@ public static class ThemeVocabulary
     {
         var roles = new List<ThemeRole>
         {
-            // ===== Legacy block: one role per theme.json colour, same resource keys the app has always used. =====
             Legacy("surface.canvas", "Bg", c => Of(c.Palette("canvas", "background", "bg")) ?? Default(c, "surface.canvas"), "The app background."),
             Legacy("surface.navigation", "Chrome", c => Of(Blend(c, "surface.canvas", "text.primary", 0.045)), "Navigation rail, title bar and other chrome."),
             Legacy("border.default", "Border", c => Of(Blend(c, "surface.canvas", "text.primary", 0.16)), "Hairlines and control outlines."),
@@ -149,14 +123,12 @@ public static class ThemeVocabulary
             Legacy("era.bronze", "EraBronze", c => Default(c, "era.bronze"), "Continuity timeline: Bronze Age."),
             Legacy("era.modern", "EraModern", c => Of(c.Color("action.primary")), "Continuity timeline: Modern Age (follows the accent)."),
 
-            // The ~18%-alpha tint of each era, used behind timeline bands.
             new("era.platinum.soft", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "EraPlatinumSoft", c => Alpha(c, "era.platinum", 0x2E)),
             new("era.golden.soft", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "EraGoldenSoft", c => Alpha(c, "era.golden", 0x2E)),
             new("era.silver.soft", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "EraSilverSoft", c => Alpha(c, "era.silver", 0x2E)),
             new("era.bronze.soft", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "EraBronzeSoft", c => Alpha(c, "era.bronze", 0x2E)),
             new("era.modern.soft", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "EraModernSoft", c => Alpha(c, "era.modern", 0x2E)),
 
-            // ===== New in v2: status, state and reader roles. These were fixed app-wide colours (or did not exist) before. =====
             new("status.danger", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "Danger", DeriveDanger, "Errors and destructive actions."),
             new("status.warning", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "Warning", c => Of(c.Palette("warning", "caution")) ?? Of(c.Color("badge.background")), "Warnings and things needing attention."),
             new("status.info", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "Info", c => Of(c.Palette("info")) ?? Of(c.Color("chart.series.1")), "Neutral information."),
@@ -182,7 +154,6 @@ public static class ThemeVocabulary
             new("chart.series.5", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "ChartSeries5", c => Of(c.Color("action.primary"))),
             new("chart.series.6", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "ChartSeries6", c => Of(c.Color("status.danger"))),
 
-            // Reader chrome follows the app theme; book and comic CONTENT keep their own choices (design doc section 11).
             new("reader.chrome.background", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "ReaderChrome", c => Of(c.Color("surface.raised"))),
             new("reader.chrome.border", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "ReaderBorder", c => Of(c.Color("border.default"))),
             new("reader.chrome.text", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "ReaderText", c => Of(c.Color("text.primary"))),
@@ -190,17 +161,14 @@ public static class ThemeVocabulary
             new("reader.background.page", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "ReaderPage", c => Of(c.Color("surface.default")), "What 'Match app' gives a book page as its background."),
             new("reader.background.text", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "ReaderPageText", c => Of(c.Color("text.primary")), "What 'Match app' gives a book page as its text colour."),
 
-            // ===== Metrics =====
             new("metrics.spacingUnit", ThemeValueKind.Number, ThemeResourceForm.Number, "SpacingUnit", _ => ThemeValue.Of(4)),
             new("metrics.radius", ThemeValueKind.Number, ThemeResourceForm.CornerRadius, "Radius", _ => ThemeValue.Of(7)),
             new("metrics.radiusSm", ThemeValueKind.Number, ThemeResourceForm.CornerRadius, "RadiusSm", _ => ThemeValue.Of(5)),
             new("metrics.radiusLg", ThemeValueKind.Number, ThemeResourceForm.CornerRadius, "RadiusLg", _ => ThemeValue.Of(14)),
 
-            // Optional: written only when a theme sets them, so a theme without them leaves the framework's own scrollbar alone.
             new("metrics.scrollbarWidth", ThemeValueKind.Number, ThemeResourceForm.Number, "ScrollbarWidth"),
             new("metrics.scrollbarThumbOpacity", ThemeValueKind.Number, ThemeResourceForm.Number, "ScrollbarThumbOpacity"),
 
-            // ===== Settings (engine-consumed, no resource) =====
             new("settings.windowBackdrop", ThemeValueKind.Text, Derive: _ => ThemeValue.Of("None")),
             new("settings.matrixGlyphs", ThemeValueKind.Json),
         };
@@ -220,7 +188,6 @@ public static class ThemeVocabulary
     private static ThemeValue? OnFill(IThemeDerivationContext c, string fill) =>
         c.Color(fill) is { } background ? ThemeValue.Of(ThemeColorMath.ReadableOn(background, InkDark, InkLight)) : null;
 
-    /// <summary>Hover lightens on a dark theme and darkens on a light one; pressed (a negative amount) goes the other way.</summary>
     private static ThemeValue? Shift(IThemeDerivationContext c, string path, double amount)
     {
         if (c.Color(path) is not { } color)
@@ -261,7 +228,6 @@ public static class ThemeVocabulary
     private static ThemeValue? DeriveHeroEnd(IThemeDerivationContext c) =>
         c.IsLight ? Of(c.Color("surface.canvas")) : Of(c.Color("surface.recessed"));
 
-    /// <summary>The app's red, deepened on a light background until it reads (it was one fixed colour for every theme before v2).</summary>
     private static ThemeValue? DeriveDanger(IThemeDerivationContext c)
     {
         if (c.Palette("danger", "error", "negative") is { } authored)

@@ -16,16 +16,6 @@
         WindowStartupLocation="CenterScreen"
         Background="Transparent">
 
-    <!--
-        The startup splash (docs/superpowers/specs/2026-10-22-splash-theme-redesign-design.md). It shows before the database is ready, so the
-        constructor picks a SplashPalette from splash-theme.json (the theme this launch will open with, Auto mode included) and writes it into
-        this window's own Resources under the usual Pb* keys. Everything below is token-coloured, so a light theme gets a light splash.
-
-        The window is transparent and 16 px larger than the 480x340 card on every side, so the card can have rounded corners and a shadow.
-
-        The entrance + breathing motion is driven from code-behind (Animation.RunAsync from Opened), not XAML style animations - see the
-        code-behind's summary for why.
-    -->
     <Border x:Name="Card" Margin="16"
             Background="{DynamicResource PbSurface1Brush}"
             BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
@@ -33,10 +23,8 @@
             BoxShadow="{DynamicResource PbElevationShadow}"
             ClipToBounds="True">
         <Grid RowDefinitions="*,Auto,Auto">
-            <!-- Ambient drifting dots (docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md #6), behind everything else. -->
             <local:AmbientDotsOverlay x:Name="AmbientDots" Grid.RowSpan="3" />
 
-            <!-- Lockup: emblem with its glow, then the name and tagline. -->
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16"
                         HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24,0,0">
                 <Panel Width="152" Height="152">
@@ -68,7 +56,6 @@
             <ProgressBar x:Name="LoadingBar" Grid.Row="2" Height="3" MinHeight="0" CornerRadius="0"
                          Minimum="0" Maximum="1" Value="{Binding Progress}"
                          Background="{DynamicResource PbBorderBrush}" ShowProgressText="False">
-                <!-- The Value transition is added in code (Replace role, PbMotionEase): the motion resources may not be loaded yet. -->
                 <ProgressBar.Foreground>
                     <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
                         <GradientStop Color="Transparent" Offset="0" />

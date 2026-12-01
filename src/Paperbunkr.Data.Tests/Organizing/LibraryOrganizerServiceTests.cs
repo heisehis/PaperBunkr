@@ -6,11 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.Organizing;
 
-/// <summary>
-/// Implementation plan Phase 3 Step 3.4/3.7 verification: PlanAsync as a pure function (collision
-/// detection, path generation), ExecuteAsync's Move/Copy/Simulate modes and each collision-resolution
-/// branch via a stub resolver (no real dialog in tests), and the undo log's write-ordering guarantee.
-/// </summary>
 public sealed class LibraryOrganizerServiceTests : IDisposable
 {
     private readonly string _testRoot;
@@ -37,12 +32,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         return context;
     }
 
-    /// <summary>Persists <paramref name="issue"/> (and its Series, if not already persisted). Reuses
-    /// an already-persisted Series row rather than the issue's own (different-object, same-key)
-    /// Series instance when one already exists - two issues built via separate <see cref="MakeIssue"/>
-    /// calls each carry their own fresh Series object with the same Id, and EF Core's change tracker
-    /// doesn't deduplicate by key value alone for an unattached entity reachable via navigation, so
-    /// seeding both naively would attempt a duplicate-primary-key insert on the second call.</summary>
     private void SeedIssue(Issue issue)
     {
         using PaperbunkrDbContext context = CreateDbContext();
@@ -85,8 +74,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         File.WriteAllText(path, content);
         return path;
     }
-
-    // -- PlanAsync --
 
     [Fact]
     public async Task PlanAsync_computes_the_destination_path_from_the_templates_and_does_no_io()
@@ -132,8 +119,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Empty(plan.Moves);
     }
 
-    // -- ExecuteAsync: modes --
-
     [Fact]
     public async Task ExecuteAsync_move_mode_relocates_the_file_and_updates_the_issues_file_path()
     {
@@ -157,7 +142,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_waits_for_a_metadata_write_on_the_file_to_settle_before_moving_it()
     {
-        // docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md: Scrape then Organize left .crswap copies behind.
         string source = CreateSourceFile("book.cbz");
         var issue = MakeIssue(1, source);
         SeedIssue(issue);
@@ -173,7 +157,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
 
         var run = service.ExecuteAsync(plan, profile, isInteractive: true, null, CreateDbContext);
         await Task.Delay(100);
-        Assert.True(File.Exists(source)); // still waiting: the write owns the file
+        Assert.True(File.Exists(source));
         Assert.Equal(new[] { source }, waitedFor);
 
         settle.SetResult();
@@ -221,8 +205,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         using PaperbunkrDbContext context = CreateDbContext();
         Assert.Equal(source, context.Issues.Single(i => i.Id == 1).FilePath);
     }
-
-    // -- ExecuteAsync: collision resolution branches --
 
     private async Task<(OrganizePlan Plan, string ExistingPath)> PlanWithACollision(OrganizerProfile profile, Issue issue)
     {
@@ -272,7 +254,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
             Path.GetFileNameWithoutExtension(existingPath) + " (1)" + Path.GetExtension(existingPath));
         Assert.Equal(expectedRenamed, succeeded.DestinationPath);
         Assert.True(File.Exists(expectedRenamed));
-        Assert.True(File.Exists(existingPath)); // the original colliding file is untouched
+        Assert.True(File.Exists(existingPath));
     }
 
     [Fact]
@@ -301,7 +283,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         SeedIssue(issueA);
         SeedIssue(issueB);
         var profile = MakeProfile(Path.Combine(_testRoot, "library"));
-        // Force both to collide with pre-existing files at their exact computed destinations.
         var service = new LibraryOrganizerService();
         OrganizePlan preview = await service.PlanAsync(new[] { issueA, issueB }, profile, CreateDbContext);
         foreach (var move in preview.Moves)
@@ -316,7 +297,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
             (_, _, _) =>
             {
                 askCount++;
-                return Task.FromResult((CollisionResolution.Skip, true)); // "apply to all remaining"
+                return Task.FromResult((CollisionResolution.Skip, true));
             },
             CreateDbContext);
 
@@ -344,13 +325,10 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Single(result.Skipped);
     }
 
-    // -- Failure isolation --
-
     [Fact]
     public async Task A_failed_item_does_not_abort_the_rest_of_the_batch()
     {
         string sourceA = CreateSourceFile("a.cbz");
-        // sourceB deliberately does not exist on disk - its move will throw.
         string sourceB = Path.Combine(_testRoot, "incoming", "missing.cbz");
         var issueA = MakeIssue(1, sourceA);
         var issueB = MakeIssue(2, sourceB);
@@ -367,8 +345,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Equal(1, result.Succeeded[0].Issue.Id);
         Assert.Equal(2, result.Failed[0].Move.Issue.Id);
     }
-
-    // -- Undo log --
 
     [Fact]
     public async Task A_successful_move_batch_is_recorded_in_the_undo_log()
@@ -405,8 +381,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Empty(undoLog.GetLastBatch());
     }
 
-    // -- SeriesAggregate wiring (startyear/EndYear/firstissuenumber/lastissuenumber tokens) --
-
     [Fact]
     public async Task PlanAsync_computes_a_real_full_library_series_aggregate_for_naming_templates()
     {
@@ -441,13 +415,9 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Equal("Batman #897 (1-897, 1940-2011).cbz", Path.GetFileName(plan.Moves[1].DestinationPath));
     }
 
-    // -- RemoveEmptyFolders --
-
     [Fact]
     public async Task RemoveEmptyFolders_deletes_the_now_empty_source_folder_but_stops_at_the_base_folder()
     {
-        // Nest the source two folders deep under BaseFolder itself, so the cleanup walk has to climb
-        // more than one level and must stop exactly at BaseFolder without deleting it too.
         string baseFolder = Path.Combine(_testRoot, "library");
         string nestedSourceDir = Path.Combine(baseFolder, "OldPublisher", "OldSeries");
         Directory.CreateDirectory(nestedSourceDir);
@@ -465,7 +435,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
 
         Assert.False(Directory.Exists(nestedSourceDir));
         Assert.False(Directory.Exists(Path.Combine(baseFolder, "OldPublisher")));
-        Assert.True(Directory.Exists(baseFolder)); // the base folder itself is never deleted
+        Assert.True(Directory.Exists(baseFolder));
     }
 
     [Fact]
@@ -510,8 +480,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
 
         Assert.True(Directory.Exists(sourceDir));
     }
-
-    // -- UndoLastOrganizeAsync --
 
     [Fact]
     public async Task UndoLastOrganizeAsync_moves_the_file_back_and_restores_the_issues_file_path()
@@ -583,7 +551,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         OrganizePlan plan = await service.PlanAsync(new[] { issue }, profile, CreateDbContext);
         await service.ExecuteAsync(plan, profile, isInteractive: true, null, CreateDbContext);
 
-        // Something else now occupies the book's original path - undo must not overwrite it.
         Directory.CreateDirectory(Path.GetDirectoryName(source)!);
         File.WriteAllText(source, "a different file now lives here");
 
@@ -592,10 +559,8 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Equal(0, result.Reversed);
         Assert.Equal(1, result.Failed);
         Assert.Equal("a different file now lives here", File.ReadAllText(source));
-        Assert.True(File.Exists(plan.Moves[0].DestinationPath)); // untouched, still at its organized spot
+        Assert.True(File.Exists(plan.Moves[0].DestinationPath));
     }
-
-    // -- Audit defects (docs/superpowers/specs/2026-09-25-library-organizer-audit-fixes-design.md, Phase 1) --
 
     private static OrganizerProfile MakePublisherProfile(string baseFolder) => new()
     {
@@ -662,7 +627,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         string sourceB = CreateSourceFile("b.cbz");
         var issueA = MakeIssue(1, sourceA);
         issueA.Publisher = "DC";
-        var issueB = MakeIssue(2, sourceB);                 // no publisher -> the file template is empty
+        var issueB = MakeIssue(2, sourceB);
         SeedIssue(issueA);
         SeedIssue(issueB);
         var profile = MakeProfile(Path.Combine(_testRoot, "library"));
@@ -725,7 +690,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
     {
         if (!OperatingSystem.IsWindows())
         {
-            return;     // on a case-sensitive filesystem these are two different files
+            return;
         }
 
         string baseFolder = Path.Combine(_testRoot, "library");
@@ -754,7 +719,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         var issueA = MakeIssue(1, sourceA);
         var issueB = MakeIssue(2, sourceB);
         issueA.Number = "1";
-        issueB.Number = "1";                                  // same series + number -> same destination
+        issueB.Number = "1";
         SeedIssue(issueA);
         SeedIssue(issueB);
         var service = new LibraryOrganizerService();
@@ -787,7 +752,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
 
         OrganizeResult result = await service.ExecuteAsync(plan, profile, isInteractive: false, null, CreateDbContext);
 
-        // Non-interactive default policy is Rename: the second book gets " (1)" even though nothing is created.
         Assert.EndsWith("Batman #1 (1).cbz", result.Succeeded[1].DestinationPath);
     }
 
@@ -864,7 +828,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Equal(1, first.Reversed);
         Assert.True(File.Exists(sourceB));
         Assert.Equal(0, second.Reversed);
-        Assert.False(File.Exists(sourceA));                   // run A stays organized
+        Assert.False(File.Exists(sourceA));
         Assert.True(File.Exists(planA.Moves[0].DestinationPath));
     }
 
@@ -883,8 +847,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         using PaperbunkrDbContext context = CreateDbContext();
         Assert.Empty(context.OrganizeBatches);
     }
-
-    // -- Plugin options (Phase 2): UseFolder/UseFileName, EmptyFolder/EmptyData, FailEmptyValues, ExcludeFolders, safety --
 
     [Fact]
     public async Task UseFolder_off_renames_in_place_and_keeps_the_files_folder()
@@ -1072,8 +1034,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.True(Directory.Exists(baseFolder));
     }
 
-    // -- Several profiles in one run (plugin `create_book_paths`, lobookmover.py:172-236) --
-
     private static OrganizerProfile NamedProfile(string name, string baseFolder, OrganizerMode mode) =>
         new() { Name = name, BaseFolder = baseFolder, FolderTemplate = "{<series>}", FileTemplate = "{<series>} #{<number>}", Mode = mode };
 
@@ -1086,7 +1046,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         var move = NamedProfile("Move", Path.Combine(_testRoot, "library"), OrganizerMode.Move);
         var copy = NamedProfile("Backup", Path.Combine(_testRoot, "backup"), OrganizerMode.Copy);
         var service = new LibraryOrganizerService();
-        // The move profile is listed FIRST on purpose: the copy must still run before it.
         var plans = await service.PlanManyAsync(new[] { issue }, new[] { move, copy }, CreateDbContext);
 
         var results = await service.ExecuteManyAsync(plans, isInteractive: true, null, CreateDbContext);
@@ -1163,7 +1122,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         issueB.Number = "2";
         SeedIssue(issueA);
         SeedIssue(issueB);
-        // Each profile excludes the other's book, so both profiles really move something.
         var one = NamedProfile("One", Path.Combine(_testRoot, "one"), OrganizerMode.Move);
         var two = NamedProfile("Two", Path.Combine(_testRoot, "two"), OrganizerMode.Move);
         var undoLog = new OrganizeUndoLog(CreateDbContext);
@@ -1198,13 +1156,11 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Contains((2, 2), seen);
     }
 
-    // -- Values that live only in filename proposals / tags (the callers' issues do not carry them) --
-
     [Fact]
     public async Task AComicWhoseNumberAndYearWereOnlyParsedFromItsFileName_IsStillNamedFromThem()
     {
         var issue = MakeIssue(1, CreateSourceFile("book.cbz"));
-        issue.Number = null;                                    // nothing in the raw fields: the number only exists as an accepted proposal
+        issue.Number = null;
         SeedIssue(issue);
         using (PaperbunkrDbContext seed = CreateDbContext())
         {
@@ -1220,11 +1176,10 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         profile.FileTemplate = "{<series>} #{<number2>}{ (<year>)}";
         var service = new LibraryOrganizerService();
 
-        // The caller's issue is deliberately the bare one - no proposals loaded, exactly as a real run passes it.
         OrganizePlan plan = await service.PlanAsync(new[] { issue }, profile, CreateDbContext);
 
         Assert.Equal("Batman #07 (1999).cbz", Path.GetFileName(Assert.Single(plan.Moves).DestinationPath));
-        Assert.Equal("7", plan.Moves[0].Issue.EffectiveNumber());            // and the plan carries the loaded copy, so labels/reports show it too
+        Assert.Equal("7", plan.Moves[0].Issue.EffectiveNumber());
     }
 
     [Fact]
@@ -1247,8 +1202,6 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         Assert.Equal("Batman [Crime].cbz", Path.GetFileName(Assert.Single(plan.Moves).DestinationPath));
     }
 
-    // -- Live preview (the editor draws a few real comics through the unsaved profile) --
-
     [Fact]
     public async Task ThePreview_SeesTheWholeSeries_EvenThoughOnlyOneComicIsInTheSample()
     {
@@ -1266,7 +1219,7 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         profile.FileTemplate = "{<series>} #{<number>} ({<startyear>}-{<EndYear>})";
         var service = new LibraryOrganizerService();
 
-        OrganizePlan preview = await service.PreviewAsync(new[] { first }, profile, CreateDbContext);   // only the first comic is in the sample
+        OrganizePlan preview = await service.PreviewAsync(new[] { first }, profile, CreateDbContext);
 
         Assert.Equal("Batman #1 (1940-2011).cbz", Path.GetFileName(Assert.Single(preview.Moves).DestinationPath));
     }
@@ -1283,13 +1236,13 @@ public sealed class LibraryOrganizerServiceTests : IDisposable
         var profile = MakeProfile(Path.Combine(_testRoot, "library"));
         profile.ExcludeFolders = new List<string> { "Keep Here" };
         profile.ExcludeRuleJson = "anything";
-        var service = new LibraryOrganizerService(resolveExcluded: _ => new[] { 2 });      // a rule that would exclude book 2
+        var service = new LibraryOrganizerService(resolveExcluded: _ => new[] { 2 });
 
         OrganizePlan preview = await service.PreviewAsync(new[] { inFolder, ruleVictim }, profile, CreateDbContext);
         OrganizePlan real = await service.PlanAsync(new[] { inFolder, ruleVictim }, profile, CreateDbContext);
 
-        Assert.Equal(2, Assert.Single(preview.Moves).Issue.Id);       // the folder exclusion applies; the (whole-library) rule is skipped
-        Assert.Empty(real.Moves);                                       // a real run applies both
+        Assert.Equal(2, Assert.Single(preview.Moves).Issue.Id);
+        Assert.Empty(real.Moves);
     }
 
     [Fact]

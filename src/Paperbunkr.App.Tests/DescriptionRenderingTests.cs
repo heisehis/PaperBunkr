@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Descriptions on the comic and manga detail screens: markers and provider HTML render instead of showing raw, and links are links.</summary>
 public class DescriptionRenderingTests
 {
     [Fact]

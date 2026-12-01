@@ -13,18 +13,6 @@ using Paperbunkr.Sharing.Server;
 
 namespace Paperbunkr.App.Services.Sharing;
 
-/// <summary>
-/// The host's <see cref="ISharePageSource"/>: serves page and cover bytes out of the real archives
-/// (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md §5). It reuses the reader's own
-/// <see cref="PageDecodeCore"/> provider/decoder, so every format the reader opens can be shared.
-/// </summary>
-/// <remarks>
-/// Opening a RAR/7z is expensive, so a small LRU of open providers is kept (each guarded by its own
-/// lock - <see cref="ImageProvider"/> is not thread-safe) and closed after <see cref="IdleTimeout"/>.
-/// Callers must already have confirmed the issue is shared (<c>IShareCatalogSource.IsIssueSharedAsync</c>):
-/// this class trusts the id, and only ever resolves it to a path server-side - a client can never
-/// name a path.
-/// </remarks>
 public sealed class ArchivePageSource : ISharePageSource, IDisposable
 {
     private const int JpegQuality = 85;
@@ -36,7 +24,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
         public readonly object Lock = new();
         public DateTime LastUsedUtc;
 
-        /// <summary>Set (under <see cref="Lock"/>) when the archive is closed by eviction/disposal; a request that acquired the entry just before must re-acquire rather than read a disposed provider.</summary>
         public bool Closed;
     }
 
@@ -52,10 +39,8 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
         _effectiveCoverPath = effectiveCoverPath ?? CoverThumbnailService.GetEffectiveCoverPath;
     }
 
-    /// <summary>How long an unused archive stays open. Settable so tests can force eviction.</summary>
     public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromSeconds(60);
 
-    /// <summary>Number of archives currently held open - observable for the bounded-resource tests.</summary>
     public int OpenArchiveCount
     {
         get
@@ -98,7 +83,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
     public Task<PageContent?> GetCoverAsync(int issueId, int? maxWidth, CancellationToken cancellationToken) =>
         Task.Run(() =>
         {
-            // Prefer the cover the host actually shows (custom-wins-over-generated); it is already a small JPEG.
             string? coverPath = _effectiveCoverPath(issueId);
             if (coverPath is not null && File.Exists(coverPath))
             {
@@ -108,7 +92,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
                 }
                 catch (IOException)
                 {
-                    // Raced a cache rewrite - fall through to decoding the first page.
                 }
             }
 
@@ -138,11 +121,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
         }
     }
 
-    /// <summary>
-    /// Runs <paramref name="work"/> against the issue's open archive under that archive's lock.
-    /// Eviction can close an entry between <see cref="Acquire"/> handing it out and the lock being
-    /// taken; that shows up as <see cref="Entry.Closed"/>, and we simply acquire (re-open) again.
-    /// </summary>
     private T? Use<T>(int issueId, Func<ImageProvider, T?> work) where T : class
     {
         for (int attempt = 0; attempt < 3; attempt++)
@@ -183,7 +161,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
             }
         }
 
-        // Path resolution and the (slow) archive open happen outside the gate.
         string? path;
         using (PaperbunkrDbContext context = _contextFactory())
         {
@@ -203,7 +180,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
 
         lock (_gate)
         {
-            // Another request may have opened the same archive while we were - keep theirs.
             if (_disposed)
             {
                 provider.Dispose();
@@ -242,7 +218,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
 
     private static void CloseEntry(Entry entry)
     {
-        // Take the entry's own lock so an in-flight page read finishes before the archive closes.
         lock (entry.Lock)
         {
             entry.Closed = true;
@@ -265,7 +240,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
         try
         {
             var stream = new MemoryStream();
-            // Not Save(stream, quality): that overload encodes PNG. The options overload is the JPEG one.
             scaled.Save(stream, new JpegBitmapEncoderOptions { Quality = JpegQuality });
             stream.Position = 0;
             return new PageContent(stream, "image/jpeg");
@@ -279,7 +253,6 @@ public sealed class ArchivePageSource : ISharePageSource, IDisposable
         }
     }
 
-    /// <summary>Content type from the leading magic bytes - the archive entry name is not trusted or needed.</summary>
     internal static string Sniff(byte[] b) => b switch
     {
         [0xFF, 0xD8, ..] => "image/jpeg",

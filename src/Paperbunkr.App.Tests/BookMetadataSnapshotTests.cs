@@ -3,11 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="BookMetadataSnapshot"/> is the undo/redo snapshot for a book row
-/// (docs/superpowers/specs/2026-08-27-book-properties-editor-design.md) - Capture then Apply on a
-/// fresh entity must reproduce every field, nulls included.
-/// </summary>
 public class BookMetadataSnapshotTests
 {
     [Fact]

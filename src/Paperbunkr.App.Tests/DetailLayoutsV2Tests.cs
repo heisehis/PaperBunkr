@@ -12,10 +12,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Detail layouts v2 (docs/superpowers/specs/2026-10-19-detail-layouts-v2-design.md): the Library's field catalog on comic and manga
-/// detail screens, three caption lines, card elements, sort and group, header drags, and the opt-in per-series layout.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public partial class DetailLayoutsV2Tests : IDisposable
 {
@@ -70,8 +66,6 @@ public partial class DetailLayoutsV2Tests : IDisposable
         return vm;
     }
 
-    // --- JSON: v1 upgrade and normalization (Q13) ---
-
     [Fact]
     public void V1Json_UpgradesPosterCardColumnsAndChapterSort_WithoutLosingAnything()
     {
@@ -108,7 +102,7 @@ public partial class DetailLayoutsV2Tests : IDisposable
             {
                 new DetailListColumn("Writer", true, 5000),
                 new DetailListColumn("NoSuchField"),
-                new DetailListColumn(DetailColumnKeys.Bookmark), // a manga-only key on a comic layout
+                new DetailListColumn(DetailColumnKeys.Bookmark),
                 new DetailListColumn("Writer"),
             },
             CaptionFields = new[] { IssueListSortField.Number, IssueListSortField.Writer, IssueListSortField.Year, IssueListSortField.Rating },
@@ -154,8 +148,6 @@ public partial class DetailLayoutsV2Tests : IDisposable
         Assert.Equal("ABC", string.Concat(DetailColumnMoves.Move(columns, "A", "Missing").Select(c => c.Field)));
     }
 
-    // --- The comic screen (Q5/Q6/Q12) ---
-
     [Fact]
     public void ComicScreen_SortsDescending_AndGroupsByALibraryField()
     {
@@ -186,8 +178,6 @@ public partial class DetailLayoutsV2Tests : IDisposable
         var saved = DetailListLayoutStateJson.Deserialize(Service().GetAssignment(WorkspaceScreen.ComicDetail, ListLayoutAssignment.DefaultKey), manga: false);
         Assert.Equal("Title", saved.ComicColumns![0].Field);
     }
-
-    // --- Per-series override (Q8/Q11) ---
 
     [Fact]
     public void SeriesOwnLayout_ShowsOnlyForThatSeries_AndFollowDefaultDropsIt()
@@ -228,8 +218,6 @@ public partial class DetailLayoutsV2Tests : IDisposable
         Assert.Null(service.GetAssignment(WorkspaceScreen.ComicDetail, ListLayoutsViewModel.SeriesKey(_seriesId)));
         Assert.True(vm.IsListView);
     }
-
-    // --- List Options draft (Q1-Q6) ---
 
     [Fact]
     public void ListOptions_RoundTripsTheDefault_AndOffersEveryLibraryColumn()

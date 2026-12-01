@@ -210,7 +210,6 @@ namespace cYo.Common.IO
             indexSaver.SafeDispose();
             SaveCacheIndex(cacheIndex);
             lockFile?.Dispose();
-            //cacheLock.Dispose(); // Don't dispose the lock because the Cache might still be accessed. For example OnPaint calls IsAvailable while the form is closing during Cleanup.
             base.Dispose(disposing);
         }
 
@@ -219,7 +218,7 @@ namespace cYo.Common.IO
         private void IncSize(long add, bool raiseEvent = true)
         {
             Interlocked.Add(ref size, add);
-            if (raiseEvent) // So we don't raise the even inside a lock. We will call it ourself outside of it, after all changes are done.
+            if (raiseEvent)
                 OnSizeChanged();
         }
 
@@ -350,7 +349,7 @@ namespace cYo.Common.IO
                 return null;
 
             LinkedListNode<CacheItem> value = default;
-            using (ReadLock()) // Not using UpgradeableReadLock here because it would prevent reading the cache while another thread is writing an item, which could lead to deadlocks
+            using (ReadLock())
             {
                 if (!fileDict.TryGetValue(key, out value))
                     return null;
@@ -584,7 +583,7 @@ namespace cYo.Common.IO
                     }
                 }
             }
-            OnSizeChanged(); // Do after releasing the lock to avoid potential deadlocks if the event handler tries to access the cache
+            OnSizeChanged();
             CacheIndexDirty = true;
         }
 

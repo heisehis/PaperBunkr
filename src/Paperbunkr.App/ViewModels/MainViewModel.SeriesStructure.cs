@@ -48,8 +48,6 @@ public partial class MainViewModel
             }
         }
 
-        // Not indexed yet (the one-time rebuild may not have run): index just the issues that mention the name, off the UI thread, then open
-        // the page. Only a name no issue mentions falls back to a Library search.
         _ = System.Threading.Tasks.Task.Run(() =>
         {
             try

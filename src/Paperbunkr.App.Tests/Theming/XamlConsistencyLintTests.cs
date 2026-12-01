@@ -4,15 +4,8 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// Keeps the 2026-10-19 UI polish foundation from drifting back (docs/superpowers/specs/2026-10-19-ui-polish-foundation-design.md §8).
-/// The app looked "slightly out of line everywhere" because views set their own sizes, radii and text colours by hand - 29 different font
-/// sizes, 13 different radii that ignored the theme, a faint text colour too dim to read. Each rule below names the file and line to fix.
-/// Icons are exempt from the font-size rule: a glyph's FontSize is its icon size (the PbIconSize* scale), tidied in sub-project 3.
-/// </summary>
 public partial class XamlConsistencyLintTests
 {
-    /// <summary>The type scale (design Q7): Micro 10 · Caption 11 · Meta 12 · Body 13 · Section 15 · Title 18 · Heading 22; 24 and up is display text.</summary>
     private static readonly HashSet<double> TypeScale = [10, 11, 12, 13, 15, 18, 22];
 
     private static readonly string[] IconElements = ["fi:SymbolIcon", "fi:FluentIcon", "PathIcon", "SymbolIcon", "controls:ThemedIcon", "c:ThemedIcon"];
@@ -77,12 +70,12 @@ public partial class XamlConsistencyLintTests
                 double radius = double.Parse(m.Groups["v"].Value, System.Globalization.CultureInfo.InvariantCulture);
                 if (radius <= 2)
                 {
-                    continue; // hairlines and progress tracks a few pixels tall: a theme radius would turn them into pills
+                    continue;
                 }
 
                 if (IsCircle(xaml, m.Index, radius))
                 {
-                    continue; // a round icon button: Width == Height == 2 x radius on the same element or style
+                    continue;
                 }
 
                 offenders.Add($"{relative}:{Line(xaml, m.Index)} CornerRadius {radius}");
@@ -130,9 +123,6 @@ public partial class XamlConsistencyLintTests
             string.Join(Environment.NewLine, offenders));
     }
 
-    // ---------------- Shared control families (docs/superpowers/specs/2026-10-19-ui-polish-shared-controls-design.md) ----------------
-
-    /// <summary>Class names folded into the shared families; using one again brings back a private copy of a control.</summary>
     private static readonly HashSet<string> RetiredClasses =
     [
         "headerAction", "modeOption", "segTab", "ecTab", "lensTab", "ipTab", "detailsSubTab", "activityTab", "coverPickerTab", "ksToggle",
@@ -142,7 +132,6 @@ public partial class XamlConsistencyLintTests
         "discardConfirm", "tplCard", "setupCard", "connTile", "continueCard",
     ];
 
-    /// <summary>(element, class) pairs whose look lives only in Styles/Controls.axaml.</summary>
     private static readonly string[] FamilySelectors =
     [
         "Button.primary", "Button.secondary", "Button.ghost", "Button.danger", "Button.iconButton", "Button.segItem", "Button.tab",
@@ -150,7 +139,6 @@ public partial class XamlConsistencyLintTests
         "Border.segGroup", "Border.pbChip", "Border.statusBadge", "Border.card", "Border.dropdown", "Border.tabStrip",
     ];
 
-    /// <summary>Properties that make up a family's look. A view may still position a family control (Margin, Width, alignment) locally.</summary>
     private static readonly HashSet<string> FamilyVisualProperties =
     [
         "Background", "BorderBrush", "BorderThickness", "CornerRadius", "Padding", "FontSize", "FontWeight", "Foreground", "Height", "MinHeight",
@@ -197,7 +185,6 @@ public partial class XamlConsistencyLintTests
                     continue;
                 }
 
-                // Only selectors whose target is the family control itself (optionally a state or its own template part), not content inside it.
                 bool targetsFamily = m.Groups["sel"].Value.Split(',').Any(part =>
                 {
                     var target = Regex.Match(part.Trim(), @"^(?<el>\w+)(?<cls>(?:\.[\w-]+)+)(?::[\w-]+)*(?:\s*/template/\s*\S+)?$");
@@ -252,10 +239,6 @@ public partial class XamlConsistencyLintTests
             string.Join(Environment.NewLine, offenders));
     }
 
-    // ---------------- Icons and accessible names (docs/superpowers/specs/2026-10-19-ui-polish-icons-a11y-design.md) ----------------
-
-    /// <summary>Characters that were standing in for icons. In running text an arrow is punctuation and stays; as a button's content or a
-    /// label on its own it is an icon and must be a FluentIcons glyph (text glyphs follow the text font, so they never line up).</summary>
     private const string GlyphIcons = "✕＋⋯▲▼✎▾▶⚙✓↻●★↔⠿🔖";
 
     [Fact]
@@ -299,7 +282,6 @@ public partial class XamlConsistencyLintTests
                     continue;
                 }
 
-                // An icon is the whole value, or its leading symbol ("＋ Add series"); a glyph later in a sentence is prose.
                 bool whole = value.EnumerateRunes().All(r => GlyphIcons.Contains(r.ToString(), StringComparison.Ordinal) || Rune.IsWhiteSpace(r));
                 bool leading = value.EnumerateRunes().First() is var first && GlyphIcons.Contains(first.ToString(), StringComparison.Ordinal);
                 string format = Regex.Match(value, @"StringFormat='(?:\{\})?([^']*)'").Groups[1].Value;
@@ -317,12 +299,9 @@ public partial class XamlConsistencyLintTests
             "ArrowClockwise, Star, ArrowSwap, ReOrderDotsVertical):" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
-    /// <summary>A button that holds only an icon is an iconButton, not a text-button family (2026-10-20 on-screen check): ghost/secondary padding
-    /// is sized for a label, so an icon in it is off-size, and squeezed to a fixed Width it was cropped (the Library folder rows).</summary>
     [Fact]
     public void IconOnlyButtonsAreNotTextButtons()
     {
-        // A bordered secondary square beside other secondary buttons (Edit Issue's search + {} pair) is fine at its own padding; a fixed size is not.
         string[] textFamilies = ["ghost", "primary", "danger"];
         var offenders = new List<string>();
         foreach (var (relative, xaml) in AppXaml())
@@ -344,8 +323,6 @@ public partial class XamlConsistencyLintTests
             Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
-    /// <summary>Every property transition names its easing (2026-10-20 UI polish SP5 Q2): a missing one runs linear, which reads as mechanical
-    /// beside the app's PbMotionEase motion.</summary>
     [Fact]
     public void TransitionsHaveEasing()
     {
@@ -376,12 +353,8 @@ public partial class XamlConsistencyLintTests
             "Transitions without an easing. Add Easing=\"{StaticResource PbMotionEase}\":" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
-    // ---- Motion v2 (docs/superpowers/specs/2026-10-20-motion-system-v2-foundation-overlays-design.md §6) ----
-
     private static readonly Regex OvershootEasing = new(@"\b(?:BackEase|ElasticEase|BounceEase)\w*", RegexOptions.Compiled);
 
-    /// <summary>Overshoot-and-return curves wobble on every input; the one sanctioned overshoot is the damped spring (PbMotionSpring),
-    /// which settles once.</summary>
     [Fact]
     public void NoOvershootEasings()
     {
@@ -401,7 +374,6 @@ public partial class XamlConsistencyLintTests
             Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
-    /// <summary>Transitioning BoxShadow tears focus and glow rings mid-flight; animate the Opacity of a fixed-shadow layer instead.</summary>
     [Fact]
     public void NoBoxShadowsTransition()
     {
@@ -412,8 +384,6 @@ public partial class XamlConsistencyLintTests
         Assert.True(offenders.Count == 0, "BoxShadowsTransition:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
-    /// <summary>A transition on a layout property relayouts every frame. Allowed only where content must reflow, with a comment containing
-    /// "motion: reflow" and the reason, inside the same style block before the transition.</summary>
     [Fact]
     public void LayoutTransitionsJustified()
     {
@@ -435,8 +405,6 @@ public partial class XamlConsistencyLintTests
             "Layout-property transitions without a \"motion: reflow\" justification comment in their style block:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
-    /// <summary>Every transition takes its duration and its curve from the motion tokens, so the policy (Reduced, Off, quality, the
-    /// PB_MOTION_SCALE knob) reaches it.</summary>
     [Fact]
     public void TransitionTokensOnly()
     {
@@ -447,8 +415,6 @@ public partial class XamlConsistencyLintTests
             {
                 string attrs = m.Groups["attrs"].Value;
                 bool duration = Regex.IsMatch(attrs, @"\bDuration=""\{DynamicResource PbMotion\w+\}""");
-                // The splash is built before (and in tests without) the app's resources, where a StaticResource curve throws; its duration
-                // is still a DynamicResource token, which degrades gracefully.
                 bool easing = Regex.IsMatch(attrs, @"\bEasing=""\{StaticResource PbMotion\w+\}""")
                     || (relative == "Views/SplashWindow.axaml" && attrs.Contains("Easing=", StringComparison.Ordinal));
                 if (!duration || !easing)
@@ -464,7 +430,6 @@ public partial class XamlConsistencyLintTests
 
     private static readonly HashSet<double> TranslateScale = [0, 1, 2, 3, 4, 6, 8, 12, 20, 24];
 
-    /// <summary>Travel distances come from one scale (§3.3): 4 popups, 6 local, 8 toasts, 12 routes, 20 panels, 24 ambient, 1-3 nudges.</summary>
     [Fact]
     public void TranslateDistancesOnScale()
     {
@@ -491,7 +456,6 @@ public partial class XamlConsistencyLintTests
     private static readonly string[] PressScaleFamilies =
         ["Button.primary", "Button.secondary", "Button.ghost", "Button.danger", "Button.iconButton", "Button.segItem", "Button.clickCard", "Button.card"];
 
-    /// <summary>Only compact controls shrink when pressed (Q3); a wide row shrinking by several pixels reads as the row lurching.</summary>
     [Fact]
     public void PressScaleScoped()
     {
@@ -515,8 +479,6 @@ public partial class XamlConsistencyLintTests
             "Press scale outside the compact families (" + string.Join(", ", PressScaleFamilies) + "):" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
-    /// <summary>Recorded 2026-10-20 when the role tokens arrived. PbMotionFast/Standard/Large/Slow are aliases now; new work uses the role
-    /// tokens, and the count may only go down (lower this number when it does).</summary>
     private const int LegacyMotionTokenBaseline = 38;
 
     [Fact]
@@ -543,7 +505,6 @@ public partial class XamlConsistencyLintTests
         }
     }
 
-    /// <summary>App C# with // and /// comments blanked (line numbers kept).</summary>
     private static IEnumerable<(string Relative, string Code)> AppCode()
     {
         string appRoot = AppRoot();
@@ -557,8 +518,6 @@ public partial class XamlConsistencyLintTests
         }
     }
 
-    /// <summary>Not dialogs (a command palette, coach marks, first-run pages, a design sample) - or content hosted inside a DialogCard elsewhere
-    /// (the scraper views live in MainWindow's plugin-modal DialogCard).</summary>
     private static readonly string[] NotDialogs =
     [
         "Views/QuickOpenOverlay.axaml", "Views/WelcomeTourOverlay.axaml", "Views/WelcomeOverlay.axaml", "Views/WhatsNewOverlay.axaml",
@@ -595,7 +554,6 @@ public partial class XamlConsistencyLintTests
         }
     }
 
-    /// <summary>True when the element (attribute form) or the style block (setter form) holding this radius is a square of side 2 x radius.</summary>
     private static bool IsCircle(string xaml, int index, double radius)
     {
         string scope;
@@ -633,7 +591,6 @@ public partial class XamlConsistencyLintTests
 
     private static int Line(string xaml, int index) => xaml.AsSpan(0, index).Count('\n') + 1;
 
-    /// <summary>Blanks comments but keeps their newlines, so reported line numbers stay right.</summary>
     private static string StripComments(string xaml) =>
         Regex.Replace(xaml, "<!--.*?-->", m => new string(m.Value.Where(c => c == '\n').ToArray()), RegexOptions.Singleline);
 

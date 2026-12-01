@@ -10,7 +10,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One kind tab (Issues / Series / Novels) of the gallery.</summary>
 public partial class SmartTemplateKindTab : ObservableObject
 {
     public SmartTemplateKindTab(SmartListTargetKind kind, string label)
@@ -27,7 +26,6 @@ public partial class SmartTemplateKindTab : ObservableObject
     private bool _isActive;
 }
 
-/// <summary>One card of the gallery: the "Blank list" card (<see cref="Template"/> is null) or a template with its rules shown as chips.</summary>
 public partial class SmartTemplateCard : ObservableObject
 {
     public SmartTemplateCard(SmartListTemplate? template, string name, string description, IReadOnlyList<string> chips)
@@ -46,18 +44,12 @@ public partial class SmartTemplateCard : ObservableObject
 
     public string Description { get; }
 
-    /// <summary>The template's rules in words, built from the rules themselves so they cannot drift from what the list will contain.</summary>
     public IReadOnlyList<string> Chips { get; }
 
     [ObservableProperty]
     private bool _isSelected;
 }
 
-/// <summary>
-/// The "New Smart List" gallery (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.2): kind tabs, a card grid with
-/// "Blank list" first, and a Create button. Creating hands the chosen template (or null for blank) and kind back to the Smart screen,
-/// which makes an ordinary editable list. A deliberate deviation from CE, which has no template picker.
-/// </summary>
 public partial class SmartTemplateGalleryViewModel : ObservableObject
 {
     private readonly Action<SmartListTargetKind, SmartListTemplate?> _create;
@@ -89,7 +81,6 @@ public partial class SmartTemplateGalleryViewModel : ObservableObject
 
     public string CreateLabel => SelectedCard is { IsBlank: false } card ? $"Create from \"{card.Name}\"" : "Create blank list";
 
-    /// <summary>Opens the gallery on <paramref name="kind"/>'s tab with "Blank list" selected.</summary>
     public void Open(SmartListTargetKind kind)
     {
         ShowKind(kind);
@@ -124,7 +115,6 @@ public partial class SmartTemplateGalleryViewModel : ObservableObject
         SelectedCard = card;
     }
 
-    /// <summary>Creates the selected card's list and closes. The Smart screen reloads its sidebar, so callers run this once the click has finished routing.</summary>
     [RelayCommand]
     private void Create()
     {
@@ -151,7 +141,6 @@ public partial class SmartTemplateGalleryViewModel : ObservableObject
         SelectCard(Cards[0]);
     }
 
-    /// <summary>A rule in words: "Unread Issues is greater than 2", "Added not within last (days) 90", "Has Pending Proposal".</summary>
     internal static string Describe(SmartListTemplate template, SmartListTemplateRule rule)
     {
         var definition = SmartListTemplateCatalog.DefinitionsFor(template.Kind)[rule.Field];

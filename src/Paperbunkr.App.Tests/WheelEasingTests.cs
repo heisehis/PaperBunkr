@@ -2,22 +2,16 @@ using Paperbunkr.App.Controls;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Eased mouse-wheel scrolling (docs/superpowers/specs/2026-09-19-library-scroll-smoothness-design.md section 6): the pure math and the
-/// per-viewer state machine. The Avalonia wiring (<see cref="SmoothScrollViewer"/>) is checked on screen.
-/// </summary>
 public class WheelEasingTests
 {
-    // ---------------------------------------------------------------- notch classification
-
     [Theory]
-    [InlineData(0, 1, true)]     // one notch up
-    [InlineData(0, -1, true)]    // one notch down
-    [InlineData(0, -3, true)]    // three notches in one event
-    [InlineData(0, 0.1, false)]  // touchpad / precise
+    [InlineData(0, 1, true)]
+    [InlineData(0, -1, true)]
+    [InlineData(0, -3, true)]
+    [InlineData(0, 0.1, false)]
     [InlineData(0, -0.25, false)]
-    [InlineData(0, 1.5, false)]  // a free-spinning wheel between notches
-    [InlineData(1, 1, false)]    // horizontal component: not ours
+    [InlineData(0, 1.5, false)]
+    [InlineData(1, 1, false)]
     [InlineData(0, 0, false)]
     public void IsMouseWheelNotch_OnlyForWholeVerticalNotches(double dx, double dy, bool expected)
     {
@@ -27,11 +21,8 @@ public class WheelEasingTests
     [Fact]
     public void TheNotchDistance_IsTheStockAvaloniaOneOf50Pixels()
     {
-        // Pinned from the harness's --wheel-probe: a stock ScrollViewer moved 50, 100, 150 px for wheel deltas of 1, 2, 3.
         Assert.Equal(50, WheelEasingMath.StockNotchPixels);
     }
-
-    // ---------------------------------------------------------------- targets
 
     [Fact]
     public void Retarget_MovesByTheStockDistancePerNotch_DownIsPositive()
@@ -49,8 +40,6 @@ public class WheelEasingTests
         Assert.Equal(0, WheelEasingMath.Retarget(basis: 0, notches: -1, maxOffset: 0));
     }
 
-    // ---------------------------------------------------------------- stepping
-
     [Fact]
     public void Advance_MovesTowardTheTarget_WithoutOvershooting_AndSnapsWhenClose()
     {
@@ -63,7 +52,7 @@ public class WheelEasingTests
             previous = offset;
         }
 
-        Assert.Equal(100, offset); // exactly, not 99.9999
+        Assert.Equal(100, offset);
     }
 
     [Fact]
@@ -104,8 +93,6 @@ public class WheelEasingTests
         Assert.True(WheelEasingMath.MovedExternally(100, 102));
     }
 
-    // ---------------------------------------------------------------- controller
-
     [Fact]
     public void Controller_AnAdditionalNotchDuringTheAnimation_AccumulatesFromTheTarget_NotTheCurrentOffset()
     {
@@ -115,7 +102,7 @@ public class WheelEasingTests
         controller.Tick(0, 1.0 / 60, 10_000);
         controller.AddNotches(-1, currentOffset: 10, maxOffset: 10_000);
 
-        Assert.Equal(100, controller.Target); // 0 -> 50 target, then +50 more, not 10 + 50
+        Assert.Equal(100, controller.Target);
     }
 
     [Fact]
@@ -142,7 +129,6 @@ public class WheelEasingTests
         controller.AddNotches(-3, 0, 10_000);
         double offset = controller.Tick(0, 1.0 / 60, 10_000)!.Value;
 
-        // The user grabs the scrollbar and jumps: the offset is no longer what the animation last set.
         double dragged = offset + 400;
 
         Assert.Null(controller.Tick(dragged, 1.0 / 60, 10_000));
@@ -153,12 +139,11 @@ public class WheelEasingTests
     public void Controller_ClampsTheTargetIfTheExtentShrinksMidAnimation()
     {
         var controller = new WheelScrollController();
-        controller.AddNotches(-10, 0, 10_000); // target 500
+        controller.AddNotches(-10, 0, 10_000);
         double offset = controller.Tick(0, 1.0 / 60, 10_000)!.Value;
 
-        double? next = controller.Tick(offset, 1.0 / 60, maxOffset: 60); // the list got shorter than where we are
+        double? next = controller.Tick(offset, 1.0 / 60, maxOffset: 60);
 
-        // The target is pulled inside the new extent and the offset eases back toward it (the ScrollViewer clamps the rest itself).
         Assert.NotNull(next);
         Assert.True(next < offset);
         Assert.True(controller.Target is null or <= 60);

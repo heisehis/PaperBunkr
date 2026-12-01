@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The new nullable <c>Series.PageFitModeOverride</c>/<c>AutoRotateOverride</c> columns (migration
-/// <c>AddSeriesReaderDefaults</c>, docs/superpowers/specs/2026-09-21-comic-reader-flow-and-defaults-design.md §2)
-/// and the <c>issue ?? series ?? global</c> chain in <see cref="ReaderDefaultsResolver"/>.
-/// </summary>
 public class SeriesReaderDefaultsTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_series_reader_defaults_{Guid.NewGuid():N}.db");

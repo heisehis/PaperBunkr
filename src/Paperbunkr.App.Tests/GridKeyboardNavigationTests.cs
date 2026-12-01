@@ -3,13 +3,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="GridKeyboardNavigation.Navigate{T}"/>'s pure spatial-movement core
-/// (docs/superpowers/specs/2026-08-09-reader-gestures-and-grid-navigation-design.md). Plain marker
-/// objects stand in for grid items - not records/strings, so identity stays reference-based like
-/// the real <c>SeriesCardSample</c>/<c>IssueCardSample</c> types this backs. No Avalonia app
-/// context needed - <see cref="Rect"/> is a plain value type.
-/// </summary>
 public class GridKeyboardNavigationTests
 {
     private sealed class Item
@@ -171,9 +164,6 @@ public class GridKeyboardNavigationTests
     [Fact]
     public void Down_PicksClosestXInRow_NotSameColumnIndex()
     {
-        // Row above has 3 items (last at x=340); row below has only 2, deliberately placed so a
-        // naive "clamp column index" strategy (2 -> max index 1) would pick the wrong one, while
-        // true nearest-by-X picks the right one.
         var rowAbove = new[] { Tile("A0", 0, 0), Tile("A1", 170, 0), Tile("A2", 340, 0) };
         var rowBelow = new[] { Tile("B0", 310, 250), Tile("B1", 50, 250) };
         var items = rowAbove.Concat(rowBelow).ToArray();
@@ -205,14 +195,4 @@ public class GridKeyboardNavigationTests
 
         Assert.Same(stale, result);
     }
-
-    // --- Shift+arrow range-select hook (docs/superpowers/specs/2026-09-12-grid-typeahead-
-    // rangeselect-quit-design.md) - Navigate<T> itself has no selection concept; the live wrapper
-    // (TryHandleArrowKey) invokes an optional callback with the computed target instead. Exercised
-    // here at the Navigate<T> level is not possible (the callback lives in the live-control wrapper,
-    // which needs real Avalonia ItemsControl/Control instances this headless test file's own
-    // precedent - GridKeyboardNavigationTests - deliberately avoids). See LibraryScreenViewModelTests/
-    // BooksScreenViewModelTests/DetailTabsViewModelTests for the selection-extension behavior itself,
-    // exercised directly against ToggleIssueSelection/ToggleSeriesSelection/ToggleBookSelection -
-    // the same methods the live wrapper's callback calls.
 }

@@ -10,7 +10,7 @@ public class TemplateUpgradeTests : AcquisitionTestBase
     {
         var settings = Context.GetOrCreateAcquisitionSettings();
         settings.RenameTemplate = template;
-        settings.RenameTemplateGrammar = TemplateGrammar.Import;   // how a row that predates the shared engine looks
+        settings.RenameTemplateGrammar = TemplateGrammar.Import;
         Context.SaveChanges();
         return settings;
     }
@@ -64,7 +64,7 @@ public class TemplateUpgradeTests : AcquisitionTestBase
     [Fact]
     public void AnUntranslatableTemplate_FallsBackToTheDefault_KeepsTheOriginal_AndSaysSo()
     {
-        Legacy("{series}[ {volumeyear} {title}]");           // two tokens in one optional group: not expressible
+        Legacy("{series}[ {volumeyear} {title}]");
 
         Assert.Equal(TemplateUpgradeOutcome.FellBackToDefault, TemplateUpgrade.Run(Context));
 

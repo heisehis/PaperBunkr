@@ -12,13 +12,6 @@
              x:DataType="vm:HistoryTabViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <!--
-        Insights -> History (docs/superpowers/specs/2026-09-29-insights-reading-history-design.md §4, mockup
-        .superpowers/brainstorm/935977-1790583264/content/row-anatomy-d.html). One virtualized ListBox over a flat
-        list of day headers + rows (Avalonia has no native grouped/sticky headers, so headers scroll with the
-        rows). Right-click menus come from HistoryTabViewModel via ContextMenuHost. Colors are Pb* resources
-        only, so skins restyle it live; no row entrance animation (recycled containers would replay it).
-    -->
     <UserControl.Styles>
         <Style Selector="ListBox.historyList">
             <Setter Property="Background" Value="Transparent" />
@@ -89,7 +82,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
-            <!-- 36x36: the review checklist's desktop minimum for an icon-only hit target. -->
             <Setter Property="MinWidth" Value="36" />
             <Setter Property="Height" Value="36" />
             <Setter Property="Padding" Value="8,0" />
@@ -129,7 +121,6 @@
             <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
         </Style>
         <Style Selector="Border.milestoneIcon > fi|SymbolIcon">
-            <!-- Icon on an accent fill: the dark on-accent token, not PbAccentTextBrush (accent-coloured text for dark surfaces). -->
             <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
         </Style>
         <Style Selector="Border.milestoneIcon.locked">
@@ -142,8 +133,6 @@
 
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <!-- Milestones strip (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md §5): earned badges newest first,
-             then dimmed "next up" badges with progress. Derived from the reading log; Hide is remembered in insights.json. -->
         <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,12" IsVisible="{Binding ShowMilestonesHeader}">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -187,9 +176,6 @@
             </ScrollViewer>
         </StackPanel>
 
-        <!-- Toolbar: search, type chips, clear all -->
-        <!-- Search takes up to 420px on the left (3* weight so it keeps most of the room when narrow), the chips and
-             Clear all sit on the right. -->
         <Grid Grid.Row="1" Margin="0,0,0,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="3*" MaxWidth="420" />
@@ -237,7 +223,6 @@
                                             <Image Stretch="UniformToFill"
                                                    Source="{Binding CoverKey, Converter={x:Static views:BookCoverImageConverter.Instance}}" />
                                         </Border>
-                                        <!-- "No longer in library": hatched placeholder, no cover to show. -->
                                         <Border CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" IsVisible="{Binding IsGone}">
                                             <Border.Background>
                                                 <LinearGradientBrush SpreadMethod="Repeat" StartPoint="0,0" EndPoint="8,8">

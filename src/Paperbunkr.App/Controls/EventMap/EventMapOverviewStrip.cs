@@ -10,7 +10,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>Compact map overview; pointer input moves the canvas viewport.</summary>
 public sealed class EventMapOverviewStrip : Control
 {
     public static readonly StyledProperty<EventMapCanvas?> CanvasProperty = AvaloniaProperty.Register<EventMapOverviewStrip, EventMapCanvas?>(nameof(Canvas));

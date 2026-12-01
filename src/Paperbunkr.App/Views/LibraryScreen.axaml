@@ -16,11 +16,6 @@
              controls:ContextMenuHost.Provider="{Binding}">
 
     <UserControl.Styles>
-        <!-- Poster-card gradient scrim. Same look as the shared Border.posterScrim (Styles/Primitives.axaml), minus its
-             Opacity Transitions: that style only animates under Border.posterTile:pointerover/:focus-visible, and no
-             Library card carries posterTile, so the opacity never changes here. The scroll harness measured the
-             Transitions setter at ~1.3 ms per card to instantiate (docs/superpowers/specs/
-             2026-09-19-library-scroll-smoothness-design.md §4), i.e. a quarter of a card's realization cost. -->
         <Style Selector="Border.libScrim">
             <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Opacity" Value="0.55" />
@@ -31,15 +26,9 @@
                 </LinearGradientBrush>
             </Setter>
         </Style>
-        <!-- One-shot entrance (docs/superpowers/specs/2026-09-19-library-scroll-smoothness-design.md §2):
-             every grid/list ItemsControl on this screen animates only containers prepared inside the window
-             a genuine trigger (load, sort/group, view mode) opens - not the ones a panel recycles while scrolling. -->
         <Style Selector="ItemsControl">
             <Setter Property="controls:EntranceAnimation.OneShot" Value="True" />
         </Style>
-        <!-- Toolbar-only styles (Button.toolbarPill / Border.dropdown / TextBlock.dropdownRow /
-             Button.modeOption) moved to Views/LibraryToolbar.axaml alongside the toolbar markup
-             (docs/superpowers/specs/2026-08-27-library-browsing-4b-toolbar-rework-design.md §1). -->
         <Style Selector="Button.card">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -49,8 +38,6 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
-        <!-- The Fluent button template paints its own grey pointer-over/pressed background, which showed as a box behind the
-             poster title (and a frame in the row gutters) under the glow ring. Cards signal hover/focus with the ring only. -->
         <Style Selector="Button.card:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.card:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
@@ -62,45 +49,11 @@
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
 
-        <!-- Poster-grid glow (UI rework Phase 4a) - the PbGlowRing that PosterTile gets on its root,
-             here on the inner cover Border of a Button.card since the card root stays a Button. -->
         <Style Selector="Border.posterCover">
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbSurface3Brush}" />
-            <!-- Real bug, found via manual testing 2026-09-02: even after fixing ClipToBounds (see
-                 the note below), the glow was only ever visible as a tiny sliver at the card's
-                 bottom edge - this Border shares its exact bounds with the Grid.RowDefinitions="*,Auto"
-                 cell above the title/subtitle text row right below it (Grid.Row="1" in the templates
-                 below), with zero gap reserved for a shadow to spread into on that side, and every
-                 sibling card in the WrapPanel sitting immediately at the ItemSpacing boundary on the
-                 other three. A permanent 5px margin (not conditional on the glow states - that would
-                 make the cover visibly resize/jump every time you hover or focus a card) reserves a
-                 consistent gutter on all four sides so PbGlowRing's 4px spread always has room,
-                 whether it's currently showing or not.-->
             <Setter Property="Margin" Value="4,10,4,4" />
-            <!-- Real bug found 2026-09-03 via a headless Skia render diagnostic (forced/withheld
-                 render-timer ticks to isolate mid-animation frames): animating BoxShadow via
-                 BoxShadowsTransition made the ring render incomplete (missing edges, most visibly
-                 the top) on every intermediate frame while the spread interpolates from 0 to 4px -
-                 the compositor's per-frame invalidated/dirty region doesn't reliably keep up with
-                 the shadow's growing overflow beyond this Border's own layout bounds during the
-                 transition, so a torn-looking ring shows for the ~150ms of PbMotionFast, self-
-                 healing only once the transition settles - which reads as "always broken" if focus
-                 moves quickly enough to keep re-triggering it. Confirmed via the same diagnostic
-                 that forcing enough render-timer ticks for the transition to finish always produces
-                 a complete ring, on any card, regardless of focus order - so removing the animation
-                 (instant BoxShadow application, like every other pseudo-class-driven Setter on this
-                 Border) is the fix, not a margin/clip/ancestor change.-->
         </Style>
-        <!-- Real bug, found via manual testing 2026-09-02: this Border also carries the "cover"
-             class (Classes="cover posterCover" in the templates below), whose own style sets
-             ClipToBounds="True" (so the cover Image's corners get clipped to the rounded shape).
-             PbGlowRing is a spread-only BoxShadow (0 0 0 2 - no blur/offset, just a 2px expansion
-             beyond the element's own bounds), which ClipToBounds clips away entirely - the glow was
-             never actually invisible-only-on-focus, it never rendered at all, on hover either,
-             confirmed by checking both states. Disabling clipping only while the glow itself is
-             showing is the standard tradeoff (the cover Image's corners can peek very slightly
-             square during hover/focus) rather than losing the glow ring completely. -->
         <Style Selector="Button.card:pointerover Border.posterCover">
             <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
             <Setter Property="ClipToBounds" Value="False" />
@@ -109,8 +62,6 @@
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="BorderThickness" Value="2" />
         </Style>
-        <!-- Skin-aware cover mount: a slim paper edge around art, contained inside the existing
-             cover bounds so pointer hit-testing and virtualized geometry stay stable. -->
         <Style Selector="Border.posterCover">
             <Setter Property="Padding" Value="2" />
             <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
@@ -126,12 +77,9 @@
         <Style Selector="Button.card.selected">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         </Style>
-        <!-- Hover lift (Motion v2 §3.3): a damped spring that settles once, on the cover artwork, while the Button's full-size hit
-             target stays stationary (scaling the hit-tested card made hover flicker at its edges). -->
         <Style Selector="Button.card:pointerover Border.posterCover">
             <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
         </Style>
-        <!-- Reduced / Off: no held lift (§4.3). Repeated here because this screen's own styles outrank the app-level override. -->
         <Style Selector="Window.motionReduced Button.card:pointerover Border.posterCover">
             <Setter Property="RenderTransform" Value="none" />
         </Style>
@@ -140,21 +88,14 @@
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
 
-        <!-- Poster-grid group section header (UI rework Phase 4a) - Bebas display type + count + rule. -->
         <Style Selector="StackPanel.posterGroup > DockPanel">
             <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
 
-        <!-- modeOption list rows - also used by LibraryToolbar.axaml (its own copy); kept here for
-             the Add-issue overlay's content-type / reading-mode pickers. -->
         <Style Selector="Button.menuRow">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
 
-        <!-- Row-mode hover (4b §7) - List/Tiles rows get a surface-tint on hover. -->
-        <!-- BorderBrush lives here (not as a local attribute on each template's Border) so the
-             hover/focus ring rule below can override it - a local value would always beat a style
-             setter. "plain" = Details rows, which have no visible resting border of their own. -->
         <Style Selector="Border.libRow">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -172,21 +113,6 @@
             <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         </Style>
 
-        <!-- Hover/focus ring for every non-poster view mode (List / Tiles / Details rows via
-             Border.libRow, Panorama covers via Border.panoramaCover) - the same PbGlowRing the
-             Poster grid's Border.posterCover gets above, so the focus indicator reads identically
-             across view modes and follows the active theme. Rows also recolor their 1px border to
-             the accent so the ring has a crisp inner edge. BoxShadow is never transitioned here (see
-             the posterCover note above: a BoxShadowsTransition tears the ring mid-animation).
-             Real bug (first cut of this): the ring rendered as a thin, shadow-like sliver because
-             these Borders sat flush with their Button's edge and the 4px spread was clipped to the
-             Button's bounds - exactly why Border.posterCover carries Margin="4,10,4,4". So every
-             ringed Border here carries a permanent Margin INSIDE its Button (Panorama cover 5, row
-             Borders 4) and the cell sizes/panel spacing are adjusted to compensate (see
-             SeriesCardSample.PanoramaRingGutter / LibraryScreenViewModel.TilesRingGutterTotal).
-             Panorama covers carry ClipToBounds via the
-             shared "cover" class, which would clip the ring away entirely - same tradeoff as
-             posterCover: drop clipping only while the ring shows. -->
         <Style Selector="Button.card:pointerover Border.libRow, Button.card:focus-within Border.libRow">
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
@@ -196,7 +122,6 @@
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
 
-        <!-- Configurable Details table header cell (4b §8) - borderless click-to-sort button. -->
         <Style Selector="Button.detailsHeader">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -208,8 +133,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <!-- The resize grip in the gap after a Details header cell: a hairline, with the whole 10 px as its hit area.
-             Mouse-only by design (not focusable); the keyboard path is the width field in List Options. -->
         <Style Selector="Thumb.columnGrip">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="SizeWestEast" />
@@ -226,10 +149,6 @@
         </Style>
 
 
-        <!-- Stacked series cover (docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 2): two cards peeking
-             out above a multi-issue series' cover. They are siblings drawn BEFORE the cover, never children of it (its clip
-             would cut them, and its glow ring would fight them), and they live entirely inside the cover's existing top
-             gutter, so the tile measures exactly what it did. -->
         <Style Selector="Border.stackPeek">
             <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -237,14 +156,11 @@
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
-        <!-- "All read" check: the same pill as the unread count, in the same corner; only one of the two ever shows. -->
         <Style Selector="Border.countPill.done fi|SymbolIcon">
             <Setter Property="Foreground" Value="{DynamicResource PbSuccessBrush}" />
             <Setter Property="FontSize" Value="11" />
         </Style>
 
-        <!-- Hover action buttons on a cover (Read, More). Began as the Continue Reading overlay button
-             (docs/superpowers/specs/2026-08-09-library-toolbar-design.md Phase D). -->
         <Style Selector="Button.continueReading">
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
@@ -264,13 +180,7 @@
             <Setter Property="Background" Value="{DynamicResource PbTextBrush}" />
         </Style>
 
-        <!-- Multi-selection checkbox (docs/superpowers/specs/2026-08-24-library-multiselect-slice1-
-             design.md §3) - hover-revealed by default (Opacity 0 -> 1 on Border.cover:pointerover),
-             forced visible on every tile once anything is selected (the "forceVisible" class,
-             toggled from LibraryScreenViewModel.HasSelection) so the whole active selection stays
-             visible/adjustable without hunting for hover targets. -->
         <Style Selector="CheckBox.tileSelect">
-            <!-- A mouse affordance: the keyboard selects with Shift+arrows. As a tab stop it also sat "above" the neighbouring card for the arrow keys, so Up from a card landed on the next card's checkbox. -->
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Opacity" Value="0" />
             <Setter Property="Transitions">
@@ -282,9 +192,6 @@
         <Style Selector="Border.cover:pointerover CheckBox.tileSelect">
             <Setter Property="Opacity" Value="1" />
         </Style>
-        <!-- The one unread-dot look for Library issue tiles/rows (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md
-             #20) - was a "●" count pill on Panorama/List and a stroked ellipse on Poster. The thin dark stroke keeps it readable
-             over busy cover art. Same accent dot StatusBadge's Unread variant draws in the Detail lists. -->
         <Style Selector="Ellipse.unreadDot">
             <Setter Property="Width" Value="9" />
             <Setter Property="Height" Value="9" />
@@ -292,7 +199,6 @@
             <Setter Property="Stroke" Value="Black" />
             <Setter Property="StrokeThickness" Value="1.5" />
         </Style>
-        <!-- The letter the view is currently scrolled to (set from LibraryScreen.axaml.cs's scroll handler). -->
         <Style Selector="Button.alphaLetter.current">
             <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
             <Setter Property="FontWeight" Value="Bold" />
@@ -304,35 +210,14 @@
         <Style Selector="CheckBox.tileSelect.forceVisible">
             <Setter Property="Opacity" Value="1" />
         </Style>
-        <!-- "Selection checkbox on tiles" off (Preferences > Appearance; docs/superpowers/specs/2026-09-21-cosmetics-pitch-
-             design.md follow-up): grid-cover checkboxes disappear unless their tile is actually selected, so hovering a
-             cover no longer shows a box beside the read-progress ring, yet a selected tile is still marked. Multi-select is
-             Ctrl/Shift+click either way. RootGrid gets the class from code-behind (LibraryScreen.axaml.cs). Declared after
-             the rules above on purpose: Avalonia resolves equal-priority setters by declaration order. List/Details row
-             checkboxes are not inside Border.cover and are unaffected. -->
         <Style Selector="Grid.selectionCheckboxOff Border.cover CheckBox.tileSelect:not(:checked)">
             <Setter Property="IsVisible" Value="False" />
         </Style>
 
-        <!-- NumericRatingThumbnails hover-reveal badge (docs/superpowers/specs/2026-09-13-
-             preferences-cosmetic-toggles-design.md) - shares the tile's bottom-right corner with
-             CheckBox.tileSelect above; "selection mode owns the corner" (hidden via the row's own
-             ShowRatingBadge, computed from !HasSelection, not a style selector here) means the two
-             are never actually visible at once, so no z-order conflict despite occupying the same
-             spot. -->
-        <!-- Persistent, not hover-gated, since the Master-Detail redesign moved this badge to
-             bottom-left where nothing else competes for the corner (docs/superpowers/specs/
-             2026-09-14-library-visual-redesign-design.md §3) - it used to share bottom-right with
-             the selection checkbox and needed to fade in/out to avoid flickering against it. -->
         <Style Selector="Border.ratingBadge">
             <Setter Property="Opacity" Value="1" />
         </Style>
 
-        <!-- ShowToolTips hover-tooltip entrance (docs/superpowers/specs/2026-09-13-preferences-
-             cosmetic-toggles-design.md) - mirrors StatusBar.axaml's Activity peek-popover shape
-             (Popup + Border + open-class + Transitions); re-added on every AttachedToVisualTree
-             (LibraryScreen.axaml.cs), same reason that file documents (a Popup unmounts its content
-             on close, so an exit Transition never gets a chance to play). -->
         <Style Selector="Border.comicHoverTooltip">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="RenderTransform" Value="translateY(6px)" />
@@ -348,16 +233,6 @@
             <Setter Property="RenderTransform" Value="none" />
         </Style>
 
-        <!-- Virtualized row list (docs/superpowers/specs — Library issue view-mode virtualization,
-             2026-09-03). List / Details modes are a single ListBox over a flat FlatRows/FlatCovers
-             collection so one VirtualizingStackPanel virtualizes header + row alike. The ListBox is
-             purely a virtualizing host: multi-select stays the app's own checkbox/PointerPressed
-             mechanism (SelectedItem is never bound), and ListBoxItem is retemplated to a bare,
-             non-focusable ContentPresenter - no selection/hover visual of its own, not a tab stop -
-             so the inner Button.card stays the only focus target and its own :pointerover hover
-             (Border.libRow) is the only row highlight, matching the old ItemsControl exactly.
-             (SelectionMode has no "None" value in Avalonia; the bare non-focusable item template
-             makes residual internal selection state inert instead.) -->
         <Style Selector="ListBox.virtualRows">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -384,9 +259,6 @@
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
-        <!-- Section-header row for the flattened grouped List / Details lists - lifted from the
-             per-group DockPanel headers the old nested ItemsControls used (Bebas pbTextHeading +
-             count + rule). Resolved by runtime type; only GridSectionHeader items ever hit it. -->
         <DataTemplate DataType="models:GridSectionHeader">
             <DockPanel Margin="0,16,0,10">
                 <TextBlock DockPanel.Dock="Left" Text="{Binding Header}" Classes="pbTextSection" VerticalAlignment="Center" />
@@ -397,10 +269,6 @@
     </UserControl.DataTemplates>
 
     <UserControl.Resources>
-        <!-- Accent-tinted scrollbar thumb on hover/drag, Library only (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #26).
-             FluentAvalonia's ScrollBar reads these exact keys (verified in FluentAvalonia.dll; a test guards the names against a theme
-             upgrade). Scoped here, so other screens keep the stock thumb. The resting thumb is left alone: slim and neutral until touched.
-             Colour is a DynamicResource, so it follows the skin. -->
         <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="{DynamicResource PbAccentColor}" Opacity="0.85" />
         <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="{DynamicResource PbAccentColor}" />
 
@@ -409,30 +277,14 @@
                     KeyDown="OnCardKeyDown" PointerPressed="OnTilePointerPressed"
                     GotFocus="OnCardGotFocus" DoubleTapped="OnCardDoubleTapped">
                 <StackPanel>
-                    <!-- Shared-element cover flight (docs/superpowers/specs/2026-09-04-navigation-
-                         transition-system-design.md) - "issue-cover:{Id}", same scheme as the Poster
-                         grid template. -->
                     <Border Classes="cover panoramaCover" Margin="4" Background="{Binding CoverBrush}"
                             Height="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PanoramaCardHeight}"
                             controls:SharedElement.Key="{Binding Id, StringFormat='issue-cover:{0}'}"
                             controls:SharedElement.ImageSource="{Binding #PanoramaIssueCoverImage.Source}"
                             PointerEntered="OnCoverPointerEntered" PointerExited="OnCoverPointerExited">
                         <Grid>
-                            <!-- UniformToFill - the box is sized to this cover's own aspect ratio, so for
-                                 a normal cover nothing is visibly cropped, and the rare clamped outlier
-                                 (or a ratio learned a hair off) fills the card instead of leaving empty
-                                 letterbox bands. -->
                             <Image x:Name="PanoramaIssueCoverImage" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                            <!-- Typographic placeholder (#18): hidden until AsyncCoverImage reports an empty decode for the Image above. -->
                             <views:PlaceholderCoverText />
-                            <!-- DogEarThumbnails hover peek (docs/superpowers/specs/2026-09-13-
-                                 preferences-cosmetic-toggles-design.md) - CE's real 2nd-page peek,
-                                 clipped to a triangular fold in the bottom-right corner (revised
-                                 after on-screen feedback that a full-height edge strip read as
-                                 broken layout, not a page peeking out). Populated/shown from
-                                 code-behind on hover, not a binding - the decode is lazy and needs a
-                                 staleness guard. Painted before (behind) the selection checkbox/
-                                 rating badge below, which still render on top at their own spot. -->
                             <Image x:Name="PanoramaDogEarImage" Width="34" Height="34"
                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                    Stretch="UniformToFill" IsVisible="False">
@@ -441,14 +293,11 @@
                                 </Image.Clip>
                             </Image>
                             <Border Classes="libScrim" />
-                            <!-- Binding spine + read-progress ring (docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md #1/#2):
-                                 one custom-rendered control, no bindings; hover is pushed in from OnCoverPointerEntered/Exited. -->
                             <views:TileCosmeticsOverlay />
                             <Border IsVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ShowUnreadBadge}">
                                 <Ellipse Classes="unreadDot" IsVisible="{Binding !IsRead}"
                                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" />
                             </Border>
-                            <!-- "Remote" pill: this book/series lives in another library (remote-library-sharing design 8). Bottom-right; hover names the library. -->
                             <Border IsVisible="{Binding IsRemote}" Background="{DynamicResource PbBadgeBrush}" CornerRadius="{StaticResource PbRadiusChip}" Padding="6,2"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
                                     ToolTip.Tip="{Binding RemoteSourceName, StringFormat='On {0}'}">
@@ -458,17 +307,9 @@
                                 </StackPanel>
                             </Border>
                             <Border IsVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ShowPublisherBadge}">
-                                <!-- Was a hardcoded #B814161B near-black scrim - fixed to the real
-                                     skin tokens (docs/superpowers/specs/2026-09-14-library-visual-
-                                     redesign-design.md §6): non-skin-reactive before, now reacts to
-                                     the active skin like every other Pb*Brush-driven element. -->
                                 <controls:BrandMark Classes="coverLogo" IsVisible="{Binding HasPublisher}"
                                                     Family="Publisher" Value="{Binding Publisher}" Year="{Binding Year}" Month="{Binding Month}" ShowText="False" />
                             </Border>
-                            <!-- Rating moved bottom-left (was language - now shown in the preview panel
-                                 + hover tooltip instead, docs/superpowers/specs/2026-09-14-library-
-                                 visual-redesign-design.md §3/§5). No selection-exclusion needed here
-                                 any more - nothing else competes for bottom-left. -->
                             <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8">
                                 <Border.IsVisible>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -480,11 +321,6 @@
                                     <TextBlock Text="{Binding Rating, StringFormat='{}{0:0.0}'}" />
                                 </Border>
                             </Border>
-                            <!-- Bottom-right is Selection > Dog-ear only now (§3) - the checkbox is
-                                 the only element declared here; the dog-ear peek image is a sibling
-                                 populated by code-behind (TryShowDogEarPeek), gated at hover time
-                                 against !row.IsSelected so it never fights the checkbox for the
-                                 corner. -->
                             <CheckBox Classes="tileSelect" Classes.forceVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasSelection}"
                                       IsChecked="{Binding IsSelected, Mode=OneWay}"
                                       Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleIssueSelectionCheckboxCommand}"
@@ -500,8 +336,6 @@
             </Button>
         </DataTemplate>
 
-        <!-- Bookshelf spines (Cosmetics pitch #19): the whole look is one custom-rendered SpineTile; the Button only carries the same
-             keyboard, click and focus wiring every other card has. The cell is as wide as the spine, packed by VirtualizingVariableWrapPanel. -->
         <DataTemplate x:Key="BookshelfIssueTemplate" x:DataType="models:IssueListRow">
             <Button Classes="card" Margin="0" Width="{Binding SpineWidth}" VerticalContentAlignment="Stretch" VerticalAlignment="Stretch"
                     KeyDown="OnCardKeyDown" PointerPressed="OnTilePointerPressed"
@@ -527,8 +361,6 @@
                 <Border Classes="libRow" Margin="4" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="{DynamicResource PbListRowPadding}">
                     <Grid ColumnDefinitions="44,*,Auto">
                         <Panel Grid.Column="0">
-                            <!-- Shared-element cover flight (docs/superpowers/specs/2026-09-04-
-                                 navigation-transition-system-design.md) - "issue-cover:{Id}". -->
                             <Border CornerRadius="{DynamicResource PbRadiusSm}" Width="44" Height="63"
                                     Background="{Binding CoverBrush}" ClipToBounds="True"
                                     controls:SharedElement.Key="{Binding Id, StringFormat='issue-cover:{0}'}"
@@ -546,7 +378,6 @@
                                        ToolTip.Tip="{Binding SeriesName}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <!-- "Remote" pill: this book/series lives in another library (remote-library-sharing design 8). Bottom-right; hover names the library. -->
                             <Border IsVisible="{Binding IsRemote}" Background="{DynamicResource PbBadgeBrush}" CornerRadius="{StaticResource PbRadiusChip}" Padding="6,2"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
                                     ToolTip.Tip="{Binding RemoteSourceName, StringFormat='On {0}'}">
@@ -583,8 +414,6 @@
                 <Border Classes="libRow plain" Margin="4" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{DynamicResource PbDetailsRowPadding}">
                 <Grid ColumnDefinitions="52,*">
                     <Panel Grid.Column="0">
-                        <!-- Shared-element cover flight (docs/superpowers/specs/2026-09-04-
-                             navigation-transition-system-design.md) - "issue-cover:{Id}". -->
                         <Border Width="36" Height="50" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding CoverBrush}" ClipToBounds="True"
                                 controls:SharedElement.Key="{Binding Id, StringFormat='issue-cover:{0}'}"
                                 controls:SharedElement.ImageSource="{Binding #DetailsIssueCoverImage.Source}">
@@ -594,9 +423,6 @@
                                   Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleIssueSelectionCheckboxCommand}"
                                   CommandParameter="{Binding}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4" />
                     </Panel>
-                    <!-- Configurable columns (4b §8) - one horizontal cell per visible DetailsColumn;
-                         a hidden column drops out of the StackPanel so the header row (same source,
-                         same fixed widths) stays aligned. -->
                     <ItemsControl Grid.Column="1" ItemsSource="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).DetailsColumns}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -629,8 +455,6 @@
                 <Border Classes="libRow" Margin="4" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="8">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <Panel Grid.Column="0">
-                            <!-- Shared-element cover flight (docs/superpowers/specs/2026-09-04-
-                                 navigation-transition-system-design.md) - "issue-cover:{Id}". -->
                             <Border CornerRadius="{DynamicResource PbRadiusSm}"
                                     Width="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).TilesThumbWidth}"
                                     Height="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).TilesThumbHeight}"
@@ -644,8 +468,6 @@
                                       CommandParameter="{Binding}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4" />
                         </Panel>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
-                            <!-- Tile text elements (docs/superpowers/specs/2026-10-04-list-layouts-design.md §7): Title is
-                                 this line; the other checked elements share the second. -->
                             <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
                                        IsVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).TileShowsTitle}"
                                        Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
@@ -713,19 +535,11 @@
             </Button>
         </DataTemplate>
 
-        <!-- ============ Series-granularity card templates ============
-             Mirrors the per-issue templates above field-for-field, retargeted at SeriesCardSample
-             instead of IssueListRow - the switchable one-card-per-series Granularity (docs/
-             superpowers/specs/2026-08-18-library-book-centric-redesign-design.md). Phase 4a's
-             PosterGridSeriesTemplate lives further down with its issue counterpart. -->
         <DataTemplate x:Key="SeriesPanoramaGridItemTemplate" x:DataType="models:SeriesCardSample">
             <Button Classes="card" Margin="0" Width="{Binding PanoramaCellWidth}"
                     KeyDown="OnCardKeyDown" PointerPressed="OnSeriesTilePointerPressed"
                     GotFocus="OnCardGotFocus" DoubleTapped="OnCardDoubleTapped">
                 <StackPanel>
-                    <!-- Shared-element cover flight (docs/superpowers/specs/2026-09-04-navigation-
-                         transition-system-design.md) - "series-cover:{SeriesId}", same scheme as the
-                         Poster grid series template. The Panel only exists so the stack peek can sit behind the cover. -->
                     <Panel>
                     <Border Classes="stackPeek" Margin="8,1,8,4" IsVisible="{Binding HasMultipleIssues}" />
                     <Border x:Name="SeriesPanoramaCoverBorder" Classes="cover panoramaCover" Margin="4" Background="{Binding CoverBrush}"
@@ -734,15 +548,8 @@
                             controls:SharedElement.ImageSource="{Binding #SeriesPanoramaCoverImage.Source}"
                             PointerEntered="OnCoverPointerEntered" PointerExited="OnCoverPointerExited">
                         <Grid>
-                            <!-- UniformToFill - see the issue Panorama template's note. -->
                             <Image x:Name="SeriesPanoramaCoverImage" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                            <!-- Typographic placeholder (#18): hidden until AsyncCoverImage reports an empty decode for the Image above. -->
                             <views:PlaceholderCoverText />
-                            <!-- DogEarThumbnails hover peek (docs/superpowers/specs/2026-09-13-
-                                 preferences-cosmetic-toggles-design.md) - sourced from
-                                 RepresentativeRow (the same issue CoverKey above is keyed to);
-                                 triangular bottom-right fold, see the issue templates' own copy for
-                                 the full rationale. -->
                             <Image x:Name="SeriesPanoramaDogEarImage" Width="34" Height="34"
                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                    Stretch="UniformToFill" IsVisible="False">
@@ -768,7 +575,6 @@
                                     </Border>
                                 </Panel>
                             </Border>
-                            <!-- "Remote" pill: this book/series lives in another library (remote-library-sharing design 8). Bottom-right; hover names the library. -->
                             <Border IsVisible="{Binding IsRemote}" Background="{DynamicResource PbBadgeBrush}" CornerRadius="{StaticResource PbRadiusChip}" Padding="6,2"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
                                     ToolTip.Tip="{Binding RemoteSourceName, StringFormat='On {0}'}">
@@ -781,7 +587,6 @@
                                 <controls:BrandMark Classes="coverLogo" IsVisible="{Binding HasPublisher}"
                                                     Family="Publisher" Value="{Binding Publisher}" Year="{Binding PublisherYear}" ShowText="False" />
                             </Border>
-                            <!-- Hover actions: Read and More (mouse shortcuts, not focusable - see the Poster template). -->
                             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <StackPanel.IsVisible>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -799,10 +604,6 @@
                                     <fi:SymbolIcon Symbol="MoreHorizontal" />
                                 </Button>
                             </StackPanel>
-                            <!-- Rating moved bottom-left (was language - now shown in the preview
-                                 panel + hover tooltip instead, docs/superpowers/specs/2026-09-14-
-                                 library-visual-redesign-design.md §3/§5); no selection-exclusion
-                                 needed any more. -->
                             <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4">
                                 <Border.IsVisible>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -814,7 +615,6 @@
                                     <TextBlock Text="{Binding RepresentativeRow.Rating, StringFormat='{}{0:0.0}'}" />
                                 </Border>
                             </Border>
-                            <!-- Bottom-right is Selection > Dog-ear only now (§3). -->
                             <CheckBox Classes="tileSelect" Classes.forceVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasSeriesSelection}"
                                       IsChecked="{Binding IsSelected, Mode=OneWay}"
                                       Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleSeriesSelectionCheckboxCommand}"
@@ -837,17 +637,12 @@
                     GotFocus="OnCardGotFocus" DoubleTapped="OnCardDoubleTapped">
                 <Border Classes="libRow" Margin="4" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{DynamicResource PbListRowPadding}">
                     <Grid ColumnDefinitions="44,*,Auto">
-                        <!-- Shared-element cover flight (docs/superpowers/specs/2026-09-04-
-                             navigation-transition-system-design.md) - "series-cover:{SeriesId}". -->
                         <Border Grid.Column="0" CornerRadius="{DynamicResource PbRadiusSm}" Width="44" Height="63"
                                 Background="{Binding CoverBrush}" ClipToBounds="True"
                                 controls:SharedElement.Key="{Binding SeriesId, StringFormat='series-cover:{0}'}"
                                 controls:SharedElement.ImageSource="{Binding #SeriesListCoverImage.Source}">
                             <Grid>
                                 <Image x:Name="SeriesListCoverImage" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                                <!-- Always visible (not hover-gated like the grid-card templates above) -
-                                     this thumbnail is too small to have a Border.cover-class hover parent
-                                     to key off, and a permanently tiny checkbox is unobtrusive at this scale. -->
                                 <CheckBox Classes="tileSelect forceVisible"
                                           IsChecked="{Binding IsSelected, Mode=OneWay}"
                                           Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleSeriesSelectionCheckboxCommand}"
@@ -860,9 +655,7 @@
                             <TextBlock Text="{Binding Sub}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,2,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <!-- Series status chip (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #10) - hidden for Unknown. -->
                             <controls:SeriesStatusChip Status="{Binding SeriesStatusLabel}" />
-                            <!-- "Remote" pill: this book/series lives in another library (remote-library-sharing design 8). Bottom-right; hover names the library. -->
                             <Border IsVisible="{Binding IsRemote}" Background="{DynamicResource PbBadgeBrush}" CornerRadius="{StaticResource PbRadiusChip}" Padding="6,2"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
                                     ToolTip.Tip="{Binding RemoteSourceName, StringFormat='On {0}'}">
@@ -900,8 +693,6 @@
                     GotFocus="OnCardGotFocus" DoubleTapped="OnCardDoubleTapped">
                 <Border Classes="libRow plain" Margin="4" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{DynamicResource PbDetailsRowPadding}">
                 <Grid ColumnDefinitions="52,*,110,70,70,140">
-                    <!-- Shared-element cover flight (docs/superpowers/specs/2026-09-04-navigation-
-                         transition-system-design.md) - "series-cover:{SeriesId}". -->
                     <Border Grid.Column="0" Width="36" Height="50" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding CoverBrush}" ClipToBounds="True"
                             controls:SharedElement.Key="{Binding SeriesId, StringFormat='series-cover:{0}'}"
                             controls:SharedElement.ImageSource="{Binding #SeriesDetailsCoverImage.Source}">
@@ -935,8 +726,6 @@
                     GotFocus="OnCardGotFocus" DoubleTapped="OnCardDoubleTapped">
                 <Border Classes="libRow" Margin="4" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8">
                     <Grid ColumnDefinitions="Auto,*,Auto">
-                        <!-- Shared-element cover flight (docs/superpowers/specs/2026-09-04-
-                             navigation-transition-system-design.md) - "series-cover:{SeriesId}". -->
                         <Border Grid.Column="0" CornerRadius="{DynamicResource PbRadiusSm}"
                                 Width="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).TilesThumbWidth}"
                                 Height="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).TilesThumbHeight}"
@@ -1036,25 +825,12 @@
             </Button>
         </DataTemplate>
 
-        <!-- ============ Poster grid (UI rework Phase 4a) ============
-             The single grid template replacing Compact/Comfortable/Cover-only. Size comes from
-             PosterCardWidth/Height (the density slider); the title row shows per
-             EffectiveShowTileTitles. Root stays a Button so ContextMenu/Command/OnCardKeyDown/
-             OnTilePointerPressed carry over unchanged; the glow ring lives on the inner
-             Border.posterCover via a Button.card:pointerover selector. Scrim + pbChip + unread dot
-             per docs/superpowers/specs/2026-08-27-library-browsing-4a-poster-grid-design.md. -->
         <DataTemplate x:Key="PosterGridIssueTemplate" x:DataType="models:IssueListRow">
             <Button Classes="card" Margin="0"
                     Width="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCardWidth}"
                     KeyDown="OnCardKeyDown" PointerPressed="OnTilePointerPressed" DoubleTapped="OnCardDoubleTapped"
                     GotFocus="OnCardGotFocus">
                 <Grid RowDefinitions="*,Auto">
-                    <!-- Shared-element cover flight source/destination (docs/superpowers/specs/
-                         2026-09-04-navigation-transition-system-design.md) - key matches
-                         MainViewModel.GoReaderForIssue's own "issue-cover:{issueId}" scheme.
-                         ImageSource reads the sibling Image's own Source (set asynchronously by
-                         AsyncCoverImage once decoded) rather than a separate eager bind - a cache
-                         miss just means no flight plays (edge case already handled), not a crash. -->
                     <Border x:Name="PosterIssueCoverBorder" Grid.Row="0" Classes="cover posterCover" Background="{Binding CoverBrush}"
                             Height="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCoverHeight}"
                             controls:SharedElement.Key="{Binding Id, StringFormat='issue-cover:{0}'}"
@@ -1062,18 +838,7 @@
                             PointerEntered="OnCoverPointerEntered" PointerExited="OnCoverPointerExited">
                         <Grid>
                             <Image x:Name="PosterIssueCoverImage" views:AsyncCoverImage.GridMode="True" views:AsyncCoverImage.DecodeWidth="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCardWidth}" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                            <!-- Typographic placeholder (#18): hidden until AsyncCoverImage reports an empty decode for the Image above. -->
                             <views:PlaceholderCoverText />
-                            <!-- Optional overlay parts are LazyParts (docs/superpowers/specs/2026-09-19-library-scroll-
-                                 smoothness-design.md §4): Avalonia builds every control in a template even inside an
-                                 IsVisible="False" parent, and the scroll harness priced these parts at ~85 % of a card's
-                                 realization cost. Each one is built only while its IsActive binding is true, in the same
-                                 Grid slot (same z-order) the eager element occupied. -->
-                            <!-- DogEarThumbnails hover peek (docs/superpowers/specs/2026-09-13-
-                                 preferences-cosmetic-toggles-design.md) - see the Panorama template's
-                                 own copy of this element for the full rationale. Only exists while the
-                                 pointer is over the cover AND the setting is on; the hover handler finds it by name
-                                 (IsPointerOver is already true when PointerEntered runs, so it is built by then). -->
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -1093,11 +858,6 @@
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
-                            <!-- Plugin API v2 DrawThumbnailOverlay hook (docs/superpowers/specs/
-                                 2026-09-05-plugin-api-v2-remaining-hooks-plan.md §12) - built only when a plugin
-                                 implements this hook (stays absent, no visible change, otherwise). Keyed by
-                                 the raw issue id (not CoverKey above) - this hook looks up the real
-                                 Issue entity to run the plugin against, not a cover-file fingerprint. -->
                             <controls:LazyPart IsActive="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasThumbnailOverlayPlugin}">
                                 <controls:LazyPart.ContentTemplate>
                                     <DataTemplate x:DataType="models:IssueListRow">
@@ -1140,10 +900,6 @@
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
-                            <!-- Rating moved bottom-left (was language - now shown in the preview
-                                 panel + hover tooltip instead, docs/superpowers/specs/2026-09-14-
-                                 library-visual-redesign-design.md §3/§5); no selection-exclusion
-                                 needed any more. -->
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -1161,8 +917,6 @@
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
-                            <!-- Bottom-right is Selection > Dog-ear only now (§3). The checkbox is invisible (opacity 0)
-                                 unless the pointer is over the cover or a selection is active, so it is built only then. -->
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.Or}">
@@ -1190,7 +944,6 @@
                                    ToolTip.Tip="{Binding SeriesName}" />
                         <TextBlock Text="{Binding Number, StringFormat='#{0}'}" Classes="pbTextCaption"
                                    IsVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasBuiltInCaptions}" />
-                        <!-- Custom caption lines (CE's First/Second/Third Line), built only for a list that has them. -->
                         <controls:LazyPart IsActive="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasCustomCaptions}">
                             <controls:LazyPart.ContentTemplate>
                                 <DataTemplate x:DataType="models:IssueListRow">
@@ -1237,12 +990,6 @@
                     KeyDown="OnCardKeyDown" PointerPressed="OnSeriesTilePointerPressed" DoubleTapped="OnCardDoubleTapped"
                     GotFocus="OnCardGotFocus">
                 <Grid RowDefinitions="*,Auto">
-                    <!-- Shared-element cover flight source/destination (docs/superpowers/specs/
-                         2026-09-04-navigation-transition-system-design.md) - key matches
-                         MainViewModel.GoDetailForSeries's own "series-cover:{seriesId}" scheme
-                         (keyed on the SERIES id, not CoverIssueId - sidesteps ever needing to agree
-                         on which issue is "the cover" across screens; both ends resolve their own
-                         cover art independently for the same series id). -->
                     <controls:LazyPart Grid.Row="0" IsActive="{Binding HasMultipleIssues}">
                         <controls:LazyPart.ContentTemplate>
                             <DataTemplate x:DataType="models:SeriesCardSample">
@@ -1260,13 +1007,7 @@
                             PointerEntered="OnCoverPointerEntered" PointerExited="OnCoverPointerExited">
                         <Grid>
                             <Image x:Name="PosterSeriesCoverImage" views:AsyncCoverImage.GridMode="True" views:AsyncCoverImage.DecodeWidth="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCardWidth}" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                            <!-- Typographic placeholder (#18): hidden until AsyncCoverImage reports an empty decode for the Image above. -->
                             <views:PlaceholderCoverText />
-                            <!-- DogEarThumbnails hover peek (docs/superpowers/specs/2026-09-13-
-                                 preferences-cosmetic-toggles-design.md) - see the issue templates'
-                                 own copy of this element for the full rationale. Optional overlay parts are
-                                 LazyParts (docs/superpowers/specs/2026-09-19-library-scroll-smoothness-design.md §4):
-                                 built only while their IsActive binding is true, in the same Grid slot as before. -->
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -1317,7 +1058,6 @@
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
-                            <!-- Top-right is the unread count OR this check, never both (HasUnread and IsAllRead exclude each other). -->
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -1334,8 +1074,6 @@
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
-                            <!-- Hover actions: Read and More. Built only while the pointer is over the cover, and not focusable:
-                                 they are mouse shortcuts for what Enter and the context-menu key already do. -->
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -1359,10 +1097,6 @@
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
-                            <!-- Rating moved bottom-left (was language - now shown in the preview
-                                 panel + hover tooltip instead, docs/superpowers/specs/2026-09-14-
-                                 library-visual-redesign-design.md §3/§5); no selection-exclusion
-                                 needed any more. -->
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
@@ -1380,8 +1114,6 @@
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
-                            <!-- Bottom-right is Selection > Dog-ear only now (§3). Invisible (opacity 0) unless the pointer
-                                 is over the cover or a selection is active, so it is built only then. -->
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.Or}">
@@ -1409,7 +1141,6 @@
                                    ToolTip.Tip="{Binding Name}" />
                         <TextBlock Text="{Binding Sub}" Classes="pbTextCaption" TextTrimming="CharacterEllipsis"
                                    IsVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasBuiltInCaptions}" />
-                        <!-- Custom caption lines (CE's First/Second/Third Line), built only for a list that has them. -->
                         <controls:LazyPart IsActive="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasCustomCaptions}">
                             <controls:LazyPart.ContentTemplate>
                                 <DataTemplate x:DataType="models:SeriesCardSample">
@@ -1449,17 +1180,6 @@
                 </Grid>
             </Button>
         </DataTemplate>
-        <!-- Mixed-membership Collection grid (docs/superpowers/specs/2026-08-27-collections-
-             design.md, step 9) - a trimmed PosterGridIssueTemplate: no selection checkbox/publisher
-             badge/unread dot, since a Collection's grid isn't multi-select-aware and members span
-             three entity kinds those badges don't uniformly apply to. Series/Issue tiles resolve
-             their cover lazily via CoverKey; Book tiles carry an already-decoded CoverImage
-             instead (see LibraryTile's own doc comment) - stacking both Images is simpler than a
-             null-check converter, since whichever one is unbound just renders nothing.
-             Shared-element cover flight (docs/superpowers/specs/2026-09-04-navigation-transition-
-             system-design.md), same idiom as every other grid template - LibraryTile.SharedElementKey
-             is precomputed per-kind (null for Book, matching DetailHero's own no-participation
-             convention for Book Detail). -->
         <DataTemplate x:Key="CollectionTileTemplate" x:DataType="models:LibraryTile">
             <Button Classes="card" Margin="0"
                     Width="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCardWidth}"
@@ -1479,8 +1199,6 @@
                     <StackPanel Grid.Row="1" Margin="0,8,0,0" Spacing="1" ClipToBounds="True"
                                 Height="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterTitleTextHeight}"
                                 IsVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).EffectiveShowTileTitles}">
-                        <!-- Follows "Show titles" like the other poster tiles: the panel's ItemHeight (PosterCardHeight) drops the
-                             title row when titles are off, so an always-visible title here overlapped the next row. -->
                         <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding Title}" />
@@ -1491,42 +1209,20 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- DragDrop.AllowDrop on the screen root so a file/folder drop anywhere on the Library screen
-         imports it (docs/superpowers/specs/2026-08-31-drag-and-drop-import-design.md) - matches CE's
-         "drop anywhere on the list" behavior. No drag-over affordance, same as CE. -->
-    <!-- Master-Detail redesign (docs/superpowers/specs/2026-09-14-library-visual-redesign-
-         design.md §1): row 1 gains 3 columns - list (existing content, unchanged, implicit
-         Grid.Column="0") | GridSplitter | live preview panel. The Collections/Reading Lists/Smart
-         Lists sidebar lives in MainWindow.axaml (shell chrome), not here - it was never a column of
-         this Grid, see the design doc's implementation-time correction. -->
     <Grid x:Name="RootGrid" RowDefinitions="Auto,Auto,*"
           DragDrop.AllowDrop="True" DragDrop.DragOver="OnDragOver" DragDrop.Drop="OnDrop">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
-            <!-- Real pixel width, not Auto - GridSplitter can only resize a column with a literal
-                 size. Initialized from LibraryPreviewPanelWidth and persisted back to it in
-                 LibraryScreen.axaml.cs (a GridLength can't bind directly to a double VM property).
-                 ColumnDefinition doesn't get an auto-generated code-behind field for x:Name the way
-                 Controls do, so it's accessed via RootGrid.ColumnDefinitions[2] instead. -->
             <ColumnDefinition Width="320" MinWidth="280" MaxWidth="480" />
         </Grid.ColumnDefinitions>
 
-        <!-- ============ Toolbar (extracted to Views/LibraryToolbar.axaml, 4b §1) ============ -->
         <views:LibraryToolbar x:Name="Toolbar" Grid.Row="0" Grid.ColumnSpan="3" />
 
-        <!-- ============ Collection banner (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md) - the active collection's face; collapsed
-             (Auto row, invisible) for "All Series". ============ -->
         <views:CollectionBanner x:Name="Banner" Grid.Row="1" Grid.ColumnSpan="3" />
 
-        <!-- ============ Poster grid (UI rework Phase 4a) - one grid replacing Compact/
-             Comfortable/Cover-only. Same 4-way inner split (Issue/Series x grouped/ungrouped);
-             PosterCardWidth/Height (density slider) size the wrap panel, EffectiveShowTileTitles
-             gates each tile's own text row. ============ -->
         <controls:SmoothScrollViewer x:Name="PosterGridScrollViewer" Grid.Row="2" IsVisible="{Binding IsPosterGrid}">
             <Grid RowDefinitions="Auto,*">
-                <!-- Continue reading strip: first thing in the scroller, so it scrolls away with the grid. Not a Panel on
-                     purpose: the pinned-header lookup walks this Grid's Panel children to find the grids. -->
                 <views:LibraryContinueStrip Grid.Row="0" IsVisible="{Binding ShowContinueStrip}" />
                 <Panel Grid.Row="1" IsVisible="{Binding IsIssueGranularity}">
                     <ItemsControl IsVisible="{Binding !IssueList.IsGrouped}" ItemsSource="{Binding IssueList.Rows}"
@@ -1601,16 +1297,8 @@
             </Grid>
         </controls:SmoothScrollViewer>
 
-        <!-- ============ Panorama comfortable grid ============ -->
-        <!-- Variable per-cover tile width (each card binds its own IssueListRow/SeriesCardSample
-             .PanoramaWidth, derived from the real cover aspect ratio) on a virtualizing panel that
-             packs rows from those widths without decoding every cover - VirtualizingVariableWrapPanel,
-             not the uniform-cell VirtualizingWrapPanel the other grids ride. Landscape covers wide,
-             portrait covers narrow, side by side - the reason Panorama exists. -->
         <controls:SmoothScrollViewer x:Name="PanoramaScrollViewer" Grid.Row="2" IsVisible="{Binding IsPanoramaGrid}">
             <Grid RowDefinitions="Auto,*">
-                <!-- Continue reading strip: first thing in the scroller, so it scrolls away with the grid. Not a Panel on
-                     purpose: the pinned-header lookup walks this Grid's Panel children to find the grids. -->
                 <views:LibraryContinueStrip Grid.Row="0" IsVisible="{Binding ShowContinueStrip}" />
                 <Panel Grid.Row="1" IsVisible="{Binding IsIssueGranularity}">
                     <ItemsControl IsVisible="{Binding !IssueList.IsGrouped}" ItemsSource="{Binding IssueList.Rows}"
@@ -1669,9 +1357,6 @@
             </Grid>
         </controls:SmoothScrollViewer>
 
-        <!-- ============ Bookshelf (Cosmetics pitch #19) ============ -->
-        <!-- Spines packed by their own width on shelf rows. ShelfBoards draws a board at the foot of every row behind the panel (same grid, same margin,
-             so it scrolls with the spines). Same 4-way inner split as the other grids (Issue/Series x grouped/ungrouped). -->
         <controls:SmoothScrollViewer x:Name="BookshelfScrollViewer" Grid.Row="2" IsVisible="{Binding IsBookshelfView}">
             <Grid RowDefinitions="Auto,*">
                 <views:LibraryContinueStrip Grid.Row="0" IsVisible="{Binding ShowContinueStrip}" />
@@ -1742,9 +1427,6 @@
             </Grid>
         </controls:SmoothScrollViewer>
 
-        <!-- ============ List ============ -->
-        <!-- One virtualized ListBox per granularity over the flat FlatRows/FlatCovers projection
-             (grouped => GridSectionHeader rows interleaved). See the ListBox.virtualRows style. -->
         <Panel Grid.Row="2" IsVisible="{Binding IsListView}">
             <ListBox x:Name="ListModeIssueBox" Classes="virtualRows" IsVisible="{Binding IsIssueGranularity}"
                      ItemsSource="{Binding IssueList.FlatRows}"
@@ -1770,17 +1452,9 @@
             </ListBox>
         </Panel>
 
-        <!-- ============ Details ============ -->
         <DockPanel Grid.Row="2" IsVisible="{Binding IsDetailsTableView}" Margin="24,18,24,0">
-            <!-- Configurable, click-to-sort header (4b §8) - same DetailsColumns source + fixed
-                 widths as each data row, so hiding a column keeps both aligned. Right-click for the
-                 column picker. -->
-            <!-- Left margin 5 = the row Border's 4px ring-gutter Margin + its 1px border, so header cells
-                 stay aligned with the row cells (rows are wrapped in Border.libRow for the focus ring). -->
             <Grid DockPanel.Dock="Top" ColumnDefinitions="52,*" Margin="4,0,16,8" IsVisible="{Binding IsIssueGranularity}"
                   controls:ContextMenuHost.Provider="{Binding DetailsColumnsMenuProvider}">
-                <!-- Drag a header to move its column, the grip after it to resize (LibraryScreen.DetailsHeader.cs,
-                     docs/superpowers/specs/2026-10-04-list-layouts-design.md §8). -->
                 <ItemsControl x:Name="DetailsHeaderItems" Grid.Column="1" ItemsSource="{Binding DetailsColumns}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -1846,11 +1520,8 @@
             </Panel>
         </DockPanel>
 
-        <!-- ============ Tiles ============ -->
         <controls:SmoothScrollViewer x:Name="TilesScrollViewer" Grid.Row="2" IsVisible="{Binding IsTilesView}">
             <Grid RowDefinitions="Auto,*">
-                <!-- Continue reading strip: first thing in the scroller, so it scrolls away with the grid. Not a Panel on
-                     purpose: the pinned-header lookup walks this Grid's Panel children to find the grids. -->
                 <views:LibraryContinueStrip Grid.Row="0" IsVisible="{Binding ShowContinueStrip}" />
                 <Panel Grid.Row="1" IsVisible="{Binding IsIssueGranularity}">
                     <ItemsControl IsVisible="{Binding !IssueList.IsGrouped}" ItemsSource="{Binding IssueList.Rows}"
@@ -1909,10 +1580,6 @@
             </Grid>
         </controls:SmoothScrollViewer>
 
-        <!-- ============ Mixed-membership Collection grid (Step 9) - only shown for a collection
-             with at least one Issue/Book member; a series-only collection keeps using whichever
-             normal view-mode grid above is active (full sort/group support, no need to duplicate
-             it here). ============ -->
         <controls:SmoothScrollViewer x:Name="CollectionGridScrollViewer" Grid.Row="2" IsVisible="{Binding IsCollectionView}">
             <ItemsControl ItemsSource="{Binding CollectionTiles}" ItemTemplate="{StaticResource CollectionTileTemplate}" Margin="24,22,24,40">
                 <ItemsControl.ItemsPanel>
@@ -1921,12 +1588,6 @@
             </ItemsControl>
         </controls:SmoothScrollViewer>
 
-        <!-- ============ Pinned group header ============ -->
-        <!-- One floating copy of the current group's header for the grouped cover grids (docs/superpowers/specs/2026-10-04-
-             library-redesign-design.md, Slice 2). The grouped grids are nested ItemsControls, not a flat list, so a header
-             cannot stick natively; LibraryScreen.axaml.cs shows this once a group's own header has scrolled under the top
-             edge and hides it as the next group's header arrives. No push-off animation. Opaque, so it covers the real
-             header while that one is still half in view. -->
         <Border x:Name="PinnedGroupHeader" Grid.Row="2" IsVisible="False" IsHitTestVisible="False" VerticalAlignment="Top"
                 Background="{DynamicResource PbSurface1Brush}" Padding="24,10,24,8" Margin="0,0,18,0">
             <StackPanel Orientation="Horizontal">
@@ -1935,11 +1596,6 @@
             </StackPanel>
         </Border>
 
-        <!-- ============ A-Z jump indexer ============ -->
-        <!-- Approximate scroll-to-letter (docs/superpowers/specs/2026-08-09-library-toolbar-design.md
-             Phase B) - no virtualized ListBox backs this grid, so there's no real ScrollIntoView;
-             LibraryScreen.axaml.cs estimates a row-based offset instead. Only meaningful against an
-             alphabetically-sorted, ungrouped flat list (Phase C's ShowAlphabetIndex). -->
         <Border Grid.Row="2" IsVisible="{Binding ShowAlphabetIndex}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
                 Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
                 BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="2,6">
@@ -1949,7 +1605,6 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:AlphabetIndexEntry">
-                        <!-- Letters with nothing in the current view dim (Classes.empty) and do nothing on click. -->
                         <Button Classes="alphaLetter" Classes.empty="{Binding !HasItems}"
                                 Content="{Binding Letter}" Click="OnAlphabetIndexLetterClick" Tag="{Binding Letter}"
                                 Background="Transparent" BorderThickness="0" Padding="4,1" FontSize="10"
@@ -1960,8 +1615,6 @@
             </ItemsControl>
         </Border>
 
-        <!-- Empty state (4b §9) - message + action chosen by VM computed properties: a zero-result
-             search, a filter with no matches, or an entirely empty library. -->
         <StackPanel Grid.Row="2" Spacing="12" IsVisible="{Binding ShowEmptyState}"
                     HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="320">
             <fi:SymbolIcon Symbol="Layer" FontSize="{StaticResource PbIconSizeXl}" HorizontalAlignment="Center" Foreground="{DynamicResource PbTextFaintBrush}" />
@@ -1974,10 +1627,6 @@
 
         <views:CollectionEmptyState Grid.Row="2" />
 
-        <!-- ============ Live preview panel (docs/superpowers/specs/2026-09-14-library-visual-
-             redesign-design.md §1/§4) - GridSplitter and panel share one visibility switch
-             (ShowPreviewPanelColumn) so a hidden panel leaves no stranded splitter and no dead
-             Auto-width column; the list column's * genuinely reclaims that space. ============ -->
         <GridSplitter Grid.Row="2" Grid.Column="1" Width="6" ResizeDirection="Columns"
                       Background="{DynamicResource PbBorderBrush}"
                       IsVisible="{Binding ShowPreviewPanelColumn}" />
@@ -1986,8 +1635,6 @@
             <views:LibraryPreviewPanel x:Name="PreviewPanel" />
         </Border>
 
-        <!-- ============ Add-issue overlay (4b §6) - centered FloatingPanel over the grid, state on
-             LibraryScreenViewModel (no MainViewModel extraction). Escape / backdrop click close. ============ -->
         <Border Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3" IsVisible="{Binding IsAddIssueOpen}" Background="#B0000000"
                 PointerPressed="OnAddIssueBackdropPressed" />
         <Border Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3" IsVisible="{Binding IsAddIssueOpen}" Classes="floatingPanel"
@@ -2018,10 +1665,6 @@
                             Content="Right to Left" Command="{Binding SetNewIssueReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.RightToLeft}" />
                 </StackPanel>
 
-                <!-- Plugin API v2 NewBooks hook (docs/superpowers/specs/2026-09-05-plugin-api-v2-
-                     remaining-hooks-plan.md §5) - CE's own File-menu peer entries next to "New
-                     Comic", adapted as peer buttons next to the manual Add flow. Hidden entirely
-                     when nothing's registered. -->
                 <StackPanel Spacing="4" IsVisible="{Binding HasNewBooksPluginCommands}">
                     <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,4" />
                     <ItemsControl ItemsSource="{Binding NewBooksPluginCommands}">
@@ -2045,13 +1688,7 @@
             </StackPanel>
         </Border>
 
-        <!-- ShowToolTips hover tooltip (docs/superpowers/specs/2026-09-13-preferences-cosmetic-
-             toggles-design.md) - one shared Popup, repositioned per hovered tile from code-behind
-             (LibraryScreen.axaml.cs), rather than one Popup per realized tile. DataContext is set to
-             the hovered IssueListRow in code-behind too. -->
         <Popup x:Name="ComicHoverTooltipPopup" Placement="Bottom" VerticalOffset="6" IsLightDismissEnabled="False">
-            <!-- Floating-panel look, capped height (2026-10-20 Library pass Q3). A series tile shows the series (Q2), not its first issue:
-                 two typed content blocks, the code-behind shows the one that matches the hovered tile. -->
             <Border x:Name="ComicHoverTooltipCard" Classes="comicHoverTooltip" Width="280" MaxHeight="320" ClipToBounds="True"
                     Background="{DynamicResource PbPanelFloatingBackground}" BorderBrush="{DynamicResource PbPanelFloatingBorder}"
                     BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" BoxShadow="{DynamicResource PbElevationShadow}"
@@ -2077,9 +1714,6 @@
                                    Foreground="{DynamicResource PbTextMutedBrush}" />
                         <TextBlock Text="{Binding Format}" FontSize="10" IsVisible="{Binding HasFormat}"
                                    Foreground="{DynamicResource PbTextMutedBrush}" />
-                        <!-- Language moved here from the tile corner (docs/superpowers/specs/
-                             2026-09-14-library-visual-redesign-design.md §5) - already a field on
-                             IssueListRow, no new model property needed. -->
                         <TextBlock Text="{Binding LanguageIso}" FontSize="10" IsVisible="{Binding HasLanguage}"
                                    Foreground="{DynamicResource PbTextMutedBrush}" />
                     </StackPanel>

@@ -3,12 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddScrapePermanentlySkipped</c> migration (docs/superpowers/specs/2026-09-24-
-/// comicvine-scraper-fidelity-plan.md Step 16) applies cleanly, <see cref="Issue.ScrapePermanentlySkipped"/>
-/// round-trips, and defaults to false for a pre-existing row. A full down-migrate is deliberately not
-/// tested here, same reasoning as <see cref="AddMetronScrapeFieldsMigrationTests"/>.
-/// </summary>
 public class AddScrapePermanentlySkippedMigrationTests : IDisposable
 {
     private readonly string _dbPath;

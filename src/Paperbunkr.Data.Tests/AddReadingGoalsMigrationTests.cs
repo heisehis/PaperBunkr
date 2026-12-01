@@ -3,11 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddReadingGoals</c> migration (docs/superpowers/specs/2026-09-23-insights-reading-
-/// goals-design.md) applies cleanly on a full migrate and that the new schema round-trips. A full
-/// down-migrate is deliberately not tested here, same reasoning as <see cref="AddLibrarySnapshotsMigrationTests"/>.
-/// </summary>
 public class AddReadingGoalsMigrationTests : IDisposable
 {
     private readonly string _dbPath;

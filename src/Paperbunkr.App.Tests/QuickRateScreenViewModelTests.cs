@@ -5,9 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>First test coverage for <see cref="QuickRateScreenViewModel"/> - previously had none.
-/// Exercises the docs/superpowers/specs/2026-09-13-activity-tab-event-log-expansion-design.md
-/// RatingChanged activity logging added to <see cref="QuickRateScreenViewModel.Save"/>.</summary>
 public class QuickRateScreenViewModelTests : IDisposable
 {
     private readonly string _dbPath;
@@ -76,7 +73,6 @@ public class QuickRateScreenViewModelTests : IDisposable
 
         var vm = CreateViewModel();
         vm.Load(_issueId);
-        // vm.Rating is already 3 from Load - saving without changing it must not log anything.
 
         vm.SaveCommand.Execute(null);
 

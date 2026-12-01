@@ -1445,14 +1445,20 @@ public partial class PageCanvas : Control
     {
         base.OnPropertyChanged(change);
 
-        // Split-page part navigation (docs/superpowers/specs/2026-09-05-reader-polish-backlog-
-        // finish-design.md §1) - recomputed unconditionally, ahead of every early-return branch
-        // below, so the "Part X/Y" label stays live for every relevant change (page, zoom, pan, fit,
-        // bounds) regardless of which branch a given property change falls into. Cheap no-op for any
-        // unrelated property change - UpdatePartLabel itself no-ops in continuous mode or with no
-        // page loaded.
+        // Pointer-over and other unrelated properties can change while this screen is being
+        // removed, after its decoder has released the page. Only inspect page geometry when a
+        // property that actually affects the part label changes.
         OnPanelPropertyChanged(change);
-        UpdatePartLabel();
+        if (change.Property == PageProperty || change.Property == SecondaryPageProperty
+            || change.Property == BoundsProperty || change.Property == ZoomLevelProperty
+            || change.Property == PanOffsetXProperty || change.Property == PanOffsetYProperty
+            || change.Property == FitModeProperty || change.Property == FitOnlyIfOversizedProperty
+            || change.Property == ReadingModeProperty || change.Property == ManualRotationDegreesProperty
+            || change.Property == AutoRotateProperty || change.Property == PageRotationOverrideDegreesProperty
+            || change.Property == PanelsProperty || change.Property == GuidedViewProperty)
+        {
+            UpdatePartLabel();
+        }
 
         if (change.Property == DecoderProperty)
         {

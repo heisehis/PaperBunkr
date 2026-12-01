@@ -7,7 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary><see cref="MetronAuth"/> and <see cref="MetronAuthProbe"/> (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md Part 1).</summary>
 public class MetronAuthTests : IDisposable
 {
     private readonly string _dbPath;

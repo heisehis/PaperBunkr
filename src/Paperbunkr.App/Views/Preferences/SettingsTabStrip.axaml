@@ -7,10 +7,6 @@
              x:Class="Paperbunkr.App.Views.Preferences.SettingsTabStrip"
              ClipToBounds="False">
 
-    <!-- Tab strip under a Preferences section's title (docs/superpowers/specs/2026-09-26-preferences-reader-organize-tabs-design.md).
-         Same look as the Library Health / folder-management Button.segTab pair (selected = Surface3 fill, semibold), on a real
-         TabStrip so screen readers get tab roles and the arrow keys move between tabs. Pb* tokens only, so skins apply.
-         These styles are scoped to this control, so the bare TabStripItem selector touches nothing else. -->
     <UserControl.Styles>
         <Style Selector="TabStripItem">
             <Setter Property="MinHeight" Value="0" />
@@ -31,7 +27,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
-        <!-- The stock selected-item underline pipe: the fill above already marks the selection. -->
         <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
             <Setter Property="IsVisible" Value="False" />
         </Style>

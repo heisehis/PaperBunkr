@@ -7,7 +7,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Pure scoring + ranking coverage for <see cref="QuickOpenMatcher"/>.</summary>
 public class QuickOpenMatcherTests
 {
     private static QuickOpenEntry Entry(string primary, QuickOpenKind kind = QuickOpenKind.Series, DateTime? recency = null) =>

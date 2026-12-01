@@ -2,12 +2,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// Regression guard for the sandbox fence (docs/superpowers/specs/2026-08-28-plugin-api-v3-data-
-/// manager-design.md §7): a <c>.csx</c> script must fail to <em>compile</em> (not throw at invoke
-/// time) when it reaches for an internal engine type or tries to <c>#r</c> an assembly outside the
-/// fixed reference set.
-/// </summary>
 public sealed class PluginSandboxTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "pb-sandbox-" + Guid.NewGuid().ToString("N"));
@@ -57,11 +51,6 @@ public sealed class PluginSandboxTests : IDisposable
     [Fact]
     public void Script_OpeningItsOwnPaperbunkrDbContext_FailsToCompile()
     {
-        // PaperbunkrDbContext's constructor stays public (broad first-party test usage), but a
-        // script still can't open one: the constructor needs DbContextOptions<T> from
-        // Microsoft.EntityFrameworkCore, which is neither in the fixed reference set nor reachable
-        // via #r, and BlockedMetadataReferenceResolver denies pulling the EF Core family in
-        // transitively too - so DbContext / DbContextOptions never become nameable.
         var cmd = Compile("""
             var ctx = new Paperbunkr.Data.PaperbunkrDbContext(null);
             return ctx.Issues.Count();
@@ -73,9 +62,6 @@ public sealed class PluginSandboxTests : IDisposable
     [Fact]
     public void Script_UsingHashRToPullInEntityFrameworkCore_FailsToCompile()
     {
-        // The spec flagged this as unverified: Roslyn's default resolver DOES honour #r against
-        // loaded assemblies / package folders. BlockedMetadataReferenceResolver closes it - the #r
-        // contributes nothing, so naming an EF Core type is a compile error.
         var cmd = Compile("""
             #r "Microsoft.EntityFrameworkCore"
             return typeof(Microsoft.EntityFrameworkCore.DbContext).Name;
@@ -87,8 +73,6 @@ public sealed class PluginSandboxTests : IDisposable
     [Fact]
     public void Script_with_editor_hash_r_lines_for_the_api_assemblies_still_compiles()
     {
-        // The scaffolded template's editor-help lines (Plugin API 4.5 §A3): any path, as long as it names an assembly the script is
-        // already given. A path that doesn't even exist still resolves to the host's own copy.
         var cmd = Compile("""
             #r "C:\nowhere\Paperbunkr.Plugins.Abstractions.dll"
             #r "D:\also\nowhere\Paperbunkr.Data.dll"
@@ -110,7 +94,6 @@ public sealed class PluginSandboxTests : IDisposable
     [Fact]
     public void Script_UsingOnlyTheCuratedSurface_StillCompiles()
     {
-        // The fence must not break a well-formed plugin: entities + IPluginEnvironment are fine.
         var cmd = Compile("return Environment.App.GetLibraryBooks().Count();");
         Assert.False(cmd.IsBroken);
         Assert.Null(cmd.CompileError);

@@ -13,10 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Keyboard focus reclaim for the Wanted screen (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md): the
-/// Queue/Series/Releases bodies are permanently attached and toggled by <c>IsVisible</c>, so a tab switch hides whatever held focus.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class WantedScreenFocusTests : IDisposable
 {

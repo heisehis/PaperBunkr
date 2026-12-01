@@ -5,10 +5,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Preferences &gt; Keyboard Shortcuts on the input service (docs/superpowers/specs/2026-10-03-input-service-design.md §9): rows and groups, capture, removing and resetting bindings, conflict
-/// flagging, and layout import/export. These replace the registry-and-database tests the editor had before (one binding row per command, a curated key list, "never zero bindings").
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ShortcutsEditorViewModelTests : IDisposable
 {
@@ -54,8 +50,6 @@ public class ShortcutsEditorViewModelTests : IDisposable
         editor.Groups.SelectMany(g => g.Rows).Single(r => r.ActionId == actionId);
 
     private static InputBinding Key_(Key key, KeyModifiers modifiers = KeyModifiers.None) => InputBinding.ForKey(key, modifiers);
-
-    // ----- Rows and groups -----
 
     [Fact]
     public void OneRowPerRegisteredAction_GroupedByTheCatalog()
@@ -104,8 +98,6 @@ public class ShortcutsEditorViewModelTests : IDisposable
         Assert.False(Row(editor, InputActionIds.PanHorizontal).CanCapture);
         Assert.True(Row(editor, InputActionIds.ZoomIn).CanCapture);
     }
-
-    // ----- Capture, add, remove, reset -----
 
     [Fact]
     public void BeginCapture_ShowsTheBox_AndCancelHidesItAgain()
@@ -241,7 +233,7 @@ public class ShortcutsEditorViewModelTests : IDisposable
     public void ResetAll_RevertsEveryRow_AndClearsTheConflictBanner()
     {
         var (editor, input, toasts) = Create();
-        Row(editor, InputActionIds.RotateClockwise).AddBindingCommand.Execute(Key_(Key.Z));   // Z is Zoom in's key: a conflict
+        Row(editor, InputActionIds.RotateClockwise).AddBindingCommand.Execute(Key_(Key.Z));
         TestDispatcher.Drain();
         Assert.True(editor.HasConflictError);
 
@@ -253,8 +245,6 @@ public class ShortcutsEditorViewModelTests : IDisposable
         Assert.All(editor.Groups.SelectMany(g => g.Rows), r => Assert.False(r.IsCustomised));
         Assert.Contains(toasts, t => t.Title == "Keyboard shortcuts reset");
     }
-
-    // ----- Conflicts -----
 
     [Fact]
     public void AFreshLoad_HasNoConflict_DespiteLeftBeingPageTurnPanAndScroll()
@@ -295,7 +285,7 @@ public class ShortcutsEditorViewModelTests : IDisposable
         var rotate = Row(editor, InputActionIds.RotateClockwise);
         var zoomIn = Row(editor, InputActionIds.ZoomIn);
         var zoomOut = Row(editor, InputActionIds.ZoomOut);
-        zoomOut.AddBindingCommand.Execute(Key_(Key.Z));   // Zoom out also gains plain Z, which Zoom in already has
+        zoomOut.AddBindingCommand.Execute(Key_(Key.Z));
         rotate.AddBindingCommand.Execute(Key_(Key.Z));
         TestDispatcher.Drain();
 
@@ -307,10 +297,8 @@ public class ShortcutsEditorViewModelTests : IDisposable
     {
         var (editor, _, _) = Create();
 
-        // Left is already page turn (unzoomed), pan (zoomed) and scroll (continuous): fine, they are never active together.
         Assert.False(editor.HasConflictError);
 
-        // Rotate clockwise is available in every state, so binding it to Left shadows all three.
         Row(editor, InputActionIds.RotateClockwise).AddBindingCommand.Execute(Key_(Key.Left));
         TestDispatcher.Drain();
 
@@ -324,12 +312,9 @@ public class ShortcutsEditorViewModelTests : IDisposable
     {
         var (editor, _, _) = Create();
 
-        // Ctrl+G is "Go to page" in the reader and "Show in Explorer" in the Library; Ctrl+C copies a page in the reader and data in the Library.
         Assert.False(editor.HasConflictError);
         Assert.Equal(Row(editor, InputActionIds.GoToPage).Chips.Single().Label, Row(editor, InputActionIds.LibraryReveal).Chips.Single().Label);
     }
-
-    // ----- List, filters, selection and the editor pane (docs/superpowers/specs/2026-10-04-keyboard-shortcuts-master-detail-design.md) -----
 
     private static List<ShortcutRowViewModel> Listed(ShortcutsEditorViewModel editor) => editor.FilteredGroups.SelectMany(g => g.Rows).ToList();
 
@@ -569,7 +554,7 @@ public class ShortcutsEditorViewModelTests : IDisposable
         editor.SelectRow(rotate);
 
         rotate.SelectConflictOtherCommand.Execute(rotate.Conflicts.Single());
-        Assert.Same(rotate, editor.SelectedRow);       // not before the click that raised it has finished routing
+        Assert.Same(rotate, editor.SelectedRow);
         TestDispatcher.Drain();
 
         Assert.Same(zoomIn, editor.SelectedRow);
@@ -583,8 +568,6 @@ public class ShortcutsEditorViewModelTests : IDisposable
         Assert.Equal("everywhere", InputScopeDisplay.Describe(InputScope.Global, InputContext.Always));
         Assert.Contains("comic reader", Create().Editor.Groups.SelectMany(g => g.Rows).First(r => r.ActionId == InputActionIds.PageTurnLeft).Subtitle);
     }
-
-    // ----- Layout import / export -----
 
     [Fact]
     public async Task ExportThenImport_RoundTripsARemappedBinding()
@@ -661,7 +644,6 @@ public class ShortcutsEditorViewModelTests : IDisposable
     public async Task Import_ALayoutFromThePreviousSystem_StillWorks()
     {
         string path = Path.Combine(_dir, "layout.json");
-        // The old editor exported KeyGesture strings, e.g. "Ctrl+Shift+C".
         File.WriteAllText(path, $$"""[ {"CommandId": "{{InputActionIds.ClipRegion}}", "Gesture": "Ctrl+Shift+J"} ]""");
         var (editor, input, _) = Create(new FakePicker { OpenPath = path });
 
@@ -694,8 +676,6 @@ public class ShortcutsEditorViewModelTests : IDisposable
 
         Assert.Empty(toasts);
     }
-
-    // ----- Actions registered after the screen was built -----
 
     [Fact]
     public void ARegisteredPluginAction_GetsARowOnRefresh()

@@ -3,11 +3,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="ReleaseVersion"/> - changelog-heading parsing and the three-component version
-/// comparison that drives the "What's New" startup check (docs/superpowers/specs/2026-09-09-
-/// startup-onboarding-whats-new-design.md).
-/// </summary>
 public class ReleaseVersionTests
 {
     [Theory]
@@ -36,12 +31,12 @@ public class ReleaseVersionTests
     }
 
     [Theory]
-    [InlineData("0.3.0.0", "0.2.0.0", true)]   // minor bump
-    [InlineData("0.3.1.0", "0.3.0.0", true)]   // patch bump
-    [InlineData("1.0.0.0", "0.9.9.0", true)]   // major bump
-    [InlineData("0.3.0.0", "0.3.0.0", false)]  // equal
-    [InlineData("0.2.0.0", "0.3.0.0", false)]  // downgrade
-    [InlineData("0.3.0.5", "0.3.0.0", false)]  // revision-only difference is not "newer"
+    [InlineData("0.3.0.0", "0.2.0.0", true)]
+    [InlineData("0.3.1.0", "0.3.0.0", true)]
+    [InlineData("1.0.0.0", "0.9.9.0", true)]
+    [InlineData("0.3.0.0", "0.3.0.0", false)]
+    [InlineData("0.2.0.0", "0.3.0.0", false)]
+    [InlineData("0.3.0.5", "0.3.0.0", false)]
     public void IsNewerThan_ComparesFirstThreeComponentsOnly(string candidate, string baseline, bool expected)
     {
         Assert.Equal(expected, ReleaseVersion.IsNewerThan(Version.Parse(candidate), Version.Parse(baseline)));
@@ -50,7 +45,6 @@ public class ReleaseVersionTests
     [Fact]
     public void DisplayString_IsThreePartPlusBetaSuffix()
     {
-        // Whatever the built assembly version is, DisplayString drops the revision and appends -beta.
         var v = ReleaseVersion.Current;
         Assert.Equal($"{v.Major}.{v.Minor}.{v.Build}-beta", ReleaseVersion.DisplayString);
         Assert.DoesNotContain("..", ReleaseVersion.DisplayString);
@@ -59,11 +53,8 @@ public class ReleaseVersionTests
     [Fact]
     public void BuildMetadata_IsAlwaysStampedOnABuiltAssembly()
     {
-        // The csproj's _PbStampBuildMetadata target sets InformationalVersion to "<Version>+<hash>"
-        // or "<Version>+dev" on every build, so a built Paperbunkr.App assembly always has a label
-        // (docs/superpowers/specs/2026-09-10-versioning-convention-design.md Q5).
         Assert.False(string.IsNullOrEmpty(ReleaseVersion.BuildMetadata));
-        Assert.DoesNotContain('+', ReleaseVersion.BuildMetadata!); // the label only, not the whole string
+        Assert.DoesNotContain('+', ReleaseVersion.BuildMetadata!);
     }
 
     [Fact]

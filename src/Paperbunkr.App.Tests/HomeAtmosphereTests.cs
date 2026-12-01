@@ -17,11 +17,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Home's atmosphere. The blurred spotlight cover used to be an image inside the spotlight band - a 300px, rounded, clipped box with an
-/// opaque fill and a wash on top - so it showed as a dark rectangle behind the carousel. These tests pin down that cause (a rendered
-/// reproduction of the old band has a hard edge) and the fix (one page-level backdrop, masked to nothing, with no edge anywhere).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomeAtmosphereTests : IDisposable
 {
@@ -52,7 +47,6 @@ public class HomeAtmosphereTests : IDisposable
         }
     }
 
-    /// <summary>A flat, saturated image: any place it shows through is unmistakable against a grey page.</summary>
     private static WriteableBitmap SolidImage(Color color, int width = 64, int height = 32)
     {
         var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
@@ -84,14 +78,11 @@ public class HomeAtmosphereTests : IDisposable
 
     private static int Distance(SKColor a, SKColor b) => Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue);
 
-    // ===================== The cause =====================
-
     [Fact]
     public void TheOldSpotlightBand_AnImageInAClippedOpaqueBox_HasAHardEdgeOnTheTopAndSides()
     {
         WithThemeAndTokens(() =>
         {
-            // What SpotlightSection.axaml used to hold: the band (300px, clipped, filled) with the blurred cover and a wash inside it.
             var band = new Border
             {
                 Height = 300,
@@ -122,7 +113,6 @@ public class HomeAtmosphereTests : IDisposable
             {
                 using var pixels = Render(window);
 
-                // One pixel outside the box is the page; a few pixels inside it is the image. That jump is the rectangle.
                 Assert.True(Distance(pixels.GetPixel(400, 76), DarkPage) < 6);
                 Assert.True(Distance(pixels.GetPixel(400, 84), pixels.GetPixel(400, 76)) > 80, "expected a hard top edge");
                 Assert.True(Distance(pixels.GetPixel(64, 130), pixels.GetPixel(56, 130)) > 60, "expected a hard left edge");
@@ -134,8 +124,6 @@ public class HomeAtmosphereTests : IDisposable
             }
         });
     }
-
-    // ===================== The fix =====================
 
     [Theory]
     [InlineData(true, 0.6)]
@@ -152,19 +140,16 @@ public class HomeAtmosphereTests : IDisposable
             {
                 using var pixels = Render(window);
 
-                // Strongest at the very top, and it is a blend with the page, never the bare image.
                 int top = Distance(pixels.GetPixel(400, 2), page);
                 Assert.True(top > 100, $"the top should clearly show the image (distance {top})");
                 Assert.True(Distance(pixels.GetPixel(400, 2), Colors.Red) > 60, "the page should show through even at full strength");
 
-                // Full width: the left edge, the middle and the right edge of a row are the same.
                 foreach (int y in new[] { 2, 150, 300 })
                 {
                     Assert.True(Distance(pixels.GetPixel(1, y), pixels.GetPixel(400, y)) < 6);
                     Assert.True(Distance(pixels.GetPixel(798, y), pixels.GetPixel(400, y)) < 6);
                 }
 
-                // Down a column: never brighter than the row above, never a visible step, and at the bottom edge it is the page.
                 int previous = top;
                 for (int y = 3; y < 400; y++)
                 {
@@ -224,8 +209,6 @@ public class HomeAtmosphereTests : IDisposable
         });
     }
 
-    // ===================== On the real Home screen =====================
-
     [Fact]
     public void Home_HasOnePageLevelAtmosphere_BehindTheMastheadAndTheSections_NotInsideTheCarousel()
     {
@@ -246,12 +229,10 @@ public class HomeAtmosphereTests : IDisposable
                 var masthead = Assert.Single(screen.GetVisualDescendants().OfType<HomeMasthead>());
                 var sections = Assert.Single(screen.GetVisualDescendants().OfType<HomeSections>());
 
-                // Page level: a sibling of the content, not something inside the sections or the masthead.
                 Assert.DoesNotContain(atmosphere, sections.GetVisualDescendants());
                 Assert.DoesNotContain(atmosphere, masthead.GetVisualDescendants());
                 Assert.False(atmosphere.IsHitTestVisible);
 
-                // It starts at the very top of the page, spans its whole width, and runs well past the masthead into the sections.
                 var scroller = screen.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.Name == "PageScroller");
                 var origin = atmosphere.TranslatePoint(default, masthead)!.Value;
                 Assert.Equal(0, origin.X, 1);
@@ -260,13 +241,11 @@ public class HomeAtmosphereTests : IDisposable
                 Assert.True(atmosphere.Bounds.Height > masthead.Bounds.Height + 300, "it should reach past the spotlight band");
                 Assert.True(atmosphere.Bounds.Width >= scroller.Viewport.Width - 1);
 
-                // Drawn before (so behind) the content it sits under.
                 var parent = (Panel)atmosphere.GetVisualParent()!;
                 Assert.Equal(0, parent.Children.IndexOf(atmosphere));
 
-                // The masthead fades out through a mask, so it has no opaque bottom edge laid over the atmosphere.
                 var masked = masthead.GetVisualDescendants().OfType<Control>().Where(c => c.OpacityMask is LinearGradientBrush).ToList();
-                Assert.Equal(2, masked.Count);                              // the cover wall (dark themes) and the sky (light themes)
+                Assert.Equal(2, masked.Count);
                 Assert.All(masked, c => Assert.Equal(0, ((LinearGradientBrush)c.OpacityMask!).GradientStops[^1].Color.A));
             }
             finally
@@ -291,7 +270,7 @@ public class HomeAtmosphereTests : IDisposable
             {
                 RunLayout(window);
 
-                var fill = Assert.IsAssignableFrom<ISolidColorBrush>(band.Background);     // not null: a null background would not hit-test (hover-to-pause)
+                var fill = Assert.IsAssignableFrom<ISolidColorBrush>(band.Background);
                 Assert.Equal(0, fill.Color.A);
                 Assert.Equal(300, band.Bounds.Height);
             }

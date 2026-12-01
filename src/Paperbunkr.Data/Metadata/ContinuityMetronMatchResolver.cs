@@ -7,17 +7,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Tags a series' <see cref="Continuity"/> membership directly from Metron's <c>universes</c> field
-/// (docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md), which is already present in
-/// the issue-detail response every scrape fetches. Universe details are refreshed separately by
-/// their exact Metron ID. Same visibility/namespace as <see cref="ContinuityResolver"/>
-/// (both internal) so it can call <see cref="ContinuityResolver.GetOrCreate"/>/
-/// <see cref="ContinuityResolver.AddSeriesToContinuity"/> directly.
-/// </summary>
 internal static class ContinuityMetronMatchResolver
 {
-    /// <summary>No-op for anything but a Metron-sourced scrape, or one with no universe tags - Metron is the only source that ever populates <see cref="ComicVineIssueDetails.Universes"/>.</summary>
     public static void SyncFromIssueDetails(PaperbunkrDbContext context, int seriesId, ComicProvider provider, IReadOnlyList<ComicVineIdName> universes)
     {
         if (provider != ComicProvider.Metron || universes.Count == 0)
@@ -57,7 +48,6 @@ internal static class ContinuityMetronMatchResolver
         }
     }
 
-    /// <summary>Refreshes a continuity's four descriptive fields from Metron's canonical universe record after its ID is attached from an issue scrape.</summary>
     public static async Task<bool> RefreshUniverseDetailsAsync(PaperbunkrDbContext context, IMetronUniverses universes, int metronUniverseId, CancellationToken cancellationToken)
     {
         string externalId = metronUniverseId.ToString(CultureInfo.InvariantCulture);

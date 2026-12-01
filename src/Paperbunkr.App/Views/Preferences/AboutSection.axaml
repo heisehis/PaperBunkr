@@ -13,14 +13,9 @@
              x:Class="Paperbunkr.App.Views.Preferences.AboutSection"
              x:DataType="vm:PreferencesScreenViewModel">
 
-    <!-- About (docs/superpowers/specs/2026-09-26-about-polish-design.md §5): an identity header, then Overview / Changelog /
-         Legal & notices tabs on the shared SettingsTabStrip, one ScrollViewer per tab like the Reader section (a nested
-         ScrollViewer inside one shared scroller would fight for the wheel). Each group's Tag is a PreferenceIndex anchor naming
-         its tab, so a search hit or the "What's New" toast lands on the right one. -->
     <Panel Name="AboutRoot">
         <Grid RowDefinitions="Auto,Auto,*" Margin="28,20,0,0">
 
-            <!-- Identity header: the version appears here once (Q9). -->
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,28,16">
                 <Image Grid.Column="0" Source="avares://Paperbunkr.App/Assets/paperbunkr-logo-source.png" Width="56" Height="56"
                        VerticalAlignment="Center" />
@@ -74,7 +69,6 @@
 
             <Panel Grid.Row="2">
 
-                <!-- OVERVIEW -->
                 <ScrollViewer IsVisible="{Binding AboutTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=overview}">
                     <StackPanel Margin="0,16,28,40" Spacing="20">
 
@@ -162,10 +156,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- CHANGELOG: the same ChangelogEntryView What's New uses; empty [Unreleased] entries are hidden, and the running
-                     version's entry (or the newest one before it) is marked Current and starts expanded. -->
                 <ScrollViewer IsVisible="{Binding AboutTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=changelog}">
-                    <!-- Capped at a comfortable reading width: changelog bullets are long sentences. -->
                     <StackPanel Margin="0,16,28,40" MaxWidth="860" HorizontalAlignment="Left" Tag="about.changelog">
                         <ItemsControl ItemsSource="{Binding ChangelogRows}">
                             <ItemsControl.ItemTemplate>
@@ -179,7 +170,6 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- LEGAL & NOTICES: each row opens the in-app viewer below. -->
                 <ScrollViewer IsVisible="{Binding AboutTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=legal}">
                     <StackPanel Margin="0,16,28,40" Spacing="20">
                         <StackPanel Tag="about.legal">

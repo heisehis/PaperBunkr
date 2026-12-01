@@ -3,10 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddReaderInputSettings</c> migration (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md): tap zone layouts and inversion for paged and
-/// continuous mode, plus the mouse, side-button and gamepad toggles. <c>Down</c> is a deliberate no-op, so only the migrate-to-HEAD defaults and the round trip are asserted.
-/// </summary>
 public class AddReaderInputSettingsMigrationTests : IDisposable
 {
     private readonly string _dbPath;

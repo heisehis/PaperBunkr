@@ -6,10 +6,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The two theme-mode resources the 2026-09-28 Home pitch adds (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md C1/C2):
-/// <c>PbHeroScrimColor</c> and <see cref="ThemeService.IsLightThemeActive"/> follow the applied theme's mode.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeServiceHomeResourcesTests : IDisposable
 {

@@ -15,14 +15,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="PluginHostService"/> wiring for the Plugin API 4.1 domain hooks (docs/superpowers/specs/
-/// 2026-09-20-plugin-api-4-1-design.md §5): events raised by the app's producers reach real <c>.csx</c>
-/// plugins as typed hook payloads, through the real dispatcher, and a misbehaving plugin surfaces as a
-/// plugin-scoped Activity Center alert. The producers themselves are covered by
-/// <see cref="DomainEventProducerTests"/>; the dispatcher's queue/timeout behaviour by
-/// <c>DomainHookDispatcherTests</c> in Paperbunkr.Plugins.Tests.
-/// </summary>
 public sealed class PluginHostDomainHookTests : IDisposable
 {
     private readonly string _dbPath;
@@ -77,7 +69,6 @@ public sealed class PluginHostDomainHookTests : IDisposable
         File.WriteAllText(Path.Combine(dir, "run.csx"), script);
     }
 
-    /// <summary>Discovers whatever plugins were written and attaches the host to this test's own producers.</summary>
     private void Attach()
     {
         _host.Engine.Discover(_pluginsRoot, _environment);
@@ -99,8 +90,6 @@ public sealed class PluginHostDomainHookTests : IDisposable
         context.SaveChanges();
         return issue.Id;
     }
-
-    // ---------------------------------------------------------------- BookRead
 
     private const string DescribeBookRead = """
         Environment.Activity.RaiseAlert(PluginAlertSeverity.Info,
@@ -132,8 +121,6 @@ public sealed class PluginHostDomainHookTests : IDisposable
 
         Assert.Equal(new[] { "Novel:9999:noissue:nobook::" }, AlertTitles);
     }
-
-    // ---- Plugin API 4.5 (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §B) ----
 
     [Fact]
     public async Task A_series_status_change_reaches_a_SeriesStatusChanged_plugin()
@@ -207,8 +194,6 @@ public sealed class PluginHostDomainHookTests : IDisposable
         Assert.Equal(new[] { "Comic:5:noissue:nobook:3:" }, AlertTitles);
     }
 
-    // ---------------------------------------------------------------- the other three hooks
-
     [Fact]
     public async Task A_completed_scan_reaches_a_LibraryScanCompleted_plugin()
     {
@@ -271,8 +256,6 @@ public sealed class PluginHostDomainHookTests : IDisposable
         Assert.Equal(new[] { "list" }, AlertTitles);
     }
 
-    // ---------------------------------------------------------------- lifecycle
-
     [Fact]
     public async Task With_no_plugins_registered_an_event_is_a_harmless_no_op()
     {
@@ -311,8 +294,6 @@ public sealed class PluginHostDomainHookTests : IDisposable
         Assert.Single(AlertTitles);
     }
 
-    // ---------------------------------------------------------------- problems become plugin-scoped alerts
-
     [Fact]
     public async Task A_failing_plugin_raises_one_plugin_scoped_alert_however_often_it_fails()
     {
@@ -329,7 +310,7 @@ public sealed class PluginHostDomainHookTests : IDisposable
         await Settle();
 
         var alert = Assert.Single(activity.Alerts);
-        Assert.Equal("flaky plugin failed", alert.Title);   // the manifest name, not the key
+        Assert.Equal("flaky plugin failed", alert.Title);
         Assert.Equal(ActivityAlertSeverity.Error, alert.Severity);
         Assert.Contains("kaboom", alert.Detail);
         Assert.Equal("plugin:flaky:hook:flaky.cmd:Failed", alert.DedupeKey);
@@ -339,7 +320,7 @@ public sealed class PluginHostDomainHookTests : IDisposable
     public async Task A_failure_with_no_activity_service_available_does_not_throw()
     {
         WritePlugin("flaky", PluginHooks.ReadingListChanged, "throw new System.InvalidOperationException(\"kaboom\");");
-        Attach();   // ActivityForAlerts is left null, as in any host with no main view-model
+        Attach();
 
         _events.Raise(new ReadingListChangedEvent(1, "x", ReadingListChangeKind.Added, new[] { 1 }, Array.Empty<int>()));
 

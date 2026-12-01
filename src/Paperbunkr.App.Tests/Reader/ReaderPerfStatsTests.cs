@@ -2,7 +2,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.Tests.Reader;
 
-/// <summary>Phase 4 (§10): the always-on perf counters the `ReaderFrameStats` overlay will read.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderPerfStatsTests : IDisposable
 {
@@ -35,8 +34,8 @@ public class ReaderPerfStatsTests : IDisposable
 
         using (var pipeline = ReaderImagePipeline.TryOpen(_cbz)!)
         {
-            pipeline.GetPage(0); // cold -> synchronous decode + session read
-            pipeline.GetPage(0); // warm -> cache hit
+            pipeline.GetPage(0);
+            pipeline.GetPage(0);
         }
 
         var snap = ReaderPerfStats.Current.Snapshot();
@@ -44,8 +43,6 @@ public class ReaderPerfStatsTests : IDisposable
         Assert.True(snap.SessionReads >= 1, "expected the held-open session read path");
         Assert.True(snap.CacheHits >= 1);
     }
-
-    // ===== Continuous-scroll boundary metrics (docs/superpowers/specs/2026-09-25-comic-reader-performance-design.md B5) =====
 
     [Fact]
     public void BoundaryMetrics_ReportPercentiles_AndResetClearsThem()

@@ -10,7 +10,6 @@
     <UserControl.Styles>
     </UserControl.Styles>
 
-    <!-- No card chrome here - the host's NativePluginModalHost Border (MainWindow.axaml) owns it. -->
     <StackPanel Spacing="14" Width="420">
         <TextBlock Classes="dialogTitle" Text="Which profiles should this run use?"
                    TextWrapping="Wrap" />

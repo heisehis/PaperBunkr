@@ -6,10 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Manga;
 
-/// <summary>
-/// The one-time per-chapter record of inheritable values from before series-level fan-out first touched the chapter (design D8). Text fields are JSON strings,
-/// credit roles are JSON string arrays, tag fields are arrays of [value, category, weight]. Needs the chapter's <see cref="Issue.Tags"/> loaded.
-/// </summary>
 public static class MangaIssueSnapshots
 {
     public static string Serialize(Issue issue)
@@ -36,7 +32,6 @@ public static class MangaIssueSnapshots
         return JsonSerializer.Serialize(root);
     }
 
-    /// <summary>Puts every snapshotted field back on the chapter. A key the snapshot lacks is left alone. The caller saves.</summary>
     public static void Restore(Issue issue, string json)
     {
         using var doc = JsonDocument.Parse(json);

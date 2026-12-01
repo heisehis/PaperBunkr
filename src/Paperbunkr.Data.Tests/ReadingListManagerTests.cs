@@ -5,13 +5,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="ReadingListManager"/> (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md §5.4).
-/// The properties that matter: a change is announced only after the caller's <c>SaveChanges</c>
-/// succeeds (never before, never for an abandoned or failed save); one operation is one announcement;
-/// and nothing is announced when nothing changed. Every test passes its own <see cref="LibraryEvents"/>
-/// so tests can't hear each other.
-/// </summary>
 public class ReadingListManagerTests : IDisposable
 {
     private readonly string _dbPath;
@@ -62,8 +55,6 @@ public class ReadingListManagerTests : IDisposable
         return (list.Id, issues.Select(i => i.Id).ToArray());
     }
 
-    // ---- AddIssues ----
-
     [Fact]
     public void AddIssues_announces_only_after_the_save_and_only_once()
     {
@@ -73,7 +64,7 @@ public class ReadingListManagerTests : IDisposable
         var result = ReadingListManager.AddIssues(context, listId, issueIds, _events);
 
         Assert.Equal(3, result.Added);
-        Assert.Empty(_heard);           // staged, not announced - the caller hasn't saved yet
+        Assert.Empty(_heard);
         context.SaveChanges();
 
         var change = Assert.Single(_heard);
@@ -106,7 +97,6 @@ public class ReadingListManagerTests : IDisposable
         using (var context = NewContext())
         {
             ReadingListManager.AddIssues(context, listId, issueIds, _events);
-            // disposed without SaveChanges
         }
 
         Assert.Empty(_heard);
@@ -121,7 +111,6 @@ public class ReadingListManagerTests : IDisposable
         using var context = NewContext();
         ReadingListManager.AddIssues(context, listId, issueIds, _events);
 
-        // Break the unit of work: an item pointing at an issue that doesn't exist violates the FK.
         context.ReadingListItems.Add(new ReadingListItem { ReadingListId = listId, IssueId = 999_999, SortOrder = 9 });
 
         Assert.ThrowsAny<DbUpdateException>(() => context.SaveChanges());
@@ -206,8 +195,6 @@ public class ReadingListManagerTests : IDisposable
         Assert.Equal(300, change.AddedIssueIds.Count);
     }
 
-    // ---- RemoveItems ----
-
     [Fact]
     public void RemoveItems_removes_and_announces_the_removed_issue_ids()
     {
@@ -254,8 +241,6 @@ public class ReadingListManagerTests : IDisposable
         Assert.Equal(issuesA[0], verify.ReadingListItems.Single(i => i.ReadingListId == listA).IssueId);
     }
 
-    // ---- MoveItem ----
-
     [Fact]
     public void MoveItem_swaps_with_the_neighbour_and_announces_a_reorder()
     {
@@ -282,8 +267,8 @@ public class ReadingListManagerTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, -1)]   // already first, move up
-    [InlineData(2, 1)]    // already last, move down
+    [InlineData(0, -1)]
+    [InlineData(2, 1)]
     public void MoveItem_at_the_edge_does_nothing_and_announces_nothing(int position, int offset)
     {
         var (listId, issueIds) = Seed(3, itemsAlreadyInList: 3);
@@ -299,8 +284,6 @@ public class ReadingListManagerTests : IDisposable
 
         Assert.Empty(_heard);
     }
-
-    // ---- RemoveIssueFromAllLists ----
 
     [Fact]
     public void RemoveIssueFromAllLists_announces_once_per_affected_list()
@@ -350,8 +333,6 @@ public class ReadingListManagerTests : IDisposable
         Assert.Empty(_heard);
     }
 
-    // ---- RecordCreatedWithItems / Record ----
-
     [Fact]
     public void RecordCreatedWithItems_reads_the_list_id_and_items_when_the_save_lands()
     {
@@ -366,7 +347,7 @@ public class ReadingListManagerTests : IDisposable
         context.ReadingLists.Add(list);
         ReadingListManager.RecordCreatedWithItems(context, list, events: _events);
         Assert.Empty(_heard);
-        Assert.Equal(0, list.Id);   // not persisted yet - the Id must be read at flush time
+        Assert.Equal(0, list.Id);
 
         context.SaveChanges();
 
@@ -441,8 +422,6 @@ public class ReadingListManagerTests : IDisposable
         Assert.Empty(_heard);
     }
 
-    // ---- The hub itself ----
-
     [Fact]
     public void A_throwing_subscriber_reaches_neither_the_producer_nor_the_other_subscribers()
     {
@@ -454,7 +433,7 @@ public class ReadingListManagerTests : IDisposable
 
         using var context = NewContext();
         ReadingListManager.AddIssues(context, listId, issueIds, hub);
-        context.SaveChanges();   // must not throw
+        context.SaveChanges();
 
         Assert.Single(heard);
     }

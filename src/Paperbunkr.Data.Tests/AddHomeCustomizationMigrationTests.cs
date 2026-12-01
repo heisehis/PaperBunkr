@@ -3,11 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddHomeCustomization</c> migration (docs/superpowers/specs/2026-09-28-home-improvements-design.md): the three
-/// Home settings default to unset/off and round-trip, and the <c>DismissedRecommendations</c> table exists with its unique series
-/// index. <c>Down</c> leaves the AppSettings columns in place by design, so no up-down-up is asserted.
-/// </summary>
 public class AddHomeCustomizationMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_home_customization_migration_test_{Guid.NewGuid():N}.db");
@@ -70,7 +65,7 @@ public class AddHomeCustomizationMigrationTests : IDisposable
             Assert.Equal(seriesId, context.DismissedRecommendations.Single().SeriesId);
 
             context.DismissedRecommendations.Add(new DismissedRecommendation { SeriesId = seriesId, DismissedUtc = DateTime.UtcNow });
-            Assert.Throws<DbUpdateException>(() => context.SaveChanges()); // unique per series
+            Assert.Throws<DbUpdateException>(() => context.SaveChanges());
         }
     }
 }

@@ -23,13 +23,6 @@ public enum MigrationStage
     Results,
 }
 
-/// <summary>
-/// Drives the migration overlay's Locate -&gt; Preview -&gt; Conflicts -&gt; Commit -&gt; Results flow
-/// (docs/onboarding.md §14, docs/superpowers/specs/2026-08-06-migration-ux-design.md §B). One
-/// <see cref="Stage"/> selects which panel the view shows, matching the existing pattern of one
-/// ViewModel driving Is*-flag visibility (see <see cref="MainViewModel"/>) rather than separate
-/// routed screens.
-/// </summary>
 public partial class MigrationViewModel : ViewModelBase
 {
     private readonly IFilePickerService _filePicker;
@@ -87,7 +80,6 @@ public partial class MigrationViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isBusy;
 
-    // --- Preview stage ---
     [ObservableProperty]
     private string _seriesCountLabel = "0";
 
@@ -103,7 +95,6 @@ public partial class MigrationViewModel : ViewModelBase
     [ObservableProperty]
     private string _smartListSkippedLabel = "0";
 
-    // --- Results stage ---
     [ObservableProperty]
     private string _seriesCreatedLabel = "0";
 
@@ -131,7 +122,6 @@ public partial class MigrationViewModel : ViewModelBase
 
     partial void OnCoverGenerationTotalChanged(int value) => OnPropertyChanged(nameof(CoverGenerationFraction));
 
-    /// <summary>Resets the flow back to Locate, re-checking for the default CE install path. Called on first open and whenever the overlay reopens in Migrate mode.</summary>
     public void ResetToLocate()
     {
         Stage = MigrationStage.Locate;
@@ -148,11 +138,10 @@ public partial class MigrationViewModel : ViewModelBase
         SelectedPath = DefaultPathFound ? defaultPath : string.Empty;
     }
 
-    /// <summary>Default CE install path: %AppData%\cYo\ComicRack Community Edition\ComicDb.xml, built from the shared ApplicationInfo constants rather than a second hardcoded string.</summary>
     public static string GetDefaultCePath()
     {
         string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        return Path.Combine(appData, ApplicationInfo.CompanyName, ApplicationInfo.ProductName, "ComicDb.xml");
+        return Path.Combine(appData, ApplicationInfo.CeCompanyName, ApplicationInfo.CeProductName, "ComicDb.xml");
     }
 
     [RelayCommand]
@@ -165,15 +154,6 @@ public partial class MigrationViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Async since docs/superpowers/specs/2026-08-31-ce-migration-embedded-metadata-precedence-
-    /// design.md - <see cref="CeLibraryMigrator.Preview"/> now does real per-book file I/O (a fresh
-    /// embedded-metadata read for every book whose file is reachable), where before it was a pure
-    /// in-memory grouping over the parsed <c>ComicDb.xml</c>. <see cref="CeLibraryMigrator.LoadFromXml"/>
-    /// itself stays on the calling thread - it's just the one XML file, not per-book I/O, and
-    /// <see cref="ErrorMessage"/> needs to be set synchronously for a bad path before <see cref="IsBusy"/>
-    /// ever flips on.
-    /// </summary>
     [RelayCommand]
     private async Task Scan()
     {
@@ -248,7 +228,6 @@ public partial class MigrationViewModel : ViewModelBase
         Stage = MigrationStage.Preview;
     }
 
-    /// <summary>From Preview: skips straight to Commit if no conflicts were found (§14 step 3 is a no-op then).</summary>
     [RelayCommand]
     private void ContinueFromPreview()
     {
@@ -284,9 +263,6 @@ public partial class MigrationViewModel : ViewModelBase
 
         IsBusy = false;
 
-        // A CE re-migration reassigns Issue/Series ids wholesale - drop the cover caches so no
-        // reused id serves the previous entity's cover (docs/superpowers/specs/2026-09-06-
-        // scheduled-tasks-and-cover-durability-design.md). The Generate Covers step below refills.
         Services.Covers.CoverCacheMaintenance.PurgeForRebuild();
 
         SeriesCreatedLabel = result.SeriesCreated.ToString();
@@ -298,11 +274,6 @@ public partial class MigrationViewModel : ViewModelBase
         _onCompleted?.Invoke();
     }
 
-    /// <summary>
-    /// "Generate Covers" step offered right after a migration commits, when hundreds of new
-    /// covers are needed at once (docs/superpowers/specs/2026-08-06-cover-thumbnails-design.md
-    /// §2). Same shape as <c>LibraryScreenViewModel.GenerateCovers</c>.
-    /// </summary>
     [RelayCommand]
     private async Task GenerateCovers()
     {
@@ -330,18 +301,6 @@ public partial class MigrationViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Translates the Conflicts stage's per-row decisions into a <see cref="MigrationOptions"/>.
-    /// A "Merge" decision targets an existing library series (MergeIntoExisting) when its
-    /// MatchedName exactly matches one already in <paramref name="context"/> - that's how
-    /// against-existing candidates are constructed (see <see cref="SeriesNameMatcher.FindAgainstExistingCandidates"/>)
-    /// - otherwise it's an intra-import pair, folded into a MergeGroups set instead.
-    /// </summary>
-    /// <summary>
-    /// CeLibraryMigrator.LoadFromXml wraps every failure in a generic FileLoadException("Could
-    /// not open the Database") - walks the InnerException chain so the actual cause (a missing
-    /// dependency, a malformed element, etc.) reaches the user instead of that one opaque line.
-    /// </summary>
     private static string FlattenMessages(Exception ex)
     {
         var messages = new List<string>();

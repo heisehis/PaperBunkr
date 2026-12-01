@@ -4,10 +4,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="MarkdownLite"/> (docs/superpowers/specs/2026-09-26-about-polish-design.md §1), the one parser behind the
-/// changelog and the legal viewer. Like the parser it replaced, it also parses the real bundled files: they are what users see.
-/// </summary>
 public class MarkdownLiteTests
 {
     [Theory]

@@ -11,14 +11,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>
-/// The map's pinned column ruler (docs/superpowers/specs/2026-09-25-event-map-design.md §3 "Ruler"): column numbers for the visible
-/// columns and, on an event map in spine mode, the trunk card's badge above each segment. On a continuity map
-/// (docs/superpowers/specs/2026-09-27-continuity-map-design.md §4) it grows a band row: each block's name over its columns (click an
-/// event's name to open its map) and the connectors between event bands - arrows for Prequel/Sequel/Continues, a bracket for a
-/// Crossover, solid for yours, dashed for inferred or Wikidata, with the reason on hover. Draws only what is in view, offset by the
-/// map's horizontal scroll.
-/// </summary>
 public sealed class EventMapRuler : Control
 {
     public static readonly StyledProperty<EventMapLayoutResult?> LayoutProperty =
@@ -33,7 +25,6 @@ public sealed class EventMapRuler : Control
     public static readonly StyledProperty<double> OffsetXProperty =
         AvaloniaProperty.Register<EventMapRuler, double>(nameof(OffsetX));
 
-    /// <summary>Band-row geometry: labels 0-17, connector lane 17-32, column numbers below.</summary>
     internal const double BandLabelBottom = 17;
     internal const double ConnectorY = 25;
 
@@ -51,7 +42,6 @@ public sealed class EventMapRuler : Control
         ResourcesChanged += (_, _) => InvalidateVisual();
     }
 
-    /// <summary>An event band's name was clicked: the block index.</summary>
     public event Action<int>? BandClicked;
 
     public EventMapLayoutResult? Layout
@@ -78,7 +68,6 @@ public sealed class EventMapRuler : Control
         set => SetValue(OffsetXProperty, value);
     }
 
-    /// <summary>The block whose band label sits at <paramref name="x"/> (ruler coordinates), or null.</summary>
     internal static int? BlockAt(EventMapLayoutResult layout, double offsetX, double x)
     {
         double column = (x + offsetX) / layout.Metrics.SlotWidth;
@@ -94,14 +83,12 @@ public sealed class EventMapRuler : Control
         return null;
     }
 
-    /// <summary>x of a block's centre, in ruler coordinates.</summary>
     internal static double BlockCentre(EventMapLayoutResult layout, double offsetX, int blockIndex)
     {
         var (first, last) = layout.BlockColumns(layout.Blocks[blockIndex]);
         return ((first + last + 1) * layout.Metrics.SlotWidth / 2) - offsetX;
     }
 
-    /// <summary>The connector under <paramref name="point"/> (its line, with a few pixels' slack), or null.</summary>
     internal static EventMapConnector? ConnectorAt(EventMapLayoutResult layout, IReadOnlyList<EventMapConnector> connectors, double offsetX, Point point)
     {
         for (int i = 0; i < connectors.Count; i++)
@@ -119,7 +106,6 @@ public sealed class EventMapRuler : Control
         return null;
     }
 
-    /// <summary>Alternate connectors sit a little higher/lower so overlapping ones stay tellable apart.</summary>
     private static double LaneY(int index) => ConnectorY + (index % 2 == 0 ? -2 : 3);
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -241,7 +227,6 @@ public sealed class EventMapRuler : Control
 
             context.DrawLine(divider, new Point(Math.Round(left) + 0.5, 0), new Point(Math.Round(left) + 0.5, BandLabelBottom));
 
-            // The label stays readable while its band is only partly in view.
             double visibleLeft = Math.Max(left, 0) + 6;
             double visibleRight = Math.Min(right, Bounds.Width) - 6;
             if (visibleRight - visibleLeft < 20)
@@ -282,13 +267,11 @@ public sealed class EventMapRuler : Control
             context.DrawLine(pen, new Point(x1, y), new Point(x2, y));
             if (c.IsOrdered)
             {
-                // Arrowhead at the later band.
                 context.DrawLine(pen, new Point(x2, y), new Point(x2 - 5, y - 3));
                 context.DrawLine(pen, new Point(x2, y), new Point(x2 - 5, y + 3));
             }
             else
             {
-                // Crossover: a bracket - ticks at both ends.
                 context.DrawLine(pen, new Point(x1, y - 3), new Point(x1, y + 3));
                 context.DrawLine(pen, new Point(x2, y - 3), new Point(x2, y + 3));
             }

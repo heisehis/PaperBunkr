@@ -6,12 +6,6 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One row in the Preferences Advanced tab's backup list. Restore is a single-click-destructive
-/// action (it overwrites the live database file) guarded by the same two-step inline confirm as
-/// <see cref="MissingFileRowViewModel.Remove"/> - the button label flips to "Confirm restore?"
-/// and reverts after a few seconds if not clicked again, rather than a modal dialog.
-/// </summary>
 public partial class BackupRowViewModel : ViewModelBase
 {
     private static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(3);
@@ -33,7 +27,6 @@ public partial class BackupRowViewModel : ViewModelBase
 
     public string FileName { get; }
 
-    /// <summary>docs/superpowers/specs/2026-09-08-advanced-backup-file-association-redesign-design.md §3 - the backup file's own last-write time, not re-derived from its filename's embedded timestamp.</summary>
     public string DisplayDate { get; }
 
     public string DisplaySize { get; }
@@ -41,7 +34,6 @@ public partial class BackupRowViewModel : ViewModelBase
     [ObservableProperty]
     private string _restoreLabel = "Restore";
 
-    /// <summary>Drives the Restore button's danger-armed styling while a confirm click is pending - a parallel flag to <see cref="RestoreLabel"/>, not a replacement for its text.</summary>
     [ObservableProperty]
     private bool _isArmed;
 
@@ -71,7 +63,6 @@ public partial class BackupRowViewModel : ViewModelBase
         IsArmed = false;
     }
 
-    /// <summary>Same MB/GB-precision shape as StatusBarViewModel.FormatBytes - duplicated locally rather than extracted into a shared utility, since that file has nothing else to do with Backup Manager.</summary>
     private static string FormatBytes(long bytes)
     {
         if (bytes <= 0)

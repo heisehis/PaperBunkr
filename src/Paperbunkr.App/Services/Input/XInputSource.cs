@@ -3,12 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>
-/// Reads Xbox and other XInput controllers through <c>XInputGetState</c> (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md section 3). Tries
-/// <c>xinput1_4.dll</c> (Windows 8 and later) and falls back to <c>xinput9_1_0.dll</c>; on any other platform, or when neither library loads, it simply reports no controller.
-/// PlayStation and Switch pads appear here only when something (Steam Input, DS4Windows) presents them as XInput. Same P/Invoke-with-guard shape as
-/// <see cref="BatteryStatusInterop"/>.
-/// </summary>
 public sealed class XInputSource : IGamepadSource
 {
     private const uint ErrorSuccess = 0;

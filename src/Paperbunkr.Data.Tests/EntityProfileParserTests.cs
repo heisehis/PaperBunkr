@@ -4,10 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="EntityProfileParser"/> (docs/superpowers/specs/2026-11-10-series-structure-and-discovery-plan.md D1.3) on canned Metron and ComicVine
-/// records. The field names follow the docs; whether Metron's live records carry them is checked by hand during the build (spec §9).
-/// </summary>
 public class EntityProfileParserTests
 {
     [Fact]

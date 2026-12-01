@@ -14,7 +14,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Writers
 
 			try
 			{
-				ComicInfo comicInfo = setting.EmbedComicInfo && setting.EmbedComicBook && info is ComicBook cb ? cb.Clone<ComicBook>() : info.GetInfo(); // Force the type depending on the settings
+				ComicInfo comicInfo = setting.EmbedComicInfo && setting.EmbedComicBook && info is ComicBook cb ? cb.Clone<ComicBook>() : info.GetInfo();
                 using (StreamWriter streamWriter = File.CreateText(target))
 				{
                     comicInfo.Serialize(streamWriter.BaseStream);

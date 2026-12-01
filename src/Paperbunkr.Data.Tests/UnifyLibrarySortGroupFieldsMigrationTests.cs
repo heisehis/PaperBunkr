@@ -4,19 +4,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the hand-edited <c>UnifyLibrarySortGroupFields</c> migration: a user's series
-/// sort/group selection is best-effort carried over to the now-shared
-/// <c>LibraryIssueListSort*/GroupField</c> columns when those are still untouched. The retired
-/// <c>LibrarySortField</c> / <c>LibrarySortDirection</c> / <c>LibraryGroupField</c> columns are
-/// left as unmapped orphans (not dropped) for older-build compatibility. Same shape as
-/// <see cref="LibraryPosterGridMigrationTests"/>.
-/// </summary>
 public class UnifyLibrarySortGroupFieldsMigrationTests : IDisposable
 {
-    // Seed early enough that (Id + the 5 sort/group columns) is a legal partial INSERT (every
-    // other NOT NULL column still has a DB-level default here); migrator.Migrate() then runs
-    // through UnifyLibrarySortGroupFields. Same anchor the sibling migration tests use.
     private const string PriorMigration = "20260827035758_AddRenderingBackendSettings";
     private readonly string _dbPath;
 

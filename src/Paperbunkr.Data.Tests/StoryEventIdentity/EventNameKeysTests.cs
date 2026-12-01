@@ -2,7 +2,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>Covers <see cref="EventNameKeys"/> (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §2, Q10).</summary>
 public class EventNameKeysTests
 {
     [Theory]

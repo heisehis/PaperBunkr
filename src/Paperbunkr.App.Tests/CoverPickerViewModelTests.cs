@@ -6,11 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="CoverPickerViewModel"/> (docs/superpowers/specs/2026-09-17-reader-save-page-
-/// and-cover-picker-design.md) - candidate resolution for the "From Series"/"From Reading List"
-/// tabs, and that selecting one calls <see cref="CoverThumbnailService.TrySetCustomCover"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CoverPickerViewModelTests : IDisposable
 {
@@ -49,7 +44,6 @@ public class CoverPickerViewModelTests : IDisposable
 
     private PaperbunkrDbContext CreateContext() => new(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options);
 
-    /// <summary>Real System.Drawing-rendered JPEG - <see cref="CoverThumbnailService.TrySetCustomCover"/> opens the source as a real <c>Bitmap</c>, so a placeholder byte array would fail to decode.</summary>
     private static void WriteFakeCover(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -88,7 +82,7 @@ public class CoverPickerViewModelTests : IDisposable
         context.Series.AddRange(seriesA, seriesB);
         context.SaveChanges();
         var target = new Issue { SeriesId = seriesA.Id, Number = "1" };
-        var seriesSibling = new Issue { SeriesId = seriesA.Id, Number = "2" }; // in series AND reading list
+        var seriesSibling = new Issue { SeriesId = seriesA.Id, Number = "2" };
         var readingListOnly = new Issue { SeriesId = seriesB.Id, Number = "1" };
         context.Issues.AddRange(target, seriesSibling, readingListOnly);
         context.SaveChanges();
@@ -106,8 +100,8 @@ public class CoverPickerViewModelTests : IDisposable
 
         var vm = new CoverPickerViewModel(target.Id, seriesA.Id, () => { });
 
-        Assert.Single(vm.SeriesCandidates); // seriesSibling
-        var readingListCandidate = Assert.Single(vm.ReadingListCandidates); // readingListOnly only - seriesSibling deduped out
+        Assert.Single(vm.SeriesCandidates);
+        var readingListCandidate = Assert.Single(vm.ReadingListCandidates);
         Assert.Equal(readingListOnly.Id, readingListCandidate.IssueId);
     }
 
@@ -148,12 +142,6 @@ public class CoverPickerViewModelTests : IDisposable
         Assert.True(vm.IsReadingListTabActive);
         Assert.False(vm.IsSeriesTabActive);
     }
-
-    // --- External Provider tab (docs/superpowers/specs/2026-09-18-external-metadata-full-
-    // extraction-design.md §2) - tab-wiring only; the actual candidate fetch goes through
-    // MangaBakaMetadataProvider.Shared's real HttpClient, so it isn't exercised here, matching
-    // this codebase's "no live network calls in tests" policy (see e.g.
-    // AniListMetadataProviderTests' own doc comment on the same point). ---
 
     [Fact]
     public void HasExternalProviderTab_FalseWithoutContext()

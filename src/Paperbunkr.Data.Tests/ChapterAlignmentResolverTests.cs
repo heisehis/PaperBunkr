@@ -6,10 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="MangaDexAggregateClient"/> and <see cref="ChapterAlignmentResolver"/> (docs/superpowers/specs/
-/// 2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 1) against a fake HttpMessageHandler and real SQLite - no network.
-/// </summary>
 public class ChapterAlignmentResolverTests : IDisposable
 {
     private const string Sample = """

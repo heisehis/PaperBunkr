@@ -8,12 +8,6 @@
              x:DataType="vm:WelcomeTourOverlayViewModel">
 
     <Panel>
-        <!-- Dimmed scrim with a rectangular cutout punched around the current step's rail button
-             (docs/superpowers/specs/2026-08-31-first-run-onboarding-design.md) - Data is rebuilt in
-             code-behind (WelcomeTourOverlay.axaml.cs) each time the step or window size changes,
-             since it depends on another control's live bounds, not anything this ViewModel knows
-             about. Deliberately blocks all interaction with the screen underneath - this is a
-             guided display, not an interactive walkthrough. -->
         <Path x:Name="ScrimPath" Fill="#CC000000" />
 
         <Canvas>

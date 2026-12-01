@@ -2,12 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fi="using:FluentIcons.Avalonia"
         xmlns:controls="using:Paperbunkr.App.Controls">
-    <!--
-        Styles shared by the Home masthead and every Home section template (docs/superpowers/specs/2026-09-28-home-improvements-
-        design.md, "Section model"). Moved out of HomeScreen.axaml when the sections became separate template files.
-    -->
 
-    <!-- Masthead wordmark: accent as before, but light on the light-theme night sky, whose top is dark (C2). -->
     <Style Selector="controls|SplitText.wordmark">
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
     </Style>
@@ -20,7 +15,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
     </Style>
 
-    <!-- Section heading icon (C3). -->
     <Style Selector="fi|SymbolIcon.sectionIcon">
         <Setter Property="FontSize" Value="{StaticResource PbIconSizeSm}" />
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
@@ -45,7 +39,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
-    <!-- Plain icon+text header links (Refresh) - transparent, no chrome, just a hover color shift. -->
     <Style Selector="Button.headerLink">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -91,7 +84,6 @@
         <Setter Property="Height" Value="172" />
     </Style>
 
-    <!-- Needs Attention banner (I3). -->
     <Style Selector="Button.attentionBanner">
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -103,10 +95,6 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
 
-    <!-- Spotlight accordion (docs/superpowers/specs/2026-09-29-home-spotlight-accordion-design.md). -->
-    <!-- The band only lays the panels out. It has no fill, image or wash of its own: the blurred cover behind the carousel is Home's
-         page-level atmosphere, and an opaque band here is what used to show as a dark box around the carousel. Transparent (not unset)
-         so the whole band still takes the pointer for hover-to-pause. -->
     <Style Selector="Border.spotlightBand">
         <Setter Property="Height" Value="300" />
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
@@ -114,7 +102,6 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
-    <!-- Home's atmosphere. A dark blurred cover needs to be fainter over a light page than over a dark one. -->
     <Style Selector="controls|AtmosphereBackdrop.homeAtmosphere">
         <Setter Property="Strength" Value="0.6" />
         <Setter Property="FadeStart" Value="0.3" />
@@ -136,17 +123,13 @@
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <!-- No Fluent hover/press fill on the cover panels - the widen is the hover feedback. -->
     <Style Selector="Button.spotlightPanel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="Button.spotlightPanel:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <!-- Keyboard focus: the app-wide glow ring (Primitives.axaml) draws around the panel. An inner border used to be added here as well, which inset the cover by its thickness and left a dark gap between the
-         two. The band clips at its own edge, and the panels sit inside it, so the ring has room. -->
 
-    <!-- Slivers: darkened, full colour. The shade lifts on hover and is gone once the panel opens. -->
     <Style Selector="Border.sliverShade">
         <Setter Property="Background">
             <SolidColorBrush Color="{DynamicResource PbCoverShadeColor}" />
@@ -164,7 +147,6 @@
         <Setter Property="Opacity" Value="0" />
     </Style>
 
-    <!-- The open panel's details slide in from the left, like the demo's caption. Reduced Motion zeroes the token: they just appear. -->
     <Style Selector="StackPanel.caption">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="RenderTransform" Value="translateX(-24px)" />

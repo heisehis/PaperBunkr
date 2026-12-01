@@ -10,13 +10,10 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-// Jump-back chip and the end-of-session toast (docs/superpowers/specs/2026-10-27-books-slice3a-reader-
-// jumpback-session-design.md). One stored position, no history stack; the comic reader's chip is the model.
 public partial class BookReaderScreenViewModel
 {
     private static readonly TimeSpan JumpBackLifetime = TimeSpan.FromSeconds(6);
 
-    /// <summary>A jump lands, then the page reports the position it landed on; that report must not dismiss the chip.</summary>
     internal static readonly TimeSpan JumpBackSettle = TimeSpan.FromMilliseconds(1500);
 
     [ObservableProperty]
@@ -29,16 +26,13 @@ public partial class BookReaderScreenViewModel
     private DateTime _jumpBackSetAt;
     private DispatcherTimer? _jumpBackTimer;
 
-    /// <summary>Test seam for the settle window.</summary>
     internal Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
-    /// <summary>Raised with the toast text when a session of five minutes or more ends; null in tests.</summary>
     public Action<ToastRequest>? ShowToast { get; set; }
 
     public string JumpBackHint =>
         InputServiceLocator.Current.ShortcutText(InputActionIds.BookJumpBack) is { } text ? $"({text})" : string.Empty;
 
-    /// <summary>Offers a way back when <paramref name="from"/> to <paramref name="to"/> is a large jump. Call before <c>_position</c> changes.</summary>
     private void NoteJump(BookPosition from, BookPosition to)
     {
         StopSpeaking();
@@ -72,7 +66,6 @@ public partial class BookReaderScreenViewModel
         JumpBackLabel = null;
     }
 
-    /// <summary>A position report after the settle window means the reader moved on their own.</summary>
     private void ClearJumpBackAfterSettle()
     {
         if (HasJumpBack && Clock() - _jumpBackSetAt >= JumpBackSettle)
@@ -101,7 +94,6 @@ public partial class BookReaderScreenViewModel
         PositionRestoreRequested?.Invoke(target.BlockId);
     }
 
-    /// <summary>The Book reader's jump-back action: handles only while the chip shows.</summary>
     public bool TryJumpBack()
     {
         if (!HasJumpBack)
@@ -128,7 +120,6 @@ public partial class BookReaderScreenViewModel
         }
         catch
         {
-            // A goal lookup failure only costs the goal fragment.
         }
 
         if (BookSessionSummary.Format(activeSeconds, pages, goalLine) is { } text)

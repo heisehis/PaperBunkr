@@ -10,25 +10,12 @@ using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Scraper.Import;
 
-/// <summary>A profile read from a <c>.lop</c> file, with what could not be carried over (<see cref="Notes"/>, one sentence each, without the profile's name).</summary>
 public sealed record ImportedProfile(OrganizerProfile Profile, IReadOnlyList<string> Notes);
 
-/// <summary>A profile that was not imported, and why.</summary>
 public sealed record RejectedProfile(string Name, string Reason);
 
-/// <summary>What <see cref="LopProfileReader.Read"/> found: the profiles it can use, the ones it refused, or a problem with the whole file.</summary>
 public sealed record LopReadResult(IReadOnlyList<ImportedProfile> Profiles, IReadOnlyList<RejectedProfile> Rejected, string? FileError);
 
-/// <summary>
-/// Reads the profile files the Library Organizer plugin (2.x) saves (<c>losettings.py:274-380</c>) into <see cref="OrganizerProfile"/>s
-/// (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md). Pure: no database, no file system beyond the stream it is given.
-/// </summary>
-/// <remarks>
-/// Every setting the profile model has is copied. A setting it does not have is reported in <see cref="ImportedProfile.Notes"/> when the file actually uses it, and
-/// ignored silently when it is a plugin-UI nicety. The exclude rules are the one thing that is never approximated: see <see cref="ExcludeRuleConverter"/>.
-/// An imported profile never runs by itself (<see cref="OrganizerProfile.UseForScheduledRun"/> is false), and its base folder is kept as written, with a note on a
-/// <c>Move</c> profile so it is looked at before the first run.
-/// </remarks>
 public static class LopProfileReader
 {
     private static readonly IReadOnlyDictionary<string, string> LegacyEmptyDataNames = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -44,7 +31,6 @@ public static class LopProfileReader
         ["AlternateNumber"] = "Alternate Number", ["StartMonth"] = "Start Month", ["AlternateSeries"] = "Alternate Series",
         ["ScanInformation"] = "Scan Information", ["StartYear"] = "Start Year", ["AlternateCount"] = "Alternate Count",
     };
-    // The plugin's own illegal-character table (losettings.py:68); Paperbunkr's Sanitizer uses exactly these.
     private static readonly Dictionary<string, string> DefaultIllegalCharacters = new()
     {
         ["?"] = string.Empty, ["/"] = string.Empty, ["\\"] = string.Empty, ["*"] = string.Empty,
@@ -124,7 +110,6 @@ public static class LopProfileReader
         string versionText = (string?)source.Attribute("Version") ?? inheritedVersion ?? "1.0";
         profile.SetAttributeValue("LegacyVersion", versionText);
 
-        // The plugin's pre-2.0 update() path renamed metadata tokens and normalized Test mode.
         if (Text(profile, "Mode") is "Test") profile.Element("Mode")!.Value = "Simulate";
         foreach (XElement item in profile.Element("EmptyData")?.Elements("Item") ?? Enumerable.Empty<XElement>())
         {
@@ -276,7 +261,6 @@ public static class LopProfileReader
     {
         XElement? rules = node.Element("ExcludeRules");
 
-        // The plugin keeps the operator and mode both as plain elements and, when it has rules, as attributes of <ExcludeRules>; the attributes win.
         string op = (string?)rules?.Attribute("Operator") ?? Text(node, "ExcludeOperator") ?? "Any";
         string mode = (string?)rules?.Attribute("ExcludeMode") ?? Text(node, "ExcludeMode") ?? "Do not";
         return new LopExcludeRules(op, mode, rules is null ? Array.Empty<LopRuleNode>() : ReadNodes(rules));
@@ -289,7 +273,6 @@ public static class LopProfileReader
         {
             if (child.Name.LocalName == "ExcludeRule")
             {
-                // Older files call the text attribute "Text" (locommon.py:257-260).
                 string value = (string?)child.Attribute("Value") ?? (string?)child.Attribute("Text") ?? string.Empty;
                 nodes.Add(new LopRule((string?)child.Attribute("Field") ?? string.Empty, (string?)child.Attribute("Operator") ?? string.Empty, value));
             }
@@ -310,7 +293,6 @@ public static class LopProfileReader
     private static List<string> List(XElement node, string name) =>
         node.Element(name)?.Elements("Item").Select(i => i.Value).ToList() ?? new List<string>();
 
-    /// <summary>The <c>&lt;Item Name="k" Value="v"/&gt;</c> pairs of a dictionary setting; the plugin ignores items that don't have exactly those two attributes.</summary>
     private static List<KeyValuePair<string, string>> Items(XElement node, string name) =>
         node.Element(name)?.Elements("Item")
             .Where(i => i.Attributes().Count() == 2 && i.Attribute("Name") is not null && i.Attribute("Value") is not null)

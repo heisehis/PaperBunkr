@@ -3,10 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddReaderProfiles</c> migration (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md): the nullable <c>Series.ReaderProfileId</c> and
-/// <c>AppSettings.DefaultReaderProfileId</c> pointers. <c>Down</c> is a deliberate no-op, so only the migrate-to-HEAD state and the round trip are asserted.
-/// </summary>
 public class AddReaderProfilesMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_reader_profiles_migration_test_{Guid.NewGuid():N}.db");

@@ -5,10 +5,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BoolToIconVariantConverter"/> - the nav rail's active-state-to-glyph-weight
-/// mapping (docs/superpowers/specs/2026-09-08-home-navrail-visual-v2-design.md §1).
-/// </summary>
 public class BoolToIconVariantConverterTests
 {
     [Fact]

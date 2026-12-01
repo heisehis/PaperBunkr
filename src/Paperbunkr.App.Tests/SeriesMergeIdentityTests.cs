@@ -10,7 +10,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary><see cref="SeriesMergeHelper.MergeInto"/> keeps the removed series' identity (docs/superpowers/specs/2026-10-22-scrape-series-split-and-series-fields-design.md Q5).</summary>
 public sealed class SeriesMergeIdentityTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("pb-merge-").FullName;
@@ -56,8 +55,8 @@ public sealed class SeriesMergeIdentityTests : IDisposable
         using var check = NewContext();
         var survivor = check.Series.Include(s => s.Titles).Single(s => s.Id == targetId);
         Assert.True(SeriesSplit.KeepsTogether(survivor));
-        Assert.Equal("100", SeriesSplit.LinkOf(check, targetId, ComicProvider.Metron)); // the survivor's own link wins
-        Assert.Equal("9", SeriesSplit.LinkOf(check, targetId, ComicProvider.ComicVine)); // a link it lacked is carried
+        Assert.Equal("100", SeriesSplit.LinkOf(check, targetId, ComicProvider.Metron));
+        Assert.Equal("9", SeriesSplit.LinkOf(check, targetId, ComicProvider.ComicVine));
         Assert.Contains(survivor.Titles, t => t.Value == "SW 2099");
         Assert.Equal(2, check.Issues.Count(i => i.SeriesId == targetId));
     }

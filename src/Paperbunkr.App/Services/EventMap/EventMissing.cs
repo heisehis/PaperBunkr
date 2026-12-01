@@ -10,11 +10,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>
-/// Loads an event's <see cref="EventMissingData"/> (docs/superpowers/specs/2026-11-11-continuity-map-completeness-design.md §2, §5): its saved
-/// provider lists resolved to ghosts against the members and the library, and the numbers the library owns in each member series.
-/// Read-only. One <see cref="EventMissingLoader"/> serves every event of a continuity map, so the library's series names load once.
-/// </summary>
 public sealed class EventMissingLoader
 {
     private readonly PaperbunkrDbContext _context;
@@ -56,7 +51,6 @@ public sealed class EventMissingLoader
         int? ByExternalId(ComicProvider provider, string id) =>
             external.TryGetValue((provider, id), out var matches) && matches.Count == 1 ? matches[0] : null;
 
-        // "Likely owned": an owned issue of a same-named series with the same number and a year within one.
         _seriesNames ??= _context.Series.AsNoTracking().Select(s => new { s.Id, s.Name }).ToList().Select(s => (s.Id, s.Name ?? string.Empty)).ToList();
         var entrySeries = entries.Select(e => e.Series).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var matched = entrySeries.ToDictionary(n => n, n => _seriesNames.Where(s => EventGhostResolver.SameSeries(s.Name, n)).Select(s => s.Id).ToList(),
@@ -76,15 +70,8 @@ public sealed class EventMissingLoader
     }
 }
 
-/// <summary>
-/// Puts ghosts into an event's rows (§2 "Placement"): each one right after the member it follows in the provider list (before the first
-/// member when it follows none), in its series' lane, or in a lane of its own for a series with nothing on the map. Rows are renumbered in
-/// order; ghosts get negative ids so they can never be mistaken for a real membership or issue.
-/// </summary>
 public static class EventGhostPlacement
 {
-    /// <param name="nextId">Shared counter for negative ids (a continuity map places ghosts for many events).</param>
-    /// <param name="pseudoSeries">Shared lane ids for series with nothing on the map, keyed by series name.</param>
     public static IReadOnlyList<EventMapRow> Inject(IReadOnlyList<EventMapRow> rows, IReadOnlyList<EventGhost> ghosts, ref int nextId,
         Dictionary<string, int> pseudoSeries)
     {
@@ -118,7 +105,6 @@ public static class EventGhostPlacement
             AddGhosts(row.IssueId, ref nextId);
         }
 
-        // A ghost whose anchor is filtered off the map goes at the end rather than disappearing.
         foreach (var key in after.Keys.ToList())
         {
             AddGhosts(key, ref nextId);
@@ -161,14 +147,8 @@ public static class EventGhostPlacement
     }
 }
 
-/// <summary>One number missing from a lane (§5).</summary>
 public sealed record EventGap(int SeriesId, string SeriesName, string Number);
 
-/// <summary>
-/// The gap check (§5), used only when the event has no saved provider list: integer issue numbers strictly between a lane's lowest and
-/// highest numeric member numbers that the library doesn't own at all in that series. Owned non-members aren't gaps (the event may skip
-/// them on purpose). Capped at <see cref="Cap"/>.
-/// </summary>
 public static class EventGapCheck
 {
     public const int Cap = 50;

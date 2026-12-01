@@ -7,7 +7,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.LibrarySearch;
 
-/// <summary>Everything a view computation reads, captured on the UI thread so the worker never touches view-model state.</summary>
 internal sealed record LibraryViewInputs(
     ContentType? ActiveContentType,
     IReadOnlySet<int>? CollectionSeriesIds,
@@ -17,15 +16,10 @@ internal sealed record LibraryViewInputs(
     bool FilterUnreadOnly,
     bool FilterMissingIssues,
     IssueListSortGroupSpec Spec,
-    int? SourceFilter = null,   // null = every library, 0 = this computer only, n = the remote library with source id n
+    int? SourceFilter = null,
     LibraryLens Lens = LibraryLens.All,
-    string? PublisherFilter = null);   // null = every publisher; compared with the card's aggregated publisher
+    string? PublisherFilter = null);
 
-/// <summary>
-/// How many items each <see cref="LibraryLens"/> tab would show: everything that passed the scope, the filter chips and
-/// the search, counted before the lens itself is applied, so a tab's number answers "what would I see if I clicked it"
-/// (docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 1). <see cref="All"/> is the sum of the other three.
-/// </summary>
 internal readonly record struct LensCounts(int Reading, int Unread, int Read)
 {
     public int All => Reading + Unread + Read;
@@ -39,12 +33,6 @@ internal readonly record struct LensCounts(int Reading, int Unread, int Read)
     };
 }
 
-/// <summary>
-/// Plain-list output of <see cref="LibraryViewPipeline.Compute"/>. No <c>ObservableCollection</c> inside,
-/// nothing bound to the UI - the UI thread wraps and swaps it in (design doc §5/§7). Exactly one of
-/// <see cref="Cards"/>/<see cref="CardGroups"/> is populated, and likewise for rows, matching how the
-/// old <c>RebuildView</c> filled <c>Covers</c> vs <c>Groups</c>.
-/// </summary>
 internal sealed class LibraryViewResult
 {
     public required bool IsGrouped { get; init; }
@@ -53,31 +41,12 @@ internal sealed class LibraryViewResult
     public required IReadOnlyList<IssueListRow> Rows { get; init; }
     public required IReadOnlyList<ViewGroup<IssueListRow>> RowGroups { get; init; }
 
-    /// <summary>Lens tallies for series cards and for issue rows, taken in the same pass as the filter.</summary>
     public LensCounts SeriesLensCounts { get; init; }
     public LensCounts IssueLensCounts { get; init; }
 
-    /// <summary>Set only when the computation had to build the projection itself (none was cached); the view-model adopts it.</summary>
     public LibraryProjection? BuiltProjection { get; init; }
 }
 
-/// <summary>
-/// The filter / sort / group half of the old <c>LibraryScreenViewModel.RebuildView</c>, as a pure function
-/// of an immutable <see cref="LibraryProjection"/> and <see cref="LibraryViewInputs"/>
-/// (docs/superpowers/specs/2026-09-19-library-search-perf-design.md §1-§4). Safe to run on any thread.
-///
-/// Semantics, unchanged from before except where noted:
-/// <list type="bullet">
-///   <item>content type / collection / tracked filters are series-level;</item>
-///   <item><b>series cards</b>: search matches on series-level fields or any issue; Unread/Missing mean
-///   "series containing at least one such issue";</item>
-///   <item><b>issue rows</b> (changed, CE parity): an issue is listed when the series-level text matches
-///   (so a series-name search still lists every issue of that series) <b>or</b> its own per-mode bundle
-///   matches - not merely because a sibling issue matched. Unread/Missing apply per issue.</item>
-///   <item>the <see cref="LibraryLens"/> is applied last, per series for cards and per issue for rows, after both have
-///   been counted for every lens.</item>
-/// </list>
-/// </summary>
 internal static class LibraryViewPipeline
 {
     private const int CancellationCheckInterval = 512;
@@ -144,7 +113,6 @@ internal static class LibraryViewPipeline
                 continue;
             }
 
-            // Series card: Unread / Missing at the series level.
             if ((!inputs.FilterUnreadOnly || HasUnreadIssue(series))
                 && (!inputs.FilterMissingIssues || HasMissingIssue(series)))
             {
@@ -162,7 +130,6 @@ internal static class LibraryViewPipeline
                 }
             }
 
-            // Issue rows: per-issue matching and per-issue Unread / Missing.
             var issues = series.Issues;
             for (int i = 0; i < issues.Count; i++)
             {
@@ -238,14 +205,9 @@ internal static class LibraryViewPipeline
 
     private static bool IsUnread(Issue issue) => issue.LastPageRead is null or 0;
 
-    /// <summary>One issue's lens: unread (never opened), read (past CE's read threshold), otherwise reading. Never <see cref="LibraryLens.All"/>.</summary>
     internal static LibraryLens LensOf(Issue issue) =>
         IsUnread(issue) ? LibraryLens.Unread : issue.HasBeenRead() ? LibraryLens.Read : LibraryLens.Reading;
 
-    /// <summary>
-    /// A series' lens, mutually exclusive so the tab counts add up: unread when no issue has been opened (or it has no
-    /// issues), read when every issue is read, otherwise reading. Never <see cref="LibraryLens.All"/>.
-    /// </summary>
     internal static LibraryLens LensOf(Series series)
     {
         bool anyOpened = false;

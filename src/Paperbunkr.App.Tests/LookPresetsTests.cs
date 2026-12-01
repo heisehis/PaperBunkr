@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The built-in looks (docs/superpowers/specs/2026-11-06-looks-and-presets-design.md).</summary>
 public class LookPresetsTests
 {
     [Fact]
@@ -37,7 +36,6 @@ public class LookPresetsTests
     [Fact]
     public void APreset_CarriesOnlyTheFiveLookValues()
     {
-        // No accent, font or text-size field may ever be added to a look (personal and accessibility choices).
         var names = typeof(LookValues).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
         Assert.Equal(new[] { "CardElevation", "Corners", "FocusThickness", "RingStrength", "Sidebar" }, names);
     }

@@ -2,12 +2,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Naming;
 
-/// <summary>
-/// Checks a naming template when a profile is saved, so a mistake shows up in the editor rather than as a failed book on the next run.
-/// Evaluates the template against a made-up issue: an unknown token, a malformed multi-value argument or a stray brace is found, not just
-/// bad syntax. (The plugin leaves such text in the path as it is - `lobookmover.py:1380` - which mangles the folder name; Paperbunkr
-/// tells you instead.)
-/// </summary>
 public static class TemplateValidator
 {
     private static Issue SampleIssue() => new()
@@ -25,8 +19,6 @@ public static class TemplateValidator
         Title = "Sample",
     };
 
-    /// <summary>The template's problem, or null when it can be used. <paramref name="allowEmpty"/> is true for the folder template, where
-    /// an empty template simply means "no subfolders".</summary>
     public static string? Validate(string? template, bool allowEmpty)
     {
         if (string.IsNullOrWhiteSpace(template))

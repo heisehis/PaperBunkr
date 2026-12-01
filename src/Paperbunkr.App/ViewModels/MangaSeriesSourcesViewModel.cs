@@ -14,7 +14,6 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>A provider this series is linked to, with a Refresh button.</summary>
 public sealed partial class MangaSourceLinkRowViewModel : ViewModelBase
 {
     private readonly MangaSeriesSourcesViewModel _owner;
@@ -39,7 +38,6 @@ public sealed partial class MangaSourceLinkRowViewModel : ViewModelBase
     private Task Refresh() => _owner.RefreshAsync(this);
 }
 
-/// <summary>One value a provider offered, with what the series holds now, and Accept / Reject.</summary>
 public sealed partial class MangaSourceCandidateRowViewModel : ViewModelBase
 {
     private readonly MangaSeriesSourcesViewModel _owner;
@@ -60,14 +58,12 @@ public sealed partial class MangaSourceCandidateRowViewModel : ViewModelBase
 
     public string ProviderText => Candidate.Provider is { } p ? $"via {p}" : string.Empty;
 
-    /// <summary>A hand-set value: the provider could not change it, and accepting replaces what you wrote.</summary>
     public bool IsLocked => Candidate.IsLocked;
 
     public bool NeedsRole => Candidate.NeedsRole;
 
     public string[] RoleOptions { get; } = MangaInheritedFields.CreditRoles.ToArray();
 
-    /// <summary>For a joined author/artist list: which credit the names go under.</summary>
     [ObservableProperty]
     private string _role = "Writer";
 
@@ -78,11 +74,6 @@ public sealed partial class MangaSourceCandidateRowViewModel : ViewModelBase
     private void Reject() => _owner.Reject(this);
 }
 
-/// <summary>
-/// The Sources tab of Edit Series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §11): the providers this series is linked to, a Refresh for each, and the
-/// candidates a refresh left for the user to accept or reject, shown against what the series holds. Accepting or refreshing changes the series, so both wait until the editor
-/// has no unsaved edits (otherwise the next Save would quietly undo them), then the editor reloads. The rows are rebuilt on the next dispatcher tick, never from inside their own button's click.
-/// </summary>
 public sealed partial class MangaSeriesSourcesViewModel : ViewModelBase
 {
     private readonly MangaSourceCandidates _candidates;
@@ -120,16 +111,12 @@ public sealed partial class MangaSeriesSourcesViewModel : ViewModelBase
 
     public bool HasCandidates => Candidates.Count > 0;
 
-    /// <summary>Also import the tags the provider marks as spoilers the next time you refresh (off by default).</summary>
     [ObservableProperty]
     private bool _includeSpoilerTags;
 
     [ObservableProperty]
     private string _statusText = string.Empty;
 
-    /// <summary>
-    /// Accepts every waiting candidate in one go, except those for a field you set by hand and the reading-mode suggestion (those need a decision of their own). Then the editor reloads.
-    /// </summary>
     [RelayCommand]
     private void AcceptAll()
     {
@@ -190,7 +177,6 @@ public sealed partial class MangaSeriesSourcesViewModel : ViewModelBase
         return true;
     }
 
-    /// <summary>Fetches the provider again through the existing link path. A field you set by hand is not touched (it comes back as a candidate), and the rest updates as it always did.</summary>
     public async Task RefreshAsync(MangaSourceLinkRowViewModel row)
     {
         if (IsBusy || Blocked())
@@ -217,7 +203,6 @@ public sealed partial class MangaSeriesSourcesViewModel : ViewModelBase
                 return await MetadataLinkResolver.LinkAsync(provider, context, _seriesId, row.ExternalId, CancellationToken.None, new MangaApplyOptions(includeSpoilers), r => report = r);
             });
 
-            // Says what it did (applied / offered / kept), so a refresh is never a silent change.
             StatusText = linked ? $"Refreshed from {row.ProviderLabel}. {report?.Describe() ?? string.Empty}".TrimEnd() : $"Couldn't fetch from {row.ProviderLabel}. Try again later.";
             if (linked)
             {

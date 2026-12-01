@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The spread and nightstand on <see cref="BooksScreenViewModel"/> (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §3.1).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksSpreadViewModelTests : IDisposable
 {

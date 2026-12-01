@@ -3,11 +3,6 @@ using System.Security.Cryptography;
 
 namespace Paperbunkr.Sharing.Server;
 
-/// <summary>
-/// In-memory session tokens (spec §6): random 256-bit opaque values with a sliding expiry, never
-/// persisted - restarting the server invalidates every session, which is the intended revocation story
-/// in v1. A <see cref="TimeProvider"/> is injected so expiry is testable without sleeping.
-/// </summary>
 public sealed class SessionStore
 {
     private readonly ConcurrentDictionary<string, DateTimeOffset> _expiries = new();
@@ -38,7 +33,6 @@ public sealed class SessionStore
         return (token, expiresAt);
     }
 
-    /// <summary>True (and the expiry slides forward) only for a live token.</summary>
     public bool TryValidate(string? token)
     {
         if (string.IsNullOrEmpty(token) || !_expiries.TryGetValue(token, out DateTimeOffset expiresAt))

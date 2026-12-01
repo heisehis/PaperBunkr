@@ -13,11 +13,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The no-editor authoring path (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 6): the sample packages in
-/// <c>docs/themes/samples</c> stay installable and valid, a theme exports exactly as installed, and the user's customizations travel as
-/// their own file.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeAuthoringTests : IDisposable
 {
@@ -62,7 +57,6 @@ public class ThemeAuthoringTests : IDisposable
 
     private ThemeService CreateService(IThemeOverrideStore? store = null) => new(() => new PaperbunkrDbContext(_dbOptions), null, store);
 
-    /// <summary>The theme as the app would show it: applied, then read back.</summary>
     private static ResolvedTheme? Resolve(ThemeService service, string key)
     {
         service.ApplyTheme(key);
@@ -72,7 +66,6 @@ public class ThemeAuthoringTests : IDisposable
     private static string SamplesDirectory([CallerFilePath] string callerPath = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(callerPath)!, "..", "..", "..", "docs", "themes", "samples"));
 
-    /// <summary>Zips a sample folder the way an author would, into a .crpck named after it.</summary>
     private string Pack(string sample)
     {
         string package = Path.Combine(_root, sample + ".crpck");
@@ -80,8 +73,6 @@ public class ThemeAuthoringTests : IDisposable
         ZipFile.CreateFromDirectory(Path.Combine(SamplesDirectory(), sample), package);
         return package;
     }
-
-    // ===================== The sample packages =====================
 
     [Theory]
     [InlineData("harbor", 3)]
@@ -125,7 +116,6 @@ public class ThemeAuthoringTests : IDisposable
         Assert.Contains(gazette.Root.SelfAndDescendants(), n => n.Type == HomeLayoutContract.Masthead);
         Assert.Equal("narrow", harbor.BreakpointFor(800)?.Name);
 
-        // Every variant of a family gets the family's layout.
         Assert.True(Resolve(service, "harbor:light")!.Layouts.ContainsKey("Home"));
         Assert.True(Resolve(service, "harbor:oled")!.Layouts.ContainsKey("Home"));
     }
@@ -163,7 +153,7 @@ public class ThemeAuthoringTests : IDisposable
 
         Assert.Equal(ThemeVariantKind.Oled, theme.Variant.Kind);
         Assert.Equal(Colors.Black, theme.Color("surface.canvas"));
-        Assert.Equal(Color.Parse("#0A1112"), theme.Color("surface.raised"));        // the author's own near-black, not flattened
+        Assert.Equal(Color.Parse("#0A1112"), theme.Color("surface.raised"));
     }
 
     private static ThemeLayoutDocument Validate(ResolvedTheme theme, out List<ThemeDiagnostic> findings)
@@ -174,8 +164,6 @@ public class ThemeAuthoringTests : IDisposable
         return document!;
     }
 
-    // ===================== Export a theme =====================
-
     [Fact]
     public void AnInstalledTheme_ExportsExactlyAsInstalled_AndInstallsAgainFromTheExport()
     {
@@ -183,7 +171,7 @@ public class ThemeAuthoringTests : IDisposable
         service.InstallThemePackage(Pack("harbor"));
         string exported = Path.Combine(_root, "out", "harbor-copy.crpck");
 
-        Assert.True(service.ExportThemePackage("harbor:light", exported, out string? error), error);      // any variant's key exports the whole family
+        Assert.True(service.ExportThemePackage("harbor:light", exported, out string? error), error);
 
         using (var archive = ZipFile.OpenRead(exported))
         {
@@ -225,8 +213,6 @@ public class ThemeAuthoringTests : IDisposable
         Assert.False(File.Exists(exported));
     }
 
-    // ===================== The user's customizations as a file =====================
-
     [Fact]
     public void Customizations_ExportAndImport_RoundTrip_AndApplyStraightAway()
     {
@@ -240,7 +226,7 @@ public class ThemeAuthoringTests : IDisposable
         string file = Path.Combine(_root, "mine.json");
         Assert.True(first.ExportCustomizations(file, out string? exportError), exportError);
 
-        var second = CreateService();          // a different computer: nothing customized yet
+        var second = CreateService();
         second.ApplyTheme("default");
         Assert.Null(second.GetOverride(ThemeOverrideScope.Global, "metrics.radius"));
 
@@ -251,7 +237,7 @@ public class ThemeAuthoringTests : IDisposable
         Assert.Equal(ThemeEffectQuality.Balanced, second.GetEffectQuality());
         Assert.True(second.GetAllowThemeLayouts());
         Assert.Equal(1, second.CountLayoutPatches());
-        Assert.Equal(Color.Parse("#AA0000"), second.Current!.Color("status.danger"));      // applied live, not on the next start
+        Assert.Equal(Color.Parse("#AA0000"), second.Current!.Color("status.danger"));
     }
 
     [Theory]
@@ -284,11 +270,9 @@ public class ThemeAuthoringTests : IDisposable
 
         Assert.True(service.ImportCustomizations(file, out _));
 
-        Assert.Equal(before, service.Current!.Color("text.primary"));           // the theme's own text colour stands
+        Assert.Equal(before, service.Current!.Color("text.primary"));
         Assert.Equal(12, service.Current.Number("metrics.radius"));
     }
-
-    // ===================== The Appearance controls =====================
 
     [Fact]
     public void TheCustomizePanel_ShowsAndSetsEffectQuality_AndThemeLayouts()

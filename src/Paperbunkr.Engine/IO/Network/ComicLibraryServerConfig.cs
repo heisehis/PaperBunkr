@@ -74,7 +74,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Network
 		[DefaultValue(false)]
 		public bool IsInternet
 		{
-			//Always return false since Public Servers are disabled
 			get =>  false;
 			set => _ = value;
 		}

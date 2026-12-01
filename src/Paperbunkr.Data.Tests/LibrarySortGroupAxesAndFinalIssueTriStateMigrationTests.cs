@@ -5,13 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>LibrarySortGroupAxesAndFinalIssueTriState</c> migration against a real SQLite
-/// database carrying pre-migration data (docs/superpowers/specs/2026-09-12-library-sort-group-axes-
-/// design.md §4) - <c>Issue.IsFinalIssue</c>'s bool -> bool? widen is a table-rebuild under the hood
-/// (unlike the two plain AppSettings ADD COLUMNs in the same migration), so existing True/False rows
-/// surviving it unchanged needs real coverage, not just an assumption.
-/// </summary>
 public class LibrarySortGroupAxesAndFinalIssueTriStateMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260911011311_AddReaderBackgroundTextureAndSpreadPosition";
@@ -83,13 +76,9 @@ public class LibrarySortGroupAxesAndFinalIssueTriStateMigrationTests : IDisposab
 
         using (var context = CreateContext())
         {
-            // Pre-existing rows keep their exact prior value across the nullable-column ALTER -
-            // not coalesced, not flipped.
             Assert.Equal(true, context.Issues.Single(i => i.Id == trueIssueId).IsFinalIssue);
             Assert.Equal(false, context.Issues.Single(i => i.Id == falseIssueId).IsFinalIssue);
 
-            // A freshly-inserted post-migration issue with no explicit value reads back null
-            // (Unknown), not the old implicit false default.
             var series = context.Series.Single();
             var freshIssue = new Issue { SeriesId = series.Id, Number = "3" };
             context.Issues.Add(freshIssue);
@@ -100,7 +89,6 @@ public class LibrarySortGroupAxesAndFinalIssueTriStateMigrationTests : IDisposab
         {
             Assert.Null(context.Issues.Single(i => i.Number == "3").IsFinalIssue);
 
-            // AppSettings' two new companion columns round-trip through EF too.
             var settings = context.GetOrCreateAppSettings();
             Assert.Null(settings.LibrarySortVirtualTagId);
             Assert.Null(settings.LibraryGroupVirtualTagId);

@@ -9,7 +9,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The shared collection icon control draws every kind (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class CollectionGlyphViewRenderTests : IDisposable
 {
@@ -19,7 +18,6 @@ public sealed class CollectionGlyphViewRenderTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "pb-glyphview-" + Guid.NewGuid().ToString("N"));
     private readonly string? _originalRoot;
 
-    // The control reads the real "My icons" folder, so the app-data root points at a temp folder for the test (as MarkResolverUserIconTests does).
     public CollectionGlyphViewRenderTests()
     {
         _originalRoot = Paperbunkr.Data.AppDataPaths.RootOverride;
@@ -76,7 +74,6 @@ public sealed class CollectionGlyphViewRenderTests : IDisposable
     [Fact]
     public void AllKinds_Render()
     {
-        // BrandMark's template lives in Marks.axaml, which the bare test application does not load.
         var marks = new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Paperbunkr.App/")) { Source = new Uri("avares://Paperbunkr.App/Styles/Marks.axaml") };
         Application.Current!.Styles.Add(marks);
         try
@@ -100,7 +97,7 @@ public sealed class CollectionGlyphViewRenderTests : IDisposable
         var window = new Window { Content = row, SizeToContent = SizeToContent.WidthAndHeight };
         window.Show();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        Thread.Sleep(200); // the file icon renders on a worker thread
+        Thread.Sleep(200);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
 

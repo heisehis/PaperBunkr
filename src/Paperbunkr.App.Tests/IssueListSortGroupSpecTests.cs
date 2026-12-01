@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The pieces <see cref="IssueListScreenViewModel"/> gained for the Library view pipeline
-/// (docs/superpowers/specs/2026-09-19-library-search-perf-design.md §4/§5): the resolved sort/group
-/// snapshot, <c>AutoRender</c>, and publishing precomputed rows with one <c>Reset</c> per collection.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class IssueListSortGroupSpecTests
 {
@@ -52,10 +47,8 @@ public class IssueListSortGroupSpecTests
 
         var spec = list.CaptureSortGroupSpec();
 
-        // Rows: a deleted sort tag falls back to Added; a deleted group tag resolves to no group.
         Assert.Equal(IssueListSortField.Added, spec.RowSort.Field);
         Assert.Null(spec.RowGroup);
-        // Cards only ever use the static catalog: unknown sort field -> Series, unknown group -> none.
         Assert.Equal(IssueListSortField.Series, spec.CardSort.Field);
         Assert.Null(spec.CardGroup);
     }

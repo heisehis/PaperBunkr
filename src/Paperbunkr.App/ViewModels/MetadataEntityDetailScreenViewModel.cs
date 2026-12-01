@@ -17,8 +17,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>A row on the entity page (continuity, event, series). <see cref="Initials"/> is the monogram in the row's thumbnail slot when it has no
-/// image; <see cref="MapCommand"/> opens the map featuring the page's character or team (context menu only).</summary>
 public sealed record EntityPageLink(int Id, string Name, string Detail, ICommand OpenCommand, string? CoverKey = null, string? ImagePath = null, string Initials = "",
     ICommand? MapCommand = null)
 {
@@ -28,7 +26,6 @@ public sealed record EntityPageLink(int Id, string Name, string Detail, ICommand
     public bool ShowInitials => !HasImage && !HasCover;
 }
 
-/// <summary>A continuity segment ("Earth 616 · 30"). <see cref="Name"/> is what the SuggestBox matches; <see cref="Label"/> carries the count.</summary>
 public sealed partial class EntityContinuityChoice : ObservableObject
 {
     public EntityContinuityChoice(int? id, string name, string label, Action choose) { Id = id; Name = name; Label = label; ChooseCommand = new RelayCommand(choose); }
@@ -39,11 +36,6 @@ public sealed partial class EntityContinuityChoice : ObservableObject
     [ObservableProperty] private bool _isSelected;
 }
 
-/// <summary>
-/// The entity page for characters, teams, locations, creators and publishers (docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md):
-/// a header, a filter (continuity, roles or imprints) and tabs, with one <see cref="IEntityPageKind"/> profile per variation. Data loads on a worker
-/// with a fresh context; generation guards keep identity and filter changes safe from late results.
-/// </summary>
 public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IContextMenuProvider
 {
     private const int StripSize = 12;
@@ -80,14 +72,12 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     public Action<int>? OpenContinuity { get; set; }
     public Action<int>? OpenEvent { get; set; }
 
-    /// <summary>Opens a continuity's / an event's map featuring this character or team (continuity map M5 §5).</summary>
     public Action<int, ComicMetadataEntityKind, int>? OpenContinuityMap { get; set; }
     public Action<int, ComicMetadataEntityKind, int>? OpenEventMap { get; set; }
     public Action<int>? OpenReadingList { get; set; }
     public Action<string>? ShowInLibrary { get; set; }
     public Action<string, string>? Notify { get; set; }
 
-    /// <summary>Opens another entity's page (a tile), keeping the selected continuity.</summary>
     public Action<ComicMetadataEntityKind, int, int?>? OpenEntity { get; set; }
 
     public ComicMetadataEntityKind Kind { get; private set; }
@@ -128,7 +118,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     public Task LoadingTask { get; private set; } = Task.CompletedTask;
     public Task ProfileTask { get; private set; } = Task.CompletedTask;
 
-    // Header actions
     public string PrimaryLabel => Profile.PrimaryAction switch
     {
         EntityPrimaryAction.ShowInLibrary => "Show in Library",
@@ -147,7 +136,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasError))] private string? _errorMessage;
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    /// <summary>Shown under the header when the picture and bio could not be fetched (provider busy, offline, rate-limited); cleared on the next load.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProfileNote))] private string? _profileNote;
 
     public bool HasProfileNote => !string.IsNullOrEmpty(ProfileNote);
@@ -159,7 +147,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     [ObservableProperty] private CoverPickerViewModel? _imagePicker;
     [ObservableProperty] private IReadOnlyList<string> _collageKeys = Array.Empty<string>();
 
-    // Content
     [ObservableProperty] private IReadOnlyList<EntityPageLink> _continuities = Array.Empty<EntityPageLink>();
     [ObservableProperty] private IReadOnlyList<EntityPageLink> _events = Array.Empty<EntityPageLink>();
     [ObservableProperty] private IReadOnlyList<EntityPageLink> _series = Array.Empty<EntityPageLink>();
@@ -184,10 +171,8 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     public bool HasCareerRuns => CareerRuns.Count > 0;
     public bool HasEvents => Events.Count > 0;
 
-    /// <summary>The Overview's year card sits beside the events, or takes the left column when there are none (a location usually has none).</summary>
     public int YearCardColumn => HasEvents ? 1 : 0;
 
-    /// <summary>"Often appears with" / "Who's been here" / "Often works with" / a publisher's characters.</summary>
     public string RelatedTitle => Kind switch
     {
         ComicMetadataEntityKind.Location => "Who's been here",
@@ -204,7 +189,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     };
     public bool RelatedAsSquircles => Kind == ComicMetadataEntityKind.Creator;
 
-    /// <summary>The Overview's event preview: the first few, or every event once a location's list is expanded.</summary>
     public IReadOnlyList<EntityPageLink> EventsShown => EventsExpanded ? Events : Events.Take(EventPreview).ToList();
     public bool HasMoreEvents => Events.Count > EventPreview;
     public string MoreEventsLabel => Kind == ComicMetadataEntityKind.Location
@@ -265,7 +249,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         LoadingTask = LoadPageAsync(Kind, EntityId, _continuityId, _role, generation, _cancellation.Token);
     }
 
-    /// <summary>Everything a load computes off the UI thread.</summary>
     private sealed record LoadedPage(EntityPage Page, IReadOnlyList<EntityTileItem> Related, IReadOnlyList<CareerRun> Career, IReadOnlyDictionary<int, string> Imprints,
         IReadOnlyList<string> Collage, IReadOnlyDictionary<int, string?> SeriesCovers);
 
@@ -309,8 +292,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     private static IReadOnlyList<EntityTileItem> Tiles(IReadOnlyList<EntityRelation> relations, Func<EntityRelation, string> caption) =>
         relations.Select(r => EntityTileItem.From(r, caption(r))).ToList();
 
-    /// <summary>The header collage (spec Q14): the five most recent appearance covers, or for a publisher one cover from each of the five series
-    /// you own the most issues of. Only covers that are cached, so the band never shows blanks.</summary>
     private static IReadOnlyList<string> Collage(ComicMetadataEntityKind kind, EntityPage page, IReadOnlyDictionary<int, string?> seriesCovers)
     {
         if (kind == ComicMetadataEntityKind.Publisher)
@@ -357,7 +338,7 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
             });
         }
         catch (OperationCanceledException) { }
-        catch { /* Provider refresh is optional; keep the local page usable. */ }
+        catch {  }
     }
 
     private void Apply(LoadedPage data, ComicMetadataEntityKind kind, int id)
@@ -531,7 +512,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         catch (Exception ex) { Notify?.Invoke("Couldn't save the reading list", ex.Message); }
     }
 
-    /// <summary>Reads the page's issues in order, starting at the first unread one ("Continue" on characters and teams).</summary>
     [RelayCommand(CanExecute = nameof(HasAppearances))] private void ReadInOrder() { if (_page is { } page) ReadOrder(page.ReadingOrder, Name); }
     [RelayCommand(CanExecute = nameof(HasAppearances))] private void SaveAsReadingList() { if (_page is { } page) SaveOrder(page.ReadingOrder, Name); }
     [RelayCommand] private void NavigateBack() => _navigateBack();
@@ -541,7 +521,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     [RelayCommand] private void OpenOnMap() { if (MapContinuityId is int continuity) OpenContinuityMap?.Invoke(continuity, Kind, EntityId); }
     [RelayCommand] private void SortAppearances(AppearanceSort sort) => AppearanceSort = sort;
 
-    /// <summary>"All N events" (characters, teams) switches to the Events tab; a location's list expands in place (it has no Events tab).</summary>
     [RelayCommand] private void ShowMoreEvents()
     {
         if (Kind == ComicMetadataEntityKind.Location) EventsExpanded = !EventsExpanded;
@@ -559,7 +538,6 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         EntityImageCache.ClearCustom(custom); EntityChipImages.RaiseChanged(); Dispatcher.UIThread.Post(Refresh);
     }
 
-    /// <summary>Right-click / Menu key on a tile, an event row or a continuity row (the shared ContextMenuHost).</summary>
     public IReadOnlyList<ContextMenuEntry>? BuildContextMenu(object? target)
     {
         switch (target)

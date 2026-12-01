@@ -8,11 +8,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Value converters for <see cref="PbToastView"/> (docs/superpowers/specs/2026-09-06-feedback-
-/// notification-system-design.md §5). Same shape as <c>ActivityConverters.cs</c>'s
-/// status/severity converters.
-/// </summary>
 public sealed class ToastSeverityIconConverter : IValueConverter
 {
     public static readonly ToastSeverityIconConverter Instance = new();

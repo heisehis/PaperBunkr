@@ -11,12 +11,6 @@ using SdImageFormat = System.Drawing.Imaging.ImageFormat;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="BookCoverThumbnailService"/> after the 2026-09-06 cover-durability root fix
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 2):
-/// covers keyed by bare id (<c>{id}.jpg</c>), path changes never touch them, orphan cleanup attics
-/// rather than deletes, custom covers in their own directory, mtime-smart verify.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookCoverThumbnailServiceTests : IDisposable
 {
@@ -92,8 +86,6 @@ public class BookCoverThumbnailServiceTests : IDisposable
         bmp.Save(BookCoverThumbnailPaths.GetCachePath(id), SdImageFormat.Jpeg);
     }
 
-    // --- Custom cover -> its own directory, never swept ---
-
     [Fact]
     public void TrySetCustomCover_WritesADecodableJpeg_ToTheCustomDirectory()
     {
@@ -147,14 +139,12 @@ public class BookCoverThumbnailServiceTests : IDisposable
         Assert.False(File.Exists(BookCoverThumbnailPaths.GetCachePath(bookId)));
     }
 
-    // --- Orphan cleanup: attic (not delete), keyed by id, never touches a live book's cover ---
-
     [Fact]
     public async Task GenerateAllAsync_KeepsALiveBooksCover_AndAtticsAnIdLessOne()
     {
         int bookId = AddBook(@"C:\books\current.epub");
         Plant(bookId);
-        Plant(999999); // no such book row
+        Plant(999999);
 
         await Service().GenerateAllAsync(new Progress<(int Done, int Total)>());
 
@@ -182,7 +172,7 @@ public class BookCoverThumbnailServiceTests : IDisposable
         Plant(bookId);
         using (var bmp = new SdBitmap(4, 4))
         {
-            bmp.Save(BookCoverThumbnailPaths.GetCachePath("88-0badc0de"), SdImageFormat.Jpeg); // a legacy straggler
+            bmp.Save(BookCoverThumbnailPaths.GetCachePath("88-0badc0de"), SdImageFormat.Jpeg);
         }
 
         Assert.Equal(2, BookCoverThumbnailPaths.EnumerateForBook(bookId).Count());
@@ -191,8 +181,6 @@ public class BookCoverThumbnailServiceTests : IDisposable
 
         Assert.Empty(BookCoverThumbnailPaths.EnumerateForBook(bookId));
     }
-
-    // --- mtime-smart verify ---
 
     [Fact]
     public void TryGenerateThumbnail_Force_OverwritesEvenWhenFileAlreadyExists()
@@ -236,7 +224,7 @@ public class BookCoverThumbnailServiceTests : IDisposable
             File.SetLastWriteTimeUtc(changedPath, DateTime.UtcNow.AddHours(-2));
             var changedWriteBefore = File.GetLastWriteTimeUtc(changedPath);
 
-            Plant(99999); // orphan
+            Plant(99999);
 
             await Service().VerifyAllAsync(new Progress<(int Done, int Total)>());
 

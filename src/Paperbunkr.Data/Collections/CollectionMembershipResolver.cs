@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Collections;
 
-/// <summary>Which collections each series and each issue belongs to (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md, membership badges).</summary>
 public sealed record CollectionMemberships(
     IReadOnlyDictionary<int, IReadOnlyList<int>> BySeries,
     IReadOnlyDictionary<int, IReadOnlyList<int>> ByIssue)
@@ -13,10 +12,6 @@ public sealed record CollectionMemberships(
     public static CollectionMemberships Empty { get; } = new(new Dictionary<int, IReadOnlyList<int>>(), new Dictionary<int, IReadOnlyList<int>>());
 }
 
-/// <summary>
-/// One pass over the manual <see cref="CollectionItem"/> rows, plus <see cref="CollectionResolver.GetMembers"/> only for collections that have a rule slot
-/// (their matches count as memberships). Collection ids are listed in display order (<see cref="CollectionOrdering"/>), so a badge list reads like the sidebar.
-/// </summary>
 public static class CollectionMembershipResolver
 {
     public static CollectionMemberships GetMemberships(PaperbunkrDbContext context)
@@ -57,7 +52,7 @@ public static class CollectionMembershipResolver
             {
                 if (member.CollectionItemId is not null)
                 {
-                    continue; // manual: already counted
+                    continue;
                 }
 
                 if (member.Kind == CollectionMemberKind.Series)

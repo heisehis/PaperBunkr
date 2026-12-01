@@ -12,10 +12,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>
-/// Screenshots of M6a (List, Atlas) and M6b (progress line, You are here) at 1366×768 in Default, Daylight and Matrix. They only run with
-/// <c>PB_RENDER_OUT</c> set (like the M1-M3 renders); a person checks the PNGs. Each still has to load and lay out without throwing.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class EventMapViewsRenderTests
 {
@@ -25,7 +21,6 @@ public sealed class EventMapViewsRenderTests
         string? output = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
         if (string.IsNullOrEmpty(output)) return;
         Directory.CreateDirectory(output);
-        // Band art would read event covers through the app database; a test draws a fixed placeholder cover instead.
         var previousLoader = Paperbunkr.App.Controls.EventMap.EventMapCanvas.BandArtLoader;
         Paperbunkr.App.Controls.EventMap.EventMapCanvas.BandArtLoader = _ => null;
         try
@@ -39,7 +34,6 @@ public sealed class EventMapViewsRenderTests
                 app.RequestedThemeVariant = theme == "daylight" ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
                 try
                 {
-                    // Spine event: List view and the map with the progress line.
                     var spineRows = SpineSampleRows().Select((r, i) => r with { ReadState = i < 4 ? EventMapReadState.Read : EventMapReadState.Unread }).ToArray();
                     var vm = new EventMapViewModel(load: _ => Source("Crisis", spineRows), activity: new ActivityService(dispatch: a => a(), recordRun: _ => { }),
                         runInBackground: work => Task.FromResult(work()));
@@ -53,7 +47,6 @@ public sealed class EventMapViewsRenderTests
                     Save(window, Path.Combine(output, $"list-{theme}.png"));
                     window.Close();
 
-                    // Continuity: the Atlas.
                     var data = ContinuityMapTests.Sample();
                     var cvm = new EventMapViewModel(loadContinuity: _ => data, activity: new ActivityService(dispatch: a => a(), recordRun: _ => { }),
                         runInBackground: work => Task.FromResult(work()));

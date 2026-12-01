@@ -2,44 +2,12 @@ using System.Text;
 
 namespace Paperbunkr.Data.CeMigration;
 
-/// <summary>
-/// One candidate near-duplicate series-name pair, surfaced for a merge-or-keep-separate decision
-/// (docs/onboarding.md §14 step 3, docs/superpowers/specs/2026-08-06-migration-ux-design.md §A).
-/// </summary>
 public record SeriesConflictCandidate(string IncomingName, string MatchedName, double Similarity);
 
-/// <summary>
-/// Fuzzy series-name matching for CE migration. Exact case-insensitive matches are never reported
-/// here - <see cref="CeLibraryMigrator"/>'s <c>GroupBySeries</c> already collapses those into one
-/// group, and its idempotent commit path already handles exact matches against the existing
-/// library, so this class only surfaces the "close but not identical" cases that need a human
-/// decision.
-/// </summary>
 public static class SeriesNameMatcher
 {
-    /// <summary>Minimum similarity (0.0-1.0) for two names to be reported as a candidate conflict.</summary>
     public const double SimilarityThreshold = 0.82;
 
-    /// <summary>
-    /// Blended similarity: 90% normalized Levenshtein-ratio (character-level) + 10% Jaccard index
-    /// over normalized word sets (word-level). Character-only similarity scores a long shared
-    /// prefix deceptively high regardless of what differs after it (e.g. "Wonder Woman" / "Wonder
-    /// Man" at 83%, above threshold, despite being entirely different series) - blending in
-    /// word-level agreement corrects that while still catching real near-duplicates.
-    /// </summary>
-    /// <remarks>
-    /// docs/superpowers/specs/2026-08-06-migration-ux-polish-design.md §1 originally specified a
-    /// 70/30 blend. Verified numerically against its own worked examples before implementing:
-    /// 70/30 does reject "Wonder Woman"/"Wonder Man" (≈0.68), but also drops "World War
-    /// Hulks"/"World War Hulk" to ≈0.80 - below threshold, contradicting the spec's own "must
-    /// still flag" requirement for that pair (its table's ≈0.85 was an arithmetic error) - and
-    /// drops the pre-existing "Silver City"/"Silver Citi" one-character-typo regression test to
-    /// ≈0.74. Word-level Jaccard is harsh on short multi-word names: a single-character change
-    /// inside one word zeroes that word's contribution entirely, since Jaccard treats "hulks" and
-    /// "hulk" as wholly unrelated tokens. A 90/10 blend keeps comfortable margins on both sides:
-    /// Wonder Woman/Man ≈0.78 (rejected), World War Hulks/Hulk ≈0.89 (flagged), Silver
-    /// City/Citi ≈0.85 (flagged).
-    /// </remarks>
     public static double Similarity(string a, string b)
     {
         string normA = Normalize(a);
@@ -99,11 +67,6 @@ public static class SeriesNameMatcher
         return string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
-    /// <summary>
-    /// Intra-import pass: near-duplicate pairs within one set of distinct incoming series names.
-    /// Skips pairs whose raw (case-insensitive) forms are already identical - those are already
-    /// one <c>GroupBySeries</c> group, not a conflict.
-    /// </summary>
     public static List<SeriesConflictCandidate> FindIntraGroupCandidates(IReadOnlyList<string> names)
     {
         var results = new List<SeriesConflictCandidate>();
@@ -127,12 +90,6 @@ public static class SeriesNameMatcher
         return results;
     }
 
-    /// <summary>
-    /// Against-existing pass: for each incoming name, the best fuzzy match among series already in
-    /// the target library. An incoming name with an exact (case-insensitive) match among
-    /// <paramref name="existingNames"/> is skipped entirely - that's the idempotent re-run path in
-    /// <see cref="CeLibraryMigrator.Migrate"/>, not a conflict.
-    /// </summary>
     public static List<SeriesConflictCandidate> FindAgainstExistingCandidates(
         IReadOnlyList<string> incomingNames, IReadOnlyList<string> existingNames)
     {

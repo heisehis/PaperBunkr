@@ -7,10 +7,6 @@ using System.Threading.Tasks;
 
 namespace cYo.Common.Drawing.ExtendedColors;
 
-/// <summary>
-/// source: <a href="https://github.com/dotnet/winforms">dotnet/winforms</a>. (.NET Foundation, MIT license)<br/>
-/// <c>src/System/Drawing/SystemPensEx.cs</c><br/>
-/// </summary>
 public static class SystemPensEx
 {
     private static readonly object s_systemPensKey = new();
@@ -69,28 +65,6 @@ public static class SystemPensEx
             cache[c] = pen;
         }
         return pen;
-        //return new Pen(c);
-        //if (!c.IsSystemColor)
-        //{
-        //    throw new ArgumentException(SR.Format(SR.ColorNotSystemColor, c.ToString()));
-        //}
-
-        //if (!Gdip.ThreadData.TryGetValue(s_systemPensKey, out object? tempSystemPens) || tempSystemPens is not Pen[] systemPens)
-        //{
-        //    systemPens = new Pen[(int)KnownColor.WindowText + (int)KnownColor.MenuHighlight - (int)KnownColor.YellowGreen];
-        //    Gdip.ThreadData[s_systemPensKey] = systemPens;
-        //}
-
-        //int idx = (int)c.ToKnownColor();
-        //if (idx > (int)KnownColor.YellowGreen)
-        //{
-        //    idx -= (int)KnownColor.YellowGreen - (int)KnownColor.WindowText;
-        //}
-
-        //idx--;
-        //Debug.Assert(idx >= 0 && idx < SystemPensEx.Length, "System colors have been added but our system color array has not been expanded.");
-
-        //return systemPens[idx] ??= new Pen(c, true);
     }
 
     public static void Reset()

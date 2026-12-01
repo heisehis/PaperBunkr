@@ -13,35 +13,10 @@ using Paperbunkr.Data.Tracking;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Second real <see cref="IMetadataProvider"/> implementation, alongside <see cref="AniListMetadataProvider"/>.
-/// Also implements <see cref="ITrackerSearchProvider"/>, same as <see cref="AniListMetadataProvider"/>
-/// does - one search call serves both metadata search and tracker-linking search
-/// (docs/superpowers/specs/2026-08-23-mangabaka-tracker-adapter-design.md). The actual reading-
-/// progress push lives in the separate <c>Paperbunkr.Data.Tracking.Adapters.MangaBakaTrackerAdapter</c>
-/// (PAT-authenticated, hits `PUT /v1/my/library/{series_id}`) - this class only ever calls the
-/// public, unauthenticated `GET https://api.mangabaka.org/v2/series/search?q=`/`.../series/{id}`
-/// endpoints, which is why it stays a plain <c>HttpClient</c> caller with no credential lookup of
-/// its own.
-/// </summary>
 public sealed class MangaBakaMetadataProvider : IMetadataProvider, ITrackerSearchProvider, IMultiCoverProvider, IRelationsProvider
 {
-    /// <summary>Migrated from the beta <c>v2</c> family to the stable, richer <c>v1</c> family
-    /// (docs/superpowers/specs/2026-09-18-external-metadata-full-extraction-design.md §6) - <c>v2</c>
-    /// has no covers/relations/richer-tag-taxonomy endpoints at all. <c>series/search</c>/
-    /// <c>series/{id}</c> response shape is assumed unchanged between the two families per
-    /// docs/mangabaka-metadata-ui-research.md finding 14 ("v1 is also the richer family" - not a
-    /// narrower/differently-shaped one); reconfirm against a live response before shipping.</summary>
     private const string BaseUrl = "https://api.mangabaka.org/v1/";
 
-    /// <summary>
-    /// MangaBaka's own documented limit for `GET /series/search` (`api.mangabaka.org/data/api`):
-    /// 30 requests/minute per IP, leaky-bucket, rate-limited only on cache misses (repeat identical
-    /// requests are served from their CDN cache and don't count). `GET /series/{id}` falls under
-    /// their more generous "Default" kind (180/min) but this class pays the stricter search rate
-    /// uniformly for both - simpler than tracking two counters for an adapter this lightly used,
-    /// and never a practical bottleneck for a manual per-search UI action.
-    /// </summary>
     private static readonly TimeSpan MinRequestInterval = TimeSpan.FromMinutes(1.0 / 30);
 
     private readonly HttpClient _httpClient;
@@ -53,27 +28,10 @@ public sealed class MangaBakaMetadataProvider : IMetadataProvider, ITrackerSearc
         _httpClient = httpClient;
     }
 
-    /// <summary>
-    /// One shared instance for every real call site (`DetailTabsViewModel`'s
-    /// `GetTrackerSearchProvider`/`GetMetadataProviderFor`) to construct, instead of `new`-ing a
-    /// fresh one per call. Real bug found live: this class's rate limiter is instance-scoped, so
-    /// constructing a fresh instance per call (this app's usual "no DI container" pattern for
-    /// stateless providers) reset it to <see cref="DateTime.MinValue"/> every time, defeating the
-    /// whole point - two real user actions landing within MangaBaka's actual 30/min window (e.g.
-    /// linking via Trackers, then searching again via External Metadata seconds later) could each
-    /// fire immediately, and the second would eat a genuine 429 that this class's own error
-    /// handling silently collapses into an empty result list indistinguishable from "no matches."
-    /// Routing every call site through one shared instance instead (mirroring how
-    /// <c>DetailTabsViewModel</c>'s own <c>_metadataProvider</c> field already keeps one persistent
-    /// <see cref="AniListMetadataProvider"/> for the exact same reason) fixes this without making
-    /// the rate limiter itself static/process-wide, which would have also slowed down this class's
-    /// own unit tests (each constructing a fresh instance deliberately, for isolation).
-    /// </summary>
     public static readonly MangaBakaMetadataProvider Shared = new(MangaBakaHttpClient.Shared);
 
     public ExternalMetadataProvider ProviderKey => ExternalMetadataProvider.MangaBaka;
 
-    /// <summary>Satisfies <see cref="ITrackerSearchProvider"/> - see this class's own doc comment.</summary>
     TrackingService ITrackerSearchProvider.Service => TrackingService.MangaBaka;
 
     public async Task<IReadOnlyList<MetadataSearchResult>> SearchAsync(string query, CancellationToken cancellationToken)
@@ -101,12 +59,6 @@ public sealed class MangaBakaMetadataProvider : IMetadataProvider, ITrackerSearc
         return response?.Data is null ? null : MangaBakaNormalizer.ToMediaMetadata(response.Data);
     }
 
-    /// <summary>
-    /// First page only (`GET /v1/series/{id}/images`) - MangaBaka's own archives run into the
-    /// hundreds of entries for a popular series (confirmed live: 931 for One Piece), and this is a
-    /// browse-and-pick UI, not a bulk export; a further "load more" page is future work if it's
-    /// ever asked for.
-    /// </summary>
     public async Task<IReadOnlyList<CoverCandidate>> GetCoverCandidatesAsync(string externalId, CancellationToken cancellationToken)
     {
         var response = await FetchAsync<MangaBakaImagesResponse>($"series/{Uri.EscapeDataString(externalId)}/images?page=1", cancellationToken).ConfigureAwait(false);
@@ -126,13 +78,6 @@ public sealed class MangaBakaMetadataProvider : IMetadataProvider, ITrackerSearc
             .ToList();
     }
 
-    /// <summary>
-    /// <c>relationships_v2</c> is already embedded in the plain get-by-id response (confirmed live,
-    /// no separate `/v1/series/{id}/relationships` call needed) - but it only carries a bare
-    /// `to_series_id`, not a title/URL, so each relation needs a follow-up <see cref="GetAsync"/>
-    /// call to resolve a display title. Same "only on explicit Related-tab open" lazy trigger as
-    /// <see cref="AniListMetadataProvider.GetRelationsAsync"/>.
-    /// </summary>
     public async Task<IReadOnlyList<ProviderRelation>> GetRelationsAsync(string externalId, CancellationToken cancellationToken)
     {
         if (!int.TryParse(externalId, out int id))
@@ -181,7 +126,6 @@ public sealed class MangaBakaMetadataProvider : IMetadataProvider, ITrackerSearc
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // A timeout, not caller cancellation - treat like any other failed fetch.
             return null;
         }
 
@@ -235,15 +179,6 @@ internal sealed class MangaBakaGetResponse
     public MangaBakaSeriesDto? Data { get; set; }
 }
 
-/// <summary>
-/// Covers both the search endpoint and the get-by-id endpoint's response shape - both were
-/// re-confirmed live against `v1` (2026-09-18, following the `v2`→`v1` migration) to return the
-/// *same* rich shape for both, unlike `v2`'s search/get split. `title`/`native_title`/
-/// `romanized_title` are flat strings (reliably populated, unlike `v2`'s all-`titles`-array-only
-/// shape the old fixture assumed), `total_chapters`/`final_volume` are strings (not ints - e.g.
-/// `"1193"`), and `canonical_url` is real (the old `v2` "no canonical URL field" finding no longer
-/// holds under `v1`).
-/// </summary>
 internal sealed class MangaBakaSeriesDto
 {
     [JsonPropertyName("id")]
@@ -291,10 +226,6 @@ internal sealed class MangaBakaSeriesDto
     [JsonPropertyName("genres")]
     public List<string>? Genres { get; set; }
 
-    /// <summary>The richer, categorized+weighted tag list (real per-series `weight` values
-    /// confirmed live, e.g. `"incidental"`) - <see cref="IssueTagWeight"/> import still stays
-    /// `Unset` regardless (the standing "never inferred on migration or import" rule,
-    /// `IssueTag.cs`'s own doc comment - independent of whether a provider has a live value).</summary>
     [JsonPropertyName("tags_v2")]
     public List<MangaBakaTagV2Dto>? TagsV2 { get; set; }
 
@@ -304,14 +235,12 @@ internal sealed class MangaBakaSeriesDto
     [JsonPropertyName("original_language")]
     public string? OriginalLanguage { get; set; }
 
-    /// <summary>0-100 community score; null when unrated.</summary>
     [JsonPropertyName("rating")]
     public double? Rating { get; set; }
 
     [JsonPropertyName("state")]
     public string? State { get; set; }
 
-    /// <summary>Id of the series this one was merged into (a number, or null).</summary>
     [JsonPropertyName("merged_with")]
     public JsonElement MergedWith { get; set; }
 
@@ -351,7 +280,6 @@ internal sealed class MangaBakaPublisherDto
     [JsonPropertyName("language")]
     public string? Language { get; set; }
 
-    /// <summary>"Original" (the first publisher, e.g. Shueisha), "English", or "Other".</summary>
     [JsonPropertyName("type")]
     public string? Type { get; set; }
 }
@@ -367,7 +295,6 @@ internal sealed class MangaBakaTagV2Dto
     [JsonPropertyName("is_genre")]
     public bool IsGenre { get; set; }
 
-    /// <summary>How central the tag is to this series: core, defining, recurrent, incidental or unweighted.</summary>
     [JsonPropertyName("weight")]
     public string? Weight { get; set; }
 
@@ -384,14 +311,8 @@ internal sealed class MangaBakaRelationshipV2Dto
     public string? RelationType { get; set; }
 }
 
-/// <summary>Cross-referenced external ids for the six tracked sources this codebase has an
-/// <see cref="ExternalMetadataProvider"/> value for (`anime_news_network` also exists live but has
-/// no matching enum value - skipped). Each source's `id` is a string for some providers
-/// (`manga_updates`, `anime_planet`) and a number for others - <see cref="JsonElement"/> reads
-/// either without a custom converter.</summary>
 internal sealed class MangaBakaSourceDto
 {
-    // Retain identifiers for sources without a first-class adapter (for example Anime News Network).
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? AdditionalSources { get; set; }
 
@@ -443,8 +364,6 @@ internal sealed class MangaBakaImageDto
     [JsonPropertyName("type")]
     public string? Type { get; set; }
 
-    /// <summary>Source attribution, e.g. "Banner from Weekly Shounen Jump website" - shown as the
-    /// candidate's tooltip in the picker grid.</summary>
     [JsonPropertyName("note")]
     public string? Note { get; set; }
 
@@ -488,7 +407,7 @@ internal static class MangaBakaNormalizer
         Creator: ResolveCreator(dto),
         PublicationYear: dto.Year,
         PublicationFormat: dto.Type,
-        Demographic: null, // Confirmed absent from the v1 schema entirely, not just empty for a given series.
+        Demographic: null,
         CrossReferences: ResolveCrossReferences(dto.Source),
         GenreTags: dto.Genres is { Count: > 0 } genreTags ? genreTags : null,
         OtherTags: ResolveOtherTags(dto.TagsV2),
@@ -533,7 +452,6 @@ internal static class MangaBakaNormalizer
         return rows is { Count: > 0 } ? rows : null;
     }
 
-    /// <summary>Every tag with the weight MangaBaka gives it for this series ("unweighted" becomes <see cref="IssueTagWeight.Unset"/>), genres and spoilers included but flagged.</summary>
     private static IReadOnlyList<ProviderTag>? ResolveWeightedTags(List<MangaBakaTagV2Dto>? tagsV2)
     {
         var rows = tagsV2?
@@ -552,7 +470,6 @@ internal static class MangaBakaNormalizer
         _ => IssueTagWeight.Unset,
     };
 
-    /// <summary>The other titles this series goes by (English, romanized and the rest, any language), without the ones already shown as the main titles.</summary>
     private static IReadOnlyList<string>? ResolveAlternateTitles(MangaBakaSeriesDto dto)
     {
         var main = new HashSet<string>(new[] { ResolveDisplayTitle(dto), dto.Title, dto.NativeTitle, dto.RomanizedTitle }.Where(t => !string.IsNullOrWhiteSpace(t))!, StringComparer.OrdinalIgnoreCase);
@@ -572,9 +489,6 @@ internal static class MangaBakaNormalizer
         _ => null,
     };
 
-    /// <summary>English beats the flat <c>title</c> field beats the first primary-flagged
-    /// localization beats whatever's first - never throws even when every title field is somehow
-    /// empty.</summary>
     private static string ResolveDisplayTitle(MangaBakaSeriesDto dto) =>
         FindTitle(dto, t => t.Language == "en")
         ?? dto.Title
@@ -599,10 +513,6 @@ internal static class MangaBakaNormalizer
         return names.Count > 0 ? string.Join(", ", names) : null;
     }
 
-    /// <summary>Non-genre, non-spoiler tags. <see cref="MangaBakaTagV2Dto.NamePath"/> is a
-    /// breadcrumb like <c>"Activities &gt; Competitions"</c> - the first segment is the category
-    /// (Genres/Themes/Settings/Activities/Character Traits/...), matching the taxonomy structure
-    /// docs/mangabaka-metadata-ui-research.md finding 15 described.</summary>
     private static IReadOnlyList<(string Value, string Category)>? ResolveOtherTags(List<MangaBakaTagV2Dto>? tagsV2)
     {
         var values = tagsV2?
@@ -663,13 +573,6 @@ internal static class MangaBakaNormalizer
     }
 }
 
-/// <summary>Shared <see cref="HttpClient"/>, same rationale as <see cref="AniListHttpClient"/>.
-/// 30s, not 15s - found live (2026-08-23, on-screen verification of the Apply-from-Provider
-/// feature) that a raw request to api.mangabaka.org can legitimately take ~22s to complete from
-/// this network even though it always eventually succeeds (curl against the same endpoint returns
-/// near-instantly, so this is specifically a .NET HttpClient/socket-negotiation characteristic on
-/// this environment, not a slow server) - the original 15s timeout was silently discarding a
-/// request that was still in flight, indistinguishable from "no matches found" in the UI.</summary>
 public static class MangaBakaHttpClient
 {
     public static readonly HttpClient Shared = new() { Timeout = TimeSpan.FromSeconds(30) };

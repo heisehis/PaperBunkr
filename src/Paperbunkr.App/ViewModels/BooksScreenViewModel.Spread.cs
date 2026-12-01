@@ -13,16 +13,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>The "Now reading" spread and the nightstand above the Books grid (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §3.1).</summary>
 public partial class BooksScreenViewModel
 {
-    /// <summary>Opens the reader for a book; set by MainViewModel. Null in tests that do not care.</summary>
     public Action<int, BookFormat>? GoReaderForBook { get; set; }
 
-    /// <summary>Opens Insights from the nightstand's "This week" line; set by MainViewModel.</summary>
     public Action? GoInsights { get; set; }
 
-    /// <summary>Clock for "This week"; tests replace it.</summary>
     public Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
     [ObservableProperty]
@@ -37,7 +33,6 @@ public partial class BooksScreenViewModel
 
     public bool HasThisWeek => !string.IsNullOrWhiteSpace(ThisWeekLine);
 
-    /// <summary>Only on the All tab with nothing narrowing the list: any filter gives the grid the height a 768 px window needs.</summary>
     public bool ShowSpread =>
         Spread is not null
         && ActiveStatusTab == BooksStatusTab.All
@@ -50,7 +45,6 @@ public partial class BooksScreenViewModel
 
     partial void OnThisWeekLineChanged(string? value) => OnPropertyChanged(nameof(HasThisWeek));
 
-    /// <summary>Re-reads the spread, the nightstand and "This week" from the loaded cards and the database. Called after every load.</summary>
     private void RefreshSpread()
     {
         Nightstand.Clear();
@@ -97,7 +91,6 @@ public partial class BooksScreenViewModel
         OnPropertyChanged(nameof(HasNightstand));
     }
 
-    /// <summary>The spread's primary button: Continue / Start reading.</summary>
     [RelayCommand]
     private void ContinueSpread()
     {
@@ -107,7 +100,6 @@ public partial class BooksScreenViewModel
         }
     }
 
-    /// <summary>A click on the spread's cover or title, or a nightstand book: Book Detail.</summary>
     [RelayCommand]
     private void OpenSpreadBook(BookCardSample? card)
     {

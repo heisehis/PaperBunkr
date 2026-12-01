@@ -10,10 +10,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Storage for list layouts (docs/superpowers/specs/2026-10-04-list-layouts-design.md): named layouts and the per-list
-/// rows, plus the layout record's tolerant JSON.
-/// </summary>
 public class ListLayoutServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -129,8 +125,6 @@ public class ListLayoutServiceTests : IDisposable
         Assert.Equal("{\"b\":1}", _service.GetAssignment(WorkspaceScreen.Books, "all"));
     }
 
-    // --- starter layouts ---
-
     private static System.Collections.Generic.IReadOnlyList<(string Name, string StateJson)> Templates =>
         ListLayoutTemplates.Library.Select(t => (t.Name, ListLayoutStateJson.Serialize(t.State))).ToList();
 
@@ -176,8 +170,6 @@ public class ListLayoutServiceTests : IDisposable
             Assert.False(string.IsNullOrWhiteSpace(name));
         }
     }
-
-    // --- the layout record's JSON ---
 
     [Fact]
     public void State_RoundTrips()

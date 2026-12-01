@@ -11,7 +11,6 @@ using static Paperbunkr.App.Tests.Theming.FoundationStyleTests;
 
 namespace Paperbunkr.App.Tests.Controls;
 
-/// <summary>The shell's screen host (docs/superpowers/specs/2026-10-20-motion-system-v2-navigation-design.md §3.1-3.2).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class RouteHostTests
 {
@@ -123,7 +122,7 @@ public class RouteHostTests
             host.Intent = RouteIntent.Lateral;
             host.Content = new ScreenB();
 
-            Assert.Equal(2, host.Children.Count);                                       // crossfading
+            Assert.Equal(2, host.Children.Count);
             Assert.Same(first, host.LeavingLayer);
             Assert.False(first.IsHitTestVisible);
             Assert.Equal(Avalonia.Input.KeyboardNavigationMode.None, Avalonia.Input.KeyboardNavigation.GetTabNavigation(first));
@@ -131,7 +130,7 @@ public class RouteHostTests
             ElapseAll();
             Assert.Single(host.Children);
             Assert.Null(host.LeavingLayer);
-            Assert.True(first.IsHitTestVisible);                                        // reset for its next visit
+            Assert.True(first.IsHitTestVisible);
         });
     }
 
@@ -144,7 +143,7 @@ public class RouteHostTests
             var b = new ScreenB();
             host.Content = a;
             host.Content = b;
-            host.Content = a;                                                            // back before the first transition ended
+            host.Content = a;
             host.Content = b;
 
             Assert.True(host.Children.Count <= 2);
@@ -165,7 +164,7 @@ public class RouteHostTests
             var first = host.CurrentLayer!;
             host.Content = new ScreenB();
 
-            Assert.False(first.IsVisible);                                              // hidden now - never detached inside the click
+            Assert.False(first.IsVisible);
             Assert.Equal(1.0, host.CurrentLayer!.Opacity);
             ElapseAll();
             Assert.Single(host.Children);

@@ -4,17 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="SeriesReassignmentResolver.Apply"/> (docs/superpowers/specs/2026-08-17-
-/// metadata-model-phase2b-series-reassignment-design.md) against a real SQLite database - this
-/// method mutates real rows (find-or-create a target series, reassign a FK, conditionally delete a
-/// source series), so pure in-memory objects (this project's usual resolver-test style) wouldn't
-/// exercise the real behavior. Every test here populates <see cref="Series.Issues"/> via
-/// <c>series.Issues.Add(issue)</c> before calling <see cref="SeriesReassignmentResolver.Apply"/>,
-/// matching <c>LibraryFolderScanner</c>'s exact object-graph shape - a real bug (the reassignment
-/// silently no-op'ing) only reproduced with that collection navigation populated, not with a
-/// simpler hand-built graph.
-/// </summary>
 public class SeriesReassignmentResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -96,7 +85,7 @@ public class SeriesReassignmentResolverTests : IDisposable
         int issueId;
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
-            context.Series.Add(new Series { Name = "Filename Name" }); // pre-existing target
+            context.Series.Add(new Series { Name = "Filename Name" });
             context.SaveChanges();
 
             (issueId, var proposal) = SeedIssueWithProposal(context, "Embedded Name", "Filename Name");
@@ -120,7 +109,7 @@ public class SeriesReassignmentResolverTests : IDisposable
 
         using var verify = new PaperbunkrDbContext(_dbOptions);
         Assert.DoesNotContain(verify.Series, s => s.Name == "Embedded Name");
-        Assert.Single(verify.Series); // only "Filename Name" remains
+        Assert.Single(verify.Series);
     }
 
     [Fact]
@@ -134,7 +123,7 @@ public class SeriesReassignmentResolverTests : IDisposable
 
         using var verify = new PaperbunkrDbContext(_dbOptions);
         var sourceSeries = Assert.Single(verify.Series.Where(s => s.Name == "Embedded Name"));
-        Assert.Equal(2, verify.Issues.Count(i => i.SeriesId == sourceSeries.Id)); // #2 and #3 stayed
+        Assert.Equal(2, verify.Issues.Count(i => i.SeriesId == sourceSeries.Id));
     }
 
     [Fact]
@@ -143,6 +132,6 @@ public class SeriesReassignmentResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         var proposal = new MetadataProposal { IssueId = 999, Field = MetadataProposalField.Series, ProposedValue = "Anything" };
 
-        SeriesReassignmentResolver.Apply(context, proposal); // should not throw
+        SeriesReassignmentResolver.Apply(context, proposal);
     }
 }

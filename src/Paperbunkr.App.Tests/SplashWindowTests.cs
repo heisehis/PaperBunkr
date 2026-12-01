@@ -6,13 +6,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="SplashWindow"/> construction + show. Regression guard for the crash an earlier draft
-/// hit ("No animator registered for the property RenderTransform") - a keyframe <c>Animation</c>
-/// that sets <c>RenderTransform</c> directly threw at <c>EndInit</c>. The motion is now entirely
-/// code-driven (<c>Animation.RunAsync</c> from <c>Opened</c>) against a <see cref="ScaleTransform"/>
-/// the code-behind installs; whether it visibly renders is manual/on-screen only.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SplashWindowTests
 {

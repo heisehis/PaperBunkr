@@ -6,10 +6,6 @@ using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="LopProfileImporter"/> against a real temp SQLite database (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md): what gets saved, how names
-/// are kept apart, and that an import never replaces, schedules or runs anything.
-/// </summary>
 public class LopProfileImporterTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"pb_lop_import_{Guid.NewGuid():N}.db");

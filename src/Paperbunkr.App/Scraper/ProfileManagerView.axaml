@@ -9,8 +9,6 @@
              x:Class="Paperbunkr.App.Scraper.ProfileManagerView"
              x:DataType="vm:ProfileManagerViewModel">
 
-    <!-- Config screen redesign (2026-09-13) - same card language as SettingsView.axaml's Comic Vine
-         tabs, applied to the master-detail layout this tab already had. -->
     <UserControl.Styles>
         <Style Selector="TextBlock.cardHeader">
             <Setter Property="FontSize" Value="13" />
@@ -25,7 +23,6 @@
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
-        <!-- One exclude group. Child groups render through this same template (no ItemTemplate on the inner ItemsControl), so groups nest to any depth. -->
         <DataTemplate DataType="vm:ExcludeGroupViewModel" x:DataType="vm:ExcludeGroupViewModel">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="10" Margin="0,0,0,6">
                 <StackPanel Spacing="6">
@@ -95,7 +92,6 @@
             </Border>
         </StackPanel>
 
-        <!-- What the last Library Organizer import could not carry over. Kept apart from the editor so it still shows when every profile was refused and nothing is selected. -->
         <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="16,0,0,0">
         <Border Grid.Row="0" Classes="card" Margin="0,0,0,12" IsVisible="{Binding HasImportNotes}">
             <StackPanel Spacing="6">
@@ -200,6 +196,32 @@
                         <TextBox Text="{Binding Selected.EmptyDataText}" AcceptsReturn="True" Height="70" />
                         <CheckBox Content="Leave a book where it is when one of these tokens is empty" IsChecked="{Binding Selected.FailEmptyValues}" Margin="0,4,0,0" />
                         <TextBox Text="{Binding Selected.FailedFieldsText}" PlaceholderText="series, number" IsEnabled="{Binding Selected.FailEmptyValues}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Month names" Classes="cardHeader" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="Reset to English" Classes="secondary sm" Command="{Binding Selected.ResetMonthNamesCommand}" />
+                        </Grid>
+                        <TextBlock Text="What the month and start month tokens write. Seasons 1-4 are used when a book's month is a season (13-16), e.g. a Winter annual." Classes="hint" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Selected.MonthNames}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MonthNameRowViewModel">
+                                    <Grid ColumnDefinitions="72,*" Margin="0,0,12,4">
+                                        <TextBlock Grid.Column="0" Text="{Binding Label}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="1" Text="{Binding Name}" PlaceholderText="{Binding DefaultName}"
+                                                 AutomationProperties.Name="{Binding Label, StringFormat='Name for month {0}'}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
 

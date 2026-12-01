@@ -12,7 +12,6 @@ public abstract class AcquisitionTestBase : IDisposable
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_acq_svc_{Guid.NewGuid():N}.db");
     protected readonly PaperbunkrDbContext Context;
 
-    /// <summary>A second, independent context on the same database (what a service under test gets from its context factory).</summary>
     protected PaperbunkrDbContext NewContext() =>
         new(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath};Foreign Keys=True").Options);
 
@@ -90,8 +89,8 @@ public class WantedServiceTests : AcquisitionTestBase
 
         Assert.Equal(first.Id, second.Id);
         Assert.Equal(1, Context.WatchedSeries.Count());
-        Assert.Equal(series.Id, second.SeriesId);          // link kept although none was passed the second time
-        Assert.True(second.WatchFutureReleases);            // re-tracking can't undo the user's choice
+        Assert.Equal(series.Id, second.SeriesId);
+        Assert.True(second.WatchFutureReleases);
         Assert.Equal("Spawn (renamed)", second.Name);
     }
 
@@ -106,15 +105,15 @@ public class WantedServiceTests : AcquisitionTestBase
         var metron = WantedService.TrackVolume(Context, Volume(100, "Spawn"), seriesId: null, watchFutureReleases: false, ComicProvider.Metron);
         Assert.NotEqual(cv.Id, metron.Id);
         Assert.Equal(ComicProvider.Metron, metron.Provider);
-        Assert.Null(metron.SeriesId);                                              // the link belongs to the ComicVine entry
+        Assert.Null(metron.SeriesId);
 
         WantedService.RefreshCatalog(Context, cv, new[] { new ComicVineIssue(7, "1", null, null, null, null, 100) });
-        WantedService.RefreshCatalog(Context, metron, new[] { new ComicVineIssue(7, "1", null, null, null, null, 100) });   // same issue id, other provider
+        WantedService.RefreshCatalog(Context, metron, new[] { new ComicVineIssue(7, "1", null, null, null, null, 100) });
         Assert.Equal(2, Context.CatalogIssues.Count());
 
         var wanted = WantedService.Request(Context, metron, Context.CatalogIssues.Single(c => c.WatchedSeriesId == metron.Id));
         Assert.Equal(ComicProvider.Metron, wanted.Provider);
-        Assert.Single(WantedService.GetMissing(Context, cv));                      // the ComicVine copy is still missing: the want was Metron's
+        Assert.Single(WantedService.GetMissing(Context, cv));
     }
 
     [Fact]
@@ -205,9 +204,9 @@ public class WantedServiceTests : AcquisitionTestBase
 
         int requested = WantedService.PromoteFollowedUpcoming(Context, today);
 
-        Assert.Equal(2, requested);                                                     // today's and next fortnight's, not the old gap
-        Assert.DoesNotContain(Context.WantedIssues, w => w.ExternalIssueId == 1);      // past gaps stay the user's "Request missing"
-        Assert.DoesNotContain(Context.WantedIssues, w => w.ExternalIssueId == 10);     // not followed
+        Assert.Equal(2, requested);
+        Assert.DoesNotContain(Context.WantedIssues, w => w.ExternalIssueId == 1);
+        Assert.DoesNotContain(Context.WantedIssues, w => w.ExternalIssueId == 10);
     }
 
     [Fact]
@@ -294,8 +293,8 @@ public class ArcRequestServiceTests : AcquisitionTestBase
         Assert.Equal(3, result.Requested);
         Assert.Empty(result.Unresolved);
         Assert.Equal(3, Context.WantedIssues.Count(w => w.Status == WantedIssueStatus.Wanted));
-        Assert.All(Context.WatchedSeries, w => Assert.False(w.WatchFutureReleases));   // one crossover issue must not subscribe to the series
-        Assert.All(Context.WatchedSeries, w => Assert.NotNull(w.SeriesId));            // linked to the placeholder's local series
+        Assert.All(Context.WatchedSeries, w => Assert.False(w.WatchFutureReleases));
+        Assert.All(Context.WatchedSeries, w => Assert.NotNull(w.SeriesId));
     }
 
     [Fact]
@@ -314,7 +313,7 @@ public class ArcRequestServiceTests : AcquisitionTestBase
         var wanted = Assert.Single(Context.WantedIssues);
         Assert.Equal(ComicProvider.Metron, wanted.Provider);
         Assert.Equal(1, metron.IssueCalls);
-        Assert.Equal(0, metron.SearchCalls);                 // it was already tracked: no search, and never a ComicVine lookup
+        Assert.Equal(0, metron.SearchCalls);
     }
 
     [Fact]
@@ -345,14 +344,14 @@ public class ArcRequestServiceTests : AcquisitionTestBase
         Assert.Equal(0, second.Requested);
         Assert.Equal(1, second.AlreadyTracked);
         Assert.Equal(1, Context.WantedIssues.Count());
-        Assert.Equal(1, cv.SearchCalls);      // the second run reused the existing WatchedSeries link instead of searching again
-        Assert.Equal(1, cv.IssueCalls);       // ...and the cached catalog
+        Assert.Equal(1, cv.SearchCalls);
+        Assert.Equal(1, cv.IssueCalls);
     }
 
     [Fact]
     public async Task AmbiguousVolumes_AreReportedNotGuessed()
     {
-        var list = ArcList(("Batman", "5", 0));   // no year to decide between the two Batman volumes
+        var list = ArcList(("Batman", "5", 0));
         var cv = CvWith((Volume(1, "Batman", 1940, 700), new[] { "5" }), (Volume(2, "Batman", 2016, 700), new[] { "5" }));
 
         var result = await ArcRequestService.RequestMissingAsync(Context, list.Id, cv, CancellationToken.None);
@@ -379,7 +378,7 @@ public class ArcRequestServiceTests : AcquisitionTestBase
     }
 
     [Theory]
-    [InlineData(2015, 2010, 2)]   // volumes start 1992 / 2010 / 2016: the newest one that had started by the arc's year
+    [InlineData(2015, 2010, 2)]
     [InlineData(2017, 2016, 3)]
     [InlineData(1995, 1992, 1)]
     public void ChooseVolume_UsesTheArcYear_ToPickTheNewestVolumeAlreadyStarted(int year, int expectedStart, int expectedId)

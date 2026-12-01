@@ -10,8 +10,6 @@
              x:Class="Paperbunkr.App.Views.ContinuityCompareOverlay"
              x:DataType="vm:ContinuityPageViewModel">
 
-    <!-- Compare & merge (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, R5): this continuity on the left, the
-         chosen other on the right, what they share in the middle; Merge into … keeps today's two-click confirm. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
     </UserControl.Styles>
@@ -23,11 +21,9 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- The app's shared overlay (scrim, Esc / click-outside to close, close button) around the compare card -->
     <controls:OverlayShell IsOpen="{Binding IsComparing}" CloseCommand="{Binding ToggleCompareCommand}">
         <controls:DialogCard Title="Compare &amp; merge" Subtitle="{Binding Name}" Size="XLarge" Margin="40">
             <Grid RowDefinitions="Auto,*" RowSpacing="12">
-                <!-- The other continuities sharing series with this one -->
                 <ItemsControl Grid.Row="0" ItemsSource="{Binding OverlappingContinuities}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>

@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Library Health's "Duplicate books" section (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §8).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookDuplicatesViewModelTests : IDisposable
 {
@@ -101,7 +100,7 @@ public class BookDuplicatesViewModelTests : IDisposable
         Assert.True(target.IsConfirmingDelete);
         Assert.Empty(recycled);
 
-        vm.AskDeleteCommand.Execute(other); // only one question open at a time
+        vm.AskDeleteCommand.Execute(other);
         Assert.False(target.IsConfirmingDelete);
         Assert.True(other.IsConfirmingDelete);
 
@@ -113,7 +112,7 @@ public class BookDuplicatesViewModelTests : IDisposable
         Assert.Equal(new[] { target.Path }, recycled);
         using var context = new PaperbunkrDbContext(_options);
         Assert.Equal(new[] { keep }, context.Books.Select(b => b.Id).ToArray());
-        Assert.True(vm.IsClean); // one copy left: no longer a duplicate
+        Assert.True(vm.IsClean);
     }
 
     [Fact]

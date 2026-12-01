@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>A throwaway SQLite database for the manga series-metadata tests, plus a seeder for a manga series with chapters.</summary>
 public sealed class MangaTestDb : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_manga_test_{Guid.NewGuid():N}.db");
@@ -20,7 +19,6 @@ public sealed class MangaTestDb : IDisposable
 
     public Func<PaperbunkrDbContext> Factory => CreateContext;
 
-    /// <summary>A Manga series with <paramref name="chapters"/> chapters that all carry publisher "X", writer "A" and the genre "Action".</summary>
     public int SeedSeries(int chapters, Action<int, Issue>? perChapter = null, ContentType type = ContentType.Manga)
     {
         using var context = CreateContext();

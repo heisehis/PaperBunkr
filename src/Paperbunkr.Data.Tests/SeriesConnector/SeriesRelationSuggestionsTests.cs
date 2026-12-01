@@ -5,10 +5,8 @@ using Paperbunkr.Data.Tests.StoryEventIdentity;
 
 namespace Paperbunkr.Data.Tests.SeriesConnector;
 
-/// <summary><see cref="SeriesRelationSuggestions"/> on a temp SQLite database (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.3).</summary>
 public class SeriesRelationSuggestionsTests : IdentityTestDb
 {
-    /// <summary>A series whose issues (one per year from <paramref name="firstYear"/>) feature <paramref name="leadIn"/> of them with <paramref name="character"/>.</summary>
     private int Series(string name, int issues, int firstYear, string? character = null, int leadIn = 0, string? writer = null, int writtenIn = 0, string publisher = "DC Comics")
     {
         using var context = NewContext();
@@ -93,7 +91,7 @@ public class SeriesRelationSuggestionsTests : IdentityTestDb
 
         Assert.DoesNotContain(leads, s => Other(s, superman) == oneShot);
         Assert.Equal(new[] { two, one }, leads.Select(s => Other(s, superman)));
-        Assert.Equal("Shares Lois Lane and 1 more as leads", leads[0].Reason); // she leads fewer series than Clark, so she says more
+        Assert.Equal("Shares Lois Lane and 1 more as leads", leads[0].Reason);
     }
 
     [Fact]

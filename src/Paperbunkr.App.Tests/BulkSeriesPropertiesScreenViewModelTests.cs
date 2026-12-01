@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// docs/superpowers/specs/2026-08-24-library-multiselect-slice3-design.md - same edit-buffer Save/
-/// Cancel discipline as <see cref="BulkIssuePropertiesScreenViewModelTests"/>, over
-/// <see cref="Series"/> instead of <see cref="Issue"/>.
-/// </summary>
 public class BulkSeriesPropertiesScreenViewModelTests : IDisposable
 {
     private readonly string _dbPath;
@@ -97,7 +92,6 @@ public class BulkSeriesPropertiesScreenViewModelTests : IDisposable
 
         var nameField = vm.Fields.Single(f => f.Label == "Name");
         nameField.Value = "Renamed Series";
-        // Publisher deliberately left untouched/unstaged.
 
         vm.SaveCommand.Execute(null);
 

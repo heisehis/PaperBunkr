@@ -5,12 +5,6 @@ using Paperbunkr.Sharing.Protocol;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="RemoteRelinkReconciler"/> (docs/superpowers/specs/2026-09-19-remote-library-sharing-
-/// design.md §7.1): after a host is rebuilt its ids all change; existing mirror rows - and the client-
-/// local reading data on them - must follow the books, never be handed to the wrong one, and never be
-/// deleted silently.
-/// </summary>
 public class RemoteRelinkReconcilerTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_relink_{Guid.NewGuid():N}.db");
@@ -71,7 +65,6 @@ public class RemoteRelinkReconcilerTests : IDisposable
                 new[] { I(10, 1, "1"), I(11, 1, "2"), I(20, 2, "1") });
         MarkRead("Issue 2", 17);
 
-        // The host was rebuilt: every id is different.
         var freshSeries = new[] { S(500, "Saga"), S(600, "Paper Girls") };
         var freshIssues = new[] { I(9001, 500, "1"), I(9002, 500, "2"), I(9100, 600, "1") };
         var result = Relink(freshSeries, freshIssues);
@@ -82,10 +75,10 @@ public class RemoteRelinkReconcilerTests : IDisposable
         Assert.Equal(0, result.IssuesOrphaned);
 
         using var check = Ctx();
-        Assert.Equal(3, check.Issues.Count());           // no duplicates, nothing lost
+        Assert.Equal(3, check.Issues.Count());
         var two = check.Issues.Single(i => i.Title == "Issue 2");
-        Assert.Equal(9002, two.RemoteIssueId);            // re-keyed to the new host id
-        Assert.Equal(17, two.LastPageRead);               // progress followed the book
+        Assert.Equal(9002, two.RemoteIssueId);
+        Assert.Equal(17, two.LastPageRead);
         Assert.Equal(5f, two.Rating);
     }
 
@@ -103,7 +96,6 @@ public class RemoteRelinkReconcilerTests : IDisposable
     [Fact]
     public void AmbiguousSeries_AreLeftAlone_NotGuessed()
     {
-        // Two old series that fold to the same key: no way to know which the new one continues.
         SeedOld(new[] { S(1, "The Flash"), S(2, "Flash") }, new[] { I(10, 1, "1"), I(20, 2, "1") });
 
         var result = Relink(new[] { S(9, "Flash") }, new[] { I(90, 9, "1") });
@@ -151,7 +143,6 @@ public class RemoteRelinkReconcilerTests : IDisposable
         SeedOld(new[] { S(1, "Saga") }, new[] { I(10, 1, "1"), I(11, 1, "2") });
         MarkRead("Issue 2", 9);
 
-        // The rebuilt host no longer shares issue 2.
         var freshSeries = new[] { S(500, "Saga") };
         var freshIssues = new[] { I(9001, 500, "1") };
         var result = Relink(freshSeries, freshIssues);
@@ -160,15 +151,14 @@ public class RemoteRelinkReconcilerTests : IDisposable
         Assert.Equal(1, result.IssuesOrphaned);
         using var check = Ctx();
         var orphan = check.Issues.Single(i => i.Title == "Issue 2");
-        Assert.Null(orphan.RemoteIssueId);                // keyless: cannot be fetched, cannot collide
-        Assert.Equal(9, orphan.LastPageRead);             // the user's data is still there
+        Assert.Null(orphan.RemoteIssueId);
+        Assert.Equal(9, orphan.LastPageRead);
         Assert.Equal(2, check.Issues.Count());
     }
 
     [Fact]
     public void NewIdsThatCollideWithOldOnes_DoNotTripTheUniqueIndex()
     {
-        // Old ids 10/11 swap meaning: the new host's issue 10 is the old issue 11 and vice versa.
         SeedOld(new[] { S(1, "Saga") }, new[] { I(10, 1, "1"), I(11, 1, "2") });
 
         var result = Relink(new[] { S(1, "Saga") }, new[] { I(10, 1, "2"), I(11, 1, "1") });

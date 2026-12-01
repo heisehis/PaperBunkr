@@ -6,11 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="CollectionPropertiesScreenViewModel"/>'s buffered Load/Save/Cancel
-/// (docs/superpowers/specs/2026-08-27-collections-design.md, step 8) - name/description/accent/
-/// cover fields plus the reorderable/removable member list.
-/// </summary>
 public class CollectionPropertiesScreenViewModelTests : IDisposable
 {
     private readonly string _dbPath;
@@ -150,8 +145,6 @@ public class CollectionPropertiesScreenViewModelTests : IDisposable
         Assert.Equal("Original Name", GetCollection().Name);
     }
 
-    // --- Related Collections (Collection-to-Collection relations) ---
-
     private int CreateOtherCollection(string name)
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -225,8 +218,6 @@ public class CollectionPropertiesScreenViewModelTests : IDisposable
         Assert.Empty(context.CollectionRelations);
     }
 
-    // --- Rule slots (docs/superpowers/specs/2026-08-30-smart-collections-design.md) ---
-
     private int CreateSeriesSmartList(string matchName)
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -286,7 +277,7 @@ public class CollectionPropertiesScreenViewModelTests : IDisposable
     [Fact]
     public void Save_ReordersOnlyManualMembers_RuleMatchedRowsAreExcluded()
     {
-        int ruleId = CreateSeriesSmartList("Charlie"); // matches no manual member -> rule-matched-only row
+        int ruleId = CreateSeriesSmartList("Charlie");
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
             context.Series.Add(new Series { Name = "Charlie" });
@@ -297,18 +288,13 @@ public class CollectionPropertiesScreenViewModelTests : IDisposable
         vm.Load(_collectionId);
         vm.SelectedSeriesSmartList = vm.SeriesSmartLists.Single(o => o.Id == ruleId);
         vm.SetSeriesRuleCommand.Execute(null);
-        vm.Load(_collectionId); // re-load so Members reflects the newly-set rule before Save
+        vm.Load(_collectionId);
 
         vm.SaveCommand.Execute(null);
 
-        // Manual members (Alpha/Bravo) keep their real CollectionItem rows; the rule-matched
-        // "Charlie" row never becomes one - Save must not have thrown treating it as reorderable.
         using var verify = new PaperbunkrDbContext(_dbOptions);
         Assert.Equal(2, verify.CollectionItems.Count(ci => ci.CollectionId == _collectionId));
     }
-
-    // --- Related (Series-node MediaRelation edges, docs/superpowers/specs/2026-08-30-media-
-    // relation-collection-nodes-design.md) ---
 
     private int AddOtherSeries(string name)
     {
@@ -391,8 +377,6 @@ public class CollectionPropertiesScreenViewModelTests : IDisposable
         var seriesChip = Assert.Single(vm.RelatedSeries);
         Assert.Equal(otherSeriesId, seriesChip.SeriesId);
     }
-
-    // --- SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md) ---
 
     [Fact]
     public void RelationTypeTextProjections_RoundTripThroughTheObjectProperties()

@@ -2,16 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Paperbunkr.App.Controls"
         xmlns:fi="using:FluentIcons.Avalonia">
-    <!--
-        The badge/pill system (docs/superpowers/specs/2026-09-06-feedback-notification-system-
-        design.md §4). Three constructs, one visual language:
-          - StatusBadge: icon-driven state (Read/InProgress/New) - a real control, ControlTheme below.
-          - Border.countPill: plain number-in-a-pill (unread counts, alert counts, match counts).
-          - Border.tagPill / Button.tagPill: content/metadata tag chips.
-        CountPill/TagPill are plain Style selectors, not controls - matches the existing
-        Button.toolbarPill precedent (LibraryToolbar.axaml) rather than introducing a control for
-        something this simple.
-    -->
     <Styles.Resources>
         <ControlTheme x:Key="{x:Type controls:StatusBadge}" TargetType="controls:StatusBadge">
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -44,14 +34,10 @@
     </Styles.Resources>
 
     <Style Selector="Border.countPill">
-        <!-- Solid black, not the translucent PbAccentSoftBrush this originally used - amber text on
-             a semi-transparent amber background (often over busy cover art) was nearly illegible;
-             user direction 2026-09-07. -->
         <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
         <Setter Property="CornerRadius" Value="{StaticResource PbRadiusChip}" />
         <Setter Property="Padding" Value="7,2" />
         <Setter Property="MinWidth" Value="16" />
-        <!-- One height for every cover-corner badge (count, rating, all-read tick) - 2026-10-20 Library pass Q4. -->
         <Setter Property="MinHeight" Value="20" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Center" />
@@ -62,7 +48,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
-    <!-- Destructive variant (e.g. status-bar alert count) - Classes.destructive="True" -->
     <Style Selector="Border.countPill.destructive">
         <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
     </Style>
@@ -70,10 +55,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
     </Style>
 
-    <!-- Squircle (PbRadius), not a capsule - user direction 2026-09-07 after seeing the capsule
-         shape land in the real app (both this and DetailBand's bandChip had briefly gone to a
-         999 capsule during the badge-unification pass; reverted here). -->
-    <!-- Wrap spacing for tag walls only (chips flowing in a WrapPanel). App-wide it pushed filter chips in toolbars 3 px off centre. -->
     <Style Selector="WrapPanel > Button.filterChip">
         <Setter Property="Margin" Value="0,0,6,6" />
     </Style>

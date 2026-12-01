@@ -15,10 +15,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Guided panel view and smart double-click through the real screen and canvas, driven by key presses and mouse clicks (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md
-/// sections 3 and 4). Detection is faked with a known 2x2 grid; how the real detector does on real pages is the user's on-screen check.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderScreenPanelTests : IDisposable
 {
@@ -29,7 +25,6 @@ public class ReaderScreenPanelTests : IDisposable
     private readonly int _bigIssueId;
     private readonly string _bigCbzPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_reader_panel_test_big_{Guid.NewGuid():N}.cbz");
 
-    /// <summary>A 2x2 grid of panels with a gutter around 0.5 in both directions.</summary>
     private static readonly PagePanels Grid = new(
         [new PanelRect(0.05, 0.05, 0.42, 0.42), new PanelRect(0.53, 0.05, 0.42, 0.42), new PanelRect(0.05, 0.53, 0.42, 0.42), new PanelRect(0.53, 0.53, 0.42, 0.42)], true);
 
@@ -49,7 +44,6 @@ public class ReaderScreenPanelTests : IDisposable
         context.SaveChanges();
         _issueId = issue.Id;
 
-        // Pages bigger than the test window, so a zoomed page really overflows it (the reader never scales a small page up).
         CbzFixture.Create(_bigCbzPath, pageCount: 3, pageSize: _ => new System.Drawing.Size(1200, 1800));
         var big = new Issue { SeriesId = series.Id, Number = "2", FilePath = _bigCbzPath };
         context.Issues.Add(big);
@@ -73,7 +67,6 @@ public class ReaderScreenPanelTests : IDisposable
         }
     }
 
-    // The headless app does not carry App.axaml's design tokens (see ReaderScreenKeyTests).
     private static ReaderScreen CreateScreen(ReaderScreenViewModel vm)
     {
         var resources = Application.Current!.Resources;
@@ -113,7 +106,7 @@ public class ReaderScreenPanelTests : IDisposable
         var vm = new ReaderScreenViewModel(goBack: () => { }, ReaderTestInput.Create()) { PanelAnalyzer = (_, _) => Grid };
         var screen = CreateScreen(vm);
         var window = new Window { Width = 900, Height = 700, Content = screen };
-        InputHost.Attach(window, vm.Input);   // what MainWindow does for the app
+        InputHost.Attach(window, vm.Input);
         window.Show();
         vm.LoadIssue(bigPages ? _bigIssueId : _issueId);
         vm.SmartDoubleClickZoom = smartDoubleClick;
@@ -182,16 +175,16 @@ public class ReaderScreenPanelTests : IDisposable
                 Press(window, Key.PageDown);
                 Settle(canvas);
                 Assert.Equal($"Panel {expected}/4", canvas.PartLabel);
-                Assert.Equal("PAGE 1 / 3", vm.PageLabel);          // still on page 1
+                Assert.Equal("PAGE 1 / 3", vm.PageLabel);
             }
 
-            Press(window, Key.PageDown);                            // past the last panel: a real page turn
+            Press(window, Key.PageDown);
             Pump(window, () => vm.PageLabel == "PAGE 2 / 3");
             Pump(window, () => vm.CurrentPagePanels is not null);
             Settle(canvas);
 
             Assert.Equal("PAGE 2 / 3", vm.PageLabel);
-            Assert.Equal("Panel 1/4", canvas.PartLabel);            // lands on the new page's first panel
+            Assert.Equal("Panel 1/4", canvas.PartLabel);
         }
         finally
         {
@@ -237,12 +230,12 @@ public class ReaderScreenPanelTests : IDisposable
             Settle(canvas);
             Assert.Equal("Panel 1/4", canvas.PartLabel);
 
-            vm.ZoomLevel = 1.0;                                     // the user resets the view by hand (slider)
+            vm.ZoomLevel = 1.0;
             Settle(canvas);
             Press(window, Key.PageDown);
             Settle(canvas);
 
-            Assert.Equal("Panel 1/4", canvas.PartLabel);            // from the whole page, "next" goes to the first panel
+            Assert.Equal("Panel 1/4", canvas.PartLabel);
         }
         finally
         {
@@ -286,7 +279,7 @@ public class ReaderScreenPanelTests : IDisposable
             Press(window, Key.G);
             Pump(window, () => vm.CurrentPagePanels is not null);
             Settle(canvas);
-            Assert.Equal("No panels found", canvas.PartLabel);      // no "Panel 1/1" for a page the detector gave up on, but the label says why nothing was framed
+            Assert.Equal("No panels found", canvas.PartLabel);
             Assert.True(Math.Abs(canvas.ZoomLevel - 1.0) < 1e-6, $"zoom {canvas.ZoomLevel}, label '{canvas.PartLabel}', panels {vm.CurrentPagePanels?.Count}, guided {vm.IsGuidedView}, fit {canvas.FitMode}");
 
             Press(window, Key.PageDown);
@@ -300,8 +293,6 @@ public class ReaderScreenPanelTests : IDisposable
         }
     }
 
-    // ===== Smart double-click =====
-
     private static Point PagePointInWindow(Window window, PageCanvas canvas, double fx, double fy)
     {
         var rect = canvas.GetPageScreenRect();
@@ -311,7 +302,7 @@ public class ReaderScreenPanelTests : IDisposable
 
     private static void DoubleClick(Window window, Point point)
     {
-        Thread.Sleep(600);   // past the double-click interval, so this pair of presses starts a fresh click count
+        Thread.Sleep(600);
         window.MouseMove(point);
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
@@ -329,7 +320,7 @@ public class ReaderScreenPanelTests : IDisposable
             Settle(canvas);
 
             Assert.True(canvas.ZoomLevel > 1.5, $"zoom {canvas.ZoomLevel}");
-            Assert.NotNull(vm.CurrentPagePanels);                    // detected on demand, guided view was off
+            Assert.NotNull(vm.CurrentPagePanels);
 
             DoubleClick(window, PagePointInWindow(window, canvas, 0.25, 0.25));
             Settle(canvas);
@@ -370,7 +361,7 @@ public class ReaderScreenPanelTests : IDisposable
             Settle(canvas);
 
             Assert.Equal(ZoomPanMath.DoubleClickZoom, canvas.ZoomLevel, 6);
-            Assert.Null(vm.CurrentPagePanels);                       // and nothing was analysed
+            Assert.Null(vm.CurrentPagePanels);
         }
         finally
         {
@@ -391,11 +382,11 @@ public class ReaderScreenPanelTests : IDisposable
 
             DoubleClick(window, PagePointInWindow(window, canvas, 0.5, 0.5));
             Settle(canvas);
-            Assert.True(Math.Abs(canvas.ZoomLevel - 1.0) < 1e-6, $"after first double-click: zoom {canvas.ZoomLevel}, label '{canvas.PartLabel}'");   // panel -> whole page
+            Assert.True(Math.Abs(canvas.ZoomLevel - 1.0) < 1e-6, $"after first double-click: zoom {canvas.ZoomLevel}, label '{canvas.PartLabel}'");
 
             DoubleClick(window, PagePointInWindow(window, canvas, 0.75, 0.75));
             Settle(canvas);
-            Assert.True(canvas.ZoomLevel > 1.5, $"after second double-click: zoom {canvas.ZoomLevel}, label '{canvas.PartLabel}'");   // whole page -> the panel under the pointer
+            Assert.True(canvas.ZoomLevel > 1.5, $"after second double-click: zoom {canvas.ZoomLevel}, label '{canvas.PartLabel}'");
             Assert.Equal("Panel 4/4", canvas.PartLabel);
         }
         finally
@@ -407,7 +398,6 @@ public class ReaderScreenPanelTests : IDisposable
     [Fact]
     public void DoubleClick_OnTheRightHalf_DoesNotLeaveThePageTurned()
     {
-        // The first click of a double-click lands on the right-half tap zone and turns the page at once; the double-click must put that back.
         var (window, vm, canvas) = Open();
         try
         {
@@ -453,15 +443,13 @@ public class ReaderScreenPanelTests : IDisposable
             window.MouseUp(point, MouseButton.Left);
             Pump(window, () => vm.PageLabel == "PAGE 2 / 3");
 
-            Assert.Equal("PAGE 2 / 3", vm.PageLabel);   // page turns are not delayed waiting to see whether a second click follows
+            Assert.Equal("PAGE 2 / 3", vm.PageLabel);
         }
         finally
         {
             window.Close();
         }
     }
-
-    // ===== Show detected panels (tuning overlay) =====
 
     [Fact]
     public void ShowDetectedPanels_FlashesTheNumberedRectangles_OverThePage_AndExpires()
@@ -556,8 +544,6 @@ public class ReaderScreenPanelTests : IDisposable
         }
     }
 
-    // ===== Report bad panel detection =====
-
     [Fact]
     public void ReportBadPanels_SavesThePageAndTheDetection_AndIsInThePalette()
     {
@@ -572,7 +558,6 @@ public class ReaderScreenPanelTests : IDisposable
 
             vm.ReportBadPanelsCommand.Execute(null);
 
-            // Detection and file writing run in the background (docs/superpowers/specs/2026-10-26-guided-view-performance-design.md); the last toast says it finished.
             Pump(window, () => toasts.Any(t => t.Title == "Page saved for panel tuning"));
 
             var folder = Assert.Single(Directory.GetDirectories(root));
@@ -592,8 +577,6 @@ public class ReaderScreenPanelTests : IDisposable
         }
     }
 
-    // ===== Arrow keys and the wheel in guided view; turning the page from a zoomed page; the zoom glide =====
-
     [Fact]
     public void RightArrow_InGuidedView_StepsToTheNextPanel_InsteadOfPanning()
     {
@@ -610,7 +593,7 @@ public class ReaderScreenPanelTests : IDisposable
             Settle(canvas);
 
             Assert.Equal("Panel 2/4", canvas.PartLabel);
-            Assert.Equal(zoomBefore, canvas.ZoomLevel, 6);          // stepped to the next panel, at the same zoom
+            Assert.Equal(zoomBefore, canvas.ZoomLevel, 6);
             Press(window, Key.Down);
             Settle(canvas);
             Assert.Equal("Panel 3/4", canvas.PartLabel);
@@ -630,7 +613,7 @@ public class ReaderScreenPanelTests : IDisposable
         var (window, vm, canvas) = Open(bigPages: true);
         try
         {
-            Assert.Equal(ImageFitMode.FitWidth, canvas.FitMode);    // the default: a 2:3 page is then 1.5 screens tall in a 700 px window
+            Assert.Equal(ImageFitMode.FitWidth, canvas.FitMode);
             vm.PanelAnalyzer = (_, _) => new PagePanels([PanelRect.WholePage], true);
             vm.GoToPage(1);
             Pump(window, () => vm.PageLabel == "PAGE 2 / 3");
@@ -638,7 +621,7 @@ public class ReaderScreenPanelTests : IDisposable
             Pump(window, () => vm.CurrentPagePanels is not null);
             Settle(canvas);
 
-            Assert.Matches(@"^Panel 1/[2-9]\d*$", canvas.PartLabel);   // the whole-page "panel" is bigger than the screen, so it is more than one step
+            Assert.Matches(@"^Panel 1/[2-9]\d*$", canvas.PartLabel);
         }
         finally
         {
@@ -653,16 +636,16 @@ public class ReaderScreenPanelTests : IDisposable
         try
         {
             canvas.SmoothZoomBy(1.5);
-            Assert.Equal(1.0, canvas.ZoomLevel, 6);                 // nothing jumped
+            Assert.Equal(1.0, canvas.ZoomLevel, 6);
             Assert.Equal(1.5, canvas.ZoomGoal!.Value, 6);
 
             canvas.SmoothZoomBy(1.5);
-            Assert.Equal(2.25, canvas.ZoomGoal!.Value, 6);          // a second notch adds to the goal instead of restarting
+            Assert.Equal(2.25, canvas.ZoomGoal!.Value, 6);
 
             canvas.CompleteZoomForTest();
             Assert.Equal(2.25, canvas.ZoomLevel, 6);
             Assert.Null(canvas.ZoomGoal);
-            Assert.Equal(2.25, vm.ZoomLevel, 6);                    // the view model followed
+            Assert.Equal(2.25, vm.ZoomLevel, 6);
         }
         finally
         {
@@ -695,7 +678,7 @@ public class ReaderScreenPanelTests : IDisposable
         try
         {
             canvas.SmoothZoomBy(2.0);
-            vm.ZoomLevel = 1.7;                                     // the slider
+            vm.ZoomLevel = 1.7;
 
             Assert.Null(canvas.ZoomGoal);
             Assert.Equal(1.7, canvas.ZoomLevel, 6);
@@ -713,7 +696,7 @@ public class ReaderScreenPanelTests : IDisposable
         try
         {
             vm.ZoomInCommand.Execute(null);
-            Assert.True(canvas.ZoomGoal is > 1.05);                 // routed to the canvas, which glides
+            Assert.True(canvas.ZoomGoal is > 1.05);
             Assert.Equal(1.0, vm.ZoomLevel, 6);
 
             canvas.CompleteZoomForTest();
@@ -728,12 +711,11 @@ public class ReaderScreenPanelTests : IDisposable
             window.Close();
         }
 
-        var alone = new ReaderScreenViewModel(goBack: () => { });    // no screen: nothing to glide with
+        var alone = new ReaderScreenViewModel(goBack: () => { });
         alone.ZoomInCommand.Execute(null);
         Assert.Equal(ZoomPanMath.KeyZoomFactor, alone.ZoomLevel, 6);
     }
 
-    /// <summary>Zooms the page and puts the view against the given edges of it, so the next key or scroll that way finds nothing left to pan.</summary>
     private static void ZoomTo(ReaderScreenViewModel vm, PageCanvas canvas, double zoom, double towardsX, double towardsY)
     {
         vm.ZoomLevel = zoom;
@@ -750,10 +732,10 @@ public class ReaderScreenPanelTests : IDisposable
         var (window, vm, canvas) = Open(bigPages: true);
         try
         {
-            ZoomTo(vm, canvas, 2.0, towardsX: -1, towardsY: -1);     // bottom-right corner: the last part of the page
+            ZoomTo(vm, canvas, 2.0, towardsX: -1, towardsY: -1);
             Assert.Equal("PAGE 1 / 3", vm.PageLabel);
 
-            Thread.Sleep(150);                                      // a fresh press, not a key repeat
+            Thread.Sleep(150);
             Press(window, Key.Right);
             Pump(window, () => vm.PageLabel == "PAGE 2 / 3");
 
@@ -797,11 +779,11 @@ public class ReaderScreenPanelTests : IDisposable
             Thread.Sleep(150);
             for (int i = 0; i < 10; i++)
             {
-                Press(window, Key.Right);                           // a key repeat: presses a few milliseconds apart
+                Press(window, Key.Right);
                 TestDispatcher.Drain();
             }
 
-            Assert.Equal("PAGE 2 / 3", vm.PageLabel);               // the first press turned; the repeats did not race on through the book
+            Assert.Equal("PAGE 2 / 3", vm.PageLabel);
         }
         finally
         {
@@ -816,11 +798,10 @@ public class ReaderScreenPanelTests : IDisposable
         try
         {
             ZoomTo(vm, canvas, 2.0, towardsX: 0, towardsY: -1);
-            canvas.PanOffsetY += 100;                               // 100 px above the bottom edge
+            canvas.PanOffsetY += 100;
             Settle(canvas);
             var at = canvas.TranslatePoint(new Point(canvas.Bounds.Width / 2, canvas.Bounds.Height / 2), window)!.Value;
 
-            // A long run of scrolling reaches the bottom and carries on: that run must not spill into the next page.
             for (int i = 0; i < 200; i++)
             {
                 window.MouseWheel(at, new Vector(0, -1));
@@ -829,7 +810,6 @@ public class ReaderScreenPanelTests : IDisposable
             TestDispatcher.Drain();
             Assert.True(vm.PageLabel == "PAGE 1 / 3", $"{vm.PageLabel}: pan {canvas.PanOffsetX},{canvas.PanOffsetY} step {canvas.WheelPanStep}");
 
-            // After a pause, one more scroll is a fresh gesture: it turns the page (through the part grid first, which reads on to the next part).
             for (int i = 0; i < 6 && vm.PageLabel == "PAGE 1 / 3"; i++)
             {
                 Thread.Sleep(400);
@@ -854,7 +834,7 @@ public class ReaderScreenPanelTests : IDisposable
         var vm = new ReaderScreenViewModel(goBack: () => left++, ReaderTestInput.Create()) { PanelAnalyzer = (_, _) => Grid };
         var screen = CreateScreen(vm);
         var window = new Window { Width = 900, Height = 700, Content = screen };
-        InputHost.Attach(window, vm.Input);   // what MainWindow does for the app
+        InputHost.Attach(window, vm.Input);
         window.Show();
         try
         {
@@ -874,7 +854,7 @@ public class ReaderScreenPanelTests : IDisposable
             TestDispatcher.Drain();
             Assert.True(vm.IsNavigateClusterVisible, "the back cluster did not appear when the pointer went to the top-left");
 
-            var back = screen.GetVisualDescendants().OfType<Button>().First(b => ReferenceEquals(b.Command, vm.GoBackCommand) && b.Content is not string);   // the top-left breadcrumb, not the end card's pill
+            var back = screen.GetVisualDescendants().OfType<Button>().First(b => ReferenceEquals(b.Command, vm.GoBackCommand) && b.Content is not string);
             var centre = back.TranslatePoint(new Point(back.Bounds.Width / 2, back.Bounds.Height / 2), window)!.Value;
             window.MouseMove(centre);
             TestDispatcher.Drain();
@@ -908,9 +888,8 @@ public class ReaderScreenPanelTests : IDisposable
             window.MouseDown(rightInWindow, MouseButton.Left);
             window.MouseUp(rightInWindow, MouseButton.Left);
             Settle(canvas);
-            Assert.Equal("Panel 2/4", canvas.PartLabel);              // a click on the right half steps forward
+            Assert.Equal("Panel 2/4", canvas.PartLabel);
 
-            // A drag is still a pan, not a step.
             Thread.Sleep(600);
             double before = canvas.PanOffsetX;
             window.MouseDown(rightInWindow, MouseButton.Left);
@@ -940,6 +919,6 @@ public class ReaderScreenPanelTests : IDisposable
         Assert.Contains("panels", toast.Message);
 
         vm.ToggleGuidedViewCommand.Execute(null);
-        Assert.Single(toasts);                                      // turning it off says nothing
+        Assert.Single(toasts);
     }
 }

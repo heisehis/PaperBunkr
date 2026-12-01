@@ -14,8 +14,6 @@ public class ScrapeStateTests : AcquisitionTestBase
         Assert.False(settings.AutoChooseTopMatch);
         Assert.True(settings.ConfirmIssueMatch);
         Assert.Equal(100, settings.MaxSearchResults);
-        // CE's update_rating_b defaults off (configuration.py:62), but Paperbunkr turns it on on purpose: the Insights
-        // "You vs Community" card needs the stored rating (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md).
         Assert.Equal(Enum.GetValues<ScrapeField>().Length, settings.EnabledScrapeFields.Count);
         Assert.Contains(ScrapeField.CommunityRating, settings.EnabledScrapeFields);
     }
@@ -34,7 +32,7 @@ public class ScrapeStateTests : AcquisitionTestBase
             IgnoreVolumesBeforeYear = 1990,
         };
         saved.Save(Context);
-        saved.Save(Context);                                          // saving twice updates the one row
+        saved.Save(Context);
 
         var loaded = ScrapeSettings.Load(NewContext());
 
@@ -77,12 +75,10 @@ public class ScrapeStateTests : AcquisitionTestBase
     [Fact]
     public void ARowSavedBeforeTheForkFieldsExisted_GetsThemTurnedOnOnce_ThenRespectsALaterOptOut()
     {
-        // A saved set only lists the fields that existed when it was saved - without a one-time bump the
-        // five fork fields would stay silently off for every existing user.
         Context.ScrapeSettingsRows.Add(new ScrapeSettingsRow
         {
             Id = 1,
-            Json = """{"EnabledScrapeFields":[0,4],"OverwriteExisting":true}""",   // Series, Title: an old-style row with no FieldSetVersion
+            Json = """{"EnabledScrapeFields":[0,4],"OverwriteExisting":true}""",
         });
         Context.SaveChanges();
 
@@ -90,9 +86,9 @@ public class ScrapeStateTests : AcquisitionTestBase
         Assert.Contains(ScrapeField.Count, migrated.EnabledScrapeFields);
         Assert.Contains(ScrapeField.StoryArcOrder, migrated.EnabledScrapeFields);
         Assert.Contains(ScrapeField.Title, migrated.EnabledScrapeFields);
-        Assert.DoesNotContain(ScrapeField.Summary, migrated.EnabledScrapeFields);   // an old field the user had off stays off
+        Assert.DoesNotContain(ScrapeField.Summary, migrated.EnabledScrapeFields);
 
-        migrated.EnabledScrapeFields.Remove(ScrapeField.Count);                      // the user opts out of one
+        migrated.EnabledScrapeFields.Remove(ScrapeField.Count);
         migrated.Save(Context);
 
         Assert.DoesNotContain(ScrapeField.Count, ScrapeSettings.Load(NewContext()).EnabledScrapeFields);

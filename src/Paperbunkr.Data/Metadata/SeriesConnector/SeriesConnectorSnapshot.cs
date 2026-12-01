@@ -8,7 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.SeriesConnector;
 
-/// <summary>One series as the connector's rules see it. <see cref="TitleKey"/> is the name with year, volume marker and punctuation folded away.</summary>
 public sealed record ConnectorSeries(
     int Id,
     string Name,
@@ -19,15 +18,10 @@ public sealed record ConnectorSeries(
     int? EndYear,
     int IssueCount);
 
-/// <summary>One member issue of a story event, in reading order.</summary>
 public sealed record ConnectorEventMember(int SeriesId, string SeriesName, string? Number, float? NumberKey);
 
 public sealed record ConnectorEvent(int Id, string Name, int? SavedSpineSeriesId, DateTime? StartDate, IReadOnlyList<ConnectorEventMember> Members);
 
-/// <summary>
-/// A read-only picture of the library for the series connector (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5.1):
-/// loaded once with no tracking, so every inference rule is a pure function over it and can be tested by building one directly.
-/// </summary>
 public sealed class SeriesConnectorSnapshot
 {
     public SeriesConnectorSnapshot(
@@ -48,26 +42,21 @@ public sealed class SeriesConnectorSnapshot
 
     public IReadOnlyList<ConnectorEvent> Events { get; }
 
-    /// <summary>Pairs with any relation you made yourself (<see cref="RelationEvidenceProvider.User"/> evidence), in (low, high) order.</summary>
     public IReadOnlySet<(int Low, int High)> UserPairs { get; }
 
-    /// <summary>Pairs in <see cref="SeriesRelationDismissal"/>, in (low, high) order.</summary>
     public IReadOnlySet<(int Low, int High)> DismissedPairs { get; }
 
     public IReadOnlyList<(int Source, int Target, RelationType Type)> UserRelations { get; }
 
-    /// <summary>"Superman (2018)", "Superman Vol. 5", "SUPERMAN" → "superman".</summary>
     public static string TitleKey(string name) =>
         TitleNormalizer.StripDown(TitleNormalizer.StripVolume(EventSpineResolver.StripYear(name))).ToLowerInvariant();
 
-    /// <summary>The "(2018)" disambiguation year a series name carries, or null.</summary>
     public static int? YearFromName(string name)
     {
         var match = NameYear.Match(name);
         return match.Success ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : null;
     }
 
-    /// <summary>A publisher compared case- and punctuation-insensitively, "DC Comics" and "DC" alike.</summary>
     public static string? PublisherKeyFor(string? publisher)
     {
         if (string.IsNullOrWhiteSpace(publisher))
@@ -82,7 +71,6 @@ public sealed class SeriesConnectorSnapshot
     private static readonly Regex NameYear = new(@"\(((?:19|20)\d{2})\)\s*$", RegexOptions.Compiled);
     private static readonly Regex PublisherSuffix = new(@"\s+(comics|publishing|publications|entertainment|press|inc\.?)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <param name="includeEvents">False skips story events (the suggestions engine doesn't need them).</param>
     public static SeriesConnectorSnapshot Load(PaperbunkrDbContext context, bool includeEvents = true)
     {
         var acceptedNumbers = AcceptedIssueValues(context, MetadataProposalField.Number);
@@ -158,7 +146,6 @@ public sealed class SeriesConnectorSnapshot
         return new SeriesConnectorSnapshot(series, events, userPairs, dismissed, userRelations);
     }
 
-    /// <summary>The numeric sort key of an issue number ("33", "33.1", "½"), or null when it isn't a number.</summary>
     public static float? NumberKey(string? number) => new Issue { Number = number }.NumberSortKey();
 
     private static Dictionary<int, string?> AcceptedIssueValues(PaperbunkrDbContext context, MetadataProposalField field) =>

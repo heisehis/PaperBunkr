@@ -11,18 +11,11 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Gcd;
 
-/// <summary>What one <see cref="GcdMatcher.RunAsync"/> pass changed.</summary>
 public sealed record GcdMatchResult(int SeriesByMetron, int SeriesByName, int IssuesMatched, int IssuesCleared)
 {
     public int SeriesMatched => SeriesByMetron + SeriesByName;
 }
 
-/// <summary>
-/// Links library series and issues to the installed Grand Comics Database extract (docs/superpowers/specs/2026-09-27-gcd-data-design.md
-/// §3). Metron's own GCD ids win: first the ones the scraper already stored on issues, then Metron's series record for series scraped
-/// before that. Everything else gets a GCD id only from a unique name + start year + publisher hit. Issues follow their series, by
-/// normalized issue number. A Metron match is never overwritten by a name match.
-/// </summary>
 public static class GcdMatcher
 {
     private static readonly Regex RxYearSuffix = new(@"\s*\((\d{4})\)\s*$", RegexOptions.Compiled);
@@ -32,10 +25,6 @@ public static class GcdMatcher
     private static readonly string[] PublisherSuffixes =
         { "comics", "comic", "publishing", "publications", "entertainment", "worldwide", "group", "press", "books", "inc", "llc", "ltd", "co" };
 
-    /// <summary>
-    /// One matching pass. <paramref name="metronSeriesGcdId"/> asks Metron for a series' GCD id (null skips the network step, e.g. no
-    /// Metron account); at most <paramref name="maxMetronLookups"/> series are looked up per pass, to stay inside Metron's rate limit.
-    /// </summary>
     public static async Task<GcdMatchResult> RunAsync(
         Func<PaperbunkrDbContext> contextFactory,
         GcdDataStore store,
@@ -72,7 +61,6 @@ public static class GcdMatcher
         var changed = new Dictionary<int, (int GcdId, GcdMatchSourceKind Source)>();
         int byMetron = 0, byName = 0;
 
-        // 1. Metron ids the scraper already stored on issues: the GCD series most of them belong to.
         var scrapedIssueIds = issues.Where(i => i.GcdIssueId is not null).Select(i => i.GcdIssueId!.Value).ToList();
         var seriesOfScraped = store.SeriesOfIssues(scrapedIssueIds);
         foreach (var s in series.Where(s => s.GcdMatchSource != GcdMatchSourceKind.Metron))
@@ -88,7 +76,6 @@ public static class GcdMatcher
             var top = known.GroupBy(id => id).OrderByDescending(g => g.Count()).First();
             if (top.Count() * 2 <= known.Count || top.Key == s.GcdSeriesId)
             {
-                // No clear majority, or it only confirms the name match already there.
                 continue;
             }
 
@@ -96,7 +83,6 @@ public static class GcdMatcher
             byMetron++;
         }
 
-        // 2. Metron's series record, for Metron-scraped series still without a Metron-sourced id.
         if (metronSeriesGcdId is not null && maxMetronLookups > 0)
         {
             var toAsk = series
@@ -128,7 +114,6 @@ public static class GcdMatcher
             }
         }
 
-        // 3. Names, for series with no GCD id at all.
         foreach (var s in series.Where(s => s.GcdSeriesId is null && !changed.ContainsKey(s.Id)))
         {
             var own = issuesBySeries.GetValueOrDefault(s.Id) ?? new List<IssueRow>();
@@ -139,7 +124,6 @@ public static class GcdMatcher
             }
         }
 
-        // 4. Issues, within every matched series.
         var issueUpdates = new Dictionary<int, int?>();
         foreach (var s in series)
         {
@@ -162,8 +146,6 @@ public static class GcdMatcher
                 {
                     bool belongs = ownedGcdIds.TryGetValue(existing, out int inSeries) && inSeries == seriesGcdId;
 
-                    // Metron's own issue ids stand even when GCD splits the run differently; name-matched series (or ones whose GCD
-                    // series just changed) drop ids that point outside the series.
                     if (belongs || (source == GcdMatchSourceKind.Metron && !changed.ContainsKey(s.Id)))
                     {
                         continue;
@@ -204,7 +186,6 @@ public static class GcdMatcher
         return new GcdMatchResult(byMetron, byName, matched, cleared);
     }
 
-    /// <summary>Forgets every GCD id (the data was removed).</summary>
     public static void ClearAll(Func<PaperbunkrDbContext> contextFactory)
     {
         using var context = contextFactory();
@@ -212,7 +193,6 @@ public static class GcdMatcher
         context.Database.ExecuteSqlRaw("UPDATE Issues SET GcdIssueId = NULL WHERE GcdIssueId IS NOT NULL");
     }
 
-    /// <summary>The one GCD series with this name key, start year and publisher; null when none or several fit.</summary>
     internal static int? FindByName(GcdDataStore store, string name, int? startYear, string? publisher)
     {
         string key = NameKey(name);
@@ -228,14 +208,12 @@ public static class GcdMatcher
         return hits.Count == 1 ? hits[0].Id : null;
     }
 
-    /// <summary>The extract's <c>name_key</c> for a library series name: "(yyyy)" and volume markers dropped, then CE's strip-down.</summary>
     internal static string NameKey(string name)
     {
         string bare = RxVolume.Replace(RxYearSuffix.Replace(name, string.Empty), string.Empty);
         return TitleNormalizer.StripDown(bare).ToLowerInvariant();
     }
 
-    /// <summary>The "(yyyy)" in the series name, else its earliest issue year.</summary>
     private static int? StartYear(string name, IEnumerable<IssueRow> issues)
     {
         var m = RxYearSuffix.Match(name);
@@ -273,7 +251,6 @@ public static class GcdMatcher
         return key;
     }
 
-    /// <summary>"001" → "1", "½" → "1/2", GCD's dual numbering "12 [157]" → "12"; whitespace and '#' dropped.</summary>
     internal static string NormalizeNumber(string? number)
     {
         if (string.IsNullOrWhiteSpace(number))

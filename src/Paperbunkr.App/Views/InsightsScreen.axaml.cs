@@ -14,22 +14,12 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Code-behind for the Insights screen. Explicit partial class in the same commit as the .axaml per
-/// the AVLN2000 build gotcha (see <see cref="ContinuityScreen"/>'s note). Owns rendering the Stats tab's
-/// two ScottPlot bar charts (Reading pace, Publication year) - ScottPlot's API is imperative, so the
-/// data can't be data-bound; <see cref="StatsScreenViewModel.ChartsChanged"/> fires after each Stats
-/// refresh and this redraws them (docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-design.md §9).
-/// </summary>
 public partial class InsightsScreen : UserControl
 {
     private InsightsScreenViewModel? _subscribed;
 
-    // Today/Trends/Recap bodies (and their range chips) are permanently attached and toggled by IsVisible, so a tab switch hides whatever
-    // held focus. Falls back to the active tab header (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-detail-home-smart-design.md).
     private readonly FocusReclaimer _focus;
 
-    // What each chart is currently showing, so a hover can be described (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #16).
     private IReadOnlyList<(string Label, int Value)> _paceBars = Array.Empty<(string, int)>();
     private IReadOnlyList<(string Label, int Value)> _yearBars = Array.Empty<(string, int)>();
     private IReadOnlyList<(string Label, int Value)> _ratingBars = Array.Empty<(string, int)>();
@@ -39,7 +29,6 @@ public partial class InsightsScreen : UserControl
 
     private readonly AttachedInputRegistration _screenInput;
 
-    /// <summary>The input service this screen's actions arrive through: the application's, unless a test supplies its own.</summary>
     public IInputService InputService
     {
         get => _screenInput.Service;
@@ -73,14 +62,6 @@ public partial class InsightsScreen : UserControl
         AttachHover(RatingsChart, (x, y) => InsightsChartHover.DescribeBar(x, y, _ratingBars, "rated"));
         AttachHover(GrowthChart, (x, _) => InsightsChartHover.DescribeGrowth(x, _growthMonths, _growthSeries), moveCursor: true);
 
-        // None of these charts have an interactive zoom feature this screen relies on - just hover
-        // tooltips (above) - so ScottPlot's default "mouse wheel zooms the plot" behavior only gets in
-        // the way here: scrolling the Trends tab with the cursor over any chart would otherwise zoom
-        // that one chart instead of scrolling the page (found on-screen review, 2026-09-23).
-        // HandleMouseWheelEvent alone does NOT stop this - that flag only controls whether the pointer-
-        // wheel event bubbles to the ScrollViewer, not whether ScottPlot's own zoom interaction fires.
-        // The actual fix (per ScottPlot's own "Plot in a Scroll Viewer" Avalonia demo) is removing the
-        // MouseWheelZoom response from each chart's UserInputProcessor outright.
         AttachHover(CommunityChart, (x, y) => DescribeCommunityPoint(x, y));
         foreach (var chart in new[] { GrowthChart, PaceChart, BurnDownChart, RatingsChart, PublicationYearChart, CommunityChart })
         {
@@ -89,8 +70,6 @@ public partial class InsightsScreen : UserControl
         }
     }
 
-    /// <summary>Shows a value tooltip while the pointer is over a chart, and (growth chart) a vertical cursor line at the hovered month. The
-    /// describer gets data-space coordinates and returns the text, or null for "nothing here".</summary>
     private void AttachHover(ScottPlot.Avalonia.AvaPlot chart, Func<double, double, string?> describe, bool moveCursor = false)
     {
         chart.PointerMoved += (_, e) =>
@@ -169,10 +148,6 @@ public partial class InsightsScreen : UserControl
 
     private IReadOnlyList<Paperbunkr.Data.Metadata.CommunityComparisonRow> _communityRows = Array.Empty<Paperbunkr.Data.Metadata.CommunityComparisonRow>();
 
-    /// <summary>
-    /// The "You vs Community" scatter: community score across, your score up, both 0-100, with the y = x line so the distance from it is the
-    /// disagreement. Series you rate higher sit above the line.
-    /// </summary>
     private void RenderCommunity(Paperbunkr.Data.Metadata.CommunityComparison comparison)
     {
         var plot = CommunityChart.Plot;
@@ -203,11 +178,10 @@ public partial class InsightsScreen : UserControl
         CommunityChart.Refresh();
     }
 
-    /// <summary>The series nearest the pointer (within a few points of the scatter's 0-100 scale), as "Name: you 90, community 62".</summary>
     private string? DescribeCommunityPoint(double x, double y)
     {
         Paperbunkr.Data.Metadata.CommunityComparisonRow? nearest = null;
-        double best = 16; // squared distance, i.e. within 4 points
+        double best = 16;
         foreach (var row in _communityRows)
         {
             double d = (row.Community - x) * (row.Community - x) + (row.User - y) * (row.User - y);
@@ -230,12 +204,6 @@ public partial class InsightsScreen : UserControl
         RenderRatings(snapshot);
     }
 
-    /// <summary>Single cumulative-line chart of overall library growth (design §6.4, Stack-by-category
-    /// removed 2026-09-24 per user feedback - composition breakdowns now live in their own donut/bar
-    /// cards instead of being overlaid here as multiple lines behind a wrapping legend). No legend at
-    /// all - one line needs none - which also sidesteps the <c>Plot.ShowLegend(Edge)</c> panel-leak
-    /// this chart used to trip on every re-render (see git history for the fix, since removed with the
-    /// feature that caused it to matter).</summary>
     private void RenderLibraryGrowth(StatsSnapshot snapshot)
     {
         var plot = GrowthChart.Plot;
@@ -385,13 +353,6 @@ public partial class InsightsScreen : UserControl
         PublicationYearChart.Refresh();
     }
 
-    /// <summary>Score distribution chart (Trends tab, Composition group) - the star-rating counts
-    /// (<see cref="StatsSnapshot.Ratings"/>, always 5 buckets for 1-5 stars) as bars, same shape as
-    /// <see cref="RenderPublicationYear"/>. Found never wired up at all during the 2026-09-23 Insights
-    /// redesign's on-screen check: <see cref="RenderCharts"/> never called a rating-chart renderer, so
-    /// <c>RatingsChart</c> sat on ScottPlot's default empty-axis range (-10 to 10) regardless of
-    /// <see cref="StatsScreenViewModel.HasRatings"/> - a pre-existing bug, not something this redesign
-    /// introduced. Bars run red to green by score, with hover (2026-10-04).</summary>
     private void RenderRatings(StatsSnapshot snapshot)
     {
         var plot = RatingsChart.Plot;
@@ -406,8 +367,6 @@ public partial class InsightsScreen : UserControl
             return;
         }
 
-        // Low scores red -> high scores green (docs/superpowers/specs/2026-10-04-insights-goal-outcomes-and-chart-colour-design.md).
-        // An empty bucket is drawn as a faint stub, so it reads as "none" rather than as a missing bar; the count above a bar is its real value.
         int peak = buckets.Max(b => b.Count);
         var bars = buckets.Select((b, i) => new ScottPlot.Bar
         {
@@ -423,7 +382,6 @@ public partial class InsightsScreen : UserControl
         var barPlot = plot.Add.Bars(bars);
         barPlot.ValueLabelStyle.ForeColor = InsightsChartTheme.Text;
         barPlot.ValueLabelStyle.FontSize = 11;
-        // Digits, not "3★": ScottPlot's font has no star glyph, so the stars drew as tofu boxes.
         plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(
             buckets.Select((_, i) => (double)i).ToArray(),
             buckets.Select(b => b.Stars.ToString()).ToArray());
@@ -434,19 +392,13 @@ public partial class InsightsScreen : UserControl
         RatingsChart.Refresh();
     }
 
-    /// <summary>Backlog burn-down chart (docs/superpowers/specs/2026-09-22-insights-backlog-burndown-
-    /// design.md) - a solid line for real snapshot history plus, when the backlog is trending down, a
-    /// dashed continuation to the projected zero-crossing. No hover wiring (matches
-    /// <see cref="RatingsChart"/>'s existing no-hover precedent - not every chart on this screen has one).
-    /// Both series share the same x-space (day offset from the earlier of the two series' first dates) so
-    /// the dashed line visually continues from where the solid one ends.</summary>
     private void RenderBurnDown(StatsSnapshot snapshot)
     {
         var plot = BurnDownChart.Plot;
         plot.Clear();
         InsightsChartTheme.Apply(plot);
 
-        var burnDown = snapshot.BurnDown;
+        var burnDown = _subscribed?.Stats.BurnDownFor(snapshot) ?? snapshot.BurnDown;
         var points = burnDown.Points;
         if (!burnDown.HasEnoughHistory && !burnDown.IsCleared || points.Count == 0)
         {
@@ -493,14 +445,6 @@ public partial class InsightsScreen : UserControl
         BurnDownChart.Refresh();
     }
 
-    /// <summary>
-    /// Renders the Recap tab's poster (docs/superpowers/specs/2026-09-23-insights-year-in-review-recap-
-    /// design.md's Export section) and saves it as a PNG. <see cref="RenderTargetBitmap.Render"/> requires
-    /// its target control to be attached to a visible window (verified against the real Avalonia docs
-    /// during design, not guessed) - <see cref="RecapPosterView"/> is added to <c>PosterExportHost</c>
-    /// (already part of this screen's live visual tree whenever the Recap tab could be showing) only for
-    /// the duration of the render, then removed.
-    /// </summary>
     private async void OnExportPosterClick(object? sender, RoutedEventArgs e)
     {
         if (_subscribed?.Recap.Snapshot is not { } snap)
@@ -535,7 +479,6 @@ public partial class InsightsScreen : UserControl
         }
     }
 
-    /// <summary>Whole-number y-ticks only - "0.5 issues" is nonsense.</summary>
     private static void IntegerLeftTicks(ScottPlot.Plot plot, int max)
     {
         int top = System.Math.Max(1, max);

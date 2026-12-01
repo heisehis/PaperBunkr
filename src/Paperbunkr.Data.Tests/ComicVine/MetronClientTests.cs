@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>Fixture-based (no live network): the JSON shapes below are Metron's own serializer output (series list, issue list, issue detail).</summary>
 public class MetronClientTests
 {
     private sealed class FakeHandler(Func<HttpRequestMessage, (HttpStatusCode Status, string Body)> respond) : HttpMessageHandler
@@ -69,9 +68,9 @@ public class MetronClientTests
         var volumes = await ((IComicVineVolumeSearch)client).SearchVolumesAsync("Captain America", 100, CancellationToken.None);
 
         Assert.Equal(2, volumes.Count);
-        Assert.Equal(new ComicVineVolume(11, "Captain America", "Marvel", 1968, 355, null), volumes[0]);      // most issues first, as ComicVine's order
+        Assert.Equal(new ComicVineVolume(11, "Captain America", "Marvel", 1968, 355, null), volumes[0]);
         Assert.Equal("Captain America", volumes[1].Name);
-        Assert.Null(volumes[0].ImageUrl);                                                                      // a Metron series has no cover
+        Assert.Null(volumes[0].ImageUrl);
         var request = handler.Requests[0];
         Assert.Contains("/series/?name=Captain%20America", request.RequestUri!.OriginalString);
         Assert.Equal("Basic", request.Headers.Authorization!.Scheme);
@@ -83,7 +82,7 @@ public class MetronClientTests
     [InlineData("Captain America (2018)", 2018, "Captain America")]
     [InlineData("Captain America TPB (2018)", 2018, "Captain America TPB")]
     [InlineData("Batman (2016) Digital", 2016, "Batman Digital")]
-    [InlineData("Batman (2016)", 2020, "Batman (2016)")]            // a different year is part of the name: left alone
+    [InlineData("Batman (2016)", 2020, "Batman (2016)")]
     [InlineData("Spawn", 1992, "Spawn")]
     public void CleanName_RemovesOnlyTheYearMetronAppended(string display, int year, string expected) =>
         Assert.Equal(expected, MetronClient.CleanName(display, year));
@@ -106,7 +105,7 @@ public class MetronClientTests
         var (capped, cappedHandler) = Make(_ => (HttpStatusCode.OK, Page("[" + Series(1, "A (2000)", 2000, 9) + "," + Series(2, "B (2001)", 2001, 8) + "]", "https://metron.cloud/api/series/?page=2")));
         var some = await ((IComicVineVolumeSearch)capped).SearchVolumesAsync("x", 2, CancellationToken.None);
         Assert.Equal(2, some.Count);
-        Assert.Single(cappedHandler.Requests);                          // the cap stops the walk
+        Assert.Single(cappedHandler.Requests);
     }
 
     [Fact]
@@ -163,14 +162,14 @@ public class MetronClientTests
         Assert.Equal(10, details.VolumeId);
         Assert.Equal("Captain America", details.VolumeName);
         Assert.Equal("1", details.IssueNumber);
-        Assert.Equal("Winter Soldier / Coda", details.Title);                     // an empty title falls back to the story titles
+        Assert.Equal("Winter Soldier / Coda", details.Title);
         Assert.Equal(new ComicVineDatePart(2018, 7, 1), details.PublishedDate);
         Assert.Equal(new ComicVineDatePart(2018, 5, 9), details.ReleasedDate);
         Assert.Equal("Steve & Bucky.", details.Summary);
         Assert.Equal(new[] { new ComicVineIdName(5, "Winter Arc") }, details.StoryArcs);
         Assert.Equal(new[] { new ComicVineIdName(7, "Captain America") }, details.Characters);
         Assert.Equal(new[] { new ComicVineIdName(8, "Avengers") }, details.Teams);
-        Assert.Empty(details.Locations);                                          // Metron has no location data - confirmed, not "not yet mapped"
+        Assert.Empty(details.Locations);
         Assert.Contains(new ComicVineCredit("Ta-Nehisi Coates", "Writer", CreatorExternalId: 1, RoleExternalId: 1), details.Credits);
         Assert.Contains(new ComicVineCredit("Leinil Yu", "Penciller", CreatorExternalId: 2, RoleExternalId: 2), details.Credits);
         Assert.Contains(new ComicVineCredit("Leinil Yu", "Inker", CreatorExternalId: 2, RoleExternalId: 3), details.Credits);
@@ -181,10 +180,6 @@ public class MetronClientTests
     [Fact]
     public async Task GetIssueDetails_MapsUniversesRatingIsbnUpcImprintVariantsAndRatings_AndNestedSeriesGenre()
     {
-        // docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md - fields confirmed real
-        // via mokkari (Metron's own Python client source) but never parsed before this design. Note:
-        // no "status" here - confirmed absent from the nested issue.series object (mokkari's
-        // IssueSeries schema), unlike genres which IS present there.
         var (client, _) = Make(_ => (HttpStatusCode.OK, """
             {"id":900,"series":{"id":10,"name":"Captain America","volume":1,"year_began":2018,"genres":[{"id":1,"name":"Superhero"}]},
              "number":"1","title":"Winter Soldier","cover_date":"2018-07-01","store_date":"2018-05-09","desc":"Steve.",
@@ -224,7 +219,7 @@ public class MetronClientTests
 
         var releases = await ((IPullListSource)client).GetReleasesAsync(new DateTime(2026, 9, 23), new DateTime(2026, 10, 21), CancellationToken.None);
 
-        Assert.Equal(new[] { 901, 903 }, releases.Select(r => r.IssueId));          // 902 has no store date: not a dated release
+        Assert.Equal(new[] { 901, 903 }, releases.Select(r => r.IssueId));
         Assert.Equal(new PullListEntry(901, 10, "Spawn", "350", new DateTime(2026, 9, 30), new DateTime(2026, 10, 1), "https://x/s.jpg"), releases[0]);
         var first = handler.Requests[0].RequestUri!.OriginalString;
         Assert.Contains("/issue/?", first);
@@ -253,7 +248,7 @@ public class MetronClientTests
     [Fact]
     public async Task Errors_ReuseComicVinesNumbering_SoCallersTreatBothProvidersAlike()
     {
-        MetronClient.RetryDelay = TimeSpan.Zero;   // a 500 now retries once - keep this fast
+        MetronClient.RetryDelay = TimeSpan.Zero;
         try
         {
             static async Task<ComicVineException> Failure(HttpStatusCode status)
@@ -262,13 +257,13 @@ public class MetronClientTests
                 return await Assert.ThrowsAsync<ComicVineException>(() => client.GetVolumeIssuesAsync(1, CancellationToken.None));
             }
 
-            Assert.Equal(100, (await Failure(HttpStatusCode.Unauthorized)).ApiStatusCode);        // the login was refused
+            Assert.Equal(100, (await Failure(HttpStatusCode.Unauthorized)).ApiStatusCode);
             Assert.Equal(100, (await Failure(HttpStatusCode.Forbidden)).ApiStatusCode);
-            Assert.Equal(107, (await Failure(HttpStatusCode.TooManyRequests)).ApiStatusCode);     // rate limited: retry later
-            Assert.Null((await Failure(HttpStatusCode.InternalServerError)).ApiStatusCode);       // a plain failure
+            Assert.Equal(107, (await Failure(HttpStatusCode.TooManyRequests)).ApiStatusCode);
+            Assert.Null((await Failure(HttpStatusCode.InternalServerError)).ApiStatusCode);
 
             var (notFound, _) = Make(_ => (HttpStatusCode.NotFound, "{}"));
-            Assert.Null(await notFound.GetIssueDetailsAsync(1, CancellationToken.None));          // missing issue: null, as for ComicVine
+            Assert.Null(await notFound.GetIssueDetailsAsync(1, CancellationToken.None));
             Assert.Null(await notFound.GetVolumeAsync(1, CancellationToken.None));
         }
         finally
@@ -280,8 +275,6 @@ public class MetronClientTests
     [Fact]
     public async Task GetAsync_RetriesOnceOnTransientFailure_ThenSucceeds()
     {
-        // docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-design.md §2.2, extended to
-        // Metron per the user's Q5 answer (both providers, not just ComicVine).
         MetronClient.RetryDelay = TimeSpan.Zero;
         try
         {
@@ -306,16 +299,12 @@ public class MetronClientTests
     [Fact]
     public async Task GetAsync_ARealHttpRejection_IsNotRetried_ItsARealAnswer()
     {
-        // A well-formed 401/404/429 is an API-level answer, not a transport failure - must not consume
-        // the retry budget.
         var (client, handler) = Make(_ => (HttpStatusCode.NotFound, ""));
 
         await Assert.ThrowsAsync<ComicVineException>(() => client.GetVolumeIssuesAsync(1, CancellationToken.None));
 
         Assert.Single(handler.Requests);
     }
-
-    // docs/superpowers/specs/2026-10-05-metron-api-efficiency-and-matching-design.md
 
     [Fact]
     public async Task SeriesModifiedSince_SendsTheMoment_AndMapsEachChangedSeries()
@@ -442,7 +431,7 @@ public class ComicProviderFactoryTests : Acquisition.AcquisitionTestBase
 
         Paperbunkr.Data.Credentials.CredentialStore.Set(Context, "ComicVine", CredentialKind.ApiKey, "KEY");
         Paperbunkr.Data.Credentials.CredentialStore.Set(Context, "Metron", CredentialKind.Username, "reader");
-        Assert.Null(ComicProviderFactory.Create(Context, ComicProvider.Metron));              // a username alone isn't a login
+        Assert.Null(ComicProviderFactory.Create(Context, ComicProvider.Metron));
         Paperbunkr.Data.Credentials.CredentialStore.Set(Context, "Metron", CredentialKind.Password, "pw");
 
         Assert.Equal(ComicProvider.ComicVine, ComicProviderFactory.Create(Context, ComicProvider.ComicVine)!.Kind);
@@ -458,7 +447,6 @@ public class ComicProviderFactoryTests : Acquisition.AcquisitionTestBase
     public void Parse_DefaultsToComicVine(string? text, ComicProvider expected) => Assert.Equal(expected, ComicProviderFactory.Parse(text));
 }
 
-/// <summary>The daily quota is read from Metron's own response headers; background work leaves a reserve for interactive use.</summary>
 [Collection("MetronQuota")]
 public class MetronQuotaTests : IDisposable
 {
@@ -496,21 +484,21 @@ public class MetronQuotaTests : IDisposable
     [Fact]
     public async Task BackgroundRequests_StopOnceTheDaysQuotaIsDownToTheReserve_ButInteractiveOnesStillGo()
     {
-        var handler = new HeaderHandler(remaining: 400, limit: 5000);              // reserve is 10% = 500; 400 is inside it
+        var handler = new HeaderHandler(remaining: 400, limit: 5000);
         var background = Client(handler, ComicVineRequestPriority.Low);
         var interactive = Client(handler, ComicVineRequestPriority.High);
 
-        await interactive.GetVolumeIssuesAsync(1, CancellationToken.None);          // any response teaches the counter
+        await interactive.GetVolumeIssuesAsync(1, CancellationToken.None);
         Assert.True(MetronQuota.BackgroundShouldWait(out var wait));
         Assert.Equal(TimeSpan.FromHours(5), wait);
 
         int before = handler.Requests;
         var ex = await Assert.ThrowsAsync<ComicVineException>(() => background.GetVolumeIssuesAsync(1, CancellationToken.None));
-        Assert.Equal(107, ex.ApiStatusCode);                                        // callers already treat 107 as "pause, try later"
+        Assert.Equal(107, ex.ApiStatusCode);
         Assert.Contains("daily limit", ex.Message);
-        Assert.Equal(before, handler.Requests);                                     // and no request was spent
+        Assert.Equal(before, handler.Requests);
 
-        await interactive.GetVolumeIssuesAsync(2, CancellationToken.None);          // the reserve exists for exactly this
+        await interactive.GetVolumeIssuesAsync(2, CancellationToken.None);
         Assert.Equal(before + 1, handler.Requests);
     }
 
@@ -522,23 +510,23 @@ public class MetronQuotaTests : IDisposable
         Assert.False(MetronQuota.BackgroundShouldWait(out _));
 
         MetronQuota.Reset();
-        var low = new HeaderHandler(remaining: 3, reset: Now.AddHours(-1).ToUnixTimeSeconds());   // the window already rolled over
+        var low = new HeaderHandler(remaining: 3, reset: Now.AddHours(-1).ToUnixTimeSeconds());
         await Client(low, ComicVineRequestPriority.High).GetVolumeIssuesAsync(1, CancellationToken.None);
         Assert.False(MetronQuota.BackgroundShouldWait(out _));
 
         MetronQuota.Reset();
-        Assert.False(MetronQuota.BackgroundShouldWait(out _));                      // nothing seen yet: never blocks on a guess
+        Assert.False(MetronQuota.BackgroundShouldWait(out _));
     }
 
     [Fact]
     public async Task TheReserveScalesWithTheAccountsLimit_ASupporterWithAHugeLimitKeepsMoreInHand()
     {
-        var handler = new HeaderHandler(remaining: 900, limit: 20000);              // 10% of 20,000 = 2,000; 900 is inside it
+        var handler = new HeaderHandler(remaining: 900, limit: 20000);
         await Client(handler, ComicVineRequestPriority.High).GetVolumeIssuesAsync(1, CancellationToken.None);
         Assert.True(MetronQuota.BackgroundShouldWait(out _));
 
         MetronQuota.Reset();
-        var small = new HeaderHandler(remaining: 60, limit: 200);                   // 10% of 200 is 20, but never less than 50: 60 is outside it
+        var small = new HeaderHandler(remaining: 60, limit: 200);
         await Client(small, ComicVineRequestPriority.High).GetVolumeIssuesAsync(1, CancellationToken.None);
         Assert.False(MetronQuota.BackgroundShouldWait(out _));
     }

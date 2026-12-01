@@ -6,13 +6,11 @@ namespace Paperbunkr.App.Views.EntityPages;
 
 public enum EntityTileShape { Portrait, Squircle }
 
-/// <summary>The shared entity tile (entity pages redesign §5.1). <see cref="Command"/> runs with the tile's <c>EntityTileItem</c> as its parameter.</summary>
 public partial class EntityTile : UserControl
 {
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<EntityTile, ICommand?>(nameof(Command));
 
-    /// <summary>What <see cref="Command"/> receives; unset, the tile's own <c>EntityTileItem</c>.</summary>
     public static readonly StyledProperty<object?> CommandParameterProperty =
         AvaloniaProperty.Register<EntityTile, object?>(nameof(CommandParameter));
 
@@ -37,7 +35,6 @@ public partial class EntityTile : UserControl
         set => SetValue(CommandParameterProperty, value);
     }
 
-    /// <summary>Squircle for creators (a headshot), portrait for everything else.</summary>
     public EntityTileShape Shape
     {
         get => GetValue(ShapeProperty);

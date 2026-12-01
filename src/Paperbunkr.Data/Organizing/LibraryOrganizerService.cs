@@ -8,17 +8,9 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Organizing;
 
-/// <summary>Interactive collision resolver - shown per file, modal (design doc §6, grilling Q9=B).
-/// Returns the user's choice plus whether they checked "apply to all remaining conflicts".</summary>
 public delegate Task<(CollisionResolution Resolution, bool ApplyToAllRemaining)> InteractiveCollisionResolver(
     Issue incoming, string existingPath, CancellationToken cancellationToken);
 
-/// <summary>
-/// Two-phase file organizer (design doc §6), modeled on <c>MigrationViewModel</c>'s staged-screen
-/// pattern rather than a single move-everything call. <see cref="PlanAsync"/> is pure aside from
-/// `File.Exists` collision checks; <see cref="ExecuteAsync"/> performs the real I/O with per-item
-/// failure isolation - never a batch-wide transaction (see this method's own doc comment for why).
-/// </summary>
 public sealed class LibraryOrganizerService
 {
     private readonly Func<string, IReadOnlyCollection<int>>? _resolveExcluded;
@@ -26,14 +18,6 @@ public sealed class LibraryOrganizerService
     private readonly Action<string>? _sendToRecycleBin;
     private readonly Func<string, CancellationToken, Task>? _waitForFileSettled;
 
-    /// <param name="resolveExcluded">Turns a profile's exclude-rule JSON into the ids of the issues it matches. Supplied by the app (its rules engine lives above this project); null means "exclude nothing".</param>
-    /// <param name="undoLog">Where real moves are recorded for undo; null disables undo.</param>
-    /// <param name="sendToRecycleBin">Disposes of a file a Replace overwrites, recoverably. The Recycle Bin helper lives in the app project, so it is injected; null (tests, headless hosts) deletes permanently.</param>
-    /// <param name="waitForFileSettled">
-    /// Waits until no metadata write is rewriting a file, so a move never runs in the middle of one (docs/superpowers/specs/
-    /// 2026-10-21-scraper-organizer-a-reliability-design.md: a scrape followed by Organize left <c>.crswap</c> copies behind). The write-back
-    /// lives in the app project, so it is injected; null (tests, headless hosts) does not wait.
-    /// </param>
     public LibraryOrganizerService(
         Func<string, IReadOnlyCollection<int>>? resolveExcluded = null,
         OrganizeUndoLog? undoLog = null,
@@ -46,25 +30,9 @@ public sealed class LibraryOrganizerService
         _waitForFileSettled = waitForFileSettled;
     }
 
-    /// <summary>
-    /// Pure planning aside from the one read-only library query below (no writes) - runs the token
-    /// engine per book, sanitizes the result, and flags every destination that already exists on disk
-    /// or that an earlier book in this same batch already claimed (the plugin's own definition of
-    /// "duplicate" - a plain existence check plus in-batch paths, `lobookmover.py:406`; no
-    /// hash/metadata comparison). A destination equal to the file's current path is marked
-    /// already-in-place instead of being planned as a move. One book that cannot be planned (a bad
-    /// template token, an empty file name) becomes a <see cref="PlannedMove.Problem"/> for that book
-    /// only - it never aborts the batch.
-    /// </summary>
     public Task<OrganizePlan> PlanAsync(IReadOnlyList<Issue> books, OrganizerProfile profile, Func<PaperbunkrDbContext> createDbContext) =>
         PlanCoreAsync(books, profile, createDbContext, restrictLibraryToSeriesIds: null, useExcludeRule: true);
 
-    /// <summary>
-    /// What <paramref name="sample"/> (a handful of comics) would look like under <paramref name="profile"/> - the editor's live preview.
-    /// The same planning as <see cref="PlanAsync"/>, but the library it reads for series-wide values (start year, first/last issue,
-    /// `(series)` credits) is only the sample's own series, so it stays cheap enough to run as you type. The exclude RULE is not evaluated
-    /// (it queries the whole library); excluded FOLDERS are.
-    /// </summary>
     public Task<OrganizePlan> PreviewAsync(IReadOnlyList<Issue> sample, OrganizerProfile profile, Func<PaperbunkrDbContext> createDbContext) =>
         PlanCoreAsync(sample, profile, createDbContext, sample.Select(i => i.SeriesId).Distinct().ToList(), useExcludeRule: false);
 
@@ -78,22 +46,15 @@ public sealed class LibraryOrganizerService
         }
 
         IReadOnlyCollection<int> excludedIssueIds = useExcludeRule ? ResolveExcludedIssueIds(profile) : Array.Empty<int>();
-        // Tags and custom values are only loaded when a template can read them - they are the heavy part of the query.
         bool Mentions(string text) =>
             profile.FolderTemplate.Contains(text, StringComparison.OrdinalIgnoreCase) || profile.FileTemplate.Contains(text, StringComparison.OrdinalIgnoreCase);
         bool needsTags = Mentions("(series)") || Mentions("genre") || Mentions("tags");
         bool needsCustom = Mentions("custom");
         List<Issue> libraryBooks = await LoadLibraryBooksAsync(createDbContext, needsTags, needsCustom, restrictLibraryToSeriesIds).ConfigureAwait(false);
 
-        // Every value a template reads goes through the Effective* accessors, which look at the issue's accepted filename proposals (a comic
-        // whose number, year or format was only ever parsed from its file name has NOTHING in the raw fields). Those collections are not
-        // loaded on the issues callers pass in, so each book is evaluated through this fully loaded copy of itself - callers cannot get it wrong.
         var loadedById = libraryBooks.ToDictionary(b => b.Id);
         var aggregateCache = new Dictionary<(int SeriesId, string? Volume, string? Publisher), SeriesAggregate>();
 
-        // One shared context for the whole run - see TemplateContext.AdvanceCounter's own doc comment
-        // for why a fresh instance per issue would silently break CE's own running-counter behavior.
-        // Aggregate is mutated per issue below rather than rebuilding the whole context each time.
         var context = new TemplateContext
         {
             MonthNames = profile.MonthNames.Count > 0 ? profile.MonthNames : FieldResolvers.DefaultMonthNames,
@@ -140,7 +101,7 @@ public sealed class LibraryOrganizerService
             bool isCollision = !sameFile && File.Exists(destination);
             if (!claimed.Add(fullDestination) && !alreadyInPlace)
             {
-                isCollision = true;     // another book in this batch is already headed for this exact path
+                isCollision = true;
             }
 
             moves.Add(new PlannedMove(evaluated, issue.FilePath, destination, isCollision, alreadyInPlace));
@@ -149,11 +110,6 @@ public sealed class LibraryOrganizerService
         return new OrganizePlan(moves);
     }
 
-    /// <summary>The full library, not just the batch being organized - <c>startyear</c>/<c>EndYear</c>/
-    /// <c>startmonth</c>/<c>EndMonth</c>/<c>firstissuenumber</c>/<c>lastissuenumber</c> are real
-    /// full-library lookups in CE (`locommon.py`'s <c>get_earliest_book</c>/<c>get_last_book</c>,
-    /// verified), not scoped to whatever subset of a series happens to be selected for this one
-    /// organize run. <c>AsNoTracking</c> - this is a read-only rollup, never written back.</summary>
     private static async Task<List<Issue>> LoadLibraryBooksAsync(
         Func<PaperbunkrDbContext> createDbContext, bool includeTags, bool includeCustom, IReadOnlyCollection<int>? seriesIds)
     {
@@ -177,9 +133,6 @@ public sealed class LibraryOrganizerService
         return await query.ToListAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Per-(series, volume, publisher) cache, mirroring CE's own <c>startbooks</c>/<c>endbooks</c>
-    /// module-level memoization (`locommon.py`, verified) so a batch with many books from the same
-    /// series/volume only computes this once.</summary>
     private static SeriesAggregate GetOrBuildAggregate(
         Issue issue,
         IReadOnlyList<Issue> libraryBooks,
@@ -197,9 +150,6 @@ public sealed class LibraryOrganizerService
                 && string.Equals(b.Publisher, key.Publisher, StringComparison.Ordinal))
             .ToList();
 
-        // The book itself is always a candidate even if (implausibly) missing from libraryBooks -
-        // matches CE's own get_earliest_book/get_last_book, both of which seed their search starting
-        // from `book` (the book currently being organized), not an empty/sentinel value.
         if (candidates.All(b => b.Id != issue.Id))
         {
             candidates.Add(issue);
@@ -222,15 +172,6 @@ public sealed class LibraryOrganizerService
         return aggregate;
     }
 
-    /// <summary>Ported verbatim from CE's <c>get_earliest_book</c> (`locommon.py:501`, verified),
-    /// sequential-if structure preserved exactly (each condition re-reads the current best after any
-    /// earlier condition this same iteration may have just replaced it, matching Python's own
-    /// re-assign-in-place semantics) - including its one apparent quirk: a candidate whose year is
-    /// literally 1 never gets to "rescue" a best-so-far that has no year at all. Harmless in practice
-    /// (no real comic has publication year 1), kept rather than "fixed" per this project's own standing
-    /// rule to port CE's real behavior, not a guessed-at improvement of it. -1 is CE's own sentinel for
-    /// "unknown year/month" (<c>ShadowYear</c>/<c>Month</c> default), mirrored here instead of null to
-    /// keep every comparison a direct, faithful transcription.</summary>
     private static Issue FindEarliestBook(Issue book, IReadOnlyList<Issue> candidates)
     {
         Issue best = book;
@@ -266,8 +207,6 @@ public sealed class LibraryOrganizerService
                 }
                 else if (bMonth == bestMonth)
                 {
-                    // CE compares ShadowNumber with Python 2's string `<` - lexical/ordinal, not
-                    // numeric ("10" sorts before "9") - replicated exactly via ordinal comparison.
                     if (string.CompareOrdinal(b.EffectiveNumber() ?? string.Empty, best.EffectiveNumber() ?? string.Empty) < 0)
                     {
                         best = b;
@@ -279,11 +218,6 @@ public sealed class LibraryOrganizerService
         return best;
     }
 
-    /// <summary>Ported verbatim from CE's <c>get_last_book</c> (`locommon.py:553`, verified) - a
-    /// different, number-only algorithm from <see cref="FindEarliestBook"/>, not a "latest date" lookup:
-    /// a candidate whose issue number isn't a plain digit string unconditionally replaces the current
-    /// best (CE's own quirk for annotated numbers like "Annual 1"); once the best has a digit number,
-    /// only a strictly higher digit number replaces it.</summary>
     private static Issue FindLastBook(Issue book, IReadOnlyList<Issue> candidates)
     {
         Issue best = book;
@@ -306,12 +240,10 @@ public sealed class LibraryOrganizerService
         return best;
     }
 
-    /// <summary>The Windows path limit the plugin warns about (`lobookmover.py:627`). Only enforced on Windows.</summary>
     private const int MaxWindowsPathLength = 259;
 
     private string BuildDestinationPath(Issue issue, string sourcePath, OrganizerProfile profile, TemplateContext context)
     {
-        // `UseFolder` / `UseFileName` off keep that half of the current path as it is (`lobookmover.py:1246-1252`).
         string folderPath;
         if (profile.UseFolder)
         {
@@ -326,7 +258,6 @@ public sealed class LibraryOrganizerService
 
             folderPath = Path.Combine(profile.BaseFolder, folderPart);
 
-            // Defence in depth: whatever the template did, the file must land under the profile's base folder.
             string fullBase = Path.GetFullPath(profile.BaseFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             string fullFolder = Path.GetFullPath(folderPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             if (!string.Equals(fullFolder, fullBase, StringComparison.OrdinalIgnoreCase)
@@ -370,10 +301,6 @@ public sealed class LibraryOrganizerService
         return destination;
     }
 
-    /// <summary>CE's own zero-rules default is "move everything" (`ExcludeMode: Do not` with no
-    /// rules) - reuses Paperbunkr's own <see cref="IRulesEngine"/> instead of porting CE's bespoke
-    /// exclude-rule engine (design doc §5). No rule configured, or no rules engine available (e.g. a
-    /// pure-unit-test caller with neither), both mean "exclude nothing".</summary>
     private IReadOnlyCollection<int> ResolveExcludedIssueIds(OrganizerProfile profile)
     {
         if (_resolveExcluded is null || string.IsNullOrEmpty(profile.ExcludeRuleJson))
@@ -384,20 +311,6 @@ public sealed class LibraryOrganizerService
         return _resolveExcluded(profile.ExcludeRuleJson);
     }
 
-    /// <summary>
-    /// Performs the planned moves/copies. Failure isolation is per-item, deliberately not one
-    /// batch-wide EF transaction (design doc §6): a file move is a real filesystem side effect a
-    /// database transaction can't roll back, so a whole-batch rollback after a late failure would
-    /// leave already-moved files' disk state and database state pointing at different things - worse
-    /// than no rollback. Each item's file move and its `Issue.FilePath` update happen together as one
-    /// small step; a failure there is logged and the batch continues (exactly CE's own verified
-    /// `process_books` behavior).
-    ///
-    /// <paramref name="isInteractive"/> gates collision handling (design doc §6/§9's headless-
-    /// automation fix): true shows <paramref name="interactiveResolver"/> per collision; false always
-    /// uses <paramref name="profile"/>'s <see cref="OrganizerProfile.AutomationCollisionPolicy"/>
-    /// instead, so an unattended Scheduled Task run never hangs waiting on a modal nobody can answer.
-    /// </summary>
     public async Task<OrganizeResult> ExecuteAsync(
         OrganizePlan plan,
         OrganizerProfile profile,
@@ -414,9 +327,6 @@ public sealed class LibraryOrganizerService
         return await ExecuteCoreAsync(plan, profile, isInteractive, interactiveResolver, createDbContext, reportProgress, cancellationToken, state).ConfigureAwait(false);
     }
 
-    /// <summary>What one organize run shares across every profile it executes: the undo batch, the "apply to all remaining" answer, and
-    /// every destination already used (or, in Simulate, that would have been) - the plugin's `MovedBooks` (`lobookmover.py:406`), so a later
-    /// book aimed at the same path is a real collision even though nothing exists on disk yet.</summary>
     private sealed class RunState
     {
         public int BatchId { get; init; }
@@ -470,7 +380,6 @@ public sealed class LibraryOrganizerService
             {
                 string destination = move.DestinationPath;
 
-                // Decided now, not from the plan's flag: earlier items in this run change what exists.
                 bool sameFile = string.Equals(Path.GetFullPath(move.SourcePath), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase);
                 bool collides = !sameFile && (File.Exists(destination) || state.Claimed.Contains(Path.GetFullPath(destination)));
 
@@ -492,8 +401,6 @@ public sealed class LibraryOrganizerService
                     }
                     else
                     {
-                        // Non-interactive (Scheduled Task) run - never shows a modal (design doc
-                        // §6/§9's headless-automation fix).
                         resolution = profile.AutomationCollisionPolicy switch
                         {
                             AutomationCollisionPolicy.Skip => CollisionResolution.Skip,
@@ -549,10 +456,6 @@ public sealed class LibraryOrganizerService
     }
 
 
-    /// <summary>Plans one run for several profiles at once, with the plugin's rule for a book several profiles would place
-    /// (`create_book_paths`, `lobookmover.py:172-236`): every <b>Copy</b> profile copies it, but only the <b>last Move</b> profile that can
-    /// place it moves it - earlier Move profiles skip it ("moved by a later profile"). Books a profile excludes or cannot plan do not count as
-    /// placed by it. One profile behaves exactly like <see cref="PlanAsync"/>.</summary>
     public async Task<IReadOnlyList<ProfilePlan>> PlanManyAsync(
         IReadOnlyList<Issue> books, IReadOnlyList<OrganizerProfile> profiles, Func<PaperbunkrDbContext> createDbContext)
     {
@@ -579,7 +482,7 @@ public sealed class LibraryOrganizerService
 
             foreach (PlannedMove move in plans[i].Plan.Moves.Where(CanPlace))
             {
-                winner[move.Issue.Id] = i;      // a later profile overwrites an earlier one
+                winner[move.Issue.Id] = i;
             }
         }
 
@@ -601,8 +504,6 @@ public sealed class LibraryOrganizerService
         return plans;
     }
 
-    /// <summary>Executes <see cref="PlanManyAsync"/>'s plans as ONE run: Copy profiles first (a copy must read the file before a Move profile
-    /// relocates it), then the Move profiles, all in a single undo batch and sharing the collision answers. Returns each profile's own result.</summary>
     public async Task<IReadOnlyList<ProfileResult>> ExecuteManyAsync(
         IReadOnlyList<ProfilePlan> plans,
         bool isInteractive,
@@ -615,7 +516,6 @@ public sealed class LibraryOrganizerService
         var bases = moveProfiles.Select(p => p.BaseFolder).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var state = new RunState
         {
-            // The folder-cleanup boundary an undo may go up to is only known when every moving profile shares one base folder.
             BatchId = moveProfiles.Count > 0
                 ? _undoLog?.BeginBatch(string.Join(", ", moveProfiles.Select(p => p.Name)), bases.Count == 1 ? bases[0] : null) ?? 0
                 : 0,
@@ -639,18 +539,6 @@ public sealed class LibraryOrganizerService
         return results;
     }
 
-    /// <summary>
-    /// "Undo last organize" (design doc §8) - the lightweight first pass explicitly scoped there
-    /// ("each real Move batch writes a compact log... a single 'Undo last organize' action reverses
-    /// them") had the log-writing half built (<see cref="OrganizeUndoLog"/>) but nothing ever actually called
-    /// this reversal, so the feature never did anything a user could trigger. Reverses the most recent
-    /// Move batch's entries newest-first: moves each file back from its organized location to its
-    /// original one and restores <see cref="Issue.FilePath"/>, then deletes the batch from the log
-    /// regardless of partial failures - a batch that's been attempted once shouldn't be silently
-    /// re-offered again with half its entries already gone. One item's failure (the file already moved
-    /// again since, the original location occupied by something else, a permission error) is logged and
-    /// skipped, matching this class's own per-item resilience elsewhere - never a batch-aborting throw.
-    /// </summary>
     public async Task<UndoResult> UndoLastOrganizeAsync(Func<PaperbunkrDbContext> createDbContext, CancellationToken cancellationToken = default)
     {
         if (_undoLog is null)
@@ -706,8 +594,6 @@ public sealed class LibraryOrganizerService
 
                 reversed++;
 
-                // The run created these folders (or emptied them by moving into them); take back the ones that are empty now,
-                // never going above the base folder the run was organizing into.
                 if (!string.IsNullOrWhiteSpace(batchBaseFolder))
                 {
                     RemoveEmptyFoldersUpward(Path.GetDirectoryName(entry.NewPath), batchBaseFolder);
@@ -719,19 +605,11 @@ public sealed class LibraryOrganizerService
             }
         }
 
-        // Deleted regardless of partial failure (design doc §8's own "prevents re-offering an
-        // already-reversed batch" rationale) - re-attempting a half-undone batch a second time would
-        // try to move files that already moved back, which is worse than just surfacing the failures
-        // once and letting the user reorganize manually if something didn't come back.
         _undoLog.MarkBatchReverted(entries[0].BatchId);
 
         return new UndoResult(reversed, errors.Count, errors);
     }
 
-    /// <summary>The plugin's numeric-suffix algorithm (`lobookmover.py:676-689`): strip an existing
-    /// " (N)" suffix, then try " (1)", " (2)", ... up to 100 attempts. A candidate must be free on disk
-    /// and not already claimed by an earlier book in this run (which matters in Simulate, where nothing
-    /// is really created).</summary>
     private static string CreateRenamedPath(string path, ISet<string> claimed)
     {
         string? directory = Path.GetDirectoryName(path);
@@ -750,16 +628,10 @@ public sealed class LibraryOrganizerService
         throw new InvalidOperationException($"Could not find a free renamed path for '{path}' after 100 attempts.");
     }
 
-    // The plugin's regex matches a single digit (`[0-9]`); \d+ additionally strips " (12)" so a name renamed
-    // past nine still counts up instead of growing " (12) (1)".
     private static readonly Regex ExistingSuffixRegexInstance = new(@" \(\d+\)$", RegexOptions.Compiled);
 
     private static Regex ExistingSuffixRegex() => ExistingSuffixRegexInstance;
 
-    /// <summary>Replace: the overwritten file goes to the Recycle Bin (recoverable, as the plugin does -
-    /// `lobookmover.py:503`) instead of being deleted outright, and any library entry that pointed at it is left
-    /// without a file rather than sharing the incoming book's path. Simulate never gets here in a way that
-    /// touches anything.</summary>
     private void DisposeOfReplacedFile(string path, int movingIssueId, OrganizerMode mode, Func<PaperbunkrDbContext> createDbContext, OrganizeResult result)
     {
         if (mode == OrganizerMode.Simulate)
@@ -820,9 +692,6 @@ public sealed class LibraryOrganizerService
             File.Copy(source, destination, overwrite: false);
         }
 
-        // Only Move updates the library's own record of the file's location - a Copy leaves the
-        // original Issue exactly as it was; registering the copy as a new library book is CE's own
-        // "add copied book to library" sub-setting, not built in this pass (design doc's own scope).
         if (mode == OrganizerMode.Move)
         {
             try
@@ -837,8 +706,6 @@ public sealed class LibraryOrganizerService
             }
             catch (Exception ex)
             {
-                // The move and the library record must not disagree: put the file back so the record (still
-                // the old path) stays true, and say so. If even that fails, the message names both paths.
                 try
                 {
                     File.Move(destination, source, overwrite: false);
@@ -854,14 +721,6 @@ public sealed class LibraryOrganizerService
         }
     }
 
-    /// <summary>
-    /// CE's own "remove empty folders" cleanup, run only after a real Move (a Copy leaves the source
-    /// untouched, so there's nothing to clean up). Walks upward from the just-vacated source directory,
-    /// deleting each folder that's now completely empty, stopping the moment a folder is non-empty,
-    /// missing, or would be <paramref name="baseFolder"/> itself or something above it - this never
-    /// deletes the profile's own base library folder, only folders this organize run genuinely emptied
-    /// out underneath it.
-    /// </summary>
     private static void RemoveEmptyFoldersUpward(string? directory, string baseFolder)
     {
         string normalizedBase = Path.GetFullPath(baseFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -898,10 +757,6 @@ public sealed class LibraryOrganizerService
         }
     }
 
-    /// <summary>Undo-log write ordering fix (design doc §6): the core file move + `Issue.FilePath`
-    /// update above already happened and are authoritative by the time this runs. A failure here is
-    /// logged and does not retry the move, does not touch already-committed core state, and does not
-    /// abort the batch - it only means this one item won't be reversible via "Undo last organize".</summary>
     private void RecordUndoBestEffort(int batchId, string oldPath, string newPath)
     {
         if (_undoLog is null)
@@ -915,8 +770,6 @@ public sealed class LibraryOrganizerService
         }
         catch (Exception)
         {
-            // Intentionally swallowed - see method doc comment. The move already succeeded and is
-            // the source of truth; losing undo coverage for this one item is the only consequence.
         }
     }
 }

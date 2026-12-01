@@ -5,17 +5,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Installs the real, shipped <c>sample-plugins/DuplicateFinder.zip</c> (repo root, not test
-/// fixture data - see that project's own doc comment) through the exact same
-/// <see cref="PluginPackageService"/> path a user hits from the Plugins screen's "Install
-/// Package…" button, then discovers and invokes it via a real <see cref="PluginEngine"/>. This is
-/// deliberately end-to-end through the *packaging* layer -
-/// <c>Paperbunkr.Plugins.Tests.DuplicateFinderPluginTests</c> already covers the hook logic itself
-/// against the loose source files, but never exercises <see cref="PluginPackageService.Install"/>
-/// or <c>PackageManager.UnzipFile</c> at all. Proves the thing a real user would actually download
-/// and install is not broken, not just its source.
-/// </summary>
 public sealed class PluginPackageServiceTests : IDisposable
 {
     private readonly string _rootDirectory;
@@ -48,8 +37,6 @@ public sealed class PluginPackageServiceTests : IDisposable
     [Fact]
     public void The_shipped_zip_exists_and_is_flat()
     {
-        // Package.UnzipFile flattens every entry to the zip root's file name (PluginPackageService's
-        // own doc comment) - a zip with a subfolder would silently produce a broken/nested install.
         Assert.True(File.Exists(_zipPath), $"Expected the built sample-plugins/DuplicateFinder.zip at {_zipPath} - did the csproj copy rule run?");
 
         using var archive = System.IO.Compression.ZipFile.OpenRead(_zipPath);
@@ -90,7 +77,7 @@ public sealed class PluginPackageServiceTests : IDisposable
             Library = new List<Issue>
             {
                 new() { Id = 1, SeriesId = 10, Number = "1" },
-                new() { Id = 2, SeriesId = 10, Number = "1" }, // duplicate of #1
+                new() { Id = 2, SeriesId = 10, Number = "1" },
             },
         };
         var engine = new PluginEngine();

@@ -7,8 +7,6 @@
                     xmlns:views="using:Paperbunkr.App.Views"
                     xmlns:controls="using:Paperbunkr.App.Controls">
 
-    <!-- Recently Added - the "NEW" corner ribbon marks series whose newest issue arrived in the last 7 days (docs/superpowers/
-         specs/2026-09-28-home-cosmetics-design.md C5); the badge always shows the issue count now. -->
     <DataTemplate x:Key="HomeSection.recentlyAdded" DataType="home:RecentlyAddedSectionViewModel">
         <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
             <Grid ColumnDefinitions="*,Auto">

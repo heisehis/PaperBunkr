@@ -4,22 +4,14 @@ using Avalonia.Media.Immutable;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>
-/// Ambient letterbox colours (Cosmetics pitch #22, docs/superpowers/specs/2026-10-12-cosmetics-pitch-completion-design.md B).
-/// Pure over a small ARGB buffer (the page's thumbnail), so it is unit-testable and costs nothing against the decode budget.
-/// Unlike <see cref="Paperbunkr.App.Services.CoverPalette"/> nothing is filtered out: a letterbox should match a white or black page border too.
-/// </summary>
 public static class PageEdgeColors
 {
-    /// <summary>Fraction of the page's width/height, on each side, that counts as "the edge".</summary>
     public const double EdgeFraction = 0.06;
 
-    /// <summary>Darkening applied to sampled colours so the page stays the brightest thing on screen.</summary>
     public const double Darken = 0.55;
 
     public readonly record struct Edges(Color Top, Color Bottom, Color Left, Color Right);
 
-    /// <summary>Average colour of each outer strip of <paramref name="argb"/> (row-major, 0xAARRGGBB). Null when the buffer is empty or the wrong size.</summary>
     public static Edges? FromPixels(ReadOnlySpan<uint> argb, int width, int height)
     {
         if (width <= 0 || height <= 0 || argb.Length < width * height)
@@ -54,7 +46,6 @@ public static class PageEdgeColors
         return n == 0 ? Colors.Black : Color.FromRgb((byte)(r / n), (byte)(g / n), (byte)(b / n));
     }
 
-    /// <summary>Scales a colour towards black by <see cref="Darken"/> and pulls it 15% towards grey so a loud page edge doesn't glare.</summary>
     public static Color Soften(Color color)
     {
         double grey = (color.R + color.G + color.B) / 3.0;
@@ -62,10 +53,6 @@ public static class PageEdgeColors
         return Color.FromRgb(Channel(color.R), Channel(color.G), Channel(color.B));
     }
 
-    /// <summary>
-    /// Vertical gradient top-to-bottom, always exactly three stops (so a brush transition between two pages interpolates stop by stop):
-    /// the top colour, a middle colour that blends in the left and right edges at 25% each, and the bottom colour.
-    /// </summary>
     public static IBrush BuildBrush(Edges edges)
     {
         var top = Soften(edges.Top);
@@ -88,6 +75,5 @@ public static class PageEdgeColors
         (byte)Math.Round((a.G * (1 - t)) + (b.G * t)),
         (byte)Math.Round((a.B * (1 - t)) + (b.B * t)));
 
-    /// <summary>Mean of several pages' edges (a double-page spread).</summary>
     public static Edges Average(Edges a, Edges b) => new(Mix(a.Top, b.Top, 0.5), Mix(a.Bottom, b.Bottom, 0.5), Mix(a.Left, b.Left, 0.5), Mix(a.Right, b.Right, 0.5));
 }

@@ -7,12 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// ViewModel side of the 2026-09-28 Home pitch (docs/superpowers/specs/2026-09-28-home-improvements-design.md and
-/// 2026-09-28-home-cosmetics-design.md): the section list, hidden sections, Needs Attention, "Not interested" + Undo, the
-/// greeting/seasonal masthead, the rotation pause, the two crossfade layers, the collage and the Because-You-Read lead card.
-/// Same temp-database pattern as <see cref="HomeScreenViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomeScreenPitchViewModelTests : IDisposable
 {
@@ -89,8 +83,6 @@ public class HomeScreenPitchViewModelTests : IDisposable
         context.SaveChanges();
     }
 
-    // --- Books slice 2a: the two book rows ---
-
     [Fact]
     public void BookRows_AppearOnlyWithBooks_AndOpenTheBookInTheReader()
     {
@@ -123,14 +115,11 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
         Assert.Equal(vm.BookUpNext[0].Book!.BookId, opened);
     }
 
-    // --- I1: sections ---
-
     [Fact]
     public void Sections_FollowTheDefaultOrder_LeavingOutAnEmptyNeedsAttention()
     {
         var vm = Make();
 
-        // Needs Attention, Up Next and the two book rows all leave the list when they have nothing to show.
         Assert.Equal(
             HomeSectionKey.Default.Where(k => k is not (HomeSectionKey.NeedsAttention or HomeSectionKey.UpNext or HomeSectionKey.BookUpNext or HomeSectionKey.BookRecentlyAdded)),
             vm.Sections.Select(s => s.Key));
@@ -158,7 +147,7 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
         var vm = Make();
 
         Assert.DoesNotContain(vm.Sections, s => s.Key == HomeSectionKey.Spotlight);
-        Assert.Empty(vm.SpotlightItems); // skipped, not merely hidden - there IS an unread issue to pick
+        Assert.Empty(vm.SpotlightItems);
     }
 
     [Fact]
@@ -174,8 +163,6 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
         Assert.Empty(vm.Sections);
         Assert.Equal("appearance.home", anchor);
     }
-
-    // --- I3: Needs Attention ---
 
     [Fact]
     public void NeedsAttention_ShowsUnderTheSpotlight_AndResumesTheNextIssue()
@@ -193,8 +180,6 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
         Assert.Equal(vm.NeedsAttention.Attention.ResumeIssueId, opened);
     }
 
-    // --- I5: "Not interested" ---
-
     [Fact]
     public void NotInterested_RemovesTheCardEverywhere_PersistsIt_AndUndoBringsItBack()
     {
@@ -210,7 +195,7 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
 
         Assert.Empty(vm.BecauseYouRead);
         vm.LoadFromDatabase();
-        Assert.Empty(vm.BecauseYouRead); // persisted, not just removed from the current rows
+        Assert.Empty(vm.BecauseYouRead);
 
         var toast = Assert.Single(toasts.Shown);
         var undo = Assert.Single(toast.Actions!);
@@ -232,8 +217,6 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
         Assert.Equal("Source", vm.BecauseYouRead.Single().SeedSeries!.Name);
     }
 
-    // --- C2 / C10: masthead ---
-
     [Theory]
     [InlineData(8, "Good morning")]
     [InlineData(14, "Good afternoon")]
@@ -250,7 +233,7 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
     public void SeasonalFlourish_OnlyWhenSwitchedOn_AndInSeason()
     {
         var halloween = new DateTime(2026, 10, 30, 12, 0, 0);
-        Assert.False(Make(now: () => halloween).HasSeason); // default off
+        Assert.False(Make(now: () => halloween).HasSeason);
 
         Settings(s => s.HomeSeasonalFlourish = true);
         var vm = Make(now: () => halloween);
@@ -259,8 +242,6 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
 
         Assert.False(Make(now: () => new DateTime(2026, 8, 1)).HasSeason);
     }
-
-    // --- C7: rotation and layers ---
 
     [Fact]
     public void Rotation_StopsOffScreen_AndAHoverPauseSurvivesComingBackOnScreen()
@@ -277,7 +258,7 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
         vm.PauseSpotlightRotation();
         vm.SetOnScreen(false);
         vm.SetOnScreen(true);
-        Assert.False(vm.IsSpotlightRotating); // still hovered
+        Assert.False(vm.IsSpotlightRotating);
 
         vm.ResumeSpotlightRotation();
         Assert.True(vm.IsSpotlightRotating);
@@ -341,8 +322,6 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
         Assert.Equal(vm.SpotlightPanels[0].Sample, vm.CurrentSpotlight);
     }
 
-    // --- C5 / C6 ---
-
     [Fact]
     public void RecentlyAdded_FlagsSeriesAddedThisWeek()
     {
@@ -365,7 +344,7 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
 
     [Theory]
     [InlineData(4, true)]
-    [InlineData(3, true)]   // the reading-list rule: three covers fill the grid by repeating the first
+    [InlineData(3, true)]
     [InlineData(2, false)]
     public void CollectionCard_UsesACollage_WhenItHasEnoughCovers(int members, bool collage)
     {

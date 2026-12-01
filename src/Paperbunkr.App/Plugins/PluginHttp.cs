@@ -7,12 +7,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// <see cref="IPluginHttp"/> for one plugin (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §F):
-/// a request goes out only when its host is one the plugin's <c>&lt;Network&gt;</c> declares; anything else throws
-/// <see cref="PluginNetworkException"/> and is written to the plugin's log. Uses one shared <see cref="HttpClient"/> (with the app's
-/// user agent) for every plugin, so a plugin can't exhaust sockets by creating its own per call.
-/// </summary>
 public sealed class PluginHttp : IPluginHttp
 {
     private static readonly Lazy<HttpClient> SharedClient = new(() =>

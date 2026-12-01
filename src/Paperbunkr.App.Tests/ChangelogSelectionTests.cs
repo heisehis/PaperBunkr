@@ -4,7 +4,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Exercises <see cref="ChangelogSelection"/> (docs/superpowers/specs/2026-09-26-about-polish-design.md §3, Q14).</summary>
 public class ChangelogSelectionTests
 {
     private static readonly ChangelogEntry[] Entries =

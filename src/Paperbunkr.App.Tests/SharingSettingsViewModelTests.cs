@@ -15,12 +15,6 @@ using Paperbunkr.Sharing.Discovery;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Preferences → Sharing (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md §6/§9):
-/// the view model behind the section - host controls, the two-step add flow (the password is only sent
-/// after the user confirms the fingerprint), inline remove/re-trust/relink - driven against a real host
-/// with its own database, plus a headless load of the real XAML.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class SharingSettingsViewModelTests : IAsyncLifetime
 {
@@ -31,13 +25,11 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
     private readonly DbContextOptions<PaperbunkrDbContext> _clientDb;
     private readonly ActivityService _activity = new(a => a(), _ => { });
     private readonly int _port;
-    private ShareHostService _hostSvc = null!;      // the machine being connected TO
-    private ShareHostService _localHost = null!;    // this machine's own sharing settings (the VM under test controls this one)
+    private ShareHostService _hostSvc = null!;
+    private ShareHostService _localHost = null!;
     private RemoteLibraryService _remote = null!;
     private SharingSettingsViewModel _vm = null!;
 
-    // The view models marshal to the UI thread through an injectable "post". These tests run their awaits on pool
-    // threads, so posted work is queued and flushed explicitly - which also lets a test prove a deferral really is one.
     private readonly Queue<Action> _posted = new();
     private void Post(Action a) { lock (_posted) _posted.Enqueue(a); }
     private void Flush()
@@ -123,8 +115,6 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         Flush();
     }
 
-    // ---------------------------------------------------------------- host side
-
     [Fact]
     public void Load_ReflectsSettings_AndOffersOnlyShareableLists()
     {
@@ -132,7 +122,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         Assert.True(_vm.ScopeNothing);
         Assert.Equal("7614", _vm.PortText);
         Assert.Equal(new[] { "Favorites", "Crossovers", "Image books" }, _vm.ListChoices.Select(c => c.Name).ToArray());
-        Assert.DoesNotContain(_vm.ListChoices, c => c.Name == "Long series");   // series-target smart lists aren't shareable in v1
+        Assert.DoesNotContain(_vm.ListChoices, c => c.Name == "Long series");
         Assert.Equal(new[] { "Reading list", "Collection", "Smart list" }, _vm.ListChoices.Select(c => c.KindLabel).ToArray());
     }
 
@@ -198,7 +188,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         _vm.SetPasswordCommand.Execute(null);
 
         Assert.True(_vm.HasPassword);
-        Assert.Equal("", _vm.NewPassword);                        // cleared from the UI
+        Assert.Equal("", _vm.NewPassword);
         Assert.DoesNotContain("long-enough-pass", File.ReadAllText(Path.Combine(_root, "local", "settings.json")));
     }
 
@@ -232,7 +222,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         string before = _vm.CertificateFingerprint;
         _vm.AskRegenerateCommand.Execute(null);
         Assert.True(_vm.IsConfirmingRegenerate);
-        Assert.Equal(before, _vm.CertificateFingerprint);          // asking changes nothing
+        Assert.Equal(before, _vm.CertificateFingerprint);
 
         _vm.CancelRegenerateCommand.Execute(null);
         Assert.False(_vm.IsConfirmingRegenerate);
@@ -243,8 +233,6 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         Assert.NotEqual(before, _vm.CertificateFingerprint);
         Assert.False(_vm.IsConfirmingRegenerate);
     }
-
-    // ---------------------------------------------------------------- add flow
 
     [Fact]
     public async Task Connect_ValidatesTheFieldsBeforeTouchingTheNetwork()
@@ -269,12 +257,11 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
 
         await _vm.ConnectCommand.ExecuteAsync(null);
 
-        // Even a wrong password gets this far: step 1 is only "who are you", and it never sends the password.
         Assert.True(_vm.HasPendingProbe);
         Assert.Equal("Den PC", _vm.PendingName);
         Assert.Equal(RemoteSourceRowViewModel.FormatFingerprint(_hostSvc.CertificateFingerprint), _vm.PendingFingerprint);
-        Assert.Empty(_remote.List());                              // nothing saved yet
-        Assert.Equal(0, _hostSvc.ConnectedClients);                // and no session was ever opened
+        Assert.Empty(_remote.List());
+        Assert.Equal(0, _hostSvc.ConnectedClients);
     }
 
     [Fact]
@@ -300,7 +287,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
 
         Assert.False(_vm.IsAddPanelOpen);
         Assert.False(_vm.HasPendingProbe);
-        Assert.Equal("", _vm.AddPassword);                          // never lingers in the UI
+        Assert.Equal("", _vm.AddPassword);
         var row = Assert.Single(_vm.Sources);
         Assert.Equal("Den PC", row.Name);
         Assert.Equal($"127.0.0.1:{_port}", row.Address);
@@ -322,11 +309,9 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         Assert.False(_vm.HasPendingProbe);
         Assert.False(_vm.IsAddPanelOpen);
         Assert.Equal("", _vm.AddPassword);
-        await _vm.TrustAndAddCommand.ExecuteAsync(null);            // a stale click can't add anything
+        await _vm.TrustAndAddCommand.ExecuteAsync(null);
         Assert.Empty(_remote.List());
     }
-
-    // ---------------------------------------------------------------- rows
 
     [Fact]
     public async Task Remove_NeedsAConfirmation_AndThenDeletesTheMirror_NotTheLocalLibrary()
@@ -337,14 +322,14 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         row.AskRemoveCommand.Execute(null);
         Assert.True(row.IsConfirmingRemove);
         Assert.False(row.ShowNormalActions);
-        Assert.Single(_remote.List());                              // asking removed nothing
+        Assert.Single(_remote.List());
 
         row.CancelRemoveCommand.Execute(null);
         Assert.Single(_remote.List());
 
         row.AskRemoveCommand.Execute(null);
         row.ConfirmRemoveCommand.Execute(null);
-        Assert.Single(_remote.List());                              // deferred one dispatcher tick, never inline
+        Assert.Single(_remote.List());
         Flush();
 
         Assert.Empty(_remote.List());
@@ -367,7 +352,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
 
         Assert.True(row.IsCertificateChanged);
         Assert.True(row.IsStatusError);
-        Assert.Equal("Certificate changed", row.StatusText);        // text says it, not just colour
+        Assert.Equal("Certificate changed", row.StatusText);
         Assert.Equal(RemoteSourceRowViewModel.FormatFingerprint(oldFingerprint), row.TrustedFingerprint);
         Assert.Equal(RemoteSourceRowViewModel.FormatFingerprint(_hostSvc.CertificateFingerprint), row.NewFingerprint);
         Assert.NotEqual(row.TrustedFingerprint, row.NewFingerprint);
@@ -425,7 +410,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
 
         row.RowPassword = "";
         await row.ConfirmRelinkCommand.ExecuteAsync(null);
-        Assert.Contains("password", row.RelinkError!, StringComparison.OrdinalIgnoreCase);   // password required, explained inline
+        Assert.Contains("password", row.RelinkError!, StringComparison.OrdinalIgnoreCase);
 
         row.RowPassword = Password;
         await row.ConfirmRelinkCommand.ExecuteAsync(null);
@@ -484,7 +469,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         vm.ShareEnabled = true;
         await WaitUntilAsync(() => _localHost.IsRunning && vm.HasNetworkWarning);
 
-        Assert.True(_localHost.IsRunning);                       // a warning, not a block
+        Assert.True(_localHost.IsRunning);
         Assert.Contains("Airport WiFi", vm.NetworkWarning);
         vm.Dispose();
     }
@@ -494,7 +479,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
     {
         var vm = new SharingSettingsViewModel(_localHost, _remote, () => new PaperbunkrDbContext(_clientDb), Post,
             lanAddresses: () => new[] { IPAddress.Parse("192.168.1.23"), IPAddress.Parse("10.0.0.5") });
-        Assert.False(vm.HasConnectAddress);                      // sharing is off
+        Assert.False(vm.HasConnectAddress);
 
         vm.NewPassword = "long-enough-pass";
         vm.SetPasswordCommand.Execute(null);
@@ -538,10 +523,10 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
     [Fact]
     public async Task FindOnNetwork_ListsOtherHosts_NeverThisComputer_AndNeverOnesAlreadyAdded()
     {
-        await AddLibraryAsync();                                                     // "Den PC" is now a saved library
+        await AddLibraryAsync();
         var vm = VmWithBrowse(
-            new DiscoveredHost(_hostSvc.Settings.InstanceId, "Den PC", 1, "127.0.0.1", _port),              // already added
-            new DiscoveredHost(_localHost.Settings.InstanceId, "This machine", 1, "127.0.0.1", 7614),       // ourselves
+            new DiscoveredHost(_hostSvc.Settings.InstanceId, "Den PC", 1, "127.0.0.1", _port),
+            new DiscoveredHost(_localHost.Settings.InstanceId, "This machine", 1, "127.0.0.1", 7614),
             new DiscoveredHost("someone-else", "Living Room", 1, "192.168.1.30", 7614));
 
         await vm.FindOnNetworkCommand.ExecuteAsync(null);
@@ -575,7 +560,7 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
 
         Assert.Equal("192.168.1.30", vm.AddHost);
         Assert.Equal("9000", vm.AddPortText);
-        Assert.False(vm.HasPendingProbe);                    // discovery grants nothing: the fingerprint prompt still comes first
+        Assert.False(vm.HasPendingProbe);
         Assert.Empty(_remote.List());
     }
 
@@ -583,7 +568,6 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
     public async Task TheHost_AdvertisesWhileSharing_AndStopsWhenSharingStops()
     {
         Assert.True(_hostSvc.IsRunning);
-        // Whether multicast works here is environmental; what must hold is that advertising never breaks sharing.
         await _hostSvc.StopAsync();
         Assert.False(_hostSvc.IsAdvertising);
         await _hostSvc.StartAsync();
@@ -600,12 +584,9 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         Assert.Equal(expected, RemoteSourceRowViewModel.FormatFingerprint(raw));
     }
 
-    // ---------------------------------------------------------------- the real XAML
-
     [Fact]
     public void TheSection_LoadsAndBinds_AndTheScopeRadioRevealsTheListPicker()
     {
-        // Synchronous on purpose: the view needs the UI thread, which awaiting the network would leave.
         using (var context = new PaperbunkrDbContext(_clientDb))
         {
             context.RemoteSources.Add(new RemoteSource { InstanceId = "seeded", DisplayName = "Den PC", Host = "192.168.1.20", Port = 7614, CertFingerprint = new string('A', 64) });
@@ -614,14 +595,12 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         _vm.Load();
         var view = new SharingSection { DataContext = _vm };
         var window = new Window { Width = 900, Height = 1400, Content = view };
-        // The headless test app loads no theme; without one the templated controls (ToggleSwitch, ...) can't render.
         window.Styles.Add(new FluentAvalonia.Styling.FluentAvaloniaTheme());
 
         window.Show();
         window.UpdateLayout();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
 
-        // Loaded and bound without throwing, and the controls the flows depend on exist.
         Assert.Single(_vm.Sources);
         Assert.NotNull(view.GetVisualDescendants().OfType<ToggleSwitch>().FirstOrDefault(t => Avalonia.Automation.AutomationProperties.GetAutomationId(t) == "SharingEnabledToggle"));
         Assert.NotNull(view.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "SharingApplyButton"));
@@ -631,14 +610,12 @@ public sealed class SharingSettingsViewModelTests : IAsyncLifetime
         Assert.Contains("REMOTE LIBRARIES", texts);
         Assert.Contains("Share this library", texts);
 
-        // Bindings are live: the "no lists yet" hint sits in the panel the scope radio reveals.
         TextBlock hint = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.StartsWith("Nothing to choose from yet") == true);
         Assert.False(hint.IsEffectivelyVisible);
         _vm.ScopeSelected = true;
         window.UpdateLayout();
         Assert.True(((Avalonia.Controls.Control)hint.Parent!).IsVisible);
 
-        // Radios are one group; the three scope choices are all present.
         var radios = view.GetVisualDescendants().OfType<RadioButton>().Where(r => r.GroupName == "ShareScope").ToList();
         Assert.Equal(3, radios.Count);
         Assert.Single(radios, r => r.IsChecked == true);

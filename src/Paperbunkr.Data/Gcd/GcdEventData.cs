@@ -99,7 +99,6 @@ public static partial class GcdExtractor
             INSERT INTO arc SELECT a.id,a.name,NULLIF(a.description,''),l.code,a.year_first_published,COALESCE(a.year_first_published_uncertain,0)
             FROM gcd.gcd_story_arc a LEFT JOIN gcd.stddata_language l ON l.id=a.language_id WHERE a.deleted=0;
             """);
-        // Reprint flag is supplied below only when its actual relation exists; no guessed table joins.
         string reprint = DumpTable(c, "gcd_reprint") && DumpColumn(c, "gcd_reprint", "target_id")
             ? "EXISTS(SELECT 1 FROM gcd.gcd_reprint r WHERE r.target_id=t.id)" : "0";
         Exec(c, $"""

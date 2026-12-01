@@ -2,10 +2,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The small pure helpers behind the About polish (docs/superpowers/specs/2026-09-26-about-polish-design.md): link routing, the
-/// document registry, the copied version report and release-note URLs.
-/// </summary>
 public class AboutPolishHelpersTests
 {
     [Theory]

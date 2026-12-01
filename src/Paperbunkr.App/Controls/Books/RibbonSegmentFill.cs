@@ -6,7 +6,6 @@ using Avalonia.Media.Immutable;
 
 namespace Paperbunkr.App.Controls.Books;
 
-/// <summary>Draws one ribbon segment: a track, the read part in the accent, or a dashed outline for a ghost. Brushes come from the theme.</summary>
 public sealed class RibbonSegmentFill : Control
 {
     public static readonly StyledProperty<double> FillProperty =

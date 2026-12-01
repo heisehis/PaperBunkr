@@ -11,7 +11,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Views.Stats;
 
-/// <summary>Resolves a <see cref="PaletteSlice"/> to the skin's brush for its colour token, so a donut slice, its legend row and a bar all use one resolution path.</summary>
 internal static class PaletteBrushes
 {
     public static IBrush Resolve(Control control, PaletteSlice slice, double dim = 1)
@@ -34,13 +33,6 @@ internal static class PaletteBrushes
     }
 }
 
-/// <summary>
-/// The legend beside a <see cref="CategoryDonut"/> (docs/superpowers/specs/2026-10-04-insights-goal-outcomes-and-chart-colour-design.md,
-/// "Legends"): one row per drawn slice with a colour swatch, label, count and percent - optionally a proportional bar - built from the
-/// <em>same</em> <see cref="InsightsChartPalette.Layout"/> call as the donut, so a slice and its row cannot disagree on colour or on the
-/// "Other" fold. <see cref="HoveredIndex"/> binds two-way to the donut's, so pointing at either highlights both. Rows are not focusable:
-/// the legend is a hover aid, not something the keyboard needs.
-/// </summary>
 public sealed class DonutLegend : Control
 {
     private const double RowHeight = 22;
@@ -58,7 +50,6 @@ public sealed class DonutLegend : Control
     public static readonly StyledProperty<int> HoveredIndexProperty =
         AvaloniaProperty.Register<DonutLegend, int>(nameof(HoveredIndex), -1, defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
 
-    /// <summary>Draws a proportional bar in each row's colour between the label and the count.</summary>
     public static readonly StyledProperty<bool> ShowBarsProperty =
         AvaloniaProperty.Register<DonutLegend, bool>(nameof(ShowBars));
 
@@ -80,7 +71,6 @@ public sealed class DonutLegend : Control
 
     internal IReadOnlyList<PaletteSlice> Palette => InsightsChartPalette.Layout(Slices, Kind, MaxSlices);
 
-    /// <summary>The row's text for the right-hand column: "2,177 · 54%".</summary>
     internal static string Describe(int count, double total)
     {
         if (total <= 0)
@@ -110,11 +100,9 @@ public sealed class DonutLegend : Control
 
     public override void Render(DrawingContext context)
     {
-        context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size)); // a hit surface for the row hover
+        context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size));
         var palette = Palette;
         double total = palette.Sum(s => (double)s.Count);
-        // Bars scale to the largest *known* category: an "Unknown" row of thousands would otherwise squash every real
-        // rating to a sliver. Its own bar simply fills the track (the count beside it still says how many).
         int max = palette.Where(s => !s.IsNeutral).Select(s => s.Count).DefaultIfEmpty(palette.Count == 0 ? 0 : palette.Max(s => s.Count)).Max();
         int hovered = HoveredIndex >= 0 && HoveredIndex < palette.Count ? HoveredIndex : -1;
 
@@ -136,7 +124,6 @@ public sealed class DonutLegend : Control
                 context.DrawRectangle(hoverFill, null, rowRect, 4, 4);
             }
 
-            // Swatch: squircle chip, never a pill (PbRadiusChip).
             var swatch = new Rect(6, top + ((RowHeight - 10) / 2), 10, 10);
             context.DrawRectangle(PaletteBrushes.Resolve(this, slice, dim), null, swatch, 3, 3);
 

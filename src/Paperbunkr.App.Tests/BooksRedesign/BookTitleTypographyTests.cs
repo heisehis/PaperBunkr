@@ -5,8 +5,6 @@ using Paperbunkr.App.Tests.Theming;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The fixed serif for book titles (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §1): the bookTitle modifier keeps
-/// its size class's size, swaps the family to PbBookTitleFontFamily, and ignores the Preferences body-font override (PbFontFamily).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookTitleTypographyTests
 {
@@ -15,7 +13,6 @@ public class BookTitleTypographyTests
     {
         FoundationStyleTests.WithFoundation("default", () =>
         {
-            // What ThemeService.ApplyFontResource does for a user font override.
             Application.Current!.Resources["PbFontFamily"] = new FontFamily("Consolas");
 
             var title = new TextBlock { Text = "The Glass Orchard", Classes = { "pbTextHeading", "bookTitle" } };

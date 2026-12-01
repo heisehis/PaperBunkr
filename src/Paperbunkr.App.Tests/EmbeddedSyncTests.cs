@@ -12,10 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Durable embedded sync for manga chapters (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §10, acceptance G, H, I, J), on real synthetic
-/// archives: fingerprints, the external-modification guard, retry, the startup catch-up, and that a Comic is written exactly as before.
-/// </summary>
 public class EmbeddedSyncTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_embsync_db_{Guid.NewGuid():N}.db");
@@ -83,7 +79,6 @@ public class EmbeddedSyncTests : IDisposable
         return ((IInfoStorage)provider).LoadInfo(InfoLoadingMethod.Complete);
     }
 
-    /// <summary>The publisher a file holds, or null when it has no ComicInfo at all.</summary>
     private static string? PublisherOf(string path)
     {
         using var provider = Providers.Readers.CreateSourceProvider(path);
@@ -91,7 +86,6 @@ public class EmbeddedSyncTests : IDisposable
         return ((IInfoStorage)provider).LoadInfo(InfoLoadingMethod.Complete)?.Publisher;
     }
 
-    /// <summary>Someone else's rewrite of the file: replaces it with a new archive carrying the given ComicInfo.</summary>
     private static void Recreate(string path, ComicInfo info)
     {
         File.Delete(path);
@@ -166,7 +160,6 @@ public class EmbeddedSyncTests : IDisposable
         var (_, id, path) = Seed();
         await Service().WriteAsync(id, includeSidecar: false);
 
-        // Someone else rewrites the file, and the library value changes too.
         Recreate(path, new ComicInfo { Publisher = "Edited elsewhere" });
         using (var context = Context())
         {
@@ -274,8 +267,6 @@ public class EmbeddedSyncTests : IDisposable
         Assert.Null(issue.EmbeddedFingerprint);
     }
 
-    // ---------- the queue ----------
-
     private MetadataWriteBackQueue Queue(IReadOnlyList<TimeSpan>? retryDelays = null) =>
         new(Context, Service(), (_, _) => { }, TimeSpan.FromMilliseconds(20), retryDelays: retryDelays ?? new[] { TimeSpan.FromMilliseconds(30), TimeSpan.FromMilliseconds(30) });
 
@@ -313,7 +304,6 @@ public class EmbeddedSyncTests : IDisposable
     {
         SetSettings();
         var (_, id, path) = Seed(configureIssue: i => i.EmbeddedDirty = true);
-        // "The app closed before the write": no queue ever ran. A new queue after the restart finds it from the database alone.
         using var afterRestart = Queue();
 
         afterRestart.EnqueueDirty();
@@ -341,7 +331,7 @@ public class EmbeddedSyncTests : IDisposable
     {
         SetSettings();
         var (_, id, path) = Seed(configureIssue: i => i.EmbeddedDirty = true);
-        File.WriteAllBytes(path, new byte[] { 0, 1, 2, 3, 4, 5 });   // a .cbz that is not a zip: opening it fails
+        File.WriteAllBytes(path, new byte[] { 0, 1, 2, 3, 4, 5 });
         using var queue = Queue();
 
         queue.Enqueue(id);

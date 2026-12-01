@@ -5,10 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="BookSeriesPropertiesScreenViewModel"/> - the BookSeries rename + metadata editor
-/// (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-design.md, component c).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookSeriesPropertiesScreenViewModelTests : IDisposable
 {

@@ -11,8 +11,6 @@ using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Implementation plan Phase 3 Step 3.5 verification - the dialog ViewModels' resolve
-/// callback wiring, independent of any real Avalonia rendering.</summary>
 public sealed class ScraperDialogViewModelTests
 {
     [Fact]
@@ -87,13 +85,9 @@ public sealed class ScraperDialogViewModelTests
         var vm = new ComicVineMatchReviewDialogViewModel(
             "Batman #1", "Batman", new[] { (low, 10.0), (high, 90.0) }, NoOpSearch, _ => { });
 
-        // "Best match"/"Other results" (IsTopMatch/IsFirstOtherResult) went away with the DataGrid
-        // redesign (docs/superpowers/specs/2026-09-24-scraper-review-tables-and-batch-summary-
-        // design.md §1.1) - CE's own table has no such split either, just one flat list defaulting to
-        // Score descending. Pre-selection (still rank-based) is the only thing left to verify here.
         Assert.Same(vm.Candidates[0], vm.SelectedCandidate);
         Assert.True(vm.Candidates[0].IsSelected);
-        Assert.Equal("High", vm.Candidates[0].Volume.Name); // the higher-scored candidate, not insertion order
+        Assert.Equal("High", vm.Candidates[0].Volume.Name);
     }
 
     [Fact]
@@ -102,8 +96,6 @@ public sealed class ScraperDialogViewModelTests
         ComicVineVolumeSearchResult? resolved = null;
         var volume = new ComicVineVolumeSearchResult(1, "Batman", "1990", "DC Comics", 50, null);
         var vm = new ComicVineMatchReviewDialogViewModel("Batman #1", "Batman", new[] { (volume, 100.0) }, NoOpSearch, v => resolved = v);
-        // Constructing already pre-selects the top match - re-select explicitly to exercise the
-        // command path itself, not just the constructor's own pre-selection.
         vm.Candidates[0].SelectCommand.Execute(null);
 
         Assert.Null(resolved);
@@ -145,7 +137,7 @@ public sealed class ScraperDialogViewModelTests
                 return Task.FromResult<IReadOnlyList<ComicVineIssueSummary>>(new[] { issue });
             });
 
-        Assert.Null(vm.IssuePeek); // not shown until ShowIssues actually runs
+        Assert.Null(vm.IssuePeek);
         await vm.ShowIssuesCommand.ExecuteAsync(null);
 
         Assert.Equal(1, requestedVolumeId);
@@ -169,7 +161,7 @@ public sealed class ScraperDialogViewModelTests
         vm.IssuePeek!.CloseCommand.Execute(null);
 
         Assert.Null(vm.IssuePeek);
-        Assert.Null(resolved); // the series dialog itself is untouched by closing the peek
+        Assert.Null(resolved);
     }
 
     [Fact]
@@ -186,8 +178,6 @@ public sealed class ScraperDialogViewModelTests
     [Fact]
     public void ComicVineMatchReviewDialog_skip_permanently_marks_the_book_and_resolves_with_null()
     {
-        // docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-plan.md Step 16 - same outcome
-        // as a plain Skip for this run, plus the durable marker callback fires exactly once.
         ComicVineVolumeSearchResult? resolved = new(1, "Placeholder", null, null, null, null);
         int markCalls = 0;
         var vm = new ComicVineMatchReviewDialogViewModel(
@@ -275,8 +265,6 @@ public sealed class ScraperDialogViewModelTests
     [Fact]
     public void ComicVineIssueReviewDialog_sorts_candidates_naturally_not_by_the_apis_own_order()
     {
-        // docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-plan.md Step 15 - ComicVine's
-        // search results arrive in whatever order the API returned them, not issue-number order.
         var three = new ComicVineIssueSummary(3, "3", "Three", null);
         var one = new ComicVineIssueSummary(1, "1", "One", null);
         var two = new ComicVineIssueSummary(2, "2", "Two", null);
@@ -287,12 +275,12 @@ public sealed class ScraperDialogViewModelTests
     }
 
     [Theory]
-    [InlineData("2", "10", -1)]     // numeric, not lexical - "2" sorts before "10"
+    [InlineData("2", "10", -1)]
     [InlineData("4", "4a", -1)]
     [InlineData("4a", "5", -1)]
     [InlineData("3", "Annual 1", -1)]
-    [InlineData("TPB", "TPB 5", -1)] // no embedded number at all vs. one that has one, same text prefix
-    [InlineData("5", "5", 0)]        // equal
+    [InlineData("TPB", "TPB 5", -1)]
+    [InlineData("5", "5", 0)]
     public void NaturalKey_ordering_matches_CEs_real_natural_compare_for_realistic_issue_numbers(string a, string b, int expectedSign)
     {
         int cmp = ComicVineIssueReviewDialogViewModel.NaturalKeyComparer.Instance.Compare(
@@ -309,10 +297,6 @@ public sealed class ScraperDialogViewModelTests
     [InlineData("TPB", "TPB 5")]
     public void NaturalSortKey_orders_the_same_way_as_NaturalKeyComparer(string a, string b)
     {
-        // DataGrid's own sort only supports a single SortMemberPath redirect, not a custom multi-key
-        // comparer (docs/superpowers/specs/2026-09-24-scraper-review-tables-and-batch-summary-
-        // design.md §1.2) - NaturalSortKey has to reproduce NaturalKeyComparer's ordering through
-        // plain ordinal string comparison alone.
         var issueA = new ComicVineIssueCandidateViewModel(new ComicVineIssueSummary(1, a, "A", null), _ => { });
         var issueB = new ComicVineIssueCandidateViewModel(new ComicVineIssueSummary(2, b, "B", null), _ => { });
 
@@ -331,7 +315,6 @@ public sealed class ScraperDialogViewModelTests
     [Fact]
     public void NaturalKey_parses_a_unicode_fraction_between_its_neighboring_whole_numbers()
     {
-        // CE's own utils.py:natural_key example (verified): ["5", "5¼", "5½", "6"] sorts in that order.
         var five = ComicVineIssueReviewDialogViewModel.NaturalKey("5");
         var fiveQuarter = ComicVineIssueReviewDialogViewModel.NaturalKey("5¼");
         var fiveHalf = ComicVineIssueReviewDialogViewModel.NaturalKey("5½");
@@ -426,9 +409,6 @@ public sealed class ScraperDialogViewModelTests
         Assert.True(vm.ReadOnlyPeek);
         vm.CloseCommand.Execute(null);
 
-        // Close does invoke the caller's own resolve delegate (to end the ShowModalAsync await), but
-        // the caller wires a no-op for peek mode - this just confirms Close routes through that one
-        // delegate, not a second, orchestrator-visible one.
         Assert.Equal(1, resolveCount);
     }
 
@@ -457,10 +437,6 @@ public sealed class ScraperDialogViewModelTests
 
         Assert.Null(resolved);
     }
-
-    // ScrapeBatchSummaryDialogViewModel (docs/superpowers/specs/2026-09-24-scraper-review-tables-and-
-    // batch-summary-design.md §3.2) - CE's real FinishForm, the blocking end-of-batch modal, with
-    // Paperbunkr's own richer per-bucket breakdown instead of CE's plain scraped/skipped pair.
 
     [Fact]
     public void ScrapeBatchSummaryDialog_SortsOutcomesIntoTheirOwnBuckets()

@@ -17,10 +17,6 @@ using Path = Avalonia.Controls.Shapes.Path;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// Phase 3 of the theme engine (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md): component-role skins, typography
-/// roles, materials, semantic icons and the scrollbar metrics - and, for each, that a theme which styles none of it is unchanged.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeSkinTests : IDisposable
 {
@@ -41,7 +37,6 @@ public class ThemeSkinTests : IDisposable
 
     public void Dispose()
     {
-        // Leave the process in the built-in look: no icon replacements, no theme-specific keys.
         try
         {
             CreateService().ApplyTheme("default");
@@ -81,7 +76,6 @@ public class ThemeSkinTests : IDisposable
     private static string Theme(string body) =>
         $$"""{ "schemaVersion": 2, "id": "org.test.skin", "name": "Skin", "mode": "Dark", "base": { "palette": { "canvas": "#101418", "ink": "#E6EAF0", "accent": "#4DA3FF" }, {{body}} } }""";
 
-    /// <summary>Zeroes the motion durations (what Reduce motion does) for the scope, so a brush transition has finished by the next layout.</summary>
     private static IDisposable InstantMotion()
     {
         var resources = Application.Current!.Resources;
@@ -92,8 +86,6 @@ public class ThemeSkinTests : IDisposable
             resources[key] = TimeSpan.Zero;
         }
 
-        // ApplyTheme rewrites every motion token from the policy, so zeroing the resources alone lasts only until the next theme apply;
-        // a zero time scale makes the policy itself instant (Motion v2 §4.4's PB_MOTION_SCALE seam).
         double previousScale = Paperbunkr.App.Theming.Motion.MotionPolicy.TimeScale;
         Paperbunkr.App.Theming.Motion.MotionPolicy.SetTimeScaleForTests(0);
 
@@ -137,8 +129,6 @@ public class ThemeSkinTests : IDisposable
         return data.ToArray();
     }
 
-    // ===================== The mechanism the state rules rely on =====================
-
     [Fact]
     public void AnUnstyledButton_KeepsTheFrameworksOwnPressedLook_AndAStyledOneGetsItsSkin_Live()
     {
@@ -165,17 +155,17 @@ public class ThemeSkinTests : IDisposable
                 RunLayout(window);
 
                 var frameworkPressed = (presenter.Background as ISolidColorBrush)?.Color;
-                Assert.NotNull(frameworkPressed);                               // nothing of ours blanks the framework's pressed fill
+                Assert.NotNull(frameworkPressed);
                 Assert.Empty(ThemeStateStyleHost.Current);
 
                 service.ApplyTheme("skin");
                 RunLayout(window);
-                Assert.Equal(ThemeColorMath.Darken(C("#00AA00"), 0.12), ((ISolidColorBrush)presenter.Background!).Color);   // the derived pressed skin, live
+                Assert.Equal(ThemeColorMath.Darken(C("#00AA00"), 0.12), ((ISolidColorBrush)presenter.Background!).Color);
 
                 service.ApplyTheme("default");
                 RunLayout(window);
                 Assert.Empty(ThemeStateStyleHost.Current);
-                Assert.Equal(frameworkPressed, (presenter.Background as ISolidColorBrush)?.Color);   // and the framework's own look is back
+                Assert.Equal(frameworkPressed, (presenter.Background as ISolidColorBrush)?.Color);
             }
             finally
             {
@@ -184,29 +174,26 @@ public class ThemeSkinTests : IDisposable
         });
     }
 
-    // ===================== Component roles =====================
-
     [Fact]
     public void AnUnstyledComponent_GetsExactlyTheTokensItWasBoundToBefore()
     {
         CreateService().ApplyTheme("default");
 
-        Assert.Equal(C("#C9803F"), BrushColor("PbButtonPrimaryBackground"));          // was PbAccentBrush
-        Assert.Equal(C("#241505"), BrushColor("PbButtonPrimaryForeground"));          // was PbBadgeTextBrush
+        Assert.Equal(C("#C9803F"), BrushColor("PbButtonPrimaryBackground"));
+        Assert.Equal(C("#241505"), BrushColor("PbButtonPrimaryForeground"));
         Assert.Equal(C("#C9803F"), BrushColor("PbButtonPrimaryBorder"));
-        Assert.Equal(C("#E0995A"), BrushColor("PbButtonPrimaryBackgroundHover"));     // was PbAccentTextBrush
+        Assert.Equal(C("#E0995A"), BrushColor("PbButtonPrimaryBackgroundHover"));
         Assert.Equal(new CornerRadius(5), Res("PbButtonPrimaryRadius"));
-        Assert.Equal(C("#131519"), BrushColor("PbButtonSecondaryBackground"));        // was PbSurface2Brush
-        Assert.Equal(C("#1B1E24"), BrushColor("PbButtonSecondaryBackgroundHover"));   // was PbSurface3Brush
-        Assert.Equal(Colors.Transparent, BrushColor("PbButtonGhostBackground"));      // was the literal Transparent
-        Assert.Equal(C("#B3ADA0"), BrushColor("PbButtonGhostForeground"));            // was PbTextMutedBrush
+        Assert.Equal(C("#131519"), BrushColor("PbButtonSecondaryBackground"));
+        Assert.Equal(C("#1B1E24"), BrushColor("PbButtonSecondaryBackgroundHover"));
+        Assert.Equal(Colors.Transparent, BrushColor("PbButtonGhostBackground"));
+        Assert.Equal(C("#B3ADA0"), BrushColor("PbButtonGhostForeground"));
         Assert.Equal(C("#C9803F"), BrushColor("PbButtonGhostBorderHover"));
-        Assert.Equal(new CornerRadius(9), Res("PbChipRadius"));                       // the squircle chip radius, not a pill
+        Assert.Equal(new CornerRadius(9), Res("PbChipRadius"));
         Assert.Equal(C("#D7AC4C"), BrushColor("PbChipBorderHover"));
         Assert.Equal(C("#1B1E24"), BrushColor("PbPanelFloatingBackground"));
         Assert.Equal(new CornerRadius(14), Res("PbPanelFloatingRadius"));
 
-        // No state skin exists, so the framework's own pressed / disabled visuals are what shows.
         Assert.Empty(ThemeStateStyleHost.Current);
     }
 
@@ -223,16 +210,15 @@ public class ThemeSkinTests : IDisposable
         Assert.Equal(C("#00AA00"), BrushColor("PbButtonPrimaryBackground"));
         Assert.Equal(Colors.White, BrushColor("PbButtonPrimaryForeground"));
         Assert.Equal(new CornerRadius(12), Res("PbButtonPrimaryRadius"));
-        Assert.Equal(C("#00CC00"), BrushColor("PbButtonPrimaryBackgroundHover"));        // authored
+        Assert.Equal(C("#00CC00"), BrushColor("PbButtonPrimaryBackgroundHover"));
         Assert.Equal(C("#00CC00"), Skin("button.primary", "hover", "background"));
-        Assert.Equal(ThemeColorMath.Darken(C("#00AA00"), 0.12), Skin("button.primary", "pressed", "background"));      // derived: dark theme, pressed goes darker
-        Assert.Equal((byte)(255 * 0.4), Skin("button.primary", "disabled", "background")!.Value.A);                      // derived: faded
+        Assert.Equal(ThemeColorMath.Darken(C("#00AA00"), 0.12), Skin("button.primary", "pressed", "background"));
+        Assert.Equal((byte)(255 * 0.4), Skin("button.primary", "disabled", "background")!.Value.A);
 
-        // A component the theme did not touch still has no state skins.
         Assert.DoesNotContain(ThemeStateStyleHost.Current, s => s.Role == "button.secondary");
 
         service.ApplyTheme("default");
-        Assert.Empty(ThemeStateStyleHost.Current);                                       // and they do not linger after switching away
+        Assert.Empty(ThemeStateStyleHost.Current);
         Assert.Equal(C("#C9803F"), BrushColor("PbButtonPrimaryBackground"));
     }
 
@@ -246,7 +232,7 @@ public class ThemeSkinTests : IDisposable
 
         Assert.Equal(C("#AA00AA"), BrushColor("PbButtonPrimaryBackground"));
         Assert.Equal(ThemeValueSource.UserComponent, service.Current!.Component("button.primary", "normal", "background")!.Source);
-        Assert.NotNull(Skin("button.primary", "pressed", "background"));                 // styled now, so its states are derived
+        Assert.NotNull(Skin("button.primary", "pressed", "background"));
 
         service.ApplyTheme("daylight");
         Assert.Equal(C("#AA00AA"), BrushColor("PbButtonPrimaryBackground"));
@@ -263,7 +249,7 @@ public class ThemeSkinTests : IDisposable
 
         using var resources = AppResources();
         using var styles = AppStyles();
-        using var instant = InstantMotion();                                          // the style animates Background; read the settled value
+        using var instant = InstantMotion();
         var button = new Button { Classes = { "primary" }, Content = "Go" };
         var window = new Window { Width = 200, Height = 100, Content = button };
         window.Show();
@@ -274,7 +260,7 @@ public class ThemeSkinTests : IDisposable
             Assert.Equal(C("#C9803F"), ((ISolidColorBrush)button.Background!).Color);
             Assert.Equal(new CornerRadius(5), button.CornerRadius);
 
-            service.ApplyTheme("skin");                                                   // live: no restart, no re-creation of the button
+            service.ApplyTheme("skin");
             RunLayout(window);
             Assert.Equal(C("#00AA00"), ((ISolidColorBrush)button.Background!).Color);
             Assert.Equal(new CornerRadius(12), button.CornerRadius);
@@ -284,8 +270,6 @@ public class ThemeSkinTests : IDisposable
             window.Close();
         }
     }
-
-    // ===================== Typography roles =====================
 
     [Fact]
     public void Typography_DefaultsToTheBundledFonts_AndAThemeCanSetEachRole()
@@ -301,7 +285,7 @@ public class ThemeSkinTests : IDisposable
         Assert.Equal(42d, Res("PbFontSizeHero"));
         Assert.Equal(22d, Res("PbFontSizeHeading"));
         Assert.Equal(FontWeight.Normal, Res("PbHeadingFontWeight"));
-        Assert.Null(Res("PbFontSizeBody"));                                               // the app's own type scale (AppTokens) applies
+        Assert.Null(Res("PbFontSizeBody"));
 
         service.ApplyTheme("type");
         Assert.Contains("Georgia", Res("PbDisplayFontFamily")!.ToString());
@@ -312,7 +296,7 @@ public class ThemeSkinTests : IDisposable
         Assert.Contains("Consolas", Res("PbMonoFontFamily")!.ToString());
 
         service.ApplyTheme("default");
-        Assert.Null(Res("PbFontSizeBody"));                                               // a theme's size does not outlive it
+        Assert.Null(Res("PbFontSizeBody"));
         Assert.Equal(42d, Res("PbFontSizeHero"));
     }
 
@@ -346,8 +330,6 @@ public class ThemeSkinTests : IDisposable
         Assert.Contains("Consolas", Res("PbFontFamily")!.ToString());
     }
 
-    // ===================== Materials =====================
-
     private const string MaterialTheme = """
         "materials": {
           "paper": { "type": "linearGradient", "angle": 180, "stops": [ { "at": 0, "color": { "ref": "palette.canvas" } }, { "at": 1, "color": "#1C2430" } ], "fallback": "#151B22" },
@@ -363,7 +345,6 @@ public class ThemeSkinTests : IDisposable
     {
         CreateService().ApplyTheme("default");
 
-        // docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q14: an unstyled theme keeps 1 px borders and no button shadow.
         foreach (string key in new[] { "PbButtonPrimaryBorderThickness", "PbButtonSecondaryBorderThickness", "PbButtonGhostBorderThickness", "PbChipBorderThickness", "PbPanelFloatingBorderThickness" })
         {
             Assert.Equal(new Thickness(1), Res(key));
@@ -428,14 +409,14 @@ public class ThemeSkinTests : IDisposable
 
         var canvas = Assert.IsType<LinearGradientBrush>(Res("PbBgBrush"));
         Assert.Equal(2, canvas.GradientStops.Count);
-        Assert.Equal(C("#101418"), canvas.GradientStops[0].Color);                        // the stop followed its palette reference
-        Assert.Equal(C("#101418"), Res("PbBgColor"));                                      // custom-drawn code still gets a plain colour
+        Assert.Equal(C("#101418"), canvas.GradientStops[0].Color);
+        Assert.Equal(C("#101418"), Res("PbBgColor"));
 
         var raised = Assert.IsType<ImageBrush>(Res("PbSurface2Brush"));
         Assert.Equal(TileMode.Tile, raised.TileMode);
         Assert.Equal(0.5, raised.Opacity);
 
-        Assert.IsType<LinearGradientBrush>(Res("PbButtonSecondaryBackground"));           // a component can use a material too
+        Assert.IsType<LinearGradientBrush>(Res("PbButtonSecondaryBackground"));
     }
 
     [Fact]
@@ -446,8 +427,8 @@ public class ThemeSkinTests : IDisposable
 
         service.ApplyTheme("mat");
 
-        Assert.Equal(C("#303030"), BrushColor("PbSurface3Brush"));                         // the image is missing: its fallback
-        Assert.IsAssignableFrom<ISolidColorBrush>(Res("PbChromeBrush"));                   // "nope" is not a material: the plain surface
+        Assert.Equal(C("#303030"), BrushColor("PbSurface3Brush"));
+        Assert.IsAssignableFrom<ISolidColorBrush>(Res("PbChromeBrush"));
         var notes = service.GetActiveDiagnostics();
         Assert.Contains(notes, d => d.PropertyPath == "materials.ghost" && d.FallbackUsed);
         Assert.Contains(notes, d => d.PropertyPath == "materials.nope" && d.FallbackUsed);
@@ -482,8 +463,6 @@ public class ThemeSkinTests : IDisposable
         Assert.Equal(C("#0A0B0D"), BrushColor("PbBgBrush"));
         Assert.Equal(C("#131519"), BrushColor("PbButtonSecondaryBackground"));
     }
-
-    // ===================== Icons =====================
 
     [Theory]
     [InlineData("symbol:Rocket", ThemeIconKind.Symbol, "Rocket")]
@@ -538,12 +517,11 @@ public class ThemeSkinTests : IDisposable
             Assert.Equal(Symbol.Rocket, Assert.IsType<SymbolIcon>(icons["navigation.home"].Child).Symbol);
             Assert.IsType<Path>(icons["navigation.library"].Child);
             Assert.IsType<Image>(icons["navigation.smart"].Child);
-            Assert.IsType<Path>(icons["navigation.wanted"].Child);                          // only the path outline of the SVG is used
+            Assert.IsType<Path>(icons["navigation.wanted"].Child);
 
-            // Broken or missing replacements: the built-in glyph, never a blank.
             Assert.Equal(Symbol.BookOpen, Assert.IsType<SymbolIcon>(icons["navigation.books"].Child).Symbol);
             Assert.Equal(Symbol.Bookmark, Assert.IsType<SymbolIcon>(icons["navigation.reading"].Child).Symbol);
-            Assert.Equal(Symbol.DataHistogram, Assert.IsType<SymbolIcon>(icons["navigation.insights"].Child).Symbol);   // not replaced at all
+            Assert.Equal(Symbol.DataHistogram, Assert.IsType<SymbolIcon>(icons["navigation.insights"].Child).Symbol);
 
             service.ApplyTheme("default");
             RunLayout(window);
@@ -587,8 +565,6 @@ public class ThemeSkinTests : IDisposable
         }
     }
 
-    // ===================== Scrollbar =====================
-
     [Fact]
     public void Scrollbar_MetricsReachTheFrameworkResource_AndAreRemovedAgain()
     {
@@ -602,7 +578,7 @@ public class ThemeSkinTests : IDisposable
         Assert.Equal(0.5, Res("PbScrollbarThumbOpacity"));
 
         service.ApplyTheme("default");
-        Assert.Null(Res("ScrollBarSize"));                                                  // the framework's own size is back
+        Assert.Null(Res("ScrollBarSize"));
         Assert.Null(Res("PbScrollbarThumbOpacity"));
     }
 }

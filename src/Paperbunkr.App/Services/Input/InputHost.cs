@@ -7,11 +7,6 @@ using Avalonia.Interactivity;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>
-/// Feeds a window's physical input to an <see cref="IInputService"/> (docs/superpowers/specs/2026-10-03-input-service-design.md §5.6). The three <see cref="RoutingStrategies.Tunnel"/>
-/// handlers run at the root before any control sees the event, so a shortcut fires whatever has focus; the service decides what a focused text box keeps for itself. The
-/// application's main window and the headless test hosts attach through here so they cannot drift apart.
-/// </summary>
 public sealed class InputHost : IDisposable
 {
     private readonly TopLevel _topLevel;
@@ -23,7 +18,6 @@ public sealed class InputHost : IDisposable
         _topLevel = topLevel;
         _service = service;
         TextEntryMode.Install();
-        // The text-box handlers come first: a browsing box takes Enter and hands the arrows on before the service decides what the key means.
         topLevel.AddHandler(InputElement.KeyDownEvent, OnTextKeyDown, RoutingStrategies.Tunnel);
         topLevel.AddHandler(InputElement.PointerPressedEvent, OnTextPressed, RoutingStrategies.Tunnel);
         topLevel.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
@@ -31,7 +25,6 @@ public sealed class InputHost : IDisposable
         topLevel.AddHandler(InputElement.PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel);
     }
 
-    /// <summary>Starts forwarding <paramref name="topLevel"/>'s key, wheel and pointer-pressed events to <paramref name="service"/> until the result is disposed.</summary>
     public static InputHost Attach(TopLevel topLevel, IInputService service) => new(topLevel, service);
 
     public void Dispose()

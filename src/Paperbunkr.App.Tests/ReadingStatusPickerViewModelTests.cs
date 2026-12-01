@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="ReadingStatusPickerViewModel"/> - the clickable reading-status setter shared by the
-/// detail hero and band (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-
-/// design.md Part 2 §C). Uses the internal context-factory seam so no real per-user DB is touched.
-/// </summary>
 public class ReadingStatusPickerViewModelTests : IDisposable
 {
     private readonly string _dbPath;
@@ -85,7 +80,7 @@ public class ReadingStatusPickerViewModelTests : IDisposable
     {
         int changed = 0;
         var vm = Create(onChanged: () => changed++);
-        vm.SetCommand.Execute(ReadingStatus.Unknown); // already Unknown
+        vm.SetCommand.Execute(ReadingStatus.Unknown);
         Assert.Equal(0, changed);
     }
 
@@ -95,7 +90,7 @@ public class ReadingStatusPickerViewModelTests : IDisposable
         var vm = Create();
         Assert.Equal(7, vm.Options.Count);
         Assert.Contains(vm.Options, o => o.Label == "Not set");
-        Assert.Contains(vm.Options, o => o.Label == "On Hold");     // Paused
-        Assert.Contains(vm.Options, o => o.Label == "Re-reading");   // ReReading
+        Assert.Contains(vm.Options, o => o.Label == "On Hold");
+        Assert.Contains(vm.Options, o => o.Label == "Re-reading");
     }
 }

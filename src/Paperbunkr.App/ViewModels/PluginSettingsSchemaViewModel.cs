@@ -12,12 +12,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The settings overlay for a plugin that declares a <c>&lt;Settings&gt;</c> schema (docs/superpowers/specs/
-/// 2026-09-20-plugin-api-4-1-design.md §6.4) - hosted through the same <c>OpenPluginSettingsAsync</c> path a
-/// native plugin's own settings view uses. One <see cref="PluginSettingRowViewModel"/> per declared setting,
-/// in declaration order.
-/// </summary>
 public sealed partial class PluginSettingsSchemaViewModel : ViewModelBase
 {
     private readonly string _pluginKey;
@@ -38,7 +32,6 @@ public sealed partial class PluginSettingsSchemaViewModel : ViewModelBase
         Rows = new ObservableCollection<PluginSettingRowViewModel>(
             schema.Definitions.Select(d => new PluginSettingRowViewModel(pluginKey, d, access)));
 
-        // Said once at the top rather than repeated on every secret row.
         SecretsUnavailableNote = !access.Protector.IsAvailable && schema.Definitions.Any(d => d.Type == PluginSettingType.Secret)
             ? "Secrets can't be stored safely on this platform, so the secret fields below are read-only."
             : null;
@@ -52,17 +45,14 @@ public sealed partial class PluginSettingsSchemaViewModel : ViewModelBase
 
     public bool HasSecretsUnavailableNote => SecretsUnavailableNote is not null;
 
-    /// <summary>Two-step "Reset all": every unlocked setting goes back to its declared default.</summary>
     public TwoStepConfirm ResetAll { get; }
 
-    /// <summary>What the last reset / export / import did, in one line.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     private string? _status;
 
     public bool HasStatus => Status is not null;
 
-    // Rows are refreshed in place - never by clearing Rows from inside a click (see the removal-during-event gotcha in CLAUDE.md).
     private void ResetAllRows()
     {
         int reset = 0;
@@ -153,11 +143,6 @@ public sealed partial class PluginSettingsSchemaViewModel : ViewModelBase
     }
 }
 
-/// <summary>
-/// One declared setting in the overlay. Edits save immediately when valid; an invalid edit is refused with an
-/// inline message and is <b>not</b> saved. An invalid value <em>already stored</em> is shown as-is and flagged,
-/// never rewritten (the plugin meanwhile sees the declared default - see <see cref="PluginSettingsAccess.Get"/>).
-/// </summary>
 public sealed partial class PluginSettingRowViewModel : ViewModelBase
 {
     private readonly string _pluginKey;
@@ -174,14 +159,11 @@ public sealed partial class PluginSettingRowViewModel : ViewModelBase
 
         _platformAllowsEditing = !(IsSecret && !access.Protector.IsAvailable);
 
-        // Locked once when the overlay opens (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md section 4), so a
-        // locked setting doesn't lock itself mid-typing the first time a value is saved. Only Unlock changes it afterwards.
         _isLocked = access.IsLocked(pluginKey, definition);
         Unlock = new TwoStepConfirm(() => IsLocked = false, "Unlock", "Confirm unlock?");
         Load();
     }
 
-    /// <summary>Re-reads the stored value into the editor in place (after a reset or an import).</summary>
     public void Refresh() => Load();
 
     private void Load()
@@ -208,7 +190,6 @@ public sealed partial class PluginSettingRowViewModel : ViewModelBase
         Error = InitialProblem(raw, unreadableSecret);
     }
 
-    /// <summary>Removes the stored value so the setting falls back to its default. False when locked or when nothing was stored.</summary>
     public bool ResetValue()
     {
         if (IsLocked || !_access.Reset(_pluginKey, _definition.Key))
@@ -241,28 +222,22 @@ public sealed partial class PluginSettingRowViewModel : ViewModelBase
 
     private readonly bool _platformAllowsEditing;
 
-    /// <summary>False for a secret on a platform with no DPAPI, and while the setting is locked - shown, but not editable.</summary>
     public bool IsEnabled => _platformAllowsEditing && !IsLocked;
 
-    /// <summary>Set when the overlay opened with a value stored for a <c>locked</c> setting; cleared only by <see cref="Unlock"/>.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEnabled), nameof(CanReset))]
     private bool _isLocked;
 
-    /// <summary>Two-step "Unlock" for this overlay session only; nothing about it is persisted.</summary>
     public TwoStepConfirm Unlock { get; }
 
-    /// <summary>True when a value is stored (so there is something to reset).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanReset))]
     private bool _hasStored;
 
     public bool CanReset => HasStored && !IsLocked;
 
-    /// <summary>The labels offered by a choice setting (its values are what's stored).</summary>
     public IReadOnlyList<string> ChoiceLabels { get; }
 
-    /// <summary>Bounds for the number field's spinner; a number with no declared bound gets a very wide one.</summary>
     public decimal SpinnerMinimum => _definition.Min ?? -1_000_000_000m;
 
     public decimal SpinnerMaximum => _definition.Max ?? 1_000_000_000m;
@@ -328,7 +303,6 @@ public sealed partial class PluginSettingRowViewModel : ViewModelBase
         }
     }
 
-    /// <summary>What to flag when the overlay opens: a stored value that violates the schema, or a secret that can't be read back.</summary>
     private string? InitialProblem(string? storedRaw, bool unreadableSecret)
     {
         if (unreadableSecret)

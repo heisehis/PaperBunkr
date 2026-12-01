@@ -6,15 +6,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Reading rhythm (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md §1): which weekday and hour you start reading
-/// sessions, and how long they last. A session is one <see cref="ReadingEventKind.Opened"/> row, timestamped at its start. Backfilled
-/// rows are excluded (their time of day is fabricated). Length figures use only sessions that carry
-/// <see cref="ReadingEvent.ActiveSeconds"/> (written since 2026-10-06), and the result says how many that is, so the early-history gap shows.
-/// </summary>
 public static class RhythmResolver
 {
-    /// <summary>Fewer sessions than this and the card shows its empty state instead of a chart.</summary>
     public const int MinSessionsForChart = 5;
 
     private static readonly (string Label, int FromMinutes, int ToMinutes)[] Buckets =
@@ -73,7 +66,6 @@ public static class RhythmResolver
     }
 }
 
-/// <param name="SessionsByWeekdayHour">[weekday 0=Sunday .. 6, hour 0..23], local time.</param>
 public sealed record RhythmData(
     int[,] SessionsByWeekdayHour,
     int SessionCount,

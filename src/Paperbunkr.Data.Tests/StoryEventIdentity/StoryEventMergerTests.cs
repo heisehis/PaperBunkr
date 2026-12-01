@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>Covers <see cref="StoryEventMerger"/> (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §2, Q5).</summary>
 public class StoryEventMergerTests : IdentityTestDb
 {
     [Fact]
@@ -77,7 +76,7 @@ public class StoryEventMergerTests : IdentityTestDb
     public void SharedIssue_KeepsTheStrongerRole()
     {
         var hulk = AddSeries("Hulk", "1", "2");
-        int survivor = AddEvent("Planet Hulk", StoryEventOrigin.Provider, hulk);                                   // Core
+        int survivor = AddEvent("Planet Hulk", StoryEventOrigin.Provider, hulk);
         int loser = AddEvent("Hulk: Planet Hulk", StoryEventOrigin.Provider, hulk.Take(1), role: EventMembershipRole.Prologue);
 
         using (var context = NewContext())

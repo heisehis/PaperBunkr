@@ -10,15 +10,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Quick Rating + free-text Review in one popup (docs/ce-feature-inventory.md §A) - a lightweight
-/// overlay reached from a right-click ("Quick Rate...") rather than opening the full single-book
-/// Issue Properties editor just to set a rating/review. No CE precedent exists for this exact popup
-/// shape (verified against <c>ComicBookDialog.cs</c>); <c>Issue.Rating</c>/<c>Issue.Review</c>
-/// themselves are the same two fields the full editor already writes, deliberately not a separate
-/// schema concept - editing one here and reopening the full editor (or vice versa) sees the same
-/// value.
-/// </summary>
 public partial class QuickRateScreenViewModel : ViewModelBase
 {
     private readonly System.Action _close;
@@ -31,7 +22,6 @@ public partial class QuickRateScreenViewModel : ViewModelBase
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal QuickRateScreenViewModel(System.Action close, System.Func<PaperbunkrDbContext> contextFactory, System.Action<int>? enqueueMetadataWriteBack = null)
     {
         _close = close;
@@ -58,7 +48,6 @@ public partial class QuickRateScreenViewModel : ViewModelBase
         OnPropertyChanged(nameof(Star5));
     }
 
-    /// <summary>Toggle-to-clear: clicking the currently-set star unrates it - same convention as the full editor's star rows.</summary>
     private static int? ToggleStar(int? current, int star) => current == star ? null : star;
 
     [RelayCommand] private void SetStar1() => Rating = ToggleStar(Rating, 1);
@@ -102,16 +91,11 @@ public partial class QuickRateScreenViewModel : ViewModelBase
             issue.Review = string.IsNullOrWhiteSpace(Review) ? null : Review;
             context.SaveChanges();
 
-            // Rating -> paperbunkr.json sidecar, Review -> ComicInfo.xml
-            // (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md).
             if (MetadataFileFieldSnapshot.Differ(before, MetadataFileFieldSnapshot.Capture(issue)))
             {
                 _enqueueMetadataWriteBack?.Invoke(issueId);
             }
 
-            // Activity-tab event log (docs/superpowers/specs/2026-09-13-activity-tab-event-log-
-            // expansion-design.md) - only when the rating actually changed, so re-opening this
-            // popup and hitting Save with the same value doesn't spam the history.
             if (oldRating != issue.Rating)
             {
                 string detail = issue.Rating is float r ? $"Rating set to {(int)r}" : "Rating cleared";

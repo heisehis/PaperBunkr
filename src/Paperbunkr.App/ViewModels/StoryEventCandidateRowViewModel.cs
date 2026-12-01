@@ -6,12 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One row in the Story Events screen's "New story-event suggestions" list (docs/superpowers/specs/
-/// 2026-09-17-storyevent-continuity-autopopulate-design.md, Phase 1) - a whole not-yet-created
-/// <see cref="StoryEventCandidate"/>, not a single issue like <see cref="SuggestedIssueRowViewModel"/>.
-/// Accept/Dismiss actions.
-/// </summary>
 public partial class StoryEventCandidateRowViewModel : ViewModelBase
 {
     private readonly Func<StoryEventCandidateRowViewModel, Task> _onAccept;

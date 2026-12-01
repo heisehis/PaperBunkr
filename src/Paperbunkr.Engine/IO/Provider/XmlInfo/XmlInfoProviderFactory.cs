@@ -40,7 +40,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.XmlInfo
 
         public IEnumerable<XmlInfoProviderInfo> GetProviderInfos(Type type)
         {
-            // Get the provider info based on the generic argument of the provider type
             return GetProviderInfos<XmlInfoProviderInfo>().Where(x => x.ProviderType.BaseType.GetGenericArguments().LastOrDefault(t => t == type) != null).OrderBy(x => x.XmlInfoFile.Order);
         }
 

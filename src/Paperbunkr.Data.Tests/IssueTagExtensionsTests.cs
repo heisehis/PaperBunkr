@@ -2,12 +2,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="IssueTagExtensions.MergeFromCategorized"/> (docs/superpowers/specs/
-/// 2026-09-18-external-metadata-full-extraction-design.md §4) - pure in-memory, no database
-/// needed, same diff-not-replace contract as <see cref="IssueTagExtensions.MergeFrom"/> but with a
-/// per-value Category instead of one blanket default.
-/// </summary>
 public class IssueTagExtensionsTests
 {
     [Fact]
@@ -40,7 +34,6 @@ public class IssueTagExtensionsTests
         var issue = new Issue { Id = 1 };
         issue.Tags.Add(new IssueTag { IssueId = 1, Field = IssueTagField.Tags, Value = "Pirates", Category = "Setting", Weight = IssueTagWeight.Core });
 
-        // Re-import sends the same value with a different category - the existing row must survive untouched.
         issue.MergeFromCategorized(IssueTagField.Tags, new[] { ("Pirates", "SomethingElse") });
 
         var tag = Assert.Single(issue.Tags);

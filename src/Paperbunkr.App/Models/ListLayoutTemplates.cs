@@ -4,12 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// The starter list layouts seeded once into a new or upgraded library (docs/superpowers/specs/2026-10-04-list-layouts-
-/// design.md §15). A deliberate deviation: CE ships no layouts (<c>Settings.ListConfigurations</c> starts empty), but an
-/// empty "List layouts" menu gives nothing to try. They are ordinary named layouts - rename, change or delete them freely;
-/// <see cref="Services.ListLayoutService.EnsureTemplatesSeeded"/> never brings a deleted one back.
-/// </summary>
 public static class ListLayoutTemplates
 {
     public static IReadOnlyList<(string Name, ListLayoutState State)> Library { get; } = new[]
@@ -27,7 +21,6 @@ public static class ListLayoutTemplates
             SortField: IssueListSortField.Series,
             SortDirection: SortDirection.Ascending)),
 
-        // CE's own default visible Details columns (ComicBrowserControl.cs:755-848) that Paperbunkr has data for, in CE's order.
         ("ComicRack classic", Details(IssueListSortField.Series, SortDirection.Ascending,
             (IssueListSortField.Series, 200), (IssueListSortField.Number, 60), (IssueListSortField.Volume, 60),
             (IssueListSortField.Opened, 110), (IssueListSortField.Added, 110), (IssueListSortField.PageCount, 60),
@@ -44,7 +37,6 @@ public static class ListLayoutTemplates
             (IssueListSortField.FileDirectory, 320))),
     };
 
-    /// <summary>Comic detail starters (docs/superpowers/specs/2026-10-19-detail-layouts-v2-design.md, Q9).</summary>
     public static IReadOnlyList<(string Name, DetailListLayoutState State)> ComicDetail { get; } = new[]
     {
         ("Cover wall", DetailListLayoutState.ComicDefault with
@@ -76,7 +68,6 @@ public static class ListLayoutTemplates
         }),
     };
 
-    /// <summary>Manga detail starters (docs/superpowers/specs/2026-10-19-detail-layouts-v2-design.md, Q9).</summary>
     public static IReadOnlyList<(string Name, DetailListLayoutState State)> MangaDetail { get; } = new[]
     {
         ("Compact chapters", DetailListLayoutState.MangaDefault with

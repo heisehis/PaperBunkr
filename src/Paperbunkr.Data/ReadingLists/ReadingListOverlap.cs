@@ -1,6 +1,5 @@
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>Two reading lists that share most of their issues. <see cref="ListA"/> is the smaller id.</summary>
 public sealed record ReadingListOverlapPair(int ListA, int ListB, int Shared, int SmallerCount)
 {
     public double Fraction => SmallerCount == 0 ? 0 : (double)Shared / SmallerCount;
@@ -8,17 +7,10 @@ public sealed record ReadingListOverlapPair(int ListA, int ListB, int Shared, in
     public int Other(int listId) => listId == ListA ? ListB : ListA;
 }
 
-/// <summary>
-/// Cross-list overlap detection (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §7) - catches the same arc
-/// pulled from two sources. Pure: runs over the issue-id sets the sidebar has already loaded. No ComicRack CE precedent (CE's closest is an
-/// And-mode folder).
-/// </summary>
 public static class ReadingListOverlap
 {
-    /// <summary>Shared issues must be at least this fraction of the smaller list.</summary>
     public const double Threshold = 0.60;
 
-    /// <summary>The smaller list must have at least this many issues, so two tiny lists don't match trivially.</summary>
     public const int MinimumSmallerCount = 5;
 
     public static IReadOnlyList<ReadingListOverlapPair> Find(
@@ -30,7 +22,7 @@ public static class ReadingListOverlap
         {
             if (issueIds.Count < MinimumSmallerCount)
             {
-                continue;       // can never be the smaller side of a qualifying pair, nor share enough with one
+                continue;
             }
 
             foreach (int issueId in issueIds)

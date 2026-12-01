@@ -29,11 +29,9 @@ public partial class PosterRail : UserControl
     public static readonly StyledProperty<ICommand?> ClickCommandProperty =
         AvaloniaProperty.Register<PosterRail, ICommand?>(nameof(ClickCommand));
 
-    /// <summary>Accept on a suggestion card (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §6.3); fires with the item's Payload.</summary>
     public static readonly StyledProperty<ICommand?> AcceptCommandProperty =
         AvaloniaProperty.Register<PosterRail, ICommand?>(nameof(AcceptCommand));
 
-    /// <summary>When set, the context label becomes a link that fires this with <see cref="ContextCommandParameter"/> (an event row's "open event").</summary>
     public static readonly StyledProperty<ICommand?> ContextCommandProperty =
         AvaloniaProperty.Register<PosterRail, ICommand?>(nameof(ContextCommand));
 
@@ -52,7 +50,6 @@ public partial class PosterRail : UserControl
     public ICommand? RemoveCommand { get => GetValue(RemoveCommandProperty); set => SetValue(RemoveCommandProperty, value); }
     public ICommand? ClickCommand { get => GetValue(ClickCommandProperty); set => SetValue(ClickCommandProperty, value); }
 
-    /// <summary>The ✕'s tooltip: a suggestion's ✕ dismisses it rather than removing a relation.</summary>
     public static readonly IValueConverter RemoveTipConverter = new FuncValueConverter<bool, string>(isSuggestion => isSuggestion ? "Not related" : "Remove");
 
     public PosterRail() => InitializeComponent();

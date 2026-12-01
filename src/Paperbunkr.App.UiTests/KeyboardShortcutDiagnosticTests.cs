@@ -11,15 +11,6 @@ using Application = FlaUI.Core.Application;
 
 namespace Paperbunkr.App.UiTests;
 
-/// <summary>
-/// Throwaway diagnostic - drives the real compiled exe via FlaUI/UIA3 genuine SendInput keyboard
-/// simulation (not computer-use - this launches its own isolated process/window, never touching
-/// the user's real screen or running instance) to determine whether Window.KeyBindings actually
-/// fire, independent of any manual on-screen testing ambiguity. Deliberately minimal - no
-/// navigation, no button-finding beyond the unavoidable first-run welcome overlay - to keep this
-/// robust against this machine's slow/loaded rendering rather than chasing perfect timing on a
-/// multi-step UI flow.
-/// </summary>
 public class KeyboardShortcutDiagnosticTests : IDisposable
 {
     [DllImport("user32.dll")]
@@ -57,43 +48,12 @@ public class KeyboardShortcutDiagnosticTests : IDisposable
         var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120))
             ?? throw new InvalidOperationException("Paperbunkr main window did not appear within 120s.");
 
-        // Real possibility being ruled out here: FlaUI's Keyboard.* helpers use raw Win32 SendInput,
-        // a genuinely GLOBAL synthetic-input call that goes wherever the OS's actual foreground
-        // window is - NOT necessarily this specific window, even though UIA can locate/click it via
-        // its own separate accessibility channel. A process is allowed to steal foreground focus for
-        // a CHILD process it just launched (Windows' documented exception to anti-focus-stealing),
-        // which this test process is for Paperbunkr.App.exe - so this should succeed where an
-        // unrelated background PowerShell process's SetForegroundWindow call would be silently
-        // ignored (as seen earlier this session).
         SetForegroundWindow(_app.MainWindowHandle);
         Thread.Sleep(300);
 
         return window;
     }
 
-    /// <summary>
-    /// Tests a specific theory: Avalonia 12's focus overhaul (all focus now managed by the new
-    /// FocusManager, replacing the removed KeyboardNavigationHandler - see docs/avalonia12-
-    /// breaking-changes) may not fall back to a sensible default when the currently-focused
-    /// element is removed from the tree (e.g. an overlay closing). If so, Ctrl+, should fire
-    /// BEFORE any click happens (whatever got initial focus for free at window-show is still
-    /// there) but fail AFTER a click that removes/replaces the focused element - exactly the
-    /// WelcomeSkip-button-closes-the-overlay-it's-part-of pattern every earlier test here hit.
-    /// </summary>
-    /// <summary>
-    /// Isolates whether this is a Paperbunkr-specific issue or an Avalonia 12.0.0/environment
-    /// issue: launches a from-scratch, minimal Avalonia app (no Paperbunkr code at all, no
-    /// database, no overlays - just a Window with one Escape KeyBinding that writes a marker file)
-    /// and tests the exact same way. If this ALSO fails, the bug is in Avalonia 12.0.0 itself or
-    /// this machine's environment, not anything Paperbunkr's code does.
-    /// </summary>
-    /// <summary>
-    /// Most fundamental possible check: does ANY keyboard input reach ANY Avalonia control at all,
-    /// even a plain focused TextBox receiving plain character keys (no KeyBindings/HotKey/modifier
-    /// gestures involved whatsoever)? If this also fails, the problem is beneath Avalonia's
-    /// KeyBindings/HotKey layer entirely - something in how keyboard messages reach the window at
-    /// all on this environment.
-    /// </summary>
     [Theory]
     [InlineData(@"C:\Users\DeeDee\AppData\Local\Temp\claude\C--Users-DeeDee-PaperBunkr\6c8cb1de-2511-4a6f-9a8e-995a57d270ab\scratchpad\kbprobe\KbProbe\bin\Debug\net10.0\KbProbe.exe")]
     [InlineData(@"C:\Users\DeeDee\AppData\Local\Temp\claude\C--Users-DeeDee-PaperBunkr\6c8cb1de-2511-4a6f-9a8e-995a57d270ab\scratchpad\kbprobe11\KbProbe11\bin\Debug\net8.0\KbProbe11.exe")]
@@ -110,7 +70,7 @@ public class KeyboardShortcutDiagnosticTests : IDisposable
         Thread.Sleep(500);
 
         var textBox = window.FindFirstDescendant(cf => cf.ByAutomationId("ProbeTextBox"))!.AsTextBox();
-        textBox.Click(); // real mouse click, gives this specific control real focus
+        textBox.Click();
         Thread.Sleep(300);
         Keyboard.Type("hello");
         Thread.Sleep(500);
@@ -164,8 +124,6 @@ public class KeyboardShortcutDiagnosticTests : IDisposable
     public void CtrlComma_FiresColdBeforeAnyClick_NoOverlayDismissal()
     {
         var window = LaunchAndGetWindow();
-        // Deliberately no click, no overlay dismissal - test the very first keystroke the window
-        // ever receives.
         Keyboard.TypeSimultaneously(new[] { VirtualKeyShort.CONTROL, VirtualKeyShort.OEM_COMMA });
         Thread.Sleep(1000);
         var prefsBox = window.FindFirstDescendant(cf => cf.ByAutomationId("PreferencesSearchBox"));
@@ -177,24 +135,16 @@ public class KeyboardShortcutDiagnosticTests : IDisposable
     {
         var window = LaunchAndGetWindow();
 
-        // A truly fresh DB auto-opens the first-run Welcome overlay (this machine has real
-        // ComicRack CE installed). MainViewModel.Escape() explicitly covers IsWelcomeOverlayOpen
-        // (MainViewModel.cs:1677), so this is a clean, minimal, pre-existing (untouched this
-        // session, shipped since P5) Window.KeyBindings control test - no mouse click at all, no
-        // navigation, isolates whether KeyBindings fire in this app at all vs. something specific
-        // to the new Ctrl+, binding.
         var skip = FlaUI.Core.Tools.Retry.WhileNull(
             () => window.FindFirstDescendant(cf => cf.ByAutomationId("WelcomeSkip")),
             TimeSpan.FromSeconds(15), throwOnTimeout: false).Result;
-        Assert.NotNull(skip); // sanity: overlay genuinely open before we test closing it
+        Assert.NotNull(skip);
 
         Keyboard.Press(VirtualKeyShort.ESCAPE);
         Keyboard.Release(VirtualKeyShort.ESCAPE);
         Thread.Sleep(1000);
         var skipAfterEscape = window.FindFirstDescendant(cf => cf.ByAutomationId("WelcomeSkip"));
 
-        // Fall back to a real mouse click if Escape didn't close it, so the Ctrl+, check below
-        // still gets a fair, uncontaminated run regardless of the Escape result.
         skipAfterEscape?.Click();
         Thread.Sleep(500);
 
@@ -202,32 +152,16 @@ public class KeyboardShortcutDiagnosticTests : IDisposable
         Thread.Sleep(1000);
         var prefsBox = window.FindFirstDescendant(cf => cf.ByAutomationId("PreferencesSearchBox"));
 
-        Assert.Null(skipAfterEscape); // Escape should have closed the welcome overlay
-        Assert.NotNull(prefsBox); // Ctrl+, should have opened Preferences
+        Assert.Null(skipAfterEscape);
+        Assert.NotNull(prefsBox);
     }
 
-    /// <summary>
-    /// Diagnostic for the user-reported "sidebar arrow keys don't do anything" (distinct from the
-    /// Library-grid arrow-key bug fixed the same session) - seeds two series of different
-    /// <see cref="ContentType"/>s so the sidebar's Library block has more than just "All Series" to
-    /// navigate to (Library.ContentTypes only lists content types with at least one real series - a
-    /// truly empty DB would make Down a legitimate no-op, not a useful test of the bug). Focuses "All
-    /// Series" via UIA <c>SetFocus</c> (not a real mouse click, which Escape/welcome-overlay timing
-    /// makes fragile) then sends a real Down arrow via SendInput, exactly like every other test in
-    /// this file. The real evidence this test exists to produce is the KBDIAG3 log lines
-    /// (MainWindow.axaml.cs's own temporary diagnostic, %AppData%\Paperbunkr\logs\startup.log) - the
-    /// assertion here is intentionally loose.
-    /// </summary>
     [Fact]
     public void SidebarDownArrow_MovesFocusAwayFromAllSeries()
     {
         var options = new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options;
         using (var seedContext = new PaperbunkrDbContext(options))
         {
-            // Migrate(), not EnsureCreated() - the app itself calls Migrate() on first launch
-            // (PaperbunkrDb.HasAnySeries()), and EnsureCreated() creates tables without recording
-            // migration history, so a second Migrate() against that same file then crashes with
-            // "table already exists."
             seedContext.Database.Migrate();
             seedContext.Series.AddRange(
                 new Series { Name = "Comic Series", ContentType = ContentType.Comic },

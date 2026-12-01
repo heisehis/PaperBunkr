@@ -4,7 +4,6 @@ using cYo.Common.ComponentModel;
 
 namespace cYo.Common.Presentation
 {
-	// Ported alongside RendererImage.cs -- see the note there.
 	public class RendererGdiImage : RendererImage
 	{
 		private readonly WeakReference<Bitmap> weakReference;

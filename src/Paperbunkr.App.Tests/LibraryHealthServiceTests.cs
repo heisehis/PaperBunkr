@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="LibraryHealthService"/> (docs/superpowers/specs/2026-09-06-missing-files-
-/// library-health-design.md) against real files on disk, so the <c>File.Exists</c> check is genuine
-/// rather than mocked - same "generate/delete real fixtures" precedent as
-/// <see cref="LibraryFolderScannerTests"/>.
-/// </summary>
 public class LibraryHealthServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -70,8 +64,6 @@ public class LibraryHealthServiceTests : IDisposable
     [Fact]
     public async Task Verify_AcrossSeveralPages_ChecksEveryIssueOnce()
     {
-        // Two per page over five issues (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md section 4.4): the id
-        // cursor must reach the last, partial page, and a missing file on a later page is counted exactly once.
         var present = new[] { AddIssue("a.cbz"), AddIssue("b.cbz"), AddIssue("d.cbz") };
         var missing = new[] { AddIssue("c-gone.cbz", createFile: false), AddIssue("e-gone.cbz", createFile: false) };
 
@@ -163,7 +155,7 @@ public class LibraryHealthServiceTests : IDisposable
 
         var first = await service.VerifyAsync(new Progress<(int, int)>());
         var second = await service.VerifyAsync(new Progress<(int, int)>());
-        Assert.Equal(0, second.ConfirmedMissingCount); // would be 1 at the default threshold of 2
+        Assert.Equal(0, second.ConfirmedMissingCount);
 
         var third = await service.VerifyAsync(new Progress<(int, int)>());
         Assert.Equal(1, third.ConfirmedMissingCount);
@@ -212,7 +204,7 @@ public class LibraryHealthServiceTests : IDisposable
         Assert.False(presentAfter.FileIsMissing);
         Assert.Equal(0, presentAfter.MissingVerificationCount);
         Assert.False(presentAfter.MissingAcknowledged);
-        Assert.True(presentAfter.IsContentEmpty); // only full Verify probes present archives
+        Assert.True(presentAfter.IsContentEmpty);
         Assert.True(presentAfter.Series!.EmptyRowAcknowledged);
         var missingAfter = verify.Issues.Find(missingId)!;
         Assert.True(missingAfter.FileIsMissing);
@@ -254,14 +246,9 @@ public class LibraryHealthServiceTests : IDisposable
         Assert.False(context.Issues.Find(otherId)!.FileIsMissing);
     }
 
-    // ===================== Empty Rows: content-empty probe (docs/superpowers/specs/2026-09-17-
-    // series-name-matching-and-empty-row-cleanup-design.md) - piggybacks on this same sweep rather
-    // than a second full-library pass. =====================
-
     [Fact]
     public async Task Verify_FlagsContentEmpty_ForUnopenableFile()
     {
-        // Plain text, not a real archive - PageDecodeCore.TryOpenProvider can't open it at all.
         int issueId = AddIssue("corrupt.cbz");
 
         var result = await CreateService().VerifyAsync(new Progress<(int, int)>());
@@ -269,7 +256,7 @@ public class LibraryHealthServiceTests : IDisposable
         Assert.Equal(1, result.ContentEmptyNow);
         using var context = new PaperbunkrDbContext(_dbOptions);
         Assert.True(context.Issues.Find(issueId)!.IsContentEmpty);
-        Assert.False(context.Issues.Find(issueId)!.FileIsMissing); // present, just unreadable
+        Assert.False(context.Issues.Find(issueId)!.FileIsMissing);
     }
 
     [Fact]
@@ -311,7 +298,6 @@ public class LibraryHealthServiceTests : IDisposable
     [Fact]
     public async Task Verify_DoesNotFlagContentEmpty_ForMissingFile()
     {
-        // A missing file has nothing to probe - that case belongs to Missing Files, not Empty Rows.
         int issueId = AddIssue("gone.cbz", createFile: false);
 
         var result = await CreateService().VerifyAsync(new Progress<(int, int)>());
@@ -324,14 +310,13 @@ public class LibraryHealthServiceTests : IDisposable
     [Fact]
     public async Task Verify_ClearsContentEmpty_WhenFileBecomesReadable()
     {
-        int issueId = AddIssue("was-corrupt.cbz"); // garbage text, unopenable
+        int issueId = AddIssue("was-corrupt.cbz");
         await CreateService().VerifyAsync(new Progress<(int, int)>());
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
             Assert.True(context.Issues.Find(issueId)!.IsContentEmpty);
         }
 
-        // Same path, now a real readable archive.
         string path = Path.Combine(_root, "was-corrupt.cbz");
         File.Delete(path);
         CbzFixture.Create(path, pageCount: 1);
@@ -341,10 +326,6 @@ public class LibraryHealthServiceTests : IDisposable
         using var verify = new PaperbunkrDbContext(_dbOptions);
         Assert.False(verify.Issues.Find(issueId)!.IsContentEmpty);
     }
-
-    // ===================== Dismissals expire (docs/superpowers/specs/2026-09-28-library-health-
-    // dismissed-rows-design.md) - a dismissal covers one missing/empty episode, so a later
-    // recurrence shows up in Library Health again instead of staying silently hidden. =====================
 
     [Fact]
     public async Task Verify_FileBackOnDisk_ClearsMissingAcknowledged()
@@ -384,7 +365,7 @@ public class LibraryHealthServiceTests : IDisposable
             healthyId = healthy.Id;
         }
 
-        int corruptId = AddIssue("corrupt.cbz"); // garbage text, still unopenable
+        int corruptId = AddIssue("corrupt.cbz");
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
             context.Issues.Find(corruptId)!.EmptyRowAcknowledged = true;
@@ -441,10 +422,6 @@ public class LibraryHealthServiceTests : IDisposable
         Assert.True(verify.Series.Find(seriesId)!.EmptyRowAcknowledged);
     }
 
-    // ===================== Scanning: missing-file handling (docs/superpowers/specs/2026-09-06-
-    // scan-missing-file-handling-design.md) - the drive-reachability guard the unattended auto-
-    // remove-on-scan path needs and the manual "Remove All Confirmed Missing" button doesn't. =====================
-
     [Fact]
     public void IsPathRootReachable_ExistingRoot_ReturnsTrue()
     {
@@ -455,7 +432,6 @@ public class LibraryHealthServiceTests : IDisposable
     [Fact]
     public void IsPathRootReachable_NonexistentDriveLetter_ReturnsFalse()
     {
-        // "?:" is not a valid drive letter on any real Windows install - stands in for "unplugged".
         Assert.False(LibraryHealthService.IsPathRootReachable(@"?:\comics\gone.cbz"));
     }
 

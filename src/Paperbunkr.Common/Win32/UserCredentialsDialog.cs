@@ -8,10 +8,6 @@ using System.Text;
 
 namespace cYo.Common.Win32
 {
-	// TODO(Paperbunkr): originally derived from System.Windows.Forms.CommonDialog (for
-	// ShowDialog()/RunDialog(hwndOwner) integration with the WinForms message loop). Rewritten as
-	// a plain class exposing ShowDialog(IntPtr) directly -- the underlying behavior is a native
-	// CredUIPromptForCredentials call keyed off a raw HWND, nothing WinForms-specific about it.
 	public class UserCredentialsDialog : IDisposable
 	{
 		[SuppressUnmanagedCodeSecurity]
@@ -259,7 +255,6 @@ namespace cYo.Common.Win32
 			Banner = banner;
 		}
 
-		/// <summary>Shows the native credential prompt. Returns true if the user confirmed (OK), false on cancel.</summary>
 		public bool ShowDialog(IntPtr hwndOwner = default)
 		{
 			return RunDialog(hwndOwner);

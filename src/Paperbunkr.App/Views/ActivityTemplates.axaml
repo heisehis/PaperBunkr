@@ -6,17 +6,11 @@
                     xmlns:models="using:Paperbunkr.App.Models"
                     xmlns:controls="using:Paperbunkr.App.Controls">
 
-    <!-- Shared row templates for the Activity Center peek + drawer (docs/superpowers/specs/
-         2026-09-03-activity-center-design.md). Each host ItemsControl's DataContext is the
-         ActivityCenterViewModel, so row commands bind through $parent[ItemsControl].DataContext. -->
-
     <DataTemplate x:Key="ActivityJobRowTemplate" DataType="models:ActivityJob">
         <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}"
                 Padding="8,8" Margin="0,2">
             <StackPanel Spacing="3">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                    <!-- The job's kind icon (a per-source glyph), ringed by a determinate progress arc while it runs
-                         (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #21). -->
                     <Panel Grid.Column="0" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
                         <controls:ProgressArcRing Fraction="{Binding Fraction}" IsIndeterminate="{Binding IsIndeterminate}" IsVisible="{Binding IsRunning}" />
                         <fi:SymbolIcon FontSize="{StaticResource PbIconSizeXs}" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -58,7 +52,6 @@
         </Border>
     </DataTemplate>
 
-    <!-- Section heading between groups of running jobs in the drawer's Active tab (ActivityJobGrouping). -->
     <DataTemplate x:Key="ActivityGroupHeaderTemplate" DataType="models:ActivityGroupHeader">
         <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,8,0,2">
             <TextBlock Text="{Binding Title}" FontSize="{DynamicResource PbFontSizeMicro}" FontWeight="Bold"

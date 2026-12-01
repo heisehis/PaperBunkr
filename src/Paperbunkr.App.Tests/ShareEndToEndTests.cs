@@ -13,12 +13,6 @@ using Paperbunkr.Sharing.Server;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The host stack end to end (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md P1):
-/// a real .cbz on disk, the EF-backed catalog, the archive page source, and the real HTTPS server on
-/// an ephemeral loopback port. Runs under <see cref="AvaloniaTestCollection"/> because page
-/// downscaling needs Avalonia's render interface.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class ShareEndToEndTests : IAsyncLifetime
 {
@@ -53,7 +47,6 @@ public sealed class ShareEndToEndTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         var catalog = new DbShareCatalogSource(() => new PaperbunkrDbContext(_options), () => new ShareScope { Mode = ShareMode.All });
-        // No pre-generated cover on the host: forces the "decode page 1" cover path.
         _pages = new ArchivePageSource(() => new PaperbunkrDbContext(_options), effectiveCoverPath: _ => null);
         var cert = new CertificateManager(Path.Combine(_root, "cert")).GetOrCreate();
         _server = new ShareServer(
@@ -85,7 +78,7 @@ public sealed class ShareEndToEndTests : IAsyncLifetime
         Assert.Contains("\"title\":\"One\"", json);
         Assert.DoesNotContain("Saga 001.cbz", json);
         Assert.DoesNotContain(_root, json);
-        Assert.DoesNotContain("\"rating\":", json, StringComparison.OrdinalIgnoreCase); // personal rating (communityRating/ageRating are fine)
+        Assert.DoesNotContain("\"rating\":", json, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -167,7 +160,7 @@ public sealed class ShareEndToEndTests : IAsyncLifetime
         Assert.Equal(1, _pages.OpenArchiveCount);
 
         await Task.Delay(50);
-        await _http.GetAsync($"/v1/issues/{_issueId}/pages/0"); // Acquire() evicts idle entries first, then reopens
+        await _http.GetAsync($"/v1/issues/{_issueId}/pages/0");
 
         Assert.Equal(1, _pages.OpenArchiveCount);
     }

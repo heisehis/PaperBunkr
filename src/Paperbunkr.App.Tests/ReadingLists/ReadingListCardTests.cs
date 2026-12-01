@@ -8,7 +8,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.Tests.ReadingLists;
 
-/// <summary>The gallery's wide list cards and their caps type caption (docs/superpowers/specs/2026-10-20-reading-lists-visual-identity-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingListCardTests : IDisposable
 {
@@ -81,17 +80,16 @@ public class ReadingListCardTests : IDisposable
         Assert.Equal(ReadingGalleryView.MinCardWidth + ReadingGalleryView.CardGap, layout.Cell);
     }
 
-    // 3 folders (3 across), 5 lists (2 across): folders 0-2, lists 3-7.
     [Theory]
-    [InlineData(true, 0, 3)]     // down from the first folder: the first list
-    [InlineData(true, 1, 3)]     // column 1 of 3 maps to list column 0 (1 * 2 / 3)
-    [InlineData(true, 2, 4)]     // column 2 of 3 maps to list column 1
-    [InlineData(true, 3, 5)]     // within the lists: down a row
-    [InlineData(true, 6, 7)]     // list rows are (3,4) (5,6) (7): down from the middle row reaches the short last row
-    [InlineData(true, 7, null)]  // bottom row, nothing below
-    [InlineData(false, 3, 0)]    // up from list column 0 -> folder column 0
-    [InlineData(false, 4, 1)]    // up from list column 1 -> folder column 1 (1 * 3 / 2 = 1)
-    [InlineData(false, 5, 3)]    // within the lists: up a row
+    [InlineData(true, 0, 3)]
+    [InlineData(true, 1, 3)]
+    [InlineData(true, 2, 4)]
+    [InlineData(true, 3, 5)]
+    [InlineData(true, 6, 7)]
+    [InlineData(true, 7, null)]
+    [InlineData(false, 3, 0)]
+    [InlineData(false, 4, 1)]
+    [InlineData(false, 5, 3)]
     public void Vertical_CrossesTheSeamBetweenFolderAndListBands(bool down, int index, int? target)
     {
         var result = ReadingGalleryNavigation.Vertical(down, index, folders: 3, total: 8, folderColumns: 3, listColumns: 2);
@@ -109,18 +107,15 @@ public class ReadingListCardTests : IDisposable
     [Fact]
     public void Vertical_FromAShortFolderRow_AndPastAShortListRow_Clamp()
     {
-        // 4 folders, 3 across: row 0 = 0-2, row 1 = 3. Down from folder 2 lands on the last folder (3), not past it.
         Assert.Equal(3, ReadingGalleryNavigation.Vertical(true, 2, folders: 4, total: 6, folderColumns: 3, listColumns: 2).Target);
-        // 3 lists, 2 across: row 0 = 4-5, row 1 = 6. Down from list column 1 of row 0 lands on the last list.
         Assert.Equal(6, ReadingGalleryNavigation.Vertical(true, 5, folders: 4, total: 7, folderColumns: 3, listColumns: 2).Target);
-        // Only folders: down from the last row goes nowhere.
         Assert.Null(ReadingGalleryNavigation.Vertical(true, 3, folders: 4, total: 4, folderColumns: 3, listColumns: 2).Target);
     }
 
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]
-    [InlineData(3, true)]   // first list
+    [InlineData(3, true)]
     [InlineData(4, false)]
     public void IsFirstColumn_IsPerBand(int index, bool expected) =>
         Assert.Equal(expected, ReadingGalleryNavigation.IsFirstColumn(index, folders: 3, folderColumns: 3, listColumns: 2));
@@ -171,7 +166,7 @@ public class ReadingListCardTests : IDisposable
         Assert.True(tile.ShowSynopsis);
         Assert.Equal("Not started", tile.FooterLeft);
         Assert.False(tile.IsFinished);
-        Assert.Equal(string.Empty, tile.FooterRight);   // no reading pace in an empty database, so no forecast
+        Assert.Equal(string.Empty, tile.FooterRight);
     }
 
     [Fact]

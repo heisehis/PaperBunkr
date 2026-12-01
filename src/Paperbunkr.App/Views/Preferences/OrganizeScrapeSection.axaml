@@ -12,18 +12,12 @@
              x:Class="Paperbunkr.App.Views.Preferences.OrganizeScrapeSection"
              x:DataType="vm:OrganizeScrapeSettingsViewModel">
 
-    <!-- Preferences -> Organize & Scrape (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md 8), split into three
-         tabs (docs/superpowers/specs/2026-09-26-preferences-reader-organize-tabs-design.md): Scrape / Filters & names / Organize. Title and
-         tab strip stay put; each tab's panel scrolls on its own. Save is one action for the whole ScrapeSettings row, pinned below the panel
-         on the two tabs that hold those settings (the Organize tab's profiles manage themselves). Pb* tokens only. No secrets here: the
-         ComicVine key is under Connections. Copy says "the source" where a setting applies to whichever provider a scrape runs on. -->
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="28,20,0,0">
         <TextBlock Grid.Row="0" Classes="pbTextHeading" Text="Organize &amp; Scrape" Margin="0,0,0,14" />
         <pref:SettingsTabStrip Grid.Row="1" Tabs="{Binding Tabs}" AutomationProperties.Name="Organize and Scrape tabs" />
 
         <Panel Grid.Row="2">
 
-            <!-- SCRAPE -->
             <ScrollViewer IsVisible="{Binding Tabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=scrape}">
                 <StackPanel Margin="0,16,28,24" Spacing="20">
                     <TextBlock Text="Right-click comics or a series and choose Scrape to match them and fill in their details. These options control how a scrape behaves."
@@ -137,7 +131,6 @@
                         </pref:SettingsRow>
                     </StackPanel>
 
-                    <!-- Automation (docs/superpowers/specs/2026-10-21-scraper-organizer-b-speed-core-design.md section 8, and the C spec's review queue). -->
                     <StackPanel Tag="organizeScrape.automation">
                         <TextBlock Classes="settingsGroupCaption" Text="AUTOMATION" />
 
@@ -242,7 +235,6 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Which source wins (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 4). -->
                     <StackPanel Tag="organizeScrape.fieldSources" Spacing="8">
                         <TextBlock Classes="settingsGroupCaption" Text="WHICH SOURCE WINS" />
                         <Grid ColumnDefinitions="*,Auto" MaxWidth="640" HorizontalAlignment="Left">
@@ -272,7 +264,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- FILTERS & NAMES -->
             <ScrollViewer IsVisible="{Binding Tabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=filters}">
                 <StackPanel Margin="0,16,28,24" Spacing="20">
 
@@ -336,7 +327,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- ORGANIZE -->
             <ScrollViewer IsVisible="{Binding Tabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=organize}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
                     <StackPanel Tag="organizeScrape.profiles" Spacing="10" IsVisible="{Binding Profiles, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -349,7 +339,6 @@
             </ScrollViewer>
         </Panel>
 
-        <!-- Save footer: the whole ScrapeSettings row in one write; hidden on the Organize tab. Edits survive tab switches (one view model). -->
         <Border Grid.Row="3" IsVisible="{Binding IsSaveFooterVisible}" Margin="0,0,28,0" Padding="0,10,0,14"
                 BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0">
             <StackPanel Orientation="Horizontal" Spacing="12">

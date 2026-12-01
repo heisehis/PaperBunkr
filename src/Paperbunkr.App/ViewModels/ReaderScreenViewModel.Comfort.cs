@@ -11,22 +11,16 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The reader's comfort features (docs/superpowers/specs/2026-09-25-comic-reader-comfort-design.md): the session stats chip, eye-rest nudges and the warm shift. All three hang off one
-/// <see cref="ReadingSessionClock"/> and one 10-second timer, so the per-page-turn paths stay O(1). Kept in its own file so the already-large reader view model does not grow further.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
     private static readonly TimeSpan SessionTickInterval = TimeSpan.FromSeconds(10);
 
-    /// <summary>A nudge toast that was never answered is treated as gone after this long (the toast host does not tell us when the user dismissed it).</summary>
     private static readonly TimeSpan NudgeToastLifetime = TimeSpan.FromMinutes(2);
 
     private ReadingSessionClock? _sessionClockField;
     private DispatcherTimer? _sessionTimer;
     private bool _userPresent;
 
-    /// <summary>The current time; a test seam.</summary>
     internal Func<DateTime> NowProvider { get; set; } = () => DateTime.Now;
 
     private ReadingSessionClock SessionClock => _sessionClockField ??= CreateSessionClock();
@@ -38,10 +32,8 @@ public partial class ReaderScreenViewModel
         return clock;
     }
 
-    /// <summary>The stats chip's live numbers, for tests and the perf overlay.</summary>
     internal ReadingSessionClock Session => SessionClock;
 
-    /// <summary>Called by the screen while it decides whether the reader is showing in an active window: only then does reading time accrue.</summary>
     public void SetUserPresent(bool present)
     {
         if (_userPresent == present)
@@ -56,19 +48,10 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    // ===================== Active time per issue (smart features §4.1) =====================
-
     private TimeSpan _issueActiveBaseline;
 
-    /// <summary>The visit clock runs across issues; this marks where the issue just opened starts on it.</summary>
     private void MarkIssueActiveTimeStart() => _issueActiveBaseline = SessionClock.ActiveTime;
 
-    /// <summary>
-    /// Whole seconds of active reading on the open issue, for its <c>ReadingEvent</c> row. Read when the issue's session ends, which is
-    /// always before <see cref="EndComfortVisit"/> resets the clock. The clock is first brought up to now, so the stretch since the last
-    /// 10-second tick counts. If the visit restarted while this issue was open (away for <see cref="ReadingSessionClock.NewVisitAfter"/>),
-    /// the clock is below the baseline and only the time since the restart is known.
-    /// </summary>
     private int TakeIssueActiveSeconds()
     {
         SessionClock.Tick(NowProvider(), _userPresent);
@@ -78,12 +61,8 @@ public partial class ReaderScreenViewModel
         return (int)Math.Floor(forIssue.TotalSeconds);
     }
 
-    /// <summary>Called by the screen for every key press, click and wheel turn over the reader (and by gamepad frames).</summary>
     public void NoteReaderInput() => SessionClock.NoteInput(NowProvider());
 
-    // ===================== Stats chip (#17) =====================
-
-    /// <summary>Whether the chip is showing: the Preferences default at open, flipped for this visit by <see cref="ToggleSessionHudCommand"/>.</summary>
     [ObservableProperty]
     private bool _isSessionHudVisible;
 
@@ -120,14 +99,11 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    // ===================== Eye-rest nudges (#18) =====================
-
     private BreakNudgePolicy _nudgePolicy = new(TimeSpan.FromMinutes(20));
     private bool _breakNudgesEnabled;
     private ToastRequest? _nudgeToast;
     private DateTime _nudgeShownAt;
 
-    /// <summary>Raised to close a toast that <see cref="ToastRequested"/> showed and that has actions (so it would otherwise stay); <see cref="MainViewModel"/> wires it to the toast host.</summary>
     public event Action<ToastRequest>? ToastCloseRequested;
 
     private void OnBreakStarted()
@@ -138,7 +114,6 @@ public partial class ReaderScreenViewModel
 
     private void EvaluateBreakNudge()
     {
-        // Never while the reader is away (hidden, or its window inactive): the clock is not counting then either.
         if (!_breakNudgesEnabled || !_userPresent)
         {
             return;
@@ -181,15 +156,12 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    // ===================== Warm shift (#18) =====================
-
     private bool _warmShiftEnabled;
     private int _warmShiftStrength;
     private int _warmShiftStart = 1260;
     private int _warmShiftEnd = 420;
     private bool? _warmShiftForced;
 
-    /// <summary>The warm tint on the pages right now, 0-1, bound to <c>PageCanvas.Warmth</c>.</summary>
     [ObservableProperty]
     private double _warmth;
 
@@ -208,9 +180,6 @@ public partial class ReaderScreenViewModel
         Warmth = on ? WarmShiftSchedule.WarmthFor(_warmShiftStrength) : 0;
     }
 
-    // ===================== Settings, timer and visit lifetime =====================
-
-    /// <summary>Applies the comfort settings; called from <see cref="RefreshDisplaySettings"/> with the raw settings and the profile-overlaid copy (a profile may set the chip and the tint).</summary>
     private void ApplyComfortSettings(AppSettings appSettings, AppSettings effective)
     {
         _breakNudgesEnabled = appSettings.BreakNudgesEnabled;
@@ -234,7 +203,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Starts the 10-second timer if it is not already running; called when an issue is loaded.</summary>
     private void StartSessionTimer()
     {
         if (_sessionTimer is null)
@@ -249,7 +217,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Test seam, same rationale as <see cref="OnSkippedPagesHintExpired"/>.</summary>
     internal void OnSessionTick(object? sender, EventArgs e)
     {
         var now = NowProvider();
@@ -264,7 +231,6 @@ public partial class ReaderScreenViewModel
         RecomputeWarmth();
     }
 
-    /// <summary>Leaving the reader ends the visit: the clock starts over, the nudge toast closes and the session-only warm shift override is dropped (called from <c>GoBack</c>).</summary>
     private void EndComfortVisit()
     {
         _sessionTimer?.Stop();

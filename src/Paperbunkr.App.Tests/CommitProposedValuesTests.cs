@@ -8,10 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library's "Commit proposed values" action (docs/superpowers/specs/2026-10-11-proposed-values-design.md): accepted, filename-inferred values are written into the
-/// books' own fields, as one undo step, and a book with nothing to commit is left alone. Same temp-SQLite harness as <see cref="LibraryBulkActionsTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CommitProposedValuesTests : IDisposable
 {
@@ -51,7 +47,6 @@ public class CommitProposedValuesTests : IDisposable
         return vm;
     }
 
-    /// <summary>One issue whose number and year only exist as accepted proposals (what a scan of "Alpha 005 (1999).cbz" leaves), and one that has everything stored.</summary>
     private (int Proposed, int Complete) Seed()
     {
         using var context = PaperbunkrDb.CreateContext();

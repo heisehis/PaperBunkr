@@ -5,11 +5,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="LruCache{TKey,TValue}"/> directly - cheap fake values, no real
-/// Bitmaps/files needed (that's <see cref="CoverImageCacheTests"/>'s job, for the one real caller
-/// today). No Avalonia app context needed.
-/// </summary>
 public class LruCacheTests
 {
     private sealed class TrackedDisposable : IDisposable
@@ -41,7 +36,7 @@ public class LruCacheTests
         cache.Add(1, "a");
         cache.Add(2, "b");
 
-        cache.Add(3, "c"); // 1 was never touched since being added - least recently used
+        cache.Add(3, "c");
 
         Assert.Equal(2, cache.Count);
         Assert.False(cache.TryGetValue(1, out _));
@@ -56,7 +51,7 @@ public class LruCacheTests
         cache.Add(1, "a");
         cache.Add(2, "b");
 
-        cache.TryGetValue(1, out _); // touch 1 - now 2 is the least recently used
+        cache.TryGetValue(1, out _);
         cache.Add(3, "c");
 
         Assert.True(cache.TryGetValue(1, out _), "touched entry should survive eviction");
@@ -67,11 +62,6 @@ public class LruCacheTests
     [Fact]
     public void Add_ExceedingCapacity_DoesNotDisposeEvictedValue()
     {
-        // CoverImageCache hands out the same Bitmap instance it stores here, and callers bind it
-        // straight into a long-lived view-model property - eviction can't safely assume nothing
-        // else still references it. A real crash (ObjectDisposedException out of
-        // Image.MeasureOverride, opening Smart Lists after Library had evicted entries still
-        // shown on-screen) is what proved the old dispose-on-evict behavior unsafe.
         var cache = new LruCache<int, TrackedDisposable>(capacity: 1);
         var first = new TrackedDisposable();
         var second = new TrackedDisposable();
@@ -90,7 +80,7 @@ public class LruCacheTests
         cache.Add(1, "a");
         cache.Add(2, "b");
 
-        cache.Add(1, "a-updated"); // same key - replace, not a third entry
+        cache.Add(1, "a-updated");
 
         Assert.Equal(2, cache.Count);
         Assert.True(cache.TryGetValue(1, out var value) && value == "a-updated");
@@ -127,8 +117,6 @@ public class LruCacheTests
     [Fact]
     public void Remove_DoesNotDisposeTheValue()
     {
-        // Same rationale as eviction (Add_ExceedingCapacity_DoesNotDisposeEvictedValue) - a caller
-        // may still hold this exact instance bound into a live view.
         var cache = new LruCache<int, TrackedDisposable>(capacity: 3);
         var value = new TrackedDisposable();
         cache.Add(1, value);
@@ -156,10 +144,6 @@ public class LruCacheTests
     [Fact]
     public async Task ConcurrentReadsAndWrites_DoNotThrow_AndStayBounded()
     {
-        // The cache is now locked internally so CoverImageCache.Get can run off the UI thread
-        // (HomeScreenViewModel.LoadFromDatabaseAsync). Before the lock this hammering reliably
-        // threw (LinkedList/Dictionary corruption) - the read path mutates the recency list, so a
-        // concurrent TryGetValue + Add is enough.
         const int capacity = 64;
         var cache = new LruCache<int, int>(capacity);
 

@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>The fill-only / never-overwrite-a-user-edit rules (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §3.4, §4).</summary>
 public class BookMetadataApplierTests
 {
     private static readonly DateTime Now = new(2026, 10, 26, 12, 0, 0, DateTimeKind.Utc);
@@ -52,7 +51,7 @@ public class BookMetadataApplierTests
         Assert.Equal("Dune Chronicles", book.BookSeries!.Name);
         Assert.Equal(2f, book.SeriesIndex);
         Assert.Equal("Desert planet.", book.Summary);
-        Assert.Equal(3.5f, book.Rating); // normalised to a 0.5 step
+        Assert.Equal(3.5f, book.Rating);
         Assert.Equal(new[] { "SF", "Classic" }, book.Tags.Where(t => t.Field == BookTagField.Genre).Select(t => t.Value));
         Assert.Equal(new[] { "favorite" }, book.Tags.Where(t => t.Field == BookTagField.Tags).Select(t => t.Value));
 
@@ -94,7 +93,7 @@ public class BookMetadataApplierTests
         Assert.Null(book.Publisher);
         Assert.DoesNotContain(BookFields.Publisher, changed);
         Assert.DoesNotContain(book.Tags, t => t.Field == BookTagField.Genre);
-        Assert.Contains(book.Tags, t => t.Field == BookTagField.Tags); // other fields still fill
+        Assert.Contains(book.Tags, t => t.Field == BookTagField.Tags);
         Assert.Equal(BookFieldSourceKind.Manual, book.FieldSources.Single(s => s.Field == BookFields.Publisher).Source);
     }
 
@@ -154,7 +153,6 @@ public class BookMetadataApplierTests
     [InlineData(9f, 5f)]
     public void BookRating_Normalize(float? input, float? expected)
     {
-        // 0.2 rounds to 0 which is "no stars": callers treat that like unrated. The helper only guarantees the 0.5 grid and the 5 cap.
         Assert.Equal(expected is 0f ? 0f : expected, BookRating.Normalize(input));
     }
 }

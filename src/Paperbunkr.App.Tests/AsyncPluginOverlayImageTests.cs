@@ -4,13 +4,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="AsyncPluginOverlayImage"/>'s cache-hit path and generation guard - the
-/// DrawThumbnailOverlay-hook anchor (docs/superpowers/specs/2026-09-05-plugin-api-v2-remaining-
-/// hooks-plan.md §12). Same rationale as <see cref="AsyncCoverImageTests"/> for not pumping the
-/// real background-decode + <c>Dispatcher.UIThread.Post</c> path here (headless dispatcher timing
-/// is flaky in this env) - <see cref="AsyncPluginOverlayImage.Apply"/> is exercised directly.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class AsyncPluginOverlayImageTests
 {
@@ -40,7 +33,7 @@ public class AsyncPluginOverlayImageTests
     {
         var image = new Image();
         AsyncPluginOverlayImage.SetSourceId(image, 701);
-        Assert.Null(image.Source); // no cache entry yet (no PluginHost) - starts null either way
+        Assert.Null(image.Source);
 
         AsyncPluginOverlayImage.SetSourceId(image, null);
 
@@ -52,7 +45,7 @@ public class AsyncPluginOverlayImageTests
     {
         var decoded = MakeOnePixelBitmap();
         var image = new Image();
-        AsyncPluginOverlayImage.SetSourceId(image, 702); // generation -> 1
+        AsyncPluginOverlayImage.SetSourceId(image, 702);
 
         AsyncPluginOverlayImage.Apply(image, issueId: 702, generation: 1, decoded);
 
@@ -64,19 +57,19 @@ public class AsyncPluginOverlayImageTests
     {
         var staleDecode = MakeOnePixelBitmap();
         var image = new Image();
-        AsyncPluginOverlayImage.SetSourceId(image, 703); // generation -> 1
-        AsyncPluginOverlayImage.SetSourceId(image, 704); // container recycled: generation -> 2
+        AsyncPluginOverlayImage.SetSourceId(image, 703);
+        AsyncPluginOverlayImage.SetSourceId(image, 704);
 
         AsyncPluginOverlayImage.Apply(image, issueId: 703, generation: 1, staleDecode);
 
-        Assert.Null(image.Source); // the overlay for 703 must not land on a container now showing 704
+        Assert.Null(image.Source);
     }
 
     [Fact]
     public void Apply_WithANullOverlay_CachesTheNoOverlayResult_AndClearsSource()
     {
         var image = new Image();
-        AsyncPluginOverlayImage.SetSourceId(image, 705); // generation -> 1
+        AsyncPluginOverlayImage.SetSourceId(image, 705);
 
         AsyncPluginOverlayImage.Apply(image, issueId: 705, generation: 1, decoded: null);
 

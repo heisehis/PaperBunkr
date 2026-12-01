@@ -9,7 +9,6 @@
              x:Class="Paperbunkr.App.Views.NewPluginDialogView"
              x:DataType="vm:NewPluginDialogViewModel">
 
-    <!-- docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A3 -->
     <controls:DialogCard Title="New plugin" Subtitle="Creates a starter plugin in your plugins folder." Size="Medium"
                          CloseCommand="{Binding CancelCommand}">
         <StackPanel Spacing="16">

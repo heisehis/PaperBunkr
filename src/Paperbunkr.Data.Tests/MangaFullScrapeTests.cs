@@ -7,17 +7,11 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The full MangaBaka scrape (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §14): the provider reads every useful field including tag weights, and a refresh of a confirmed manga
-/// series follows the three tiers (always applied / blank-only else candidate / suggested only).
-/// </summary>
 public class MangaFullScrapeTests : IDisposable
 {
     private readonly MangaTestDb _db = new();
 
     public void Dispose() => _db.Dispose();
-
-    // ---------- the provider reads the fields ----------
 
     private const string RealisticResponse = """
         {
@@ -84,7 +78,7 @@ public class MangaFullScrapeTests : IDisposable
         Assert.Equal(IssueTagWeight.Defining, tags.Single(t => t.Name == "Gangs").Weight);
         Assert.Equal("Activities", tags.Single(t => t.Name == "Gangs").Category);
         Assert.Equal(IssueTagWeight.Incidental, tags.Single(t => t.Name == "Slavery").Weight);
-        Assert.Equal(IssueTagWeight.Unset, tags.Single(t => t.Name == "Smoking").Weight);   // "unweighted"
+        Assert.Equal(IssueTagWeight.Unset, tags.Single(t => t.Name == "Smoking").Weight);
         Assert.True(tags.Single(t => t.Name == "Yandere").IsSpoiler);
     }
 
@@ -97,8 +91,6 @@ public class MangaFullScrapeTests : IDisposable
 
         Assert.Equal("999", metadata.MergedWithId);
     }
-
-    // ---------- a refresh of a confirmed series ----------
 
     private sealed class FakeProvider : IMetadataProvider
     {
@@ -202,7 +194,7 @@ public class MangaFullScrapeTests : IDisposable
         int id = Confirmed(3, e =>
         {
             e.Values.Tags.Clear();
-            e.Values.Tags.Add(new MangaTagValue("Gangs", "Activities", IssueTagWeight.Incidental));   // set by the user
+            e.Values.Tags.Add(new MangaTagValue("Gangs", "Activities", IssueTagWeight.Incidental));
             e.Values.Tags.Add(new MangaTagValue("Smoking", "Activities", IssueTagWeight.Unset));
             e.Values.Tags.Add(new MangaTagValue("My Own Tag", "Uncategorized", IssueTagWeight.Core));
         });
@@ -215,7 +207,6 @@ public class MangaFullScrapeTests : IDisposable
 
         await Refresh(id, provider);
 
-        // Tags was edited by hand so it is locked: the provider leaves it entirely alone.
         using var context = _db.CreateContext();
         var series = context.Series.Include(s => s.SeriesTags).Single();
         Assert.Equal(IssueTagWeight.Incidental, series.SeriesTags.Single(t => t.Value == "Gangs").Weight);
@@ -231,7 +222,6 @@ public class MangaFullScrapeTests : IDisposable
         provider.ById["42"] = Rich(tags: new[] { Tag("Gangs", IssueTagWeight.Incidental, category: "Activities"), Tag("Smoking", IssueTagWeight.Unset, category: "Activities") });
         await Refresh(id, provider);
 
-        // Someone sets Gangs to Core on the series without it counting as a hand edit of the whole list (a provider-sourced second refresh follows).
         using (var context = _db.CreateContext())
         {
             var gangs = context.SeriesTagRows.Single(t => t.Value == "Gangs");
@@ -244,9 +234,9 @@ public class MangaFullScrapeTests : IDisposable
 
         using var verify = _db.CreateContext();
         var tags = verify.SeriesTagRows.Where(t => t.Field == IssueTagField.Tags).ToList();
-        Assert.Equal(IssueTagWeight.Core, tags.Single(t => t.Value == "Gangs").Weight);          // set: kept
-        Assert.Equal(IssueTagWeight.Recurrent, tags.Single(t => t.Value == "Smoking").Weight);   // was unset: filled
-        Assert.Equal(IssueTagWeight.Core, tags.Single(t => t.Value == "Brand New").Weight);       // new: added with its weight
+        Assert.Equal(IssueTagWeight.Core, tags.Single(t => t.Value == "Gangs").Weight);
+        Assert.Equal(IssueTagWeight.Recurrent, tags.Single(t => t.Value == "Smoking").Weight);
+        Assert.Equal(IssueTagWeight.Core, tags.Single(t => t.Value == "Brand New").Weight);
     }
 
     [Fact]
@@ -288,8 +278,6 @@ public class MangaFullScrapeTests : IDisposable
         Assert.All(chapters.Skip(1), c => Assert.Contains(c.Tags, t => t.Value == "Gangs"));
     }
 
-    // ---------- blank is filled, otherwise a candidate ----------
-
     [Fact]
     public async Task AuthorsAndArtists_FillBlankWriterAndPenciller_AndPassToChapters()
     {
@@ -314,7 +302,7 @@ public class MangaFullScrapeTests : IDisposable
     [Fact]
     public async Task ADifferentExistingWriter_IsOfferedNotReplaced()
     {
-        int id = Confirmed(3);   // chapters all credit writer "A"
+        int id = Confirmed(3);
         var provider = new FakeProvider();
         provider.ById["42"] = Rich();
 
@@ -344,7 +332,7 @@ public class MangaFullScrapeTests : IDisposable
     [Fact]
     public async Task ADifferentExistingPublisher_IsOffered()
     {
-        int id = Confirmed(3);   // chapters say publisher "X"
+        int id = Confirmed(3);
         var provider = new FakeProvider();
         provider.ById["42"] = Rich();
 
@@ -384,7 +372,7 @@ public class MangaFullScrapeTests : IDisposable
     [Fact]
     public async Task ALockedField_IsNeverFilledAndNeverReplaced_OnlyOffered()
     {
-        int id = Confirmed(3, e => e.Values.Credits["Writer"] = new List<string>());   // emptied by hand, so locked
+        int id = Confirmed(3, e => e.Values.Credits["Writer"] = new List<string>());
         var provider = new FakeProvider();
         provider.ById["42"] = Rich();
 
@@ -426,8 +414,6 @@ public class MangaFullScrapeTests : IDisposable
         Assert.All(context.Issues, i => Assert.Equal("Pat Author", i.Writer));
     }
 
-    // ---------- always applied ----------
-
     [Fact]
     public async Task TheProvidersRating_AndAlternateTitles_AreStored()
     {
@@ -444,7 +430,7 @@ public class MangaFullScrapeTests : IDisposable
         Assert.Equal(100m, rating.Scale);
         Assert.Equal(new[] { "Gokuraku District", "The Paradise District" }, context.Set<SeriesTitle>().Where(t => t.Type == SeriesTitleType.Localized).Select(t => t.Value).OrderBy(v => v).ToArray());
 
-        await Refresh(id, provider);   // a second refresh updates, never duplicates
+        await Refresh(id, provider);
         using var again = _db.CreateContext();
         Assert.Single(again.ExternalRatings);
     }
@@ -482,8 +468,6 @@ public class MangaFullScrapeTests : IDisposable
         using var context = _db.CreateContext();
         Assert.Equal(SeriesStatus.Ongoing, context.Series.Single().Status);
     }
-
-    // ---------- reading mode is only ever suggested ----------
 
     [Theory]
     [InlineData("manhwa", "ko", ReadingMode.Webtoon)]
@@ -541,8 +525,6 @@ public class MangaFullScrapeTests : IDisposable
         Assert.DoesNotContain(Candidates().List(id), c => c.Field == MetadataProposalField.ReadingMode);
     }
 
-    // ---------- merged series ----------
-
     [Fact]
     public async Task AMergedSeries_IsFollowedToTheLiveEntry_AndLinkedThere()
     {
@@ -558,8 +540,6 @@ public class MangaFullScrapeTests : IDisposable
         Assert.Equal("99", context.ExternalMediaIds.Single().ExternalId);
         Assert.Equal("The live entry", context.Series.Single().Summary);
     }
-
-    // ---------- other series are untouched ----------
 
     [Fact]
     public async Task AComicSeries_StillGetsTheOldBehaviour_AndNoCandidates()
@@ -580,7 +560,6 @@ public class MangaFullScrapeTests : IDisposable
     [Fact]
     public async Task AnUnconfirmedMangaSeries_IsFilledToo_NotOnlyAConfirmedOne()
     {
-        // The case that mattered: most series have never been opened in Edit Series, and a refresh used to fill only the summary, genres and titles.
         int id = _db.SeedSeries(3, (n, issue) => { issue.Publisher = null; issue.Writer = null; });
         var provider = new FakeProvider();
         provider.ById["42"] = Rich(contentRating: "suggestive", tags: new[] { Tag("Gangs", IssueTagWeight.Defining, category: "Activities") });
@@ -606,7 +585,6 @@ public class MangaFullScrapeTests : IDisposable
             Assert.Equal("Sam Artist", i.Penciller);
             Assert.Equal("Teen", i.AgeRating);
         });
-        // It stays unconfirmed: the user has not looked at it yet.
         Assert.Equal(0, series.CanonicalReviewVersion);
         Assert.NotNull(report);
         Assert.Contains("publisher Shueisha", report!.Describe());
@@ -615,7 +593,7 @@ public class MangaFullScrapeTests : IDisposable
     [Fact]
     public async Task AnUnconfirmedSeries_KeepsWhatItsChaptersAlreadySay_AndOffersTheProvidersInstead()
     {
-        int id = _db.SeedSeries(3);   // chapters say publisher "X", writer "A"
+        int id = _db.SeedSeries(3);
         var provider = new FakeProvider();
         provider.ById["42"] = Rich();
 
@@ -647,7 +625,7 @@ public class MangaFullScrapeTests : IDisposable
 
         using var context = _db.CreateContext();
         var chapters = context.Issues.Include(i => i.Tags).OrderBy(i => i.Id).ToList();
-        Assert.Contains(chapters[0].Tags, t => t.Value == "Only In One");   // its own tag survives
+        Assert.Contains(chapters[0].Tags, t => t.Value == "Only In One");
         Assert.DoesNotContain(chapters[1].Tags, t => t.Value == "Only In One");
         Assert.All(chapters, c => Assert.Contains(c.Tags, t => t.Value == "Gangs" && t.Weight == IssueTagWeight.Defining));
         Assert.All(chapters.Skip(1), c => Assert.Equal(IssueTagWeight.Core, c.Tags.Single(t => t.Value == "Shared").Weight));

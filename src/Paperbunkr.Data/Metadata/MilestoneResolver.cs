@@ -6,19 +6,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Milestones timeline (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md §5). Derived from the append-only
-/// <see cref="ReadingEvent"/> log every time, never stored, so a corrected history corrects the timeline and nothing re-announces on
-/// launch. Backfilled rows (the import's fabricated single timestamp per item) are excluded from every rule, so the import cannot mint a
-/// "100th finished" or a 30-day streak.
-/// </summary>
 public static class MilestoneResolver
 {
     public static readonly int[] FinishedLadder = { 1, 10, 50, 100, 250, 500, 1000 };
 
     public static readonly int[] StreakLadder = { 7, 30, 100 };
 
-    /// <summary>A series needs at least this many issues before finishing it counts as completing a run.</summary>
     public const int MinIssuesForCompleteRun = 2;
 
     public static MilestoneData Build(PaperbunkrDbContext context, DateTime nowUtc, TimeZoneInfo? zone = null)
@@ -55,7 +48,6 @@ public static class MilestoneResolver
         var earned = new List<Milestone>();
         var nextUp = new List<MilestoneProgress>();
 
-        // First finish per item, oldest first.
         var firstFinishes = events
             .Where(e => e.Kind == ReadingEventKind.Finished)
             .GroupBy(e => (e.ItemType, e.ItemId))
@@ -63,7 +55,6 @@ public static class MilestoneResolver
             .OrderBy(e => e.TimestampUtc)
             .ToList();
 
-        // Finished-count ladder.
         foreach (int n in FinishedLadder)
         {
             if (firstFinishes.Count >= n)
@@ -84,7 +75,6 @@ public static class MilestoneResolver
             nextUp.Add(new MilestoneProgress($"finished-{nextFinished}", $"{nextFinished} items finished", firstFinishes.Count, nextFinished));
         }
 
-        // Streak ladder: walk the distinct local days in order, tracking the current run.
         var days = events.Select(e => LocalDate(e.TimestampUtc)).Distinct().OrderBy(d => d).ToList();
         var reached = new Dictionary<int, DateOnly>();
         int run = 0;
@@ -118,7 +108,6 @@ public static class MilestoneResolver
             nextUp.Add(new MilestoneProgress($"streak-{nextStreak}", $"{nextStreak}-day reading streak", longest, nextStreak));
         }
 
-        // First complete series: every real issue of a series (>= MinIssuesForCompleteRun) has a finish; the date is when the last one first finished.
         var firstFinishByIssue = firstFinishes
             .Where(e => e.ItemType == ReadingItemType.Comic)
             .ToDictionary(e => e.ItemId, e => e.TimestampUtc);
@@ -135,7 +124,6 @@ public static class MilestoneResolver
             earned.Add(new Milestone("first-complete-series", "First complete series", first.Name, LocalDate(first.At), MilestoneKind.Series));
         }
 
-        // First manga volume.
         var manga = firstFinishes.FirstOrDefault(e =>
             e.ItemType == ReadingItemType.Comic && issueInfo.TryGetValue(e.ItemId, out var i) && i.ContentType == ContentType.Manga);
         if (manga is not null)
@@ -143,14 +131,12 @@ public static class MilestoneResolver
             earned.Add(new Milestone("first-manga-volume", "First manga volume", manga.SeriesTitle ?? string.Empty, LocalDate(manga.TimestampUtc), MilestoneKind.Manga));
         }
 
-        // First book.
         var book = firstFinishes.FirstOrDefault(e => e.ItemType == ReadingItemType.Novel);
         if (book is not null)
         {
             earned.Add(new Milestone("first-book", "First book finished", book.SeriesTitle ?? string.Empty, LocalDate(book.TimestampUtc), MilestoneKind.Book));
         }
 
-        // First goal completed.
         if (goalCompletionDates.Count > 0)
         {
             earned.Add(new Milestone("first-goal", "First goal completed", string.Empty, goalCompletionDates.Min(), MilestoneKind.Goal));
@@ -160,7 +146,6 @@ public static class MilestoneResolver
     }
 }
 
-/// <summary>What <see cref="MilestoneResolver"/> needs to know about one local issue.</summary>
 internal sealed record MilestoneIssue(int Id, int SeriesId, string SeriesName, ContentType ContentType, bool IsPlaceholder);
 
 public sealed record MilestoneData(IReadOnlyList<Milestone> Earned, IReadOnlyList<MilestoneProgress> NextUp, bool OnlyBackfilledHistory);

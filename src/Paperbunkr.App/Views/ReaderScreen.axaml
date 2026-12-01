@@ -14,26 +14,7 @@
              x:DataType="vm:ReaderScreenViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <!--
-    Reader chrome (docs/superpowers/specs/2026-08-25-reader-chrome-design.md) - 4 independent
-    floating "corner clusters" (Navigate/View/Page-turn/Actions) over a full-bleed canvas, plus a
-    right-anchored drawer for everything else, replacing the old always-docked top-toolbar/bottom-bar
-    plus a *separate* fullscreen-only overlay pair. Works the same in both windowed and fullscreen.
-    The persistent thumbnail rail is the one exception - it shows in both states too, which retired
-    the old fullscreen-only horizontal "scrubber" filmstrip entirely (same thumbnails, same
-    click-to-jump, no reason for two separate strips once both states share one chrome system).
-
-    Per-cluster hover reveal (2026-09-16, direct user request - "more reactive... only when I hover
-    above each item"): each of the 4 clusters shows independently while the pointer is over its own
-    corner hotspot (IsNavigateClusterVisible/etc. on ReaderScreenViewModel), not all together on any
-    movement anywhere - that ambient-reveal-everything behavior (ReaderScreenViewModel.ShowChrome
-    used to flip true on every PointerMoved over this whole Grid) has been removed. ShowChrome still
-    exists as an explicit "show everything" override for touch/keyboard (ToggleChromeCommand), which
-    can't hover at all - see that property's own doc comment.
-    -->
-
     <UserControl.Styles>
-        <!-- Thumbnail rail tiles - Pb* tokens in place of the old hardcoded ReaderXxxBrush set. -->
         <Style Selector="Border.thumb">
             <Setter Property="Width" Value="80" />
             <Setter Property="Height" Value="112" />
@@ -43,16 +24,11 @@
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
-        <!-- Selection ring thickened (docs/superpowers/specs/2026-09-14-reader-chrome-redesign-
-             design.md §6) - same PbAccentBrush, just needs more contrast once the rail sidebar itself
-             is translucent rather than opaque. -->
         <Style Selector="Border.thumb.selected">
             <Setter Property="BorderThickness" Value="3" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
         </Style>
 
-        <!-- Chrome cluster small controls - Pb*-token equivalents of the old toolPill/toolIcon/flyoutRow. -->
-        <!-- The pinned reference page rests a little see-through so it never fully hides the page, and solid while hovered. -->
         <Style Selector="Border#PinPanel">
             <Setter Property="Opacity" Value="0.88" />
         </Style>
@@ -67,7 +43,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <!-- Every reader chrome button is 28 tall, text or icon, so the bars match (2026-10-20 Reader pass Q5). -->
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="MinHeight" Value="{DynamicResource PbControlHeight}" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -102,13 +77,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <!-- Per-page progress dots (Page-turn cluster) - small enough that many pages still fit,
-             active dot grows/brightens same idiom as Phase 3's Home hero spotlight dots. -->
-        <!-- Width bound, not literal (docs/superpowers/specs/2026-09-14-reader-chrome-redesign-
-             design.md §4 follow-up, on-screen feedback) - shrinks with page count so a long TPB's
-             dot strip never exceeds its target width/needs a scrollbar. Relative-binding trick since
-             each dot's own DataContext is its ReaderThumbnailSample, not the ViewModel - same pattern
-             this DataTemplate's Command already uses. -->
         <Style Selector="Button.pageDot">
             <Setter Property="Width" Value="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).DotStripItemWidth}" />
             <Setter Property="Height" Value="5" />
@@ -118,20 +86,8 @@
             <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
-            <!-- Dock-style hover magnify (on-screen feedback: "the macOS dock... can we add that to
-                 the progress bar") - RenderTransform set from code-behind's OnPageDotsPointerMoved,
-                 not a Style trigger (needs live distance-from-pointer math per dot, not a fixed
-                 pseudo-class state). RenderTransformOrigin bottom-center so dots grow upward off the
-                 strip's baseline, same direction real Dock icons grow.
-                 Deliberately NO Transition on RenderTransform (tried, made it worse - "it's not
-                 smooth at all"): a CSS-style transition re-targets its own ease from wherever it
-                 currently sits every single PointerMoved tick, so it perpetually chases a moving
-                 target instead of tracking the cursor. The real Dock has no separate transition layer
-                 either - continuous per-frame position updates from real mouse movement (~60Hz+) ARE
-                 the smoothness, directly, with nothing layered on top.
-                 motion: reflow - the active dot's Width transition stays (2026-10-20 UI polish SP5 Q1): RenderTransform belongs to the
-                 magnify above, the neighbouring dots must make room, and only two dots change per page turn. -->
             <Setter Property="RenderTransformOrigin" Value="0.5,1" />
+            <!-- motion: reflow -->
             <Setter Property="Transitions">
                 <Transitions>
                     <DoubleTransition Property="Width" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
@@ -142,7 +98,6 @@
         <Style Selector="Button.pageDot:pointerover">
             <Setter Property="Background" Value="{DynamicResource PbTextFaintBrush}" />
         </Style>
-        <!-- A page with a note: its dot is tinted (an active page's accent still wins). -->
         <Style Selector="Button.pageDot.noted">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         </Style>
@@ -157,26 +112,10 @@
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
 
-        <!-- fi:SymbolIcon inherits each button's Foreground, so the existing
-             Button.clusterIcon/clusterPill/drawerRow .active Foreground Setters recolour the
-             icon on activation for free - no per-icon selector needed. -->
-
-        <!-- Corner clusters - floatingPanel (Primitives.axaml) gives translucent surface + border +
-             elevation shadow + an Opacity DoubleTransition on PbMotionFast/PbMotionEase already;
-             .hidden layers the idle-fade on top without fighting that transition (IsVisible would
-             collapse instantly with no fade, so this uses Opacity + IsHitTestVisible instead). The
-             actual Opacity=0/IsHitTestVisible=False setters for .hidden are declared further below,
-             AFTER the frosted-glass restyle rule that also targets these elements - see that rule's
-             own comment for why order (not a class-count "more specific selector") is what actually
-             decides which one wins in Avalonia. -->
         <Style Selector="Border.chromeCluster">
             <Setter Property="Padding" Value="8" />
         </Style>
 
-        <!-- Thumbnail rail auto-hide (docs/superpowers/specs/2026-08-25-reader-chrome-design.md
-             follow-up) - pure hover UI state, kept in code-behind rather than the ViewModel since
-             nothing outside this view cares about it. Collapsed by default; a thin edge trigger strip
-             and the rail itself both keep it expanded while the pointer is over either. -->
         <Style Selector="Border.railOverlay">
             <Setter Property="Opacity" Value="0.92" />
             <Setter Property="Transitions">
@@ -190,10 +129,6 @@
             <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
 
-        <!-- Actions cluster's bookmark-toggle glow pulse (docs/superpowers/specs/2026-08-25-reader-chrome-design.md), driven by the
-             transient BookmarkJustToggled flag. The ring is a fixed BoxShadow on its own layer whose Opacity animates on the Acknowledge
-             token (Motion v2 §6): transitioning BoxShadow itself tears the ring mid-flight. PbGlowPulseRing, not PbGlowRing: the pulse is
-             feedback, not a hover affordance, so the user's glow tier (even Off) must not disable it. -->
         <Style Selector="Border.bookmarkGlow">
             <Setter Property="BoxShadow" Value="{DynamicResource PbGlowPulseRing}" />
             <Setter Property="Opacity" Value="0" />
@@ -215,54 +150,20 @@
             <Setter Property="Margin" Value="0,14,0,6" />
         </Style>
 
-        <!-- Reading-mode/fit-mode flyout content (docs/superpowers/specs/2026-09-14-reader-chrome-
-             redesign-design.md §2/§3) - "turning them into button pills when open": the trigger
-             Button + Flyout stay, only the flyout's own content changes from a vertical drawerRow
-             list to a wrapping grid of individually-rounded pills. Not the DetailTabs/Metadata-editors
-             segItem shape (one bordered strip with dividers, built for a single non-wrapping row) -
-             7 reading-mode options with labels as long as "Horizontal Long Strip (RTL)" need to wrap
-             across lines, which that joined-strip shape doesn't support. -->
         <Style Selector="Button.secondary">
             <Setter Property="Margin" Value="0,0,4,4" />
         </Style>
 
-        <!-- Translucent restyle (docs/superpowers/specs/2026-09-14-reader-chrome-redesign-design.md
-             §1/§6) - "frosted glass", not a literal blur: this codebase has no live blur-behind for
-             dynamic content (see the redesign plan's own header note re: BackdropBlurRenderer.cs only
-             pre-blurring static bitmaps). Reduced-opacity floatingPanel override, more specific than
-             Primitives.axaml's own Border.floatingPanel so it wins without touching that shared file -
-             other floatingPanel consumers (e.g. Detail screens) are untouched. Alpha is a visual-tuning
-             call, verify on-screen over varied page art in both skins per the design doc's own testing
-             note. -->
         <Style Selector="Border.floatingPanel.chromeCluster">
             <Setter Property="Opacity" Value="0.92" />
         </Style>
 
-        <!-- Idle-fade override for the chrome clusters, deliberately declared AFTER the frosted-
-             glass rule above - both this and that rule are class-selector ("conditional") matches
-             on the same element, which in Avalonia always resolve to the exact same BindingPriority
-             tier (StyleTrigger) regardless of how many classes either selector lists - confirmed via
-             Avalonia's own docs: "Two selectors with any conditional activation will have equal
-             priority regardless of the number of activators present... Avalonia doesn't have CSS's
-             concept of Specificity." With BindingPriority and visual-tree locality tied, the ONLY
-             remaining tiebreaker is Styles-collection order: the LAST declared Setter wins. A first
-             attempt at fixing this (2026-09-16) tried to win by adding a class to make the selector
-             "more specific" (Border.floatingPanel.chromeCluster.hidden, positioned BEFORE this rule,
-             same as the original Border.chromeCluster.hidden was) - that had zero effect, since
-             Avalonia doesn't weigh class count at all; only moving the rule to a later position
-             actually works. This is why the reader chrome never visibly faded from the day the
-             frosted-glass restyle shipped (2026-09-14) until this fix, regardless of ShowChrome's
-             real value or the auto-hide-toggle setting added earlier the same session as this fix -
-             neither of those was ever the problem. -->
         <Style Selector="Border.chromeCluster.hidden">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
-            <!-- Hidden chrome is out of tab order (Motion v2 E, Q27): invisible controls never take the keyboard. -->
             <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
         </Style>
 
-        <!-- Reader panels (Motion v2 E, Q26): controls:Reveal.IsOpen owns visibility, hit testing, tab order and focus return; Tools arrives
-             20 px from the right, Info from the left, with the spring, and leaves faster. Open opacity keeps the frosted 0.92. -->
         <Style Selector="Border.readerDrawer">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="Transitions">
@@ -291,7 +192,6 @@
             </Setter>
         </Style>
 
-        <!-- Chapter cards (Loading / next chapter / end of issue; Motion v2 E, Q28): a Reveal - fade in settling from 0.98, faster exit. -->
         <Style Selector="Border.chapterCard">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="RenderTransform" Value="scale(0.98)" />
@@ -316,7 +216,6 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <!-- One name in the info panel's characters / teams / locations / genres / tags lists (squircle chip, never an oval pill). -->
         <DataTemplate x:Key="InfoEntityChipTemplate" x:DataType="vm:TagPillViewModel">
             <Button Classes="filterChip" Content="{Binding Value}" Command="{Binding SearchCommand}" Margin="0,0,4,4" />
         </DataTemplate>
@@ -329,7 +228,6 @@
 
     <Grid Background="{DynamicResource PbSurface1Brush}" PointerMoved="OnReaderPointerMoved" SizeChanged="OnReaderSizeChanged">
 
-        <!-- Perf overlay - top-left, above everything, click-through -->
         <Border ZIndex="1000" IsHitTestVisible="False" IsVisible="{Binding PerfOverlayVisible}"
                 HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"
                 Background="#CC000000" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,5">
@@ -337,15 +235,9 @@
                        FontFamily="Consolas,monospace" FontSize="11" />
         </Border>
 
-        <!-- ============ Canvas + floating chrome ============ -->
         <Grid Background="Transparent">
-            <!-- Canvas background (Motion v2 E, Q32-Q34): two layers so the ambient gradient really crossfades between pages (a
-                 BrushTransition only interpolates solid colours and cut gradients over halfway), plus opt-in parallax and slow drift. -->
             <controls:AmbientBackdrop x:Name="Backdrop" Brush="{Binding CanvasBackgroundBrush}" MotionEnabled="{Binding AmbientMotionEnabled}" />
 
-            <!-- Thumbnail rail: opt-in, opened via the Page-turn cluster's rail-toggle button
-                 (docs/superpowers/specs/2026-09-14-reader-chrome-redesign-design.md §6) - no longer a
-                 hover-trigger sidebar; the dot-strip scrubber already covers the quick-scrub case. -->
             <Border x:Name="RailOverlay" Classes="railOverlay" Classes.hidden="{Binding !IsRailOpen}"
                     Width="96" HorizontalAlignment="Left" VerticalAlignment="Stretch"
                     Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
@@ -359,23 +251,15 @@
                                         Cursor="Hand" PointerPressed="OnThumbnailPointerPressed">
                                     <Grid>
                                         <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
-                                        <!-- Bookmark ribbon (docs/superpowers/specs/2026-08-18-metadata-model-ui-gaps-status-and-bookmarks-design.md) - CE draws the same kind of marker on its own thumbnail rail. -->
                                         <Polygon IsVisible="{Binding IsBookmarked}" Fill="{DynamicResource PbBadgeBrush}" Stretch="Fill"
                                                  Points="0,0 10,0 10,14 5,9 0,14" Width="10" Height="14"
                                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,3,0" />
-                                        <!-- Page type badge (docs/ce-feature-inventory.md §A) - a fixed semantic blue, deliberately
-                                             not a Pb* token: this is a small per-item marker distinct from the bookmark ribbon's
-                                             badge color, not part of the app's core surface/text/accent identity. -->
                                         <Border IsVisible="{Binding HasPageTypeBadge}" Background="#3A6EA5" CornerRadius="{DynamicResource PbRadiusSm}"
                                                 Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="3,0,0,2">
                                             <TextBlock Text="{Binding PageTypeBadgeText}" FontSize="10" FontWeight="Bold"
                                                        Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
-                                        <!-- Rotation indicator (docs/ce-feature-inventory.md §A). -->
                                         <fi:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="{StaticResource PbIconSizeXs}" Foreground="White" IsVisible="{Binding IsRotated}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,2" />
-                                        <!-- Manual spread-position indicator (docs/superpowers/specs/2026-09-10-reader-backlog-
-                                             batch-b-design.md Item 2) - bottom-center so it doesn't collide with the type badge
-                                             (bottom-left) or rotation indicator (bottom-right). -->
                                         <fi:SymbolIcon Symbol="CaretLeft" FontSize="{StaticResource PbIconSizeXs}" Foreground="White" IsVisible="{Binding IsNearHint}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2"
                                                        ToolTip.Tip="Near side (leading)" AutomationProperties.Name="Leading page" />
@@ -390,13 +274,6 @@
                 </ScrollViewer>
             </Border>
 
-            <!-- Shared-element cover flight participant (docs/superpowers/specs/2026-09-04-
-                 navigation-transition-system-design.md) - keyed on the loaded issue, imaged by
-                 whatever page is currently on screen (the first page, right after
-                 NavigateToReaderCore/LoadIssue runs, before the coordinator's poll checks). No fit-
-                 rect math hookup - PageCanvas's own Bounds is the destination rect, the design doc's
-                 pre-approved fallback since precise zoom/fit-mode geometry isn't cheaply available
-                 from a custom-drawn Control. -->
             <views:PageCanvas x:Name="PageCanvasControl"
                               FocusAdorner="{x:Null}"
                               controls:SharedElement.Key="{Binding SharedElementKey}"
@@ -469,7 +346,6 @@
                               PageMarginMultiplier="{Binding PageMarginMultiplier}"
                               IsVisible="{Binding !HasError}" />
 
-            <!-- Region clip capture (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #7): drag a rectangle over the page. Takes input only while capture mode is on. -->
             <views:CaptureOverlay x:Name="ClipOverlay" IsCaptureMode="{Binding IsClipMode}" IsHitTestVisible="{Binding IsClipMode}" Cursor="Cross" ZIndex="12" />
 
             <Border IsVisible="{Binding HasError}" Width="400" CornerRadius="{DynamicResource PbRadiusLg}"
@@ -479,10 +355,6 @@
                            TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center" />
             </Border>
 
-            <!-- ============ Chapter transition overlay (docs/superpowers/specs/2026-08-23-reader-
-                 chapter-transition-design.md) - fixed sibling overlay over PageCanvas, restyled with
-                 Pb* tokens/PbMotionFast/PbMotionEase in place of the old hardcoded local brushes and
-                 duration; structurally unchanged otherwise, per this phase's own scope. ============ -->
             <Border Classes="chapterCard" controls:Reveal.IsOpen="{Binding ChapterTransitionState, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterTransitionState.Loading}}"
                     Width="200" Height="200" CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
                     BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
@@ -508,8 +380,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Jump-back chip (design 4, item #10) - floats just above the bottom chrome after a
-                 jump of more than a few pages; clears itself after a few seconds or on the next page turn. ============ -->
             <Border IsVisible="{Binding HasJumpBack}" Classes="floatingPanel" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,84">
                 <Button Classes="clusterPill" Command="{Binding JumpBackCommand}" ToolTip.Tip="{Binding JumpBackHint}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -520,12 +390,9 @@
                 </Button>
             </Border>
 
-            <!-- ============ Reading stats chip (comfort design 1) - session time, pages, pace and time left. A small non-interactive chip in
-                 the bottom-right corner (the one corner no chrome cluster uses; bottom-left was covered by the View cluster) that stays visible when the chrome is hidden, at reduced opacity so it does not compete with the page. ============ -->
             <Border IsHitTestVisible="False" Classes="floatingPanel" Padding="10,5" Opacity="0.75"
                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16"
                     AutomationProperties.Name="Reading stats">
-                <!-- Hidden while the drawer or the Info panel is open: it sat under them in this corner (2026-10-20 Reader pass Q4). -->
                 <Border.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="IsSessionHudVisible" />
@@ -539,19 +406,12 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Tap zone flash (reach design 4) - the layout drawn over the page for a few seconds by the palette's
-                 "Show tap zones". Purely visual, never takes clicks. ============ -->
             <controls:TapZoneOverlay IsVisible="{Binding IsTapZoneFlashVisible}" IsHitTestVisible="False"
                                      Layout="{Binding TapZoneFlashLayout}" Invert="{Binding TapZoneFlashInvert}"
                                      IsRightToLeft="{Binding TapZoneFlashIsRightToLeft}" IsContinuous="{Binding IsContinuousMode}" />
 
-            <!-- ============ Detected panels (panels-and-zoom design 5) - numbered rectangles over the page for a few seconds, from the palette's
-                 "Show detected panels". Purely visual; its geometry is set from the canvas by the code-behind when it opens. ============ -->
             <controls:PanelDebugOverlay x:Name="PanelFlashOverlay" IsVisible="{Binding IsPanelFlashVisible}" IsHitTestVisible="False" />
 
-            <!-- ============ Command palette / go-to-page (reach design 5) - Ctrl+K / Ctrl+G. In-canvas overlay rather than a Popup
-                 (OverlayPopups is on and the typed digits and letters must never reach PageCanvas); Up/Down/Enter/Esc are handled by
-                 the code-behind's tunnel key handler. ============ -->
             <Border x:Name="CommandPalette" IsVisible="{Binding Palette.IsOpen}" Classes="floatingPanel" Padding="12"
                     HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,72,0,0" Width="520"
                     AutomationProperties.Name="Reader command palette">
@@ -579,9 +439,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Bad-page reason picker (page intelligence design 4, item #12) - opened by X / the page
-                 context menu. In-canvas overlay rather than a Popup: keys 1-4 and Esc are handled by the code-behind's
-                 tunnel key handler (PageCanvas binds 1-3 to fit modes, so it must not see them while this is open). ============ -->
             <Border x:Name="ReportPicker" IsVisible="{Binding IsReportPickerOpen}" Classes="floatingPanel" Padding="16"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     AutomationProperties.Name="Report a bad page">
@@ -609,7 +466,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Reported-page chip (item #12) - "Reported page N - Undo", clears itself after a few seconds. ============ -->
             <Border IsVisible="{Binding HasPageReportChip}" Classes="floatingPanel" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,84">
                 <Button Classes="clusterPill" Command="{Binding UndoPageReportCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -620,8 +476,6 @@
                 </Button>
             </Border>
 
-            <!-- ============ Skipped-pages hint (page intelligence design 2, item #6) - "Skipped 2 pages" after a
-                 page turn passed over Deleted/Advertisement pages. Informational only, so it never takes clicks. ============ -->
             <Border IsVisible="{Binding HasSkippedPagesHint}" IsHitTestVisible="False" Classes="floatingPanel" Padding="12,8"
                     HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,84">
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -630,9 +484,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ End-of-issue card (docs/superpowers/specs/2026-09-21-comic-reader-flow-and-defaults-
-                 design.md 3) - shown on paging forward past the last page. Up-next block (cover, source +
-                 position, Continue with an optional auto-advance countdown) above the finish actions. ============ -->
             <Border Classes="chapterCard" controls:Reveal.IsOpen="{Binding ChapterTransitionState, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterTransitionState.EndCard}}"
                     Width="460" CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
                     BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="20"
@@ -669,17 +520,11 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Top navigation row ============
-                 Keep the reading-order navigator centered between the breadcrumb and actions. -->
             <Grid HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="16"
                   ColumnDefinitions="*,Auto,*" ColumnSpacing="12" ClipToBounds="True">
-                <!-- Navigate cluster (top-left). Visibility is driven by pointer-position math in
-                     OnReaderPointerMoved; keep this as the first measured column. -->
                 <Border Grid.Column="0" Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsNavigateClusterVisible}"
                         HorizontalAlignment="Left" MaxWidth="560" ClipToBounds="True">
                     <Button Command="{Binding GoBackCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand">
-                        <!-- A grid, not a StackPanel: the series name gets the space that is left and trims, so the pill never runs into
-                             the reading-order navigator (2026-10-20 Reader pass Q3). -->
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                             <fi:SymbolIcon Grid.Column="0" Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center"
                                            Foreground="{DynamicResource PbTextMutedBrush}" />
@@ -691,7 +536,6 @@
                     </Button>
                 </Border>
 
-                <!-- Reading-order navigator stays in its centered top-row position. -->
                 <Border Grid.Column="1" x:Name="ContextStrip" Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsContextStripVisible}"
                         IsVisible="{Binding HasContextStrip}" HorizontalAlignment="Center" MaxWidth="360">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
@@ -711,12 +555,9 @@
                     </Grid>
                 </Border>
 
-                <!-- Actions cluster (top-right). -->
                 <Border Grid.Column="2" Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsActionsClusterVisible}"
                         HorizontalAlignment="Right">
                     <StackPanel Orientation="Horizontal" Spacing="2">
-                        <!-- Clock + battery (docs/superpowers/specs/2026-09-05-reader-polish-backlog-
-                             finish-design.md §2) - CE-parity port of NavigationOverlay's status. -->
                         <TextBlock Text="{Binding CurrentTimeLabel}" FontFamily="Consolas,monospace" FontSize="12"
                                    Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="{Binding BatteryStatusLabel}" FontFamily="Consolas,monospace" FontSize="12"
@@ -741,9 +582,6 @@
                 </Border>
             </Grid>
 
-            <!-- ============ View cluster (bottom-left) - fit/zoom collapse into the drawer's Page
-                 section below ~720px window width (IsViewClusterCollapsed, set from code-behind's
-                 SizeChanged handler). ============ -->
             <Border Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsViewClusterVisible}"
                     HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16">
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -755,10 +593,6 @@
                         </StackPanel>
                         <Button.Flyout>
                             <Flyout Placement="Top">
-                                <!-- Per-pill glyphs (on-screen feedback) - same 3-arrow vocabulary
-                                     ReadingModeIconConverter already gives the trigger button's own
-                                     icon, just literal per pill since each one's mode is fixed at
-                                     authoring time (no converter needed for a static mapping). -->
                                 <WrapPanel Width="230" Orientation="Horizontal">
                                     <Button Classes="secondary" Classes.active="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.LeftToRight}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.LeftToRight}">
                                         <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowRight" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Left to Right" VerticalAlignment="Center" /></StackPanel>
@@ -816,12 +650,6 @@
                             </Button.Flyout>
                         </Button>
 
-                        <!-- Unified zoom pill (docs/superpowers/specs/2026-09-14-reader-chrome-
-                             redesign-design.md §4) - one control tree for paged and continuous mode
-                             alike, replacing the old stepper+pill+flyout plus a continuous-mode-only
-                             inline Slider. ZoomLevel's own setter clamps to one smooth 25%-400% range for both
-                             modes (panels-and-zoom design 1); the Slider is logarithmic (ZoomSlider = log2 of the zoom, -2..2) so 100% sits in the
-                             middle, and there are no preset steps, only "Fit (100%)". -->
                         <Button Classes="clusterPill" ToolTip.Tip="Zoom">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" />
@@ -849,14 +677,9 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Page-turn cluster (bottom-center) ============ -->
             <Border Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsPageTurnClusterVisible}"
                     HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16" MinWidth="260">
                 <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
-                    <!-- Rail toggle (docs/superpowers/specs/2026-09-14-reader-chrome-redesign-design.md
-                         §6) - paired here with the dot-strip it complements, not the Actions cluster's
-                         session-level actions. Paged mode only (on-screen feedback) - continuous/long-
-                         strip modes scroll through pages directly, no rail concept there. -->
                     <Button AutomationProperties.Name="Page thumbnails" Grid.Column="0" Classes="clusterIcon" Classes.active="{Binding IsRailOpen}"
                             Command="{Binding ToggleRailCommand}" Margin="0,0,6,0" ToolTip.Tip="Page thumbnails"
                             IsVisible="{Binding !IsContinuousMode}">
@@ -869,34 +692,14 @@
                             ToolTip.Tip="{Binding PageTurnLeftHint}">
                         <fi:SymbolIcon Symbol="Previous" FontSize="{StaticResource PbIconSizeSm}" />
                     </Button>
-                    <!-- Per-page dot strip, replacing a plain ProgressBar (docs/superpowers/specs/
-                         2026-08-25-reader-chrome-design.md follow-up) - one dot per Thumbnails entry,
-                         reusing the exact same SelectThumbnailCommand the rail's own click-to-jump
-                         already uses, not a new navigation path. Each dot's tooltip is that page's
-                         real cover thumbnail - a hover-scrub preview, same data the rail shows. -->
-                    <!-- No scrollbar (on-screen feedback: a 135-page TPB blew the whole cluster out
-                         edge-to-edge; a horizontal scrollbar was rejected as the fix). DotStripItemWidth/
-                         DotStripSpacing below shrink together so the strip's content never exceeds
-                         DotStripTargetWidth (280px) in the first place - MaxWidth is a safety net, not
-                         the actual mechanism, and Disabled is correct because scrolling should never
-                         actually be needed. -->
                     <ScrollViewer Grid.Column="3" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"
                                   VerticalAlignment="Center" MinWidth="100" MaxWidth="300">
-                        <!-- PointerMoved/PointerExited wired in code-behind via AddHandler(...,
-                             handledEventsToo: true), not the plain XAML attribute - matching this
-                             constructor's own established fix for the same class of bug
-                             (Ctrl+Shift+P's KeyDown handler) - a child pageDot Button hovering can
-                             mark the routed event handled before it bubbles here. -->
                         <ItemsControl x:Name="PageDotsItemsControl" ItemsSource="{Binding Thumbnails}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{Binding DotStripSpacing}" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:ReaderThumbnailSample">
-                                    <!-- ToolTip.Placement="Top" (on-screen feedback: "pop up on top
-                                         [of] the progress bar", not beside the cursor - Avalonia's
-                                         default unset Placement is Pointer-relative, which is why it
-                                         was trailing the mouse instead of anchoring above the dot). -->
                                     <Button Classes="pageDot" Classes.active="{Binding IsSelected}" Classes.noted="{Binding HasNote}"
                                             AutomationProperties.Name="{Binding AccessiblePageLabel}" ToolTip.Tip="{Binding AccessiblePageLabel}"
                                             Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).SelectThumbnailCommand}"
@@ -907,7 +710,6 @@
                                                 <Border Width="90" Height="126" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
                                                         Background="{DynamicResource PbSurface3Brush}">
                                                     <Grid>
-                                                        <!-- Shown until the thumbnail pass reaches this page, so a hover is never an empty box (Cosmetics pitch #23). -->
                                                         <TextBlock Text="{Binding PageNumber}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center"
                                                                    VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
                                                         <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
@@ -922,9 +724,6 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <!-- Page readout, read like a player's time beside its scrubber: the current page bright, the total
-                         muted. The guided-view panel count (or the zoomed page's part count) sits under it in the accent
-                         colour, so it reads as belonging to the same page. Rides the cluster's fade with the rest of the chrome. -->
                     <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="52" IsHitTestVisible="False"
                                 AutomationProperties.Name="{Binding PageLabel}">
                         <TextBlock HorizontalAlignment="Center" FontFamily="Consolas,monospace" FontSize="12">
@@ -946,7 +745,6 @@
                 </Grid>
             </Border>
 
-            <!-- ============ Info panel (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #28): read-only, slides in from the left, overlays the page ============ -->
             <Border Classes="floatingPanel readerDrawer fromLeft" controls:Reveal.IsOpen="{Binding Info.IsOpen}"
                     controls:Reveal.ReturnFocusTo="{Binding #InfoPanelButton}" ZIndex="20"
                     HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="16,64,16,90" Width="330" Padding="14"
@@ -969,7 +767,6 @@
                             <TextBlock Text="{Binding Info.Model.RatingLine}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
                                        IsVisible="{Binding Info.Model.RatingLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
 
-                            <!-- Where the issue sits in its reading list or event, with previous/next in that order. -->
                             <StackPanel Spacing="4" IsVisible="{Binding Info.Model.ContextLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
                                 <TextBlock Text="{Binding Info.Model.ContextLine}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -980,7 +777,6 @@
                             <TextBlock Text="{Binding Info.Model.StoryArc, StringFormat='Story arc: {0}'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource PbTextBrush}"
                                        IsVisible="{Binding Info.Model.StoryArc, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
 
-                            <!-- Collapsed by default: a summary can spoil. -->
                             <StackPanel Spacing="4" IsVisible="{Binding Info.Model.HasSummary}">
                                 <TextBlock Text="SUMMARY" Classes="drawerSectionHeader" />
                                 <Button Classes="linkText" Content="Show summary" HorizontalAlignment="Left"
@@ -1044,7 +840,6 @@
                 </Grid>
             </Border>
 
-            <!-- ============ Pinned reference page (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #29): a small floating copy that stays while reading on ============ -->
             <Border x:Name="PinPanel" Classes="floatingPanel" ZIndex="15" IsVisible="{Binding IsPinShown}" Width="{Binding PinWidth}"
                     HorizontalAlignment="{Binding PinHorizontalAlignment}" VerticalAlignment="{Binding PinVerticalAlignment}" Margin="{Binding PinMargin}"
                     Padding="4" Cursor="SizeAll" AutomationProperties.Name="Pinned reference page">
@@ -1066,19 +861,9 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Drawer - Page/Adjust/Transition/Bookmarks, does not idle-fade ============ -->
-            <!-- 280 wide and starting below the top row (2026-10-20 Reader pass Q1): it used to run full height at 230 and cover the
-                 top-right actions, and the narrow two-column tool grid cut labels off. -->
             <Border Classes="floatingPanel readerDrawer fromRight" controls:Reveal.IsOpen="{Binding IsDrawerOpen}"
                     controls:Reveal.ReturnFocusTo="{Binding #MoreToolsButton}"
                     HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="16,72,16,16" Width="280" Padding="14">
-                <!-- Header is a fixed row outside the ScrollViewer (real bug found via on-screen check:
-                     the close button used to live inside the scrollable content, where the vertical
-                     scrollbar's own track rendered right on top of it). Only the sections below scroll. -->
-                <!-- Rearranged 2026-09-14 (docs/superpowers/specs/2026-09-14-reader-chrome-redesign-
-                     design.md §5) - a third fixed row pins BOOKMARKS below the scroll region, same
-                     "header doesn't scroll" fix this file's own comment already documents, now applied
-                     to a second edge too. -->
                 <Grid RowDefinitions="Auto,*,Auto">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
                         <TextBlock Grid.Column="0" Text="Reader Tools" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PbTextBrush}" />
@@ -1089,8 +874,6 @@
                     </Grid>
                     <ScrollViewer Grid.Row="1">
                     <StackPanel Margin="0,0,10,0">
-                        <!-- Reader profile (profiles design 3): a named bundle of display settings, switched for this visit only; the
-                             flyout also saves the current look and points the series or every series at a profile. -->
                         <TextBlock Classes="drawerSectionHeader" Text="PROFILE" />
                         <Button Classes="clusterPill" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,6"
                                 ToolTip.Tip="Switch reader profile" AutomationProperties.Name="Reader profile">
@@ -1124,7 +907,6 @@
                             </Button.Flyout>
                         </Button>
 
-                        <!-- Fit/zoom fold in here once the View cluster has collapsed (below ~720px window width). -->
                         <StackPanel IsVisible="{Binding IsViewClusterCollapsed}">
                             <TextBlock Classes="drawerSectionHeader" Text="VIEW" />
                             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4" IsVisible="{Binding !IsContinuousMode}">
@@ -1152,9 +934,6 @@
                                     </Button.Flyout>
                                 </Button>
                             </Grid>
-                            <!-- Zoom pill (docs/superpowers/specs/2026-09-14-reader-chrome-redesign-
-                                 design.md §4) - same unified control as the primary View cluster, not
-                                 a bare stepper - this fold-in location previously had no popover at all. -->
                             <Button Classes="clusterPill" Margin="0,0,0,4" ToolTip.Tip="Zoom">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" />
@@ -1181,11 +960,6 @@
                         </StackPanel>
 
                         <TextBlock Classes="drawerSectionHeader" Text="PAGE" />
-                        <!-- 2x2 icon-toggle grid (docs/superpowers/specs/2026-09-14-reader-chrome-
-                             redesign-design.md §5) - denser than the old icon-button-pair + 2 separate
-                             drawerRow toggles. Double-page cell keeps its existing paged-mode-only
-                             visibility; UniformGrid still reserves its cell when hidden, which is fine
-                             here (Auto-rotate simply sits alone in that row in continuous mode). -->
                         <StackPanel Margin="0,0,0,6" Spacing="2">
                             <Button Classes="drawerRow" Command="{Binding RotateClockwiseCommand}" ToolTip.Tip="{Binding RotateClockwiseHint}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -1256,9 +1030,6 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Collapsed by default (docs/superpowers/specs/2026-09-14-reader-chrome-
-                             redesign-design.md §5) - used less often than PAGE/BOOKMARKS, not worth
-                             permanent vertical space. Header itself is the toggle. -->
                         <Button Classes="drawerRow" Command="{Binding ToggleAdjustSectionCommand}" Padding="0" Margin="0,14,0,0">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IsAdjustSectionExpanded}" FontSize="{StaticResource PbIconSizeXs}" />
@@ -1292,7 +1063,6 @@
                                     HorizontalContentAlignment="Center" />
                         </StackPanel>
 
-                        <!-- Page notes and region clips (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #7). -->
                         <Button Classes="drawerRow" Command="{Binding ToggleNotesSectionCommand}" Padding="0" Margin="0,14,0,0">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IsNotesSectionExpanded}" FontSize="{StaticResource PbIconSizeXs}" />
@@ -1343,8 +1113,6 @@
                             <Button Classes="drawerRow" Content="Export notes and clips…" Command="{Binding ExportNotesCommand}" IsVisible="{Binding HasNoteItems}" HorizontalContentAlignment="Left" />
                         </StackPanel>
 
-                        <!-- Collapsed to one row (docs/superpowers/specs/2026-09-14-reader-chrome-
-                             redesign-design.md §5) - one control doesn't need a full section header. -->
                         <Grid ColumnDefinitions="Auto,*" Margin="0,14,0,6">
                             <TextBlock Grid.Column="0" Text="Transition" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}" />
                             <Button Grid.Column="1" Classes="drawerRow" Content="{Binding PageTransitionStyle}"
@@ -1366,18 +1134,12 @@
                     </StackPanel>
                     </ScrollViewer>
 
-                    <!-- Pinned footer (docs/superpowers/specs/2026-09-14-reader-chrome-redesign-
-                         design.md §5) - BOOKMARKS is the section read most often mid-session, so it
-                         stays visible while PAGE/ADJUST/TRANSITION scroll away above. -->
                     <Border Grid.Row="2" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,10,10,0">
                     <StackPanel>
                         <TextBlock Classes="drawerSectionHeader" Text="BOOKMARKS" Margin="0" />
                         <ItemsControl ItemsSource="{Binding Bookmarks}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:IssueBookmarkSummary">
-                                    <!-- Both row states live in one template, one Panel cell, only one ever
-                                         IsVisible - keeps this bookmark's row in its correct list position
-                                         while renaming instead of a second stacked ItemsControl. -->
                                     <Panel Margin="0,2">
                                         <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding !IsEditing}">
                                             <Button Grid.Column="0" Classes="drawerRow"

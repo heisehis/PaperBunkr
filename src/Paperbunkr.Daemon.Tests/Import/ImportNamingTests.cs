@@ -11,7 +11,6 @@ public class ImportNamingTests
     private static WantedIssue Wanted(string number = "263", string? title = "Endgame", DateTime? store = null) =>
         new() { IssueNumber = number, Name = title, StoreDate = store ?? new DateTime(2016, 5, 4) };
 
-    /// <summary>The importer's original token lookup, kept here as the oracle for the equivalence test.</summary>
     private static string? OldToken(string name, WatchedSeries watched, WantedIssue wanted, string sourcePath) => name switch
     {
         "series" => watched.Name,
@@ -50,9 +49,9 @@ public class ImportNamingTests
         {
             (Watched(), Wanted(), "Spawn 263 (2016).cbr"),
             (Watched("Batman", "DC Comics", 2016), Wanted("5", "The Rebirth", new DateTime(2016, 11, 9)), "Batman 005.cbz"),
-            (Watched(publisher: null), Wanted(), "x.cbz"),                                  // no publisher: the folder segment is dropped
-            (Watched(startYear: null), Wanted(), "x.cbz"),                                  // no start year: groups drop, literals stay
-            (Watched(), Wanted("1.5", null), "x.cbz"),                                      // a non-whole number is never rounded or padded
+            (Watched(publisher: null), Wanted(), "x.cbz"),
+            (Watched(startYear: null), Wanted(), "x.cbz"),
+            (Watched(), Wanted("1.5", null), "x.cbz"),
             (Watched(), Wanted("Annual 1", "Big One"), "x.cbz"),
             (Watched(), Wanted("7", "Title", new DateTime(2016, 1, 2)), "x.cbz"),
         };
@@ -76,7 +75,6 @@ public class ImportNamingTests
     [Fact]
     public void AColon_IsSanitizedTheCeWay_ADeliberateChangeFromTheOldUnderscoreDash()
     {
-        // CE's own sanitizer maps ':' to " - " (the old importer wrote "Batman- Year One"); one canonical rule now serves the importer and the organizer.
         var path = ImportNaming.FormatPath(ImportNaming.DefaultTemplate, Watched("Batman: Year One", "DC", 1987), Wanted("1"), "x.cbz", ".cbz");
         Assert.Equal("DC/Batman - Year One (1987)/Batman - Year One #001.cbz", path);
     }

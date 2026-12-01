@@ -14,19 +14,13 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Region clips and the Markdown export on the reader view model (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #7): drag a rectangle over the page, the PNG is cut from the displayed page bitmap
-/// (so it includes auto-crop and levels but not the colour sliders) and remembered in a <see cref="PageClip"/> row. Paged single-page reading only. Kept in its own file so the reader view model does not grow further.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
     private readonly List<PageClip> _clips = new();
 
-    /// <summary>The capture overlay is on: the next drag over the page clips it.</summary>
     [ObservableProperty]
     private bool _isClipMode;
 
-    /// <summary>Where a "Save as PNG" or "Export" asks for a file or folder; test seams (default: the real pickers).</summary>
     internal Func<string, string, string, string, Task<string?>> SaveFilePicker { get; set; } =
         (title, name, extension, label) => new FilePickerService().PickSaveFileAsync(title, name, extension, label);
 
@@ -67,7 +61,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Palette, page menu, drawer button and key: turn the capture overlay on or off.</summary>
     [RelayCommand]
     private void ToggleClipMode()
     {
@@ -93,7 +86,6 @@ public partial class ReaderScreenViewModel
         ToastRequested?.Invoke(new ToastRequest("Clip a region", "Drag a rectangle over the page. Escape cancels."));
     }
 
-    /// <summary>The capture overlay finished a drag: <paramref name="fractions"/> is the rectangle as fractions (0-1) of the displayed page.</summary>
     public void CaptureClip(Rect fractions)
     {
         IsClipMode = false;
@@ -207,10 +199,8 @@ public partial class ReaderScreenViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // The row is gone; a file that cannot be deleted right now is left for the next clean-up.
         }
 
-        // Deferred a dispatcher tick: this runs from a button inside the very list row that is about to be removed (see CLAUDE.md, "don't remove/detach a control from inside a routed event it's still raising").
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             _clips.RemoveAll(c => c.Id == item.ClipId);
@@ -218,7 +208,6 @@ public partial class ReaderScreenViewModel
         });
     }
 
-    /// <summary>The caption box of a clip lost focus with <paramref name="caption"/>: stores it.</summary>
     internal void CommitClipCaption(NoteListItem item, string? caption)
     {
         if (!item.IsClip)
@@ -248,7 +237,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Palette and the NOTES section: writes this issue's notes and clips as one Markdown file with an images folder beside it.</summary>
     [RelayCommand]
     private async Task ExportNotesAsync()
     {

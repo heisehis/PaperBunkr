@@ -4,11 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <c>AddSeriesRelationConnector</c> (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §4): an existing settings row
-/// gets the connector switched on, an existing series is "never checked with Metron", and existing associations keep their rows with no
-/// looked-up ids. Raw SQL only before and after, pinned to this migration, for the reasons in <see cref="ReworkBookPositionAnchorMigrationTests"/>.
-/// </summary>
 public class AddSeriesRelationConnectorMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261027211329_AddBookLastExcerpt";
@@ -47,7 +42,6 @@ public class AddSeriesRelationConnectorMigrationTests : IDisposable
         {
             context.GetService<IMigrator>().Migrate(ThisMigration);
 
-            // The settings row is created by the app on first run, so check the column's default (what an existing row is filled with).
             Assert.Equal(1, Count(context,
                 "SELECT COUNT(*) AS Value FROM pragma_table_info('AppSettings') WHERE name = 'FindRelatedSeriesAutomatically' AND dflt_value IN ('1', 'true')"));
             Assert.Equal(1, Count(context, "SELECT COUNT(*) AS Value FROM Series WHERE Name = 'Superman' AND MetronAssociationsCheckedUtc IS NULL"));

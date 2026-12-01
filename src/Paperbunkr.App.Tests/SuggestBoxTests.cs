@@ -3,12 +3,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Pure-logic coverage for <see cref="SuggestBox"/> (the ComboBox/AutoCompleteBox replacement in
-/// the metadata editors - see that control's doc comment for the freeze it exists to avoid). The
-/// interactive open/close/filter path is on-screen-verified only, matching this project's
-/// established headless-vs-manual split.
-/// </summary>
 public class SuggestBoxTests
 {
     [Theory]
@@ -35,11 +29,6 @@ public class SuggestBoxTests
         Assert.Equal(expected, SuggestBox.CurrentSegment(text, multiValue));
     }
 
-    // Regression, found 2026-09-11: a strict (pick-only, IsReadOnly TextBox) field's Text always
-    // holds its already-committed value - filtering the suggestion list by that value, the way the
-    // non-strict typing-filter path does, means the current selection is the only thing that can
-    // ever match itself, hiding every other option the moment a value is set. The reader's "Canvas
-    // background" picker (Auto/Color/Texture) could only ever show "Auto" once that was selected.
     [Fact]
     public void FilterSuggestions_StrictField_ShowsFullListRegardlessOfCurrentText()
     {

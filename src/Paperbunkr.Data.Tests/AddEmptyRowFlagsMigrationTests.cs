@@ -5,14 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddEmptyRowFlags</c> migration (docs/superpowers/specs/2026-09-17-series-name-
-/// matching-and-empty-row-cleanup-design.md): <c>Series.EmptyRowAcknowledged</c>,
-/// <c>Issue.EmptyRowAcknowledged</c>, and <c>Issue.IsContentEmpty</c> - three plain bool columns,
-/// default <see langword="false"/>. No other structural change in this migration, so unlike
-/// <c>AddMissingVerificationCountAndRemovedLibraryEntry</c>'s hand-fixed no-op <c>Down</c>, a real
-/// <c>DropColumn</c> is safe here and verified to actually round-trip.
-/// </summary>
 public class AddEmptyRowFlagsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260917151001_AddContinuityFandomKey";

@@ -4,10 +4,6 @@ using Paperbunkr.App.Theming.Runtime;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// Safe, staged <c>.crpck</c> installation (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 1b): a package that
-/// fails for any reason must leave an already-installed theme of the same name exactly as it was, and nothing unsafe may land on disk.
-/// </summary>
 public class ThemePackageInstallerTests : IDisposable
 {
     private const string GoodLegacy = """{"name":"Good","mode":"Dark","colors":{"bg":"#111111","text":"#EEEEEE","accent":"#4488FF"}}""";
@@ -36,7 +32,6 @@ public class ThemePackageInstallerTests : IDisposable
         }
     }
 
-    /// <summary>Builds a package named <paramref name="key"/> from (entry path, bytes) pairs. Entry names are written verbatim, so a test can craft an unsafe one.</summary>
     private string Package(string key, params (string Path, byte[] Content)[] entries)
     {
         string folder = Path.Combine(_packages, Guid.NewGuid().ToString("N"));
@@ -88,7 +83,7 @@ public class ThemePackageInstallerTests : IDisposable
 
         Assert.False(result.Success);
         Assert.NotNull(result.Error);
-        Assert.Contains("\"Good\"", ThemeJsonOf("mine"));                       // the previous version is still there and still valid
+        Assert.Contains("\"Good\"", ThemeJsonOf("mine"));
     }
 
     [Fact]
@@ -99,7 +94,7 @@ public class ThemePackageInstallerTests : IDisposable
         Assert.True(Install(Package("mine", Text("theme.json", GoodLegacy.Replace("Good", "Better")))).Success);
 
         Assert.Contains("\"Better\"", ThemeJsonOf("mine"));
-        Assert.False(File.Exists(Path.Combine(_extracted, "mine", "assets", "old.png")));     // no leftovers from the old version
+        Assert.False(File.Exists(Path.Combine(_extracted, "mine", "assets", "old.png")));
     }
 
     [Fact]
@@ -155,7 +150,6 @@ public class ThemePackageInstallerTests : IDisposable
     [Fact]
     public void APackageThatUnpacksTooLarge_IsRefused_EvenThoughItCompressesSmall()
     {
-        // 4 MB of zeros compresses to a few KB: the limit has to count real unpacked bytes, not the archive's size.
         var result = Install(
             Package("bomb", Text("theme.json", GoodLegacy), ("assets/zeros.txt", new byte[4 * 1024 * 1024])),
             new ThemePackageLimits { MaxTotalBytes = 1024 * 1024, MaxEntryBytes = 16 * 1024 * 1024 });

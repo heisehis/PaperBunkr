@@ -2,12 +2,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="EpubBookSource"/> (docs/superpowers/specs/
-/// 2026-08-09-novels-epub-pdf-support-design.md §4) against a real synthetic EPUB fixture
-/// (<see cref="EpubFixture"/>), same "generate via the real code path" precedent as
-/// <see cref="LibraryFolderScannerTests"/>.
-/// </summary>
 public class EpubBookSourceTests : IDisposable
 {
     private readonly string _epubPath;
@@ -76,7 +70,6 @@ public class EpubBookSourceTests : IDisposable
         using var source = new EpubBookSource(_epubPath);
 
         var chapter1 = source.Chapters[0];
-        // <h1> + 2 <p> = 3 paragraphs; heading text included since h1 is a paragraph-break tag too.
         Assert.Equal(3, chapter1.Paragraphs.Count);
         Assert.Equal("The Beginning", chapter1.Paragraphs[0].Text);
         Assert.Equal("It was a dark and stormy night.", chapter1.Paragraphs[1].Text);
@@ -99,15 +92,10 @@ public class EpubBookSourceTests : IDisposable
         Assert.Equal("slowly", slowlyParagraph.Text.Substring(italicSpan.Start, italicSpan.Length));
     }
 
-    // --- TOC grouping (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md) -
-    // PartTitle comes from EPUB nav's own real hierarchy (EpubNavigationItem.NestedItems), not
-    // invented parsing - EpubFixture(withParts: true) builds chap1 as a standalone top-level nav
-    // item and chap2/chap3 nested under a "Part One" heading, matching real EPUB3 nav structure. ---
-
     [Fact]
     public void Chapters_WithoutNestedNavItems_HaveNullPartTitle()
     {
-        EpubFixture.Create(_epubPath); // flat 2-chapter nav, no nesting
+        EpubFixture.Create(_epubPath);
 
         using var source = new EpubBookSource(_epubPath);
 
@@ -122,8 +110,8 @@ public class EpubBookSourceTests : IDisposable
         using var source = new EpubBookSource(_epubPath);
 
         Assert.Equal(3, source.Chapters.Count);
-        Assert.Null(source.Chapters[0].PartTitle); // chap1: top-level, no nesting
-        Assert.Equal("Part One", source.Chapters[1].PartTitle); // chap2: nested under Part One
-        Assert.Equal("Part One", source.Chapters[2].PartTitle); // chap3: nested under Part One
+        Assert.Null(source.Chapters[0].PartTitle);
+        Assert.Equal("Part One", source.Chapters[1].PartTitle);
+        Assert.Equal("Part One", source.Chapters[2].PartTitle);
     }
 }

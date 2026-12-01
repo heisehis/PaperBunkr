@@ -46,7 +46,6 @@ public class RemoteCoverCacheTests : IDisposable
         }
     }
 
-    /// <summary>A real, tiny PNG so the decoder has something valid to read.</summary>
     private static byte[] Png()
     {
         using var source = new WriteableBitmap(new Avalonia.PixelSize(8, 12), new Avalonia.Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
@@ -66,7 +65,7 @@ public class RemoteCoverCacheTests : IDisposable
         Assert.NotNull(first);
         Assert.Same(first, second);
         Assert.Equal(1, _handler.Requests);
-        Assert.Single(Directory.GetFiles(_dir, "*.img"));        // no leftover temp files
+        Assert.Single(Directory.GetFiles(_dir, "*.img"));
         Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
     }
 
@@ -75,7 +74,7 @@ public class RemoteCoverCacheTests : IDisposable
     {
         _handler.Status = HttpStatusCode.NotFound;
         Assert.Null(await RemoteCoverCache.GetAsync("https://example.test/missing-" + Guid.NewGuid().ToString("N") + ".jpg", CancellationToken.None));
-        Assert.Null(await RemoteCoverCache.GetAsync("file:///C:/secret.png", CancellationToken.None));     // only http(s) is ever fetched
+        Assert.Null(await RemoteCoverCache.GetAsync("file:///C:/secret.png", CancellationToken.None));
         Assert.Null(await RemoteCoverCache.GetAsync("not a url", CancellationToken.None));
         Assert.Equal(1, _handler.Requests);
     }
@@ -94,7 +93,7 @@ public class RemoteCoverCacheTests : IDisposable
     public void ACoverSource_DoesNotFetchUntilItsImageIsRead()
     {
         var source = new RemoteCoverSource("https://example.test/lazy-" + Guid.NewGuid().ToString("N") + ".jpg");
-        Assert.Equal(0, _handler.Requests);      // constructing 3000 rows must cost nothing
+        Assert.Equal(0, _handler.Requests);
         Assert.True(source.HasCover);
     }
 }

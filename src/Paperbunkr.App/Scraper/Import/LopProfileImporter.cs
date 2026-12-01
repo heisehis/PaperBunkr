@@ -6,20 +6,11 @@ using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Scraper.Import;
 
-/// <summary>
-/// What importing one <c>.lop</c> file did. <see cref="Saved"/> are the profiles now in the store; <see cref="Notes"/> is everything worth telling the user, already
-/// worded for display ("&lt;profile&gt;: …" for what a saved profile could not carry over, "&lt;profile&gt; was not imported: …" for a refused one, the file name and
-/// problem for an unreadable file).
-/// </summary>
 public sealed record LopImportSummary(IReadOnlyList<OrganizerProfile> Saved, IReadOnlyList<string> Notes, int Rejected, string? FileError, int FilesFailed = 0)
 {
     public bool Failed => FileError is not null;
 }
 
-/// <summary>
-/// Saves the profiles <see cref="LopProfileReader"/> accepts (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md). A name already in use gets " (2)", " (3)"
-/// rather than replacing the profile that has it. Nothing here touches the file system except opening the file it is given.
-/// </summary>
 public static class LopProfileImporter
 {
     public static LopImportSummary Import(OrganizerProfileStore store, IEnumerable<string> paths)

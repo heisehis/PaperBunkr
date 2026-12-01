@@ -4,12 +4,10 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Metadata Model Phase 7: chapter ranges a collected-edition file holds, and how alignment uses them (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 3).</summary>
 public class CollectionContentTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 10, 26, 12, 0, 0, DateTimeKind.Utc);
 
-    // Volume 1 = chapters 1-3, volume 2 = chapters 4-6, volume 3 = chapter 7 only.
     private const string Aggregate = """
         {"result":"ok","volumes":{
           "1":{"volume":"1","chapters":{"1":{"chapter":"1"},"2":{"chapter":"2"},"3":{"chapter":"3"}}},
@@ -160,7 +158,7 @@ public class CollectionContentTests : IDisposable
         var report = ChapterAlignmentResolver.Compare(issues, Remote(), ChapterAlignmentResolver.LoadContents(context, issues.Select(i => i.Id)));
 
         Assert.Equal(AlignmentUnit.Chapters, report.Unit);
-        Assert.Equal(new[] { "7" }, report.Missing.Select(m => m.Number)); // volume 3 isn't owned
+        Assert.Equal(new[] { "7" }, report.Missing.Select(m => m.Number));
         Assert.Empty(report.ExtraLocally);
         Assert.Equal(2, report.LocalCount);
         Assert.Equal(6, report.MatchedCount);
@@ -172,7 +170,6 @@ public class CollectionContentTests : IDisposable
         int seriesId = AddSeries("1", "2");
         using var context = Open();
         var issues = context.Issues.Where(i => i.SeriesId == seriesId).ToList();
-        // Chapters 1 and 2 exist on MangaDex, so numbers 1 and 2 match chapters: the heuristic only switches to volumes when nothing matches a chapter.
         var report = ChapterAlignmentResolver.Compare(issues, Remote(), ChapterAlignmentResolver.LoadContents(context, issues.Select(i => i.Id)));
 
         Assert.Equal(AlignmentUnit.Chapters, report.Unit);

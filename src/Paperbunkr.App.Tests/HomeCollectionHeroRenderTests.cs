@@ -13,7 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Home Collections shelf with its Continue hero in the real main window (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomeCollectionHeroRenderTests : IDisposable
 {

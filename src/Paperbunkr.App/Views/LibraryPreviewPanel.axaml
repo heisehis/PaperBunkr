@@ -8,16 +8,6 @@
              xmlns:conv="using:Avalonia.Data.Converters"
              x:Class="Paperbunkr.App.Views.LibraryPreviewPanel"
              x:DataType="vm:LibraryScreenViewModel">
-    <!--
-    Live preview panel (docs/superpowers/specs/2026-09-26-library-preview-panel-v2-design.md, which replaces the content/styling
-    of 2026-09-14-library-visual-redesign-design.md §4). Four mutually-exclusive states gated by the VM's own computed booleans;
-    updates on card focus (LibraryScreen.axaml.cs's OnCardGotFocus), not selection - Selection/SeriesSelection are pure
-    multi-select sets with no "current" item. The series and issue states each are: a scrolling region + a PINNED action bar
-    outside the scroller (actions can never be clipped), under an optional multi-select strip.
-
-    Two nested elements wherever a state needs both an IsVisible bound to the VM and a DataContext switched to the item: putting
-    both on one element makes IsVisible resolve against the new DataContext (AVLN2000).
-    -->
     <UserControl.Styles>
         <Style Selector="TextBlock.heroTitle">
             <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
@@ -86,7 +76,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbAccentBrush}" />
         </Style>
 
-        <!-- Section header: uppercase overline + hairline + chevron. Collapsible ones are Buttons that toggle the persisted set. -->
         <Style Selector="Button.sectionHeader">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -134,18 +123,13 @@
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
 
-        <!-- Scoped to this panel only: keeps the panel's own action buttons the Tab targets instead of every rail cover. -->
         <Style Selector="views|PosterRail Button.railCard">
             <Setter Property="IsTabStop" Value="False" />
         </Style>
-        <!-- The rail's overlay horizontal scrollbar drew over the "#1" labels; leave it its own strip below them. -->
         <Style Selector="views|PosterRail ScrollViewer > StackPanel">
             <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
 
-        <!-- Issue strip chips (docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 3). Read is filled, the next
-             issue is outlined in the accent, and a missing file swaps the border for a dashed outline (drawn by the chip's
-             own Rectangle) - a shape change, so the state never rests on colour alone. -->
         <Style Selector="Button.issueChip">
             <Setter Property="MinWidth" Value="34" />
             <Setter Property="Height" Value="28" />
@@ -179,7 +163,6 @@
 
     <Grid RowDefinitions="Auto,*" Background="{DynamicResource PbBgBrush}">
 
-        <!-- ============ Multi-select strip: the panel keeps showing the focused item, and says so ============ -->
         <Border Grid.Row="0" IsVisible="{Binding ShowPreviewSelectionStrip}" Background="{DynamicResource PbAccentSoftBrush}"
                 BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="16,6">
             <TextBlock Text="{Binding PreviewSelectionStripText}" FontSize="11" Foreground="{DynamicResource PbAccentTextBrush}" />
@@ -187,19 +170,16 @@
 
         <Panel Grid.Row="1">
 
-            <!-- ================= Idle state ================= -->
             <StackPanel IsVisible="{Binding ShowIdlePreview}" VerticalAlignment="Center" Spacing="8" Margin="16,0">
                 <fi:SymbolIcon Symbol="Library" FontSize="28" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" />
                 <TextBlock Text="Select a series or issue to preview" Classes="pbTextCaption" TextAlignment="Center" TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- ================= No-results state ================= -->
             <StackPanel IsVisible="{Binding ShowNoResultsPreview}" VerticalAlignment="Center" Spacing="8" Margin="16,0">
                 <fi:SymbolIcon Symbol="SearchInfo" FontSize="28" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" />
                 <TextBlock Text="No results for this search" Classes="pbTextCaption" TextAlignment="Center" TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- ================= Series state (hero layout) ================= -->
             <Grid IsVisible="{Binding ShowSeriesPreview}" RowDefinitions="*,Auto">
                 <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
@@ -256,8 +236,6 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Issue strip: number chips that wrap (no sideways scrolling, however long the series). A click
-                             drills into the issue; hover or keyboard focus shows its cover and title in the one shared popup below. -->
                         <StackPanel Margin="16,0,16,12" IsVisible="{Binding !!PreviewSeriesIssueChips.Count}">
                             <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
                                 <TextBlock Text="ISSUES" Classes="sectionTitle" />
@@ -286,7 +264,6 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <!-- One popup for the whole strip, moved from chip to chip by LibraryPreviewPanel.axaml.cs. Never hit-testable. -->
                             <Popup x:Name="IssueChipPopup" Placement="Top" VerticalOffset="-6" IsLightDismissEnabled="False" IsHitTestVisible="False">
                                 <Border x:DataType="models:PreviewIssueChip" Width="230" Padding="8" IsHitTestVisible="False"
                                         Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
@@ -333,7 +310,6 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- Pinned action bar (outside the scroller). Add to Collection / overflow open shared MenuFlyouts from code-behind. -->
                 <Border Grid.Row="1" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="16,10">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <Button Classes="primary" Content="{Binding PreviewSeriesPrimaryLabel}" Command="{Binding PreviewSeriesPrimaryCommand}" />
@@ -349,7 +325,6 @@
                 </Border>
             </Grid>
 
-            <!-- ================= Issue state (collapsible sections) ================= -->
             <Grid IsVisible="{Binding ShowIssuePreview}" RowDefinitions="*,Auto">
                 <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
@@ -397,7 +372,6 @@
                             </WrapPanel>
                             <ProgressBar Classes="previewProgress" Value="{Binding ReadFraction}" />
 
-                            <!-- Summary (always open) -->
                             <StackPanel IsVisible="{Binding HasSummary}">
                                 <Grid ColumnDefinitions="Auto,*" Margin="0,14,0,6">
                                     <TextBlock Text="SUMMARY" Classes="sectionTitle" />
@@ -406,7 +380,6 @@
                                 <TextBlock Text="{Binding Summary}" Classes="previewSynopsis" />
                             </StackPanel>
 
-                            <!-- Credits (open by default) -->
                             <StackPanel IsVisible="{Binding HasCredits}">
                                 <Button Classes="sectionHeader"
                                         Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).TogglePreviewSectionCommand}"
@@ -430,7 +403,6 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <!-- Story (collapsed by default) -->
                             <StackPanel IsVisible="{Binding HasStory}">
                                 <Button Classes="sectionHeader"
                                         Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).TogglePreviewSectionCommand}"
@@ -453,7 +425,6 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <!-- File (collapsed by default) -->
                             <StackPanel IsVisible="{Binding HasFileSection}">
                                 <Button Classes="sectionHeader"
                                         Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).TogglePreviewSectionCommand}"
@@ -470,7 +441,6 @@
                                 <StackPanel Spacing="4" IsVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IsPreviewFileOpen}">
                                     <Grid ColumnDefinitions="92,*" IsVisible="{Binding PreviewFormat, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"><TextBlock Text="Format" Classes="kvKey" /><TextBlock Grid.Column="1" Text="{Binding PreviewFormat}" Classes="kvValue" /></Grid>
                                     <Grid ColumnDefinitions="92,*" IsVisible="{Binding HasPageCount}"><TextBlock Text="Pages" Classes="kvKey" /><TextBlock Grid.Column="1" Text="{Binding PageCountDisplay}" Classes="kvValue" /></Grid>
-                                    <!-- Time left at your own reading pace (smart features §4.2); absent until there is one. -->
                                     <Grid ColumnDefinitions="92,*" IsVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasPreviewTimeLeft}"><TextBlock Text="Time left" Classes="kvKey" /><TextBlock Grid.Column="1" Text="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PreviewTimeLeft}" Classes="kvValue" /></Grid>
                                     <Grid ColumnDefinitions="92,*" IsVisible="{Binding HasFileSizeDisplay}"><TextBlock Text="Size" Classes="kvKey" /><TextBlock Grid.Column="1" Text="{Binding FileSizeDisplay}" Classes="kvValue" /></Grid>
                                     <Grid ColumnDefinitions="92,*" IsVisible="{Binding HasReleaseDate}"><TextBlock Text="Released" Classes="kvKey" /><TextBlock Grid.Column="1" Text="{Binding ReleaseDisplay}" Classes="kvValue" /></Grid>

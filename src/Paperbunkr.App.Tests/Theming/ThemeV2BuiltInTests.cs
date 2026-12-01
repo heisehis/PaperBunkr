@@ -10,10 +10,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The ten version 2 built-in families (Nordic Frost, Tokyo Midnight, Reading Room, Canopy, Crimson Ink, Abyss, Sunset Boulevard, Newsprint,
-/// Arcade, Graphite): every variant resolves with nothing to report, reads clearly, applies, and the two Home layouts are valid.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeV2BuiltInTests : IDisposable
 {
@@ -62,17 +58,11 @@ public class ThemeV2BuiltInTests : IDisposable
     public static TheoryData<string, int> Families => new()
     {
         { "nordic_frost", 2 }, { "tokyo_midnight", 3 }, { "reading_room", 2 }, { "canopy", 2 }, { "crimson_ink", 2 },
-        { "abyss", 3 }, { "sunset_boulevard", 2 }, { "newsprint", 2 }, { "arcade", 2 }, { "graphite", 2 }, // Graphite Light retired 2026-11-09
-        // 2026-11-09 roster (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md): the four v1 themes rewritten as v2 with a second half,
-        // and the new families.
+        { "abyss", 3 }, { "sunset_boulevard", 2 }, { "newsprint", 2 }, { "arcade", 2 }, { "graphite", 2 },
         { "windows_11", 2 }, { "matrix", 2 }, { "maximum_contrast", 2 }, { "colorblind_safe", 2 },
         { "golden_age", 2 }, { "screentone", 2 }, { "risograph", 2 }, { "blueprint", 2 }, { "dune", 2 }, { "kraft", 1 },
     };
 
-    /// <summary>
-    /// Windows 11's light look predates this check (its #0078D4 accent is 4.08:1, a known miss recorded in PreferencesScreenViewModelTests) and is pinned by its golden
-    /// snapshot, so rewriting it as v2 on 2026-11-09 brought it under this test with these two notes. They are allowed here and nowhere else.
-    /// </summary>
     private static readonly string[] KnownLegacyNotes =
     {
         "windows_11:light: Accent is 4.08:1",
@@ -137,7 +127,7 @@ public class ThemeV2BuiltInTests : IDisposable
             Assert.NotNull(ThemeMotionRuntime.Find(motion));
         }
 
-        Assert.False(ThemeLayoutSource.Enabled);            // shipping a layout does not switch layouts on
+        Assert.False(ThemeLayoutSource.Enabled);
     }
 
     [Fact]

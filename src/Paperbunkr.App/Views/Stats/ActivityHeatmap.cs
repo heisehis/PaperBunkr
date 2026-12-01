@@ -7,15 +7,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Views.Stats;
 
-/// <summary>
-/// Reading-activity calendar grid for the Stats screen (docs/superpowers/specs/2026-09-08-stats-v2-
-/// mangabaka-design.md §6.3) - one cell per day, columns are weeks, rows are weekdays (Mon-Sun),
-/// covering the last 26 weeks. Colored by event count that day at increasing opacity of the app's
-/// own accent brush, same "app's real palette, not an imported color scale" approach every other
-/// hand-rolled chart in this screen takes. History only exists from 2026-09-05 forward (the
-/// ReadingEvent log's introduction), so this starts sparse and fills in over time - same accepted,
-/// self-correcting trade-off the pace chart shipped with in v1.
-/// </summary>
 public sealed class ActivityHeatmap : Control
 {
     private const int Weeks = 26;
@@ -55,8 +46,6 @@ public sealed class ActivityHeatmap : Control
         var track = ResolveBrush("PbSurface3Brush", Color.FromRgb(0x1B, 0x1E, 0x24));
         int max = Data.Count > 0 ? Data.Values.Max() : 0;
 
-        // Sunday-first grid, most-recent week rightmost. Today's own weekday sets the last column's
-        // bottom edge; walk back 26*7 days from there so every column is a full Sun-Sat week.
         var today = DateOnly.FromDateTime(DateTime.Now.Date);
         var gridStart = today.AddDays(-(int)today.DayOfWeek).AddDays(-7 * (Weeks - 1));
 

@@ -3,7 +3,6 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>Navigation, inspector links and the dimming set on <see cref="EventMapLayoutResult"/> (docs/superpowers/specs/2026-09-25-event-map-design.md §1).</summary>
 public class EventMapNavigationTests
 {
     private static EventMapLayoutResult SpineLayout(EventMapRow[]? rows = null) => Layout(Source("Crisis", rows ?? SpineSampleRows()));
@@ -36,8 +35,8 @@ public class EventMapNavigationTests
     {
         var layout = SpineLayout();
 
-        Assert.Equal(2, layout.NearestInLane(3, -1));   // B #1 (col 2) up → A #1 (col 2)
-        Assert.Equal(6, layout.NearestInLane(7, +1));   // A #3 (col 5) down → B #2 (col 5)
+        Assert.Equal(2, layout.NearestInLane(3, -1));
+        Assert.Equal(6, layout.NearestInLane(7, +1));
     }
 
     [Fact]
@@ -45,7 +44,7 @@ public class EventMapNavigationTests
     {
         var layout = SpineLayout();
 
-        Assert.Equal(0, layout.NearestInLane(1, +1));   // Crisis #1 (col 1) down → A #0 (col 0) and A #1 (col 2) tie → col 0
+        Assert.Equal(0, layout.NearestInLane(1, +1));
     }
 
     [Fact]
@@ -53,16 +52,16 @@ public class EventMapNavigationTests
     {
         var layout = SpineLayout();
 
-        Assert.Null(layout.NearestInLane(1, -1));       // trunk is the top track
-        Assert.Null(layout.NearestInLane(3, +1));       // lane B is the bottom track
+        Assert.Null(layout.NearestInLane(1, -1));
+        Assert.Null(layout.NearestInLane(3, +1));
     }
 
     [Fact]
     public void FirstUnread_SpineMode_IsTheFirstUnreadTrunkCard()
     {
         var rows = SpineSampleRows();
-        rows[1] = rows[1] with { ReadState = EventMapReadState.Read };        // Crisis #1 read
-        rows[0] = rows[0] with { ReadState = EventMapReadState.Unread };      // a lane card before it stays unread
+        rows[1] = rows[1] with { ReadState = EventMapReadState.Read };
+        rows[0] = rows[0] with { ReadState = EventMapReadState.Unread };
 
         Assert.Equal(5, SpineLayout(rows).FirstUnread());
     }
@@ -88,11 +87,11 @@ public class EventMapNavigationTests
     [Fact]
     public void Links_SpineMode_LaneNeighboursTrunkAnchorAndSegmentOrder()
     {
-        var links = SpineLayout().LinksFor(7);                     // A #3
+        var links = SpineLayout().LinksFor(7);
 
-        Assert.Equal(4, links.Follows);                            // A #2
-        Assert.Equal(9, links.LeadsTo);                            // A #4
-        Assert.Equal(5, links.TiesInto);                           // Crisis #2
+        Assert.Equal(4, links.Follows);
+        Assert.Equal(9, links.LeadsTo);
+        Assert.Equal(5, links.TiesInto);
         Assert.Null(links.PreviousInSeries);
         Assert.Equal(new[] { 5, 6, 7, 8, 9 }, links.SegmentOrder);
     }
@@ -100,7 +99,7 @@ public class EventMapNavigationTests
     [Fact]
     public void Links_SpineMode_TrunkCard_FollowsAlongTheTrunk_AndTiesIntoNothing()
     {
-        var links = SpineLayout().LinksFor(5);                     // Crisis #2
+        var links = SpineLayout().LinksFor(5);
 
         Assert.Equal(1, links.Follows);
         Assert.Null(links.LeadsTo);
@@ -119,11 +118,11 @@ public class EventMapNavigationTests
     [Fact]
     public void Links_RelayMode_ChainNeighboursAndPreviousInSeries()
     {
-        var links = RelayLayout().LinksFor(5);                     // Y2
+        var links = RelayLayout().LinksFor(5);
 
         Assert.Equal(4, links.Follows);
         Assert.Equal(6, links.LeadsTo);
-        Assert.Equal(2, links.PreviousInSeries);                   // Y1
+        Assert.Equal(2, links.PreviousInSeries);
         Assert.Null(links.TiesInto);
         Assert.Empty(links.SegmentOrder);
     }
@@ -131,7 +130,7 @@ public class EventMapNavigationTests
     [Fact]
     public void RelatedSet_SpineMode_LaneSegmentTrunkAndTrunkNeighbours()
     {
-        var related = SpineLayout().RelatedSet(7);                 // A #3
+        var related = SpineLayout().RelatedSet(7);
 
         Assert.Equal(new[] { 0, 1, 2, 4, 5, 7, 9 }, related.OrderBy(i => i));
     }
@@ -139,7 +138,7 @@ public class EventMapNavigationTests
     [Fact]
     public void RelatedSet_RelayMode_ChainNeighboursAndLane()
     {
-        var related = RelayLayout().RelatedSet(5);                 // Y2
+        var related = RelayLayout().RelatedSet(5);
 
         Assert.Equal(new[] { 2, 4, 5, 6, 8, 11 }, related.OrderBy(i => i));
     }

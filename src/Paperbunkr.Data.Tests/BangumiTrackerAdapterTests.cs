@@ -127,7 +127,7 @@ public class BangumiTrackerAdapterTests : IDisposable
         await adapter.PushEntryAsync(context, new TrackingLink { ExternalId = "12" }, payload, CancellationToken.None);
 
         using var doc = JsonDocument.Parse(capturedBody!);
-        Assert.Equal(9, doc.RootElement.GetProperty("rate").GetInt32()); // 4.5 * 2
+        Assert.Equal(9, doc.RootElement.GetProperty("rate").GetInt32());
     }
 
     [Fact]

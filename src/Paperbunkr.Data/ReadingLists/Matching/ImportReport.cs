@@ -1,18 +1,5 @@
 namespace Paperbunkr.Data.ReadingLists.Matching;
 
-/// <summary>
-/// What became of every entry of an import or refresh (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.7). Nothing is
-/// dropped without being counted: <see cref="Parsed"/> always equals the five outcome counts added up, and anything the source could not
-/// deliver is named in <see cref="Skipped"/>.
-/// </summary>
-/// <param name="Reported">How many entries the source itself says there are, when it says.</param>
-/// <param name="Parsed">Entries read from the file or source.</param>
-/// <param name="MatchedById">Linked through a provider id the source supplied.</param>
-/// <param name="MatchedByMetadata">Linked by series, number and whatever else was given.</param>
-/// <param name="NeedsChoice">The library has candidates but the source did not say enough to pick; a placeholder stands in until the user does.</param>
-/// <param name="Missing">Nothing in the library fits; a placeholder stands in.</param>
-/// <param name="Duplicates">Entries that resolved to a comic an earlier entry already took (a list holds a comic once).</param>
-/// <param name="Skipped">Lines or ids the source could not turn into an entry, as text.</param>
 public sealed record ImportReport(
     int? Reported,
     int Parsed,
@@ -25,10 +12,8 @@ public sealed record ImportReport(
 {
     public int Matched => MatchedById + MatchedByMetadata;
 
-    /// <summary>The source says it has more entries than were read or accounted for as skipped.</summary>
     public bool Incomplete => Reported is int reported && reported > Parsed + Skipped.Count;
 
-    /// <summary>"42 matched (30 by id), 3 need a choice, 5 missing, 1 duplicate, 2 skipped." Zero counts are left out.</summary>
     public string Summary
     {
         get
@@ -54,7 +39,6 @@ public sealed record ImportReport(
         }
     }
 
-    /// <summary>The names behind the duplicate and skipped counts, a few of each - for a status line or an alert.</summary>
     public string? Details(int most = 3)
     {
         var lines = new List<string>();

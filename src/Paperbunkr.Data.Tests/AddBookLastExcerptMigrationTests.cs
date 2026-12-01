@@ -4,11 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <c>AddBookLastExcerpt</c> (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §6.1): existing books keep every row and get a
-/// null excerpt (the spread falls back to a highlight, then the synopsis, until the book is opened again). Raw SQL only before and after,
-/// pinned to this migration, for the reasons in <see cref="ReworkBookPositionAnchorMigrationTests"/>.
-/// </summary>
 public class AddBookLastExcerptMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261027144920_AddBookReaderLayout";

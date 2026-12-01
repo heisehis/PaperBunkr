@@ -8,15 +8,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises MetronInfo.xml writing and id import (docs/superpowers/specs/2026-10-05-metroninfo-write-
-/// back-design.md): <see cref="IssueToMetronInfoMapper"/>, <see cref="MetronIdContext"/>, the v1.1
-/// model additions and <see cref="EmbeddedMetronIds"/>. The real in-archive write is covered by
-/// App.Tests' MetadataFileWriteBackServiceTests.
-/// </summary>
 public class IssueToMetronInfoMapperTests : IDisposable
 {
-    // Shaped like the schema repo's v1.1 Sample.xml, cut down to what these tests read.
     private const string SampleV11 = """
         <?xml version="1.0" encoding="UTF-8"?>
         <MetronInfo xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="MetronInfo.xsd">
@@ -276,7 +269,6 @@ public class IssueToMetronInfoMapperTests : IDisposable
         Assert.Equal("Justice League, Part Two", document.Stories[1].Value);
         Assert.False(document.LastModifiedSpecified);
 
-        // We hold no ids for this book, so the file's own - and its primary - stand.
         Assert.Equal(4, document.Ids.Count);
         Assert.Equal(InformationSource.Metron, document.Ids.Single(id => id.PrimarySpecified && id.Primary).Source);
         Assert.Equal("65478", document.Series.Id);
@@ -298,8 +290,8 @@ public class IssueToMetronInfoMapperTests : IDisposable
         var primary = Assert.Single(document.Ids, id => id.PrimarySpecified && id.Primary);
         Assert.Equal(InformationSource.ComicVine, primary.Source);
         Assert.Equal("999", primary.Value);
-        Assert.Equal("290431", document.Ids.Single(id => id.Source == InformationSource.Metron).Value); // theirs, kept
-        Assert.Null(document.Characters.Single(c => c.Value == "Aquaman").Id); // a Metron id, not Comic Vine's
+        Assert.Equal("290431", document.Ids.Single(id => id.Source == InformationSource.Metron).Value);
+        Assert.Null(document.Characters.Single(c => c.Value == "Aquaman").Id);
     }
 
     [Fact]

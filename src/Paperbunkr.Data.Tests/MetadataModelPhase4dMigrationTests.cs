@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>MetadataModelPhase4dEventRelations</c> migration against a real SQLite database
-/// carrying pre-migration data (docs/superpowers/specs/2026-08-27-metadata-model-phase4d-event-
-/// relations-design.md) - purely additive schema (two new tables, no existing-column changes),
-/// following 2a/3/4a/4b's precedent.
-/// </summary>
 public class MetadataModelPhase4dMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260827123120_AddBooksBrowseState";
@@ -58,7 +52,6 @@ public class MetadataModelPhase4dMigrationTests : IDisposable
         int relationId;
         using (var context = CreateContext())
         {
-            // Pre-existing StoryEvent row untouched; new tables exist and start empty.
             var existing = Assert.Single(context.StoryEvents);
             Assert.Equal("Existing Event", existing.Name);
             keptEventId = existing.Id;
@@ -78,7 +71,6 @@ public class MetadataModelPhase4dMigrationTests : IDisposable
 
         using (var context = CreateContext())
         {
-            // Removing an EventRelation cascades to its evidence.
             context.EventRelations.Remove(context.EventRelations.Single(r => r.Id == relationId));
             context.SaveChanges();
             Assert.Empty(context.EventRelations);
@@ -94,7 +86,6 @@ public class MetadataModelPhase4dMigrationTests : IDisposable
             context.EventRelations.Add(relation);
             context.SaveChanges();
 
-            // Deleting a StoryEvent cascades any EventRelation referencing it (either endpoint).
             context.StoryEvents.Remove(other);
             context.SaveChanges();
             Assert.Empty(context.EventRelations);

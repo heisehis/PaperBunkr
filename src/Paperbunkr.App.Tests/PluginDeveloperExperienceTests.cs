@@ -13,11 +13,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Plugin API 4.5 slice A (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A1-A3): the folder watcher's
-/// quiet-period batching, the host's dev-mode reload and its problem reporting, the log tail, and every scaffold template - the
-/// script ones are discovered and run through the real <see cref="PluginEngine"/>, so a template that doesn't compile fails here.
-/// </summary>
 public sealed class PluginDeveloperExperienceTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"paperbunkr_plugindev_{Guid.NewGuid():N}");
@@ -41,8 +36,6 @@ public sealed class PluginDeveloperExperienceTests : IDisposable
     }
 
     private static readonly string AppDir = AppContext.BaseDirectory;
-
-    // ---- watcher ----
 
     [Theory]
     [InlineData(@"C:\p\a\plugin.xml", true)]
@@ -71,7 +64,7 @@ public sealed class PluginDeveloperExperienceTests : IDisposable
         File.WriteAllText(Path.Combine(_plugins, "a", "ignored.txt"), "x");
 
         Assert.True(fired.Wait(TimeSpan.FromSeconds(10)));
-        Thread.Sleep(600);  // nothing else should arrive
+        Thread.Sleep(600);
         lock (batches)
         {
             var batch = Assert.Single(batches);
@@ -93,8 +86,6 @@ public sealed class PluginDeveloperExperienceTests : IDisposable
 
         Assert.Equal(0, calls);
     }
-
-    // ---- scaffolder ----
 
     [Theory]
     [InlineData("My Sync Tool", "my-sync-tool")]
@@ -156,8 +147,6 @@ public sealed class PluginDeveloperExperienceTests : IDisposable
         Assert.False(PluginScaffolder.Create(_plugins, "  ", "x", PluginTemplate.ScriptCSharp, AppDir).Succeeded);
         Assert.False(PluginScaffolder.Create(_plugins, "Name", "!!", PluginTemplate.ScriptCSharp, AppDir).Succeeded);
     }
-
-    // ---- host reload ----
 
     private PluginHostService Host(TestPluginEnvironment env, ActivityService activity)
     {
@@ -241,8 +230,6 @@ public sealed class PluginDeveloperExperienceTests : IDisposable
         File.WriteAllText(Path.Combine(_plugins, "watched", "main.csx"), "return 3;");
         Assert.False(reloaded.Wait(TimeSpan.FromMilliseconds(800)));
     }
-
-    // ---- log tail ----
 
     [Fact]
     public void The_log_tail_keeps_the_last_lines_and_clear_empties_the_live_file()

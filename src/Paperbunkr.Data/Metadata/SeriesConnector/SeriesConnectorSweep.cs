@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.SeriesConnector;
 
-/// <summary>What one <see cref="SeriesConnectorSweep.Run"/> changed: relations made, relations whose evidence changed, relations deleted.</summary>
 public sealed record SeriesConnectorSummary(int Created, int Updated, int Removed)
 {
     public bool Changed => Created + Removed > 0;
@@ -16,17 +15,8 @@ public sealed record SeriesConnectorSummary(int Created, int Updated, int Remove
         : $"{Created} relation{(Created == 1 ? "" : "s")} found · {Removed} removed";
 }
 
-/// <summary>
-/// Saves what the series connector works out (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5): the local rules
-/// (later volumes, companions, team-ups, event tie-ins and crossovers) as <see cref="RelationEvidenceProvider.Inferred"/> evidence and
-/// Metron's associated series (already fetched) as <see cref="RelationEvidenceProvider.Metron"/> "associated" evidence. Same shape as
-/// <see cref="Gcd.GcdBondSync"/> and <see cref="EventConnectorSweep"/>: a relation already there (same type, either direction) just gains
-/// evidence; evidence this sweep owns that no longer holds is dropped, and a relation left with none is deleted; GCD, Wikidata and your
-/// own evidence are never touched; your pairs and dismissed pairs are skipped. No network.
-/// </summary>
 public static class SeriesConnectorSweep
 {
-    /// <summary>Every local rule's candidates for the snapshot, automatic ones only (confidence at least <see cref="InferredSeriesRelation.AutomaticThreshold"/>).</summary>
     public static IReadOnlyList<InferredSeriesRelation> InferLocal(SeriesConnectorSnapshot snapshot) =>
         VolumeChainInference.Infer(snapshot)
             .Concat(CompanionSuffixInference.Infer(snapshot))
@@ -43,10 +33,8 @@ public static class SeriesConnectorSweep
         return Apply(context, wanted);
     }
 
-    /// <summary>Makes the saved relations match <paramref name="wanted"/> for the evidence this sweep owns. Public for tests.</summary>
     public static SeriesConnectorSummary Apply(PaperbunkrDbContext context, IReadOnlyList<InferredSeriesRelation> wanted)
     {
-        // One candidate per (pair, type, provider, source id); the strongest wins when two rules say the same thing.
         var byKey = new Dictionary<(int Low, int High, RelationType Type, RelationEvidenceProvider Provider, string? SourceId), InferredSeriesRelation>();
         foreach (var w in wanted)
         {
@@ -135,17 +123,14 @@ public static class SeriesConnectorSweep
 
         context.SaveChanges();
 
-        // A sweep follows every scan and scrape, which is what changes the names, years and characters suggestions read.
         SeriesRelationSuggestions.Invalidate();
         return new SeriesConnectorSummary(created, updated, removed);
     }
 
-    /// <summary>Evidence this sweep wrote and may prune: every inferred row, and Metron's "associated" rows.</summary>
     public static bool IsOwned(RelationEvidence evidence) =>
         evidence.Provider == RelationEvidenceProvider.Inferred
         || (evidence.Provider == RelationEvidenceProvider.Metron && evidence.ProviderRelationType == MetronAssociationMapping.ProviderRelationType);
 
-    /// <summary>Inferred evidence keeps the card's reason ("Later volume", "Tie-in · #33–34"); Metron's says "associated".</summary>
     private static string ProviderTypeFor(InferredSeriesRelation w) =>
         w.Provider == RelationEvidenceProvider.Metron ? MetronAssociationMapping.ProviderRelationType : w.Reason;
 }

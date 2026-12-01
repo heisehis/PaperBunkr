@@ -5,13 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>MetadataModelPhase4cReadingListOverhaul</c> migration against a real SQLite
-/// database carrying pre-migration data (docs/superpowers/specs/2026-08-17-metadata-model-phase4c-
-/// reading-list-overhaul-design.md) - unlike 4a/4b, this ALTERs an existing table
-/// (<c>ReadingLists</c>) with real pre-existing rows, so the backfill itself is the thing under
-/// test, not just "new empty tables."
-/// </summary>
 public class MetadataModelPhase4cMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260817162313_MetadataModelPhase4bStoryEvents";
@@ -50,8 +43,6 @@ public class MetadataModelPhase4cMigrationTests : IDisposable
             var migrator = context.GetService<IMigrator>();
             migrator.Migrate(PriorMigration);
 
-            // Pre-4c schema: insert a reading list the way it existed before Type/CreatedAt/
-            // UpdatedAt/StoryEventId existed.
             context.Database.ExecuteSql($"INSERT INTO ReadingLists (Name, SortOrder) VALUES ('My List', 0);");
 
             migrator.Migrate();
@@ -142,7 +133,7 @@ public class MetadataModelPhase4cMigrationTests : IDisposable
         {
             var list = context.ReadingLists.Single(r => r.Id == listId);
             Assert.Null(list.StoryEventId);
-            Assert.Equal(ReadingListType.Event, list.Type); // Type is untouched by unlinking
+            Assert.Equal(ReadingListType.Event, list.Type);
         }
     }
 }

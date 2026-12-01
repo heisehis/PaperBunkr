@@ -7,13 +7,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Controls.Books;
 
-/// <summary>
-/// A soft radial wash in a book's own spine colour behind the Books spread and the Detail jacket (docs/superpowers/specs/2026-10-27-books-
-/// section-redesign-design.md §2, "B: the Shelf"). The colour comes from <see cref="SpineColorCache"/> for <see cref="CoverKey"/>
-/// (<c>book:{id}</c>); until it is known, or when there is none, the theme's accent stands in. It is a tint over the theme background, never a
-/// dark blurred cover, so theme text keeps its contrast: lighter on a light theme. <c>PbCoverWashAccentMix</c> (0-1) pulls the colour toward
-/// the accent for a theme where cover colours clash. Not hit-testable; put it behind the content (it is a Border, so it can hold the content).
-/// </summary>
 public sealed class CoverWash : Border
 {
     public const double DarkAlpha = 0.38;
@@ -22,7 +15,6 @@ public sealed class CoverWash : Border
     public static readonly StyledProperty<string?> CoverKeyProperty =
         AvaloniaProperty.Register<CoverWash, string?>(nameof(CoverKey));
 
-    /// <summary>Where the wash is brightest, relative to the control (0-1 each way).</summary>
     public static readonly StyledProperty<RelativePoint> FocusPointProperty =
         AvaloniaProperty.Register<CoverWash, RelativePoint>(nameof(FocusPoint), new RelativePoint(0.18, 0.25, RelativeUnit.Relative));
 
@@ -58,7 +50,6 @@ public sealed class CoverWash : Border
         Apply();
     }
 
-    /// <summary>The wash colour for a cover colour, the theme's accent and the accent mix, at full opacity.</summary>
     public static Color WashColor(Color? cover, Color accent, double accentMix)
     {
         var baseColor = cover ?? accent;

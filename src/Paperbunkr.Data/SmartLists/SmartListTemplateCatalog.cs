@@ -2,14 +2,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.SmartLists;
 
-/// <summary>One rule of a <see cref="SmartListTemplate"/> - the same shape as a <see cref="SmartListCondition"/>, minus the ids.</summary>
 public sealed record SmartListTemplateRule(SmartListField Field, SmartListOperator Operator, string Value, string? Value2 = null, bool Not = false);
 
-/// <summary>
-/// A ready-made smart list the gallery offers (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.2). Picking one
-/// makes an ordinary editable <see cref="SmartList"/> via <see cref="SmartListTemplateCatalog.Instantiate"/>; nothing links the
-/// list back to its template afterwards.
-/// </summary>
 public sealed record SmartListTemplate(
     string Id,
     string Name,
@@ -18,11 +12,6 @@ public sealed record SmartListTemplate(
     SmartListGroupMode Mode,
     IReadOnlyList<SmartListTemplateRule> Rules);
 
-/// <summary>
-/// The code-defined template list behind the "New Smart List" gallery. A deliberate deviation from CE, which seeds a handful of
-/// default lists (already seeded here as the built-in system lists) and has no template picker. Every rule uses only fields that
-/// exist in its kind's catalog - <c>SmartListTemplateCatalogTests</c> guards that.
-/// </summary>
 public static class SmartListTemplateCatalog
 {
     private static SmartListTemplateRule Rule(SmartListField field, SmartListOperator op, string value, string? value2 = null, bool not = false) =>
@@ -93,7 +82,6 @@ public static class SmartListTemplateCatalog
 
     public static IReadOnlyList<SmartListTemplate> For(SmartListTargetKind kind) => All.Where(t => t.Kind == kind).ToList();
 
-    /// <summary>The field definitions a list of <paramref name="kind"/> can filter on.</summary>
     internal static IReadOnlyDictionary<SmartListField, SmartListFieldDefinition> DefinitionsFor(SmartListTargetKind kind) => kind switch
     {
         SmartListTargetKind.Series => SeriesSmartListCatalog.Definitions,
@@ -101,7 +89,6 @@ public static class SmartListTemplateCatalog
         _ => SmartListCatalog.Definitions,
     };
 
-    /// <summary>A new, unsaved, editable list carrying the template's rules. The caller sets <see cref="SmartList.SortOrder"/> and saves it.</summary>
     public static SmartList Instantiate(SmartListTemplate template)
     {
         var group = new SmartListConditionGroup { Mode = template.Mode };

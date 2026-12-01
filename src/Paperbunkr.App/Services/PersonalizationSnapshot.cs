@@ -4,10 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// The Personalize values as the <c>personalization</c> block of an exported look (docs/superpowers/specs/2026-11-06-looks-and-presets-design.md). The corners are not
-/// here: they are Global overrides, which the same file already carries. Data only; every value is validated and normalised on the way in.
-/// </summary>
 public sealed record PersonalizationSnapshot(
     string? Accent,
     int FontScale,
@@ -20,7 +16,6 @@ public sealed record PersonalizationSnapshot(
 {
     public const string BlockName = "personalization";
 
-    /// <summary>The block's own format; the file's root <c>version</c> is left alone so an older build can still read the theme part.</summary>
     public const int FormatVersion = 1;
 
     public static PersonalizationSnapshot From(AppSettings settings) => new(
@@ -48,16 +43,13 @@ public sealed record PersonalizationSnapshot(
 
     public enum ReadResult
     {
-        /// <summary>The file has no block (every look exported before this slice).</summary>
         Absent,
 
         Read,
 
-        /// <summary>The block was written by a newer format; it is skipped, the rest of the file still imports.</summary>
         NewerFormat,
     }
 
-    /// <summary>Reads the block from an exported file's root. Missing or wrong-typed values fall back to the defaults; unknown keys are ignored.</summary>
     public static ReadResult TryRead(JsonObject root, out PersonalizationSnapshot? snapshot)
     {
         snapshot = null;
@@ -96,7 +88,6 @@ public sealed record PersonalizationSnapshot(
             return fallback;
         }
 
-        // A JsonValue made from an int in code does not TryGetValue<double>; parse from text so both kinds work (theme-system note).
         return int.TryParse(value.ToJsonString().Trim('"'), out int number) ? number : fallback;
     }
 }

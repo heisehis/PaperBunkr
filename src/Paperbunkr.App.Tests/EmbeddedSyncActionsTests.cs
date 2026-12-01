@@ -10,7 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Summary, Retry, Write anyway, Verify and the startup clean-up (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §10).</summary>
 public class EmbeddedSyncActionsTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_embact_db_{Guid.NewGuid():N}.db");
@@ -108,7 +107,7 @@ public class EmbeddedSyncActionsTests : IDisposable
         string path = Path.Combine(_dir, "ch1.cbz");
         File.Delete(path);
         CbzFixture.Create(path, pageCount: 1, new ComicInfo { Publisher = "Edited elsewhere" });
-        await service.WriteAsync(ids[0], includeSidecar: false);   // notices the outside change
+        await service.WriteAsync(ids[0], includeSidecar: false);
         Assert.Equal(EmbeddedSyncState.ConflictExternalModification, Context().Issues.Single(i => i.Id == ids[0]).EmbeddedSyncState);
 
         Assert.Equal(1, Actions().WriteAnyway(seriesId));
@@ -152,7 +151,7 @@ public class EmbeddedSyncActionsTests : IDisposable
         File.WriteAllBytes(archive, new byte[] { 1 });
         string leftover = archive + ".pbwrite-0123456789abcdef.tmp";
         File.WriteAllBytes(leftover, new byte[] { 2 });
-        File.SetLastWriteTimeUtc(leftover, DateTime.UtcNow.AddMinutes(-10)); // fresher ones may be a write still in progress
+        File.SetLastWriteTimeUtc(leftover, DateTime.UtcNow.AddMinutes(-10));
         string other = Path.Combine(_dir, "other.txt");
         File.WriteAllBytes(other, new byte[] { 3 });
 

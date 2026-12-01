@@ -7,14 +7,6 @@
              x:Class="Paperbunkr.App.Scraper.FileConflictDialogView"
              x:DataType="vm:FileConflictDialogViewModel">
 
-    <!--
-        Design doc §6 (grilling Q9=B/Q15=B): Replace/Rename/Skip + "apply to all remaining" checkbox,
-        incoming-vs-existing book identification. No real cover-thumbnail rendering in this pass - the
-        plugin has no access to Paperbunkr's own reader/decode pipeline, so this shows the book labels
-        as text rather than actual decoded cover images (a deliberate, scoped-down simplification, not
-        an oversight).
-    -->
-    <!-- No card chrome here - the host's NativePluginModalHost Border (MainWindow.axaml) now owns it. -->
     <StackPanel Spacing="14" Width="420">
         <TextBlock Classes="dialogTitle" Text="A file already exists at the destination"
                    TextWrapping="Wrap" />

@@ -7,10 +7,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.Tests.ReadingLists;
 
-/// <summary>
-/// The Reading Lists redesign's new pieces (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md): the Continue row, the
-/// gallery (§2), the journey path and cover wall (§4-§5), Edit mode (§8) and the drawer (§9).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingGalleryAndPathTests : IDisposable
 {
@@ -89,8 +85,6 @@ public class ReadingGalleryAndPathTests : IDisposable
         return folder.Id;
     }
 
-    // --- Continue row (pure) ---
-
     [Fact]
     public void ContinueRow_KeepsStartedListsWithSomethingLeft_MostRecentFirst()
     {
@@ -98,17 +92,15 @@ public class ReadingGalleryAndPathTests : IDisposable
         var picked = ReadingContinueRow.Select(new[]
         {
             new ContinueCandidate(1, 3, 2, now.AddDays(-5)),
-            new ContinueCandidate(2, 0, 5, now),                // not started
-            new ContinueCandidate(3, 4, 0, now),                // nothing owned left to read
+            new ContinueCandidate(2, 0, 5, now),
+            new ContinueCandidate(3, 4, 0, now),
             new ContinueCandidate(4, 1, 1, now.AddDays(-1)),
-            new ContinueCandidate(5, 2, 2, null),               // no logged event - last
+            new ContinueCandidate(5, 2, 2, null),
         });
         Assert.Equal(new[] { 4, 1, 5 }, picked);
         Assert.Equal(ReadingContinueRow.MaxCards,
             ReadingContinueRow.Select(Enumerable.Range(1, 20).Select(i => new ContinueCandidate(i, 1, 1, now.AddDays(-i)))).Count);
     }
-
-    // --- Gallery ---
 
     [Fact]
     public void Gallery_ShowsFoldersFirst_ThenLists_WithFolderTotalsAndBreadcrumb()
@@ -129,7 +121,7 @@ public class ReadingGalleryAndPathTests : IDisposable
         screen.Gallery.OpenTileCommand.Execute(folderTile);
         Assert.Equal(new[] { "Tie-ins", "Infinite Crisis" }, screen.Gallery.Tiles.Select(t => t.Name));
         Assert.Equal(new[] { "Reading Lists", "Crisis Events" }, screen.Gallery.Breadcrumb.Select(b => b.Name));
-        Assert.False(screen.Gallery.ShowContinueRow);          // top level only
+        Assert.False(screen.Gallery.ShowContinueRow);
 
         screen.Gallery.OpenCrumbCommand.Execute(screen.Gallery.Breadcrumb[0]);
         Assert.Null(screen.Gallery.CurrentFolderId);
@@ -176,11 +168,10 @@ public class ReadingGalleryAndPathTests : IDisposable
 
         var screen = NewScreen();
         screen.Gallery.Refresh();
-        // Both lists carry the generated "List type" tag (User), which also filters, so it leads (2 lists) and "crisis" (1) follows.
         Assert.Equal(new[] { "All", "#User", "#crisis" }, screen.Gallery.TagChips.Select(c => c.Label));
 
         screen.Gallery.SelectTagCommand.Execute(screen.Gallery.TagChips.Single(c => c.Value == "crisis"));
-        Assert.Equal(new[] { "A" }, screen.Gallery.Tiles.Select(t => t.Name));   // found inside its folder
+        Assert.Equal(new[] { "A" }, screen.Gallery.Tiles.Select(t => t.Name));
         Assert.False(screen.Gallery.ShowContinueRow);
     }
 
@@ -220,8 +211,6 @@ public class ReadingGalleryAndPathTests : IDisposable
         Assert.Equal(folder, context.ReadingLists.Find(id)!.FolderId);
     }
 
-    // --- Path ---
-
     [Fact]
     public void Path_ChaptersCollapseWhenFullyRead_UpNextExpands_AndSpineLightsBeforeIt()
     {
@@ -231,7 +220,6 @@ public class ReadingGalleryAndPathTests : IDisposable
         screen.LoadReadingList(list);
 
         var items = screen.List.PathItems;
-        // Prelude (2 read) collapsed, Main open with read #3, Up next #4, then #5 #6.
         Assert.IsType<ChapterHeaderItem>(items[0]);
         Assert.True(((ChapterHeaderItem)items[0]).IsCollapsed);
         Assert.Equal("▸ Prelude · 2 · all read", ((ChapterHeaderItem)items[0]).Caption);
@@ -246,10 +234,10 @@ public class ReadingGalleryAndPathTests : IDisposable
 
         screen.List.ToggleChapterCommand.Execute(items[0]);
         TestDispatcher.Drain();
-        Assert.Equal(8, screen.List.PathItems.Count);          // Prelude opened: 2 headers + 6 issues
+        Assert.Equal(8, screen.List.PathItems.Count);
         screen.List.ToggleChapterCommand.Execute(screen.List.PathItems.OfType<ChapterHeaderItem>().Single(h => h.IsCurrent));
         TestDispatcher.Drain();
-        Assert.Contains(screen.List.PathItems, i => i is UpNextItem);   // the current chapter never collapses
+        Assert.Contains(screen.List.PathItems, i => i is UpNextItem);
     }
 
     [Fact]
@@ -280,7 +268,7 @@ public class ReadingGalleryAndPathTests : IDisposable
 
         screen.List.SetViewModeCommand.Execute(ReadingListPageViewModel.CoversMode);
         Assert.True(screen.List.IsCoversMode);
-        Assert.True(NewScreen().List.IsCoversMode);            // remembered app-wide
+        Assert.True(NewScreen().List.IsCoversMode);
     }
 
     [Fact]
@@ -303,8 +291,6 @@ public class ReadingGalleryAndPathTests : IDisposable
         Assert.Equal(folder, screen.Gallery.CurrentFolderId);
     }
 
-    // --- Edit mode ---
-
     [Fact]
     public void EditMode_ShowsEveryRow_DragMovesTheSelection_AndAdoptsTheChapter()
     {
@@ -315,12 +301,12 @@ public class ReadingGalleryAndPathTests : IDisposable
         screen.List.BeginEditCommand.Execute(null);
 
         Assert.DoesNotContain(screen.List.PathItems, i => i is UpNextItem);
-        Assert.Equal(7, screen.List.PathItems.Count);          // chapters expanded while editing
+        Assert.Equal(7, screen.List.PathItems.Count);
 
         var rows = screen.List.Rows;
         screen.List.ToggleMemberSelectionCommand.Execute(rows[3]);
         screen.List.ToggleMemberSelectionCommand.Execute(rows[4]);
-        Assert.True(screen.List.MoveRows(screen.List.DragSet(rows[3]), rows[1]));   // before #2, inside chapter A
+        Assert.True(screen.List.MoveRows(screen.List.DragSet(rows[3]), rows[1]));
         TestDispatcher.Drain();
 
         Assert.Equal(new[] { ids[0], ids[3], ids[4], ids[1], ids[2] }, screen.List.Rows.Select(r => r.Item.IssueId));

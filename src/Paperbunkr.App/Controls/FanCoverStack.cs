@@ -6,17 +6,11 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Two or three covers fanned like a hand of cards (docs/superpowers/specs/2026-11-06-collection-identity-design.md, the "Fan" collection cover style):
-/// the first source is the front card, the others peek out behind it at +/- 6 degrees. Drawn directly in one control (no per-image template parts, no
-/// animation). Fewer than two sources draws just the one; the layout never leaves an empty slot.
-/// </summary>
 public sealed class FanCoverStack : Control
 {
     public static readonly StyledProperty<IReadOnlyList<IImage?>?> SourcesProperty =
         AvaloniaProperty.Register<FanCoverStack, IReadOnlyList<IImage?>?>(nameof(Sources));
 
-    /// <summary>Front card first. At most three are drawn.</summary>
     public IReadOnlyList<IImage?>? Sources
     {
         get => GetValue(SourcesProperty);
@@ -28,7 +22,6 @@ public sealed class FanCoverStack : Control
         AffectsRender<FanCoverStack>(SourcesProperty);
     }
 
-    /// <summary>The (angle in degrees, horizontal shift as a fraction of the width) of each card, back card first, for a given count.</summary>
     internal static IReadOnlyList<(double Angle, double Shift)> Layout(int count) => count switch
     {
         <= 1 => new[] { (0.0, 0.0) },
@@ -50,7 +43,6 @@ public sealed class FanCoverStack : Control
         double cardW = w * 0.78, cardH = h * 0.86;
         var center = new Point(w / 2, h / 2 + h * 0.03);
 
-        // Back card first; sources[0] is the front card, so draw in reverse source order.
         for (int slot = 0; slot < count; slot++)
         {
             int sourceIndex = count - 1 - slot;

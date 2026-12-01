@@ -8,10 +8,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The "every screen" actions and the app-wide controller host (docs/superpowers/specs/2026-10-03-input-service-design.md §14): a controller button reaches the focused control as
-/// the key it already understands, a screen can take an action first, and the poller follows the setting and the window.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class UiNavigationTests
 {
@@ -19,7 +15,6 @@ public class UiNavigationTests
 
     private static GamepadState Pad(GamepadButtons buttons = GamepadButtons.None, short ry = 0) => new(buttons, 0, 0, 0, 0, 0, ry);
 
-    /// <summary>A window wired the way MainWindow is: the input host, and a Global handler that runs the "every screen" actions.</summary>
     private sealed class Rig : IDisposable
     {
         public Rig(Action<StackPanel>? fill = null, IInputService? input = null)
@@ -65,7 +60,7 @@ public class UiNavigationTests
         public void Press(GamepadButtons buttons)
         {
             Input.ProcessGamepad(Pad(buttons), Frame);
-            Input.ProcessGamepad(Pad(), Frame);      // release, so the next press is a new one
+            Input.ProcessGamepad(Pad(), Frame);
         }
 
         public void Dispose()
@@ -86,7 +81,7 @@ public class UiNavigationTests
         Assert.Contains(InputBinding.ForPad(GamepadInput.B), input.GetBindings(new InputAction(InputActionIds.CloseCurrentView)));
         Assert.Contains(InputBinding.ForPad(GamepadInput.RightShoulder), input.GetBindings(new InputAction(InputActionIds.TabNext)));
         Assert.Contains(InputBinding.ForPad(GamepadInput.RightStickY), input.GetBindings(new InputAction(InputActionIds.ScrollVertical)));
-        Assert.DoesNotContain(input.GetBindings(new InputAction(InputActionIds.DeleteItem)), b => b.Kind == InputBindingKind.Pad);     // nothing destructive on a pad by default
+        Assert.DoesNotContain(input.GetBindings(new InputAction(InputActionIds.DeleteItem)), b => b.Kind == InputBindingKind.Pad);
     }
 
     [Fact]
@@ -130,7 +125,6 @@ public class UiNavigationTests
     [Fact]
     public void ADirectionalKey_ReachesTheFocusedControlsOwnHandler_BeforeAnyFallback()
     {
-        // A control that uses the arrow itself (a grid tile, a slider) must get the key, not have focus moved out from under it.
         var seen = new List<Key>();
         using var rig = new Rig(panel =>
         {
@@ -178,7 +172,6 @@ public class UiNavigationTests
 
         rig.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
 
-        // The action sends Enter to the button; that sent Enter must not resolve to the action again, and the real one the user pressed is consumed by it.
         Assert.Single(rig.Clicks);
     }
 
@@ -197,7 +190,6 @@ public class UiNavigationTests
         });
         rig.ButtonAt(0).Focus();
 
-        // A Global action reaches every active scope, most specific first: the Library scope (priority 100) is asked before the Global handler that would press the button.
         rig.Input.Dispatch(new InputAction(InputActionIds.Activate));
 
         Assert.True(screenGotIt);
@@ -207,7 +199,6 @@ public class UiNavigationTests
     [Fact]
     public void RightStick_ScrollsTheScrollViewerAroundTheFocusedControl()
     {
-        // A ScrollViewer has no template, so no extent, without a theme.
         var theme = new Avalonia.Themes.Fluent.FluentTheme();
         Application.Current!.Styles.Add(theme);
         try
@@ -237,7 +228,7 @@ public class UiNavigationTests
         rig.Window.UpdateLayout();
         ((Button)((StackPanel)scroller!.Content!).Children[0]).Focus();
 
-        rig.Input.ProcessGamepad(Pad(ry: -30000), Frame);      // stick pushed down (XInput reports down as negative Y; the processor flips it)
+        rig.Input.ProcessGamepad(Pad(ry: -30000), Frame);
         rig.Input.ProcessGamepad(Pad(ry: -30000), Frame);
 
         Assert.True(scroller.Offset.Y > 0, $"offset {scroller.Offset} extent {scroller.Extent} viewport {scroller.Viewport} focused {rig.Window.FocusManager!.GetFocusedElement()?.GetType().Name}");
@@ -256,8 +247,6 @@ public class UiNavigationTests
         input.ProcessGamepad(Pad(GamepadButtons.X), Frame);
         Assert.Equal(1, raised);
     }
-
-    // ----- The app-wide poller -----
 
     private sealed class FakeSource : IGamepadSource
     {
@@ -299,7 +288,7 @@ public class UiNavigationTests
         var seen = new List<string>();
         input.ActionTriggered += (_, e) => seen.Add(e.Action.Id);
 
-        host.Poller.Poll(GamepadPoller.ProbeInterval);       // finds the controller in slot 0
+        host.Poller.Poll(GamepadPoller.ProbeInterval);
         host.Poller.Poll(Frame);
 
         Assert.Contains(InputActionIds.Activate, seen);

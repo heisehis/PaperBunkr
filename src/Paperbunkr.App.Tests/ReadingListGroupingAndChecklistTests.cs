@@ -4,10 +4,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="ReadingListGrouping"/> (docs/superpowers/specs/2026-09-28-reading-lists-build-from-events-design.md §1) and
-/// <see cref="ReadingListChecklistPdf"/> (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §6).
-/// </summary>
 public class ReadingListGroupingAndChecklistTests
 {
     [Fact]
@@ -39,7 +35,6 @@ public class ReadingListGroupingAndChecklistTests
     [Fact]
     public void Paginate_NeverLeavesAGroupRowLastOnAPage()
     {
-        // A new group every 3 rows guarantees group rows land near every page boundary.
         var pages = ReadingListChecklistPdf.Paginate(Model(200, group: i => $"Part {(i - 1) / 3}"), ChecklistPaperSize.A4);
 
         Assert.True(pages.Count > 3);

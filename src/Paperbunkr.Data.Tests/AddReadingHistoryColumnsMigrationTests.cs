@@ -3,12 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddReadingHistoryColumns</c> migration (docs/superpowers/specs/2026-09-29-insights-
-/// reading-history-design.md §1) applies cleanly on a full migrate and that the new columns round-trip.
-/// Backfill correctness is covered by <see cref="ReadingHistoryBackfillTests"/>. No up-down-up round trip -
-/// see memory note on the migration up-down-up test antipattern.
-/// </summary>
 public class AddReadingHistoryColumnsMigrationTests : IDisposable
 {
     private readonly string _dbPath;
@@ -49,7 +43,6 @@ public class AddReadingHistoryColumnsMigrationTests : IDisposable
             });
             ctx.SaveChanges();
 
-            // A row inserted without the column (as pre-existing rows effectively are) takes the SQL default.
             ctx.Database.ExecuteSqlRaw(
                 """INSERT INTO "ReadingEvents" ("ItemType", "ItemId", "Kind", "TimestampUtc") VALUES ('Novel', 2, 'Opened', '2026-09-29 00:00:00');""");
         }

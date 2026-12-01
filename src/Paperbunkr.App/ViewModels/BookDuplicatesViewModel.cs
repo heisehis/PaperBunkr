@@ -14,7 +14,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One file of a duplicate book in Library Health, with its two-step delete.</summary>
 public sealed partial class BookDuplicateEntryRow : ObservableObject
 {
     public BookDuplicateEntryRow(BookDuplicateEntry entry, long? sizeBytes)
@@ -39,7 +38,6 @@ public sealed partial class BookDuplicateEntryRow : ObservableObject
 
     public string SizeLabel { get; }
 
-    /// <summary>The first click on Delete only asks; the second (Yes) moves the file to the Recycle Bin.</summary>
     [ObservableProperty]
     private bool _isConfirmingDelete;
 
@@ -68,10 +66,6 @@ public sealed class BookDuplicateGroupRow
     public ObservableCollection<BookDuplicateEntryRow> Entries { get; }
 }
 
-/// <summary>
-/// Library Health's "Duplicate books" section (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §8): the same book held as several files,
-/// with Reveal and a two-step Delete (Recycle Bin). Report-only otherwise - no "primary copy" and no dismiss list. Scanned when the section opens and on Rescan.
-/// </summary>
 public sealed partial class BookDuplicatesViewModel : ObservableObject
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -79,7 +73,6 @@ public sealed partial class BookDuplicatesViewModel : ObservableObject
     private readonly Action<string> _reveal;
     private readonly Action<string> _recycle;
 
-    /// <param name="defer">How a row removal is postponed until the click that asked for it has finished routing (tests pass an immediate runner).</param>
     public BookDuplicatesViewModel(
         Func<PaperbunkrDbContext>? contextFactory = null,
         Action<Action>? defer = null,
@@ -154,7 +147,6 @@ public sealed partial class BookDuplicatesViewModel : ObservableObject
         }
     }
 
-    /// <summary>First click: show "Delete this file?". Any other row asking is reset so only one question is open at a time.</summary>
     [RelayCommand]
     private void AskDelete(BookDuplicateEntryRow? entry)
     {
@@ -173,7 +165,6 @@ public sealed partial class BookDuplicatesViewModel : ObservableObject
         }
     }
 
-    /// <summary>Second click: the file goes to the Recycle Bin, the book row goes, an emptied series is pruned, and the list is rebuilt one tick later (the Yes button is still raising this click).</summary>
     [RelayCommand]
     private void ConfirmDelete(BookDuplicateEntryRow? entry)
     {

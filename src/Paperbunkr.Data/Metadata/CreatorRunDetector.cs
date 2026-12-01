@@ -11,7 +11,6 @@ public sealed record CreatorRun(int CreatorId, string CreatorName, string Role, 
     public string Range => $"#{Issues[0].EffectiveNumber()}–#{Issues[^1].EffectiveNumber()}";
 }
 
-/// <summary>Derived runs, beyond CE's flat credits: six credited issues, with up to two owned fill-ins between credits.</summary>
 public static class CreatorRunDetector
 {
     public static IReadOnlyList<CreatorRun> Find(IEnumerable<Issue> seriesIssues, IEnumerable<CreatorCredit> credits, string role)
@@ -51,7 +50,6 @@ public static class CreatorRunDetector
     {
         var allIssues = issues.ToList();
         var allCredits = credits.ToList();
-        // A single writer/artist's whole-series manga is one run, not two overlapping sections for the same person.
         return Find(allIssues, allCredits, "Writer").Concat(Find(allIssues, allCredits, "Artist"))
             .GroupBy(r => (r.CreatorId, Key: string.Join(",", r.Issues.Select(i => i.Id))))
             .Select(g => g.First()).OrderBy(r => r.Issues[0].NumberSortKey() ?? float.MaxValue)

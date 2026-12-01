@@ -189,7 +189,6 @@ public class SeriesStructureUiTests : IDisposable
         {
             var view = new MetadataEntityDetailScreenView { DataContext = page };
             var window = new Window { Width = width, Height = 768, Content = view }; window.Show(); RunLayout(window);
-            // Entity pages redesign §3: the page scroller is the only scroller, and a character's main action is Continue.
             foreach (string panel in new[] { "OverviewPanel", "CareerPanel", "AppearancesPanel", "SeriesPanel", "EventsPanel", "ContinuitiesPanel", "CharactersPanel" })
                 Assert.Empty(view.FindControl<Control>(panel)!.GetVisualDescendants().OfType<ScrollViewer>());
             Assert.StartsWith("Continue · ", (string)view.FindControl<Button>("PrimaryAction")!.Content!);
@@ -201,12 +200,9 @@ public class SeriesStructureUiTests : IDisposable
     [Fact]
     public void CreatorPage_CareerTabShowsItsRuns_WhenThePageWasAlreadyOnScreen()
     {
-        // The app's own dispatch (results applied on the UI thread), since a live view is attached.
         var page = new MetadataEntityDetailScreenViewModel(() => { }, _ => { }, _ => { }, Context, (_, _, _) => Task.FromResult(EntityProfileOutcome.NotDue));
         Theming.FoundationStyleTests.WithFoundation("default", () =>
         {
-            // As in the app (screenshot 2026-11-11): the page is already on screen when one entity, then a creator, loads. The old Runs card's
-            // inherited-DataContext binding never saw the page there and showed empty; the Career tab must not.
             var view = new MetadataEntityDetailScreenView { DataContext = page };
             var window = new Window { Width = 1366, Height = 768, Content = view }; window.Show(); RunLayout(window);
             page.Load(ComicMetadataEntityKind.Character, _character); Pump(page.LoadingTask); RunLayout(window);
@@ -258,7 +254,6 @@ public class SeriesStructureUiTests : IDisposable
             var overview = new ContinuityOverviewView { DataContext = continuity };
             window.Content = new ScrollViewer { Content = overview }; RunLayout(window);
             Assert.True(continuity.HasKeyCharacters); Assert.True(continuity.HasKeyTeams);
-            // Entity pages redesign §8: the shared tile, with Open on the map in its menu instead of a hover button on the art.
             Assert.Contains(continuity.BuildContextMenu(continuity.KeyCharacters[0].Tile)!, e => e.Header == "Open on the map");
             Assert.DoesNotContain(overview.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("entityTileMap"));
             Assert.Contains(overview.GetVisualDescendants().OfType<Paperbunkr.App.Views.EntityPages.EntityTile>(), t => t.IsEffectivelyVisible);
@@ -315,7 +310,6 @@ public class SeriesStructureUiTests : IDisposable
                 var button = view.FindControl<Button>("PrimaryAction")!;
                 Assert.True(button.Focus(NavigationMethod.Tab)); Press(window, Key.F5); TestDispatcher.Drain(); Pump(vm.MetadataEntityDetail.LoadingTask); Pump(vm.MetadataEntityDetail.ProfileTask);
                 Assert.Equal("Storm", vm.MetadataEntityDetail.Name);
-                // Entity pages redesign §9: the tab strip is driven by Ctrl+PageDown/PageUp with no screen code (Button.tab + TabStrip.Step).
                 Assert.True(vm.MetadataEntityDetail.ShowOverviewTab);
                 window.KeyPress(Key.PageDown, RawInputModifiers.Control, PhysicalKey.PageDown, null); RunLayout(window); TestDispatcher.Drain();
                 Assert.True(vm.MetadataEntityDetail.ShowAppearancesTab, $"Ctrl+PageDown left the tab on {vm.MetadataEntityDetail.SelectedTabId}");

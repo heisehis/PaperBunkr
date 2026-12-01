@@ -11,8 +11,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>Not an assertion: with PB_RENDER_OUT set, writes the redesigned Books screen as PNGs per theme and width for a human look
-/// (docs/superpowers/specs/2026-10-27-books-section-redesign-plan.md Step 7). Stand-in books, no cover files, so covers show their gradients.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksScreenRenderTests : IDisposable
 {

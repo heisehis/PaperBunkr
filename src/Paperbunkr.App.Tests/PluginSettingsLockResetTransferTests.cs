@@ -12,12 +12,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Locked settings, reset to defaults, and export/import (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md
-/// sections 4-6): the access layer, the transfer format, and the overlay view-model on top. Real SQLite, real manifests through the
-/// real engine, a fake secret protector and a scripted file picker. In the Avalonia collection because the two-step confirms use a
-/// <c>DispatcherTimer</c>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class PluginSettingsLockResetTransferTests : IDisposable
 {
@@ -106,8 +100,6 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
 
     private static PluginSettingRowViewModel Row(PluginSettingsSchemaViewModel vm, string key) => vm.Rows.Single(r => r.Key == key);
 
-    // ================================================================ locked
-
     [Fact]
     public void A_locked_setting_with_no_stored_value_is_still_editable()
     {
@@ -118,10 +110,10 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
         Assert.False(row.IsLocked);
         Assert.True(row.IsEnabled);
 
-        row.Text = "https://mine.example";     // first-time setup
+        row.Text = "https://mine.example";
 
         Assert.Equal("https://mine.example", access.Get(Key, "server"));
-        Assert.False(row.IsLocked);            // saving didn't lock it mid-session
+        Assert.False(row.IsLocked);
     }
 
     [Fact]
@@ -157,7 +149,7 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
         var row = Row(new PluginSettingsSchemaViewModel(Key, "Sync Plugin", schema, access), "server");
 
         row.Unlock.TriggerCommand.Execute(null);
-        Assert.True(row.IsLocked);            // armed, not yet unlocked
+        Assert.True(row.IsLocked);
         Assert.True(row.Unlock.IsArmed);
 
         row.Unlock.TriggerCommand.Execute(null);
@@ -179,8 +171,6 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
         Assert.Equal("https://second.example", access.Get(Key, "server"));
     }
 
-    // ================================================================ reset
-
     [Fact]
     public void Reset_removes_the_stored_value_so_reads_fall_back_to_the_default()
     {
@@ -191,7 +181,7 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
 
         Assert.Null(access.GetRaw(Key, "limit"));
         Assert.Equal("10", access.Get(Key, "limit"));
-        Assert.False(access.Reset(Key, "limit"));   // nothing left to reset
+        Assert.False(access.Reset(Key, "limit"));
     }
 
     [Fact]
@@ -227,13 +217,13 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
     public void Reset_all_resets_unlocked_settings_and_skips_locked_ones_saying_so()
     {
         var (access, schema) = Build();
-        access.Set(Key, "server", "https://mine.example");   // locked
+        access.Set(Key, "server", "https://mine.example");
         access.Set(Key, "mode", "thorough");
         access.Set(Key, "limit", "50");
         var vm = new PluginSettingsSchemaViewModel(Key, "Sync Plugin", schema, access);
 
         vm.ResetAll.TriggerCommand.Execute(null);
-        Assert.NotNull(access.GetRaw(Key, "mode"));            // first click only arms it
+        Assert.NotNull(access.GetRaw(Key, "mode"));
         vm.ResetAll.TriggerCommand.Execute(null);
 
         Assert.Null(access.GetRaw(Key, "mode"));
@@ -242,8 +232,6 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
         Assert.Contains("Reset 2 settings", vm.Status);
         Assert.Contains("1 locked setting was skipped", vm.Status);
     }
-
-    // ================================================================ export / import
 
     [Fact]
     public void Export_writes_the_documented_shape_and_leaves_secrets_out()
@@ -299,16 +287,16 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
     public void Import_skips_invalid_values_secrets_and_locked_settings_with_a_value()
     {
         var (access, schema) = Build();
-        access.Set(Key, "server", "https://mine.example");   // locked with a value
+        access.Set(Key, "server", "https://mine.example");
         string json = FileFor(Key, """{"server":"https://evil.example","mode":"warp","limit":"500","token":"stolen","extra":"ok"}""");
 
         var result = PluginSettingsTransfer.Import(access, Key, schema, json);
 
         Assert.True(result.Succeeded);
-        Assert.Equal(1, result.Imported);                     // only "extra"
+        Assert.Equal(1, result.Imported);
         Assert.Equal(4, result.Skipped.Count);
         Assert.Equal("https://mine.example", access.Get(Key, "server"));
-        Assert.Equal("fast", access.Get(Key, "mode"));        // invalid choice -> not written -> default
+        Assert.Equal("fast", access.Get(Key, "mode"));
         Assert.Equal("10", access.Get(Key, "limit"));
         Assert.Null(access.GetRaw(Key, "token"));
         Assert.Equal("ok", access.Get(Key, "extra"));
@@ -341,8 +329,6 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
         Assert.Contains(expectedInError, result.Error);
         Assert.Empty(access.StoredEntries(Key));
     }
-
-    // ---- through the overlay view-model
 
     [Fact]
     public async Task The_overlay_exports_to_the_picked_path_and_reports_the_left_out_secret()
@@ -380,9 +366,9 @@ public sealed class PluginSettingsLockResetTransferTests : IDisposable
 
         await vm.ImportCommand.ExecuteAsync(null);
 
-        Assert.Equal(rowsBefore, vm.Rows);                        // same row objects - nothing was cleared and rebuilt
+        Assert.Equal(rowsBefore, vm.Rows);
         Assert.Equal("Thorough", Row(vm, "mode").Text);
-        Assert.Equal("10", Row(vm, "limit").Text);                // the invalid value was skipped
+        Assert.Equal("10", Row(vm, "limit").Text);
         Assert.Contains("Imported 1 setting; skipped 1", vm.Status);
     }
 

@@ -16,16 +16,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The persistent review queues (docs/onboarding.md §14 step 5,
-/// docs/superpowers/specs/2026-08-06-migration-ux-design.md §C): Content Type, Duplicate Files, Series
-/// Conflicts, Metadata Proposals and Advertisement Pages. Hosted by Preferences → Library → Library Health
-/// (docs/superpowers/specs/2026-09-25-needs-review-into-library-health-design.md) - it used to live in the CE
-/// migration overlay's "Needs Review" tab. Content Type and Duplicate Files are derived queries (nothing to
-/// persist; an item drops off once the underlying data changes); Series Conflicts, Metadata Proposals and Ad
-/// Pages are backed by stored rows, since "is this the same series?" isn't a field predicate the live-query
-/// approach can express.
-/// </summary>
 public partial class NeedsReviewViewModel : ViewModelBase
 {
     private readonly Action<int> _onOpenSeriesDetail;
@@ -42,25 +32,18 @@ public partial class NeedsReviewViewModel : ViewModelBase
         DuplicateGroupItems = new ObservableCollection<DuplicateGroupRowViewModel>();
         AdPageGroupItems = new ObservableCollection<AdPageGroupRowViewModel>();
 
-        // List-wide actions for the two stored queues that only had per-row / per-group buttons. Both change data in bulk
-        // (Accept writes tags / moves issues between series, Reject is remembered for good), so they use the app's inline
-        // two-step confirm (first click arms for 3 s, second commits) instead of a modal.
         AcceptAllProposalsConfirm = new TwoStepConfirm(() => AcceptProposals(MetadataProposalStatus.Pending, null), "Accept All", "Confirm accept all?");
         RejectAllProposalsConfirm = new TwoStepConfirm(() => RejectProposals(MetadataProposalStatus.Pending, null), "Reject All", "Confirm reject all?");
         AcceptAllAdPagesConfirm = new TwoStepConfirm(() => ResolveAllAdPages(accept: true), "Accept All", "Confirm accept all?");
         RejectAllAdPagesConfirm = new TwoStepConfirm(() => ResolveAllAdPages(accept: false), "Reject All", "Confirm reject all?");
         RejectAllAppliedConfirm = new TwoStepConfirm(() => RejectProposals(MetadataProposalStatus.Accepted, null), "Reject All Applied", "Confirm reject all?");
 
-        // Production passes false: nothing is loaded until someone asks. It is re-run when it actually matters -
-        // migration completion, the live folder-watch handler and GoPreferences() (which hosts the queues and their
-        // pending badges), all through RefreshAsync so the database work stays off the UI thread.
         if (loadOnConstruction)
         {
             Refresh();
         }
     }
 
-    /// <summary>The five queues, so an action can refresh only the one it changed (docs/superpowers/specs/2026-09-26-library-health-subtabs-design.md).</summary>
     public enum Queue
     {
         ContentType,
@@ -72,11 +55,9 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     private int _refreshTicket;
 
-    /// <summary>True while a <see cref="RefreshAsync"/> is computing. The previous result stays on screen meanwhile.</summary>
     [ObservableProperty]
     private bool _isRefreshing;
 
-    /// <summary>False until the first refresh has finished - counts show "…" until then instead of a misleading 0.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AreCountsLoading), nameof(PendingCountLabel), nameof(DuplicateCountLabel), nameof(ConflictCountLabel),
         nameof(ContentTypeCountLabel), nameof(AdPageCountLabel), nameof(ProposalSummaryLabel))]
@@ -84,7 +65,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     public bool AreCountsLoading => !HasLoaded;
 
-    /// <summary>A count as text, or "…" until the first refresh has finished (a 0 shown before that would be a lie).</summary>
     private string CountLabel(int count) => HasLoaded ? count.ToString("N0") : "…";
 
     public string PendingCountLabel => CountLabel(PendingCount);
@@ -97,27 +77,18 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     public string AdPageCountLabel => CountLabel(AdPageGroupItems.Sum(g => g.Pages.Count));
 
-    /// <summary>Accept every pending Metadata Proposal at once. Applied ones are untouched.</summary>
     public TwoStepConfirm AcceptAllProposalsConfirm { get; }
 
-    /// <summary>Reject every pending Metadata Proposal at once. Applied ones are untouched - they have their own bulk actions below.</summary>
     public TwoStepConfirm RejectAllProposalsConfirm { get; }
 
-    /// <summary>
-    /// Discard everything the Automatic policy applied on its own (all groups): each proposal becomes Rejected, and a
-    /// series-scoped one also writes its field back to the value it had before. Destructive, so two-step.
-    /// </summary>
     public TwoStepConfirm RejectAllAppliedConfirm { get; }
 
-    /// <summary>Accept every pending ad-page proposal across all groups.</summary>
     public TwoStepConfirm AcceptAllAdPagesConfirm { get; }
 
-    /// <summary>Reject every pending ad-page proposal across all groups (each is remembered so it is never proposed again).</summary>
     public TwoStepConfirm RejectAllAdPagesConfirm { get; }
 
     public ObservableCollection<SeriesReviewItem> ContentTypeItems { get; }
 
-    /// <summary>Series the tracker pipeline classified on its own in the last 30 days, each with an Undo (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md).</summary>
     public ObservableCollection<SeriesReviewItem> AutoClassifiedItems { get; }
 
     public bool HasAutoClassifiedItems => AutoClassifiedItems.Count > 0;
@@ -130,51 +101,34 @@ public partial class NeedsReviewViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleAutoClassifiedOpen() => IsAutoClassifiedOpen = !IsAutoClassifiedOpen;
 
-    /// <summary>"38 not looked up (Western evidence) · 112 with no tracker match", or empty. Counts what the queue is not asking about so the list is not a silent subset.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasContentTypeSummary))]
     private string _contentTypeSummary = string.Empty;
 
     public bool HasContentTypeSummary => !string.IsNullOrEmpty(ContentTypeSummary);
 
-    /// <summary>How many rows "Accept all high confidence" would take.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasHighConfidenceItems))]
     private int _highConfidenceCount;
 
     public bool HasHighConfidenceItems => HighConfidenceCount > 0;
 
-    /// <summary>Accept every high-confidence suggestion at once (two-step: it changes many series). Conflicting and doubtful rows are left for a person.</summary>
     public TwoStepConfirm AcceptAllHighConfidenceConfirm { get; }
 
     public ObservableCollection<SeriesConflictRowViewModel> SeriesConflicts { get; }
 
-    /// <summary>
-    /// Proposals still waiting on a human (<see cref="MetadataProposalStatus.Pending"/>), bucketed by field and source - the
-    /// only proposals that count toward <see cref="HasPendingItems"/>/<see cref="PendingCount"/>. A bucket only loads its
-    /// rows when it is expanded.
-    /// </summary>
     public ObservableCollection<ProposalGroupViewModel> PendingProposalGroups { get; }
 
-    /// <summary>Total pending proposals across all groups.</summary>
     public int PendingProposalCount => PendingProposalGroups.Sum(g => g.Count);
 
-    /// <summary>
-    /// Proposals the default Automatic policy already applied (<see cref="MetadataProposalStatus.Accepted"/>) that nobody
-    /// has reviewed yet (<see cref="MetadataProposal.ReviewedAt"/> is null), bucketed by field and source. On a big
-    /// library that is thousands of rows, so the list is a few buckets with a count and bulk Accept / Reject each, and a
-    /// bucket only builds its rows when it is expanded.
-    /// </summary>
     public ObservableCollection<ProposalGroupViewModel> AppliedProposalGroups { get; }
 
-    /// <summary>Total unreviewed applied proposals across all groups.</summary>
     public int AppliedProposalCount => AppliedProposalGroups.Sum(g => g.Count);
 
     public string AppliedProposalCountLabel => AppliedProposalCount == 1 ? "1 proposal" : $"{AppliedProposalCount:N0} proposals";
 
     public ObservableCollection<DuplicateGroupRowViewModel> DuplicateGroupItems { get; }
 
-    /// <summary>Pages the ad-detection scan thinks are advertisements, grouped by the ad they matched (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md §5). Nothing is applied until accepted.</summary>
     public ObservableCollection<AdPageGroupRowViewModel> AdPageGroupItems { get; }
 
     public bool HasContentTypeItems => ContentTypeItems.Count > 0;
@@ -183,13 +137,10 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     public bool HasPendingProposalItems => PendingProposalGroups.Count > 0;
 
-    /// <summary>True when there is anything to show in the Metadata Proposals section - pending or applied.</summary>
     public bool HasAnyProposalItems => HasPendingProposalItems || HasAppliedProposalItems;
 
-    /// <summary>"0 pending · 1,814 applied" for the section header, or "…" until the first refresh has finished.</summary>
     public string ProposalSummaryLabel => HasLoaded ? $"{PendingProposalCount:N0} pending · {AppliedProposalCount:N0} applied" : "…";
 
-    /// <summary>"1 proposal" / "1,204 proposals".</summary>
     public string PendingProposalCountLabel => PendingProposalCount == 1 ? "1 proposal" : $"{PendingProposalCount:N0} proposals";
 
     public bool HasAppliedProposalItems => AppliedProposalGroups.Count > 0;
@@ -198,17 +149,8 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     public bool HasAdPageItems => AdPageGroupItems.Count > 0;
 
-    /// <summary>
-    /// Missing Files is deliberately not part of this (it has its own count in Library Health's stat tiles), and
-    /// neither are Applied proposals (audit history). Everything else here is a queue that needs a decision.
-    /// </summary>
     public bool HasPendingItems => PendingCount > 0;
 
-    /// <summary>
-    /// How many things are waiting on a decision, for Library Health's "Needs review · N" chip: series with an unknown
-    /// content type, series conflicts, pending proposals, duplicate groups (one per group, not per file) and ad pages
-    /// (one per page).
-    /// </summary>
     public int PendingCount =>
         ContentTypeItems.Count
         + SeriesConflicts.Count
@@ -263,7 +205,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
     [RelayCommand]
     private void MergeAllAboveNinety() => SeriesConflictRowViewModel.ApplyBulkAction(SeriesConflicts, ConflictBulkAction.MergeAboveNinetyPercent);
 
-    /// <summary>Resolves every currently-visible duplicate group using its own pre-computed default (largest, present file) - "use current state" semantics, same as <see cref="MergeAllAboveNinety"/> for conflicts.</summary>
     [RelayCommand]
     private void KeepLargestInAllGroups()
     {
@@ -275,10 +216,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         Refresh(Queue.Duplicates);
     }
 
-    /// <summary>
-    /// Hides every currently-listed duplicate group without touching any file (sets <c>DuplicateAcknowledged</c> on every
-    /// member) - the bulk form of a group's own Dismiss. A group reappears if a new file later joins it.
-    /// </summary>
     [RelayCommand]
     private void DismissAllDuplicateGroups()
     {
@@ -296,15 +233,12 @@ public partial class NeedsReviewViewModel : ViewModelBase
         Refresh(Queue.Duplicates);
     }
 
-    /// <summary>What the last "Merge entries that share one file" did, or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDuplicateStatusMessage))]
     private string? _duplicateStatusMessage;
 
     public bool HasDuplicateStatusMessage => !string.IsNullOrEmpty(DuplicateStatusMessage);
 
-    /// <summary>Folds library entries that point at the very same file into one, touching no files. Two entries for one file make every
-    /// duplicate resolution risky (removing one used to send the shared file to the Recycle Bin), so this is the first thing to run.</summary>
     [RelayCommand]
     private void MergeSamePathEntries()
     {
@@ -316,15 +250,13 @@ public partial class NeedsReviewViewModel : ViewModelBase
         Refresh(Queue.Duplicates);
     }
 
-    /// <summary>Reloads every queue synchronously. Tests and small callers use this; the UI uses <see cref="RefreshAsync"/>.</summary>
     public void Refresh() => RefreshCore(null);
 
-    /// <summary>Reloads just the queue an action changed (the others cannot have moved), synchronously.</summary>
     public void Refresh(Queue queue) => RefreshCore(queue);
 
     private void RefreshCore(Queue? only)
     {
-        Interlocked.Increment(ref _refreshTicket); // any refresh still in flight is now stale
+        Interlocked.Increment(ref _refreshTicket);
         List<Action> applies;
         using (var context = PaperbunkrDb.CreateContext())
         {
@@ -333,21 +265,11 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
         Apply(applies);
 
-        // A refresh that was still in flight is stale now and will not clear the flag itself (it only does so while it is the
-        // newest), so this one has to.
         IsRefreshing = false;
     }
 
-    /// <summary>
-    /// Reloads every queue with the database work on a background thread and the collection swap back on the UI thread. The
-    /// previous result stays on screen while it runs (<see cref="IsRefreshing"/>), and a result superseded by a newer refresh
-    /// is dropped. A failure keeps the previous result. This is what opening Preferences, a folder-watch event and a
-    /// finished migration call.
-    /// </summary>
     public async Task RefreshAsync()
     {
-        // The collection swap must run on the UI thread, and the code after the await only does if this started there (a
-        // folder-watch callback may not have). Hop over first instead of assuming.
         if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
         {
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(RefreshAsync);
@@ -382,10 +304,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// The database half of a refresh: reads what the requested queues need and returns, per queue, the step that swaps its
-    /// collection. Nothing here touches a bound collection, so it is safe on any thread.
-    /// </summary>
     private List<Action> Load(PaperbunkrDbContext context, Queue? only)
     {
         var applies = new List<Action>();
@@ -428,11 +346,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         NotifyCountsChanged();
     }
 
-    /// <summary>
-    /// Pending <see cref="AdPageProposal"/>s from the ad-detection scan, one group per matched ad (docs/superpowers/
-    /// specs/2026-09-21-comic-reader-page-intelligence-design.md §5). Like Metadata Proposals it is a stored queue;
-    /// accepting writes a normal Advertisement page tag, rejecting remembers the page so it is never proposed again.
-    /// </summary>
     private Action LoadAdPageItems(PaperbunkrDbContext context)
     {
         var groupRows = new List<(AdPageGroupRowViewModel Row, string? SourcePath, int SourcePage)>();
@@ -488,7 +401,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         };
     }
 
-    /// <summary>Decodes the ad's source page off the UI thread and hands the bitmap back to the row. Best-effort: no source file, no thumbnail.</summary>
     private static void LoadAdThumbnail(AdPageGroupRowViewModel row, string? sourcePath, int sourcePage)
     {
         if (string.IsNullOrEmpty(sourcePath))
@@ -510,12 +422,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     private void ResolveAllAdPages(bool accept) => ResolveAdPages(AdPageGroupItems.SelectMany(g => g.ProposalIds).ToList(), accept);
 
-    /// <summary>
-    /// Accept/Reject for one page or a whole group. The list refresh is deferred one dispatcher tick: this runs from a
-    /// Button inside a row of <see cref="AdPageGroupItems"/> (or a page inside one), and clearing that collection
-    /// synchronously would detach the clicking control mid-route (CLAUDE.md "routed event" gotcha). <see cref="Refresh"/>
-    /// makes its own fresh context, so nothing from this method's context is captured.
-    /// </summary>
     private void ResolveAdPages(IReadOnlyList<int> proposalIds, bool accept)
     {
         using (var context = PaperbunkrDb.CreateContext())
@@ -535,10 +441,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     private Action LoadContentTypeItems(PaperbunkrDbContext context)
     {
-        // The smart-list field this used to evaluate is just Series.ContentType (SmartListCatalog: i.Series?.ContentType), but
-        // going through SmartListQueryBuilder.Build loaded every issue with Series, MetadataProposals and Tags first (430-1,060 ms
-        // on a 3,650-issue library). Same set, direct: series of unknown content type that have at least one issue - now minus the ones a
-        // person already decided (locked) or waved off (skipped), plus any series with a tracker-suggested type waiting to be confirmed.
         var rows = context.Series.AsNoTracking()
             .Where(s => !s.ContentTypeLocked && s.RemoteSourceId == null && s.ContentTypeCheck != ContentTypeCheck.Skipped && s.Issues.Any()
                 && (s.ContentType == ContentType.Unknown || s.ContentTypeSuggestion != null))
@@ -557,8 +459,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
             })
             .ToList();
 
-        // The per-series issue facts come from three flat queries joined here: correlated subqueries (First/Distinct inside the projection) need the SQL APPLY
-        // operation, which SQLite does not support.
         var rowIds = rows.Select(r => r.Id).ToList();
         var firstIssueIds = context.Issues.AsNoTracking()
             .Where(i => rowIds.Contains(i.SeriesId))
@@ -608,7 +508,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
             .ThenBy(i => i.SeriesName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-        // Recently auto-classified: applied on its own in the last 30 days and not yet confirmed, undone or locked by a person.
         var cutoff = DateTime.UtcNow.AddDays(-30);
         var autoRows = context.Series.AsNoTracking()
             .Where(s => s.ContentTypeSource == ContentTypeSource.Provider && !s.ContentTypeLocked && s.PreviousContentType != null
@@ -675,10 +574,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         : check == ContentTypeCheck.NoMatch ? "No match on the tracker sites"
         : "Not looked up yet";
 
-    /// <summary>
-    /// Turns a series row plus its stored evidence into a queue row. <paramref name="current"/> is the type shown in the "Now" column; for a
-    /// recently auto-classified row <paramref name="suggestion"/> is the type that was applied and <paramref name="current"/> is what Undo restores.
-    /// </summary>
     private static SeriesReviewItem BuildContentTypeItem(int id, string name, int? coverIssueId, ContentType current, ContentType? suggestion,
         double? confidence, IReadOnlyList<ContentTypeEvidenceItem> evidence, string status, bool autoClassified)
     {
@@ -708,10 +603,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         };
     }
 
-    // ----- Content Type row actions (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md). Each runs from a Button inside a row of
-    // ContentTypeItems / AutoClassifiedItems, so the list refresh is deferred one dispatcher tick (CLAUDE.md "routed event" gotcha). -----
-
-    /// <summary>Writes one series' content-type change in a fresh context, then the caller refreshes the queue after the click has finished routing.</summary>
     private static void EditContentType(int seriesId, Action<Series> edit)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -725,7 +616,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     private void RefreshContentTypeSoon() => Avalonia.Threading.Dispatcher.UIThread.Post(() => Refresh(Queue.ContentType));
 
-    /// <summary>Accept: apply the suggested type and lock it.</summary>
     [RelayCommand]
     private void AcceptContentType(SeriesReviewItem? item)
     {
@@ -738,7 +628,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         RefreshContentTypeSoon();
     }
 
-    /// <summary>Keep: lock the type the series has now.</summary>
     [RelayCommand]
     private void KeepContentType(SeriesReviewItem? item)
     {
@@ -751,7 +640,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         RefreshContentTypeSoon();
     }
 
-    /// <summary>"Not a comic: skip": never looked up again.</summary>
     [RelayCommand]
     private void SkipContentType(SeriesReviewItem? item)
     {
@@ -764,7 +652,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         RefreshContentTypeSoon();
     }
 
-    /// <summary>Change: set a type of the person's own choosing and lock it.</summary>
     private void ChangeContentType(SeriesReviewItem? item, ContentType type)
     {
         if (item is null)
@@ -784,7 +671,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
     [RelayCommand] private void ChangeContentTypeToManhua(SeriesReviewItem? item) => ChangeContentType(item, ContentType.Manhua);
 
-    /// <summary>Undo an automatic classification: the previous type and reading mode come back and the series is locked so the same guess is not re-applied.</summary>
     [RelayCommand]
     private void UndoAutoClassified(SeriesReviewItem? item)
     {
@@ -813,19 +699,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         RefreshContentTypeSoon();
     }
 
-    /// <summary>
-    /// Builds duplicate clusters over every non-placeholder issue, then keeps only clusters that
-    /// still have at least one un-acknowledged member - a cluster where every current member was
-    /// previously dismissed stays hidden, but if a new file later joins that same cluster it
-    /// reappears showing every member (acknowledged or not) so the user has full context again,
-    /// rather than a confusing partial view.
-    /// <para>
-    /// The clustering (<c>BuildDuplicateGroups</c>, a linear hash pass, 11-65 ms) is unchanged. What was slow was loading
-    /// every issue as a tracked entity with <c>Include(Series)</c> (460-1,270 ms on a 3,650-issue library), so this loads a
-    /// no-tracking projection of just the fields the grouping and the rows read (54-190 ms) plus one <c>Id -&gt; Name</c>
-    /// lookup for the label. Proposals were never included here, so the effective values are the raw ones, as before.
-    /// </para>
-    /// </summary>
     private Action LoadDuplicateFileItems(PaperbunkrDbContext context)
     {
         var issues = context.Issues.AsNoTracking()
@@ -877,7 +750,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         Refresh(Queue.Duplicates);
     }
 
-    /// <summary>Deletes every non-kept candidate via <see cref="LibraryDeletionHelper"/> (Recycle Bin, cross-reference cleanup) without refreshing - shared by the single-group Resolve action and the bulk "Keep Largest in All Groups" action, which refreshes once after applying every group.</summary>
     private void ResolveDuplicateGroupKeepFiles(DuplicateGroupRowViewModel group)
     {
         ApplyResolveDuplicateGroup(group, deleteFile: false);
@@ -893,7 +765,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         Refresh(Queue.Duplicates);
     }
 
-    /// <summary>Raised with the copy marked to keep and the others when a group's Compare button is pressed; the shell opens the Compare screen (docs/superpowers/specs/2026-09-26-comic-reader-compare-design.md #11).</summary>
     public event Action<int, IReadOnlyList<int>>? CompareRequested;
 
     private void CompareDuplicateGroup(DuplicateGroupRowViewModel group)
@@ -959,8 +830,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         var identityBefore = ReadingListHealingCoordinator.Capture(context,
             context.Issues.Where(i => involvedSeriesIds.Contains(i.SeriesId)).Select(i => i.Id).ToList(), includeSeriesIssues: true);
 
-        // Against-existing conflict: fold the newly-created SeriesA into the pre-existing series.
-        // Intra-import conflict: fold SeriesB into SeriesA (arbitrary but consistent choice).
         Series? target = conflict.ExistingSeries ?? conflict.SeriesA;
         Series? source = conflict.ExistingSeries is not null ? conflict.SeriesA : conflict.SeriesB;
 
@@ -976,15 +845,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         ReadingListHealingCoordinator.Report(ReadingListHealingCoordinator.Recheck(PaperbunkrDb.CreateContext, changed));
     }
 
-    /// <summary>
-    /// Buckets the proposals into <see cref="PendingProposalGroups"/> (<see cref="MetadataProposalStatus.Pending"/>) and
-    /// <see cref="AppliedProposalGroups"/> (unreviewed <see cref="MetadataProposalStatus.Accepted"/> ones), each with a
-    /// single <c>GROUP BY</c> and no rows loaded until a group is expanded. Unlike the other sections, an Accepted proposal
-    /// isn't "resolved" the way a merged/kept-separate conflict is; it's "applied but still auditable/correctable" under the
-    /// default Automatic policy (docs/superpowers/specs/2026-08-17-metadata-model-phase2a-metadata-proposals-design.md)
-    /// until someone reviews it (<see cref="MetadataProposal.ReviewedAt"/>). Rejected/Ignored rows drop off, same as a
-    /// resolved conflict does.
-    /// </summary>
     private Action LoadMetadataProposalGroups(PaperbunkrDbContext context)
     {
         var pending = LoadProposalGroups(context, MetadataProposalStatus.Pending);
@@ -1032,10 +892,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
             .ToList();
     }
 
-    /// <summary>
-    /// The proposals of one kind, optionally narrowed to one group's field + source (+ provider). "Pending" means status
-    /// Pending; anything else means the unreviewed applied ones (Accepted with no <see cref="MetadataProposal.ReviewedAt"/>).
-    /// </summary>
     private static IQueryable<MetadataProposal> ProposalsIn(PaperbunkrDbContext context, MetadataProposalStatus status, ProposalGroupViewModel? group)
     {
         IQueryable<MetadataProposal> query = status == MetadataProposalStatus.Pending
@@ -1052,7 +908,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         return query;
     }
 
-    /// <summary>Builds the rows of a group being expanded: its latest <see cref="ProposalGroupViewModel.RowLimit"/> proposals.</summary>
     private IReadOnlyList<MetadataProposalRowViewModel> LoadProposalGroupRows(ProposalGroupViewModel group)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -1069,8 +924,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
     private MetadataProposalRowViewModel CreateProposalRow(MetadataProposal proposal, bool isApplied, ProposalGroupViewModel? group)
     {
         int proposalId = proposal.Id;
-        // Series-scoped rows (Summary/Status/Genre, docs/superpowers/specs/2026-08-23-apply-
-        // from-provider-design.md) have no issue to name - just the series itself.
         string label = proposal.SeriesId is not null
             ? proposal.Series?.Name ?? "Unknown"
             : $"{proposal.Issue?.Series?.Name ?? "Unknown"} #{proposal.Issue?.EffectiveNumber() ?? "?"}";
@@ -1111,16 +964,9 @@ public partial class NeedsReviewViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProposalSummaryLabel));
     }
 
-    /// <summary>"Accept All" on the Applied section: keep every unreviewed applied proposal and take them all out of the list. One <c>UPDATE</c>, no rows loaded.</summary>
     [RelayCommand]
     private void AcceptAllApplied() => AcceptProposals(MetadataProposalStatus.Accepted, null);
 
-    /// <summary>
-    /// Accept every proposal of a kind (or one group's). Applied ones are already in effect, so accepting them only marks them
-    /// reviewed - one <c>UPDATE</c>. Pending ones become Accepted and reviewed; a Series-field proposal also moves the issue,
-    /// so those go through <see cref="ResolveProposal"/> one by one on a fresh context each (a series emptied by one move can't
-    /// leave a stale entity behind for the next) and the rest are one <c>UPDATE</c>.
-    /// </summary>
     private void AcceptProposals(MetadataProposalStatus status, ProposalGroupViewModel? group)
     {
         DateTime? now = DateTime.UtcNow;
@@ -1129,7 +975,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         {
             if (status == MetadataProposalStatus.Pending)
             {
-                // Write-time proposals: a Series-field one moves the issue, and a series-scoped one writes its Series field.
                 writeTimeIds = ProposalsIn(context, status, group).Where(p => p.Field == MetadataProposalField.Series || p.SeriesId != null).Select(p => p.Id).ToList();
                 ProposalsIn(context, status, group)
                     .Where(p => p.Field != MetadataProposalField.Series && p.SeriesId == null)
@@ -1158,10 +1003,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         FinishProposalBulkAction(status, group);
     }
 
-    /// <summary>
-    /// Reject every proposal of a kind (or one group's). Plain Issue-scoped ones are one <c>UPDATE</c>; series-scoped ones
-    /// also write their field back to the pre-proposal value, so they go through <see cref="ResolveProposal"/> one by one.
-    /// </summary>
     private void RejectProposals(MetadataProposalStatus status, ProposalGroupViewModel? group)
     {
         DateTime? now = DateTime.UtcNow;
@@ -1182,10 +1023,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         FinishProposalBulkAction(status, group);
     }
 
-    /// <summary>
-    /// After a bulk action on proposals. Deferred a tick: it runs from a Button inside the group's own row (or the section
-    /// header), and removing that row synchronously would detach the clicking control mid-route (CLAUDE.md "routed event" gotcha).
-    /// </summary>
     private void FinishProposalBulkAction(MetadataProposalStatus status, ProposalGroupViewModel? group)
     {
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -1201,11 +1038,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         });
     }
 
-    /// <summary>
-    /// Deliberately doesn't call <see cref="Refresh"/> - same as <see cref="ResolveConflict"/>, the
-    /// row's own <c>IsResolved</c>/<c>ResolutionLabel</c> (driven by its Accept/Reject command)
-    /// gives immediate in-place feedback without re-querying and rebuilding every section.
-    /// </summary>
     private IReadOnlyList<int> ResolveProposal(int proposalId, bool accept, bool recheck = true)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -1220,9 +1052,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
             ? ReadingListHealingCoordinator.Capture(context, [proposalIssueId])
             : new Dictionary<int, ReadingListIssueIdentity>();
 
-        // Accepting an already-applied proposal changes nothing but the review mark: it is applied already (and for a Series-field
-        // one the issue has already moved), so re-running that would be pointless at best. Marking it reviewed is what makes the
-        // per-row Accept durable - before ReviewedAt it flipped to "Accepted" on screen and came straight back on the next refresh.
         if (accept && proposal.Status == MetadataProposalStatus.Accepted)
         {
             proposal.ReviewedAt = DateTime.UtcNow;
@@ -1230,8 +1059,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
             return Array.Empty<int>();
         }
 
-        // Whether the proposal's value is in the Series field right now: only one that was applied has anything to revert, and only
-        // one that was still waiting has anything left to apply (smart features §6.1, §6.2 - series proposals can now be Pending).
         bool wasApplied = proposal.Status == MetadataProposalStatus.Accepted;
 
         proposal.Status = accept ? MetadataProposalStatus.Accepted : MetadataProposalStatus.Rejected;
@@ -1243,26 +1070,16 @@ public partial class NeedsReviewViewModel : ViewModelBase
 
         context.SaveChanges();
 
-        // Series is write-time, not read-time like every other field (docs/superpowers/specs/
-        // 2026-08-17-metadata-model-phase2b-series-reassignment-design.md) - accepting it must
-        // actually move the issue, not just flip Status. Reject needs no extra step: the issue
-        // simply stays on whatever series it's already on.
         if (accept && proposal.Field == MetadataProposalField.Series)
         {
             SeriesReassignmentResolver.Apply(context, proposal);
         }
 
-        // Series-scoped Summary/Status/Genre proposals (docs/superpowers/specs/2026-08-23-apply-
-        // from-provider-design.md) arrive already Accepted and write straight to the Series field -
-        // unlike Issue-scoped proposals (never written to the raw field, only surfaced through an
-        // Effective* resolver), Reject here needs a real revert step, not just a status flip.
         if (!accept && proposal.SeriesId is not null && wasApplied)
         {
             RevertSeriesField(context, proposal);
         }
 
-        // A series-scoped proposal that was waiting for review (a synopsis genre suggestion, say) is written to the Series field
-        // when it is accepted - the same write MetadataLinkResolver does up front for the ones that apply themselves.
         if (accept && proposal.SeriesId is not null && !wasApplied && proposal.Field != MetadataProposalField.Series)
         {
             ApplySeriesField(context, proposal);
@@ -1283,7 +1100,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         return changed;
     }
 
-    /// <summary>Writes <see cref="MetadataProposal.ProposedValue"/> into the Series field the proposal is about.</summary>
     private static void ApplySeriesField(PaperbunkrDbContext context, MetadataProposal proposal)
     {
         var series = context.Series.Find(proposal.SeriesId);
@@ -1315,7 +1131,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
         context.SaveChanges();
     }
 
-    /// <summary>Writes <see cref="MetadataProposal.CurrentValue"/> (the pre-proposal snapshot) back into the Series field it came from, undoing <c>MetadataLinkResolver</c>'s auto-accept write.</summary>
     private static void RevertSeriesField(PaperbunkrDbContext context, MetadataProposal proposal)
     {
         var series = context.Series.Find(proposal.SeriesId);
@@ -1332,7 +1147,6 @@ public partial class NeedsReviewViewModel : ViewModelBase
             case MetadataProposalField.Genre:
                 series.Genre = proposal.CurrentValue;
                 break;
-            // Was missing: rejecting a Creator proposal left the provider's value in place (smart features §6.1).
             case MetadataProposalField.Creator:
                 series.Creator = proposal.CurrentValue;
                 break;

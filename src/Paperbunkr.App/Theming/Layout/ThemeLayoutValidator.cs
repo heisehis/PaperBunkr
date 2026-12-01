@@ -6,12 +6,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.App.Theming.Layout;
 
-/// <summary>
-/// Turns a theme's layout JSON into a <see cref="ThemeLayoutDocument"/> or refuses it (design doc sections 8.2 to 8.5). Pure: no controls are
-/// created here. A structural problem - an unknown component, a duplicate id, a tree that is too deep, a screen left without something it
-/// needs - refuses the whole layout, and the host then shows the built-in one. A problem with a single property drops that property and is
-/// reported, so a small mistake does not cost the author the whole layout.
-/// </summary>
 public static partial class ThemeLayoutValidator
 {
     private static readonly HashSet<string> ReservedKeys = new(StringComparer.Ordinal) { "id", "type", "children" };
@@ -22,10 +16,6 @@ public static partial class ThemeLayoutValidator
     [GeneratedRegex(@"^(\s*(auto|\*|\d+(\.\d+)?\*?)\s*)(,\s*(auto|\*|\d+(\.\d+)?\*?)\s*){0,23}$", RegexOptions.IgnoreCase)]
     private static partial Regex TrackPattern();
 
-    /// <summary>
-    /// Null when the layout cannot be used; <paramref name="diagnostics"/> then says why. <paramref name="userPatches"/> are the user's own
-    /// per-node adjustments (design doc section 8.6); a patch that no longer fits the theme's layout is dropped and reported, never applied blindly.
-    /// </summary>
     public static ThemeLayoutDocument? Validate(
         JsonObject layout,
         ThemeLayoutContract contract,
@@ -75,7 +65,6 @@ public static partial class ThemeLayoutValidator
 
         if (userPatches is { Count: > 0 })
         {
-            // Re-read each patch from its text: a value set in code (an int, say) is not readable as a double the way a parsed one is.
             var patches = ParseOverrides(userPatches.ToDictionary(p => p.Key, p => JsonNode.Parse(p.Value.ToJsonString())), byId, context, basePath + ".userPatches", "Your adjustment");
             root = new ThemeLayoutDocument(contract.Screen, root, Array.Empty<ThemeLayoutBreakpoint>())
                 .RootFor(new ThemeLayoutBreakpoint("user", null, null, patches));
@@ -160,7 +149,6 @@ public static partial class ThemeLayoutValidator
         return new ThemeLayoutNode(id, type, properties, children);
     }
 
-    /// <summary>True when the value is usable. A false result has already been reported and the property is simply left out.</summary>
     private static bool ValidateProperty(string type, ThemeLayoutSlot? slot, string name, JsonNode value, string path, Context context, string subject)
     {
         var kind = ThemeLayoutVocabulary.PropertyKind(type, name, slot);
@@ -453,7 +441,6 @@ public static partial class ThemeLayoutValidator
         public void Info(string message, string path) =>
             _diagnostics.Add(new ThemeDiagnostic(ThemeDiagnosticSeverity.Information, ThemeDiagnosticCodes.InvalidLayout, message, path));
 
-        /// <summary>Reports a property that is being left out. Always returns false, so it reads as the validation result.</summary>
         public bool Drop(string message, string path, bool error = false)
         {
             _diagnostics.Add(new ThemeDiagnostic(error ? ThemeDiagnosticSeverity.Error : ThemeDiagnosticSeverity.Warning, ThemeDiagnosticCodes.InvalidLayout, message, path));

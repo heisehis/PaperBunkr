@@ -13,10 +13,6 @@ public sealed record ComicSeriesSummaryBackfillResult(
         $"{WithoutDescription} without a provider description, {Failed} lookup failures.";
 }
 
-/// <summary>
-/// Fills old, blank comic-series summaries from the series identities a previous scrape already confirmed.
-/// An issue synopsis and a title-only provider search are never substitutes for a series description.
-/// </summary>
 public static class ComicSeriesSummaryBackfill
 {
     public static async Task<ComicSeriesSummaryBackfillResult> RunAsync(
@@ -80,7 +76,6 @@ public static class ComicSeriesSummaryBackfill
                     if (string.IsNullOrWhiteSpace(volume?.Description)) continue;
                     foundDescription = true;
 
-                    // The user can edit or lock the summary while the network request is in flight.
                     using var write = contextFactory();
                     var series = await write.Series.FirstOrDefaultAsync(s => s.Id == seriesId, cancellationToken).ConfigureAwait(false);
                     if (series is not null && string.IsNullOrWhiteSpace(series.Summary)

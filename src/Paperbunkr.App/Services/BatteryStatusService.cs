@@ -2,16 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Real Win32 <c>GetSystemPowerStatus</c> P/Invoke (docs/superpowers/specs/2026-09-05-reader-
-/// polish-backlog-finish-design.md §2) - CE's own <c>NavigationOverlay</c> reads
-/// <c>SystemInformation.PowerStatus</c> (WinForms), which this app doesn't reference; same raw-P/
-/// Invoke precedent as <see cref="NativeMessageBox"/>. Windows-only, consistent with this project's
-/// "Windows-first, cross-platform later" scope (docs/onboarding.md §1).
-/// </summary>
 public sealed class BatteryStatusService : IBatteryStatusService
 {
-    /// <summary><c>BatteryFlag</c>'s "no system battery" bit (winbase.h's <c>BATTERY_FLAG_NO_BATTERY</c>) - CE's own guard checks the equivalent <c>BatteryChargeStatus.NoSystemBattery</c>.</summary>
     private const byte BatteryFlagNoBattery = 128;
 
     private const byte BatteryLifePercentUnknown = 255;

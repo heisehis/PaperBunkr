@@ -4,14 +4,6 @@ using cYo.Projects.ComicRack.Engine;
 
 namespace Paperbunkr.Engine.Tests;
 
-/// <summary>
-/// Implementation plan (docs/superpowers/specs/2026-09-12-plugin-management-screen-redesign-plan.md)
-/// Step 1 verification: <see cref="PackageManager.Package.Key"/>/<see cref="PackageManager.Package.Name"/>
-/// now read <c>plugin.xml</c>'s root attributes first, falling back to <c>package.ini</c>/a folder-name
-/// heuristic only when the manifest doesn't supply them - and <see cref="PackageManager.Package.Key"/>
-/// never falls back to the bare folder name (external review round 3's "dist" collision), only a
-/// path hash.
-/// </summary>
 public sealed class PackageIdentityTests : IDisposable
 {
     private readonly string _root;
@@ -69,16 +61,13 @@ public sealed class PackageIdentityTests : IDisposable
         var second = PackageManager.Package.CreateFromPath(dir, pending: false);
 
         Assert.False(string.IsNullOrEmpty(first.Key));
-        Assert.Equal(first.Key, second.Key); // stable across two Package instances for the same path
+        Assert.Equal(first.Key, second.Key);
         Assert.Equal("Manifestless Folder", first.Name);
     }
 
     [Fact]
     public void Two_manifestless_folders_that_share_a_bare_name_get_different_keys()
     {
-        // The external review round 3 scenario: two different plugin authors' "dist" output
-        // folders, installed under different parents - Key must not collide just because the
-        // bare folder name does.
         string parentA = Path.Combine(_root, "author-a");
         string parentB = Path.Combine(_root, "author-b");
         Directory.CreateDirectory(Path.Combine(parentA, "dist"));

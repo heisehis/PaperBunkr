@@ -2,7 +2,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.Data.Tests.Gcd;
 
-/// <summary><see cref="GcdMatcher"/> (docs/superpowers/specs/2026-09-27-gcd-data-design.md §3).</summary>
 public class GcdMatcherTests : GcdLibraryDb
 {
     private static Func<int, CancellationToken, Task<int?>> Metron(Dictionary<int, int?> answers, List<int>? asked = null) =>

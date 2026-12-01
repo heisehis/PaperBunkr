@@ -79,7 +79,7 @@ namespace cYo.Common.Text
                         {
                             string value = FormatValue(GetPart(format, ref i, '{', '}'), getValue);
                             success &= !string.IsNullOrEmpty(value);
-                            if (escapeComma && value.Contains(',')) //Escape commas when using functions, so they aren't considered parameters
+                            if (escapeComma && value.Contains(','))
                                 value = value.Replace(",", "\\,");
 
                             stringBuilder.Append(value);
@@ -108,9 +108,9 @@ namespace cYo.Common.Text
             string paramsValue = regex.Match(value).Groups["params"]?.Value;
 
 			param = string.IsNullOrEmpty(paramsValue)
-				? Array.Empty<string>()  // Return an empty array if null or empty
+				? Array.Empty<string>()
 				: Regex.Split(paramsValue, @"(?<!\\),")
-					.Select(x => x.Trim().Replace(@"\,", ",")) // Remove escaping backslash
+					.Select(x => x.Trim().Replace(@"\,", ","))
 					.ToArray();
 
 			IFunction func = FunctionFactory.Functions.CreateFunction(name);

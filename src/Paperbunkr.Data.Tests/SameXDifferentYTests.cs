@@ -3,7 +3,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary><see cref="SameXDifferentY"/> (docs/superpowers/specs/2026-10-11-series-checks-and-bulk-fixes-design.md §1), checked against what ComicRack's script returns.</summary>
 public class SameXDifferentYTests
 {
     private static int _nextId;
@@ -51,7 +50,6 @@ public class SameXDifferentYTests
         var mixed2 = Book("Mixed", "2", "Annual", custom: ("comicvine_volume", "20"));
         var mixed3 = Book("Mixed", "3", "TPB", custom: ("comicvine_volume", "20"));
 
-        // The shape of "6.4 Cleanup: Series with mismatch Formats": same comicvine_volume, different Format.
         Assert.Equal(Ids(mixed1, mixed2, mixed3), Run([same1, same2, mixed1, mixed2, mixed3], "comicvine_volume", "Format"));
     }
 

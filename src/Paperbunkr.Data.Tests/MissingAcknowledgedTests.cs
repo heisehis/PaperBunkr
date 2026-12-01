@@ -4,13 +4,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the Needs Review "Missing Files" query shape (docs/superpowers/specs/2026-08-06-
-/// migration-ux-polish-design.md §2): the same "Missing Files" system smart list query
-/// (<see cref="SmartListField.IsMissing"/>) plus an extra <c>MissingAcknowledged</c> filter,
-/// mirroring <c>NeedsReviewViewModel.RefreshMissingFileItems</c> without needing the App-layer
-/// ViewModel.
-/// </summary>
 public class MissingAcknowledgedTests : IDisposable
 {
     private readonly string _dbPath;

@@ -5,47 +5,28 @@ namespace Paperbunkr.Data.Metadata;
 
 public enum ConsistencyCheck
 {
-    /// <summary>An issue's year is far from the rest of its series' run.</summary>
     Year,
 
-    /// <summary>An issue names a different publisher from most of its series.</summary>
     Publisher,
 
-    /// <summary>An issue carries a different age rating from most of its series.</summary>
     AgeRating,
 }
 
-/// <summary>One issue that disagrees with the rest of its series.</summary>
 public sealed record ConsistencyOutlier(int IssueId, string Number, string Value);
 
-/// <summary>
-/// One series + check that has outliers. Dismissed per series and check (<see cref="DismissalKey"/>), so "This is intended" covers
-/// every outlier the check finds in that series - a reprint line or an imprint change is a property of the series, not of one issue.
-/// </summary>
-/// <param name="Expected">What most of the series has: the median year, or the majority publisher / rating.</param>
 public sealed record ConsistencyFinding(int SeriesId, string SeriesName, ConsistencyCheck Check, string Expected, IReadOnlyList<ConsistencyOutlier> Outliers)
 {
     public string DismissalKey => $"{SeriesId}:{Check}";
 }
 
-/// <summary>
-/// Flags issues whose year, publisher or age rating disagrees with the rest of their series (docs/superpowers/specs/
-/// 2026-10-06-smart-features-design.md §3.4). Report-only: nothing is changed and no proposal is created - a metadata proposal only fills
-/// a field that is empty (the stored value wins in the <c>Effective*</c> resolvers), so it cannot correct a value that is already set.
-/// "Duplicate issue numbers" is deliberately not a check; Library Health's Duplicates section already groups by series and number.
-/// </summary>
 public static class MetadataConsistencyResolver
 {
-    /// <summary>A series needs this many issues with a value before the value can be called the series' norm.</summary>
     public const int MinIssuesWithValue = 4;
 
-    /// <summary>...and this share of them must agree.</summary>
     public const double AgreementFloor = 0.70;
 
-    /// <summary>A year is an outlier when it is more than this many years from the series' median.</summary>
     public const int YearTolerance = 10;
 
-    /// <summary>Local, owned issues only: placeholders have no file to be wrong about, and a remote library's metadata is not yours to fix.</summary>
     public static IReadOnlyList<ConsistencyFinding> Scan(PaperbunkrDbContext context)
     {
         var issues = context.Issues.AsNoTrackingWithIdentityResolution()
@@ -57,7 +38,6 @@ public static class MetadataConsistencyResolver
         return Scan(issues);
     }
 
-    /// <summary><paramref name="issues"/> must have <see cref="Issue.Series"/> loaded. Ordered by series name, then check.</summary>
     public static IReadOnlyList<ConsistencyFinding> Scan(IEnumerable<Issue> issues)
     {
         var findings = new List<ConsistencyFinding>();
@@ -95,8 +75,6 @@ public static class MetadataConsistencyResolver
         int median = sorted[(sorted.Count - 1) / 2];
         var outliers = dated.Where(d => Math.Abs(d.Year - median) > YearTolerance).ToList();
 
-        // The rest of the run has to actually cluster around the median, or there is no norm to be an outlier from (an anthology
-        // reprinting fifty years of stories has no "right" year).
         if (outliers.Count == 0 || (double)(dated.Count - outliers.Count) / dated.Count < AgreementFloor)
         {
             return null;

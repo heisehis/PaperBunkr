@@ -5,13 +5,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Data.ReadingLists.Sources;
 
-/// <summary>
-/// comicarc.com - ported from the real, live-verified
-/// <c>_reference/CBLManager/src/CBLManager/ComicArcSource.cs</c>. The cleanest of the four Tier-2
-/// sources: every reading-order page embeds a real schema.org JSON-LD <c>ItemList</c> (standard SEO
-/// markup, one <c>ListItem</c> per issue in curated reading order) plus a sibling <c>Article</c>
-/// block for description/cover - parsed with <see cref="JsonNode"/>, not per-field regex.
-/// </summary>
 public sealed class ComicArcSource : IReadingListSource
 {
     private const string BaseUrl = "https://comicarc.com";
@@ -44,7 +37,6 @@ public sealed class ComicArcSource : IReadingListSource
         return ParseIssuesFromItemList(itemList);
     }
 
-    /// <summary>Pure parsing, split out from the network fetch so it's unit-testable against a literal JSON-LD fixture (docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-design.md §6).</summary>
     public static List<ArcIssue> ParseIssuesFromItemList(JsonNode? itemList)
     {
         var result = new List<ArcIssue>();
@@ -62,8 +54,6 @@ public sealed class ComicArcSource : IReadingListSource
                 continue;
             }
 
-            // Same series/number split used by every adapter. Confirmed against real entries
-            // including "Absolute Batman 2025 Annual #1" and "Absolute Batman: Ark-M #1".
             var issueMatch = Regex.Match(name.Trim(), @"^(?<series>.+?)\s+#(?<number>[0-9]+[A-Za-z]?)$");
             if (!issueMatch.Success)
             {
@@ -108,8 +98,6 @@ public sealed class ComicArcSource : IReadingListSource
 
             int issueCount = itemList["numberOfItems"]?.GetValue<int>() ?? 0;
 
-            // Publisher isn't part of either JSON-LD block - it's a separate prop embedded
-            // elsewhere in the page's React payload (\"publisher\":\"DC Comics\"), best-effort only.
             string html = await GetCachedHtmlAsync(url, cancellationToken).ConfigureAwait(false);
             var publisherMatch = Regex.Match(html, @"\\""publisher\\"":\\""([^\\""]*)\\""");
             string? publisher = publisherMatch.Success ? publisherMatch.Groups[1].Value : null;
@@ -134,7 +122,7 @@ public sealed class ComicArcSource : IReadingListSource
             }
             catch (JsonException)
             {
-                continue; // not every ld+json block on the page is the type we want (BreadcrumbList/FAQPage etc.) - a malformed block shouldn't abort the whole page
+                continue;
             }
 
             if (string.Equals(block?["@type"]?.GetValue<string>(), type, StringComparison.Ordinal))
@@ -173,7 +161,6 @@ public sealed class ComicArcSource : IReadingListSource
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // HttpClient.Timeout elapsing throws TaskCanceledException, not HttpRequestException.
             throw new ReadingListSourceException(DisplayName, "ComicArc did not respond within 20 seconds.");
         }
 

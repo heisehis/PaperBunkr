@@ -6,10 +6,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests.ReadingLists;
 
-/// <summary>
-/// The pure/data halves of docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md: the completion forecast (§5),
-/// overlap detection and merge (§7), and the CSV/text/checklist exports (§6).
-/// </summary>
 public class ReadingListTrackEnginesTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 9, 28, 12, 0, 0, DateTimeKind.Utc);
@@ -37,8 +33,6 @@ public class ReadingListTrackEnginesTests : IDisposable
 
     private PaperbunkrDbContext NewContext() => new(_options);
 
-    // --- Forecast ---
-
     [Fact]
     public void Forecast_NeedsFiveFinishedInTheWindow()
     {
@@ -54,7 +48,6 @@ public class ReadingListTrackEnginesTests : IDisposable
     [Fact]
     public void Forecast_ProjectsFromTheNinetyDayPace_AndCarriesMissing()
     {
-        // 9 finished in 90 days = 0.1/day; 12 unread -> 120 days.
         var finished = Enumerable.Range(1, 9).Select(d => Now.AddDays(-d * 5)).ToList();
         var result = ReadingListForecast.Compute(finished, 12, 2, Now)!;
         Assert.Equal(Now.AddDays(120), result.FinishByUtc);
@@ -76,7 +69,7 @@ public class ReadingListTrackEnginesTests : IDisposable
         {
             context.ReadingEvents.AddRange(
                 new ReadingEvent { ItemType = ReadingItemType.Comic, ItemId = 1, Kind = ReadingEventKind.Finished, TimestampUtc = Now.AddDays(-1) },
-                new ReadingEvent { ItemType = ReadingItemType.Comic, ItemId = 1, Kind = ReadingEventKind.Finished, TimestampUtc = Now.AddDays(-2) }, // re-read counts
+                new ReadingEvent { ItemType = ReadingItemType.Comic, ItemId = 1, Kind = ReadingEventKind.Finished, TimestampUtc = Now.AddDays(-2) },
                 new ReadingEvent { ItemType = ReadingItemType.Comic, ItemId = 2, Kind = ReadingEventKind.Opened, TimestampUtc = Now.AddDays(-1) },
                 new ReadingEvent { ItemType = ReadingItemType.Novel, ItemId = 3, Kind = ReadingEventKind.Finished, TimestampUtc = Now.AddDays(-1) },
                 new ReadingEvent { ItemType = ReadingItemType.Comic, ItemId = 4, Kind = ReadingEventKind.Finished, TimestampUtc = Now.AddDays(-100) });
@@ -87,8 +80,6 @@ public class ReadingListTrackEnginesTests : IDisposable
         Assert.Equal(2, ReadingListForecast.LoadFinishedComicTimestamps(check, Now).Count);
     }
 
-    // --- Overlap ---
-
     private static (int, IReadOnlySet<int>) L(int id, params int[] issues) => (id, issues.ToHashSet());
 
     [Fact]
@@ -97,7 +88,6 @@ public class ReadingListTrackEnginesTests : IDisposable
         var lists = new[] { L(1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10), L(2, 1, 2, 3, 20, 21), L(3, 1, 2, 3, 4, 30) };
         var pairs = ReadingListOverlap.Find(lists, new HashSet<(int, int)>());
 
-        // (1,2): 3 of 5 = 60% -> in. (1,3): 4 of 5 = 80% -> in, and first. (2,3): 3 of 5 -> in.
         Assert.Equal(new[] { (1, 3), (1, 2), (2, 3) }, pairs.Select(p => (p.ListA, p.ListB)));
         Assert.Equal(4, pairs[0].Shared);
         Assert.Equal(5, pairs[0].SmallerCount);
@@ -109,10 +99,8 @@ public class ReadingListTrackEnginesTests : IDisposable
         var lists = new[] { L(1, 1, 2, 3, 4), L(2, 1, 2, 3, 4), L(3, 10, 11, 12, 13, 14), L(4, 10, 11, 20, 21, 22), L(5, 10, 11, 12, 13, 99) };
         var pairs = ReadingListOverlap.Find(lists, new HashSet<(int, int)> { (3, 5) });
 
-        Assert.Empty(pairs);   // 1&2 too small; 3&4 only 40%; 3&5 dismissed; 4&5 40%
+        Assert.Empty(pairs);
     }
-
-    // --- Merge ---
 
     private (int Into, int From, int[] Issues) SeedMergeLists()
     {
@@ -123,7 +111,6 @@ public class ReadingListTrackEnginesTests : IDisposable
         context.SaveChanges();
         int[] ids = issues.Select(i => i.Id).ToArray();
 
-        // into: 1, 3, 5      from: 0?, 2 (before anything shared) ... use: from = 2, 1, 4, 3, 6 with notes
         var into = new ReadingList { Name = "Into" };
         into.Items.Add(new ReadingListItem { IssueId = ids[0], SortOrder = 0 });
         into.Items.Add(new ReadingListItem { IssueId = ids[2], SortOrder = 1, Notes = "keep mine" });
@@ -159,7 +146,6 @@ public class ReadingListTrackEnginesTests : IDisposable
 
         using var check = NewContext();
         var items = check.ReadingListItems.Where(i => i.ReadingListId == intoId).OrderBy(i => i.SortOrder).ToList();
-        // 2 had nothing shared before it -> top; 4 follows shared 1; 6 follows shared 3.
         Assert.Equal(new[] { ids[1], ids[0], ids[3], ids[2], ids[5], ids[4] }, items.Select(i => i.IssueId));
         Assert.Equal("filled", items[1].Notes);
         Assert.Equal(EventMembershipRole.Core, items[1].Role);
@@ -184,8 +170,6 @@ public class ReadingListTrackEnginesTests : IDisposable
         Assert.NotNull(check.ReadingLists.Find(fromId));
         Assert.Equal(5, check.ReadingListItems.Count(i => i.ReadingListId == fromId));
     }
-
-    // --- Exports ---
 
     private int SeedExportList()
     {

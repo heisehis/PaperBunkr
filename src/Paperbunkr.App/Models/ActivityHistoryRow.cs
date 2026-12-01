@@ -3,10 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// One row in the Activity Center's History tab - a read-only projection of a persisted
-/// <see cref="ActivityRun"/> (docs/superpowers/specs/2026-09-03-activity-center-design.md).
-/// </summary>
 public sealed class ActivityHistoryRow
 {
     public required ActivityJobKind Kind { get; init; }

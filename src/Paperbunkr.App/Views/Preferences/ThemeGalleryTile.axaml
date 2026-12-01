@@ -5,9 +5,6 @@
              x:Class="Paperbunkr.App.Views.Preferences.ThemeGalleryTile"
              x:DataType="models:ThemeSummary">
 
-    <!-- One gallery tile (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q4): a small mockup drawn with the theme's OWN brushes
-         (its canvas gradient or texture, navigation surface, corners, primary button and heading font), so the tile shows what Personalize cannot
-         fake. The theme colours are data bound from ThemeSummary, not view hex. The hosting Button (AppearanceSection) owns the click and the ring. -->
     <StackPanel Spacing="8">
         <Grid>
             <Border Height="76" CornerRadius="{Binding TileRadius}" ClipToBounds="True"

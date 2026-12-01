@@ -3,7 +3,6 @@ using Paperbunkr.Daemon.Events;
 
 namespace Paperbunkr.Daemon.Tests;
 
-/// <summary>The daemon must stay UI-free so it can be extracted into a headless host later.</summary>
 public class DaemonBoundaryTests
 {
     [Fact]

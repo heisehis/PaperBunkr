@@ -10,17 +10,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// On-disk images for characters, teams and creators (docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3), the
-/// <see cref="StoryEventCoverCache"/> pattern: provider images under a hash of their URL, the user's own image under the entity's kind and id.
-/// Downloads go to a temp file, are decoded once to prove they are images, then moved into place. Which image to show is
-/// <see cref="EntityImageResolver"/>'s job, not this cache's.
-/// </summary>
 public static class EntityImageCache
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
 
-    /// <summary>Settable so tests point it at a temp folder.</summary>
     public static string CacheDirectory { get; set; } = Paperbunkr.Data.AppDataPaths.Combine("entity-images");
 
     public static string ProviderPath(string url)
@@ -29,7 +22,6 @@ public static class EntityImageCache
         return Path.Combine(CacheDirectory, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url))) + ".jpg");
     }
 
-    /// <summary>The file name stored in <c>CustomImagePath</c> (relative to <see cref="CacheDirectory"/>).</summary>
     public static string CustomFileName(ComicMetadataEntityKind kind, int entityId) => $"{kind.ToString().ToLowerInvariant()}-{entityId}.jpg";
 
     public static string CustomPath(string customFileName)
@@ -42,7 +34,6 @@ public static class EntityImageCache
 
     public static bool HasCustomImage(string? customFileName) => customFileName is { Length: > 0 } && File.Exists(CustomPath(customFileName));
 
-    /// <summary>Decodes an image file, or null when it is missing or unreadable.</summary>
     public static Bitmap? Load(string? path)
     {
         try
@@ -77,7 +68,6 @@ public static class EntityImageCache
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            // Any failure (network, timeout, a bad or undecodable file) is just "not downloaded": the profile is not stamped and is retried later.
             try
             {
                 if (File.Exists(temp)) File.Delete(temp);
@@ -90,7 +80,6 @@ public static class EntityImageCache
         }
     }
 
-    /// <summary>Copies the user's chosen image (scaled to at most 600 px, JPEG) and returns the file name to store, or null on failure.</summary>
     public static string? TrySetCustom(ComicMetadataEntityKind kind, int entityId, string sourcePath)
     {
         string fileName = CustomFileName(kind, entityId);

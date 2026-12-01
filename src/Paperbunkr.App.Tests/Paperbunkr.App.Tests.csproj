@@ -15,9 +15,6 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
-    <!-- Bootstraps a real (windowless) Avalonia platform once per test assembly (TestAppBuilder.cs)
-         - needed because Avalonia.Media.Imaging.Bitmap construction requires
-         IPlatformRenderInterface to be registered, which only happens once an AppBuilder has run. -->
     <PackageReference Include="Avalonia.Headless" Version="12.1.1" />
   </ItemGroup>
 
@@ -27,19 +24,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Paperbunkr.App\Paperbunkr.App.csproj" />
-    <!-- File Explorer thumbnail handler, referenced as a plain managed assembly (its Native AOT publish happens only
-         in installer/BuildInstaller.ps1). Aliased because it compiles in its own copies of cYo.Common.Text.ExtendedStringComparer
-         and the MOBI readers, which would otherwise collide with the Common/Engine originals the App brings in. -->
     <ProjectReference Include="..\Paperbunkr.ShellThumbnails\Paperbunkr.ShellThumbnails.csproj" Aliases="thumbs" />
   </ItemGroup>
 
-  <!-- The real, shipped Duplicate Finder plugin package (repo root sample-plugins/, not test
-       fixture data) - PluginPackageServiceTests installs this exact .zip to prove the actual
-       distributable a user would download works end-to-end, not just its loose source files
-       (which src/Paperbunkr.Plugins.Tests/SamplePlugins/DuplicateFinder/ already covers). -->
   <ItemGroup>
     <None Include="..\..\sample-plugins\DuplicateFinder.zip" Link="SamplePlugins\DuplicateFinder.zip" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Real Library Organizer profile files (2.1.8 / 2.1.11), for the .lop reader. -->
     <None Include="TestData\Lop\*.lop" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

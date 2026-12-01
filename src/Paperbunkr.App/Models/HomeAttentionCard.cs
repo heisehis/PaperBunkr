@@ -3,10 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// Home's Needs Attention banner (docs/superpowers/specs/2026-09-28-home-improvements-design.md I3): the resolver's pick plus the
-/// series cover, resolved in the background snapshot pass.
-/// </summary>
 public sealed class HomeAttentionCard
 {
     public required HomeAttention Attention { get; init; }

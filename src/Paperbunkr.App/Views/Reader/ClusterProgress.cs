@@ -6,8 +6,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Views.Reader;
 
-/// <summary>The page cluster's progress line: a rounded track, the read part in the accent, a hairline tick where each part begins. Not
-/// interactive (Go to page in Contents jumps).</summary>
 public sealed class ClusterProgress : Control
 {
     public static readonly StyledProperty<double> FractionProperty = AvaloniaProperty.Register<ClusterProgress, double>(nameof(Fraction));

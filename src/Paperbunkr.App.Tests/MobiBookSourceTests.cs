@@ -5,12 +5,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Verifies <c>MobiBookSource</c>'s foundation layer (docs/superpowers/specs/2026-09-01-books-
-/// format-ingestion-fb2-mobi-design.md) against a real hand-built PalmDB+MOBI6 file from
-/// <see cref="MobiFixture"/> - metadata extraction, multi-record PalmDOC decompression reassembly,
-/// chapter splitting on heading tags, cover extraction, and the DRM/Huffman negative-path refusals.
-/// </summary>
 public class MobiBookSourceTests : IDisposable
 {
     private readonly string _mobiPath;
@@ -54,7 +48,6 @@ public class MobiBookSourceTests : IDisposable
 
         string allText = string.Join(" ", source.Chapters.SelectMany(c => c.Paragraphs).Select(p => p.Text));
         Assert.Contains("It was a dark and stormy night.", allText);
-        // Only present if the second PalmDOC record's content decompressed and reassembled correctly.
         Assert.Contains("And so it ended, quietly.", allText);
     }
 
@@ -68,9 +61,6 @@ public class MobiBookSourceTests : IDisposable
         Assert.Equal(2, source.Chapters.Count);
         Assert.Equal("The Beginning", source.Chapters[0].Title);
         Assert.Equal("The End", source.Chapters[1].Title);
-        // HtmlProseExtractor (shared with EpubBookSource) treats <h1> as a paragraph-break tag, not
-        // something to strip - the heading's own text becomes the chapter's first paragraph too,
-        // same pre-existing behavior an EPUB chapter with a leading <h1> already has.
         Assert.Contains(source.Chapters[1].Paragraphs, p => p.Text == "And so it ended, quietly.");
     }
 
@@ -116,4 +106,55 @@ public class MobiBookSourceTests : IDisposable
         Assert.Contains("compression", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static readonly byte[] PngBytes = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D };
+
+    [Fact]
+    public void InBodyRecindexImage_IsInlinedAsDataUri()
+    {
+        MobiFixture.Create(_mobiPath,
+            htmlBody: "<html><body><h1>Plates</h1><p>See the map.</p><p><img align=\"baseline\" recindex=\"00002\" height=\"10\" /></p></body></html>",
+            extraImages: new[] { PngBytes });
+
+        using var source = new MobiBookSource(_mobiPath);
+
+        string html = source.Chapters.Single().Html!;
+        Assert.Contains("src=\"data:image/png;base64," + Convert.ToBase64String(PngBytes) + "\"", html);
+        Assert.DoesNotContain("recindex", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("height=\"10\"", html);
+    }
+
+    [Fact]
+    public void FirstRecindex_IsTheFirstImageRecord()
+    {
+        MobiFixture.Create(_mobiPath, htmlBody: "<html><body><p>Cover again <img recindex=1></p></body></html>");
+
+        using var source = new MobiBookSource(_mobiPath);
+
+        Assert.Contains("data:image/gif;base64,", source.Chapters.Single().Html!);
+    }
+
+    [Fact]
+    public void ImageOnlyChapter_IsKept()
+    {
+        MobiFixture.Create(_mobiPath,
+            htmlBody: "<html><body><h1>One</h1><p>Words.</p><mbp:pagebreak/><p><img recindex=\"00002\" /></p><mbp:pagebreak/><h1>Two</h1><p>More words.</p></body></html>",
+            extraImages: new[] { PngBytes });
+
+        using var source = new MobiBookSource(_mobiPath);
+
+        Assert.Equal(3, source.Chapters.Count);
+        Assert.Contains("data:image/png", source.Chapters[1].Html!);
+    }
+
+    [Fact]
+    public void RecindexPastTheLastRecord_IsLeftAlone()
+    {
+        MobiFixture.Create(_mobiPath, htmlBody: "<html><body><p>Missing <img recindex=\"00009\" /></p></body></html>");
+
+        using var source = new MobiBookSource(_mobiPath);
+
+        string html = source.Chapters.Single().Html!;
+        Assert.Contains("recindex=\"00009\"", html);
+        Assert.DoesNotContain("data:image", html);
+    }
 }

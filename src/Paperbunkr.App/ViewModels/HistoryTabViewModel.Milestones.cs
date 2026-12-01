@@ -11,11 +11,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The milestones strip above History's list (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md §5): earned badges newest
-/// first, then dimmed "next up" badges with progress. Derived by <see cref="MilestoneResolver"/> each time History loads; the Hide switch lives
-/// in <see cref="InsightsPreferences"/>. No alerts, no persistence of its own.
-/// </summary>
 public partial class HistoryTabViewModel
 {
     private int _milestoneGeneration;
@@ -25,10 +20,8 @@ public partial class HistoryTabViewModel
     private Task<MilestoneData> RunMilestoneWork(Func<MilestoneData> work)
         => RunMilestones is { } run ? run(work) : _usesDefaultRunner ? Task.Run(work) : Task.FromResult(work());
 
-    /// <summary>Where the Hide switch is saved. Null (tests) keeps it in memory only.</summary>
     public InsightsPreferences? Preferences { get; set; }
 
-    /// <summary>Runs the resolver off the UI thread; tests pass a synchronous runner.</summary>
     public Func<Func<MilestoneData>, Task<MilestoneData>>? RunMilestones { get; set; }
 
     public ObservableCollection<MilestoneBadge> Milestones { get; } = new();
@@ -42,10 +35,8 @@ public partial class HistoryTabViewModel
     [ObservableProperty]
     private bool _onlyBackfilledHistory;
 
-    /// <summary>The strip shows when there is anything to say and the user hasn't hidden it.</summary>
     public bool ShowMilestones => MilestonesLoaded && !MilestonesHidden && Milestones.Count > 0;
 
-    /// <summary>Hidden-state of the whole header strip, kept visible when hidden so the user can bring it back.</summary>
     public bool ShowMilestonesHeader => MilestonesLoaded && (MilestonesHidden ? Milestones.Count > 0 : Milestones.Count > 0 || OnlyBackfilledHistory);
 
     public bool ShowBackfillNote => MilestonesLoaded && !MilestonesHidden && Milestones.Count == 0 && OnlyBackfilledHistory;
@@ -87,7 +78,6 @@ public partial class HistoryTabViewModel
     [RelayCommand]
     private void ToggleMilestones() => MilestonesHidden = !MilestonesHidden;
 
-    /// <summary>Applies the saved Hide switch, then loads the milestones. Called from <see cref="RefreshAsync"/>.</summary>
     private async Task LoadMilestonesAsync()
     {
         if (Preferences is not null && MilestonesHidden != Preferences.HideMilestones)
@@ -107,7 +97,7 @@ public partial class HistoryTabViewModel
         }
         catch (Exception)
         {
-            return; // the strip stays as it was; History itself is unaffected
+            return;
         }
 
         if (generation != _milestoneGeneration)
@@ -133,7 +123,6 @@ public partial class HistoryTabViewModel
 
 }
 
-/// <summary>One badge on the milestones strip - earned (dated) or locked (progress toward the next one).</summary>
 public sealed record MilestoneBadge(
     string Id, string Title, string Detail, string DateText, bool IsEarned, double ProgressFraction, string ProgressText, Symbol Icon)
 {

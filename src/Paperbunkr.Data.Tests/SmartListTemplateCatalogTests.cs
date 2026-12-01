@@ -4,11 +4,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Guards the gallery's template list (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.2): every rule must use a field
-/// its kind's catalog has and an operator that field's data type supports, so a template can never create a list the editor
-/// cannot show or the engine cannot evaluate.
-/// </summary>
 public class SmartListTemplateCatalogTests : IDisposable
 {
     private readonly string _dbPath;
@@ -35,7 +30,6 @@ public class SmartListTemplateCatalogTests : IDisposable
         }
     }
 
-    // Mirrors Paperbunkr.App's SmartListOptionLabels.For - the operators the rule editor offers per data type.
     private static SmartListOperator[] OperatorsFor(SmartListDataType type) => type switch
     {
         SmartListDataType.Number => [SmartListOperator.Is, SmartListOperator.IsNot, SmartListOperator.GreaterThan, SmartListOperator.LessThan, SmartListOperator.InRange],
@@ -92,7 +86,7 @@ public class SmartListTemplateCatalogTests : IDisposable
         Assert.False(list.IsSystem);
         Assert.Equal(template.Kind, list.TargetKind);
         Assert.Equal(template.Rules.Count, list.RootGroup.Conditions.Count);
-        Assert.Equal(0, SmartListEvaluation.MatchCount(_context, list)); // empty library: evaluates without throwing
+        Assert.Equal(0, SmartListEvaluation.MatchCount(_context, list));
     }
 
     [Fact]

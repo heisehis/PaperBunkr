@@ -5,13 +5,6 @@ using Avalonia.Data.Converters;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Two small double-to-<see cref="Thickness"/> converters backing docs/superpowers/specs/
-/// 2026-09-01-books-reader-ergonomics-and-annotations-design.md's paragraph-spacing and page-margin
-/// settings - Avalonia has no direct way to bind a single side of a Thickness, so BookReaderScreen.axaml
-/// converts the underlying double settings itself. Static <c>Instance</c> + <c>ConvertBack</c>-throws,
-/// same shape as <see cref="ReadingModeIconConverter"/>.
-/// </summary>
 public sealed class ParagraphBottomMarginConverter : IValueConverter
 {
     public static readonly ParagraphBottomMarginConverter Instance = new();
@@ -23,12 +16,6 @@ public sealed class ParagraphBottomMarginConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>
-/// Left/right reading-column padding from <c>Settings.PageMargin</c>, top/bottom kept at the reader's
-/// existing fixed chrome-clearance values (70 top for the toolbar, 60 bottom for the progress bar) -
-/// those aren't part of the "page margin" setting, which is about the reading column's horizontal
-/// width, not chrome clearance.
-/// </summary>
 public sealed class PageMarginConverter : IValueConverter
 {
     public static readonly PageMarginConverter Instance = new();

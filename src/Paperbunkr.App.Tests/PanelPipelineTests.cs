@@ -3,15 +3,9 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The ONNX-first panel pipeline (docs/superpowers/specs/2026-09-28-guided-view-detection-upgrade-design.md): reading order, borderless-band filling, the webtoon strip detector and the
-/// service's fallbacks, all on synthetic pages. How well the model does on real pages is measured by tools/Paperbunkr.PanelHarness, not here.
-/// </summary>
 public class PanelPipelineTests
 {
     private static PanelRect R(double x, double y, double w, double h) => new(x, y, w, h);
-
-    // ---- PanelOrdering ----
 
     [Fact]
     public void Ordering_TwoRows_ReadsTopToBottomAndLeftToRight()
@@ -42,8 +36,6 @@ public class PanelPipelineTests
         Assert.Equal([tall, upper, lower], sorted);
     }
 
-    // ---- OnnxPanelDetector: everything that does not need the model ----
-
     [Fact]
     public void ToPanels_NoBoxes_IsTheUnconfidentWholePage()
     {
@@ -53,7 +45,6 @@ public class PanelPipelineTests
         Assert.Equal(PagePanels.Whole, result);
     }
 
-    /// <summary>A 400x600 white page whose middle third holds textured art.</summary>
     private static SKBitmap PageWithMiddleArt()
     {
         var bitmap = new SKBitmap(400, 600);
@@ -98,11 +89,8 @@ public class PanelPipelineTests
         Assert.Empty(OnnxPanelDetector.FindBorderlessBands(page, [R(0, 0, 1, 0.34), R(0, 0.38, 1, 0.62)]));
     }
 
-    // ---- The webtoon strip detector ----
-
     private const int StripW = 300;
 
-    /// <summary>A strip of the given height with textured art blocks (y, height) full width on a white background.</summary>
     private static byte[] Strip(int height, params (int Y, int H)[] blocks)
     {
         var luma = new byte[StripW * height];
@@ -139,7 +127,6 @@ public class PanelPipelineTests
     {
         const int h = 2000;
         var luma = Strip(h, (100, 800), (1400, 400));
-        // 6 px of paper inside the first block is under the minimum band (4% of the 300 px width is 12 px), so it stays one block.
         for (int y = 500; y < 506; y++)
         {
             Array.Fill(luma, (byte)250, y * StripW, StripW);
@@ -163,13 +150,10 @@ public class PanelPipelineTests
     public void Strip_BlocksTooShortToBeArt_AreDropped()
     {
         const int h = 2000;
-        // A 10 px sliver (stray text) and two real blocks.
         var result = PanelDetector.DetectStrip(Strip(h, (100, 10), (400, 500), (1200, 500)), StripW, h);
 
         Assert.Equal(2, result.Count);
     }
-
-    // ---- PanelDetectionService ----
 
     [Fact]
     public void Service_WithoutAModelFile_FallsBackToTheGutterHeuristic()

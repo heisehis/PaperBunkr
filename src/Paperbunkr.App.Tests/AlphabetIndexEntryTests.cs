@@ -2,20 +2,19 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #26 - the A-Z rail's letters and which ones are empty.</summary>
 public class AlphabetIndexEntryTests
 {
     [Theory]
     [InlineData("Absolute Batman", "A")]
-    [InlineData("  batman", "B")]          // leading whitespace ignored, case folded
+    [InlineData("  batman", "B")]
     [InlineData("2099", "#")]
     [InlineData("(Untitled)", "#")]
     [InlineData("", "#")]
     [InlineData(null, "#")]
-    [InlineData("Émile", "#")]            // non-ASCII letters share the # bucket, same as the click handler's rule
-    [InlineData("The Flash", "F")]        // CE's leading-article skip, matching the Series sort (2026-09-26 library audit)
+    [InlineData("Émile", "#")]
+    [InlineData("The Flash", "F")]
     [InlineData("L'Incal", "I")]
-    [InlineData("The", "T")]              // an article alone is a name, not a prefix
+    [InlineData("The", "T")]
     [InlineData("Theory of Everything", "T")]
     public void LetterFor_UsesTheClickHandlersBucketRule(string? name, string expected)
         => Assert.Equal(expected, AlphabetIndexEntry.LetterFor(name));

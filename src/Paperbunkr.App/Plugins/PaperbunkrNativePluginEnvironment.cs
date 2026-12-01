@@ -14,16 +14,6 @@ using Paperbunkr.Plugins.Theme;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// Real <see cref="INativePluginUiEnvironment"/> (docs/superpowers/specs/2026-09-11-plugin-api-v4-
-/// native-tier-design.md §3, implementation plan Phase 1 Step 1.5) - the one real environment
-/// instance every native plugin actually receives (both headless and UI-capable ones; a headless
-/// plugin's own code just never casts to the wider interface). Composes over the existing
-/// <see cref="PaperbunkrPluginEnvironment"/> for the whole base <see cref="IPluginEnvironment"/>
-/// surface (that class is sealed, so composition rather than inheritance) and adds exactly the
-/// full-trust/native members - same "adapter wraps an existing service" pattern the rest of this
-/// environment already uses.
-/// </summary>
 public sealed class PaperbunkrNativePluginEnvironment : INativePluginUiEnvironment
 {
     private readonly PaperbunkrPluginEnvironment _inner;
@@ -81,9 +71,5 @@ public sealed class PaperbunkrNativePluginEnvironment : INativePluginUiEnvironme
 
     public string Localize(string resourceKey, string elementKey, string text) => _inner.Localize(resourceKey, elementKey, text);
 
-    /// <summary>Shallow, matching <see cref="PaperbunkrPluginEnvironment.Clone"/>'s own convention -
-    /// every sub-adapter (including <see cref="_activity"/>/<see cref="_modalHost"/>) is a shared,
-    /// app-lifetime singleton; only <see cref="CommandPath"/>/<see cref="PluginKey"/> (held on the
-    /// cloned <see cref="_inner"/>) differ per command clone.</summary>
     public object Clone() => new PaperbunkrNativePluginEnvironment((PaperbunkrPluginEnvironment)_inner.Clone(), _activity, _modalHost);
 }

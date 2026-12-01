@@ -3,12 +3,6 @@ using System.Linq;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// Comic Vine/ComicInfo.xml-convention fields (Writer, Teams, Locations, etc.) are stored as
-/// comma-separated strings per issue (docs/onboarding.md §6, §9). Since these promote to a
-/// series-wide display (credits row, tag pills) rather than a per-issue one, this aggregates
-/// distinct values across all of a series' issues, preserving first-seen order.
-/// </summary>
 public static class CsvFieldAggregator
 {
     public static List<string> Distinct(IEnumerable<string?> rawValues)

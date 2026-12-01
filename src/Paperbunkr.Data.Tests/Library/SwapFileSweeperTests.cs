@@ -3,7 +3,6 @@ using Paperbunkr.Data.Library;
 
 namespace Paperbunkr.Data.Tests.Library;
 
-/// <summary><see cref="SwapFileSweeper"/> (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md Part 2).</summary>
 public class SwapFileSweeperTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"pb_sweeper_{Guid.NewGuid():N}");

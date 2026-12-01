@@ -7,11 +7,6 @@ using Paperbunkr.App.Controls;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// docs/superpowers/specs/2026-09-26-library-health-subtabs-design.md - <see cref="VirtualList"/> builds only the rows in view,
-/// sizes to its content when short, and builds nothing while hidden. Headless with the real Fluent theme applied (without a
-/// theme, buttons and item controls have no templates and every count would be meaningless).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class VirtualListTests
 {
@@ -26,7 +21,6 @@ public class VirtualListTests
 
     private static int RealizedRows(Visual root) => root.GetVisualDescendants().OfType<Border>().Count(b => (b.Tag as string) == RowTag);
 
-    /// <summary>Runs <paramref name="check"/> against a shown window hosting the list, with the Fluent theme applied for the duration.</summary>
     private static void WithList(int itemCount, Action<VirtualList, Window> check, bool visible = true)
     {
         var theme = new Avalonia.Themes.Fluent.FluentTheme();
@@ -61,7 +55,7 @@ public class VirtualListTests
         WithList(1000, (list, window) =>
         {
             int realized = RealizedRows(window);
-            Assert.InRange(realized, 1, 25); // 1,000 rows, a 420 px region of 60 px rows: about 7 plus the panel's small buffer
+            Assert.InRange(realized, 1, 25);
             Assert.True(list.Bounds.Height <= VirtualList.DefaultMaxListHeight + 1, $"the list grew to {list.Bounds.Height}");
         });
     }
@@ -72,7 +66,7 @@ public class VirtualListTests
         WithList(3, (list, window) =>
         {
             Assert.Equal(3, RealizedRows(window));
-            Assert.InRange(list.Bounds.Height, 170, 200); // 3 x 60 px, not 420
+            Assert.InRange(list.Bounds.Height, 170, 200);
         });
     }
 

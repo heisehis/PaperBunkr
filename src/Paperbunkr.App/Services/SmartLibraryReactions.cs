@@ -12,18 +12,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// The app's own reactions to two library events (docs/superpowers/specs/2026-10-06-smart-features-design.md §7.3, §7.4), kept apart
-/// from the plugin host, which only relays events to plugins:
-/// <list type="bullet">
-/// <item>An issue was read to the end → check whether that finished a continuity or a story event; if so, announce it (the
-/// <see cref="LibraryEvents.CollectionCompleted"/> event, which the <c>ContinuityCompleted</c> plugin hook follows) and tell the
-/// reader in the Activity Center.</item>
-/// <item>A scan completed → re-arm any finished collection that has unread issues again.</item>
-/// <item>A linked series became Completed → refresh its provider data once, as an Activity Center job.</item>
-/// </list>
-/// All of it runs off the UI thread and none of it can fail the action that triggered it.
-/// </summary>
 public sealed class SmartLibraryReactions : IDisposable
 {
     private readonly IReadingEventRecorder? _recorder;
@@ -35,9 +23,6 @@ public sealed class SmartLibraryReactions : IDisposable
     private readonly Func<Func<Task>, Task> _run;
     private readonly ConcurrentDictionary<int, byte> _finalizing = new();
 
-    /// <param name="refreshProviderData">Refreshes one linked series' provider data and returns a one-line summary.</param>
-    /// <param name="canRefresh">Whether the series has a provider link worth a network call.</param>
-    /// <param name="run">How work leaves the calling thread; tests pass a runner that executes inline.</param>
     public SmartLibraryReactions(
         IReadingEventRecorder? recorder,
         LibraryEvents events,
@@ -74,8 +59,6 @@ public sealed class SmartLibraryReactions : IDisposable
         _events.LibraryScanCompleted -= OnLibraryScanCompleted;
         _events.SeriesStatusChanged -= OnSeriesStatusChanged;
     }
-
-    // ----- Completion (§7.4) -----
 
     private void OnReadingFinished(ReadingEvent finished)
     {
@@ -133,8 +116,6 @@ public sealed class SmartLibraryReactions : IDisposable
         });
     }
 
-    // ----- Finalize a completed series (§7.3) -----
-
     private void OnSeriesStatusChanged(SeriesStatusChangedEvent change)
     {
         if (change.NewStatus != SeriesStatus.Completed || change.OldStatus == SeriesStatus.Completed)
@@ -142,7 +123,6 @@ public sealed class SmartLibraryReactions : IDisposable
             return;
         }
 
-        // One job per series at a time: bulk-editing a series twice must not queue two refreshes of it.
         if (!_finalizing.TryAdd(change.SeriesId, 0))
         {
             return;
@@ -159,7 +139,6 @@ public sealed class SmartLibraryReactions : IDisposable
                              && _canRefresh(context, change.SeriesId);
                 }
 
-                // Not linked to a provider (or switched off): nothing to refresh, and no network call.
                 if (!wanted)
                 {
                     return;
@@ -181,7 +160,6 @@ public sealed class SmartLibraryReactions : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    // Reported once, here; never retried on its own.
                     job.Fail($"Couldn't refresh {change.SeriesName}: {ex.Message}", ex: ex);
                 }
             }

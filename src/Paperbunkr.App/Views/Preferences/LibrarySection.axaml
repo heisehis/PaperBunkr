@@ -17,18 +17,11 @@
              x:DataType="vm:PreferencesScreenViewModel">
 
     <UserControl.Styles>
-        <!-- Folder management redesign (docs/superpowers/specs/2026-09-07-library-folder-
-             management-redesign-design.md) - Folders/Maintenance segmented tab buttons. No
-             segmented-control primitive exists elsewhere in the app yet, so this is a small local
-             pair of style classes rather than a new shared control. -->
 
-        <!-- Virtual Tags editor redesign (docs/superpowers/specs/2026-09-07-virtual-tags-editor-
-             redesign-design.md) - row selection/dimmed-state styling. -->
         <Style Selector="Border.skinRow.vtSelected">
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         </Style>
-        <!-- The row's icon tile: a plain 26 px square like the folder rows'. It was a pbChip, whose chip padding cropped the icon. -->
         <Style Selector="Border.vtIcon">
             <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="26" />
@@ -47,7 +40,6 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <!-- Smart features S1 (docs/superpowers/specs/2026-10-06-smart-features-design.md): one row of the Library Health list that uses CollectionGapRowTemplate. -->
         <DataTemplate x:Key="CollectionGapRowTemplate" x:DataType="meta:CollectionGapRow">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,8" Margin="0,0,0,6">
                 <Grid ColumnDefinitions="2*,1.5*,1.5*,220" ColumnSpacing="8">
@@ -68,7 +60,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- Chapter alignment (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 1): one row per manga series whose chapters differ from MangaDex's. -->
         <DataTemplate x:Key="AlignmentRowTemplate" x:DataType="meta:AlignmentRow">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,8" Margin="0,0,0,6">
                 <Grid ColumnDefinitions="2*,3*,220" ColumnSpacing="8">
@@ -84,7 +75,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- Smart features S1 (docs/superpowers/specs/2026-10-06-smart-features-design.md): one row of the Library Health list that uses ConsistencyFindingRowTemplate. -->
         <DataTemplate x:Key="ConsistencyFindingRowTemplate" x:DataType="vm:ConsistencyFindingRow">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,8" Margin="0,0,0,6">
                 <StackPanel Spacing="6">
@@ -124,8 +114,6 @@
         <DataTemplate x:Key="MissingFileRowTemplate" x:DataType="vm:MissingFileRowViewModel">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,10" Margin="0,0,0,8">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                    <!-- Likely match (docs/superpowers/specs/2026-10-06-smart-features-design.md §5.1): another library entry that probably
-                         holds this file. "Relink to this" keeps this entry (and its history) and removes the duplicate entry. -->
                     <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,8,0,0" IsVisible="{Binding HasMatch}">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <fi:SymbolIcon Symbol="Link" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
@@ -136,9 +124,6 @@
                                 ToolTip.Tip="Point this entry at that file and remove the duplicate entry. The file is not moved." />
                     </Grid>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <!-- Severity chip (docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md #5): dot + icon +
-                             the text label, so colour is never the only signal. Warning = amber (PbBadge*, same family
-                             as the "Currently missing" tile), Error = red (PbDanger*). PbRadiusChip, never an oval. -->
                         <Border IsVisible="{Binding IsWarning}" CornerRadius="{StaticResource PbRadiusChip}" Padding="7,2"
                                 Background="{DynamicResource PbBadgeSoftBrush}" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="5">
@@ -155,8 +140,6 @@
                                 <TextBlock Text="{Binding SeverityLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PbDangerBrush}" />
                             </StackPanel>
                         </Border>
-                        <!-- Dismissed (docs/superpowers/specs/2026-09-28-library-health-dismissed-rows-design.md): neutral outline
-                             chip in place of the severity chip - the row is parked, not a live problem. -->
                         <Border IsVisible="{Binding IsDismissed}" CornerRadius="{StaticResource PbRadiusChip}" Padding="7,2"
                                 BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="5">
@@ -198,8 +181,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- Reported pages (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md 4) - a page the
-             reader flagged as bad. Same row shape as MissingFileRowTemplate: warning chip (the reason) + label + actions. -->
         <DataTemplate x:Key="PageReportRowTemplate" x:DataType="vm:PageReportRowViewModel">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,10" Margin="0,0,0,8">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto">
@@ -255,9 +236,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- Find Similar Series (docs/superpowers/specs/2026-09-17-series-name-matching-and-empty-
-             row-cleanup-design.md) - reuses vm:SeriesConflictRowViewModel; a local template since
-             MigrationOverlay.axaml's own ConflictRowTemplate is scoped to that file. -->
         <DataTemplate x:Key="SimilarSeriesRowTemplate" x:DataType="vm:SeriesConflictRowViewModel">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,10" Margin="0,0,0,8">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
@@ -279,15 +257,10 @@
             </Border>
         </DataTemplate>
 
-        <!-- Empty Rows: empty series (docs/superpowers/specs/2026-09-17-series-name-matching-and-
-             empty-row-cleanup-design.md) - Remove/Dismiss only, no Relink for a series with nothing
-             to relink to. -->
         <DataTemplate x:Key="EmptySeriesRowTemplate" x:DataType="vm:EmptySeriesRowViewModel">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,10" Margin="0,0,0,8">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <!-- Dismissed (docs/superpowers/specs/2026-09-28-library-health-dismissed-rows-design.md): neutral outline
-                             chip in place of the severity chip - the row is parked, not a live problem. -->
                         <Border IsVisible="{Binding IsDismissed}" CornerRadius="{StaticResource PbRadiusChip}" Padding="7,2"
                                 BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="5">
@@ -323,11 +296,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- ===== Review queues (docs/superpowers/specs/2026-09-25-needs-review-into-library-health-design.md) =====
-             Moved here from MigrationOverlay.axaml's old "Needs Review" tab. Buttons use the same headerAction
-             classes as every other Library Health row instead of the overlay's rowAction/pillAction. ===== -->
-
-        <!-- Series Conflicts: a stored SeriesConflict row (Merge / Keep Separate). -->
         <DataTemplate x:Key="SeriesConflictRowTemplate" x:DataType="vm:SeriesConflictRowViewModel">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,10" Margin="0,0,0,8">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
@@ -349,9 +317,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- Content Type queue (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md): a dense table row that opens in place into a card.
-             The toggle is the row's own Button (Enter/Space expand it, and a pad's A does the same through the app-wide focus keys); the actions sit beside it,
-             not inside it, so no Button is nested in another. Colour is never the only signal: a conflict shows a warning icon and the word "conflict". -->
         <DataTemplate x:Key="ContentTypeReviewRowTemplate" x:DataType="models:SeriesReviewItem">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                 <StackPanel Spacing="8">
@@ -432,7 +397,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- Recently auto-classified: applied on its own, one click to undo (the previous type and reading mode come back and the series is locked). -->
         <DataTemplate x:Key="AutoClassifiedRowTemplate" x:DataType="models:SeriesReviewItem">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
@@ -484,7 +448,6 @@
                                                Foreground="{DynamicResource PbTextBrush}" IsVisible="{Binding IsKeep}" />
                                     <TextBlock Grid.Column="2" Text="{Binding FileName}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding !IsKeep}" />
-                                    <!-- The ranker's pick, with its reason as the tooltip and accessible name (smart features §5.2). Advice only. -->
                                     <Border Grid.Column="3" Classes="pbChip" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsRecommended}"
                                             ToolTip.Tip="{Binding RecommendedReason}" AutomationProperties.Name="{Binding RecommendedReason, StringFormat='Recommended: {0}'}">
                                         <TextBlock Text="Recommended" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbSuccessBrush}" />
@@ -529,8 +492,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- Metadata Proposal buckets (Pending and Applied share this): one per field + source (docs/superpowers/specs/2026-09-26-library-health-subtabs-design.md).
-             Rows are only loaded when the bucket is expanded and are shown in a VirtualList - Accept All / Reject All cover the whole bucket. -->
         <DataTemplate x:Key="ProposalGroupTemplate" x:DataType="vm:ProposalGroupViewModel">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,10" Margin="0,0,0,8">
                 <StackPanel Spacing="8">
@@ -558,8 +519,6 @@
             </Border>
         </DataTemplate>
 
-        <!-- Advertisement pages (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md 5) - one group
-             per matched ad: its thumbnail, the match count, Accept all / Reject all, and the single pages under a toggle. -->
         <DataTemplate x:Key="AdPageGroupRowTemplate" x:DataType="vm:AdPageGroupRowViewModel">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,10" Margin="0,0,0,8">
                 <StackPanel Spacing="8">
@@ -613,9 +572,6 @@
         <StackPanel Margin="24,20,24,40" Spacing="20">
             <TextBlock Classes="pbTextHeading" Text="Library" />
 
-            <!-- Library Health (docs/superpowers/specs/2026-09-26-library-health-subtabs-design.md): Overview / Review / Files sub-tabs.
-                 Every section is a one-line header that opens its list; lists are VirtualLists (only the rows in view are built) and a
-                 hidden tab or closed section is never measured, so it builds nothing. -->
             <Border Classes="card" Padding="0" Tag="library.health">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -624,8 +580,6 @@
                                 <TextBlock Text="Library Health" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
                                 <TextBlock Text="Keep your library clean: missing files, duplicates, conflicts and things to review" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,2,0,0" />
                             </StackPanel>
-                            <!-- Needs-review count (docs/superpowers/specs/2026-09-25-needs-review-into-library-health-design.md):
-                                 the sum of every review queue below. PbRadiusChip squircle, never an oval; text label so colour is not the only signal. -->
                             <Border Grid.Column="1" IsVisible="{Binding NeedsReview.HasPendingItems}" VerticalAlignment="Center"
                                     CornerRadius="{StaticResource PbRadiusChip}" Padding="8,3" Background="{DynamicResource PbAccentSoftBrush}"
                                     AutomationProperties.AutomationId="LibraryHealthNeedsReviewChip">
@@ -657,7 +611,6 @@
                         </Button>
                     </StackPanel>
 
-                    <!-- Overview -->
                     <StackPanel Margin="14" Spacing="12">
                         <Grid ColumnDefinitions="*,*,*,*">
                             <Border Grid.Column="0" Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="12,10" Margin="0,0,6,0">
@@ -803,7 +756,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Review: queues that need a decision -->
                     <StackPanel Margin="14,10,14,14" IsVisible="{Binding IsLibraryHealthReviewTab}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthDuplicates">
                             <StackPanel Spacing="8">
@@ -952,8 +904,6 @@
                                         
                                     </StackPanel>
                                 </Grid>
-                                <!-- How new proposals are handled (docs/superpowers/specs/2026-10-06-smart-features-design.md §6.1). Always shown, with
-                                     or without anything to review: the policy had no control anywhere before this. -->
                                 <WrapPanel Margin="24,0,0,0" AutomationProperties.AutomationId="LibraryHealthProposalSettings">
                                     <ToggleSwitch IsChecked="{Binding NeedsReview.ApplyProposalsAutomatically}" OnContent="Apply new proposals automatically" OffContent="Apply new proposals automatically"
                                                   Margin="0,0,18,0" VerticalAlignment="Center" AutomationProperties.AutomationId="ApplyProposalsAutomaticallyToggle"
@@ -972,7 +922,6 @@
                                         <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock Grid.Column="0" Text="{Binding NeedsReview.PendingProposalCountLabel, StringFormat='Pending · {0}'}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                                <!-- Accepts only the pending proposals at or above the confidence threshold; absent while the threshold is 0. -->
                                                 <Button Classes="secondary" Content="{Binding NeedsReview.AcceptAboveThresholdConfirm.Label}" Command="{Binding NeedsReview.AcceptAboveThresholdConfirm.TriggerCommand}"
                                                         IsVisible="{Binding NeedsReview.HasThresholdAccept}" AutomationProperties.AutomationId="LibraryHealthAcceptAboveThresholdButton" />
                                                 <Button Classes="primary" Content="{Binding NeedsReview.AcceptAllProposalsConfirm.Label}" Command="{Binding NeedsReview.AcceptAllProposalsConfirm.TriggerCommand}" AutomationProperties.AutomationId="LibraryHealthAcceptAllProposalsButton" />
@@ -1102,8 +1051,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Publisher logos (docs/superpowers/specs/2026-10-04-publisher-icons-user-folder-and-gaps-design.md): which publishers have no logo, which issues
-                             have no publisher, a fill from the rest of the series, and the folder your own logos go in. On demand, like Find Similar Series. -->
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthPublishers">
                             <StackPanel Spacing="8" DataContext="{Binding PublisherGaps}" x:DataType="vm:PublisherGapsViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1199,8 +1146,6 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <!-- Reading list repairs (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §6): entries that read "missing" although
-                             the comic is in the library. Check shows what would be linked; nothing changes until Apply. On demand, like Publisher logos. -->
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthReadingLists">
                             <StackPanel Spacing="8" DataContext="{Binding ReadingListRepair}" x:DataType="vm:ReadingListRepairViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1273,8 +1218,6 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <!-- Collection gaps (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.3): every series with holes in its run of
-                             owned issue numbers, as a compact table. Scanned when the section is opened and on Rescan. -->
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthCollectionGaps">
                             <StackPanel Spacing="8" DataContext="{Binding CollectionGaps}" x:DataType="vm:CollectionGapsViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1331,8 +1274,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Duplicate books (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §8): the same book held as several files. Report-only:
-                             Reveal, and a two-step Delete to the Recycle Bin. -->
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthBookDuplicates">
                             <StackPanel Spacing="8" DataContext="{Binding BookDuplicates}" x:DataType="vm:BookDuplicatesViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1396,8 +1337,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Chapter alignment (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 1): manga series whose
-                             chapters differ from MangaDex's list. Opening reads the cached lists; "Check now" fetches the missing ones. Report-only. -->
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthChapterAlignment">
                             <StackPanel Spacing="8" DataContext="{Binding ChapterAlignment}" x:DataType="vm:ChapterAlignmentViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1457,8 +1396,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Metadata consistency (same spec, §3.4): issues whose year, publisher or age rating disagrees with the rest of their series.
-                             Report-only; each outlier opens in the issue editor. -->
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthMetadataConsistency">
                             <StackPanel Spacing="8" DataContext="{Binding MetadataConsistency}" x:DataType="vm:MetadataConsistencyViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1511,7 +1448,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Files: file and row hygiene -->
                     <StackPanel Margin="14,10,14,14" IsVisible="{Binding IsLibraryHealthFilesTab}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthMissing">
                             <StackPanel Spacing="8">
@@ -1533,7 +1469,6 @@
                                         </StackPanel>
                                     </Button>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasMissingFileItems}">
-                                        <!-- Relinks every row whose match has the same size and page count (smart features §5.1); two clicks. -->
                                         <Button Classes="secondary" Content="{Binding RelinkExactMatchesConfirm.Label}" Command="{Binding RelinkExactMatchesConfirm.TriggerCommand}"
                                                 IsVisible="{Binding HasExactMissingFileMatches}" ToolTip.Tip="{Binding RelinkExactMatchesLabel}"
                                                 AutomationProperties.AutomationId="LibraryHealthRelinkExactMatchesButton" />
@@ -1543,7 +1478,6 @@
                                 </Grid>
                                 <StackPanel Spacing="8" IsVisible="{Binding LibraryHealthSections.Missing.IsOpen}">
                                     <controls:VirtualList ItemsSource="{Binding MissingFileItems}" ItemTemplate="{StaticResource MissingFileRowTemplate}" />
-                                    <!-- Dismissed sub-group (docs/superpowers/specs/2026-09-28-library-health-dismissed-rows-design.md) -->
                                     <StackPanel Spacing="8" IsVisible="{Binding HasDismissedMissingFileItems}">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <Button Grid.Column="0" Classes="sideItemButton" HorizontalContentAlignment="Stretch"
@@ -1646,8 +1580,6 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <!-- Leftover files (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md Part 2): swap copies a metadata
-                             write or an organize left beside comics. Intact-original leftovers are deleted; the rest are listed, never deleted unasked. -->
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,4" Tag="library.healthLeftoverFiles">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1699,7 +1631,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Related series (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §6.4) -->
             <Border Classes="card" Padding="0" Tag="library.relatedSeries">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -1720,7 +1651,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Scanning: missing-file handling (docs/superpowers/specs/2026-09-06-scan-missing-file-handling-design.md) -->
             <Border Classes="card" Padding="0" Tag="library.scanning">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -1753,8 +1683,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Comic Library Folders (manages WatchedFolders; docs/superpowers/specs/2026-09-07-
-                 library-folder-management-redesign-design.md) -->
             <Border Classes="card" Padding="0" Tag="library.comicFolders">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -1889,8 +1817,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Book Folders (novels: EPUB/PDF; docs/superpowers/specs/2026-09-07-library-folder-
-                 management-redesign-design.md) -->
             <Border Classes="card" Padding="0" Tag="library.bookFolders">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -1978,7 +1904,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Migration -->
             <Border Classes="card" Padding="0" Tag="library.migration">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -1999,7 +1924,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Virtual Tags (docs/superpowers/specs/2026-09-07-virtual-tags-editor-redesign-design.md) -->
             <Border Classes="card" Padding="0" Tag="library.virtualTags">
                 <StackPanel>
                     <Border Classes="groupHeader">

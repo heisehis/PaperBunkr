@@ -7,29 +7,8 @@
              x:Class="Paperbunkr.App.Views.ReaderListDrawer"
              x:Name="Root">
 
-    <!-- Shared left-drawer scaffold (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-
-         design.md). Hosted in a real, separately-owned Window (OverlayWindowController, wired from
-         ReaderListDrawer.axaml.cs) rather than a Popup - Popup + ShouldUseOverlayLayer="False" alone
-         does NOT solve the airspace problem in this app: Program.cs's
-         Win32PlatformOptions.OverlayPopups = true (added 2026-09-10 for an unrelated ComboBox-
-         dropdown freeze fix) makes Avalonia embed EVERY popup into the window's own surface
-         regardless of a given Popup's own ShouldUseOverlayLayer value (confirmed via Avalonia's own
-         docs: "OverlayPopups: Embeds popups to the window when set to true" - a platform-wide
-         override, no per-popup opt-out), which loses to NativeWebView's native child HWND the same
-         as a plain in-tree overlay would - confirmed 2026-09-16 by a real user report (every drawer
-         rendered with only its header visible). A real Window isn't subject to OverlayPopups at
-         all, so it reliably renders above the WebView the way the drawers did right when the reader
-         was first built. This Grid is UserControl.Content only nominally - the code-behind detaches
-         it immediately in the constructor and re-parents it into/out of a real Window as IsOpen
-         changes, so it never actually renders inline here. Scrim/panel sized from OverlayReference
-         (each host screen passes its own real, always-correctly-sized root Grid in) - a real bug
-         found on-screen: sizing from this control's own Bounds instead (#Root.Bounds) rendered the
-         scrim oversized whenever the window wasn't maximized, visibly extending past the window's
-         own edges into the desktop. -->
     <Grid x:Name="OverlayRoot" Width="{Binding #Root.OverlayReference.Bounds.Width}" Height="{Binding #Root.OverlayReference.Bounds.Height}">
         <Border Background="{DynamicResource PbReaderScrimBrush}" PointerPressed="OnScrimPointerPressed" />
-        <!-- A floating card under the navigate cluster (books redesign §5.3), in the book theme's colours: PanelCard's own resources are
-             re-tinted from PanelBackground/PanelForeground by the code-behind, so every token inside reads on the page colour. -->
         <Border x:Name="PanelCard" Width="{Binding #Root.DrawerWidth}" HorizontalAlignment="Left" Margin="16,72,0,16"
                 Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
                 CornerRadius="{DynamicResource PbRadiusLg}" BoxShadow="{StaticResource PbElevationShadow}">

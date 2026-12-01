@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Home Collections shelf's Continue hero (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomeCollectionHeroTests : IDisposable
 {
@@ -78,7 +77,7 @@ public class HomeCollectionHeroTests : IDisposable
         Assert.True(hero.IsHero);
         Assert.True(hero.HasContinue);
         Assert.Equal("SRecent #2", hero.ContinueLabel);
-        Assert.Equal(hero, vm.Collections.First()); // hero first
+        Assert.Equal(hero, vm.Collections.First());
         Assert.DoesNotContain(vm.ShelfCollections, c => c.IsHero);
         Assert.Equal(2, vm.ShelfCollections.Count);
     }

@@ -13,12 +13,6 @@
              x:Name="Root"
              ClipToBounds="False">
 
-    <!--
-        Clickable reading-status chip + flyout, embedded in DetailHero and DetailBand
-        (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-design.md Part 2 §C).
-        Button.Flyout (not MenuFlyout / ContextMenu - those don't render in this Avalonia build,
-        see the context-menu-rebuild memory); mirrors BookDetailScreen's working delete-confirm.
-    -->
     <UserControl.Styles>
         <Style Selector="Button.statusChip">
             <Setter Property="Background" Value="Transparent" />
@@ -42,16 +36,12 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Self-guards on a null DataContext so hosts can just bind DataContext="{Binding ReadingStatusPicker}"
-         (null in book mode / Home) with no separate IsVisible plumbing. -->
     <Button Classes="statusChip" AutomationProperties.Name="Reading status" ToolTip.Tip="Set reading status"
             IsVisible="{Binding Converter={x:Static conv:ObjectConverters.IsNotNull}}">
         <Panel>
-            <!-- Set: the coloured mark -->
             <pbc:BrandMark Family="ReadingStatus" Value="{Binding CurrentValue}" ShowText="True"
                            MarkSize="15" VerticalAlignment="Center"
                            IsVisible="{Binding HasStatus}" />
-            <!-- Unset: discoverable "Set status" ghost -->
             <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
                         IsVisible="{Binding !HasStatus}">
                 <fi:SymbolIcon Symbol="BookOpen" FontSize="{StaticResource PbIconSizeXs}"

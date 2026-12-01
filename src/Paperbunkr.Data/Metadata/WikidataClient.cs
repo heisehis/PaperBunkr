@@ -10,13 +10,8 @@ using System.Threading.Tasks;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>One Wikidata search hit - <see cref="Qid"/> is the bare identifier (e.g. "Q79037"), no "http://www.wikidata.org/entity/" prefix.</summary>
 public sealed record WikidataSearchResult(string Qid, string Label);
 
-/// <summary>
-/// The subset of a Wikidata item's claims <see cref="ContinuityWikidataMatchResolver"/> needs:
-/// its own classes (<c>P31</c>, "instance of") and its universe-linking properties.
-/// </summary>
 public sealed record WikidataEntity(
     string Qid,
     string Label,
@@ -30,31 +25,20 @@ public sealed record WikidataEntity(
     IReadOnlyList<string>? FollowedByQids = null,
     IReadOnlyList<string>? ComicVineIds = null);
 
-/// <summary>What the smart connector asks Wikidata (docs/superpowers/specs/2026-09-27-continuity-map-design.md §2) - a seam so tests use a fake.</summary>
 public interface IWikidataLookup
 {
     Task<IReadOnlyList<WikidataSearchResult>> SearchEntitiesAsync(string name, CancellationToken cancellationToken);
 
     Task<WikidataEntity?> GetEntityAsync(string qid, CancellationToken cancellationToken);
 
-    /// <summary>Items whose Comic Vine ID (P5905) equals <paramref name="comicVineId"/>, e.g. "4045-56000" for a story arc.</summary>
     Task<IReadOnlyList<string>> FindByComicVineIdAsync(string comicVineId, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// Thin wrapper over Wikidata's public `wbsearchentities`/EntityData APIs (docs/superpowers/specs/
-/// 2026-09-17-storyevent-continuity-autopopulate-design.md, Phase 2) - first Wikidata integration in
-/// this codebase (confirmed via repo-wide grep before this feature). No API key required. Mirrors
-/// <see cref="AniListMetadataProvider"/>'s error-handling shape: a failed call returns null/empty
-/// rather than throwing, since there is no proactive "is online" check anywhere in this app.
-/// </summary>
 internal sealed class WikidataClient : IWikidataLookup
 {
     private const string ApiUrl = "https://www.wikidata.org/w/api.php";
     private const string EntityDataUrlTemplate = "https://www.wikidata.org/wiki/Special:EntityData/{0}.json";
 
-    // Wikidata's API etiquette (mediawiki.org/wiki/API:Etiquette) asks for serial requests, not a
-    // hard per-second cap - a courtesy throttle, same shape as ComicVineSource's own.
     private static readonly TimeSpan MinRequestInterval = TimeSpan.FromSeconds(1);
 
     private readonly HttpClient _httpClient;
@@ -111,7 +95,6 @@ internal sealed class WikidataClient : IWikidataLookup
 
     public async Task<IReadOnlyList<string>> FindByComicVineIdAsync(string comicVineId, CancellationToken cancellationToken)
     {
-        // CirrusSearch's haswbstatement keyword matches an exact statement value.
         string url = $"{ApiUrl}?action=query&list=search&srsearch={Uri.EscapeDataString($"haswbstatement:P5905={comicVineId}")}&srlimit=5&format=json";
         var root = await GetJsonAsync(url, cancellationToken).ConfigureAwait(false);
         var hits = root?["query"]?["search"]?.AsArray() ?? new JsonArray();
@@ -229,7 +212,6 @@ internal sealed class WikidataClient : IWikidataLookup
         }
     }
 
-    /// <summary>Sets a contactable User-Agent per Wikidata's API etiquette - a non-compliant UA gets throttled to a restrictive tier.</summary>
     public static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };

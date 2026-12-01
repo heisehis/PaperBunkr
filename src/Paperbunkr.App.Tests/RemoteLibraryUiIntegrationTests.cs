@@ -10,11 +10,6 @@ using Paperbunkr.Sharing.Server;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// How remote books look and behave in the app (docs/superpowers/specs/2026-09-19-remote-library-sharing-
-/// design.md §7.2/§7.3): the Library models mark and open them, and the real <see cref="ReaderScreenViewModel"/>
-/// reads a page from the host and stores progress on the client's own row.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
 {
@@ -60,7 +55,7 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
         _remoteSeriesId = remote.Id;
 
         var remoteIssue = new Issue { SeriesId = remote.Id, Number = "1", Title = "One", RemoteSourceId = source.Id, RemoteIssueId = 100, PageCount = 6 };
-        var unknown = new Issue { SeriesId = remote.Id, Number = "2", RemoteSourceId = source.Id, RemoteIssueId = 101 };   // no page count yet
+        var unknown = new Issue { SeriesId = remote.Id, Number = "2", RemoteSourceId = source.Id, RemoteIssueId = 101 };
         var localIssue = new Issue { SeriesId = local.Id, Number = "1", FilePath = CbzFixture.Create(Path.Combine(_root, "local.cbz"), 2) };
         context.Issues.AddRange(remoteIssue, unknown, localIssue);
         context.SaveChanges();
@@ -81,8 +76,6 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
 
     private PaperbunkrDbContext Ctx(bool includeRemote = true) => new(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options) { IncludeRemote = includeRemote };
 
-    // ---------------------------------------------------------------- Library models
-
     [Fact]
     public void ARemoteSeriesCard_IsMarkedRemote_NamesItsLibrary_AndCountsAsReadable()
     {
@@ -93,8 +86,8 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
 
         Assert.True(card.IsRemote);
         Assert.Equal("Den PC", card.RemoteSourceName);
-        Assert.Contains("on Den PC", card.Sub);                        // visible in every view, not just colour or an icon
-        Assert.True(card.HasFile);                                     // no local file, yet it opens
+        Assert.Contains("on Den PC", card.Sub);
+        Assert.True(card.HasFile);
         Assert.False(card.Missing);
         Assert.Equal(_remoteIssueId, card.CoverIssueId);
     }
@@ -110,7 +103,7 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
         Assert.False(card.IsRemote);
         Assert.Null(card.RemoteSourceName);
         Assert.DoesNotContain(" on ", card.Sub);
-        Assert.True(card.HasFile);                                     // it has a real file
+        Assert.True(card.HasFile);
     }
 
     [Fact]
@@ -156,19 +149,15 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
     [Fact]
     public void TheLibraryLoad_ListsRemoteAndLocalSeriesTogether_ButAnythingElseSeesOnlyLocal()
     {
-        // Loads on construction (against the redirected test database), exactly as opening the Library does.
         var library = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
 
         Assert.Contains(library.Covers, c => c.Name == "Saga" && c.IsRemote);
         Assert.Contains(library.Covers, c => c.Name == "Local Series" && !c.IsRemote);
 
-        // A default (non-opted-in) context - what every scan/repair/write job uses - sees only the local one.
         using var jobContext = PaperbunkrDb.CreateContext();
         Assert.Equal(new[] { "Local Series" }, jobContext.Series.Select(s => s.Name).ToList());
         Assert.Single(jobContext.Issues);
     }
-
-    // ---------------------------------------------------------------- read-only gating
 
     private (LibraryScreenViewModel Vm, List<(string Title, string Detail)> Toasts, List<int> Editors, List<IReadOnlyList<int>> BulkSeries) NewLibrary()
     {
@@ -200,11 +189,11 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
 
         Assert.Contains("Open", remote);
         Assert.Contains("Go to Series", remote);
-        Assert.Contains("Read", remote);                                   // your own reading state is yours to keep
+        Assert.Contains("Read", remote);
         Assert.DoesNotContain(remote, h => h!.Contains("Edit") || h.Contains("Delete") || h.Contains("Scrape") || h.Contains("Organize")
             || h.Contains("Write metadata") || h.Contains("Explorer") || h.Contains("Collection") || h.Contains("Reading List") || h.Contains("Quick Rate"));
 
-        Assert.Contains("Edit Properties…", local);                        // the local menu is untouched
+        Assert.Contains("Edit Properties…", local);
         Assert.Contains(local, h => h!.StartsWith("Delete"));
         Assert.Contains(local, h => h!.StartsWith("Scrape"));
     }
@@ -310,7 +299,7 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
 
         using var context = Ctx();
         var row = context.Issues.Single(i => i.Id == _remoteIssueId);
-        Assert.True(row.LastPageRead >= 5);                                // read through the end of its six pages
+        Assert.True(row.LastPageRead >= 5);
         Assert.Null(row.FilePath);
     }
 
@@ -353,8 +342,6 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
         Assert.Contains(vm.Covers, c => !c.IsRemote);
     }
 
-    // ---------------------------------------------------------------- reader
-
     [Fact]
     public void TheReader_OpensARemoteBook_DecodesARealPage_AndStoresProgressOnTheClientRow()
     {
@@ -376,9 +363,9 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
 
         using var check = Ctx();
         var row = check.Issues.Single(i => i.Id == _remoteIssueId);
-        Assert.Equal(3, row.LastPageRead);                             // progress is the client's own
+        Assert.Equal(3, row.LastPageRead);
         Assert.Equal(1, row.OpenCount);
-        Assert.Null(row.FilePath);                                     // and still not pretending to be a local file
+        Assert.Null(row.FilePath);
     }
 
     [Fact]
@@ -400,6 +387,6 @@ public sealed class RemoteLibraryUiIntegrationTests : IAsyncLifetime
 
         Assert.Null(vm.ErrorMessage);
         Assert.Equal(2, vm.PageCount);
-        Assert.Equal(0, _pages.Requests);                              // nothing went to the network
+        Assert.Equal(0, _pages.Requests);
     }
 }

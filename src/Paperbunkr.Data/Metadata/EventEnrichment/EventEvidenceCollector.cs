@@ -6,13 +6,11 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Metadata.EventEnrichment;
 
-/// <summary>Reads existing identities and evidence. Does not import issues or change memberships.</summary>
 public sealed class EventEvidenceCache
 {
     internal Dictionary<(string, string), ArcOverviewInfo?> Overviews { get; } = new();
     internal Dictionary<(string, string), ArcEntryList> Entries { get; } = new();
 
-    /// <summary>The issue list fetched for a provider arc in this operation, if any (the continuity map saves it, M4 §1).</summary>
     public bool TryGetEntries(string provider, string arcId, out ArcEntryList list)
     {
         if (Entries.TryGetValue((provider, arcId), out var found))
@@ -74,7 +72,6 @@ public sealed class EventEvidenceCollector(Func<string, IReadingListSource?> sou
                 string coverage = $"{entries.Issues.Count}/{entries.ReportedCount?.ToString() ?? "unknown"} source entries; original editions not independently verified";
                 var dates = entries.Issues.Select(i => EventPublicationDate.Parse(i.StoreDate, provider + " on-sale")
                     ?? EventPublicationDate.Parse(i.CoverDate, provider + " cover date")).ToArray();
-                // Provider arc lists can include editions/reprints. Keep unverified spans for explicit comparison.
                 AddDates(evidence, dates, complete, coverage, provider, id, link, automatic: false);
                 AddIssueCovers(db, e, evidence, entries, complete, provider, id, link);
                 if (!complete) statuses.Add(new(provider, "Incomplete", coverage));

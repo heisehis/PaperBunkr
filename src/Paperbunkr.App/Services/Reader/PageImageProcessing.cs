@@ -4,21 +4,15 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>What the reader pipeline does to a page's pixels before it is cached (docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md #2 auto-levels and #3 auto-crop).</summary>
-/// <param name="AutoLevels">Stretch a washed-out page's levels.</param>
-/// <param name="AutoCrop">Trim the page's scan borders (unless a per-page override says otherwise).</param>
 public readonly record struct PageProcessingOptions(bool AutoLevels, bool AutoCrop)
 {
     public static readonly PageProcessingOptions None = new(false, false);
 }
 
-/// <summary>A page's black and white points (0-1 of the grey range) for an auto-levels stretch.</summary>
 public readonly record struct PageLevels(float BlackPoint, float WhitePoint);
 
-/// <summary>The part of a page kept by auto-crop: how much to trim from each side, as a fraction of the page's width (left and right) or height (top and bottom).</summary>
 public readonly record struct PageCropRect(double Left, double Top, double Right, double Bottom)
 {
-    /// <summary>The kept rectangle in source pixels.</summary>
     public SKRectI ToSourceRect(int width, int height)
     {
         int left = (int)Math.Round(Left * width);
@@ -29,7 +23,6 @@ public readonly record struct PageCropRect(double Left, double Top, double Right
     }
 }
 
-/// <summary>What was decided for one page, remembered so the detail tier and any re-decode of the same page use exactly the same crop and levels.</summary>
 public sealed record PageProcessingResult(PageCropRect? Crop, PageLevels? Levels)
 {
     public static readonly PageProcessingResult Nothing = new(null, null);
@@ -37,10 +30,8 @@ public sealed record PageProcessingResult(PageCropRect? Crop, PageLevels? Levels
     public bool IsNothing => Crop is null && Levels is null;
 }
 
-/// <summary>A small luminance copy of a page (the longest side at most <see cref="PanelDetector.AnalysisSize"/>), shared by everything that analyses a page's pixels: auto-levels and auto-crop.</summary>
 public sealed record PageLumaGrid(byte[] Luma, int Width, int Height)
 {
-    /// <summary>Reduces <paramref name="page"/> to a grey grid (transparent pixels count as white paper, like the panel analyser).</summary>
     public static PageLumaGrid From(SKBitmap page)
     {
         SKBitmap? resized = null;
@@ -74,17 +65,11 @@ public sealed record PageLumaGrid(byte[] Luma, int Width, int Height)
     }
 }
 
-/// <summary>
-/// Auto-levels: ComicRackCE's <c>Histogram.GetBlackPointNormalized</c>/<c>GetWhitePointNormalized</c> rule on a page's grey histogram (<c>_reference/ComicRackCE/cYo.Common/Drawing/Histogram.cs</c>): the black point is the
-/// lowest grey level holding the first 0.5% of pixels, capped at 0.25; the white point the highest holding the last 0.5%, floored at 0.75. Like CE, it only acts on a page that is washed out
-/// (<c>whitePoint &lt; 0.95</c> or <c>blackPoint &gt; 0.05</c>) - a page that already spans the range is left exactly as it is.
-/// </summary>
 public static class PageLevelsAnalyzer
 {
     private const float Threshold = 0.005f;
     private const float Range = 0.25f;
 
-    /// <summary>The levels to apply, or null when the page needs none. <paramref name="region"/> (grid pixels) limits the histogram to the part of the page that will be shown.</summary>
     public static PageLevels? Analyze(PageLumaGrid grid, (int Left, int Top, int Right, int Bottom)? region = null)
     {
         var (left, top, right, bottom) = region ?? (0, 0, grid.Width, grid.Height);
@@ -146,35 +131,22 @@ public static class PageLevelsAnalyzer
     }
 }
 
-/// <summary>
-/// Auto-crop: finds the plain white or black border of a scanned page on its <see cref="PageLumaGrid"/> so the reader can drop it (docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md #3).
-/// The border colour is read from the page's outer ring; the crop walks in from each edge until a row or column holds real content. Safeguards keep it from ever doing harm: each side is capped, a page
-/// with no uniform light or dark border (a photo, a full-bleed page, mid-grey) is left alone, a page that is nearly all border is left alone, and a small margin of the border is kept.
-/// </summary>
 public static class PageCropDetector
 {
-    /// <summary>The ring around the page (fraction of each dimension) that must agree on the border colour.</summary>
     public const double RingFraction = 0.02;
 
-    /// <summary>How far (0-255) a grey level may differ from the border colour and still count as border.</summary>
     public const int BorderTolerance = 40;
 
-    /// <summary>The share of the ring that must be within <see cref="BorderTolerance"/> of the border colour for the page to have a uniform border at all.</summary>
     public const double RingAgreement = 0.90;
 
-    /// <summary>A row or column is content when at least this share of it is not border colour (and at least 3 grid pixels), so a speck of dust does not stop the walk.</summary>
     public const double NonBorderFraction = 0.02;
 
-    /// <summary>The most that is trimmed from any one side (fraction of the page).</summary>
     public const double MaxSideFraction = 0.15;
 
-    /// <summary>A page whose content (before any cap) covers less than this share of its area is left alone: a mostly blank page with one small element is not a bordered scan.</summary>
     public const double MinContent = 0.25;
 
-    /// <summary>Border kept around the content on each side (fraction of the page), so panel edges are never clipped.</summary>
     public const double KeepMargin = 0.02;
 
-    /// <summary>A side with less trim than this is left alone: not worth a resample.</summary>
     public const double MinTrim = 0.015;
 
     public static PageCropRect? Detect(PageLumaGrid grid)
@@ -204,7 +176,7 @@ public static class PageCropDetector
         int border = ring[ring.Count / 2];
         if (border is > 60 and < 195)
         {
-            return null;   // mid-grey: not a scan border
+            return null;
         }
 
         int agree = 0;
@@ -218,7 +190,7 @@ public static class PageCropDetector
 
         if (agree < ring.Count * RingAgreement)
         {
-            return null;   // the outer ring is not uniform: art runs to the edge
+            return null;
         }
 
         bool IsContent(int x, int y) => Math.Abs(grid.Luma[(y * w) + x] - border) > BorderTolerance;
@@ -251,7 +223,7 @@ public static class PageCropDetector
         while (top < h && RowHits(top) < minRowHits) top++;
         if (top >= h)
         {
-            return null;   // no content at all: a blank page
+            return null;
         }
 
         int bottom = h - 1;
@@ -283,7 +255,6 @@ public static class PageCropDetector
         return new PageCropRect(insetLeft, insetTop, insetRight, insetBottom);
     }
 
-    /// <summary>Keeps <see cref="KeepMargin"/> of border, caps the trim at <see cref="MaxSideFraction"/>, and drops a trim too small to matter.</summary>
     private static double Trim(double inset)
     {
         double trimmed = Math.Min(Math.Max(0, inset - KeepMargin), MaxSideFraction);
@@ -291,10 +262,8 @@ public static class PageCropDetector
     }
 }
 
-/// <summary>Applies a page's crop and levels to its pixels (Skia, full resolution) - the one place the pipeline turns an analysis into a new bitmap.</summary>
 public static class PageImageProcessor
 {
-    /// <summary>Analyses <paramref name="page"/> for the enabled steps. <paramref name="crop"/> false skips the crop entirely (a page overridden to "never").</summary>
     public static PageProcessingResult Analyze(SKBitmap page, bool levels, bool crop)
     {
         if (!levels && !crop)
@@ -316,7 +285,6 @@ public static class PageImageProcessor
         return new PageProcessingResult(cropRect, pageLevels);
     }
 
-    /// <summary>The processed copy of <paramref name="page"/>, or the page itself when there is nothing to apply. The caller disposes whichever comes back if it is not the page.</summary>
     public static SKBitmap Apply(SKBitmap page, PageProcessingResult result)
     {
         if (result.IsNothing)
@@ -334,7 +302,6 @@ public static class PageImageProcessor
             paint.ColorFilter = SKColorFilter.CreateColorMatrix(ImageAdjustmentMath.CreateLevelsMatrix(levels.BlackPoint, levels.WhitePoint));
         }
 
-        // A straight copy with no scaling: the crop is a source rectangle, the levels a colour filter.
         canvas.DrawImage(image, new SKRect(source.Left, source.Top, source.Right, source.Bottom), new SKRect(0, 0, source.Width, source.Height), new SKSamplingOptions(SKFilterMode.Nearest), paint);
         return target;
     }

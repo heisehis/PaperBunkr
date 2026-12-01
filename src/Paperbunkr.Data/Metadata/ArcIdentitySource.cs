@@ -8,18 +8,12 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// What <see cref="StoryEventIdCompletion"/> asks one comic provider (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md
-/// §3). A seam so tests run against fakes - no live network in the suite.
-/// </summary>
 public interface IArcIdentitySource
 {
     ComicProvider Provider { get; }
 
-    /// <summary>The story arcs (with this provider's arc ids) an issue is credited to, by this provider's issue id.</summary>
     Task<IReadOnlyList<ComicVineIdName>> GetIssueArcsAsync(int providerIssueId, CancellationToken cancellationToken);
 
-    /// <summary>Metron only: the ComicVine id (<c>cv_id</c>) Metron records for one of its arcs. Null from ComicVine, or when Metron has none.</summary>
     Task<string?> GetComicVineIdForArcAsync(string arcId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ArcSearchResult>> SearchArcsAsync(string query, CancellationToken cancellationToken);
@@ -27,7 +21,6 @@ public interface IArcIdentitySource
     Task<IReadOnlyList<ArcIssue>> GetArcIssuesAsync(string arcId, CancellationToken cancellationToken);
 }
 
-/// <summary>The production <see cref="IArcIdentitySource"/>: issue details from the scraper's client, arc search/lists from the CBL arc source.</summary>
 public sealed class ProviderArcIdentitySource : IArcIdentitySource
 {
     private readonly IComicVineIssueDetailsSource _issues;
@@ -42,7 +35,6 @@ public sealed class ProviderArcIdentitySource : IArcIdentitySource
 
     public ComicProvider Provider { get; }
 
-    /// <summary>A source for every provider whose credentials are saved (background priority, so interactive lookups go first).</summary>
     public static IReadOnlyDictionary<ComicProvider, IArcIdentitySource> CreateAvailable(PaperbunkrDbContext context)
     {
         var sources = new Dictionary<ComicProvider, IArcIdentitySource>();

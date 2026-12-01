@@ -7,17 +7,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BookThemeBrushes"/> (the single per-<see cref="BookTheme"/> brush table both
-/// <c>BookReaderSettings.Background</c>/<c>Foreground</c> and the reader chrome's translucent tint
-/// delegate to) and its <see cref="ReaderChromeTint"/> XAML converter wrappers
-/// (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md).
-/// </summary>
 public class ReaderChromeTintTests
 {
-    // HighContrast/OledBlack/Light route through Avalonia's static Brushes.* (ImmutableSolidColorBrush)
-    // while the others are constructed SolidColorBrush instances - both implement ISolidColorBrush, so
-    // assert against that interface rather than either concrete type.
     private static Color ColorOf(IBrush brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
 
     [Theory]
@@ -37,8 +28,6 @@ public class ReaderChromeTintTests
     [Fact]
     public void MatchAppSkin_WithNoAppThemeApplied_KeepsThePreRedesignColors()
     {
-        // The reader chrome bars were hardcoded to #CC14161B before the HUD redesign; that stays the look whenever no theme has
-        // published a reading surface (a headless host), so nothing renders blank.
         var original = BookThemeBrushes.AppColors;
         BookThemeBrushes.AppColors = () => null;
         try
@@ -56,7 +45,6 @@ public class ReaderChromeTintTests
     [Fact]
     public void MatchAppSkin_FollowsTheAppThemesReadingSurface()
     {
-        // Theme v2, phase 6: "Match app" reads the active theme's reader.background roles instead of a fixed approximation.
         var original = BookThemeBrushes.AppColors;
         BookThemeBrushes.AppColors = () => (Color.Parse("#FAF7F0"), Color.Parse("#2A2620"));
         try
@@ -80,7 +68,6 @@ public class ReaderChromeTintTests
     [InlineData(BookTheme.HighContrast, "#000000", "#FFFFFF")]
     public void EveryOtherBookTheme_KeepsItsOwnColors_WhateverTheAppThemeIs(BookTheme theme, string background, string foreground)
     {
-        // A reader's own Light/Dark/Sepia/OLED/High-contrast choice is content, not chrome: the app theme never recolours it.
         var original = BookThemeBrushes.AppColors;
         BookThemeBrushes.AppColors = () => (Color.Parse("#123456"), Color.Parse("#ABCDEF"));
         try
@@ -113,8 +100,6 @@ public class ReaderChromeTintTests
     [InlineData(BookTheme.MatchAppSkin)]
     public void ChromeForeground_MatchesContentForeground(BookTheme theme)
     {
-        // Deliberate per the design: chrome text reuses the theme's own already-contrast-checked
-        // content foreground rather than a second, parallel color table.
         Assert.Equal(ColorOf(BookThemeBrushes.ContentForeground(theme)), ColorOf(BookThemeBrushes.ChromeForeground(theme)));
     }
 
@@ -123,7 +108,6 @@ public class ReaderChromeTintTests
     {
         foreach (BookTheme theme in Enum.GetValues<BookTheme>())
         {
-            // Throws (unhandled switch arm) if a theme was ever added without a deliberate choice here.
             _ = BookThemeBrushes.ContentBackground(theme);
             _ = BookThemeBrushes.ContentForeground(theme);
             _ = BookThemeBrushes.ChromeBackground(theme);

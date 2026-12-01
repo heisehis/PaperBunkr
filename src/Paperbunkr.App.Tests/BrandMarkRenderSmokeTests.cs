@@ -3,12 +3,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="BrandMark"/> resolves each family to sane computed outputs without throwing
-/// (docs/superpowers/specs/2026-08-28-brand-metadata-iconography-design.md / plan Step 5). The
-/// headless test app has no App.axaml styles, so this checks the control's resolver-driven state
-/// (kind, image, label) rather than a full layout pass - which is what actually drives the template.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BrandMarkRenderSmokeTests
 {
@@ -70,7 +64,7 @@ public class BrandMarkRenderSmokeTests
     public void Publisher_YearAndMonth_SwitchTheEraLogo()
     {
         var mark = Make(MarkFamily.Publisher, "DC Comics");
-        Assert.Equal(MarkKind.SvgAsset, mark.ResolvedKind);          // no year: the curated SVG
+        Assert.Equal(MarkKind.SvgAsset, mark.ResolvedKind);
 
         mark.Year = 1990;
         Assert.Equal(MarkKind.Raster, mark.ResolvedKind);
@@ -80,7 +74,7 @@ public class BrandMarkRenderSmokeTests
         mark.Year = 2024;
         mark.Month = 12;
         Assert.Equal(MarkKind.Raster, mark.ResolvedKind);
-        Assert.NotSame(era1990, mark.ImageSource);                    // the December-2024 logo, not the 1990 one
+        Assert.NotSame(era1990, mark.ImageSource);
 
         mark.Year = null;
         Assert.Equal(MarkKind.SvgAsset, mark.ResolvedKind);
@@ -89,7 +83,6 @@ public class BrandMarkRenderSmokeTests
     [Fact]
     public void MaxMarkWidth_ShrinksAWideLogo_ButNotASquareOne()
     {
-        // Uncapped: every logo is drawn MarkSize tall (the behaviour everywhere except cover tiles).
         var wide = new BrandMark { Family = MarkFamily.Publisher, Value = "Titan Comics", MarkSize = 24 };
         Assert.Equal(24, wide.MarkHeight);
 
@@ -98,16 +91,15 @@ public class BrandMarkRenderSmokeTests
         var size = wide.ImageSource!.Size;
         Assert.True(wide.MarkHeight * size.Width / size.Height <= 48.001, "drawn width must respect the cap");
 
-        // A near-square logo (DC 2012 raster) fits inside 48 at full height.
         var square = new BrandMark { Family = MarkFamily.Publisher, Value = "DC Comics", Year = 2012, MarkSize = 22, MaxMarkWidth = 48 };
         Assert.Equal(22, square.MarkHeight, 3);
     }
 
     [Theory]
-    [InlineData(24, 48, 100, 100, 24)]   // square: unchanged
-    [InlineData(24, 48, 300, 100, 16)]   // 3:1 -> 48 wide needs 16 tall
+    [InlineData(24, 48, 100, 100, 24)]
+    [InlineData(24, 48, 300, 100, 16)]
     [InlineData(24, double.PositiveInfinity, 300, 100, 24)]
-    [InlineData(24, 48, 0, 0, 24)]       // unmeasurable image -> MarkSize
+    [InlineData(24, 48, 0, 0, 24)]
     public void FitHeight_ClampsByAspectRatio(double markSize, double maxWidth, double w, double h, double expected)
     {
         var image = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(Math.Max(1, (int)w), Math.Max(1, (int)h)));
@@ -130,7 +122,7 @@ public class BrandMarkRenderSmokeTests
         Assert.True(mark.IsGlyph);
         Assert.Equal("Reading", mark.Label);
         Assert.True(mark.ShowLabel);
-        Assert.NotNull(mark.GlyphBrush); // per-status #hex colour, not the inherited brush default path only
+        Assert.NotNull(mark.GlyphBrush);
     }
 
     [Fact]

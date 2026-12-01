@@ -9,13 +9,11 @@ using Paperbunkr.App.Services.EventMap;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>An item in the List view's flat list: a section header or an issue row.</summary>
 public abstract class EventListItem : ObservableObject
 {
     public abstract int SectionKey { get; }
 }
 
-/// <summary>A List section header (docs/superpowers/specs/2026-11-11-continuity-list-atlas-views-design.md §1).</summary>
 public sealed partial class EventListHeaderItem : EventListItem
 {
     public EventListHeaderItem(EventListSection section, int read, bool expanded, IRelayCommand<EventListHeaderItem> toggle,
@@ -48,7 +46,6 @@ public sealed partial class EventListHeaderItem : EventListItem
     private int _read;
 }
 
-/// <summary>An issue row in the List view; shares its <see cref="EventMapCardViewModel"/> with the map, so read state stays live.</summary>
 public sealed partial class EventListIssueItem : EventListItem
 {
     public EventListIssueItem(EventMapCardViewModel card, int sectionKey, string? tiesInto, bool isNextUp)
@@ -64,12 +61,10 @@ public sealed partial class EventListIssueItem : EventListItem
     public string? TiesInto { get; }
     public bool HasTiesInto => TiesInto is not null;
 
-    /// <summary>The first unread issue: drawn with the "Next up" chip (M6b §1).</summary>
     [ObservableProperty]
     private bool _isNextUp;
 }
 
-/// <summary>One jump-bar row: a section with its progress.</summary>
 public sealed partial class EventListJumpItem : ObservableObject
 {
     public EventListJumpItem(int key, string label, int read, int count)
@@ -105,7 +100,6 @@ public sealed partial class EventMapViewModel
 
     public bool IsListMode => MapMode == EventMapMode.List;
 
-    /// <summary>Asks the view to bring a section header to the top of the list.</summary>
     public event Action<int>? ScrollToListSectionRequested;
 
     [RelayCommand]
@@ -119,7 +113,6 @@ public sealed partial class EventMapViewModel
             return;
         }
 
-        // A collapsed section opens when you jump to it, so the jump lands on something.
         if (_collapsedListSections.Remove(item.Key))
         {
             Dispatcher.UIThread.Post(() =>
@@ -151,7 +144,6 @@ public sealed partial class EventMapViewModel
             _collapsedListSections.Add(header.SectionKey);
         }
 
-        // The header's own button raised this; rebuilding the list now would detach it mid-route (CLAUDE.md), so defer a tick.
         Dispatcher.UIThread.Post(RefreshList);
     }
 
@@ -174,7 +166,6 @@ public sealed partial class EventMapViewModel
         OpenReaderCommand.Execute(null);
     }
 
-    /// <summary>Marks the jump-bar row for the section at the top of the list (the pinned header's section).</summary>
     public void SetCurrentListSection(int? key)
     {
         foreach (var item in JumpItems)
@@ -183,7 +174,6 @@ public sealed partial class EventMapViewModel
         }
     }
 
-    /// <summary>The section a list item belongs to, for the pinned header.</summary>
     public EventListHeaderItem? HeaderFor(int sectionKey) =>
         ListItems.OfType<EventListHeaderItem>().FirstOrDefault(h => h.SectionKey == sectionKey);
 
@@ -200,8 +190,6 @@ public sealed partial class EventMapViewModel
         _listModel = EventListBuilder.Build(Layout);
         int? nextUp = Layout.Cells.OrderBy(c => c.Index).FirstOrDefault(c => c.Index < Cards.Count && !Cards[c.Index].IsRead)?.Index;
 
-        // Same sections, same rows, same collapsed set: only the counts and the "Next up" marker can have moved, so update those in place
-        // and keep the list's selection and scroll position (a Mark read must not rebuild the list under the user).
         string signature = string.Join(";", _listModel.Sections.Select(s =>
             $"{s.Key}:{s.Label}:{(_collapsedListSections.Contains(s.Key) ? "c" : string.Join(",", s.Indices.Select(i => i < Cards.Count ? Cards[i].IssueId : -1)))}"));
         if (signature == _listSignature && ListItems.Count > 0)
@@ -262,6 +250,5 @@ public sealed partial class EventMapViewModel
         ListRebuilt?.Invoke();
     }
 
-    /// <summary>Raised after the list's items were replaced, so the view can restore its selection.</summary>
     public event Action? ListRebuilt;
 }

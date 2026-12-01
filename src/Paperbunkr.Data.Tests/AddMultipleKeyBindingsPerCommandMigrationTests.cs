@@ -5,16 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddMultipleKeyBindingsPerCommand</c> migration (docs/superpowers/specs/2026-09-07-
-/// keyboard-shortcuts-redesign-design.md §1): drops the unique index on <c>KeyBindings.CommandId</c>
-/// alone (which previously enforced single-binding-per-command at the schema level, not just in
-/// application code) and replaces it with a unique index on <c>(CommandId, Key)</c>, so a command may
-/// have several distinct bound gestures but never the exact same gesture twice. <c>Down</c>
-/// deliberately drops only the new composite index rather than recreating the old single-column one -
-/// same reasoning as the AppSettings/Issues orphaned-column no-op-Down migrations: restoring a unique
-/// index on CommandId alone could fail against real post-migration data (a command with 2+ bindings).
-/// </summary>
 public class AddMultipleKeyBindingsPerCommandMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260907163358_AddLibraryHealthConfirmedMissingThreshold";

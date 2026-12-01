@@ -21,12 +21,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Add-issues drawer (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §9, decision Q15): the Library tab (search,
-/// multi-select, add a whole series, and relinking a missing entry) and the Story arc tab (the CBL Manager arc lookup,
-/// docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-design.md). The search and arc code is ported unchanged from the previous
-/// screen; only where it opens changed (a drawer instead of inline panels).
-/// </summary>
 public partial class ReadingListPageViewModel
 {
     public const string DrawerLibraryTab = "Library";
@@ -81,7 +75,6 @@ public partial class ReadingListPageViewModel
         RaiseSearchSelectionState();
     }
 
-    /// <summary>＋ Add issues.</summary>
     [RelayCommand]
     private void ToggleAddIssues()
     {
@@ -131,7 +124,6 @@ public partial class ReadingListPageViewModel
     [ObservableProperty]
     private string _searchQuery = string.Empty;
 
-    /// <summary>Live search - typing alone shows matches, which matters most while relinking.</summary>
     partial void OnSearchQueryChanged(string value)
     {
         SearchSelection.Clear(SearchResults);
@@ -162,11 +154,6 @@ public partial class ReadingListPageViewModel
         LoadReadingList(listId);
     }
 
-    /// <summary>
-    /// Whether drag-and-drop file import is enabled (Preferences → General, CE
-    /// <c>Settings.DisableDragDrop</c> inverted). Read fresh so a Preferences toggle takes effect
-    /// without reloading the screen - the code-behind <c>DragOver</c>/<c>Drop</c> handlers check it.
-    /// </summary>
     public bool DragDropImportEnabled
     {
         get
@@ -176,13 +163,6 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    /// <summary>
-    /// Drag-and-drop import entry point for <see cref="Views.ReadingScreen"/>'s code-behind
-    /// <c>Drop</c> handler (docs/superpowers/specs/2026-08-31-drag-and-drop-import-design.md) - runs
-    /// the shared <see cref="DragImportService"/>, then attaches every resolved issue (freshly
-    /// imported + already-in-library) that isn't already a member of the active list, reusing the
-    /// same existing-set / <c>nextOrder</c> pattern <see cref="AddSelectedIssues"/> uses.
-    /// </summary>
     public async Task ImportDroppedPathsAsync(IReadOnlyList<string> paths)
     {
         if (paths.Count == 0 || !DragDropImportEnabled || _activeReadingListId is not int listId)
@@ -190,11 +170,6 @@ public partial class ReadingListPageViewModel
             return;
         }
 
-        // Job-tracked, not a fire-and-forget toast (docs/superpowers/specs/2026-09-06-feedback-
-        // notification-system-design.md §6) - DragImportService exposes no progress callback, so
-        // this is an indeterminate job (no Done/Total set) rather than a real percentage, but it's
-        // still tracked in the Activity Center and its completion follows the normal toast-policy
-        // path instead of an unconditional direct toast.
         using var job = _activity.StartJob(ActivityJobKind.Import, "Importing dropped files");
         var result = await new DragImportService(previewReadingLists: RequestImportReview is not null).ImportAsync(paths);
         if (result.PendingReadingLists is { } pending && RequestImportReview is not null) await RequestImportReview(pending);
@@ -320,12 +295,6 @@ public partial class ReadingListPageViewModel
         LoadReadingList(listId);
     }
 
-    /// <summary>
-    /// Manual relink (docs/superpowers/specs/2026-08-23-cbl-manager-manual-editing-and-list-aware-
-    /// reading-design.md §1) - puts the existing library search into "linking" mode instead of
-    /// adding a new row; the next <see cref="AddIssue"/> pick relinks <see cref="LinkingRow"/>
-    /// instead of appending.
-    /// </summary>
     [ObservableProperty]
     private ReadingListItemRowViewModel? _linkingRow;
 
@@ -350,21 +319,12 @@ public partial class ReadingListPageViewModel
             return;
         }
         LinkingRow = row;
-        // Real bug found 2026-09-16: without this, "Find & link" showed the LinkingBannerText
-        // ("Linking X — pick a result below, or Cancel") but the actual search box/results panel
-        // stayed hidden, since that panel is gated on the separate IsAddIssuesOpen flag - normally
-        // only flipped by the unrelated "+ Add issues" button - which StartLink never touched. The
-        // button did nothing observable, exactly matching the user report.
         OpenDrawer(DrawerLibraryTab);
         SearchResults.Clear();
         SearchQuery = string.Empty;
         LoadSuggestedMatches(row);
     }
 
-    // --- Suggested matches (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §7, decision Q15): while linking, the comics
-    // the match engine considers for this entry are listed above the search, each with the reasons the engine weighed. ---
-
-    /// <summary>One comic the engine considers for the entry being linked.</summary>
     public sealed record SuggestedMatch(int IssueId, string Label, string Reason);
 
     public ObservableCollection<SuggestedMatch> SuggestedMatches { get; } = new();
@@ -379,7 +339,6 @@ public partial class ReadingListPageViewModel
             using var context = PaperbunkrDb.CreateContext();
             var source = context.ReadingListItemSources.AsNoTracking().FirstOrDefault(s => s.ReadingListItemId == row.Item.Id);
 
-            // An entry with no source record (made before they existed, or by hand) is asked for by what its placeholder holds.
             var reference = source is not null
                 ? Paperbunkr.Data.ReadingLists.Matching.ReadingListResolver.ToReference(source)
                 : new Paperbunkr.Data.ReadingLists.Matching.ComicReference(issue.Series?.Name ?? string.Empty, issue.Number ?? string.Empty, issue.Volume, issue.Year, issue.Format);
@@ -395,7 +354,6 @@ public partial class ReadingListPageViewModel
         OnPropertyChanged(nameof(HasSuggestedMatches));
     }
 
-    /// <summary>Links the entry being resolved to a suggested comic. Recorded as the user's own choice, which no automatic pass revisits.</summary>
     [RelayCommand]
     private void LinkSuggestion(SuggestedMatch? suggestion)
     {
@@ -406,7 +364,6 @@ public partial class ReadingListPageViewModel
 
         using (var context = PaperbunkrDb.CreateContext())
         {
-            // A list holds a comic once; linking a second entry to it would break that.
             if (context.ReadingListItems.Any(i => i.ReadingListId == listId && i.IssueId == suggestion.IssueId && i.Id != row.Item.Id))
             {
                 StatusMessage = $"{suggestion.Label} is already in this list under another entry.";
@@ -416,7 +373,6 @@ public partial class ReadingListPageViewModel
             ReadingListItemLinker.Relink(context, row.Item.Id, suggestion.IssueId);
         }
 
-        // Deferred: the suggestion row that raised this click is removed by the reload (CLAUDE.md runtime gotcha).
         Dispatcher.UIThread.Post(() =>
         {
             LinkingRow = null;
@@ -439,11 +395,6 @@ public partial class ReadingListPageViewModel
     }
 
 
-    // --- External story-arc lookup (docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-
-    // design.md §5): search a story arc across six sources, auto-build a matched ReadingList from
-    // it, and refresh an arc-linked list later. ---
-
-    // Read on each use, not cached: a plugin can add a source while the app runs (Plugin API 4.5 §C).
     public static ArcSourceOption[] ArcSourceOptions => ReadingListSourceRegistry.Available
         .Select(s => new ArcSourceOption(s.Key, s.DisplayName, s.RequiresCredentials, s.HasBrowsableCatalog))
         .ToArray();
@@ -457,8 +408,6 @@ public partial class ReadingListPageViewModel
     [NotifyPropertyChangedFor(nameof(SelectedArcSourceText))]
     private ArcSourceOption _selectedArcSource = ArcSourceOptions[0];
 
-    /// <summary>Registry display names, unique per source - the string-only <c>SuggestBox</c> arc
-    /// picker's list, and its round-trip key back to the option.</summary>
     public string[] ArcSourceNames { get; } = ArcSourceOptions.Select(o => o.DisplayName).ToArray();
 
     public string SelectedArcSourceText
@@ -489,7 +438,6 @@ public partial class ReadingListPageViewModel
         RefreshArcSourceStatus(value);
     }
 
-    /// <summary>⋯ → Build from a story arc… - opens (or closes) the drawer on its Story arc tab.</summary>
     [RelayCommand]
     private void ToggleArcSearch()
     {
@@ -502,11 +450,6 @@ public partial class ReadingListPageViewModel
 
         if (IsArcSearchOpen)
         {
-            // SelectedArcSource's own [ObservableProperty] initializer sets its default value
-            // directly, bypassing the setter - so OnSelectedArcSourceChanged never fires for
-            // whatever source is selected by default when the panel is opened for the first time.
-            // Without this, the panel opened blank (no hint, no auto-browsed catalog) until the
-            // user manually switched sources once - a real bug found live, not a hypothetical.
             RefreshArcSourceStatus(SelectedArcSource);
         }
     }
@@ -523,14 +466,6 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    /// <summary>
-    /// Auto-loads a browsable source's whole catalog when it's selected (docs/superpowers/specs/
-    /// 2026-08-22-cbl-manager-curated-browse-design.md) - lets someone unfamiliar with a source's
-    /// reading lists browse what's actually available instead of needing to already know a title to
-    /// search for, and doubles as the "how many entries does this source have" scope indicator.
-    /// Reuses <see cref="IReadingListSource.SearchAsync"/> with an empty query, which the four
-    /// browsable adapters already treat as "match everything" - no new adapter method needed.
-    /// </summary>
     private async Task BrowseSourceCatalogAsync()
     {
         var source = ResolveCurrentArcSource();

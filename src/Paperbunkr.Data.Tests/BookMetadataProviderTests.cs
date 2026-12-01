@@ -5,7 +5,6 @@ using Paperbunkr.Data.Metadata.Books;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Open Library / Google Books parsing and ranking against recorded-shape JSON; no live network (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §5).</summary>
 public class BookMetadataProviderTests
 {
     private sealed class FakeHandler : HttpMessageHandler

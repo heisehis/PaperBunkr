@@ -7,10 +7,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>The issue reached by stepping forward/backward from the current one, plus where it sits (1-based) in the order used.</summary>
 public sealed record ReadingOrderStep(Issue From, Issue To, int ToPosition, int Total, string SourceLabel);
 
-/// <summary>Where an issue sits in a reading list or Story Event, with that context's own previous/next (missing files skipped).</summary>
 public sealed record ReadingContext(ReadingContextKind Kind, string Label, int Position, int Total, int? PrevIssueId, int? NextIssueId);
 
 public enum ReadingContextKind
@@ -20,32 +18,10 @@ public enum ReadingContextKind
     Queue,
 }
 
-/// <summary>
-/// An ordered, in-memory list of issues the reader walks instead of a saved reading list (the time-budget picks, "Read in order", "Read this
-/// run/arc"; docs/superpowers/specs/2026-11-10-smart-features-2-plan.md correction 1). Nothing is stored: it lives only while the reader holds it.
-/// </summary>
 public sealed record ReadingQueue(IReadOnlyList<int> IssueIds, string Label);
 
-/// <summary>
-/// One place that answers "what comes before/after this issue, and where does it sit" for the comic
-/// reader (docs/superpowers/specs/2026-09-21-comic-reader-flow-and-defaults-design.md §1). Replaces the
-/// reader VM's private adjacent-issue query. Paging order follows the reading list the reader was
-/// opened from, else the Story Event it was explicitly opened from (the Event Map, docs/superpowers/specs/
-/// 2026-09-25-event-map-design.md §5), else series order - it follows Event order only when the reader was
-/// explicitly opened from one. <see cref="ResolveContext"/> is the separate, display-only lookup behind the
-/// context strip. Continuity is deliberately not used: it is series-level (<see cref="ContinuityMembership"/>)
-/// and defines no issue order.
-/// </summary>
 public static class ReadingOrderResolver
 {
-    /// <summary>
-    /// Step to the next (<paramref name="forward"/>) or previous issue. With a <paramref name="readingListId"/>
-    /// this walks that list's <c>SortOrder</c> across series, skipping missing files and stopping at the
-    /// list boundary with no fallback to series order. With a <paramref name="storyEventId"/> (and no list) it
-    /// does the same over the event's memberships by <c>(Position, Id)</c>. Otherwise it walks the series by
-    /// issue number. The two anchors are mutually exclusive; if both are passed the reading list wins. A <paramref name="queue"/> beats
-    /// both: it is walked in its own order with the same rules (missing files skipped, no fallback past its ends).
-    /// </summary>
     public static ReadingOrderStep? ResolveNeighbour(PaperbunkrDbContext context, int issueId, int? seriesId, int? readingListId, bool forward, int? storyEventId = null, ReadingQueue? queue = null)
     {
         int step = forward ? 1 : -1;
@@ -156,11 +132,6 @@ public static class ReadingOrderResolver
         return new ReadingOrderStep(ordered[seriesIndex], to, adjacent + 1, ordered.Count, $"Series: {series.Name}");
     }
 
-    /// <summary>
-    /// The context the strip describes. The reading list the reader was opened from wins; then the Story
-    /// Event it was explicitly opened from; otherwise the Story Event the issue belongs to (lowest event id
-    /// if several); otherwise none.
-    /// </summary>
     public static ReadingContext? ResolveContext(PaperbunkrDbContext context, int issueId, int? readingListId, int? storyEventId = null, ReadingQueue? queue = null)
     {
         if (queue is not null)

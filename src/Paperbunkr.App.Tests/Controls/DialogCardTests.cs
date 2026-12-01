@@ -8,8 +8,6 @@ using static Paperbunkr.App.Tests.Theming.FoundationStyleTests;
 
 namespace Paperbunkr.App.Tests.Controls;
 
-/// <summary>The shared dialog anatomy (docs/superpowers/specs/2026-10-19-ui-polish-dialogs-design.md): fixed widths per size, a height cap
-/// that follows the window, one close button (the card's, taking over an enclosing OverlayShell's), and no empty footer.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DialogCardTests
 {
@@ -111,7 +109,6 @@ public class DialogCardTests
         Assert.True(card.HasFooter);
     }
 
-    /// <summary>Not an assertion: the New reading list dialog in Default, Daylight and Matrix, written when PB_RENDER_OUT is set.</summary>
     [Fact]
     public void RenderDialogSheets()
     {

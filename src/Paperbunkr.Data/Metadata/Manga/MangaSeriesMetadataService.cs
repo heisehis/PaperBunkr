@@ -6,20 +6,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Manga;
 
-/// <summary>
-/// Loads and saves a manga-family series' canonical metadata and passes it down to its chapters (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md
-/// D2/D8/D9/D10). The series value is the authority. Saving writes it into every chapter that has no override for that field, in one transaction, so the issue
-/// columns that Smart Lists, search, sort and file export read stay correct. Never touches chapter number, title, volume, translator, scan group, language, summary,
-/// file information or reading state. Own database context per call, so it is safe off the UI thread.
-/// </summary>
 public sealed class MangaSeriesMetadataService
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
 
-    /// <param name="contextFactory">A new context per call (production passes <c>PaperbunkrDb.CreateContext</c> from the App project).</param>
     public MangaSeriesMetadataService(Func<PaperbunkrDbContext> contextFactory) => _contextFactory = contextFactory;
 
-    /// <summary>The series' edit buffer, or null when it does not exist. Once confirmed (<see cref="Series.CanonicalReviewVersion"/> above 0) the values are the series' own; before that they are proposed from the chapters and flagged where the chapters disagree.</summary>
     public MangaSeriesEdit? Load(int seriesId)
     {
         using var context = _contextFactory();
@@ -70,7 +62,6 @@ public sealed class MangaSeriesMetadataService
         return edit;
     }
 
-    /// <summary>The fields on which some chapters already hold a different non-blank value, so the editor can ask Keep or Replace before saving.</summary>
     public IReadOnlyList<MangaFieldException> PreviewExceptions(MangaSeriesEdit edit)
     {
         using var context = _contextFactory();
@@ -82,10 +73,6 @@ public sealed class MangaSeriesMetadataService
             .ToList();
     }
 
-    /// <summary>
-    /// Saves <paramref name="edit"/>. Returns <see cref="MangaSaveResult.Nothing"/> when nothing changed. Everything happens in one transaction; on any failure
-    /// nothing is written. The caller enqueues file write-back for the returned issue ids (they are also marked <see cref="Issue.EmbeddedDirty"/> here).
-    /// </summary>
     public MangaSaveResult Save(MangaSeriesEdit edit, MangaExceptionChoice choice = MangaExceptionChoice.KeepAsExceptions)
     {
         using var context = _contextFactory();
@@ -126,10 +113,7 @@ public sealed class MangaSeriesMetadataService
         var creditChangedIssueIds = new HashSet<int>();
         lockedKeys.ExceptWith(edit.UnlockedKeys);
 
-        // The first confirmation stores every field on the series (the values were only proposed until now); later saves store what changed. Only fields the user
-        // actually edited become locked against providers.
         MangaInheritedFields.WriteToSeries(series, edit.Values, firstConfirmation ? MangaInheritedFields.All.Select(f => f.Key) : plan.ChangedKeys);
-        // A value a provider supplied (an accepted candidate) is recorded as provider-sourced and is not locked, so a later refresh may update it again.
         var provider = edit.AppliedFromProvider;
         if (provider is null)
         {
@@ -164,7 +148,6 @@ public sealed class MangaSeriesMetadataService
             }
         }
 
-        // A file records only right-to-left or not, so only a change to that part owes the chapters a write; any of the seven modes can still be chosen.
         bool rightToLeftFlagChanged = false;
         if (readingModeChanged)
         {
@@ -197,7 +180,6 @@ public sealed class MangaSeriesMetadataService
         series.LockedFields = MangaFieldLocks.Join(lockedKeys);
         series.CanonicalReviewVersion = 1;
 
-        // Fan-out. Snapshot a chapter once, before its first write.
         var snapshotted = new HashSet<int>(context.IssueMetadataSnapshots.Where(s => s.Issue!.SeriesId == edit.SeriesId).Select(s => s.IssueId));
         foreach (var issue in issues)
         {
@@ -231,7 +213,6 @@ public sealed class MangaSeriesMetadataService
                 }
             }
 
-            // Series name and summary reach the exported file too (ComicInfo Series; Summary fallback for a chapter with none).
             bool exportOnly = nameChanged || (rightToLeftFlagChanged) || (summaryChanged && string.IsNullOrWhiteSpace(issue.Summary));
             if (written || exportOnly)
             {
@@ -259,15 +240,8 @@ public sealed class MangaSeriesMetadataService
     private static List<Issue> LoadIssues(PaperbunkrDbContext context, int seriesId) =>
         context.Issues.Include(i => i.Tags).Include(i => i.FieldOverrides).Where(i => i.SeriesId == seriesId).AsSplitQuery().ToList();
 
-    /// <param name="ChangedKeys">Fields to fan out to chapters.</param>
-    /// <param name="EditedKeys">Fields whose value the user changed from what was loaded: these get locked and recorded as manual proposals.</param>
     private sealed record Plan(List<string> ChangedKeys, List<string> EditedKeys, Dictionary<string, HashSet<int>> Exceptions);
 
-    /// <summary>
-    /// Which fields the edit changed, and per field which chapters would be exceptions. A field counts as changed when its value differs from the loaded baseline, or on the first
-    /// confirmation (version 0), when every field is being confirmed. A chapter is an exception when it holds a non-blank value that differs from the new series value
-    /// and also from the value the editor was opened with (so a chapter that merely followed that value is not).
-    /// </summary>
     private static Plan BuildPlan(MangaSeriesEdit edit, IReadOnlyList<Issue> issues)
     {
         var changed = new List<string>();
@@ -301,7 +275,6 @@ public sealed class MangaSeriesMetadataService
 
                 string current = MangaInheritedFields.ComparableIssueValue(issue, field);
                 bool differs = current.Length > 0 && current != newValue;
-                // A chapter holding the value the editor was opened with simply follows the series, even on the first confirmation; only one that held something else is an exception.
                 bool followedOld = current == oldValue;
                 if (differs && !followedOld)
                 {
@@ -310,7 +283,6 @@ public sealed class MangaSeriesMetadataService
             }
         }
 
-        // A first confirmation that changes nothing and finds no differing chapter still has nothing to fan out; the caller handles that through ChangedKeys being filtered below.
         if (first)
         {
             changed = changed.Where(key =>

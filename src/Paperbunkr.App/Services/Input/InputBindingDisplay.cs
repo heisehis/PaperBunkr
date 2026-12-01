@@ -3,10 +3,6 @@ using Avalonia.Input;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>
-/// Human-readable names for bindings, for chips in Preferences, tooltips and the command palette. <see cref="InputBinding.ToString"/> is the stable text stored in <c>keymap.json</c>
-/// (<c>Ctrl+OemComma</c>, <c>Mouse4</c>, <c>WheelUp</c>); this is what a person reads (<c>Ctrl+,</c>, <c>Mouse 4 (back)</c>, <c>Wheel up</c>). The display text is never parsed.
-/// </summary>
 public static class InputBindingDisplay
 {
     public static string Format(InputBinding binding)
@@ -47,7 +43,6 @@ public static class InputBindingDisplay
         return text.ToString();
     }
 
-    /// <summary>Ctrl, Alt, Shift, Win: the order the app's menu hints and tooltips have always used (Ctrl+Shift+C, Alt+Shift+R), not the storage order of <see cref="InputBinding.ToString"/>.</summary>
     private static void AppendModifiers(StringBuilder text, KeyModifiers modifiers)
     {
         if ((modifiers & KeyModifiers.Control) != 0)

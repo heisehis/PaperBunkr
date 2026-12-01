@@ -10,7 +10,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary><see cref="QuickOpenService.BuildIndex"/> projection coverage.</summary>
 public class QuickOpenServiceTests : IDisposable
 {
     private readonly string _dbPath;

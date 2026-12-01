@@ -2,14 +2,8 @@ using System.Security.Cryptography;
 
 namespace Paperbunkr.Sharing.Server;
 
-/// <summary>
-/// PBKDF2-SHA256 password storage (spec §6). The stored string is self-describing -
-/// <c>pbkdf2-sha256$iterations$salt$hash</c> (base64) - so the iteration count can be raised later
-/// without breaking existing hashes, and the plaintext never touches disk or memory beyond the call.
-/// </summary>
 public static class PasswordHasher
 {
-    /// <summary>OWASP's current PBKDF2-HMAC-SHA256 guidance.</summary>
     public const int DefaultIterations = 600_000;
 
     private const string Prefix = "pbkdf2-sha256";
@@ -26,7 +20,6 @@ public static class PasswordHasher
         return $"{Prefix}${iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
     }
 
-    /// <summary>Constant-time verification. A malformed stored value verifies as false rather than throwing.</summary>
     public static bool Verify(string password, string stored)
     {
         if (string.IsNullOrEmpty(password) || string.IsNullOrEmpty(stored))

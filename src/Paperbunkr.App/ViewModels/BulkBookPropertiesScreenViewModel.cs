@@ -13,19 +13,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Bulk multi-book properties editor (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-
-/// design.md, component b) - a modal overlay, same shell + buffered discipline as
-/// <see cref="BookPropertiesScreenViewModel"/>. Deliberately does NOT reuse the comic
-/// <see cref="BulkIssuePropertiesScreenViewModel"/>'s registry/list-field/template machinery: the
-/// book field set is six plain scalars/strings with no list fields, templates, or file write-back,
-/// so hand-written per-field "apply to all" toggles are simpler and clearer.
-///
-/// Only ticked ("staged") fields are written. Editing a field auto-ticks it. Undo/redo records one
-/// <see cref="MetadataEditTarget.Book"/> entry spanning every selected book id; series-row edits and
-/// empty-series pruning stay outside that entry, same carve-out as
-/// <see cref="BookPropertiesScreenViewModel"/>.
-/// </summary>
 public partial class BulkBookPropertiesScreenViewModel : ViewModelBase
 {
     private const string MultipleWatermark = "— multiple —";
@@ -56,8 +43,6 @@ public partial class BulkBookPropertiesScreenViewModel : ViewModelBase
     [ObservableProperty]
     private string _headerLabel = string.Empty;
 
-    // Each editable field: a value + an "apply to all selected" toggle. A value edit auto-ticks.
-
     [ObservableProperty] private string _author = string.Empty;
     [ObservableProperty] private bool _applyAuthor;
     partial void OnAuthorChanged(string value) => ApplyAuthor = true;
@@ -86,13 +71,10 @@ public partial class BulkBookPropertiesScreenViewModel : ViewModelBase
     [ObservableProperty] private string _seriesSortName = string.Empty;
     partial void OnSeriesSortNameChanged(string value) => ApplySeries = true;
 
-    // --- Books slice 1 (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §6): empty / unticked = leave unchanged. ---
-
     [ObservableProperty] private string _statusLabel = BookStatusLabels.ToLabel(BookReadingStatus.Unread);
     [ObservableProperty] private bool _applyStatus;
     partial void OnStatusLabelChanged(string value) => ApplyStatus = true;
 
-    /// <summary>Ticked with a null value = clear the rating on every selected book.</summary>
     [ObservableProperty] private double? _rating;
     [ObservableProperty] private bool _applyRating;
     partial void OnRatingChanged(double? value) => ApplyRating = true;
@@ -105,11 +87,9 @@ public partial class BulkBookPropertiesScreenViewModel : ViewModelBase
     [ObservableProperty] private bool _applyLanguage;
     partial void OnLanguageIsoChanged(string value) => ApplyLanguage = true;
 
-    /// <summary>Comma-separated tags to add to every selected book (Genre and Tags fields).</summary>
     [ObservableProperty] private string _addGenres = string.Empty;
     [ObservableProperty] private string _addTags = string.Empty;
 
-    /// <summary>Comma-separated tags to remove from every selected book (matched in both fields).</summary>
     [ObservableProperty] private string _removeTags = string.Empty;
 
     public IReadOnlyList<string> StatusOptions => BookStatusLabels.All;
@@ -252,9 +232,6 @@ public partial class BulkBookPropertiesScreenViewModel : ViewModelBase
         _goBack();
     }
 
-    /// <summary>Resolve the staged series name once and attach every selected book to it (blank =
-    /// detach all). Series author/sort name, if entered, write onto the resolved row. Mirrors
-    /// <see cref="BookPropertiesScreenViewModel"/>'s single-book <c>ResolveSeries</c>.</summary>
     private int? ResolveSeries(PaperbunkrDbContext context, List<Book> books)
     {
         string name = SeriesName.Trim();
@@ -285,8 +262,6 @@ public partial class BulkBookPropertiesScreenViewModel : ViewModelBase
             book.BookSeries = series;
         }
 
-        // Id is 0 until SaveChanges for a brand-new row; the pruning caller only compares against
-        // non-null previous ids, so a transient 0 here is harmless (it never matches a real id).
         return series.Id == 0 ? null : series.Id;
     }
 

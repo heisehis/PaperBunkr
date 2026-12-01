@@ -9,13 +9,6 @@
              x:Class="Paperbunkr.App.Views.LegalDocumentViewerOverlay"
              x:DataType="vm:PreferencesScreenViewModel">
 
-    <!--
-        The legal/notice document viewer (docs/superpowers/specs/2026-09-26-about-polish-design.md §6), hosted by OverlayShell with
-        its own close button in the header row (the shell's corner button sized its cell around the wrapped text and landed
-        mid-card - 2026-09-07 fix). The body is the shared MarkdownView: paragraphs reflow, text is selectable, links to another
-        bundled document swap this viewer's content, web links open the browser. LICENSE is shown verbatim in a monospaced font.
-    -->
-    <!-- The document keeps its own named scroller (code-behind scrolls it to the top on a document swap), so the card body doesn't scroll. -->
     <controls:DialogCard Title="{Binding SelectedLegalDocumentTitle}" Size="Large" IsBodyScrollable="False"
                          Subtitle="{Binding SelectedLegalDocumentUpdated, StringFormat='Last updated {0}'}"
                          CloseCommand="{Binding CloseLegalDocumentViewerCommand}">

@@ -6,32 +6,21 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Theming.Motion;
 
-/// <summary>
-/// What an animation is for (docs/superpowers/specs/2026-10-20-motion-system-v2-foundation-overlays-design.md §3.1). Every app-owned
-/// animation belongs to exactly one role; the role fixes its timing, curve, travel and how it degrades.
-/// </summary>
 public enum MotionRole
 {
-    /// <summary>Press, toggle, checkbox, selection colour.</summary>
     Acknowledge,
 
-    /// <summary>Hover colour and card/cover lift.</summary>
     Hover,
 
-    /// <summary>Dialogs, drawers, toasts, popups, menus.</summary>
     Reveal,
 
-    /// <summary>Tab content, result sets, view-mode swaps, expanders.</summary>
     Replace,
 
-    /// <summary>Routes, the cover flight, reader page turns, smooth scrolling.</summary>
     Travel,
 
-    /// <summary>Backdrop crossfades, Spotlight choreography and continuous decoration.</summary>
     Ambient,
 }
 
-/// <summary>The motion mode actually in force once System has been resolved against the platform.</summary>
 public enum EffectiveMotion
 {
     Full,
@@ -39,11 +28,6 @@ public enum EffectiveMotion
     Off,
 }
 
-/// <summary>
-/// One role's resolved timing. <see cref="Fade"/> drives opacity, <see cref="Move"/> drives render transforms, <see cref="Exit"/> drives
-/// the leaving half. Reduced keeps a short fade and zeroes the move, so a surface appears as a fade with no travel without any style
-/// needing to know the mode (spec §3.4).
-/// </summary>
 public readonly record struct MotionSpec(TimeSpan Fade, TimeSpan Move, TimeSpan Exit, bool AllowsTransform)
 {
     public static readonly MotionSpec None = new(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, false);
@@ -51,10 +35,8 @@ public readonly record struct MotionSpec(TimeSpan Fade, TimeSpan Move, TimeSpan 
     public bool Enabled => Fade > TimeSpan.Zero || Move > TimeSpan.Zero;
 }
 
-/// <summary>Resolves user, platform, quality, battery and the dev time scale into one decision per motion role (spec §4.2).</summary>
 public static class MotionPolicy
 {
-    /// <summary>Environment variable that multiplies every duration, for tuning motion by eye (spec §4.4). Dev tool, not a setting.</summary>
     public const string ScaleEnvironmentVariable = "PB_MOTION_SCALE";
 
     private static bool? s_systemAnimationsEnabled;
@@ -70,7 +52,6 @@ public static class MotionPolicy
 
     public static ThemeEffectQuality EffectQuality => s_quality;
 
-    /// <summary>The <see cref="ScaleEnvironmentVariable"/> multiplier in force (1 unless set).</summary>
     public static double TimeScale => s_scale;
 
     internal static void SetSystemPreferenceForTests(bool? animationsEnabled) => s_systemAnimationsEnabled = animationsEnabled;
@@ -88,7 +69,6 @@ public static class MotionPolicy
 
     public static void SetEffectQuality(ThemeEffectQuality quality) => s_quality = quality;
 
-    /// <summary>Parses <see cref="ScaleEnvironmentVariable"/>: a positive number clamped to 0.1–10; anything else is 1.</summary>
     internal static double ReadScale(string? raw) =>
         double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value > 0 && double.IsFinite(value)
             ? Math.Clamp(value, 0.1, 10)
@@ -104,13 +84,11 @@ public static class MotionPolicy
         _ => systemAnimationsEnabled == false ? EffectiveMotion.Reduced : EffectiveMotion.Full,
     };
 
-    /// <summary>True for Reduced and Off: anything that moves (travel, scale, flight, stagger, ambient) stays still.</summary>
     public static bool IsReducedMotion(MotionPreferenceMode preference) => Effective(preference) != EffectiveMotion.Full;
 
     internal static bool IsReducedMotion(MotionPreferenceMode preference, bool? systemAnimationsEnabled) =>
         Effective(preference, systemAnimationsEnabled) != EffectiveMotion.Full;
 
-    /// <summary>The current policy's timing for <paramref name="role"/>.</summary>
     public static MotionSpec Resolve(MotionRole role) => Resolve(role, Effective(s_preference), s_quality, s_scale);
 
     internal static MotionSpec Resolve(MotionRole role, EffectiveMotion mode, ThemeEffectQuality quality, double scale = 1)
@@ -120,8 +98,6 @@ public static class MotionPolicy
             return MotionSpec.None;
         }
 
-        // Performance keeps the cheap opacity/transform roles and drops the costly ones: Travel degrades to its Reduced form
-        // (a crossfade, no travel), Ambient to nothing (spec §4.2, Q7).
         if (mode == EffectiveMotion.Full && quality == ThemeEffectQuality.Performance)
         {
             if (role == MotionRole.Travel)
@@ -138,16 +114,13 @@ public static class MotionPolicy
         return scale == 1 ? spec : spec with { Fade = Scale(spec.Fade, scale), Move = Scale(spec.Move, scale), Exit = Scale(spec.Exit, scale) };
     }
 
-    /// <summary>The cover flight (spec §3.4 <c>PbMotionFlight</c>): 280 ms when Travel is allowed to move, else none.</summary>
     public static TimeSpan FlightDuration() => FlightDuration(Effective(s_preference), s_quality, s_scale);
 
     internal static TimeSpan FlightDuration(EffectiveMotion mode, ThemeEffectQuality quality, double scale = 1) =>
         Resolve(MotionRole.Travel, mode, quality).AllowsTransform ? Scale(Ms(280), scale) : TimeSpan.Zero;
 
-    /// <summary>Whether <paramref name="role"/> may move things (travel, scale, height, stagger) right now. Code-driven motion asks this.</summary>
     public static bool AllowsMotion(MotionRole role) => Resolve(role).AllowsTransform;
 
-    /// <summary>Continuous Ambient decoration (loops, rain, parallax): Full motion, High quality, and not on a low battery (spec §4.2).</summary>
     public static bool AllowsContinuous(bool batteryLow = false) => AllowsContinuous(Effective(s_preference), s_quality, batteryLow);
 
     internal static bool AllowsContinuous(EffectiveMotion mode, ThemeEffectQuality quality, bool batteryLow) =>
@@ -179,7 +152,6 @@ public static class MotionPolicy
     private static TimeSpan Scale(TimeSpan value, double scale) => TimeSpan.FromTicks((long)(value.Ticks * scale));
 }
 
-/// <summary>Reads the Windows client-area animation accessibility preference. Other platforms report unavailable.</summary>
 internal static class SystemMotionPreference
 {
     private const uint SpiGetClientAreaAnimation = 0x1042;

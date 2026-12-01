@@ -2,10 +2,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="ThumbnailHandlerService"/> (docs/superpowers/specs/2026-09-30-explorer-cover-thumbnails-design.md §2)
-/// against <see cref="FakeThumbnailRegistry"/> - never touches the real registry.
-/// </summary>
 public class ThumbnailHandlerServiceTests
 {
     private const string CbzShellEx = @".cbz\ShellEx\" + ThumbnailHandlerService.ThumbnailProviderKey;
@@ -88,7 +84,7 @@ public class ThumbnailHandlerServiceTests
         service.SetEnabled(new[] { ".cbz" }, true);
         registry.SetClassesValue(".cbz", null, "Paperbunkr.eComicZIP");
         registry.SetClassesValue("Paperbunkr.eComicZIP", null, "eComic (ZIP)");
-        Assert.False(service.IsEnabled(".cbz")); // Windows now checks the ProgID first
+        Assert.False(service.IsEnabled(".cbz"));
 
         service.ReapplyAfterAssociationChange();
 

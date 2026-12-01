@@ -10,27 +10,18 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One checkbox of the Paste Data dialog.</summary>
 public sealed partial class PasteDataFieldOption : ObservableObject
 {
     public required string Label { get; init; }
 
-    /// <summary>The copied book has a value here - shown bold, and what "Mark defined" ticks (CE's <c>IsDefaultValue</c> check).</summary>
     public required bool HasValue { get; init; }
 
     [ObservableProperty]
     private bool _isChecked;
 }
 
-/// <summary>A heading and its checkboxes (the bulk editor's own field groups).</summary>
 public sealed record PasteDataFieldGroup(string Name, IReadOnlyList<PasteDataFieldOption> Fields);
 
-/// <summary>
-/// The Paste Data dialog (CE's <c>ComicDataPasteDialog</c>; docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §3): one
-/// checkbox per book-owned field of the copied data, bold where the copy has a value, Mark defined / All / None, and the ticks remembered in
-/// <see cref="Paperbunkr.Data.Entities.AppSettings.PasteDataFields"/> (first use: none ticked, CE's default). The paste itself runs through
-/// the callback, which owns the undo step and the write-back.
-/// </summary>
 public sealed partial class PasteDataScreenViewModel : ViewModelBase
 {
     private readonly Action _close;
@@ -44,7 +35,6 @@ public sealed partial class PasteDataScreenViewModel : ViewModelBase
     {
     }
 
-    /// <summary>Test seam - production uses the real per-user database.</summary>
     internal PasteDataScreenViewModel(Action close, Action<IReadOnlyList<int>, IReadOnlyDictionary<string, string?>> apply, Func<PaperbunkrDbContext> contextFactory)
     {
         _close = close;
@@ -166,7 +156,6 @@ public sealed partial class PasteDataScreenViewModel : ViewModelBase
         var values = ticked.ToDictionary(label => label, label => _content.Fields.GetValueOrDefault(label));
         var ids = _targetIds;
 
-        // Deferred: this runs from the dialog's own button, which the close detaches (CLAUDE.md's detach-while-routing rule).
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             _close();

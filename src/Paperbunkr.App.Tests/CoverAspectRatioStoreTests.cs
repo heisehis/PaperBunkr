@@ -6,12 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="CoverAspectRatioStore"/> - the process-wide learned cache that lets
-/// Panorama render each cover at its real aspect ratio while virtualized. In
-/// <see cref="AvaloniaTestCollection"/> to serialize against the cover-decode-path tests that also
-/// feed the store.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CoverAspectRatioStoreTests : IDisposable
 {
@@ -64,11 +58,11 @@ public class CoverAspectRatioStoreTests : IDisposable
         CoverAspectRatioStore.RatiosLearned += (_, _) => Interlocked.Increment(ref raisedCount);
 
         CoverAspectRatioStore.ReportRatio(10, 1.5000);
-        CoverAspectRatioStore.ReportRatio(10, 1.5005); // within epsilon -> no-op
+        CoverAspectRatioStore.ReportRatio(10, 1.5005);
         Thread.Sleep(700);
         Assert.Equal(1, raisedCount);
 
-        CoverAspectRatioStore.ReportRatio(10, 0.66); // materially different -> another learn
+        CoverAspectRatioStore.ReportRatio(10, 0.66);
         Thread.Sleep(700);
         Assert.Equal(2, raisedCount);
         Assert.Equal(0.66, CoverAspectRatioStore.Get(10)!.Value, precision: 2);
@@ -127,9 +121,8 @@ public class CoverAspectRatioStoreTests : IDisposable
     [Fact]
     public void Flush_IsInert_WhenNoContextFactoryIsWired()
     {
-        // The under-test default: a stray Report from a decode-path test can never reach a real DB.
         CoverAspectRatioStore.ReportRatio(7, 1.3);
-        CoverAspectRatioStore.FlushNowForTests(); // must not throw
+        CoverAspectRatioStore.FlushNowForTests();
         Assert.Equal(1.3, CoverAspectRatioStore.Get(7)!.Value, precision: 2);
     }
 }

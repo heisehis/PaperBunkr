@@ -12,15 +12,6 @@ using SdImageFormat = System.Drawing.Imaging.ImageFormat;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="CoverThumbnailService"/> after the 2026-09-06 cover-durability root fix
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 2):
-/// covers are keyed by the bare id (<c>{id}.jpg</c>), a routine path change never touches them,
-/// orphan cleanup <b>attics</b> rather than deletes, and user-picked covers live in their own
-/// directory. Runs under <see cref="AvaloniaTestCollection"/> because <see cref="Bitmap"/> needs a
-/// registered IPlatformRenderInterface. All caches + the state sidecar are redirected to temp
-/// folders.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CoverThumbnailServiceTests : IDisposable
 {
@@ -120,8 +111,6 @@ public class CoverThumbnailServiceTests : IDisposable
     [Fact]
     public void TryGenerateThumbnail_KeepsTheSameCover_WhenTheIssuesPathOrSizeChanges()
     {
-        // The durability point: a metadata write-back / move changes FilePath + FileSize, but the
-        // cover art is identical and the cache file must not be disturbed or regenerated.
         CbzFixture.Create(_cbzPath, pageCount: 1);
         var service = Service();
 
@@ -134,8 +123,8 @@ public class CoverThumbnailServiceTests : IDisposable
         service.TryGenerateThumbnail(issueId: 5, @"D:\moved\elsewhere.cbz", fileSize: 200);
 
         Assert.True(File.Exists(path));
-        Assert.Equal(firstWrite, File.GetLastWriteTimeUtc(path)); // untouched
-        Assert.Single(CoverThumbnailPaths.EnumerateForIssue(5));  // exactly one file, still {id}.jpg
+        Assert.Equal(firstWrite, File.GetLastWriteTimeUtc(path));
+        Assert.Single(CoverThumbnailPaths.EnumerateForIssue(5));
     }
 
     [Fact]
@@ -157,8 +146,6 @@ public class CoverThumbnailServiceTests : IDisposable
         Assert.False(result);
         Assert.Empty(CoverThumbnailPaths.EnumerateForIssue(4));
     }
-
-    // --- Custom covers now live in their own directory, never swept ---
 
     private static string CreateTestImage(int width = 32, int height = 48)
     {
@@ -184,7 +171,7 @@ public class CoverThumbnailServiceTests : IDisposable
 
             Assert.True(result);
             Assert.True(CustomCoverPaths.Exists(issueId));
-            Assert.False(File.Exists(CachePath(issueId))); // not in the generated dir
+            Assert.False(File.Exists(CachePath(issueId)));
             using var bitmap = new Bitmap(CustomCoverPaths.GetCachePath(issueId));
             Assert.True(bitmap.PixelSize.Width > 0 && bitmap.PixelSize.Height > 0);
         }
@@ -220,7 +207,6 @@ public class CoverThumbnailServiceTests : IDisposable
     [Fact]
     public void CollectOrphans_NeverAtticsACustomCover()
     {
-        // A custom cover for an id that isn't even in the DB must survive an orphan sweep.
         string imagePath = CreateTestImage();
         try
         {
@@ -243,10 +229,6 @@ public class CoverThumbnailServiceTests : IDisposable
 
         Assert.False(result);
     }
-
-    // --- TrySetCustomCoverFromBytes (docs/superpowers/specs/2026-09-18-external-metadata-full-
-    // extraction-design.md §2) - same override, sourced from downloaded provider bytes instead of
-    // a local file path. ---
 
     private static byte[] CreateTestImageBytes(int width = 32, int height = 48)
     {
@@ -314,8 +296,8 @@ public class CoverThumbnailServiceTests : IDisposable
 
             service.ResetCover(issueId, _cbzPath);
 
-            Assert.False(CustomCoverPaths.Exists(issueId));   // custom art gone
-            Assert.True(File.Exists(CachePath(issueId)));     // regenerated from the linked file
+            Assert.False(CustomCoverPaths.Exists(issueId));
+            Assert.True(File.Exists(CachePath(issueId)));
         }
         finally
         {
@@ -394,15 +376,15 @@ public class CoverThumbnailServiceTests : IDisposable
         int liveId = AddIssue(_cbzPath, fileSize: 55);
 
         Directory.CreateDirectory(_thumbnailDirectory);
-        File.WriteAllBytes(CachePath(liveId), new byte[] { 1, 2, 3 });          // a live issue's cover
-        string ghost = Path.Combine(_thumbnailDirectory, "99999.jpg");          // no such issue row
+        File.WriteAllBytes(CachePath(liveId), new byte[] { 1, 2, 3 });
+        string ghost = Path.Combine(_thumbnailDirectory, "99999.jpg");
         File.WriteAllBytes(ghost, new byte[] { 4, 5, 6 });
 
         await Service().GenerateAllAsync(new Progress<(int Done, int Total)>());
 
-        Assert.True(File.Exists(CachePath(liveId)));                            // kept
-        Assert.False(File.Exists(ghost));                                      // swept...
-        Assert.Contains(CoverThumbnailPaths.EnumerateAttic(), p => Path.GetFileName(p).StartsWith("99999.", StringComparison.Ordinal)); // ...to the attic, not deleted
+        Assert.True(File.Exists(CachePath(liveId)));
+        Assert.False(File.Exists(ghost));
+        Assert.Contains(CoverThumbnailPaths.EnumerateAttic(), p => Path.GetFileName(p).StartsWith("99999.", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -440,11 +422,9 @@ public class CoverThumbnailServiceTests : IDisposable
         Service().TryGenerateThumbnail(unchangedId, _cbzPath, fileSize: 40);
         string unchangedPath = CachePath(unchangedId);
 
-        // Make the cover clearly newer than the source so it is NOT re-decoded.
         File.SetLastWriteTimeUtc(unchangedPath, DateTime.UtcNow.AddHours(1));
         var unchangedWrite = File.GetLastWriteTimeUtc(unchangedPath);
 
-        // A second issue whose source is newer than its (older) cached cover.
         int changedId = AddIssue(_cbzPath, fileSize: 40);
         Service().TryGenerateThumbnail(changedId, _cbzPath, fileSize: 40);
         string changedPath = CachePath(changedId);
@@ -453,8 +433,8 @@ public class CoverThumbnailServiceTests : IDisposable
 
         await Service().VerifyAllAsync(new Progress<(int Done, int Total)>());
 
-        Assert.Equal(unchangedWrite, File.GetLastWriteTimeUtc(unchangedPath)); // untouched
-        Assert.True(File.GetLastWriteTimeUtc(changedPath) > changedWriteBefore); // re-decoded
+        Assert.Equal(unchangedWrite, File.GetLastWriteTimeUtc(unchangedPath));
+        Assert.True(File.GetLastWriteTimeUtc(changedPath) > changedWriteBefore);
     }
 
     [Fact]
@@ -466,11 +446,11 @@ public class CoverThumbnailServiceTests : IDisposable
         string coverPath = CachePath(id);
         File.SetLastWriteTimeUtc(coverPath, DateTime.UtcNow.AddHours(-5));
 
-        File.Delete(_cbzPath); // source goes away
+        File.Delete(_cbzPath);
 
         await Service().VerifyAllAsync(new Progress<(int Done, int Total)>());
 
-        Assert.True(File.Exists(coverPath)); // not lost just because the drive is offline
+        Assert.True(File.Exists(coverPath));
     }
 
     [Fact]
@@ -494,18 +474,16 @@ public class CoverThumbnailServiceTests : IDisposable
             Thread.Sleep(10);
             await Service().RepairMissingAsync(new Progress<(int Done, int Total)>());
 
-            Assert.True(File.Exists(CachePath(blankWithSource)));                       // fixed
-            Assert.Equal(existingWrite, File.GetLastWriteTimeUtc(CachePath(alreadyHasCover))); // untouched
-            Assert.False(File.Exists(CachePath(blankNoSource)));                        // source unavailable -> skipped
-            Assert.False(File.Exists(CachePath(custom)));                               // has a custom cover -> skipped
+            Assert.True(File.Exists(CachePath(blankWithSource)));
+            Assert.Equal(existingWrite, File.GetLastWriteTimeUtc(CachePath(alreadyHasCover)));
+            Assert.False(File.Exists(CachePath(blankNoSource)));
+            Assert.False(File.Exists(CachePath(custom)));
         }
         finally
         {
             try { if (File.Exists(img)) File.Delete(img); } catch (IOException) { }
         }
     }
-
-    // --- Cover aspect ratio (docs/superpowers/specs/2026-09-03-panorama-variable-width-design.md) ---
 
     [Fact]
     public async Task GenerateAllAsync_PersistsCoverAspectRatio_FromTheSourcePage()

@@ -4,12 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Parity of <see cref="LibrarySearchIndex"/> with the substring semantics the Library search always
-/// had (docs/superpowers/specs/2026-09-19-library-search-perf-design.md §2): the oracle below is the old
-/// <c>MatchesSearch</c> logic, per-field <c>Contains(OrdinalIgnoreCase)</c> over
-/// <see cref="SearchFieldBundleCatalog"/>.
-/// </summary>
 public class LibrarySearchIndexTests
 {
     private static bool OldContains(string? value, string query) =>
@@ -63,10 +57,8 @@ public class LibrarySearchIndexTests
         unicode.Issues.Add(NewIssue(3, i => { i.Writer = "Zoë Café"; i.BookOwner = "Image Comics"; }));
         corpus.Add(unicode);
 
-        // A series with nothing but a name and no issues at all.
         corpus.Add(new Series { Id = 4, Name = "Empty Shelf" });
 
-        // Series-level publisher matches but no issue does; and the reverse.
         var publisherOnly = new Series { Id = 5, Name = "Quiet", Publisher = "Marvel Knights", Genre = "Noir" };
         publisherOnly.Issues.Add(NewIssue(5));
         corpus.Add(publisherOnly);
@@ -149,7 +141,6 @@ public class LibrarySearchIndexTests
         series.Issues.Add(new Issue { Id = 1, SeriesId = 1, Writer = "Frank", Penciller = "Miller" });
         var index = LibrarySearchIndex.Build(new[] { series });
 
-        // "FrankMiller" only exists if two fields were concatenated without a separator.
         Assert.False(index.IssueMatches(1, SearchMode.Artists, LibrarySearchIndex.Normalize("frankmiller")));
         Assert.True(index.IssueMatches(1, SearchMode.Artists, LibrarySearchIndex.Normalize("miller")));
     }
@@ -157,8 +148,6 @@ public class LibrarySearchIndexTests
     [Fact]
     public void KelvinSign_MatchesLikeOrdinalIgnoreCase_NotLikeLowerCasing()
     {
-        // OrdinalIgnoreCase does NOT treat U+212A (KELVIN SIGN) as equal to 'k'; a naive
-        // ToLowerInvariant-both-sides index would (it lower-cases to 'k').
         var series = new Series { Id = 1, Name = "S" };
         series.Issues.Add(new Issue { Id = 1, SeriesId = 1, Writer = "\u212A" });
         var index = LibrarySearchIndex.Build(new[] { series });

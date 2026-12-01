@@ -8,12 +8,6 @@ using Paperbunkr.App.Services.EventMap;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>
-/// Draws everything on the Event Map that isn't a card, in one <see cref="Render"/> pass (docs/superpowers/specs/
-/// 2026-09-25-event-map-design.md §3): alternating lane fills, column grid lines, and every edge whose column span meets
-/// the visible range. Colours are resolved with <c>TryFindResource</c> at render time, so skin swaps and theme-variant
-/// changes show on the next frame; the layer invalidates itself on both.
-/// </summary>
 public sealed class EventMapEdgeLayer : Control
 {
     private static readonly ImmutableDashStyle TieInDash = new(new[] { 4.0, 3.0 }, 0);
@@ -22,8 +16,6 @@ public sealed class EventMapEdgeLayer : Control
     private IReadOnlySet<int>? _related;
     private Rect _viewport;
 
-    // Render() allocates nothing in the steady state (avalonia-pro-max review checklist): edge geometry depends only on
-    // the layout, pens and fills only on the skin, so both are cached and dropped when their input changes.
     private readonly Dictionary<EventMapEdge, Geometry> _geometries = new();
     private readonly Dictionary<(int Color, EventMapEdgeKind Kind, bool Related, bool Faded), IPen> _pens = new();
     private IBrush? _bgFill;
@@ -59,7 +51,6 @@ public sealed class EventMapEdgeLayer : Control
         InvalidateVisual();
     }
 
-    /// <summary>Cards that stay undimmed for the current selection; null = nothing selected, nothing dimmed.</summary>
     public IReadOnlySet<int>? RelatedSet
     {
         get => _related;
@@ -70,7 +61,6 @@ public sealed class EventMapEdgeLayer : Control
         }
     }
 
-    /// <summary>The surface's effective viewport, in surface coordinates.</summary>
     public Rect Viewport
     {
         get => _viewport;
@@ -84,10 +74,6 @@ public sealed class EventMapEdgeLayer : Control
         }
     }
 
-    /// <summary>
-    /// Test seam: the pen an edge would be drawn with right now. Selection widens related edges 1.5× and fades the rest
-    /// to 25 %; continuity edges are drawn at 35 %; tie-ins are dashed in the trunk colour.
-    /// </summary>
     internal IPen PenFor(EventMapEdge edge)
     {
         bool related = _related is not null && _related.Contains(edge.From) && _related.Contains(edge.To);
@@ -141,7 +127,6 @@ public sealed class EventMapEdgeLayer : Control
         double left = Math.Max(0, _viewport.X);
         double right = Math.Min(total.Width, _viewport.Right);
 
-        // Lane fills alternate between the page background and the chrome surface.
         var bg = _bgFill ??= new ImmutableSolidColorBrush(EventMapPalette.ResolveColor(this, "PbBgColor"));
         var chrome = _chromeFill ??= new ImmutableSolidColorBrush(EventMapPalette.ResolveColor(this, "PbChromeColor"));
         for (int t = range.FirstTrack; t <= range.LastTrack; t++)
@@ -149,7 +134,6 @@ public sealed class EventMapEdgeLayer : Control
             context.FillRectangle(t % 2 == 0 ? bg : chrome, new Rect(left, t * m.TrackHeight, Math.Max(0, right - left), m.TrackHeight));
         }
 
-        // Continuity map: every other event block gets a faint accent wash, so events read as bands down the whole map.
         if (layout.IsBlockMode)
         {
             var wash = _blockWash ??= new ImmutableSolidColorBrush(EventMapPalette.ResolveColor(this, "PbAccentColor"), 0.05);
@@ -169,7 +153,6 @@ public sealed class EventMapEdgeLayer : Control
             }
         }
 
-        // Column grid lines.
         var grid = _gridPen ??= new ImmutablePen(new ImmutableSolidColorBrush(EventMapPalette.ResolveColor(this, "PbBorderColor"), 0.5), 1);
         double top = range.FirstTrack * m.TrackHeight;
         double bottom = (range.LastTrack + 1) * m.TrackHeight;
@@ -179,7 +162,6 @@ public sealed class EventMapEdgeLayer : Control
             context.DrawLine(grid, new Point(x, top), new Point(x, bottom));
         }
 
-        // Edges: faint ones first so related edges draw on top.
         for (int pass = 0; pass < 2; pass++)
         {
             bool relatedPass = pass == 1;
@@ -201,7 +183,6 @@ public sealed class EventMapEdgeLayer : Control
         }
     }
 
-    /// <summary>An orthogonal polyline with its interior corners rounded to <paramref name="radius"/> (clamped to half of each adjoining segment).</summary>
     internal static StreamGeometry BuildPath(IReadOnlyList<Point> points, double radius)
     {
         var geometry = new StreamGeometry();

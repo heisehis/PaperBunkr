@@ -9,11 +9,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="InsightsScreenViewModel"/> - the session cache and event-driven
-/// invalidation (docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-design.md §5). The tile
-/// computation itself is covered by <c>InsightsResolverTests</c> (Paperbunkr.Data.Tests).
-/// </summary>
 public class InsightsScreenViewModelTests : IDisposable
 {
     private readonly string? _originalOverride;
@@ -78,6 +73,7 @@ public class InsightsScreenViewModelTests : IDisposable
 
             var issue = new Issue { SeriesId = source.Id };
             ctx.Issues.Add(issue);
+            ctx.Issues.Add(new Issue { SeriesId = target.Id });
             ctx.SaveChanges();
             ctx.ReadingEvents.Add(new ReadingEvent
             {
@@ -110,7 +106,7 @@ public class InsightsScreenViewModelTests : IDisposable
         var first = vm.Snapshot;
 
         vm.Refresh();
-        Assert.Same(first, vm.Snapshot); // no recorder event fired - still cached
+        Assert.Same(first, vm.Snapshot);
     }
 
     [Fact]
@@ -122,7 +118,6 @@ public class InsightsScreenViewModelTests : IDisposable
         vm.Refresh();
         var before = vm.Snapshot;
 
-        // A new in-progress issue lands, which Continue should now pick up.
         int seriesId;
         int issueId;
         using (var ctx = PaperbunkrDb.CreateContext())
@@ -151,9 +146,6 @@ public class InsightsScreenViewModelTests : IDisposable
 
         Assert.NotSame(before, vm.Snapshot);
         Assert.Equal(1, vm.ContinueCount);
-        // CoverKey (docs/superpowers/specs/2026-09-23-insights-redesign-design.md's global cover rule)
-        // is just the cover issue's own id per CoverFingerprint.Stem - non-null whenever the series has
-        // at least one issue, which every Continue-row series does by construction.
         Assert.Equal(issueId.ToString(), vm.ContinueRows[0].CoverKey);
     }
 
@@ -168,9 +160,6 @@ public class InsightsScreenViewModelTests : IDisposable
             ctx.SaveChanges();
             seriesId = series.Id;
 
-            // #1, #2, #4 - a real run (InsightsResolver.ComputeGaps needs >= 3 numeric issues) missing
-            // #3, at 75% ownership (exactly InsightsResolver.GapOwnershipFloor). Neither issue has its
-            // file identity set, which CoverFingerprint.Stem ignores anyway (keyed purely by Issue.Id).
             ctx.Issues.Add(new Issue { SeriesId = seriesId, Number = "1" });
             ctx.Issues.Add(new Issue { SeriesId = seriesId, Number = "2" });
             ctx.Issues.Add(new Issue { SeriesId = seriesId, Number = "4" });
@@ -243,8 +232,6 @@ public class InsightsScreenViewModelTests : IDisposable
         Assert.True(vm.IsTodayTabSelected);
     }
 
-    // --- Drop-off watch (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.3) ---
-
     private static void SeedProgress(string name, int read, int unread, DateTime lastOpened)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -274,7 +261,7 @@ public class InsightsScreenViewModelTests : IDisposable
         var vm = NewVm(nowUtc: () => now);
 
         vm.Refresh();
-        Assert.False(vm.HasDropOff);     // nothing has stalled yet, so there is no pattern
+        Assert.False(vm.HasDropOff);
 
         for (int i = 0; i < 5; i++)
         {

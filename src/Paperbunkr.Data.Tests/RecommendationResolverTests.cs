@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="RecommendationResolver"/> (docs/superpowers/specs/2026-08-18-metadata-
-/// model-phase6a-recommendation-engine-design.md) against a real SQLite database - same rationale
-/// as <see cref="MediaRelationResolverTests"/>/<see cref="ContinuityResolverTests"/>.
-/// </summary>
 public partial class RecommendationResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -63,9 +58,6 @@ public partial class RecommendationResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         int sourceId = SeedSeries(context, "Source Series");
         int targetId = SeedSeries(context, "Target Series");
-        // sourceId is stored as the Prequel of targetId - viewed from sourceId (per
-        // MediaRelationResolver's own directional-inversion rule), the target's own role is the
-        // inverse: targetId is our Sequel, i.e. "read this next."
         MediaRelationResolver.TryCreate(context, sourceId, targetId, RelationType.Prequel);
 
         var results = RecommendationResolver.GetRecommendations(context, sourceId);
@@ -73,7 +65,7 @@ public partial class RecommendationResolverTests : IDisposable
         var candidate = Assert.Single(results);
         Assert.Equal(targetId, candidate.TargetSeriesId);
         Assert.Equal(RecommendationReason.Sequel, candidate.ReasonType);
-        Assert.Equal(1.0m, candidate.Signals.RelationScore); // user-created relation is always 1.0 confidence
+        Assert.Equal(1.0m, candidate.Signals.RelationScore);
         Assert.Contains("sequel", candidate.Explanation);
     }
 
@@ -140,10 +132,6 @@ public partial class RecommendationResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         int sourceId = SeedSeries(context, "Source Series", genre: "Fantasy, Action");
         int targetId = SeedSeries(context, "Target Series", genre: "Fantasy, Action");
-        // A generic, lowest-priority relation type so its weighted RelationScore contribution
-        // (1.0 * 0.30 = 0.30) is easily beaten by a strong genre match (1.0 * 0.10 = 0.10)... so
-        // instead anchor via a weak relation type and pile on matching characters, whose weight
-        // (0.15) plus genre (0.10) exceeds Relation's own 0.30 only if Relation's confidence is low.
         var relation = new MediaRelation { SourceSeriesId = sourceId, TargetSeriesId = targetId, RelationType = RelationType.Related };
         relation.Evidence.Add(new RelationEvidence { MediaRelation = relation, Provider = RelationEvidenceProvider.User, Confidence = 0.1m });
         context.MediaRelations.Add(relation);
@@ -154,7 +142,6 @@ public partial class RecommendationResolverTests : IDisposable
         var results = RecommendationResolver.GetRecommendations(context, sourceId);
 
         var candidate = Assert.Single(results);
-        // Relation weighted: 0.1 * 0.30 = 0.03. Character weighted: 1.0 * 0.15 = 0.15. Character wins.
         Assert.Equal(RecommendationReason.SharedCharacters, candidate.ReasonType);
         Assert.Equal(1.0m, candidate.Signals.CharacterScore);
     }
@@ -164,7 +151,7 @@ public partial class RecommendationResolverTests : IDisposable
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
         int sourceId = SeedSeries(context, "Source Series", genre: "Fantasy");
-        SeedSeries(context, "Unrelated Series", genre: "Fantasy"); // same genre, no relation/continuity/event link
+        SeedSeries(context, "Unrelated Series", genre: "Fantasy");
 
         var results = RecommendationResolver.GetRecommendations(context, sourceId);
 
@@ -186,7 +173,7 @@ public partial class RecommendationResolverTests : IDisposable
         var results = RecommendationResolver.GetRecommendations(context, sourceId, limit: 1);
 
         var only = Assert.Single(results);
-        Assert.Equal(strongTargetId, only.TargetSeriesId); // Prequel relation (0.30 weight) outscores continuity-only (0.15 weight)
+        Assert.Equal(strongTargetId, only.TargetSeriesId);
     }
 
     [Fact]

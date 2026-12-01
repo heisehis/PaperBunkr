@@ -2,13 +2,6 @@ using Avalonia;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Compact / Comfortable / Spacious (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #17). A preset scales a small, named set
-/// of spacing tokens together - the Library list and details row padding and the sidebar item padding - through resources
-/// (<c>PbListRowPadding</c>, <c>PbDetailsRowPadding</c>, <c>PbSidebarItemPadding</c>), so nothing hardcodes the sizes. <see cref="Comfortable"/>
-/// reproduces exactly what the app looked like before presets existed. Deliberately NOT a global type scale (Avalonia has no cheap global font
-/// scale) and NOT the poster-grid density, which keeps its own slider.
-/// </summary>
 public static class DensityPresets
 {
     public const int Compact = 0;

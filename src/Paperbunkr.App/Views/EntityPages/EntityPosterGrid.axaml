@@ -5,9 +5,6 @@
              xmlns:ep="using:Paperbunkr.App.ViewModels.EntityPages"
              x:Class="Paperbunkr.App.Views.EntityPages.EntityPosterGrid"
              x:Name="ThisControl">
-    <!-- The entity pages' cover grid (redesign §5.2): issues on Appearances / Credits, series posters with read progress on Series. A plain
-         ItemsControl with the virtualizing wrap panel and no ScrollViewer of its own: the panel virtualizes against the page's one scroller
-         through EffectiveViewportChanged, so a 1,000-issue character only realizes what's on screen. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
     </UserControl.Styles>

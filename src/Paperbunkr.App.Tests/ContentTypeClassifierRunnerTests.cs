@@ -7,7 +7,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The runner that the scheduled task, "Classify Library" and "Classify selected" share (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md).</summary>
 public class ContentTypeClassifierRunnerTests : IDisposable
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");

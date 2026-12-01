@@ -13,23 +13,14 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>"Colour by" (M5 §3).</summary>
 public enum EventMapColourBy { Lane, Writer, Artist, ReadState }
 
-/// <summary>One entry in the Colour by legend: a creator with their colour, or the "others" bucket.</summary>
 public sealed record MapLegendItem(string Label, int ColorIndex, int? CreatorId, bool IsOthers, bool IsActive = false);
 
-/// <summary>A bracket drawn under a lane's cards: one contiguous stretch of columns (M5 §3-§4).</summary>
 public sealed record MapBracketSpan(int Track, int FirstColumn, int LastColumn, MapBracketKind Kind, string? Label, string Tooltip, int ColorIndex, int? CreatorId);
 
-/// <summary>
-/// Continuity map M5 (docs/superpowers/specs/2026-11-11-continuity-map-structure-links-design.md): Featuring (dim or hide everything
-/// without a character or team), character faces on cards, Colour by writer / artist / read state with a legend, creator-run brackets,
-/// and story-arc brackets. All from the Series structure indexes, loaded with the map.
-/// </summary>
 public sealed partial class EventMapViewModel
 {
-    /// <summary>Bar colours for <see cref="BarColors"/> that aren't lane-palette indices.</summary>
     public const int BarFaint = -1000, BarRead = -1001, BarInProgress = -1002, BarUnread = -1003;
 
     private const int LegendSize = 6;
@@ -51,15 +42,12 @@ public sealed partial class EventMapViewModel
     [NotifyPropertyChangedFor(nameof(ColourByText), nameof(HasLegend))]
     private EventMapColourBy _colourBy = EventMapColourBy.Lane;
 
-    /// <summary>The creator a legend click (or a run bracket click) singled out: everything else dims.</summary>
     [ObservableProperty]
     private int? _highlightedCreator;
 
-    /// <summary>For the canvas: the cards to keep at full opacity while featuring or highlighting (null = no such dimming).</summary>
     [ObservableProperty]
     private IReadOnlySet<int>? _featureSet;
 
-    /// <summary>For the canvas: per-card bar colour when Colour by isn't Lane (null = lane colours).</summary>
     [ObservableProperty]
     private IReadOnlyList<int>? _barColors;
 
@@ -76,7 +64,6 @@ public sealed partial class EventMapViewModel
 
     public bool HasFeaturingChoices => Structure.Entities.Count > 0;
 
-    /// <summary>The character index (Series structure D1) hasn't finished building: Featuring is empty for now.</summary>
     public bool IsIndexBuilding => !Structure.IndexReady;
 
     public bool IsFeaturing => Featuring is not null;
@@ -85,7 +72,6 @@ public sealed partial class EventMapViewModel
 
     public bool HasLegend => Legend.Count > 0;
 
-    /// <summary>Arc brackets: on by default on continuity maps, off on event maps (§4); per scope, for the session.</summary>
     public bool ShowArcs
     {
         get => IsContinuityScope ? _showArcsContinuity : _showArcsEvent;
@@ -100,10 +86,8 @@ public sealed partial class EventMapViewModel
 
     public string ArcsLabel => ShowArcs ? "Hide arcs" : "Show arcs";
 
-    /// <summary>"featuring Wolverine · 12 issues" for the status line.</summary>
     public string FeaturingStatus => Featuring is { } f ? $"featuring {f.Name} · {f.Count} issue{(f.Count == 1 ? "" : "s")}" : string.Empty;
 
-    /// <summary>The Featuring picker's text ("Wolverine · 12"); clearing it turns Featuring off.</summary>
     public string FeaturingText
     {
         get => Featuring?.Label ?? string.Empty;
@@ -127,14 +111,12 @@ public sealed partial class EventMapViewModel
         }
     }
 
-    /// <summary>Test seam: re-reads face images by name after <see cref="EntityChipImages.Changed"/>.</summary>
     internal Func<IReadOnlyList<string>, Dictionary<string, string>> FaceRefreshRunner { get; set; } = names =>
     {
         using var context = PaperbunkrDb.CreateContext();
         return EventMapStructureLoader.Faces(context, names);
     };
 
-    /// <summary>Opens the map with Featuring set (entity pages and the Overview's Key characters, §5); applied once the map has loaded.</summary>
     public void SetFeaturing(ComicMetadataEntityKind kind, int id)
     {
         var match = Structure.Entities.FirstOrDefault(e => e.Kind == kind && e.Id == id);
@@ -157,7 +139,6 @@ public sealed partial class EventMapViewModel
     [RelayCommand]
     private void ToggleArcs() => ShowArcs = !ShowArcs;
 
-    /// <summary>A run bracket click: highlight that creator (again to clear).</summary>
     public void ToggleCreatorHighlight(int creatorId) => HighlightedCreator = HighlightedCreator == creatorId ? null : creatorId;
 
     [RelayCommand]
@@ -184,7 +165,6 @@ public sealed partial class EventMapViewModel
 
     partial void OnHighlightedCreatorChanged(int? value) => RefreshStructureView();
 
-    /// <summary>Issue ids featuring the current entity (null = not featuring).</summary>
     private HashSet<int>? FeaturedIssues()
     {
         if (Featuring is not { } f)
@@ -196,7 +176,6 @@ public sealed partial class EventMapViewModel
             .Select(p => p.Key).ToHashSet();
     }
 
-    /// <summary>"Hide others": drops issues without the featured entity before layout (ghosts go too, they have no characters).</summary>
     private IReadOnlyList<EventMapRow> FilterFeatured(IReadOnlyList<EventMapRow> rows)
     {
         if (!FeaturingHideOthers || FeaturedIssues() is not { } keep)
@@ -207,13 +186,12 @@ public sealed partial class EventMapViewModel
         return rows.Where(r => keep.Contains(r.IssueId)).ToList();
     }
 
-    /// <summary>Recomputes everything M5 draws from the current layout: faces, the feature set, bar colours, the legend and brackets.</summary>
     private void RefreshStructureView()
     {
         if (_pendingFeaturing is { } pending && Structure.Entities.FirstOrDefault(e => e.Kind == pending.Kind && e.Id == pending.Id) is { } entity)
         {
             _pendingFeaturing = null;
-            Featuring = entity;          // re-enters through OnFeaturingChanged
+            Featuring = entity;
             return;
         }
 
@@ -224,7 +202,6 @@ public sealed partial class EventMapViewModel
             card.FacePath = structure.Issues.TryGetValue(card.IssueId, out var s) ? s.FacePath : null;
         }
 
-        // Featuring dims everything without the entity; a highlighted creator dims everything they didn't make.
         HashSet<int>? keep = null;
         if (FeaturedIssues() is { } featured)
         {
@@ -239,7 +216,6 @@ public sealed partial class EventMapViewModel
 
         FeatureSet = keep;
 
-        // Colour by: the six creators with the most cards get the lane palette, everyone else (and uncredited issues) the faint bar.
         Legend.Clear();
         if (ColourBy is EventMapColourBy.Writer or EventMapColourBy.Artist)
         {
@@ -279,10 +255,6 @@ public sealed partial class EventMapViewModel
     private MapCreator? CreatorOf(EventMapCardViewModel card, EventMapStructure structure) =>
         structure.Issues.TryGetValue(card.IssueId, out var s) ? ColourBy == EventMapColourBy.Artist ? s.Artist : s.Writer : null;
 
-    /// <summary>
-    /// Run brackets (Writer / Artist colouring only, in the creator's legend colour) and arc brackets (when Arcs is on), each split into
-    /// contiguous column stretches on its lane; only the first stretch carries the label.
-    /// </summary>
     private IReadOnlyList<MapBracketSpan> ComputeBrackets(EventMapStructure structure)
     {
         var spans = new List<MapBracketSpan>();
@@ -326,7 +298,6 @@ public sealed partial class EventMapViewModel
         return spans;
     }
 
-    /// <summary>Faces that download after the map loaded are picked up when <see cref="EntityChipImages.Changed"/> fires (no fetching here).</summary>
     private void HookFaces()
     {
         if (_facesHooked)

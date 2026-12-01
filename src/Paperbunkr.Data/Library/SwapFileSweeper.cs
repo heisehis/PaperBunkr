@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Data.Library;
 
-/// <summary>One swap/scratch file whose original is missing or unreadable: kept, so the user can restore from it.</summary>
 public sealed record SwapRestoreCandidate(string LeftoverPath, string OriginalPath, long Size, DateTime ModifiedUtc, bool LeftoverIsValidArchive, bool OriginalExists);
 
 public sealed record SwapSweepResult(int Deleted, int Skipped, IReadOnlyList<SwapRestoreCandidate> RestoreCandidates, IReadOnlyList<string> Errors)
@@ -11,17 +10,6 @@ public sealed record SwapSweepResult(int Deleted, int Skipped, IReadOnlyList<Swa
     public static readonly SwapSweepResult Empty = new(0, 0, Array.Empty<SwapRestoreCandidate>(), Array.Empty<string>());
 }
 
-/// <summary>
-/// Finds the copies a metadata write or an organize left beside a comic and removes them when that is safe
-/// (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md Part 2):
-/// <list type="bullet">
-/// <item><c>X.cbz.crswap</c> - reported by the user after Scrape then Organize (2026-10-20); a full copy of the comic.</item>
-/// <item><c>X.cbz.pbwrite-&lt;guid&gt;.tmp</c> - <c>MetadataFileWriteBackService</c>'s scratch copy.</item>
-/// <item><c>X~RF&lt;hex&gt;.TMP</c> - the backup Windows' <c>ReplaceFile</c> makes for a moment during <c>File.Replace</c>.</item>
-/// </list>
-/// A leftover is deleted only when its original is there and opens; otherwise it is a <see cref="SwapRestoreCandidate"/> and is never
-/// touched. Anything newer than <see cref="MinimumAge"/> or locked is skipped: a write may still be using it.
-/// </summary>
 public static class SwapFileSweeper
 {
     public static readonly TimeSpan MinimumAge = TimeSpan.FromMinutes(2);
@@ -32,14 +20,11 @@ public static class SwapFileSweeper
 
     private static readonly string[] Patterns = { "*.crswap", "*.pbwrite-*.tmp", "*~RF*.TMP" };
 
-    /// <summary>Test seam for "now".</summary>
     internal static Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
-    /// <summary>True when <paramref name="fileName"/> is one of the leftover kinds this sweeper knows.</summary>
     public static bool IsLeftoverName(string fileName) =>
         CrSwap.IsMatch(fileName) || PbWrite.IsMatch(fileName) || ReplaceBackup.IsMatch(fileName);
 
-    /// <summary>Sweeps every folder under each of <paramref name="roots"/> (hidden and system folders are skipped).</summary>
     public static SwapSweepResult Sweep(IEnumerable<string> roots, CancellationToken cancellationToken = default)
     {
         int deleted = 0, skipped = 0;
@@ -85,7 +70,6 @@ public static class SwapFileSweeper
         return new SwapSweepResult(deleted, skipped, candidates, errors);
     }
 
-    /// <summary>Sweeps just the folders holding <paramref name="files"/> (after a write-back batch: no full library walk).</summary>
     public static SwapSweepResult SweepBeside(IEnumerable<string> files, CancellationToken cancellationToken = default)
     {
         int deleted = 0, skipped = 0;
@@ -136,10 +120,6 @@ public static class SwapFileSweeper
         return new SwapSweepResult(deleted, skipped, candidates, errors);
     }
 
-    /// <summary>
-    /// Puts a leftover back as the comic: only when the original is missing (never over an existing file). Returns the restored path,
-    /// or throws <see cref="IOException"/> saying why not.
-    /// </summary>
     public static string Restore(SwapRestoreCandidate candidate)
     {
         if (File.Exists(candidate.OriginalPath))
@@ -151,7 +131,6 @@ public static class SwapFileSweeper
         return candidate.OriginalPath;
     }
 
-    /// <summary>The comic a leftover belongs to, or null when the name is not a leftover's.</summary>
     public static string? OriginalPathFor(string leftoverPath)
     {
         string dir = Path.GetDirectoryName(leftoverPath) ?? string.Empty;
@@ -174,7 +153,6 @@ public static class SwapFileSweeper
             return null;
         }
 
-        // ReplaceFile's backup drops the extension; the comic is the one sibling with that stem.
         string stem = m.Groups["stem"].Value;
         try
         {
@@ -188,7 +166,6 @@ public static class SwapFileSweeper
         }
     }
 
-    /// <summary>True when <paramref name="path"/> is a readable comic: a zip whose directory reads, or any other non-empty file.</summary>
     public static bool IsUsableArchive(string path)
     {
         try
@@ -201,7 +178,6 @@ public static class SwapFileSweeper
 
             if (!LooksLikeZip(path))
             {
-                // CBR/CB7/PDF/EPUB...: no cheap full check here; a non-empty file that is not a zip is left to the scanner.
                 return true;
             }
 
@@ -255,7 +231,6 @@ public static class SwapFileSweeper
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Locked (a write in flight, antivirus, the indexer): the next pass tries again.
             error = $"{Path.GetFileName(leftover)}: {ex.Message}";
             return Outcome.Skipped;
         }

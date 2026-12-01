@@ -2,12 +2,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// <see cref="PythonCommand"/> (docs/superpowers/specs/2026-08-30-python-plugin-scripting-design.md),
-/// exercised the same way <see cref="PluginEngineTests"/> exercises <see cref="CSharpCommand"/> -
-/// real manifest + script files written to a temp dir, discovered through the real
-/// <see cref="PluginEngine"/>, not the class in isolation.
-/// </summary>
 public sealed class PythonCommandTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "paperbunkr-python-plugin-tests-" + Guid.NewGuid().ToString("N"));
@@ -129,13 +123,6 @@ public sealed class PythonCommandTests : IDisposable
         Assert.Equal(2, result.ReturnValue);
     }
 
-    // --- Sandbox: the static clr.AddReference scan (docs/superpowers/specs/2026-08-30-python-
-    //     plugin-scripting-design.md's "Sandbox" section) - the fix actually landed after both a
-    //     custom PlatformAdaptationLayer and real AssemblyLoadContext isolation were verified,
-    //     empirically, to not work (IronPython's own clr.AddReference falls back to
-    //     Assembly.LoadWithPartialName on any failure, which resolves against the whole process,
-    //     not scoped to any host-provided boundary). ---
-
     [Fact]
     public void Discover_ScriptCallsClrAddReferenceToEfCore_RejectedAtPreCompile_NeverExecutes()
     {
@@ -193,8 +180,6 @@ public sealed class PythonCommandTests : IDisposable
     [Fact]
     public void Discover_ScriptWithNoClrAddReference_CompilesCleanly()
     {
-        // Sanity check: the scan doesn't false-positive on an ordinary script that never touches
-        // clr.AddReference at all - the same category of script every other test in this file uses.
         WritePlugin("py-sandbox-clean", """
             <Plugin key="py-sandbox-clean" name="Sandbox Clean">
               <Command hook="Startup" key="py-sandbox-clean.startup" name="Clean" script="clean.py" method="clean" />

@@ -64,73 +64,73 @@ namespace cYo.Common.ComponentModel
 				int dateMonth = date.Year * 12 + date.Month;
 				int dateDayOfYear = date.Year * 366 + date.DayOfYear;
 
-				if (date.CompareTo(DateTime.MinValue, ignoreTime: true) == 0) // Never
+				if (date.CompareTo(DateTime.MinValue, ignoreTime: true) == 0)
 					return new GroupInfo(unknown ?? DateGroups[0], 1000);
 
-				if (nowDayOfYear == dateDayOfYear) //Today
+				if (nowDayOfYear == dateDayOfYear)
 					return new GroupInfo(DateGroups[1], 0);
 
-				if (nowDayOfYear - 1 == dateDayOfYear) // Yesterday
+				if (nowDayOfYear - 1 == dateDayOfYear)
 					return new GroupInfo(DateGroups[2], 1);
 
-				if (nowDayOfYear - 2 == dateDayOfYear) // Two Days Ago
+				if (nowDayOfYear - 2 == dateDayOfYear)
 					return new GroupInfo(DateGroups[3], 2); 
 
-				if (nowDayOfYear - 3 == dateDayOfYear) // Three Days Ago
+				if (nowDayOfYear - 3 == dateDayOfYear)
 					return new GroupInfo(DateGroups[4], 3);
 
-				if (nowDayOfYear / 7 == dateDayOfYear / 7) // This Week
+				if (nowDayOfYear / 7 == dateDayOfYear / 7)
 					return new GroupInfo(DateGroups[5], 10);
 
-				if (nowDayOfYear / 7 - 1 == dateDayOfYear / 7) // Last Week
+				if (nowDayOfYear / 7 - 1 == dateDayOfYear / 7)
 					return new GroupInfo(DateGroups[6], 11);
 
-				if (nowDayOfYear / 7 - 2 == dateDayOfYear / 7) // Two Weeks Ago
+				if (nowDayOfYear / 7 - 2 == dateDayOfYear / 7)
 					return new GroupInfo(DateGroups[7], 12);
 
-				if (nowDayOfYear / 7 - 3 == dateDayOfYear / 7) // Three Weeks Ago
+				if (nowDayOfYear / 7 - 3 == dateDayOfYear / 7)
 					return new GroupInfo(DateGroups[8], 13);
 
-				if (nowMonth == dateMonth) // This Month
+				if (nowMonth == dateMonth)
 					return new GroupInfo(DateGroups[9], 20);
 
-				if (nowMonth - 1 == dateMonth) // Last Month
+				if (nowMonth - 1 == dateMonth)
 					return new GroupInfo(DateGroups[10], 21);
 
-				if (nowMonth - 2 == dateMonth) // Two Months Ago
+				if (nowMonth - 2 == dateMonth)
 					return new GroupInfo(DateGroups[11], 22);
 
-				if (nowMonth - 3 == dateMonth) // Three Months Ago
+				if (nowMonth - 3 == dateMonth)
 					return new GroupInfo(DateGroups[12], 23);
 
-				if (nowMonth - 4 == dateMonth) // Four Months Ago
+				if (nowMonth - 4 == dateMonth)
 					return new GroupInfo(DateGroups[13], 24);
 
-				if (nowMonth - 5 == dateMonth) // Five Months Ago
+				if (nowMonth - 5 == dateMonth)
 					return new GroupInfo(DateGroups[14], 25);
 
-				if (nowMonth - 6 == dateMonth) // Six Months Ago
+				if (nowMonth - 6 == dateMonth)
 					return new GroupInfo(DateGroups[15], 26);
 
-				if (now.Year == date.Year) // This Year
+				if (now.Year == date.Year)
 					return new GroupInfo(DateGroups[16], 30);
 
-				if (now.Year - 1 == date.Year) // Last Year
+				if (now.Year - 1 == date.Year)
 					return new GroupInfo(DateGroups[17], 31);
 
-				if (now.Year - 2 == date.Year) // Two Years Ago
+				if (now.Year - 2 == date.Year)
 					return new GroupInfo(DateGroups[18], 32);
 
-				if (now.Year - 3 == date.Year) // Three Years Ago
+				if (now.Year - 3 == date.Year)
 					return new GroupInfo(DateGroups[19], 33);
 
-				if (now.Year + 1 == date.Year) // Next Year
+				if (now.Year + 1 == date.Year)
 					return new GroupInfo(DateGroups[21], 34);
 
-				if (now.Year < date.Year) // In the Future
+				if (now.Year < date.Year)
 					return new GroupInfo(DateGroups[22], 35);
 
-				return new GroupInfo(DateGroups[20], 34); // Older than Three Years
+				return new GroupInfo(DateGroups[20], 34);
 			}
 			catch
 			{
@@ -201,22 +201,22 @@ namespace cYo.Common.ComponentModel
 
         public static IGroupInfo GetFileSizeGroup(long size)
 		{
-			if (size <= 0) // Empty
+			if (size <= 0)
                 return new GroupInfo(sizeGroups[0], 0);
 
-			if (size < 1048576) // Very Small, 1 MB
+			if (size < 1048576)
                 return new GroupInfo(sizeGroups[1], 1);
 
-			if (size < 10485760) // Small, 10 MB
+			if (size < 10485760)
                 return new GroupInfo(sizeGroups[2], 2);
 
-			if (size < 52428800) // Medium, 52 MB
+			if (size < 52428800)
                 return new GroupInfo(sizeGroups[3], 3);
 
-			if (size < 104857600) // Big, 104 MB
+			if (size < 104857600)
                 return new GroupInfo(sizeGroups[4], 4);
 
-			return new GroupInfo(sizeGroups[5], 5); // Huge
+			return new GroupInfo(sizeGroups[5], 5);
         }
 
 		public static int Compare(IGroupInfo x, IGroupInfo y)

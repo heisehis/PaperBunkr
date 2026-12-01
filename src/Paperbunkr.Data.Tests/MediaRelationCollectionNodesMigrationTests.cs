@@ -6,13 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>MediaRelationCollectionNodes</c> migration's zero-data-loss shape
-/// (docs/superpowers/specs/2026-08-30-media-relation-collection-nodes-design.md): every pre-
-/// existing Series↔Series <see cref="MediaRelation"/> row keeps its FKs untouched after
-/// <see cref="MediaRelation.SourceSeriesId"/>/<see cref="MediaRelation.TargetSeriesId"/> relax to
-/// nullable and the two new Collection FK columns + CHECK constraints are added.
-/// </summary>
 public class MediaRelationCollectionNodesMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260829235157_AddSmartCollections";
@@ -67,7 +60,6 @@ public class MediaRelationCollectionNodesMigrationTests : IDisposable
             Assert.Null(existing.TargetCollectionId);
             Assert.Equal(RelationType.Crossover, existing.RelationType);
 
-            // The new CHECK constraints and Collection FK actually took effect post-migration.
             int collectionId;
             var collection = new Collection { Name = "Omnibus" };
             context.Collections.Add(collection);

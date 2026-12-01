@@ -7,8 +7,6 @@
              x:Class="Paperbunkr.App.Scraper.ScrapeReviewQueueDialogView"
              x:DataType="vm:ScrapeReviewQueueDialogViewModel">
 
-    <!-- The review list (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 2), shown in the scraper's own
-         modal host like the batch summary. One row per library series; Review closes this and runs an interactive scrape of that series. -->
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <TextBlock Grid.Row="0" Classes="dialogTitle" Text="Waiting for review" />
         <TextBlock Grid.Row="1" Classes="pbTextMeta" Text="{Binding Subtitle}" ToolTip.Tip="Arrow keys move between series; Enter reviews one, Delete skips it." Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,12" />

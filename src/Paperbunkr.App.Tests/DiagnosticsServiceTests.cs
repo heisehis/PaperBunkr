@@ -6,13 +6,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Covers the crash-capture/milestone-logging infrastructure added after a live session where a
-/// silent startup failure produced zero durable evidence (see DiagnosticsService's own doc
-/// comment). Uses <see cref="AvaloniaTestCollection"/> for the same reason as any test mutating
-/// shared static override state (<see cref="PreferencesScreenViewModelTests"/> precedent) - not
-/// because this touches Avalonia/Skia itself.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DiagnosticsServiceTests : IDisposable
 {
@@ -96,7 +89,7 @@ public class DiagnosticsServiceTests : IDisposable
         for (int i = 0; i < 4; i++)
         {
             DiagnosticsService.LogCrash($"Crash {i}", new Exception($"boom {i}"), isTerminating: false);
-            System.Threading.Thread.Sleep(10); // ensure distinct CreationTimeUtc ordering
+            System.Threading.Thread.Sleep(10);
         }
 
         string[] remaining = Directory.GetFiles(_tempDir, "crash-*.log");

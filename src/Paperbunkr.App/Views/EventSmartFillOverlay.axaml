@@ -10,7 +10,6 @@
             <StackPanel Spacing="16">
                 <TextBlock Classes="pbTextBody" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" AutomationProperties.Name="Fetching event metadata" />
-                <!-- A bounded, virtualized selector keeps large event libraries out of the visual tree. -->
                 <ListBox ItemsSource="{Binding Events}" IsVisible="{Binding IsBatch}" IsEnabled="{Binding !IsBusy}" MaxHeight="280" AutomationProperties.Name="Events to fill">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:EventFillSelection">

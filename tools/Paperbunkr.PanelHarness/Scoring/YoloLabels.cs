@@ -4,10 +4,6 @@ using Paperbunkr.App.Services.Reader.Panels;
 
 namespace Paperbunkr.PanelHarness.Scoring;
 
-/// <summary>
-/// YOLO detection label files: one line per box, <c>class cx cy w h</c>, all normalised to the image. The panel model has one class (0 = panel);
-/// lines of any other class are ignored, so a two-class file from an older export still reads as its panels.
-/// </summary>
 internal static class YoloLabels
 {
     public const int PanelClass = 0;
@@ -45,7 +41,6 @@ internal static class YoloLabels
         File.WriteAllText(path, sb.ToString());
     }
 
-    /// <summary>Keeps a box inside the page (labelling tools can leave a pixel or two outside).</summary>
     public static PanelRect Clamp(PanelRect r)
     {
         double x = Math.Clamp(r.X, 0, 1), y = Math.Clamp(r.Y, 0, 1);

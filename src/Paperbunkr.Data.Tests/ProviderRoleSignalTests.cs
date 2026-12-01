@@ -6,9 +6,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>What ComicVine and Metron can tell role detection. Neither API has a role field (ComicVine's documented issue and story-arc fields
-/// contain none); what they do give is each issue's story title and a one-line summary, which matter most for issues the library does not own
-/// yet - those have no title of their own.</summary>
 public sealed class ProviderRoleSignalTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_provider_roles_{Guid.NewGuid():N}.db");
@@ -26,8 +23,6 @@ public sealed class ProviderRoleSignalTests : IDisposable
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { File.Delete(_dbPath); } catch (IOException) { }
     }
-
-    // -- parsing --
 
     [Fact]
     public void ComicVine_KeepsTheIssueNameAndDeck_AsTitleAndSummary()
@@ -70,8 +65,6 @@ public sealed class ProviderRoleSignalTests : IDisposable
         Assert.Equal(expectedTitle, issue.Title);
     }
 
-    // -- detector --
-
     private static MemberRoleFacts Facts(string? summary = null, string? title = null, string? series = "Amazing Spider-Man") =>
         new(null, title, series, "5", null, "Amazing Spider-Man", 2, 10, summary);
 
@@ -93,8 +86,6 @@ public sealed class ProviderRoleSignalTests : IDisposable
         Assert.Equal(EventMembershipRole.TieIn, summaryOverSeries!.Role);
     }
 
-    // -- end to end: an issue the library does not own has no title of its own --
-
     [Fact]
     public async Task ATitleFromTheProvider_LetsRoleDetectionWorkOnAnIssueTheLibraryDoesNotOwn()
     {
@@ -109,9 +100,9 @@ public sealed class ProviderRoleSignalTests : IDisposable
 
         var items = list.Items.OrderBy(i => i.SortOrder).ToList();
         Assert.Null(items[0].Role);
-        Assert.Equal(EventMembershipRole.Aftermath, items[1].Role);                    // a placeholder: only the provider knew its title
+        Assert.Equal(EventMembershipRole.Aftermath, items[1].Role);
         Assert.Equal(RoleAssignmentSource.Auto, items[1].RoleSource);
-        Assert.Null(items[2].Role);                                                      // a summary is only a suggestion
+        Assert.Null(items[2].Role);
         Assert.Equal(EventMembershipRole.Epilogue, items[2].SuggestedRole);
     }
 

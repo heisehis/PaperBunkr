@@ -12,10 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <param name="Scanned">Books whose file was opened.</param>
-/// <param name="Updated">Books that gained at least one field.</param>
-/// <param name="Failed">Files that were missing or could not be parsed.</param>
-/// <param name="FieldsFilled">Total fields filled across all books.</param>
 public sealed record BookMetadataRefreshResult(int Scanned, int Updated, int Failed, int FieldsFilled)
 {
     public string Describe() => Updated == 0
@@ -24,11 +20,6 @@ public sealed record BookMetadataRefreshResult(int Scanned, int Updated, int Fai
           + (Failed == 0 ? string.Empty : $" ({Failed} unreadable)");
 }
 
-/// <summary>
-/// "Refresh metadata from files" (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §4.1): re-reads each book's
-/// file and fills only <b>empty</b> fields through <see cref="BookMetadataApplier"/>, so it never overwrites a value (and never re-adds
-/// a field the user cleared by hand). Runs as a scheduled task (first run soon after the migration, then weekly) and from the Books menu.
-/// </summary>
 public sealed class BookMetadataRefreshService
 {
     private const int BatchSize = 20;
@@ -40,7 +31,6 @@ public sealed class BookMetadataRefreshService
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal BookMetadataRefreshService(Func<PaperbunkrDbContext> contextFactory)
     {
         _contextFactory = contextFactory;

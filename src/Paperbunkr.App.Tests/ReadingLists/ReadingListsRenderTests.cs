@@ -14,8 +14,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.Tests.ReadingLists;
 
-/// <summary>Not an assertion: with PB_RENDER_OUT set, writes the gallery and an open list as PNGs in each theme for a human look
-/// (docs/superpowers/specs/2026-10-20-reading-lists-visual-identity-design.md §5).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingListsRenderTests : IDisposable
 {
@@ -128,14 +126,12 @@ public class ReadingListsRenderTests : IDisposable
         }
     }
 
-    /// <summary>Daylight is a light skin: ThemeService sets the application's theme variant from the skin's mode, so the render does too.</summary>
     private static IDisposable UseVariant(string theme)
     {
         var app = Application.Current!;
         var before = app.RequestedThemeVariant;
         bool light = theme == "daylight";
         app.RequestedThemeVariant = light ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
-        // The skin's hero fade colours (theme.json heroGradientStart/End), which the foundation harness does not apply: Daylight fades to its cream, not black.
         object? start = null, end = null;
         bool hadStart = app.Resources.TryGetResource("PbHeroGradientStartColor", null, out start);
         bool hadEnd = app.Resources.TryGetResource("PbHeroGradientEndColor", null, out end);
@@ -190,7 +186,6 @@ public class ReadingListsRenderTests : IDisposable
             Theming.FoundationStyleTests.WithFoundation(theme, () =>
             {
                 using var variant = UseVariant(theme);
-                // A dark, busy backdrop like a blurred cover.
                 var art = new Border
                 {
                     Width = 1000, Height = 500,

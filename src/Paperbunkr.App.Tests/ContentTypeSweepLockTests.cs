@@ -7,10 +7,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The publisher sweep must never overwrite a decision (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md): before provenance it
-/// could not tell a deliberate "Unknown" from a never-classified series and would reclassify it as soon as a publisher matched.
-/// </summary>
 public class ContentTypeSweepLockTests : IDisposable
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");

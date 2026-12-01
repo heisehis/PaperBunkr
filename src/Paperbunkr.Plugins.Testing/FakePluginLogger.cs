@@ -1,6 +1,5 @@
 namespace Paperbunkr.Plugins.Testing;
 
-/// <summary>Recording <see cref="IPluginLogger"/> for tests; shared by reference across environment clones and thread-safe (hooks log from background threads).</summary>
 public sealed class FakePluginLogger : IPluginLogger
 {
     private readonly object _gate = new();

@@ -9,14 +9,8 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The map's List view (docs/superpowers/specs/2026-11-11-continuity-list-atlas-views-design.md §1). Rows and headers are real controls in
-/// a virtualizing ListBox; this code-behind syncs the ListBox selection with the map's shared selection, pins the top section's header,
-/// marks the current section in the jump bar, and turns Enter / double-click into the inspector / reader.
-/// </summary>
 public partial class EventListView : UserControl
 {
-    /// <summary>Below this width the jump bar shrinks to a strip of progress marks (§1 "Responsive").</summary>
     private const double NarrowWidth = 900;
 
     private EventMapViewModel? _vm;
@@ -133,7 +127,6 @@ public partial class EventListView : UserControl
                 e.Handled = true;
                 break;
             case Key.Left when Rows.SelectedItem is EventListIssueItem row:
-                // Left on a row goes to its section header.
                 Rows.SelectedItem = _vm.HeaderFor(row.SectionKey);
                 Rows.ScrollIntoView(Rows.SelectedItem!);
                 e.Handled = true;
@@ -162,14 +155,12 @@ public partial class EventListView : UserControl
             return;
         }
 
-        // Scroll past the end first, then back to the header, so it lands at the top rather than the bottom of the viewport.
         Rows.ScrollIntoView(_vm.ListItems.Count - 1);
         Rows.ScrollIntoView(index);
         Rows.SelectedItem = header;
         Dispatcher.UIThread.Post(UpdatePinnedHeader);
     }
 
-    /// <summary>Pins the header of the section that owns the top visible row; hides it when that section's own header is on screen.</summary>
     private void UpdatePinnedHeader()
     {
         if (_vm is null)

@@ -15,7 +15,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The real main window: the arrow keys move around the nav rail, Right goes into the screen, and a Left that runs out of screen lands on the rail.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class NavRailKeyboardTests : IDisposable
 {
@@ -80,7 +79,6 @@ public class NavRailKeyboardTests : IDisposable
             Assert.NotNull(inside);
             Assert.False(rail.Contains(inside as Button), "Right left the rail");
 
-            // On a screen with no text fields (Insights), its first tab has nothing to its left, so a Left there goes to the rail.
             vm.GoInsightsCommand.Execute(null);
             RunLayout(window);
             var today = window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("tab") && b.IsEffectivelyVisible && Equals(b.Content, "Today"));
@@ -96,7 +94,6 @@ public class NavRailKeyboardTests : IDisposable
         });
     }
 
-    // Enter only: the headless harness does not click a plain Button on Space (it does not, with or without the app's input host), so Space cannot be checked here.
     [Fact]
     public void EnterOnARailButton_OpensItsScreen()
     {

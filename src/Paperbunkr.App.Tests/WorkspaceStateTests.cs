@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Round-trip and defensive-deserialization coverage for <see cref="WorkspaceStateJson"/>
-/// (docs/superpowers/specs/2026-09-03-library-saved-workspaces-design.md).
-/// </summary>
 public class WorkspaceStateTests
 {
     [Fact]
@@ -59,7 +55,6 @@ public class WorkspaceStateTests
     [Fact]
     public void MissingKey_FallsBackToAppDefault_ForThatFieldOnly()
     {
-        // Only ViewMode present - every other field must land on its default.
         var state = WorkspaceStateJson.DeserializeLibrary("{\"ViewMode\":\"DetailsTable\"}");
 
         Assert.Equal(LibraryViewMode.DetailsTable, state.ViewMode);

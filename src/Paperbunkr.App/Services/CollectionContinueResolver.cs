@@ -9,15 +9,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>The collection the Home hero card is about, and where its "Continue" chip goes (null issue = no chip).</summary>
 public sealed record CollectionHero(int CollectionId, int? ContinueIssueId, string? ContinueLabel);
 
-/// <summary>
-/// Which collection you read from most recently and its next unread issue (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md, Home hero). Recency is the
-/// newest <see cref="Issue.OpenedTime"/> among a collection's members (a series member's issues, or a standalone issue member). The next unread issue is the first
-/// manual member in collection order that has one (a series' first unread issue by number; a standalone issue when unread); books and rule-matched members are skipped.
-/// Unread uses the same test the series cards use: <c>LastPageRead</c> null or 0. One pass over the manual items, no per-row queries.
-/// </summary>
 public static class CollectionContinueResolver
 {
     public static CollectionHero? GetHero(PaperbunkrDbContext context, IReadOnlyList<int> collectionIds)
@@ -37,7 +30,7 @@ public static class CollectionContinueResolver
 
         int? bestCollection = null;
         DateTime best = DateTime.MinValue;
-        foreach (int collectionId in collectionIds) // the caller's order breaks ties
+        foreach (int collectionId in collectionIds)
         {
             DateTime newest = DateTime.MinValue;
             foreach (var item in items.Where(i => i.CollectionId == collectionId))

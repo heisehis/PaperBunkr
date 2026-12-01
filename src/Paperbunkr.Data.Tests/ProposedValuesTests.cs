@@ -3,7 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary><see cref="ProposedValues"/> (docs/superpowers/specs/2026-10-11-proposed-values-design.md): which values count as proposed, and what committing them does.</summary>
 public class ProposedValuesTests
 {
     private static MetadataProposal Proposal(MetadataProposalField field, string value, MetadataProposalStatus status = MetadataProposalStatus.Accepted, int minutesAgo = 0) =>
@@ -17,8 +16,6 @@ public class ProposedValuesTests
     }
 
     private static IReadOnlyCollection<MetadataProposalField> All => ProposedValues.CommittableFields;
-
-    // --- Which values count ---
 
     [Fact]
     public void AnAcceptedProposalForAnEmptyField_IsProposed()
@@ -80,8 +77,6 @@ public class ProposedValuesTests
         Assert.False(ProposedValues.Has(issue, All));
     }
 
-    // --- The field list ---
-
     [Fact]
     public void ParseFields_ReadsACommaOrSemicolonList_IgnoringCaseAndSpaces()
     {
@@ -119,8 +114,6 @@ public class ProposedValuesTests
         Assert.False(ProposedValues.Has(issue, [MetadataProposalField.Year]));
         Assert.True(ProposedValues.Has(issue, [MetadataProposalField.Year, MetadataProposalField.Number]));
     }
-
-    // --- Commit ---
 
     [Fact]
     public void Commit_WritesEveryProposedValueIntoItsField()

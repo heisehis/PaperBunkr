@@ -5,10 +5,6 @@ using Microsoft.Data.Sqlite;
 
 namespace Paperbunkr.App.Services.Dictionary;
 
-/// <summary>
-/// The offline dictionary file (docs/superpowers/specs/2026-10-27-books-slice4b-dictionary-design.md §2): one SQLite file with
-/// <c>entries(lemma, pos, sense_no, definition, example)</c> and <c>exceptions(form, lemma)</c>, built once from WordNet and then only read.
-/// </summary>
 public sealed class DictionaryDatabase : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -89,7 +85,6 @@ public sealed class DictionaryDatabase : IDisposable
         return new DictionaryDatabase(connection);
     }
 
-    /// <summary>Senses of a lemma, parts of speech in noun, verb, adjective, adverb order and senses in WordNet's own (most common first) order.</summary>
     public IReadOnlyList<DictionaryEntry> Entries(string lemma)
     {
         var list = new List<DictionaryEntry>();

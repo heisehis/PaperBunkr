@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="BulkBookPropertiesScreenViewModel"/> - the multi-book editor
-/// (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-design.md, component b). Only
-/// ticked fields are written; series applies to every selected book; emptied old series prune;
-/// one multi-id undo entry.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BulkBookPropertiesScreenViewModelTests : IDisposable
 {
@@ -66,12 +60,12 @@ public class BulkBookPropertiesScreenViewModelTests : IDisposable
         var vm = CreateViewModel();
         vm.Load(new[] { a, b });
 
-        vm.Author = "NewAuthor"; // auto-stages Author only
+        vm.Author = "NewAuthor";
         vm.SaveCommand.Execute(null);
 
         Assert.Equal("NewAuthor", GetBook(a).Author);
         Assert.Equal("NewAuthor", GetBook(b).Author);
-        Assert.Equal("SumA", GetBook(a).Summary); // untouched
+        Assert.Equal("SumA", GetBook(a).Summary);
         Assert.Equal("SumB", GetBook(b).Summary);
     }
 
@@ -102,7 +96,7 @@ public class BulkBookPropertiesScreenViewModelTests : IDisposable
         var vm = CreateViewModel();
         vm.Load(new[] { a, b });
 
-        vm.Summary = "only summary"; // stage summary, leave Author prefilled+unstaged
+        vm.Summary = "only summary";
         vm.SaveCommand.Execute(null);
 
         Assert.Equal("Same", GetBook(a).Author);
@@ -135,7 +129,7 @@ public class BulkBookPropertiesScreenViewModelTests : IDisposable
         var vm = CreateViewModel();
         vm.Load(new[] { a, b });
 
-        vm.SeriesName = ""; // OnSeriesNameChanged still stages it (a real edit from a prefilled "S")
+        vm.SeriesName = "";
         vm.SaveCommand.Execute(null);
 
         Assert.Null(GetBook(a).BookSeriesId);

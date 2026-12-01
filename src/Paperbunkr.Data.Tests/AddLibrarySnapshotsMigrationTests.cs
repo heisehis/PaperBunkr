@@ -3,13 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddLibrarySnapshots</c> migration (docs/superpowers/specs/2026-09-22-insights-
-/// backlog-burndown-design.md) applies cleanly on a full migrate and that the new schema round-trips,
-/// including the <c>SnapshotDate</c> unique index. A full down-migrate is deliberately not tested here,
-/// same reasoning as <see cref="AddReadingEventLogMigrationTests"/> - the shared migration chain has a
-/// pre-existing orphan-column rollback bug unrelated to this migration.
-/// </summary>
 public class AddLibrarySnapshotsMigrationTests : IDisposable
 {
     private readonly string _dbPath;

@@ -3,11 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddEventChronology</c> migration (docs/superpowers/specs/2026-09-27-continuity-map-design.md §1): the new
-/// <c>StoryEvent</c> columns are nullable and unset, and the relation-dismissal table accepts rows and cascades with its events.
-/// Forward-only.
-/// </summary>
 public class AddEventChronologyMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_event_chronology_migration_test_{Guid.NewGuid():N}.db");

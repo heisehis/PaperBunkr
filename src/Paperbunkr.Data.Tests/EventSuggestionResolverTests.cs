@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="EventSuggestionResolver"/> (docs/superpowers/specs/2026-08-27-metadata-
-/// model-phase4e-format-signal-suggestions-design.md) against a real SQLite database.
-/// </summary>
 public class EventSuggestionResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -100,9 +96,7 @@ public class EventSuggestionResolverTests : IDisposable
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesId = SeedSeries(context, "Avengers");
-        // Right Format, but no date range and no text match -> not suggested.
         SeedIssue(context, seriesId, "1", format: "Annual", year: 2015);
-        // Right Format + Story Arc names the event -> suggested.
         SeedIssue(context, seriesId, "2", format: "Special", year: 1990, storyArc: "Part of Secret Wars crossover");
         int eventId = SeedEvent(context, "Secret Wars");
 

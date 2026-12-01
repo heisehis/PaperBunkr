@@ -2,10 +2,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ListFieldTokens"/>, the shared tokenizer backing every bulk-edit list-field
-/// diff/merge (docs/superpowers/specs/2026-08-07-bulk-issue-editing-design.md §4).
-/// </summary>
 public class ListFieldTokensTests
 {
     [Fact]

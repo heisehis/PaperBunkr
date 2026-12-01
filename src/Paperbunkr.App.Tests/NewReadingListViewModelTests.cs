@@ -10,11 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The New Reading List dialog (docs/superpowers/specs/2026-08-28-reading-lists-screen-redesign-
-/// design.md → v2). Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp
-/// SQLite file, same pattern as <see cref="ReadingListsScreenViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class NewReadingListViewModelTests : IDisposable
 {
@@ -128,10 +123,8 @@ public class NewReadingListViewModelTests : IDisposable
         Assert.True(vm.CanCreate);
 
         vm.SelectMethodCommand.Execute("Event");
-        Assert.False(vm.CanCreate); // Event needs a selection first
+        Assert.False(vm.CanCreate);
     }
-
-    // --- SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md) ---
 
     [Fact]
     public void ArcSourceText_RoundTripsAndIgnoresUnknownText()

@@ -5,7 +5,6 @@ using Avalonia.Data.Converters;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>The Library's collection banner (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md). DataContext is the Library view model.</summary>
 public partial class CollectionBanner : UserControl
 {
     public CollectionBanner()
@@ -14,7 +13,6 @@ public partial class CollectionBanner : UserControl
     }
 }
 
-/// <summary>"more" / "less" for the banner's description toggle.</summary>
 public sealed class BannerMoreLessConverter : IValueConverter
 {
     public static readonly BannerMoreLessConverter Instance = new();

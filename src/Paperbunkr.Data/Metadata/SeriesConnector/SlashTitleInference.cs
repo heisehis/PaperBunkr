@@ -4,17 +4,11 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.SeriesConnector;
 
-/// <summary>
-/// L3, team-up titles (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.2): "Avengers/X-Men" or "Batman/Superman:
-/// World's Finest" names two or three series. Each named series you own (the volume sharing most years with the team-up) is linked to it as
-/// a Crossover. The only local rule allowed across publishers ("Batman/Teenage Mutant Ninja Turtles").
-/// </summary>
 public static class SlashTitleInference
 {
     public const decimal Confidence = 0.8m;
     public const string Reason = "Team-up title";
 
-    /// <summary>The 2-3 series names in a slash title, or empty. A trailing ": subtitle" is kept as a second try for the last name.</summary>
     public static IReadOnlyList<string> Parts(string name)
     {
         string bare = EventSpineResolver.StripYear(name);

@@ -3,10 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Relink suggestions and the duplicate-keeper ranking (docs/superpowers/specs/2026-10-06-smart-features-design.md §5.1, §5.2). Both
-/// are pure over <see cref="Issue"/> rows, so they are tested without a database.
-/// </summary>
 public class LibraryHygieneResolverTests
 {
     private static int _nextId = 1;
@@ -24,8 +20,6 @@ public class LibraryHygieneResolverTests
         PageCount = pages,
         FileIsMissing = missing,
     };
-
-    // ----- Missing-file matches -----
 
     [Fact]
     public void Match_SameSizeAndPageCount_IsExact_EvenUnderADifferentSeriesName()
@@ -95,8 +89,6 @@ public class LibraryHygieneResolverTests
         Assert.Equal(exact.Id, match.MissingIssueId);
         Assert.Equal(MissingFileMatchTier.Exact, match.Tier);
     }
-
-    // ----- Duplicate keeper -----
 
     private static Issue Copy(string path, int? pages, long? size, DateTime? added = null) => new()
     {

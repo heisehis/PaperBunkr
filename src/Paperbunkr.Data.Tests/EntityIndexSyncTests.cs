@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="EntityIndexSync"/> (docs/superpowers/specs/2026-11-10-series-structure-and-discovery-plan.md D1.1): one call keeps all four derived
-/// indexes in step with an issue's text fields, the rebuild runs once per version, and an entity with a custom image survives pruning.
-/// </summary>
 public class EntityIndexSyncTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_entity_index_test_{Guid.NewGuid():N}.db");
@@ -142,8 +138,6 @@ public class EntityIndexSyncTests : IDisposable
         Assert.Single(context.Creators);
     }
 
-    // ---- set-based engine (EntityIndexBulk) ----
-
     [Fact]
     public void Bulk_SecondRunChangesNothing()
     {
@@ -158,9 +152,9 @@ public class EntityIndexSyncTests : IDisposable
 
         Assert.True(first > 0);
         Assert.Equal(0, second);
-        Assert.Equal(8, context.Characters.Count()); // Storm + Hero 0..6
+        Assert.Equal(8, context.Characters.Count());
         Assert.Equal(30, context.CharacterAppearances.Count(a => a.Character!.Name == "Storm"));
-        Assert.Equal(6, context.Creators.Count()); // Claremont + Artist 0..4
+        Assert.Equal(6, context.Creators.Count());
     }
 
     [Fact]
@@ -234,7 +228,7 @@ public class EntityIndexSyncTests : IDisposable
         Assert.NotNull(id);
         Assert.Equal("Brent Bristol", context.Creators.Single(c => c.Id == id).Name);
         Assert.Contains(context.CreatorCredits, c => c.IssueId == a && c.CreatorId == id && c.Role == "Penciller");
-        Assert.Null(context.Creators.FirstOrDefault(c => c.Name == "Robert Kirkman")); // only the issues that mention the name were indexed
+        Assert.Null(context.Creators.FirstOrDefault(c => c.Name == "Robert Kirkman"));
         Assert.Null(EntityNameLookup.FindOrIndex(context, ComicMetadataEntityKind.Creator, "Nobody At All"));
     }
 }

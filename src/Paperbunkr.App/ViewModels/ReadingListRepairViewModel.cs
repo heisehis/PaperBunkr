@@ -11,12 +11,6 @@ using Paperbunkr.Data.ReadingLists.Matching;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Library Health's "Reading list repairs" section (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §6, decision Q14):
-/// entries that read "missing" although the comic is in the library, shown first and linked only on Apply. On demand like Publisher
-/// logos - nothing is checked until the user asks. What it found but does not touch (titles split over several series rows, placeholders
-/// no list uses) is listed for information.
-/// </summary>
 public sealed partial class ReadingListRepairViewModel : ObservableObject
 {
     private const int MaxRows = 500;
@@ -28,7 +22,6 @@ public sealed partial class ReadingListRepairViewModel : ObservableObject
         _contextFactory = contextFactory ?? PaperbunkrDb.CreateContext;
     }
 
-    /// <summary>"List · what was asked for → the comic found", one per entry Apply would link.</summary>
     public ObservableCollection<RepairRelink> Relinks { get; } = new();
 
     public ObservableCollection<string> SplitSeries { get; } = new();
@@ -57,7 +50,6 @@ public sealed partial class ReadingListRepairViewModel : ObservableObject
         var p => $"· {p.Relinks.Count} entries can be linked",
     };
 
-    /// <summary>What the check saw and leaves alone, as sentences; empty when there is nothing to say.</summary>
     public string Notes
     {
         get
@@ -94,7 +86,6 @@ public sealed partial class ReadingListRepairViewModel : ObservableObject
 
     public bool HasNotes => Notes.Length > 0;
 
-    /// <summary>Looks, changes nothing.</summary>
     [RelayCommand]
     private async Task Check()
     {
@@ -123,7 +114,6 @@ public sealed partial class ReadingListRepairViewModel : ObservableObject
         }
     }
 
-    /// <summary>Links what the last check showed (re-evaluated against the library as it is now), in one transaction, then checks again.</summary>
     [RelayCommand]
     private async Task Apply()
     {

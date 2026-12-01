@@ -3,13 +3,8 @@ using System.Text;
 
 namespace Paperbunkr.Daemon.Clients;
 
-/// <summary>
-/// Info-hashes, needed because qBittorrent's API doesn't return the hash of a torrent it was just handed: the daemon has to know it in
-/// advance to find the torrent again (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §5). Always lower-case hex (40 chars).
-/// </summary>
 public static class TorrentHash
 {
-    /// <summary>The <c>btih</c> from a magnet URI, accepting the 40-char hex form and the 32-char base32 form.</summary>
     public static string? FromMagnet(string magnet)
     {
         if (!magnet.StartsWith("magnet:", StringComparison.OrdinalIgnoreCase))
@@ -42,7 +37,6 @@ public static class TorrentHash
         return null;
     }
 
-    /// <summary>SHA-1 of the bencoded <c>info</c> dictionary of a <c>.torrent</c> file; <c>null</c> when it isn't a valid torrent.</summary>
     public static string? FromTorrentFile(byte[] data)
     {
         try
@@ -67,7 +61,6 @@ public static class TorrentHash
         }
         catch (Exception ex) when (ex is IndexOutOfRangeException or FormatException or ArgumentOutOfRangeException or OverflowException)
         {
-            // a malformed torrent is simply "not a torrent"
         }
 
         return null;

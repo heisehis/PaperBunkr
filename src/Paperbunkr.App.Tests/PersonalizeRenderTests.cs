@@ -13,10 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Appearance > Personalize rendered with the app styles (docs/superpowers/specs/2026-11-06-personalization-design.md): the controls are there and named,
-/// and with PB_RENDER_OUT set it writes PNGs per theme and at 110 % text for a human look.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PersonalizeRenderTests : IDisposable
 {
@@ -57,7 +53,6 @@ public class PersonalizeRenderTests : IDisposable
     }
 
 
-    /// <summary>The app's form-control and typography styles (SuggestBox template, type classes), which <c>AppStyles()</c> does not load.</summary>
     private static IDisposable FormStyles()
     {
         var includes = new[] { "Typography", "FormControls" }

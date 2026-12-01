@@ -8,11 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Real adapter tests for <see cref="PaperbunkrBrowser.SelectComics"/> - the gap-closure addition
-/// that replaced its documented no-op (docs/superpowers/specs/2026-08-30-plugin-api-automation-
-/// gaps-design.md). Same fixture convention as <see cref="PaperbunkrApplicationTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class PaperbunkrBrowserTests : IDisposable
 {
@@ -60,7 +55,7 @@ public sealed class PaperbunkrBrowserTests : IDisposable
     {
         var (_, issueIds) = SeedThreeIssues();
         var vm = new MainViewModel();
-        vm.GoLibraryCommand.Execute(null); // populates IssueList.Rows
+        vm.GoLibraryCommand.Execute(null);
         var browser = new PaperbunkrBrowser(vm);
 
         using var context = PaperbunkrDb.CreateContext();

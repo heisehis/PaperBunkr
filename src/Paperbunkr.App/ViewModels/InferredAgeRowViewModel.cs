@@ -4,12 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One row in the Timeline mode's "Review inferred ages" panel (docs/superpowers/specs/2026-08-27-
-/// metadata-model-phase4g-age-progression-design.md) - an issue whose comic age is currently only
-/// inferred from its year. Accept writes the CE-style label into <c>Issue.BookAge</c>, making it
-/// authoritative.
-/// </summary>
 public partial class InferredAgeRowViewModel : ViewModelBase
 {
     private readonly Action<InferredAgeRowViewModel> _onAccept;

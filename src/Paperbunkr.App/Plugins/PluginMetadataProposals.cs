@@ -8,13 +8,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// Turns a plugin metadata provider's answer into review-queue proposals (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-
-/// pitch-completion-design.md §C). Unlike a built-in provider link, nothing is applied and nothing is stored as a link: each field the plugin
-/// supplied that differs from the series becomes a <b>Pending</b> proposal (source <see cref="MetadataProposalSource.Other"/>), so the user
-/// approves every change. A status the app doesn't recognise is dropped rather than proposed as Unknown; the same pending value isn't
-/// proposed twice.
-/// </summary>
 public static class PluginMetadataProposals
 {
     public static int Create(PaperbunkrDbContext context, int seriesId, PluginSeriesMetadata metadata)

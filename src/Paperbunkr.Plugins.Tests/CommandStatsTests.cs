@@ -3,11 +3,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// Command telemetry (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md §2): the stats
-/// arithmetic and wording, and that they're really recorded by running real <c>.csx</c> commands through the
-/// engine and the domain-hook dispatcher.
-/// </summary>
 public sealed class CommandStatsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "paperbunkr-command-stats-tests-" + Guid.NewGuid().ToString("N"));
@@ -21,8 +16,6 @@ public sealed class CommandStatsTests : IDisposable
     }
 
     private static TimeSpan Ms(double ms) => TimeSpan.FromMilliseconds(ms);
-
-    // ---- the arithmetic ----
 
     [Fact]
     public void A_new_command_has_no_data_and_says_nothing()
@@ -99,8 +92,6 @@ public sealed class CommandStatsTests : IDisposable
         Assert.Equal(Ms(4000), s.Total);
     }
 
-    // ---- the wording ----
-
     [Theory]
     [InlineData(1, 45, 45, 0, 0, 0, "1 run · avg 45 ms · max 45 ms")]
     [InlineData(12, 45, 210, 1, 0, 0, "12 runs · avg 45 ms · max 210 ms · 1 failed")]
@@ -130,8 +121,6 @@ public sealed class CommandStatsTests : IDisposable
     {
         Assert.Equal(expected, CommandStatsSnapshot.Format(Ms(ms)));
     }
-
-    // ---- recorded by real commands ----
 
     private void WritePlugin(string key, string hook, string script)
     {
@@ -220,8 +209,6 @@ public sealed class CommandStatsTests : IDisposable
         Assert.False(Discover().AllCommands.Single().Stats.Snapshot().HasData);
     }
 
-    // ---- recorded by the dispatcher ----
-
     private static ReadingListChangedHookGlobals Change(IPluginEnvironment env) => new()
     {
         Environment = env, ListId = 1, ListName = "x", Kind = ReadingListChangeKind.Added,
@@ -254,13 +241,12 @@ public sealed class CommandStatsTests : IDisposable
 
         var s = engine.AllCommands.Single().Stats.Snapshot();
         Assert.Equal(1, s.TimedOut);
-        Assert.Equal(1, s.Failures);   // the cancellation surfaces as the run's exception
+        Assert.Equal(1, s.Failures);
     }
 
     [Fact]
     public async Task Every_dropped_event_is_counted_even_though_it_is_only_reported_once()
     {
-        // The script marks when it has actually started (a cold Roslyn compile can take far longer than any fixed delay).
         string started = Path.Combine(Path.GetTempPath(), "paperbunkr-stats-started-" + Guid.NewGuid().ToString("N"));
         WritePlugin("stubborn", PluginHooks.ReadingListChanged,
             "System.IO.File.WriteAllText(@\"" + started + "\", \"1\"); System.Threading.Thread.Sleep(1500); return null;");
@@ -271,7 +257,7 @@ public sealed class CommandStatsTests : IDisposable
         dispatcher.Dispatch(PluginHooks.ReadingListChanged, Change);
         for (int i = 0; i < 300 && !File.Exists(started); i++)
         {
-            await Task.Delay(100);                                // wait until the first is genuinely running
+            await Task.Delay(100);
         }
 
         Assert.True(File.Exists(started));
@@ -280,7 +266,6 @@ public sealed class CommandStatsTests : IDisposable
             dispatcher.Dispatch(PluginHooks.ReadingListChanged, Change);
         }
 
-        // Six queued into room for two: four dropped, one report.
         Assert.Equal(4, engine.AllCommands.Single().Stats.Snapshot().Dropped);
         Assert.Single(problems, p => p.Kind == DomainHookProblemKind.EventsDropped);
         Assert.True(await dispatcher.WaitForIdleAsync(TimeSpan.FromSeconds(30)));

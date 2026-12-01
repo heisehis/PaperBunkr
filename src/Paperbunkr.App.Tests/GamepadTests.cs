@@ -2,10 +2,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The poller's slot handling and its hand-off to the input service (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md section 3, docs/superpowers/specs/2026-10-03-input-service-design.md §5.5).
-/// The button/stick/trigger mapping itself is tested in <see cref="GamepadInputProcessorTests"/>. Real controllers are the user's on-screen check.
-/// </summary>
 public class GamepadTests
 {
     private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(16);
@@ -33,11 +29,11 @@ public class GamepadTests
         var source = new FakeSource();
         var poller = new GamepadPoller(source, (_, _) => { });
 
-        poller.Poll(TimeSpan.FromSeconds(2));       // first probe (all four slots)
+        poller.Poll(TimeSpan.FromSeconds(2));
         int afterFirst = source.Probes;
         for (int i = 0; i < 100; i++)
         {
-            poller.Poll(Frame);                      // 1.6 s of polling: no probing
+            poller.Poll(Frame);
         }
 
         Assert.Equal(4, afterFirst);
@@ -57,7 +53,6 @@ public class GamepadTests
         poller.Poll(Frame);
 
         Assert.Equal(2, poller.ConnectedSlot);
-        // The release matters as much as the press: the service needs it to count the next press as a new one.
         Assert.Equal([GamepadButtons.A, GamepadButtons.None], states.Select(s => s.Buttons));
     }
 
@@ -103,11 +98,11 @@ public class GamepadTests
         var source = new FakeSource { ConnectedSlot = 0, State = Pad(GamepadButtons.A) };
         var poller = new GamepadPoller(source, (s, t) => service.ProcessGamepad(s, t), service.ResetGamepad);
 
-        poller.Poll(TimeSpan.FromSeconds(2));   // connects; A is down
+        poller.Poll(TimeSpan.FromSeconds(2));
         source.State = Pad();
-        poller.Poll(Frame);                     // released
+        poller.Poll(Frame);
         source.State = Pad(GamepadButtons.A);
-        poller.Poll(Frame);                     // pressed again: a second turn
+        poller.Poll(Frame);
 
         Assert.Equal([InputActionIds.NextPage, InputActionIds.NextPage], seen);
     }
@@ -118,7 +113,7 @@ public class GamepadTests
         var tuning = new InputTuning();
 
         Assert.False(Pad().HasInput(tuning));
-        Assert.False(Pad(lx: 3000, ly: 3000, rx: -3000, lt: 10).HasInput(tuning));   // inside every dead zone
+        Assert.False(Pad(lx: 3000, ly: 3000, rx: -3000, lt: 10).HasInput(tuning));
         Assert.True(Pad(GamepadButtons.Start).HasInput(tuning));
         Assert.True(Pad(rt: 255).HasInput(tuning));
         Assert.True(Pad(lx: short.MaxValue).HasInput(tuning));

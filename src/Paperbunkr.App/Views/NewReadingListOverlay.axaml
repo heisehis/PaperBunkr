@@ -13,8 +13,6 @@
              x:DataType="vm:NewReadingListViewModel">
 
     <UserControl.Styles>
-        <!-- Build-method option cards (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §10): a 2x2 grid of icon cards;
-             same four methods and behaviour as before. -->
         <Style Selector="Button.method">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -98,7 +96,6 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Arc sub-panel -->
             <StackPanel Spacing="8" IsVisible="{Binding IsArcMethod}">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                     <pbc:SuggestBox Grid.Column="0" IsStrict="True" Suggestions="{Binding ArcSourceNames}"
@@ -120,7 +117,6 @@
                 </ItemsControl>
             </StackPanel>
 
-            <!-- Event sub-panel -->
             <StackPanel Spacing="6" IsVisible="{Binding IsEventMethod}">
                 <TextBlock Classes="fieldLabel" Text="STORY EVENT" />
                 <pbc:SuggestBox IsStrict="True" Suggestions="{Binding StoryEventNames}" Text="{Binding SelectedStoryEventText}"

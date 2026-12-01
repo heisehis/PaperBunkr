@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>Why two story events look like the same arc, strongest first.</summary>
 public enum DuplicateEvidence
 {
     SharedProviderId,
@@ -15,26 +14,18 @@ public enum DuplicateEvidence
     OverlapOnly,
 }
 
-/// <summary>A possible duplicate pair. <see cref="IsSilent"/> pairs are merged without asking; the rest go to the review list.</summary>
 public sealed record DuplicatePair(
     int EventAId, string EventAName, int EventBId, string EventBName,
     DuplicateEvidence Evidence, bool IsSilent, string Reason, string KeptName);
 
-/// <summary>One row of the Story Events sidebar's "Possible duplicates": a pair, or a single event whose sources disagree.</summary>
 public sealed record StoryEventReviewItem(
     int EventAId, string EventAName, int? EventBId, string? EventBName, string Reason, string? KeptName)
 {
     public bool IsConflictOnly => EventBId is null;
 }
 
-/// <summary>
-/// Finds story events that are the same arc (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §2). Local only - no
-/// network; <see cref="StoryEventIdCompletion"/> fills the provider ids this reads. Candidates come only from shared ids, shared name
-/// keys and shared member issues, never an all-against-all comparison.
-/// </summary>
 public static class StoryEventIdentityResolver
 {
-    /// <summary>Shared issues ÷ the smaller event's member count needed for "overlap".</summary>
     public const double OverlapThreshold = 0.5;
 
     private sealed record Snapshot(
@@ -83,7 +74,6 @@ public static class StoryEventIdentityResolver
         return pairs;
     }
 
-    /// <summary>The review list: every non-silent pair, plus events whose sources disagree about their own ids.</summary>
     public static IReadOnlyList<StoryEventReviewItem> FindReviewItems(PaperbunkrDbContext context)
     {
         var items = FindPairs(context)
@@ -99,7 +89,6 @@ public static class StoryEventIdentityResolver
         return items;
     }
 
-    /// <summary>"Not the same": never propose or merge this pair again.</summary>
     public static void Dismiss(PaperbunkrDbContext context, int eventAId, int eventBId)
     {
         int low = Math.Min(eventAId, eventBId);
@@ -122,7 +111,6 @@ public static class StoryEventIdentityResolver
             : a.MetronId is not null && b.MetronId is not null && a.MetronId != b.MetronId ? $"Metron arc {a.MetronId} vs {b.MetronId}"
             : null;
 
-        // "Secret Wars (1984)" and "Secret Wars (2015)" share a year-stripped key but name two different arcs.
         bool nameMatch = a.Keys.Overlaps(b.Keys) && !DifferentYears(a.Name, b.Name);
         int smaller = Math.Min(a.IssueIds.Count, b.IssueIds.Count);
         int shared = a.IssueIds.Count(b.IssueIds.Contains);
@@ -168,7 +156,6 @@ public static class StoryEventIdentityResolver
         return new DuplicatePair(a.Id, a.Name, b.Id, b.Name, evidence, silent, reason, PredictKeptName(a, b));
     }
 
-    /// <summary>The name the merged event will carry - mirrors <see cref="StoryEventMerger"/>'s survivor and name rules.</summary>
     private static string PredictKeptName(Snapshot a, Snapshot b)
     {
         bool aSurvives = a.Origin != b.Origin
@@ -220,7 +207,6 @@ public static class StoryEventIdentityResolver
     private static readonly System.Text.RegularExpressions.Regex YearSuffix =
         new(@"\((?<y>(?:19|20)\d{2})\)\s*$", System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    /// <summary>Both names end in an explicit, different year: different arcs, whatever else matches.</summary>
     internal static bool DifferentYears(string a, string b)
     {
         var ya = YearSuffix.Match(a);

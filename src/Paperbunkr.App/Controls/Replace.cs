@@ -11,13 +11,6 @@ using Paperbunkr.App.Theming.Motion;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// The Replace crossfade (docs/superpowers/specs/2026-10-20-motion-system-v2-on-page-design.md Q21/Q23): when the value bound to
-/// <c>controls:Replace.On</c> changes - a tab, a range, a data set - the control fades in from 0 over <c>PbMotionReplace</c>. The first
-/// value does not animate (that is the screen arriving, which the route transition already shows); a newer change cancels the running fade;
-/// there is no outgoing half. It is a keyframe opacity animation (opacity keyframes are safe here; RenderTransform keyframes are what
-/// crash), so the control's own <c>Transitions</c> are never touched. Off plays nothing.
-/// </summary>
 public static class Replace
 {
     public static readonly AttachedProperty<object?> OnProperty =
@@ -29,7 +22,6 @@ public static class Replace
     {
         OnProperty.Changed.AddClassHandler<Control>((control, e) =>
         {
-            // A panel bound to its own "is this tab shown" flag only fades when it becomes the shown one; hiding never animates.
             if (e.OldValue is not null && !Equals(e.OldValue, e.NewValue) && e.NewValue is not false)
             {
                 Play(control);
@@ -41,7 +33,6 @@ public static class Replace
 
     public static void SetOn(Control control, object? value) => control.SetValue(OnProperty, value);
 
-    /// <summary>Fades <paramref name="control"/> in now (also used directly, e.g. by a chart when its data changes).</summary>
     public static void Play(Control control)
     {
         if (Running.TryGetValue(control, out var previous))

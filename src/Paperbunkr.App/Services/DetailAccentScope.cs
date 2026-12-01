@@ -7,13 +7,6 @@ using Paperbunkr.App.Theming;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Per-series accent for a Detail screen (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #9). Overrides the
-/// <c>PbAccent*</c> tokens on the SCREEN's own <see cref="Control.Resources"/> - so only that screen's subtree re-tints; the nav rail,
-/// toolbar and every other screen keep the skin accent - using the cover's dominant colour, contrast-adjusted against the current
-/// background with the same helper the user-picked accent override uses (text stays &gt;= 4.5:1). No palette, or the setting off,
-/// removes the overrides and the skin accent shows through.
-/// </summary>
 public static class DetailAccentScope
 {
     private static readonly string[] Keys =
@@ -22,11 +15,9 @@ public static class DetailAccentScope
         "PbOnAccentColor", "PbOnAccentBrush", "PbAccentHoverColor", "PbAccentHoverBrush",
     };
 
-    // The same two inks ThemeVocabulary derives "text on an accent fill" from, so a re-tinted Core tag chip still reads.
     private static readonly Color InkDark = Color.Parse("#241505");
     private static readonly Color InkLight = Color.Parse("#FFF8EC");
 
-    /// <summary>Applies (or clears) the scoped accent for <paramref name="cover"/>. Returns the colour used, or null when cleared.</summary>
     public static Color? Apply(Control scopeRoot, Bitmap? cover, bool enabled)
         => Apply(scopeRoot, enabled ? CoverPalette.FromBitmap(cover) : new List<Color>());
 

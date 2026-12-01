@@ -5,15 +5,8 @@ namespace Paperbunkr.Data.Books;
 
 public sealed record BookDuplicateEntry(int BookId, string Title, string? Author, BookFormat Format, string FilePath);
 
-/// <param name="Reason">"Same ISBN" or "Same title and author".</param>
-/// <param name="MixedFormats">True when the copies are different formats (an EPUB and a PDF of the same book); false for two files of one format.</param>
 public sealed record BookDuplicateGroup(string Label, string Reason, bool MixedFormats, IReadOnlyList<BookDuplicateEntry> Entries);
 
-/// <summary>
-/// Finds the same book held more than once (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §8): equal ISBN first, then equal
-/// normalised title and author (<see cref="TitleNormalizer.StripDown"/>: case, punctuation and "the"/"and" ignored). Report-only; a book belongs to at
-/// most one group, and an ISBN match wins over a title match.
-/// </summary>
 public static class BookDuplicateFinder
 {
     public static IReadOnlyList<BookDuplicateGroup> Find(IEnumerable<Book> books)

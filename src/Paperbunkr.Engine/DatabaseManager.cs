@@ -240,13 +240,12 @@ namespace cYo.Projects.ComicRack.Engine
 			if (database != null && !InitialConnectionError)
 			{
 				string text = $"{DatabaseFile}.xml";
-				Save(text); // Save the database normally
+				Save(text);
 
-				// When using a SQL database, save a temp copy of the database that includes books
 				if (Database.ComicStorage != null)
 				{
 					string temp = Path.Combine(EngineConfiguration.Default.TempPath, Path.GetFileName(text));
-					Save(temp, withBooks: true); // Save the database with books to a temporary file
+					Save(temp, withBooks: true);
 					text = temp;
 				}
 				ComicDatabase.Backup(file, text, customThumbnailPath);

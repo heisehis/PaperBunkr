@@ -43,7 +43,7 @@ public class ArcFollowServiceTests : AcquisitionTestBase
         var result = await ArcFollowService.RunAsync(Context, SpawnCv(), CancellationToken.None, Source(("Spawn", "1"), ("Spawn", "2")));
 
         Assert.Equal(1, result.ListsChecked);
-        Assert.Equal(1, result.IssuesAdded);            // issue 2 appeared in the arc since the list was built
+        Assert.Equal(1, result.IssuesAdded);
         Assert.Equal(2, result.Requested);
         Assert.Empty(result.Problems);
         Assert.Equal(2, Context.WantedIssues.Count(w => w.Status == WantedIssueStatus.Wanted));
@@ -62,7 +62,7 @@ public class ArcFollowServiceTests : AcquisitionTestBase
 
         Assert.Equal(1, again.ListsChecked);
         Assert.Equal(0, again.Requested);
-        Assert.Equal(1, Context.WantedIssues.Count());   // only the followed list's issue, and not duplicated
+        Assert.Equal(1, Context.WantedIssues.Count());
         Assert.Null(Context.ReadingLists.AsNoTracking().Single(l => l.Name == "Ignored").LastFollowedAt);
     }
 

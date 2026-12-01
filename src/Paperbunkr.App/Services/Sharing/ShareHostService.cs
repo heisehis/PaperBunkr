@@ -11,14 +11,6 @@ using Paperbunkr.Sharing.Server;
 
 namespace Paperbunkr.App.Services.Sharing;
 
-/// <summary>
-/// Owns the host side of remote sharing for the running app (docs/superpowers/specs/2026-09-19-remote-
-/// library-sharing-design.md §4/§6/§9): loads the persisted <see cref="ShareSettings"/>, builds the
-/// <see cref="ShareServer"/> over the EF-backed catalog and the archive page source, and reports
-/// everything through the Activity Center - a long-lived "Sharing library" job while it runs (cancel
-/// it and the server stops), and alerts for a failed start or a client being locked out. The server
-/// only ever runs while the app is open; there is no service or background mode.
-/// </summary>
 public sealed class ShareHostService : IAsyncDisposable
 {
     private readonly ShareSettingsStore _store;
@@ -35,7 +27,6 @@ public sealed class ShareHostService : IAsyncDisposable
     private Guid? _startFailureAlertId;
     private Paperbunkr.Sharing.Discovery.ShareDiscovery.Advertiser? _advertiser;
 
-    /// <param name="configure">Test hook: adjust the server options (e.g. a lower failed-attempt limit) after they are built from the settings.</param>
     public ShareHostService(
         ShareSettingsStore store,
         Func<PaperbunkrDbContext> contextFactory,
@@ -51,30 +42,24 @@ public sealed class ShareHostService : IAsyncDisposable
         Settings = store.Load();
     }
 
-    /// <summary>The current settings. Mutate then call <see cref="SaveAndApplyAsync"/>; do not save them directly.</summary>
     public ShareSettings Settings { get; private set; }
 
     public bool IsRunning => _server is not null;
 
-    /// <summary>The port actually bound while running; otherwise the configured one.</summary>
     public int Port => _server?.Port ?? Settings.Port;
 
-    /// <summary>Set when a start attempt failed (no password, port in use, ...); cleared by the next successful start or a stop.</summary>
     public string? LastError { get; private set; }
 
     public int ConnectedClients => _server?.Sessions.ActiveCount ?? 0;
 
     public bool HasPassword => !string.IsNullOrEmpty(Settings.PasswordHash);
 
-    /// <summary>True while this host is announcing itself on the local network (mDNS). Off when sharing is off; failure to advertise never stops sharing.</summary>
     public bool IsAdvertising => _advertiser?.IsAdvertising == true;
 
-    /// <summary>The certificate fingerprint clients will be asked to trust. Creates the certificate on first use.</summary>
     public string CertificateFingerprint => _certificates.Fingerprint;
 
     public event Action? StateChanged;
 
-    /// <summary>Starts serving if sharing is enabled in the settings (used at app launch). A failure is recorded in <see cref="LastError"/> and alerted, never thrown.</summary>
     public async Task StartIfEnabledAsync()
     {
         if (Settings.Enabled)
@@ -109,11 +94,6 @@ public sealed class ShareHostService : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// Persists the (already mutated) <see cref="Settings"/> and makes them take effect: starts, stops or
-    /// restarts the server to match <see cref="ShareSettings.Enabled"/>, and drops the catalog snapshot so a
-    /// narrowed scope applies immediately rather than after the snapshot's TTL.
-    /// </summary>
     public async Task SaveAndApplyAsync()
     {
         await _gate.WaitAsync().ConfigureAwait(false);
@@ -143,7 +123,6 @@ public sealed class ShareHostService : IAsyncDisposable
         }
     }
 
-    /// <summary>Hashes and stores a new sharing password. The plaintext is never kept. Takes effect on the next start/apply.</summary>
     public void SetPassword(string password)
     {
         ArgumentException.ThrowIfNullOrEmpty(password);
@@ -152,7 +131,6 @@ public sealed class ShareHostService : IAsyncDisposable
         Notify();
     }
 
-    /// <summary>Replaces the host certificate. Every client that trusted the old one must explicitly re-trust. Restarts the server if it is running.</summary>
     public async Task RegenerateCertificateAsync()
     {
         await _gate.WaitAsync().ConfigureAwait(false);
@@ -181,7 +159,6 @@ public sealed class ShareHostService : IAsyncDisposable
         }
     }
 
-    /// <summary>Called when the library changed in a way clients should see sooner than the snapshot TTL.</summary>
     public void InvalidateCatalog() => _catalog?.Invalidate();
 
     public async ValueTask DisposeAsync()
@@ -236,11 +213,10 @@ public sealed class ShareHostService : IAsyncDisposable
 
         _server = server;
         LastError = null;
-        // Announce on the LAN so other installs can find this one without typing an address. Best effort and secret-free.
         _advertiser = new Paperbunkr.Sharing.Discovery.ShareDiscovery.Advertiser(options.InstanceId, options.DisplayName, server.Port);
         if (_startFailureAlertId is Guid stale)
         {
-            _activity.DismissAlert(stale); // it started after all - the earlier failure no longer applies
+            _activity.DismissAlert(stale);
             _startFailureAlertId = null;
         }
 

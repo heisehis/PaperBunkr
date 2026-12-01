@@ -4,14 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="AnnotationExportService"/> (docs/superpowers/specs/2026-09-01-books-reader-
-/// ergonomics-and-annotations-design.md §"Export") against a fixture book with one bookmark, one
-/// highlight, and one annotation image. Uses a non-existent <see cref="Book.FilePath"/> - this project
-/// has no EPUB-fixture-authoring infrastructure the way <c>Paperbunkr.App.Tests</c> does, so chapter
-/// titles exercise <see cref="AnnotationExportService"/>'s own documented fallback path ("Chapter N")
-/// rather than a real parsed title; the export structure/formatting itself is what these tests verify.
-/// </summary>
 public class AnnotationExportServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -40,7 +32,7 @@ public class AnnotationExportServiceTests : IDisposable
         _bookId = book.Id;
 
         _capturedImagePath = Path.Combine(_outputDir, "source_capture.png");
-        File.WriteAllBytes(_capturedImagePath, [137, 80, 78, 71]); // minimal placeholder bytes - content irrelevant, only presence/copy is tested
+        File.WriteAllBytes(_capturedImagePath, [137, 80, 78, 71]);
 
         context.BookBookmarks.Add(new BookBookmark
         {
@@ -109,7 +101,7 @@ public class AnnotationExportServiceTests : IDisposable
 
         var lines = File.ReadAllLines(outputPath);
         Assert.Equal("Type,ChapterOrPage,Excerpt,Note,Color,CreatedTime", lines[0]);
-        Assert.Equal(4, lines.Length); // header + bookmark + highlight + capture
+        Assert.Equal(4, lines.Length);
         Assert.Contains(lines, l => l.StartsWith("Bookmark,1,"));
         Assert.Contains(lines, l => l.StartsWith("Highlight,1,Hello,worth remembering,Green,"));
         Assert.Contains(lines, l => l.StartsWith("Capture,3,,a diagram,,"));

@@ -4,10 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Books;
 
-/// <summary>
-/// Open Library (openlibrary.org): no account, no key. Search via <c>/search.json</c> (ISBN, or title + author); the work record
-/// (<c>/works/OL…W.json</c>) adds the description. <see cref="BookProviderRecord.Id"/> is the work key, e.g. "/works/OL45804W".
-/// </summary>
 public sealed class OpenLibraryBookProvider : BookProviderBase, IBookMetadataProvider
 {
     private const string Base = "https://openlibrary.org";
@@ -108,6 +104,5 @@ public sealed class OpenLibraryBookProvider : BookProviderBase, IBookMetadataPro
             SeriesName: null, SeriesIndex: null, CommunityRating: null, CommunityRatingCount: null, CoverUrl: null);
     }
 
-    /// <summary>Open Library subjects are long-tailed ("Fiction, science fiction, general"); keep the first few so tags stay useful.</summary>
     private static IReadOnlyList<string> Subjects(IReadOnlyList<string> all) => all.Take(8).ToList();
 }

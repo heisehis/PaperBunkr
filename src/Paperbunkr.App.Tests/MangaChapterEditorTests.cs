@@ -6,11 +6,6 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Issue Properties editor on a chapter of a confirmed manga series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md D13): editing an
-/// inherited field makes it an exception, resetting puts the series value back, and a Comic's editor is unaffected. Joins <see cref="AvaloniaTestCollection"/>
-/// because the editor's cover lookup touches Avalonia media types.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MangaChapterEditorTests : IDisposable
 {
@@ -75,7 +70,6 @@ public class MangaChapterEditorTests : IDisposable
         Assert.Contains(context.IssueFieldOverrides, o => o.IssueId == issues[1] && o.FieldKey == "Writer");
         Assert.DoesNotContain(context.IssueFieldOverrides, o => o.IssueId == issues[0]);
 
-        // A series edit afterwards leaves the exception alone.
         var service = new MangaSeriesMetadataService(Context);
         var edit = service.Load(context.Series.Single().Id)!;
         edit.Values.Credits["Writer"] = new List<string> { "B" };

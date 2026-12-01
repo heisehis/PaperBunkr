@@ -5,18 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One stop of the live spotlight tour (docs/superpowers/specs/2026-08-31-first-run-
-/// onboarding-design.md) - <see cref="TargetElementName"/> is the rail button's x:Name/AutomationId
-/// in MainWindow.axaml, resolved to live bounds by WelcomeTourOverlay's own code-behind (a UI-tree
-/// concern, deliberately kept out of this ViewModel).</summary>
 public sealed record TourStep(string TargetElementName, string Title, string Body, Action Navigate);
 
-/// <summary>
-/// Drives the seven-stop live spotlight walkthrough of the nav rail, offered once after the
-/// first-run welcome screen closes. Scoped to the lateral rail only (not screen-internal content -
-/// see the design doc for why), so each step just re-invokes the matching <see cref="MainViewModel"/>
-/// nav command and highlights the rail button that triggers it.
-/// </summary>
 public partial class WelcomeTourOverlayViewModel : ViewModelBase
 {
     private readonly Action _onFinished;
@@ -57,8 +47,6 @@ public partial class WelcomeTourOverlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsLastStep));
     }
 
-    /// <summary>Resets to the first stop and navigates there immediately, so the right screen is
-    /// already showing behind the dim by the time the overlay becomes visible.</summary>
     public void Open()
     {
         CurrentStepIndex = 0;

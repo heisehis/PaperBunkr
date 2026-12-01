@@ -4,7 +4,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Pure press classification and tap detection behind <see cref="PageCanvas"/> (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md §1).</summary>
 public class PointerButtonPolicyTests
 {
     [Theory]
@@ -32,11 +31,11 @@ public class PointerButtonPolicyTests
 
     [Theory]
     [InlineData(0, 0, 100, true)]
-    [InlineData(3, 4, 399, true)]       // exactly 5 px, well inside the limits
-    [InlineData(6, 0, 400, true)]       // both limits are inclusive
-    [InlineData(6.1, 0, 100, false)]    // moved too far
-    [InlineData(0, 0, 401, false)]      // held too long
-    [InlineData(-5, -5, 100, false)]    // ~7.07 px diagonal
+    [InlineData(3, 4, 399, true)]
+    [InlineData(6, 0, 400, true)]
+    [InlineData(6.1, 0, 100, false)]
+    [InlineData(0, 0, 401, false)]
+    [InlineData(-5, -5, 100, false)]
     public void IsTap_UsesDistanceAndDuration(double dx, double dy, double elapsedMs, bool expected) =>
         Assert.Equal(expected, PointerButtonPolicy.IsTap(new Vector(dx, dy), elapsedMs));
 }

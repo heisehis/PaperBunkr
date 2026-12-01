@@ -2,28 +2,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fi="using:FluentIcons.Avalonia"
         xmlns:controls="using:Paperbunkr.App.Controls">
-    <!-- Star rating (Books slice 1): accent fill over a faint outline; both are icon-class uses of the tokens. -->
     <Style Selector="controls|StarRating">
         <Setter Property="FilledBrush" Value="{DynamicResource PbAccentBrush}" />
         <Setter Property="EmptyBrush" Value="{DynamicResource PbTextFaintBrush}" />
     </Style>
 
-    <!--
-        Shared controls (docs/superpowers/specs/2026-10-19-ui-polish-shared-controls-design.md). The ONE definition of each control family:
-        button (primary / secondary / ghost / danger, .sm, iconButton), segmented switch (segGroup + segItem), tab, sidebar item, chips
-        (filterChip, pbChip, statusBadge; countPill lives in Badges.axaml), card / clickCard, and the dropdown menu row.
-        Views use these classes and never restyle them locally - XamlConsistencyLintTests fails on a local Selector for any of them.
-        Transparent families pin FluentAvalonia's :pointerover/:pressed /template/ ContentPresenter background themselves; otherwise the
-        framework paints a grey hover box that reads as a second selection.
-    -->
-
-    <!-- Button variants - replace default FluentTheme button chrome with Pb* tokens + motion. -->
-    <!-- Component roles (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 3): each of these styles reads the
-         resources of one published role (button.primary, button.secondary, button.ghost, chip, panel.floating), written by ThemeService from
-         the theme. The defaults are the tokens these styles were bound to before, so an unstyled component is unchanged. Hover, pressed and
-         disabled skins are NOT declared here: a rule bound to a resource a theme did not provide blanks the framework's own state visual
-         instead of falling through to it, so the engine creates those in code, and only once a theme first skins a role
-         (Theming/Runtime/ThemeStateStyleHost.cs). -->
     <Style Selector="Button.primary">
         <Setter Property="Background" Value="{DynamicResource PbButtonPrimaryBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbButtonPrimaryBorder}" />
@@ -82,7 +65,6 @@
     </Style>
 
 
-    <!-- A theme's fixed button shadow (design 2026-11-09 Q14, e.g. Risograph's off-register print). Empty by default; never transitioned. -->
     <Style Selector="Button.primary /template/ ContentPresenter">
         <Setter Property="BoxShadow" Value="{DynamicResource PbButtonPrimaryShadow}" />
     </Style>
@@ -93,10 +75,6 @@
         <Setter Property="BoxShadow" Value="{DynamicResource PbButtonGhostShadow}" />
     </Style>
 
-    <!-- ============ 1. Buttons: size, danger, toggle state, icon button ============ -->
-    <!-- Compact sizes (Q7): 28 tall, 22 with .sm. MinHeight rather than Height so a label that wraps still fits. -->
-    <!-- Every shared control centres itself vertically, so a row mixing buttons, chips and segments shares one centre line (a plain
-         Button and a ToggleButton otherwise disagree by a few pixels in a horizontal StackPanel). -->
     <Style Selector="Button.primary, Button.secondary, Button.ghost, Button.danger, Button.iconButton, Button.segItem, Button.filterChip, Border.segGroup, Border.pbChip">
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -115,8 +93,6 @@
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMeta}" />
     </Style>
 
-    <!-- Disabled: a neutral surface with muted text, so an action that isn't available yet ("Create" before a name) reads as such instead
-         of fading into the card (it was near-invisible in Matrix). -->
     <Style Selector="Button.primary:disabled /template/ ContentPresenter, Button.secondary:disabled /template/ ContentPresenter, Button.danger:disabled /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -143,7 +119,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbDangerBrush}" />
     </Style>
 
-    <!-- Toggle state on outlined buttons: a chosen reader option, an open dropdown trigger, a pinned tool. Primary has none. -->
     <Style Selector="Button.secondary.active, Button.secondary.open, Button.ghost.active, Button.ghost.open, Button.ghost.on">
         <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
@@ -155,7 +130,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
     </Style>
 
-    <!-- Icon-only button: a square, clickable at its visible size (design §1 - below the 32 px guideline by the user's compact choice). -->
     <Style Selector="Button.iconButton">
         <Setter Property="Width" Value="{DynamicResource PbControlHeight}" />
         <Setter Property="Height" Value="{DynamicResource PbControlHeight}" />
@@ -181,8 +155,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
     </Style>
 
-    <!-- ============ 2. Segmented switch ============ -->
-    <!-- Group 28 tall = 1 border + 2 padding + 22 item + 2 padding + 1 border. Selected = solid accent (Q6). segToggle stays on items TabStrip steps through (Services/Input/TabStrip.cs). -->
     <Style Selector="Border.segGroup">
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
@@ -191,7 +163,6 @@
         <Setter Property="Padding" Value="2" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
-    <!-- 22 + 2 x 2 padding + 2 x 1 border = the 28 px control height. -->
     <Style Selector="Button.segItem">
         <Setter Property="MinHeight" Value="22" />
         <Setter Property="Padding" Value="12,0" />
@@ -222,8 +193,6 @@
         <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PbButtonPrimaryForeground}" />
     </Style>
-    <!-- Icons (and any TextBlock that sets its own muted colour) inside the selected segment take the on-accent colour, or they vanish
-         into the accent fill. -->
     <Style Selector="Button.segItem.active fi|SymbolIcon, Button.segItem.on fi|SymbolIcon">
         <Setter Property="Foreground" Value="{DynamicResource PbButtonPrimaryForeground}" />
     </Style>
@@ -231,7 +200,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbButtonPrimaryForeground}" />
     </Style>
 
-    <!-- ============ 3. Tab ============ -->
     <Style Selector="Border.tabStrip">
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
@@ -247,7 +215,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <!-- No filled hover box (it read as a second selected tab next to the underlined one, audit shot 8): hover only brightens the text. -->
     <Style Selector="Button.tab:pointerover /template/ ContentPresenter, Button.tab:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -263,8 +230,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
-    <!-- A strip with the sliding underline (Controls/TabIndicator.cs, Motion v2 D Q20) draws one bar for the whole strip; the tabs' own
-         underline steps aside. -->
     <Style Selector="Panel.tabIndicatorHost > Button.tab.active">
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
@@ -272,9 +237,6 @@
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 
-    <!-- ============ 4. Sidebar item ============ -->
-    <!-- Selected = 3 px accent bar + soft tint (Q9). The bar is a left border, transparent when not selected so every label sits at the same
-         x; not an inset BoxShadow, whose string can't take a DynamicResource colour. The app focus adorner rings a focused row. -->
     <Style Selector="Button.sideItemButton, Button.prefNavItem">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="3,0,0,0" />
@@ -301,16 +263,12 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
-    <!-- Sidebar style (docs/superpowers/specs/2026-11-06-personalization-design.md): the sidebar host carries .sidebarPill or .sidebarTint from the user's
-         setting (bound, never by removing a Style). Pill drops the 3 px bar and rounds the row; Tint drops the bar only. The SemiBold label stays the
-         non-colour cue in every style. Only selection state is touched here, never a family's size or padding. -->
     <Style Selector=".sidebarPill Button.sideItemButton">
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
     </Style>
     <Style Selector=".sidebarPill Button.sideItemButton.active /template/ ContentPresenter, .sidebarTint Button.sideItemButton.active /template/ ContentPresenter">
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <!-- A row label trims, and keeps 8 px from a trailing count pill: untrimmed, a long name drew under the pill (Smart Lists sidebar). -->
     <Style Selector="TextBlock.sideItemLabel">
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -321,8 +279,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
-    <!-- ============ 5. Chips ============ -->
-    <!-- Filter chip: toggles a filter. -->
     <Style Selector="Button.filterChip, ToggleButton.filterChip">
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="Padding" Value="10,0" />
@@ -352,7 +308,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
     </Style>
 
-    <!-- Tag chip: a static label (optionally with a Button.iconButton.sm remove glyph). -->
     <Style Selector="Border.pbChip">
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="Padding" Value="10,0" />
@@ -366,7 +321,6 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Status badge: one state, one indicator (a dot or an icon, never both). Colour variants by class. -->
     <Style Selector="Border.statusBadge">
         <Setter Property="MinHeight" Value="20" />
         <Setter Property="Padding" Value="7,0" />
@@ -389,8 +343,6 @@
     <Style Selector="Border.statusBadge.danger"><Setter Property="Background" Value="{DynamicResource PbDangerSoftBrush}" /></Style>
     <Style Selector="Border.statusBadge.danger TextBlock"><Setter Property="Foreground" Value="{DynamicResource PbDangerBrush}" /></Style>
 
-    <!-- Weighted tag chips on the Detail band (weighted tags, 2026-10-14): how central a tag is to the series. Restored as filterChip
-         variants after the shared-controls migration; colours as before. -->
     <Style Selector="Button.filterChip.core">
         <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
@@ -413,7 +365,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
-    <!-- Destructive confirm (ConfirmDialogView binds Classes.destructive on its primary button): the primary turns danger-red. -->
     <Style Selector="Button.primary.destructive">
         <Setter Property="Background" Value="{DynamicResource PbDangerBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbDangerBrush}" />
@@ -425,18 +376,14 @@
         <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
     </Style>
 
-    <!-- Preferences > Connections tiles (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md): a connected provider
-         keeps the accent-soft tint; the selected tile gets the clickCard accent border (bound as .active). -->
     <Style Selector="Button.clickCard.connConnected /template/ ContentPresenter, Button.clickCard.connConnected:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
     </Style>
 
-    <!-- Keyboard Shortcuts: a chip for a gamepad binding (.pad) is badge-tinted, a key chip neutral. -->
     <Style Selector="Border.pbChip.pad">
         <Setter Property="Background" Value="{DynamicResource PbBadgeSoftBrush}" />
     </Style>
 
-    <!-- ============ 6. Card / 7. Clickable card ============ -->
     <Style Selector="Border.card">
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -471,8 +418,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
     </Style>
 
-    <!-- ============ 8. Menu row in a dropdown ============ -->
-    <!-- Matches MenuFlyoutPresenter MenuItem (Styles/Menu.axaml) so custom dropdowns and context menus look alike. -->
     <Style Selector="Border.dropdown">
         <Setter Property="Background" Value="{DynamicResource PbPanelFloatingBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbPanelFloatingBorder}" />
@@ -490,8 +435,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeBody}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <!-- Stretch, not Left: a row with a trailing count (Grid "*,Auto") needs the full width, or the count lands against the label
-             ("Comic824"). Plain text still reads left-aligned. -->
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
@@ -509,8 +452,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
     </Style>
 
-    <!-- Popup entrance (Controls/PopupMotion.cs, Motion v2 §5.4): every popup's child fades in and travels 4 px away from its anchor on
-         the Reveal tokens - dropping when it opens below, rising when above. No exit: a popup closes at once. -->
     <Style Selector="Control.popupEnter">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="RenderTransform" Value="translateY(-4px)" />
@@ -529,8 +470,6 @@
         <Setter Property="RenderTransform" Value="none" />
     </Style>
 
-    <!-- Expander chevron (Motion v2 D, Q25): one ChevronRight that turns 90 degrees to point down while .open, on the Acknowledge move
-         token and the move curve (Reduced snaps). Replaces the old pair of icons swapped by IsVisible. -->
     <Style Selector="fi|SymbolIcon.chevronToggle">
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
         <Setter Property="RenderTransform" Value="none" />
@@ -544,15 +483,10 @@
         <Setter Property="RenderTransform" Value="rotate(90deg)" />
     </Style>
 
-    <!-- Press feedback (Motion v2 §3.3, Q3): only the compact families shrink, to 0.97, on the Acknowledge token (the transition is on
-         every Button in Primitives.axaml). Rows, tabs, sidebar rows and menu rows answer with colour only. -->
     <Style Selector="Button.primary:pressed, Button.secondary:pressed, Button.ghost:pressed, Button.danger:pressed, Button.iconButton:pressed, Button.segItem:pressed, Button.clickCard:pressed, Button.card:pressed">
         <Setter Property="RenderTransform" Value="scale(0.97)" />
     </Style>
 
-    <!-- Reduced / Off (Motion v2 §4.3). ThemeService puts .motionReduced on every app window; no transform is *held* for a state then,
-         so press and hover lift answer with colour only. Last in the last app style file so it wins over the rules above. These are the
-         only styles that may key off the motion mode (a view whose own local styles lift something repeats the override locally). -->
     <Style Selector="Window.motionReduced Button:pressed, Window.motionReduced Border.posterCover, Window.motionReduced Border.tileRing">
         <Setter Property="RenderTransform" Value="none" />
     </Style>

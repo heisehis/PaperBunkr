@@ -7,14 +7,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.PanelHarness.Modes;
 
-/// <summary>
-/// Records the true reading order of the test pages (docs/superpowers/specs/2026-11-07-panel-model-retraining-design.md, Q13a).
-/// Step 1, <c>--order-sheet SPLIT_DIR</c>: numbers each page's corrected boxes in the app's order (<see cref="PanelOrdering"/>), draws them into
-/// <c>order-review/&lt;id&gt;.png</c>, and writes <c>order.csv</c> with every page marked <c>ok</c>. Edit a wrong row's <c>order</c> to the right sequence of
-/// overlay numbers (e.g. <c>1 3 2 4</c>), or its <c>direction</c> to flip the page between ltr and rtl.
-/// Step 2, <c>--order-sheet SPLIT_DIR --apply</c>: writes one <c>&lt;id&gt;.order</c> per page and copies changed directions into the manifest.
-/// An existing order.csv is never overwritten without --force, so typed corrections are safe.
-/// </summary>
 internal static class OrderSheetMode
 {
     private const string Header = "id,sheet_direction,direction,boxes,order";
@@ -33,7 +25,6 @@ internal static class OrderSheetMode
         return a.Has("--apply") ? Apply(sheet, labels, manifestPath) : MakeSheet(split, labels, manifestPath, sheet, a.Has("--force"));
     }
 
-    /// <summary>The true boxes' indices in the order the app would read them.</summary>
     public static List<int> AppOrder(IReadOnlyList<PanelRect> boxes, bool rightToLeft)
     {
         var used = new bool[boxes.Count];
@@ -48,10 +39,6 @@ internal static class OrderSheetMode
         return order;
     }
 
-    /// <summary>
-    /// Turns an order.csv entry into true box indices: <c>ok</c> keeps the app order; otherwise each overlay number (1-based, as drawn from
-    /// <paramref name="sheetOrder"/>) names a box. Null when the entry is not a permutation of the page's boxes.
-    /// </summary>
     public static List<int>? Resolve(string entry, IReadOnlyList<int> sheetOrder)
     {
         if (entry.Trim().Equals("ok", StringComparison.OrdinalIgnoreCase))
@@ -141,8 +128,6 @@ internal static class OrderSheetMode
         {
             string id = r[0], sheetDirection = r[1].Trim(), direction = r[2].Trim().ToLowerInvariant(), entry = r[4];
 
-            // "todo": the order shown is wrong and the right one isn't typed yet. No .order is written (an old one is removed), so the
-            // page is scored on boxes only until it is.
             if (entry.Trim().Equals("todo", StringComparison.OrdinalIgnoreCase))
             {
                 File.Delete(PageTruth.OrderPath(labels, id));
@@ -165,7 +150,6 @@ internal static class OrderSheetMode
             var boxes = YoloLabels.Read(labelFile);
             bool isOk = entry.Trim().Equals("ok", StringComparison.OrdinalIgnoreCase);
 
-            // "ok" means the app's order in the page's (possibly flipped) direction; typed numbers refer to the overlay that was drawn.
             var reference = AppOrder(boxes, (isOk ? direction : sheetDirection) == "rtl");
             var order = boxes.Count.ToString(CultureInfo.InvariantCulture) == r[3].Trim() ? Resolve(entry, reference) : null;
             if (order is null)

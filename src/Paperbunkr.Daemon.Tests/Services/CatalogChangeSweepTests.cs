@@ -4,11 +4,6 @@ using Paperbunkr.Data.ComicVine;
 
 namespace Paperbunkr.Daemon.Tests.Services;
 
-/// <summary>
-/// The background refresh's "what changed since" sweep (docs/superpowers/specs/2026-10-05-metron-api-
-/// efficiency-and-matching-design.md section 1). The cycle only asks whether a provider's client is an
-/// <see cref="ISeriesChangeSource"/>, so a scripted client stands in for Metron here.
-/// </summary>
 public class CatalogChangeSweepTests : CycleTestBase
 {
     private sealed class SweepingClient : IComicVineClient, ISeriesChangeSource
@@ -41,7 +36,6 @@ public class CatalogChangeSweepTests : CycleTestBase
 
     private AcquisitionCycle Cycle() => new(NewContext, (_, _) => Indexer, _ => _client, Events, () => Now);
 
-    /// <summary>A followed volume whose catalog was last confirmed and last really fetched the given number of hours ago (null = never).</summary>
     private void Follow(int volumeId, double? refreshedHoursAgo, double? fetchedHoursAgo)
     {
         using var context = NewContext();
@@ -69,7 +63,7 @@ public class CatalogChangeSweepTests : CycleTestBase
         await Cycle().RunAsync(manual: false, CancellationToken.None);
 
         Assert.Equal(new[] { 101 }, _client.IssueCalls);
-        Assert.Equal(Now.AddHours(-20) - AcquisitionCycle.SweepMargin, Assert.Single(_client.Sweeps));   // from the oldest of the three
+        Assert.Equal(Now.AddHours(-20) - AcquisitionCycle.SweepMargin, Assert.Single(_client.Sweeps));
         Assert.Equal(Now, RefreshedAt(100));
         Assert.Equal(Now, RefreshedAt(102));
     }
@@ -80,7 +74,6 @@ public class CatalogChangeSweepTests : CycleTestBase
         Configure(comicVineKey: true);
         Follow(100, refreshedHoursAgo: 40, fetchedHoursAgo: 40);
         Follow(101, refreshedHoursAgo: 13, fetchedHoursAgo: 13);
-        // 101 shows up because the sweep reaches back to 100's last refresh, but it changed before its own.
         _client.Changed = new() { [100] = Now.AddHours(-30), [101] = Now.AddHours(-30) };
 
         await Cycle().RunAsync(manual: false, CancellationToken.None);
@@ -125,7 +118,6 @@ public class CatalogChangeSweepTests : CycleTestBase
         await Cycle().RunAsync(manual: false, CancellationToken.None);
         Assert.Equal(new[] { 100, 101 }, _client.IssueCalls.OrderBy(i => i));
 
-        // Same again when the provider says too much changed to list.
         _client.IssueCalls.Clear();
         _client.SweepThrows = null;
         _client.Changed = null;
@@ -150,7 +142,7 @@ public class CatalogChangeSweepTests : CycleTestBase
         Follow(100, refreshedHoursAgo: 13, fetchedHoursAgo: 13);
         Follow(101, refreshedHoursAgo: 13, fetchedHoursAgo: 13);
 
-        await NewCycle().RunAsync(manual: false, CancellationToken.None);   // the base fixture's plain client
+        await NewCycle().RunAsync(manual: false, CancellationToken.None);
 
         Assert.Equal(new[] { 100, 101 }, ComicVine.IssueCalls.OrderBy(i => i));
     }

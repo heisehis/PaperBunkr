@@ -3,16 +3,12 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Daemon.Indexers;
 
-/// <summary>User-configurable filtering and scoring inputs (a projection of <c>AcquisitionSettings</c>).</summary>
 public sealed record ScoringOptions
 {
-    /// <summary>0 = no minimum.</summary>
     public int MinSizeMb { get; init; }
-    /// <summary>0 = no maximum. Packs are exempt (they are legitimately large and never auto-accepted anyway).</summary>
     public int MaxSizeMb { get; init; } = 500;
     public IReadOnlyList<string> PreferredGroups { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> IgnoredWords { get; init; } = Array.Empty<string>();
-    /// <summary>Small .cbz bonus and small .cbr penalty (Paperbunkr reads both and repacks to .cbz on import).</summary>
     public bool PreferCbz { get; init; } = true;
 
     public double SeederWeight { get; init; } = 1.0;
@@ -27,16 +23,8 @@ public sealed record ScoringOptions
         (commaSeparated ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
-/// <summary>An accepted release with its score. <see cref="IsPack"/> releases sort last and are never auto-grabbed.</summary>
 public sealed record ScoredRelease(IndexerRelease Release, double Score, bool IsPack);
 
-/// <summary>
-/// Decides whether a raw search hit is actually the wanted issue and how good it is (docs/superpowers/specs/
-/// 2026-09-19-comic-acquisition-daemon-design.md §5): title must contain the series name, the issue number
-/// must match (allowing zero padding, "#", "v" forms), size and ignored-word limits apply, and multi-issue
-/// packs are flagged. Year disagreement only costs score - a title may carry the volume year or the cover
-/// year, so it is not grounds for rejection.
-/// </summary>
 public static class ReleaseEvaluator
 {
     private static readonly Regex NonAlphanumeric = new(@"[^\p{L}\p{N}]+", RegexOptions.Compiled);
@@ -74,12 +62,11 @@ public static class ReleaseEvaluator
         var afterName = TextAfterSeriesName(title, query.SeriesName);
         if (afterName is null)
         {
-            return null; // not this series
+            return null;
         }
 
         if (pack.IsPack)
         {
-            // A ranged pack must actually contain the wanted issue; a keyword-only pack ("Complete Series") is kept for the user to judge.
             if (pack.RangeStart is not null && int.TryParse(query.IssueNumber.TrimStart('#'), NumberStyles.None, CultureInfo.InvariantCulture, out int wanted) && !pack.Covers(wanted))
             {
                 return null;
@@ -119,10 +106,6 @@ public static class ReleaseEvaluator
         return isPack ? score - options.PackPenalty : score;
     }
 
-    /// <summary>
-    /// Returns the normalized text that follows the series name, or null when the title doesn't contain the
-    /// series as a run of whole words. Matching is on letters/digits only, so "X-Men" matches "X Men".
-    /// </summary>
     private static string? TextAfterSeriesName(string title, string seriesName)
     {
         var n = Normalize(seriesName);
@@ -138,7 +121,6 @@ public static class ReleaseEvaluator
             return t[(index + n.Length + 1)..];
         }
 
-        // Retry without stopwords on both sides ("The Boys" vs "Boys", "Tom and Jerry" vs "Tom Jerry").
         var tSimple = " " + Normalize(Stopwords.Replace(title, " ")) + " ";
         var nSimple = Normalize(Stopwords.Replace(seriesName, " "));
         if (nSimple.Length == 0)
@@ -150,11 +132,6 @@ public static class ReleaseEvaluator
         return index >= 0 ? tSimple[(index + nSimple.Length + 1)..] : null;
     }
 
-    /// <summary>
-    /// The issue number has to come right after the series name, allowing only volume/issue markers in between
-    /// ("v2", "vol 2", "issue", "no") and one year. Finding the number anywhere later in the title would accept
-    /// "Spawn Origins 5" for "Spawn" #5.
-    /// </summary>
     private static bool NumberFollowsName(string afterName, string issueNumber)
     {
         var number = issueNumber.Trim().TrimStart('#').Trim();
@@ -182,7 +159,6 @@ public static class ReleaseEvaluator
             }
         }
 
-        // One leading year ("Batman 2016 005") is tolerated, unless the year itself is the wanted number.
         var rest = tokens.Skip(i).ToList();
         if (rest.Count >= 2 && YearToken.IsMatch(rest[0]) && !IsWanted(rest[0], number))
         {
@@ -196,11 +172,9 @@ public static class ReleaseEvaluator
 
         if (number.All(char.IsAsciiDigit))
         {
-            // Whole-token compare so "5" matches "5", "05", "005" but never "15" or "2016".
             return IsWanted(rest[0], number);
         }
 
-        // Non-integer numbers ("1.5", "Annual 1"): the normalized words must open the remaining text.
         var wantedTokens = Normalize(number).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return rest.Count >= wantedTokens.Length && rest.Take(wantedTokens.Length).SequenceEqual(wantedTokens);
     }

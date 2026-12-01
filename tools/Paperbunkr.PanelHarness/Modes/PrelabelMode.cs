@@ -4,12 +4,6 @@ using Paperbunkr.PanelHarness.Scoring;
 
 namespace Paperbunkr.PanelHarness.Modes;
 
-/// <summary>
-/// Pre-draws boxes for the labeller (docs/superpowers/specs/2026-11-07-panel-model-retraining-design.md, Pre-labeller): runs the app's own pipeline on
-/// every image of a split and writes YOLO label files for X-AnyLabeling to import. An unconfident page gets an empty file (no panels).
-/// Never overwrites an existing label file unless --force, so corrected labels are safe.
-/// Usage: --prelabel SPLIT_DIR [--model PATH] [--labels DIR] [--manifest PATH] [--force]
-/// </summary>
 internal static class PrelabelMode
 {
     public static int Run(Args a)

@@ -5,21 +5,12 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Pure fuzzy scorer + ranker for the Quick Open palette (docs/superpowers/specs/2026-09-03-quick-
-/// open-command-palette-design.md). No DB, no state - unit-tested in isolation.
-/// </summary>
 public static class QuickOpenMatcher
 {
     private const int MaxResults = 50;
     private const int RecencyWindowDays = 7;
     private const int PreTypeRecentCount = 8;
 
-    /// <summary>
-    /// Case-insensitive subsequence score: every char of <paramref name="query"/> must appear in
-    /// <paramref name="target"/> in order. <see langword="null"/> = no match. Higher = better -
-    /// rewards contiguous runs, word-boundary starts, a match at index 0, and a shorter target.
-    /// </summary>
     public static int? Score(string query, string target)
     {
         if (string.IsNullOrEmpty(query))
@@ -44,7 +35,7 @@ public static class QuickOpenMatcher
 
             if (ti == lastMatch + 1)
             {
-                score += 5; // contiguous run
+                score += 5;
             }
 
             bool atBoundary = ti == 0 || IsBoundary(target[ti - 1]);
@@ -55,7 +46,7 @@ public static class QuickOpenMatcher
 
             if (ti == 0)
             {
-                score += 6; // exact prefix start
+                score += 6;
             }
 
             lastMatch = ti;
@@ -67,18 +58,12 @@ public static class QuickOpenMatcher
             return null;
         }
 
-        // Shorter targets win a tie - small, never enough to overturn a real scoring difference.
         score -= target.Length / 8;
         return score;
     }
 
     private static bool IsBoundary(char c) => c is ' ' or '#' or '-' or ':' or '/' or '.' or '_';
 
-    /// <summary>
-    /// Empty query → the recently-opened issues/books (most-recent-first, capped) then the shell
-    /// screens. Non-empty → scored matches ordered by score, then a recency boost, then kind
-    /// priority, then target length; capped at 50.
-    /// </summary>
     public static IReadOnlyList<QuickOpenEntry> Rank(string query, IReadOnlyList<QuickOpenEntry> index, DateTime? nowUtc = null)
     {
         DateTime now = nowUtc ?? DateTime.UtcNow;

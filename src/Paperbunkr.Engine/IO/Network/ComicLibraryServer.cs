@@ -73,8 +73,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Network
 
 		private readonly Cache<Guid, IImageProvider> providerCache = new Cache<Guid, IImageProvider>(EngineConfiguration.Default.ServerProviderCacheSize);
 
-		//private static readonly ServerRegistration serverRegistration = new ServerRegistration();
-
 		private static readonly Dictionary<int, int> shareCounts = new Dictionary<int, int>();
 
 		public static X509Certificate2 Certificate
@@ -316,8 +314,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Network
 					}
 					try
 					{
-						//serverRegistration.Register(uri, Config.Name, Config.Description ?? string.Empty, (int)Config.Options, Config.PrivateListPassword);
-						//serverHasBeenAnnounced = true;
 					}
 					catch (Exception)
 					{
@@ -343,7 +339,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Network
 			string announcementUri = GetAnnouncementUri();
 			try
 			{
-				//serverRegistration.Unregister(announcementUri);
 			}
 			catch (Exception)
 			{
@@ -384,9 +379,9 @@ namespace cYo.Projects.ComicRack.Engine.IO.Network
 				serviceHost = new ServiceHost(this, new Uri(uriString));
 				serviceHost.Credentials.UserNameAuthentication.UserNamePasswordValidationMode = UserNamePasswordValidationMode.Custom;
 				serviceHost.Credentials.UserNameAuthentication.CustomUserNamePasswordValidator = new PasswordValidator(Config.ProtectionPassword);
-				serviceHost.Credentials.ServiceCertificate.Certificate = new X509Certificate2(Certificate);// New Cert (sha256)
-                serviceHost.Credentials.IssuedTokenAuthentication.KnownCertificates.Add(new X509Certificate2(Certificate));// New Cert (sha256)
-				serviceHost.Credentials.IssuedTokenAuthentication.KnownCertificates.Add(new X509Certificate2(Resources.Certificate, string.Empty));//Old Cert (md5)
+				serviceHost.Credentials.ServiceCertificate.Certificate = new X509Certificate2(Certificate);
+                serviceHost.Credentials.IssuedTokenAuthentication.KnownCertificates.Add(new X509Certificate2(Certificate));
+				serviceHost.Credentials.IssuedTokenAuthentication.KnownCertificates.Add(new X509Certificate2(Resources.Certificate, string.Empty));
                 serviceHost.Credentials.ClientCertificate.Authentication.CertificateValidationMode = X509CertificateValidationMode.None;
 				ServiceEndpoint serviceEndpoint = serviceHost.AddServiceEndpoint(typeof(IRemoteServerInfo), CreateChannel(secure: false), InfoPoint);
 				serviceEndpoint.Binding.SendTimeout = TimeSpan.FromSeconds(EngineConfiguration.Default.OperationTimeout);
@@ -509,8 +504,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Network
 
 		public static IEnumerable<ShareInformation> GetPublicServers(ServerOptions optionsMask, string password)
 		{
-			//ServerInfo[] source = HttpAccess.CallSoap(serverRegistration, (ServerRegistration s) => s.GetList((int)optionsMask, password));
-			//return ((IEnumerable<ServerInfo>)source).Select((Func<ServerInfo, ShareInformation>)((ServerInfo s) => s));
 			return Enumerable.Empty<ShareInformation>();
 		}
 

@@ -12,9 +12,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Keyboard reach on the Book detail screen (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-detail-home-smart-design.md):
-/// book mode and series mode are sibling panels toggled by IsVisible. Focus lands inside with no prior click (not on the back link),
-/// survives a mode switch, Up/Down step between chapter rows, arrows walk the series cards, and no focus ring is clipped.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookDetailScreenFocusTests : IDisposable
 {
@@ -118,7 +115,6 @@ public class BookDetailScreenFocusTests : IDisposable
         {
             using var tokens = AppResources();
             int id = AddBook("Dune", realEpub: true);
-            // The chapter rows live on the Chapters tab since the Detail tabs (Books Slice 2b); Overview is the default.
             var (window, screen, _, _) = Show(vm =>
             {
                 vm.LoadBook(id);

@@ -4,10 +4,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// Keyboard focus reclaim for the Continuity screen (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md): the
-/// Overview/Map/Timeline bodies stay attached side by side and only toggle <c>IsVisible</c>, so switching one hides whatever held focus.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContinuityScreenFocusTests : ContinuityScreenTestBase
 {

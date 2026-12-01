@@ -10,12 +10,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The list page's code-behind (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §4, §8): bringing "Up next" into view
-/// after a list opens, Edit mode's row drag (from the ⠿ handle; the drop's position above or below a row shows a 2 px line, and
-/// <see cref="ReadingListPageViewModel.MoveRows"/> does the move), the keys (Esc, Ctrl+↑/↓, Delete), chapter-rename keys, and dropped comic
-/// files importing into the open list. Everything else is bindings.
-/// </summary>
 public partial class ReadingListPageView : UserControl
 {
     private static readonly DataFormat<ReadingListItemRowViewModel> RowFormat = DataFormat.CreateInProcessFormat<ReadingListItemRowViewModel>("paperbunkr-reading-list-row");
@@ -75,8 +69,6 @@ public partial class ReadingListPageView : UserControl
         _focus.Reclaim();
     }
 
-    /// <summary>Puts focus back on the last row (or Up next) whenever the page shows and nothing inside it holds focus - see
-    /// <see cref="FocusReclaimer"/> for why that happens (a list opened from the gallery, or back from the reader).</summary>
     private readonly FocusReclaimer _focus;
 
     private ReadingListPageViewModel? Vm => DataContext as ReadingListPageViewModel;
@@ -96,7 +88,6 @@ public partial class ReadingListPageView : UserControl
         }
     }
 
-    /// <summary>After layout, bring Up next (or the next-up cover) into view - a 300-issue list opens where you are, not at #1.</summary>
     private void OnScrollToUpNext(object? sender, EventArgs e) =>
         Dispatcher.UIThread.Post(() =>
         {
@@ -116,15 +107,12 @@ public partial class ReadingListPageView : UserControl
             }
         }, DispatcherPriority.Loaded);
 
-    // --- Edit mode drag (from the ⠿ handle) ---
-
     private static Border? RowBorderAt(object? source) =>
         source is Visual visual ? visual.GetSelfAndVisualAncestors().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("pathRow")) : null;
 
     private static ReadingListItemRowViewModel? RowAt(object? source) =>
         (RowBorderAt(source)?.DataContext as PathEditRowItem)?.Row;
 
-    /// <summary>The drag handle is a SymbolIcon (class "rlHandle"); the press can land on it or on a visual inside its template.</summary>
     private static bool IsOnHandle(object? source) =>
         source is Visual visual && visual.GetSelfAndVisualAncestors().OfType<StyledElement>().Any(v => v.Classes.Contains("rlHandle"));
 
@@ -180,7 +168,6 @@ public partial class ReadingListPageView : UserControl
         }
     }
 
-    /// <summary>The row the dragged rows would land before: the hovered row (upper half) or the one after it (lower half); null = the end.</summary>
     private ReadingListItemRowViewModel? InsertBefore(Border rowBorder, ReadingListItemRowViewModel hovered, DragEventArgs e, out bool upper)
     {
         upper = e.GetPosition(rowBorder).Y < rowBorder.Bounds.Height / 2;
@@ -248,7 +235,6 @@ public partial class ReadingListPageView : UserControl
         }
     }
 
-    /// <summary>The insertion line sits above the hovered row, or above the next row when dropping on the lower half.</summary>
     private void ShowLine(Border rowBorder, bool upper)
     {
         HideLine();
@@ -262,7 +248,6 @@ public partial class ReadingListPageView : UserControl
         line.VerticalAlignment = upper ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Bottom;
         if (!upper)
         {
-            // the line element lives above the row; for a lower-half drop draw it under the row instead
             line.IsVisible = false;
             rowBorder.BorderBrush = (Avalonia.Media.IBrush?)this.FindResource("PbAccentBrush");
             rowBorder.BorderThickness = new Thickness(0, 0, 0, 2);
@@ -296,8 +281,6 @@ public partial class ReadingListPageView : UserControl
             e.Handled = true;
         }
     }
-
-    // --- Keys ---
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
@@ -364,7 +347,6 @@ public partial class ReadingListPageView : UserControl
         var focusedRow = (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Control>()
             .Select(c => c.DataContext).OfType<PathIssueItem>().FirstOrDefault()?.Row;
 
-        // Enter / Space on a card reads it (a click only focuses, as in Library).
         if (!vm.IsEditing && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Enter or Key.Space
             && FocusedElement() is Button { Classes: var cardClasses } card && cardClasses.Contains("rlCard"))
         {
@@ -373,7 +355,6 @@ public partial class ReadingListPageView : UserControl
             return;
         }
 
-        // Arrow keys never leave the page (Ctrl+arrows reorder in Edit mode, below).
         if (e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift && HandleArrows(vm, e))
         {
             e.Handled = true;
@@ -402,8 +383,6 @@ public partial class ReadingListPageView : UserControl
             e.Handled = true;
         }
     }
-
-    // --- Guarded arrow keys: three regions (cover rail, header, path / cover wall), movement is explicit and always handled ---
 
     private int? _lastBodyIndex;
 
@@ -437,7 +416,6 @@ public partial class ReadingListPageView : UserControl
 
     private Control[] RailStops() => Focusables(CoverRail);
 
-    /// <summary>The hero's and the Checks strip's controls, in reading order.</summary>
     private Control[] HeaderStops() =>
         MainArea.GetVisualDescendants().OfType<Control>()
             .Where(c => c is Button or TextBox && c.Focusable && c.IsEffectivelyEnabled && c.IsEffectivelyVisible)
@@ -465,7 +443,6 @@ public partial class ReadingListPageView : UserControl
         FocusStop(stops, active >= 0 ? active : 0);
     }
 
-    /// <summary>Up from the top of the path lands on the hero's main action: Start reading / Continue, else the first action (Done in Edit mode).</summary>
     private void FocusHeader()
     {
         var actions = Focusables(HeroActions).Concat(Focusables(EditBar)).ToArray();
@@ -475,10 +452,6 @@ public partial class ReadingListPageView : UserControl
         }
     }
 
-    /// <summary>
-    /// The actually-focused element, via the FocusManager directly - not <c>e.Source</c>. <c>ReadingListKeyboard.FocusedIndex</c> (proven
-    /// working in round 1) has always looked focus up this way; the region checks below match it for the same reason.
-    /// </summary>
     private Visual? FocusedElement() => TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Visual;
 
     private bool HandleArrows(ReadingListPageViewModel vm, KeyEventArgs e)
@@ -529,15 +502,10 @@ public partial class ReadingListPageView : UserControl
             return true;
         }
 
-        // Header (the hero, the Checks strip, or the page itself after a click on empty space).
         MoveInHeader(vm, focused as Control, e.Key);
         return true;
     }
 
-    /// <summary>
-    /// Spatial movement through the header's controls: Left/Right along the visual row (Left off its start goes to the cover rail),
-    /// Up/Down to the nearest control in the row above or below (Down off the last row goes into the path; Up off the first stays put).
-    /// </summary>
     private void MoveInHeader(ReadingListPageViewModel vm, Control? focused, Key key)
     {
         const double SameRow = 12;
@@ -590,11 +558,8 @@ public partial class ReadingListPageView : UserControl
         }
     }
 
-    // --- Cards: a click focuses, double-click / Enter / Space reads ---
-
     private void OnCardDoubleTapped(object? sender, TappedEventArgs e)
     {
-        // Only a double-click on the card itself - not on a button inside it (⋯, Find & link, Read).
         if ((e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Button>().FirstOrDefault() is { Classes: var classes } card && classes.Contains("rlCard"))
         {
             OpenCard(card.DataContext);

@@ -3,7 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>Covers <see cref="StoryEventIdentityResolver"/> (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §2, Q2/Q9/Q17).</summary>
 public class StoryEventIdentityResolverTests : IdentityTestDb
 {
     private DuplicatePair SinglePair()
@@ -58,15 +57,15 @@ public class StoryEventIdentityResolverTests : IdentityTestDb
         var hulk = AddSeries("Hulk", "1", "2", "3", "4");
         var ww = AddSeries("World War Hulk", "1");
         AddEvent("Planet Hulk", StoryEventOrigin.Provider, hulk.Take(1));
-        AddEvent("Hulk: Planet Hulk", StoryEventOrigin.Provider, ww);            // same name keys? no - WWH isn't "Hulk"
+        AddEvent("Hulk: Planet Hulk", StoryEventOrigin.Provider, ww);
         AddEvent("Planet Hulk Prelude", StoryEventOrigin.Provider, hulk.Take(2));
         AddEvent("Planet Hulk (2006)", StoryEventOrigin.Provider, hulk.Skip(2));
 
         using var context = NewContext();
         var pairs = StoryEventIdentityResolver.FindPairs(context);
 
-        Assert.Contains(pairs, p => p.Evidence == DuplicateEvidence.NameOnly && !p.IsSilent);        // "Planet Hulk" vs "Planet Hulk (2006)"
-        Assert.Contains(pairs, p => p.Evidence == DuplicateEvidence.OverlapOnly && !p.IsSilent);     // "Planet Hulk" inside the prelude
+        Assert.Contains(pairs, p => p.Evidence == DuplicateEvidence.NameOnly && !p.IsSilent);
+        Assert.Contains(pairs, p => p.Evidence == DuplicateEvidence.OverlapOnly && !p.IsSilent);
         Assert.DoesNotContain(pairs, p => p.IsSilent);
     }
 
@@ -111,7 +110,7 @@ public class StoryEventIdentityResolverTests : IdentityTestDb
         using (var context = NewContext())
         {
             StoryEventIdentityResolver.Dismiss(context, b, a);
-            StoryEventIdentityResolver.Dismiss(context, a, b);      // idempotent
+            StoryEventIdentityResolver.Dismiss(context, a, b);
         }
 
         using var check = NewContext();

@@ -5,7 +5,6 @@ using System.Globalization;
 
 namespace Paperbunkr.Data.Tracking;
 
-/// <summary>Classifies a tracker operation without requiring callers to parse provider error text.</summary>
 public enum TrackerOperationKind
 {
     Success,
@@ -14,7 +13,6 @@ public enum TrackerOperationKind
     PermanentFailure,
 }
 
-/// <summary>A tracker lookup or push outcome, including the provider's user-facing error when present.</summary>
 public sealed record TrackerOperationResult<T>(
     TrackerOperationKind Kind,
     T? Value,
@@ -38,7 +36,6 @@ public sealed record TrackerOperationResult<T>(
         new(TrackerOperationKind.PermanentFailure, default, errorDetail);
 }
 
-/// <summary>Shared HTTP/network classification for tracker adapters.</summary>
 public static class TrackerOperationClassifier
 {
     public static TrackerOperationResult<T> FromHttpFailure<T>(
@@ -71,8 +68,6 @@ public static class TrackerOperationClassifier
     public static TrackerOperationResult<T> FromNetworkFailure<T>(Exception exception) =>
         TrackerOperationResult<T>.Retryable($"Network error: {exception.Message}");
 
-    /// <summary>Compatibility bridge for existing adapters while their HTTP boundary is migrated.
-    /// New adapter code should classify from the response/exception directly.</summary>
     public static TrackerOperationResult<T> FromLegacyError<T>(string? error)
     {
         if (string.IsNullOrWhiteSpace(error)) return TrackerOperationResult<T>.Permanent("Push failed.");

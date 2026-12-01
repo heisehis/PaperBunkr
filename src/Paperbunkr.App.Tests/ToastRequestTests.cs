@@ -5,18 +5,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="MainViewModel.ShowToast(string,string)"/> wraps its plain title+message into a
-/// <see cref="ToastRequest"/> (docs/superpowers/specs/2026-09-06-feedback-notification-system-
-/// design.md §5 / plan Step 9) - every existing caller of that overload is unaffected, only the
-/// <c>ToastRequested</c> event's payload shape changed.
-///
-/// Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite file, same
-/// approach as <see cref="MainViewModelTests"/> - <c>new MainViewModel()</c> touches the real
-/// per-user database otherwise, which failed here once with "database disk image is malformed"
-/// (unrelated to this change - a real environment issue with the dev DB, not something to paper
-/// over by skipping isolation).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ToastRequestTests : IDisposable
 {

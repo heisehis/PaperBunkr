@@ -3,9 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Exercises <see cref="SeriesActivityLog"/> (docs/superpowers/specs/2026-09-13-activity-
-/// tab-event-log-expansion-design.md) against a real SQLite database, same rationale as
-/// <see cref="ContinuityResolverTests"/>.</summary>
 public class SeriesActivityLogTests : IDisposable
 {
     private readonly string _dbPath;

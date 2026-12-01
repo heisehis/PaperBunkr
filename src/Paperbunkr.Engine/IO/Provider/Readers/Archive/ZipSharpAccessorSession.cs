@@ -5,13 +5,6 @@ using ICSharpCode.SharpZipLib.Zip;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
 {
-	/// <summary>
-	/// Keep-open <see cref="IComicAccessorSession"/> over a SharpZipLib <see cref="ZipFile"/> on a
-	/// retained <see cref="FileStream"/> - backs <see cref="ZipSharpZipEngine"/>. <see cref="ZipFile"/>
-	/// parses the central directory once on construction and <c>GetInputStream</c> seeks to a local
-	/// header, so per-page reads in any order are one seek + one inflate. Not thread-safe (shared
-	/// base stream) - caller serialises.
-	/// </summary>
 	public sealed class ZipSharpAccessorSession : IComicAccessorSession
 	{
 		private readonly FileStream _stream;

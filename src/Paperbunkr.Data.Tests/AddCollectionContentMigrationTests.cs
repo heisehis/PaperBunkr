@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>The AddCollectionContent migration (Metadata Model Phase 7), run for real against SQLite rather than <c>EnsureCreated</c>.</summary>
 public sealed class AddCollectionContentMigrationTests
 {
     [Fact]

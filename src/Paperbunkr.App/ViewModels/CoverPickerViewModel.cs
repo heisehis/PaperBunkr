@@ -14,23 +14,11 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One selectable cover source in the picker's "From Series"/"From Reading List" tabs.</summary>
 public sealed record CoverPickerCandidate(int IssueId, string Label)
 {
-    /// <summary><see cref="Views.AsyncCoverImage.SourceIdProperty"/> is typed <c>string?</c> - this avoids relying on implicit int-to-string binding conversion.</summary>
     public string SourceKey => IssueId.ToString();
 }
 
-/// <summary>
-/// Backs the cover-picker flyout content (docs/superpowers/specs/2026-09-17-reader-save-page-and-
-/// cover-picker-design.md) - shown from a <c>Button.Flyout</c> (confirmed working pattern - see
-/// <c>ReadingStatusPicker.axaml</c>'s own comment: plain <c>Flyout</c>, never
-/// <c>MenuFlyout</c>/<c>ContextMenu</c>). 3 tabs: Browse File (today's only option, unchanged),
-/// From Series, From Reading List. Applying any of them calls the same
-/// <see cref="CoverThumbnailService.TrySetCustomCover"/> the file-browse path already used before
-/// this feature existed - a real copy into the target issue's own custom-cover slot, not a live
-/// link to the source.
-/// </summary>
 public partial class CoverPickerViewModel : ViewModelBase
 {
     private readonly int _targetIssueId;
@@ -38,7 +26,6 @@ public partial class CoverPickerViewModel : ViewModelBase
     private readonly Action _onApplied;
     private readonly Func<string, bool>? _applyImagePath;
 
-    /// <summary>The shared picker, targeting an entity image without changing an issue's cover.</summary>
     public CoverPickerViewModel(System.Collections.Generic.IReadOnlyList<CoverPickerCandidate> candidates, Func<string, bool> applyImagePath, Action onApplied)
     {
         _applyImagePath = applyImagePath;
@@ -48,12 +35,6 @@ public partial class CoverPickerViewModel : ViewModelBase
         ExternalProviderCandidates = new ObservableCollection<CoverCandidate>();
     }
 
-    /// <summary>
-    /// Non-null only when opened from External Metadata for a provider with a browsable
-    /// multi-cover archive (MangaBaka today, via <see cref="IMultiCoverProvider"/>) - AniList/
-    /// MangaDex apply their single <c>CoverImageUrl</c> directly instead of opening this picker
-    /// (docs/superpowers/specs/2026-09-18-external-metadata-full-extraction-design.md §2).
-    /// </summary>
     public CoverPickerViewModel(int targetIssueId, int? seriesId, Action onApplied, (ExternalMetadataProvider Provider, string ExternalId)? externalProviderCoverContext = null)
     {
         _targetIssueId = targetIssueId;
@@ -92,11 +73,6 @@ public partial class CoverPickerViewModel : ViewModelBase
         _ = LoadPluginCandidatesAsync(PluginProviderRegistry.Shared);
     }
 
-    /// <summary>
-    /// Plugin cover sources (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §C) add their
-    /// covers to the External tab, each labelled with its source. A source that fails or times out simply adds nothing (its plugin's log
-    /// says why). Internal so a test can pass its own registry.
-    /// </summary>
     internal async Task LoadPluginCandidatesAsync(PluginProviderRegistry registry)
     {
         var providers = registry.CoverProviders;
@@ -158,16 +134,11 @@ public partial class CoverPickerViewModel : ViewModelBase
 
     public bool HasExternalProviderCandidates => ExternalProviderCandidates.Count > 0;
 
-    /// <summary>Plain bool rather than a multi-binding/converter, matching this class's own
-    /// established "bool properties over converters" convention (see <see cref="IsBrowseFileTabActive"/>'s sibling doc comment).</summary>
     public bool ShowNoExternalProviderCandidatesMessage => !IsLoadingExternalProviderCandidates && !HasExternalProviderCandidates;
 
     [ObservableProperty]
     private int _selectedTabIndex;
 
-    // Bool properties per tab rather than an int + equality converter - matches this codebase's own
-    // existing 2-tab toggle precedent (LibrarySection's Folders/Maintenance tabs use a plain bool,
-    // no converter class).
     public bool IsBrowseFileTabActive => SelectedTabIndex == 0;
 
     public bool IsSeriesTabActive => SelectedTabIndex == 1;

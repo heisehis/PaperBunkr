@@ -11,7 +11,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>What the Continuity screen's main area shows.</summary>
 public enum ContinuityScreenPage
 {
     None,
@@ -20,13 +19,6 @@ public enum ContinuityScreenPage
     Suggestions,
 }
 
-/// <summary>
-/// The Continuity screen's shell (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Architecture"), replacing the
-/// old Story Events screen: the sidebar, what's open (a continuity, an event, or Suggestions &amp; checks), the Overview | Map | Timeline
-/// switch, the Event Map, and navigation between them. The pages do their own work (<see cref="ContinuityPageViewModel"/>,
-/// <see cref="EventPageViewModel"/>, <see cref="SuggestionsChecksViewModel"/>, <see cref="ContinuityTimelineViewModel"/>); this keeps
-/// the handful of members <see cref="MainViewModel"/> calls.
-/// </summary>
 public partial class ContinuityScreenViewModel : ViewModelBase
 {
     public Action<Paperbunkr.Data.Entities.ComicMetadataEntityKind, int, int?>? OpenEntity { get; set; }
@@ -92,7 +84,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         SmartFill = new EventSmartFillViewModel(() => { RefreshSidebar(); if (_activeEventId is int id) LoadEvent(id); }, activity: _activity);
         Timeline = new ContinuityTimelineViewModel(id => _goToReader(id));
 
-        // Production passes false: MainViewModel.GoEvents() refreshes on navigation, so startup doesn't pay for two list queries.
         if (loadOnConstruction)
         {
             RefreshSidebar();
@@ -113,16 +104,12 @@ public partial class ContinuityScreenViewModel : ViewModelBase
 
     public ContinuityTimelineViewModel Timeline { get; }
 
-    /// <summary>Set by the shell: opens the reader anchored to a story event's order.</summary>
     public Action<int, int> GoToReaderInEvent
     {
         set => _goToReaderInEvent = value ?? ((_, _) => { });
     }
 
-    /// <summary>Set by the shell: the issue the reader currently shows, re-selected on the map when the user comes back.</summary>
     public Func<int?>? ReaderIssueId { get; set; }
-
-    // --- What's open ---
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEventSelected), nameof(IsContinuitySelected), nameof(IsSuggestionsOpen), nameof(HasPage),
@@ -137,18 +124,13 @@ public partial class ContinuityScreenViewModel : ViewModelBase
 
     public bool HasPage => IsEventSelected || IsContinuitySelected;
 
-    /// <summary>Nothing to show at all: no continuities and no events.</summary>
     public bool HasNothing => Sidebar.HasNoEvents && Sidebar.HasNoContinuities;
 
     public bool ShowEmptyPrompt => HasNothing && !IsSuggestionsOpen;
 
-    /// <summary>The open story event's id, or null. Read by "Edit details".</summary>
     public int? ActiveEventId => IsEventSelected ? _activeEventId : null;
 
-    /// <summary>The open continuity's id, or null. Read by "Edit details".</summary>
     public int? ActiveContinuityId => IsContinuitySelected ? _activeContinuityId : null;
-
-    // --- Overview | Map | Timeline ---
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverviewView), nameof(IsMapView), nameof(IsTimelineView), nameof(ShowEventMap), nameof(ShowFullHero), nameof(ShowDetailScroller), nameof(ActiveMap), nameof(ShowOverview), nameof(ShowTimeline))]
@@ -175,7 +157,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         return true;
     }
 
-    /// <summary>The open page's Overview is what the body shows.</summary>
     public bool ShowOverview => HasPage && IsOverviewView;
 
     public bool ShowTimeline => HasPage && IsTimelineView;
@@ -187,7 +168,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
     {
         if (value != EventsDetailView.Primary && !HasPage)
         {
-            DetailView = EventsDetailView.Primary;          // nothing selected to map or lay out
+            DetailView = EventsDetailView.Primary;
             return;
         }
 
@@ -212,8 +193,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
             Timeline.LoadForEvent(eventId);
         }
     }
-
-    // --- Loading ---
 
     public void LoadEvent(int storyEventId)
     {
@@ -251,7 +230,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowEmptyPrompt));
     }
 
-    /// <summary>While Map or Timeline shows, it follows the newly opened item (back from the reader, the map re-selects the issue last read).</summary>
     private void FollowSelection()
     {
         if (IsMapView)
@@ -271,8 +249,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Every visit to the screen: reload what's open (so it reflects any change since), or on the first visit open the first
-    /// item of the remembered sidebar tab.</summary>
     public void EnsureEventLoaded()
     {
         switch (Page)
@@ -324,7 +300,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         RaiseSelection();
     }
 
-    /// <summary>The sidebar's event list (kept under its old name for <see cref="MainViewModel"/>).</summary>
     public void RefreshSidebar()
     {
         Sidebar.RefreshEvents();
@@ -339,7 +314,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
 
     public void RefreshStoryEventCandidates() => Suggestions.RefreshStoryEventCandidates();
 
-    /// <summary>The background form of <see cref="RefreshStoryEventCandidates"/>, for navigation in the running app.</summary>
     public Task RefreshStoryEventCandidatesAsync() => Suggestions.RefreshStoryEventCandidatesAsync();
 
     public void RefreshPossibleDuplicates() => Suggestions.RefreshPossibleDuplicates();
@@ -349,7 +323,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
     {
         if (summary is not null)
         {
-            // Map stays on when switching (the map follows the selection); Timeline goes back to Overview.
             if (!IsMapView)
             {
                 DetailView = EventsDetailView.Primary;
@@ -376,7 +349,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
     [RelayCommand]
     private void OpenSuggestions() => OpenSuggestionsAt(null);
 
-    /// <summary>Opens Suggestions &amp; checks in the main area (the sidebar selection clears), optionally at one event's duplicate pair.</summary>
     private void OpenSuggestionsAt(int? duplicateEventId)
     {
         _activeEventId = null;
@@ -392,12 +364,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         RaiseSelection();
     }
 
-    // --- Deleting (sidebar rows and the pages' Manage menus) ---
-
-    /// <summary>
-    /// Deletes a story event (docs/superpowers/specs/2026-08-22-delete-functionality-design.md): its memberships cascade, the issues stay,
-    /// linked reading lists are only unlinked. The refresh is deferred - it rebuilds the list the clicked confirm button lives in.
-    /// </summary>
     private void DeleteEvent(int storyEventId)
     {
         using (var context = PaperbunkrDb.CreateContext())
@@ -431,7 +397,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         });
     }
 
-    /// <summary>Deletes a continuity: its series are only unlinked. Deferred like <see cref="DeleteEvent"/>.</summary>
     private void DeleteContinuity(int continuityId)
     {
         using (var context = PaperbunkrDb.CreateContext())
@@ -465,7 +430,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         });
     }
 
-    /// <summary>After a sweep or merge: if the open event was merged away, open its survivor; otherwise refresh what shows.</summary>
     private void AfterIdentityWork(StoryEventIdentitySweepSummary summary)
     {
         var survivorOf = summary.Merges.ToDictionary(m => m.RemovedId, m => m.SurvivorId);
@@ -481,7 +445,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         }
         else if (IsEventSelected && _activeEventId is int open)
         {
-            LoadEvent(open);                    // its Related events may have new connections
+            LoadEvent(open);
         }
         else
         {
@@ -490,15 +454,12 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         }
     }
 
-    // --- Event Map (docs/superpowers/specs/2026-09-25-event-map-design.md §4, continuity scope from 2026-09-27-continuity-map-design.md) ---
-
     private EventMapViewModel? _map;
     private bool _mapOpenedReader;
     private bool? _lastMapScopeContinuity;
     private double _continuityMapScale = 1;
     private double _eventMapScale = 1;
 
-    /// <summary>The map's own view model, built the first time Map is chosen.</summary>
     public EventMapViewModel Map => _map ??= CreateMap();
     internal void LeaveScreen() => _map?.ResetHiddenSeries();
 
@@ -514,7 +475,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
             }
             else
             {
-                _goToReader(issueId);            // a continuity-map issue that's in no event: plain series order
+                _goToReader(issueId);
             }
         },
         openSeriesDetail: seriesId => _goToSeriesDetail(seriesId),
@@ -539,10 +500,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         return map;
     }
 
-    /// <summary>
-    /// Opens a continuity's or an event's Map with Featuring set (continuity map M5 §5, from an entity page). The map loads lazily and
-    /// asynchronously, so Featuring is held until its data has arrived.
-    /// </summary>
     public void OpenMapFeaturing(bool continuity, int id, Paperbunkr.Data.Entities.ComicMetadataEntityKind kind, int entityId)
     {
         if (continuity) LoadContinuity(id); else LoadEvent(id);
@@ -555,26 +512,20 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         Map.SetFeaturing(kind, entityId);
     }
 
-    /// <summary>Confirmations for map actions (M4's "start tracking these series"). Set by the main window's view model.</summary>
     public IDialogService? Dialogs { get; set; }
 
-    /// <summary>Test seam: how the map runs its load query. Null = a thread-pool task.</summary>
     internal Func<Func<EventMapSource?>, Task<EventMapSource?>>? MapBackgroundRunner { get; set; }
 
-    /// <summary>True once <see cref="Map"/> has been created - Map loads lazily.</summary>
     public bool IsMapCreated => _map is not null;
 
-    /// <summary>The map sits beside, not inside, the page's ScrollViewer - it needs its own two-axis viewport.</summary>
     public bool ShowEventMap => HasPage && IsMapView;
 
     public bool ShowFullHero => HasPage && !IsMapView;
 
     public bool ShowDetailScroller => !IsMapView || !HasPage;
 
-    /// <summary>The map view's DataContext: null until Map shows, so nothing is built before the user asks for it.</summary>
     public EventMapViewModel? ActiveMap => ShowEventMap ? Map : null;
 
-    /// <summary>Test seam: the most recent map load this screen started.</summary>
     internal Task MapLoadTask { get; private set; } = Task.CompletedTask;
 
     private void LoadMapForCurrent(int? reselect)
@@ -597,7 +548,6 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The map's empty state: back to Overview with Add issues open.</summary>
     private void ShowAddIssuesFromMap()
     {
         DetailView = EventsDetailView.Primary;

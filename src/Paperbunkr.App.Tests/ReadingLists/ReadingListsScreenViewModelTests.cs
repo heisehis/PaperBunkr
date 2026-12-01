@@ -7,13 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises the Reading Lists screen (<see cref="ReadingListsScreenViewModel"/>, ported 2026-09-28 from the previous screen's tests) - originally the Phase 4c overhaul additions (docs/
-/// superpowers/specs/2026-08-17-metadata-model-phase4c-reading-list-overhaul-design.md) - Type/
-/// StoryEvent link/per-item Role+Notes. Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/>
-/// to a temp SQLite file, same pattern as <see cref="ContinuityScreen.ContinuityScreenTestBase"/> -
-/// The screen has no injected context-factory seam.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingListsScreenViewModelTests : IDisposable
 {
@@ -135,7 +128,7 @@ public class ReadingListsScreenViewModelTests : IDisposable
         var target = Assert.Single(vm.List.StoryEventSearchResults);
 
         vm.List.LinkStoryEventCommand.Execute(target);
-        TestDispatcher.Drain();                                 // the reload is deferred one tick (the clicked result is in the list it rebuilds)
+        TestDispatcher.Drain();
 
         Assert.Equal("Crisis Event", vm.List.LinkedStoryEventName);
         using var verifyContext = PaperbunkrDb.CreateContext();
@@ -227,9 +220,6 @@ public class ReadingListsScreenViewModelTests : IDisposable
         Assert.True(updated.UpdatedAt >= originalUpdatedAt);
     }
 
-    // --- Delete whole list (docs/superpowers/specs/2026-08-22-delete-functionality-design.md); from the gallery tile's menu since the
-    // redesign (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §2) - with no dialog service, no confirm is asked ---
-
     [Fact]
     public async Task DeleteTile_CascadeDeletesItems_ButNeverTheUnderlyingIssue()
     {
@@ -247,7 +237,7 @@ public class ReadingListsScreenViewModelTests : IDisposable
         using var context = PaperbunkrDb.CreateContext();
         Assert.Empty(context.ReadingLists);
         Assert.Empty(context.ReadingListItems);
-        Assert.NotNull(context.Issues.Find(issueId)); // the comic itself must survive
+        Assert.NotNull(context.Issues.Find(issueId));
         Assert.Empty(vm.Gallery.Tiles);
         Assert.True(vm.Gallery.HasNoLists);
     }
@@ -270,8 +260,6 @@ public class ReadingListsScreenViewModelTests : IDisposable
         Assert.Null(vm.List.ActiveListId);
     }
 
-    // --- Reading List tags (docs/superpowers/specs/2026-08-23-reading-list-tags-design.md) ---
-
     private static void AddTag(int listId, string value, IssueTagWeight weight = IssueTagWeight.Unset)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -290,12 +278,11 @@ public class ReadingListsScreenViewModelTests : IDisposable
 
         vm.LoadReadingList(listId);
 
-        // The list also carries the generated "List type" tag (docs/superpowers/specs/2026-10-15-reading-list-auto-tags-design.md); the chip row is the user's tag plus it.
         Assert.Contains(vm.List.Tags, t => t.IsGenerated && t.Category == "List type");
         var pill = Assert.Single(vm.List.Tags, t => !t.IsGenerated);
         Assert.Equal("Dark", pill.Value);
         Assert.Equal(IssueTagWeight.Core, pill.Weight);
-        Assert.True(pill.CanReweight); // always true here - a Reading List is always one concrete list
+        Assert.True(pill.CanReweight);
     }
 
     [Fact]
@@ -305,7 +292,7 @@ public class ReadingListsScreenViewModelTests : IDisposable
         vm.CreateNewCommand.Execute(null);
         int taggedId = vm.List.ActiveListId!.Value;
         AddTag(taggedId, "Dark");
-        vm.CreateNewCommand.Execute(null); // second, untagged list
+        vm.CreateNewCommand.Execute(null);
         vm.LoadReadingList(taggedId);
 
         vm.List.Tags.Single(t => !t.IsGenerated).SearchCommand.Execute(null);
@@ -351,9 +338,6 @@ public class ReadingListsScreenViewModelTests : IDisposable
         Assert.Equal(IssueTagWeight.Core, tag.Weight);
     }
 
-    // --- Manual relink + click-to-read (docs/superpowers/specs/2026-08-23-cbl-manager-manual-
-    // editing-and-list-aware-reading-design.md §1/§2) ---
-
     [Fact]
     public void Search_ExcludesPlaceholderIssues()
     {
@@ -395,10 +379,10 @@ public class ReadingListsScreenViewModelTests : IDisposable
         Assert.False(vm.List.IsLinking);
         using var verify = PaperbunkrDb.CreateContext();
         var items = verify.ReadingListItems.Where(i => i.ReadingListId == listId).ToList();
-        var relinked = Assert.Single(items); // relinked in place, not appended as a second row
+        var relinked = Assert.Single(items);
         Assert.Equal(realIssueId, relinked.IssueId);
         Assert.Equal("keep me", relinked.Notes);
-        Assert.Null(verify.Issues.FirstOrDefault(i => i.Id == placeholderId)); // orphaned placeholder cleaned up
+        Assert.Null(verify.Issues.FirstOrDefault(i => i.Id == placeholderId));
     }
 
     [Fact]
@@ -464,10 +448,6 @@ public class ReadingListsScreenViewModelTests : IDisposable
         Assert.False(invoked);
     }
 
-    // --- Redesign: progress + Continue + mark-read (docs/superpowers/specs/
-    //     2026-08-28-reading-lists-screen-redesign-design.md) ---
-
-    /// <summary>An owned issue with a page count, optionally already read to the end.</summary>
     private static int SeedOwnedIssue(string seriesName, string number, bool read = false)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -505,10 +485,6 @@ public class ReadingListsScreenViewModelTests : IDisposable
         context.SaveChanges();
         return listId;
     }
-
-    // --- Entrance-animation v2 (docs/superpowers/specs/2026-09-12-entrance-animation-v2-design.md
-    // §3) - LoadReadingList's triggerEntrance parameter distinguishes a genuine list switch/nav-in
-    // from the many same-list mutation call sites that reuse this method to refresh after an edit. ---
 
     [Fact]
     public void LoadReadingList_TriggerEntranceTrue_SetsFlag()
@@ -628,7 +604,7 @@ public class ReadingListsScreenViewModelTests : IDisposable
         vm.LoadReadingList(listId);
 
         Assert.True(vm.List.HasContinueTarget);
-        Assert.Equal("Continue — B #3", vm.List.ContinueLabel);   // the redesigned hero names the issue
+        Assert.Equal("Continue — B #3", vm.List.ContinueLabel);
         var rows = vm.List.Rows.ToList();
         Assert.True(rows.Single(r => r.Item.IssueId == nextId).IsNextUp);
         Assert.All(rows.Where(r => r.Item.IssueId != nextId), r => Assert.False(r.IsNextUp));
@@ -681,7 +657,7 @@ public class ReadingListsScreenViewModelTests : IDisposable
         Assert.Equal("Start reading — E #1", vm.List.ContinueLabel);
 
         vm.List.Rows.Single(r => r.Item.IssueId == firstId).ToggleReadCommand.Execute(null);
-        TestDispatcher.Drain();                                 // the reload is deferred one tick (the row's own menu item raised it)
+        TestDispatcher.Drain();
 
         Assert.Equal(1, vm.List.ReadCount);
         Assert.Equal("Continue — E #2", vm.List.ContinueLabel);
@@ -727,8 +703,6 @@ public class ReadingListsScreenViewModelTests : IDisposable
         Assert.Equal(progressLabel, vm.List.ProgressLabel);
         Assert.Equal(continueLabel, vm.List.ContinueLabel);
     }
-
-    // --- Bulk selection (docs/superpowers/specs/2026-08-28-bulk-selection-lists-continuities-events-design.md) ---
 
     [Fact]
     public void AddSelectedIssues_AddsEveryTicked_InOrder_AndClears()
@@ -841,8 +815,6 @@ public class ReadingListsScreenViewModelTests : IDisposable
             Assert.Single(db.Issues);
             Assert.Single(db.ReadingListItems.Where(i => i.ReadingListId == listId));
             Assert.Equal(1, vm.List.TotalCount);
-            // Job-tracked, not a direct toast (docs/superpowers/specs/2026-09-06-feedback-
-            // notification-system-design.md §6) - the import now settles as an ActivityJob.
             var job = Assert.Single(activity.RecentJobs);
             Assert.Equal(ActivityJobStatus.Succeeded, job.Status);
         }
@@ -863,8 +835,6 @@ public class ReadingListsScreenViewModelTests : IDisposable
         using var db = PaperbunkrDb.CreateContext();
         Assert.Empty(db.Issues);
     }
-
-    // --- SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md) ---
 
     [Fact]
     public void ArcSourceAndBulkRoleText_RoundTripThroughTheirObjectProperties()

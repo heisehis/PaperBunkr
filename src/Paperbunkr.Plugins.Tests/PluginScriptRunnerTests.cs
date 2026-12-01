@@ -3,10 +3,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// <see cref="PluginScriptRunner"/> (Plugin API 4.5 §A4) - the harness a plugin author points at their own plugin folder: it runs the
-/// real discovery and the real sandbox, returns what the command returned, and records what it logged.
-/// </summary>
 public sealed class PluginScriptRunnerTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "pb-runner-" + Guid.NewGuid().ToString("N"));
@@ -48,7 +44,7 @@ public sealed class PluginScriptRunnerTests : IDisposable
         Assert.Equal(3, result);
         Assert.Contains(runner.Environment.RecordedLog.Entries, e => e.Message == "counted 3");
         Assert.Null(runner.Problem);
-        Assert.DoesNotContain("sibling", runner.Engine.PackageNames.Keys);   // only the named folder is discovered
+        Assert.DoesNotContain("sibling", runner.Engine.PackageNames.Keys);
     }
 
     [Fact]

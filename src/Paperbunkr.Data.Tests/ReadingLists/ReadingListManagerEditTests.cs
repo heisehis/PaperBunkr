@@ -5,8 +5,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests.ReadingLists;
 
-/// <summary><see cref="ReadingListManager.MoveItemsTo"/> and <see cref="ReadingListManager.SetGroupLabel"/> - Edit mode's writes
-/// (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §8).</summary>
 public class ReadingListManagerEditTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_rl_edit_test_{Guid.NewGuid():N}.db");
@@ -74,8 +72,8 @@ public class ReadingListManagerEditTests : IDisposable
     {
         var (listId, ids) = Seed(3);
         using var context = new PaperbunkrDbContext(_options);
-        Assert.False(ReadingListManager.MoveItemsTo(context, listId, new[] { ids[0] }, 0, _events));   // already there
-        Assert.True(ReadingListManager.MoveItemsTo(context, listId, new[] { ids[0] }, 99, _events));   // clamped to the end
+        Assert.False(ReadingListManager.MoveItemsTo(context, listId, new[] { ids[0] }, 0, _events));
+        Assert.True(ReadingListManager.MoveItemsTo(context, listId, new[] { ids[0] }, 99, _events));
         context.SaveChanges();
         Assert.Equal(new[] { ids[1], ids[2], ids[0] }, Order(listId));
     }

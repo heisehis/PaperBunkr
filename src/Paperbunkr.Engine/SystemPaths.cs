@@ -55,7 +55,6 @@ namespace cYo.Projects.ComicRack.Engine
 
         private static string MakeApplicationPath(string alternateConfig, string folder, bool useLocal)
 		{
-			//When local, we don't want the Compagny & Product folder
 			if (!useLocal && !string.IsNullOrEmpty(CompanyName))
 			{
 				folder = Path.Combine(folder, CompanyName);

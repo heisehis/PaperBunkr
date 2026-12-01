@@ -13,12 +13,6 @@ using System.Linq;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// PosterTile primitive (docs/superpowers/specs/2026-08-24-design-language-foundation-design.md
-/// Component Primitives section) - surface2 background, glow-ring hover/focus, optional
-/// badge/progress-bar slots. Consumed by the Phase-1 showcase view now; real Library/Home grids
-/// (Phases 3-4) place instances of this rather than reinventing card markup per screen.
-/// </summary>
 public partial class PosterTile : UserControl
 {
     public static readonly StyledProperty<IImage?> CoverSourceProperty =
@@ -30,14 +24,12 @@ public partial class PosterTile : UserControl
     public static readonly StyledProperty<string?> MetaTextProperty =
         AvaloniaProperty.Register<PosterTile, string?>(nameof(MetaText));
 
-    /// <summary>Null/empty hides the badge slot entirely.</summary>
     public static readonly StyledProperty<string?> BadgeTextProperty =
         AvaloniaProperty.Register<PosterTile, string?>(nameof(BadgeText));
 
     public static readonly StyledProperty<bool> ShowProgressProperty =
         AvaloniaProperty.Register<PosterTile, bool>(nameof(ShowProgress));
 
-    /// <summary>0.0-1.0. Only rendered when <see cref="ShowProgress"/> is true.</summary>
     public static readonly StyledProperty<double> ProgressFractionProperty =
         AvaloniaProperty.Register<PosterTile, double>(nameof(ProgressFraction));
 
@@ -47,37 +39,27 @@ public partial class PosterTile : UserControl
     public static readonly StyledProperty<object?> CommandParameterProperty =
         AvaloniaProperty.Register<PosterTile, object?>(nameof(CommandParameter));
 
-    // --- Home pitch additions (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md / -improvements-design.md) ---
-
-    /// <summary>"NEW" corner ribbon (C5).</summary>
     public static readonly StyledProperty<bool> ShowNewRibbonProperty =
         AvaloniaProperty.Register<PosterTile, bool>(nameof(ShowNewRibbon));
 
-    /// <summary>Exactly four covers for a 2x2 collage (C6), or null for the single <see cref="CoverSource"/>.</summary>
     public static readonly StyledProperty<IReadOnlyList<IImage?>?> MosaicSourcesProperty =
         AvaloniaProperty.Register<PosterTile, IReadOnlyList<IImage?>?>(nameof(MosaicSources));
 
-    /// <summary>Small book marker for books in the merged Continue Reading row (I2).</summary>
     public static readonly StyledProperty<bool> ShowBookGlyphProperty =
         AvaloniaProperty.Register<PosterTile, bool>(nameof(ShowBookGlyph));
 
-    /// <summary>When set, a hover ✕ runs it with <see cref="CommandParameter"/> - "Not interested" (I5).</summary>
     public static readonly StyledProperty<ICommand?> DismissCommandProperty =
         AvaloniaProperty.Register<PosterTile, ICommand?>(nameof(DismissCommand));
 
-    /// <summary>Accent outline - the Because-You-Read lead card (C8).</summary>
     public static readonly StyledProperty<bool> OutlinedProperty =
         AvaloniaProperty.Register<PosterTile, bool>(nameof(Outlined));
 
-    /// <summary>Two or three covers fanned like cards (the collection Fan style), or null.</summary>
     public static readonly StyledProperty<IReadOnlyList<IImage?>?> FanSourcesProperty =
         AvaloniaProperty.Register<PosterTile, IReadOnlyList<IImage?>?>(nameof(FanSources));
 
-    /// <summary>True while neither a mosaic nor a fan replaces the single cover. Kept in step with those two properties.</summary>
     public static readonly StyledProperty<bool> ShowSingleCoverProperty =
         AvaloniaProperty.Register<PosterTile, bool>(nameof(ShowSingleCover), defaultValue: true);
 
-    /// <summary>0..1 read progress drawn as a small ring in the corner (collection cards, opt-in); null hides it.</summary>
     public static readonly StyledProperty<double?> RingFractionProperty =
         AvaloniaProperty.Register<PosterTile, double?>(nameof(RingFraction));
 
@@ -156,7 +138,6 @@ public partial class PosterTile : UserControl
         set => SetValue(OutlinedProperty, value);
     }
 
-    /// <summary>The fill's current scale (0-1) - exposed for tests.</summary>
     public double FillScale => ProgressFill.RenderTransform is ScaleTransform scale ? scale.ScaleX : 1;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -168,8 +149,6 @@ public partial class PosterTile : UserControl
             return;
         }
 
-        // C4: grow the fill in once, the first time this tile appears. Starts at 0, then moves to its value a tick later so the
-        // ScaleX transition runs; Reduced Motion (zero token) makes that instant.
         _fillShown = true;
         ProgressFill.RenderTransform = new ScaleTransform(0, 1)
         {
@@ -190,7 +169,7 @@ public partial class PosterTile : UserControl
     {
         if (ProgressFill is null)
         {
-            return; // a property set during XAML load, before InitializeComponent wired the part
+            return;
         }
 
         double value = Math.Clamp(ProgressFraction, 0, 1);
@@ -204,13 +183,8 @@ public partial class PosterTile : UserControl
         }
     }
 
-    // Root is a Border, not a Button - Border directly supports BoxShadow (needed for the
-    // glow-ring hover/focus treatment) without depending on whether Avalonia's Button promotes
-    // that property onto TemplatedControl. Focusable="True" on the root (set in the .axaml) is
-    // what makes :pointerover/:focus-visible pseudo-classes actually apply.
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // Left button only - a right-click is for the card's context menu (Because-You-Read's "Not interested").
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             return;
@@ -222,9 +196,6 @@ public partial class PosterTile : UserControl
         }
     }
 
-    // Keyboard reach: Enter/Space open the tile (what a click does), Delete runs "Not interested" when the tile has one, and the arrows walk
-    // the shelf - Left/Right/Home/End along the row, Up/Down to the nearest tile in the shelf above or below. Only the tile's own root
-    // handles them: the hover-dismiss Button inside keeps its own Enter/Space.
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || !ReferenceEquals(e.Source, Root) || e.KeyModifiers != KeyModifiers.None)
@@ -259,8 +230,6 @@ public partial class PosterTile : UserControl
         }
     }
 
-    // Dismissing removes this tile, so it runs one dispatcher tick after the key event has finished routing (removing a control from inside
-    // the event it is still raising corrupts the visual tree - see CLAUDE.md), and focus moves to the tile that takes its place in the row.
     private void DismissWithKeyboard()
     {
         var command = DismissCommand;
@@ -287,8 +256,6 @@ public partial class PosterTile : UserControl
         });
     }
 
-    // A shelf is whatever tiles sit in the same visual row inside the nearest scroller: Because-You-Read puts its lead card outside the
-    // row's item list, so walking the ItemsControl's containers would skip it and, from the lead card, land in the next row.
     private List<PosterTile> ShelfRow()
     {
         Visual? scope = this.FindAncestorOfType<ScrollViewer>() ?? (Visual?)this.FindAncestorOfType<ItemsControl>();
@@ -318,8 +285,6 @@ public partial class PosterTile : UserControl
             _ => row.Count - 1,
         };
 
-        // Handled even when there is nowhere to go: an arrow must never scroll the shelf away from the focused tile. The one exception is Left on the first tile of a shelf, which has the nav
-        // rail to its left, so it goes on to the screen and the shell.
         if (index >= 0 && target >= 0 && target < row.Count && target != index)
         {
             row[target].Root.Focus(NavigationMethod.Directional);
@@ -339,7 +304,6 @@ public partial class PosterTile : UserControl
 
     private bool MoveToNeighbouringShelf(NavigationDirection direction)
     {
-        // Search only inside this screen's outermost scroller: the whole window also holds the nav rail, status bar and closed overlays.
         Visual? page = null;
         for (var v = this.GetVisualParent(); v is not null; v = v.GetVisualParent())
         {

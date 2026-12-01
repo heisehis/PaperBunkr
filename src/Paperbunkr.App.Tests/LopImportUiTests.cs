@@ -7,10 +7,6 @@ using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The "Import…" button in Preferences → Organize (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md): the profiles it saves, which one is selected, and the
-/// notes that stay on screen. View-model level only; the XAML is not rendered here.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LopImportUiTests : IDisposable
 {

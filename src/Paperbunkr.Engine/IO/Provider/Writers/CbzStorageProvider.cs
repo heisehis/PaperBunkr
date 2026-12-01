@@ -42,8 +42,8 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Writers
             };
             if (!EngineConfiguration.Default.UseLegacyZipConfiguration)
             {
-                entry.CompressionMethod = zos.GetLevel() == 0 ? CompressionMethod.Stored : CompressionMethod.Deflated; // Set to Stored if no compression, otherwise the compression method is always Deflated even when the level is 0.
-                entry.ExtraData = MakeNtfsExtraField(now); // Sets the NTFS extra field to to set the timestamp, which "might" speeds up updating the archive in 7-Zip 
+                entry.CompressionMethod = zos.GetLevel() == 0 ? CompressionMethod.Stored : CompressionMethod.Deflated;
+                entry.ExtraData = MakeNtfsExtraField(now);
             }
 
             zos.PutNextEntry(entry);
@@ -53,20 +53,19 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Writers
 
         private static byte[] MakeNtfsExtraField(DateTime dt)
         {
-            // Convert to Windows FILETIME (100-nanosecond intervals since 1601-01-01 UTC)
             long fileTime = dt.ToUniversalTime().ToFileTime();
             byte[] timeBytes = BitConverter.GetBytes(fileTime);
 
             using var ms = new MemoryStream();
             using var bw = new BinaryWriter(ms);
-            bw.Write((ushort)0x000A); // NTFS tag
-            bw.Write((ushort)32); // data size
-            bw.Write((uint)0); // reserved
-            bw.Write((ushort)0x0001); // Tag for attribute #1 (timestamps)
-            bw.Write((ushort)24); // Size of attribute #1 (3 x 8 bytes)
-            bw.Write(timeBytes); // mtime - File last modification time
-            bw.Write((ulong)0); // atime - File last access time (it's empty with 7-Zip)
-            bw.Write((ulong)0); // ctime - File creation time (it's empty with 7-Zip)
+            bw.Write((ushort)0x000A);
+            bw.Write((ushort)32);
+            bw.Write((uint)0);
+            bw.Write((ushort)0x0001);
+            bw.Write((ushort)24);
+            bw.Write(timeBytes);
+            bw.Write((ulong)0);
+            bw.Write((ulong)0);
             return ms.ToArray();
         }
     }

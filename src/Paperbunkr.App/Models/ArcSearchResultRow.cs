@@ -2,7 +2,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>Wraps one <see cref="ArcSearchResult"/> for display in the arc-search results list (docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-design.md §5).</summary>
 public sealed class ArcSearchResultRow
 {
     public ArcSearchResultRow(ArcSearchResult result)

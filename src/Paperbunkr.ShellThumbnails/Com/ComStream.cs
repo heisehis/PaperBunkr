@@ -3,10 +3,6 @@ using Paperbunkr.ShellThumbnails.Interop;
 
 namespace Paperbunkr.ShellThumbnails.Com;
 
-/// <summary>
-/// Read-only seekable <see cref="Stream"/> over the <c>IStream</c> Windows passes to
-/// <c>IInitializeWithStream.Initialize</c>, called by vtable slot. Owns one reference to the IStream.
-/// </summary>
 internal sealed unsafe class ComStream : Stream
 {
     private const int SlotRead = 3;
@@ -19,7 +15,6 @@ internal sealed unsafe class ComStream : Stream
     private long _position;
     private long _length = -1;
 
-    /// <summary>Takes ownership of an already-AddRef'd IStream pointer.</summary>
     public ComStream(nint stream)
     {
         _stream = new ComPtr(stream);
@@ -50,7 +45,6 @@ internal sealed unsafe class ComStream : Stream
         set => Seek(value, SeekOrigin.Begin);
     }
 
-    /// <summary>The stream's file name as Windows reports it (usually the file's own name), or null.</summary>
     public string? Name => Stat(StatDefault, out _);
 
     public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
@@ -95,7 +89,6 @@ internal sealed unsafe class ComStream : Stream
         base.Dispose(disposing);
     }
 
-    /// <summary>IStream::Stat - STATSTG is { LPOLESTR name; DWORD type; ULARGE_INTEGER cbSize; ... }, 80 bytes on x64.</summary>
     private string? Stat(uint flags, out long size)
     {
         byte* statstg = stackalloc byte[128];

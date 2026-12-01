@@ -5,11 +5,6 @@ using Paperbunkr.App.Plugins;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// "New plugin…" (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A3): name, key (derived from the name
-/// until the user edits it), and template. Create writes the folder through <see cref="PluginScaffolder"/> and resolves with the result;
-/// a refusal (empty name, key already taken) stays open with the reason shown.
-/// </summary>
 public sealed partial class NewPluginDialogViewModel : ViewModelBase
 {
     private readonly string _root;

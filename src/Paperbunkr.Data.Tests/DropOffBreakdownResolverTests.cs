@@ -15,11 +15,11 @@ public class DropOffBreakdownResolverTests
     [Fact]
     public void ClassifiesStoppedFinishedAndNeither()
     {
-        Assert.True(DropOffBreakdownResolver.Classify(S(1, 3, 5, daysAgo: 22), Now));            // stalled past 21d
-        Assert.Null(DropOffBreakdownResolver.Classify(S(2, 3, 5, daysAgo: 21), Now));            // exactly 21d is still recent
-        Assert.Null(DropOffBreakdownResolver.Classify(S(3, 0, 5, daysAgo: 90), Now));            // never started
-        Assert.False(DropOffBreakdownResolver.Classify(S(4, 5, 0, daysAgo: 90), Now));           // all read
-        Assert.True(DropOffBreakdownResolver.Classify(S(5, 0, 5, status: ReadingStatus.Dropped), Now)); // dropped even unread
+        Assert.True(DropOffBreakdownResolver.Classify(S(1, 3, 5, daysAgo: 22), Now));
+        Assert.Null(DropOffBreakdownResolver.Classify(S(2, 3, 5, daysAgo: 21), Now));
+        Assert.Null(DropOffBreakdownResolver.Classify(S(3, 0, 5, daysAgo: 90), Now));
+        Assert.False(DropOffBreakdownResolver.Classify(S(4, 5, 0, daysAgo: 90), Now));
+        Assert.True(DropOffBreakdownResolver.Classify(S(5, 0, 5, status: ReadingStatus.Dropped), Now));
         Assert.False(DropOffBreakdownResolver.Classify(S(6, 2, 4, daysAgo: 200, status: ReadingStatus.Completed), Now));
     }
 
@@ -29,15 +29,15 @@ public class DropOffBreakdownResolverTests
         var series = new List<DropOffSeriesInput>();
         for (int i = 0; i < 6; i++)
         {
-            series.Add(S(i, 2, 5, daysAgo: 40, publisher: "Marvel"));        // 6 stopped Marvel
+            series.Add(S(i, 2, 5, daysAgo: 40, publisher: "Marvel"));
         }
 
         for (int i = 10; i < 14; i++)
         {
-            series.Add(S(i, 4, 0, publisher: "Boom"));                       // 4 finished Boom (below the 5 floor)
+            series.Add(S(i, 4, 0, publisher: "Boom"));
         }
 
-        series.Add(S(20, 4, 0, publisher: "Image"));                         // 1 finished Image
+        series.Add(S(20, 4, 0, publisher: "Image"));
 
         var data = DropOffBreakdownResolver.Compute(series, Now);
 
@@ -59,7 +59,7 @@ public class DropOffBreakdownResolverTests
         {
             S(1, 1, 4, daysAgo: 60), S(2, 2, 4, daysAgo: 60), S(3, 4, 4, daysAgo: 60), S(4, 5, 4, daysAgo: 60),
             S(5, 7, 4, daysAgo: 60), S(6, 12, 4, daysAgo: 60),
-            S(7, 3, 0),                                         // finished: not a stall point
+            S(7, 3, 0),
         };
 
         var data = DropOffBreakdownResolver.Compute(series, Now);

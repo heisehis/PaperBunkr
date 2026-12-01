@@ -2,8 +2,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary><see cref="PublisherIconIndex"/> - CE icon-pack key rules
-/// (docs/superpowers/specs/2026-09-25-publisher-icons-and-reader-textures-design.md §A1). Pure, no assets.</summary>
 public class PublisherIconIndexTests
 {
     private static string[] N(params string[] names) => names;
@@ -79,8 +77,8 @@ public class PublisherIconIndexTests
 
         Assert.Equal("DC(2024_12).png", idx.FindEra(N("dc"), 2024, 12));
         Assert.Equal("DC(2016-2024_11).png", idx.FindEra(N("dc"), 2024, 11));
-        Assert.Equal("DC(2016-2024_11).png", idx.FindEra(N("dc"), 2024));      // year only: never the one-month key
-        Assert.Null(idx.FindEra(N("dc"), 2025, 1));                            // CE gives 2025 no era logo either
+        Assert.Equal("DC(2016-2024_11).png", idx.FindEra(N("dc"), 2024));
+        Assert.Null(idx.FindEra(N("dc"), 2025, 1));
     }
 
     [Fact]
@@ -88,8 +86,6 @@ public class PublisherIconIndexTests
     {
         var idx = PublisherIconIndex.Build(["Foo(2005_03-2007_05).png"]);
 
-        // CE expands the range to a "(YYYY)" key for every year in it, so a month outside the
-        // range but inside a covered year still falls back to the year match.
         Assert.NotNull(idx.FindEra(N("foo"), 2005, 3));
         Assert.NotNull(idx.FindEra(N("foo"), 2007, 5));
         Assert.NotNull(idx.FindEra(N("foo"), 2007, 6));

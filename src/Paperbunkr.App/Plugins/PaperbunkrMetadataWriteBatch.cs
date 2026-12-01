@@ -11,16 +11,8 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>One field change a batch would make, as the preview lists it.</summary>
 public sealed record MetadataBatchChange(int IssueId, string Book, string Field, string Old, string New);
 
-/// <summary>
-/// <see cref="IMetadataWriteBatch"/> (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §D2).
-/// Every setter applies its change to entities tracked by one private context, remembering each touched field's value the first time
-/// it is touched; the preview compares that original with the final value, so a field changed and changed back drops out. Apply is one
-/// <c>SaveChanges</c> (one transaction), Cancel disposes the context unsaved. Not behind the <c>confirmWrites</c> gate: the preview is
-/// the confirmation. Single use.
-/// </summary>
 public sealed class PaperbunkrMetadataWriteBatch : IMetadataWriteBatch, IDisposable
 {
     private readonly PaperbunkrDbContext _context;
@@ -101,7 +93,6 @@ public sealed class PaperbunkrMetadataWriteBatch : IMetadataWriteBatch, IDisposa
         return true;
     }
 
-    /// <summary>What would change: one entry per (book, field) whose final value differs from its original, in the order first touched.</summary>
     public IReadOnlyList<MetadataBatchChange> Changes =>
         _original.Select(o =>
             {

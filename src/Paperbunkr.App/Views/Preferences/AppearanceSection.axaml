@@ -16,15 +16,11 @@
              x:DataType="vm:PreferencesScreenViewModel">
 
     <UserControl.Styles>
-        <!-- Appearance redesign (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md). The active theme's mini-mockup
-             card gets an accent border ring: the app's own current accent (not the previewed theme's), so the selection affordance always reads
-             consistently whichever theme a card is showing. -->
         <Style Selector="Border.skinActive">
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="BorderThickness" Value="2" />
         </Style>
 
-        <!-- Contrast badges in the inspector: green when the pair meets 4.5:1, amber when it does not. -->
         <Style Selector="Border.statusBadge > StackPanel > TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource PbSuccessBrush}" />
             <Setter Property="FontSize" Value="12" />
@@ -33,12 +29,10 @@
             <Setter Property="Foreground" Value="{DynamicResource PbBadgeBrush}" />
         </Style>
 
-        <!-- A customize box holding something that is not a value yet (a half-typed colour). Nothing is applied until it is valid. -->
         <Style Selector="TextBox.invalid">
             <Setter Property="BorderBrush" Value="{DynamicResource PbDangerBrush}" />
         </Style>
 
-        <!-- Live samples (glow tiers, density): the active one is outlined in the app accent. -->
         <Style Selector="Border.sampleBox">
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -51,18 +45,12 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Three sub-tabs, same shape as Reader (docs/superpowers/specs/2026-09-26-preferences-reader-organize-tabs-design.md): title and tab strip
-         stay put; each tab's panel scrolls on its own. A new setting goes in the matching captioned group; a new group gets a Tag + a PreferenceIndex
-         entry naming its tab. -->
     <Grid RowDefinitions="Auto,Auto,*" Margin="28,20,0,0">
         <TextBlock Grid.Row="0" Classes="pbTextHeading" Text="Appearance" Margin="0,0,0,14" />
         <pref:SettingsTabStrip Grid.Row="1" Tabs="{Binding AppearanceTabs}" AutomationProperties.Name="Appearance tabs" />
 
         <Panel Grid.Row="2">
 
-            <!-- THEME (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q1-Q4): two panes that scroll on their own. Left, the gallery behind a
-                 Dark / Light / Accessibility / Installed switch, four tiles a row, each drawn with the theme's own brushes. Right, a fixed rail: the active
-                 theme's inspector, its variants, theme options and Auto switch, so they stay in view while browsing. -->
             <Grid IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=theme}"
                   ColumnDefinitions="*,24,380" Margin="0,16,0,0">
                 <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
@@ -97,7 +85,6 @@
                             <TextBlock Text="{Binding InstallSkinError}" Foreground="{DynamicResource PbDangerBrush}" FontSize="12" TextWrapping="Wrap" />
                         </StackPanel>
 
-                        <!-- What the installer found in the last package: each line names the place in the theme's files it is about. -->
                         <StackPanel IsVisible="{Binding HasInstallNotes}" Spacing="2">
                             <TextBlock Text="Notes about the installed theme" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextMutedBrush}" />
                             <ItemsControl ItemsSource="{Binding InstallNotes}" AutomationProperties.AutomationId="ThemeInstallNotes">
@@ -109,7 +96,6 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <!-- 4 px in from the left and top so the first tiles' focus ring is not cut by the pane's scroll viewport. -->
                         <ItemsControl ItemsSource="{Binding VisibleThemes}" Margin="4,4,0,0" controls:Replace.On="{Binding SelectedGallerySegment}"
                                       AutomationProperties.AutomationId="ThemeGallery">
                             <ItemsControl.ItemsPanel>
@@ -140,7 +126,6 @@
                                 <TextBlock Classes="pbTextMeta" Text="{Binding Subtitle}" Foreground="{DynamicResource PbTextMutedBrush}" />
                             </StackPanel>
 
-                            <!-- One large active-theme folio at a time. Samples use the selected theme's real brushes. -->
                             <Border Classes="segGroup" HorizontalAlignment="Left">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
                                     <Button Classes="segItem" Classes.active="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).ShowLibraryThemePreview}" Content="Library"
@@ -202,7 +187,6 @@
                                 </Panel>
                             </Border>
 
-                            <!-- Palette -->
                             <StackPanel Orientation="Horizontal" Spacing="6" AutomationProperties.Name="Palette">
                                 <Border Width="24" Height="24" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding BackgroundBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" ToolTip.Tip="Background" />
                                 <Border Width="24" Height="24" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding ChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" ToolTip.Tip="Chrome" />
@@ -212,7 +196,6 @@
                                 <Border Width="24" Height="24" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding SuccessBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" ToolTip.Tip="Success" />
                             </StackPanel>
 
-                            <!-- Computed WCAG contrast -->
                             <WrapPanel Orientation="Horizontal">
                                 <Border Classes="statusBadge success" Classes.warning="{Binding !TextContrastOk}" Margin="0,0,6,4"
                                         AutomationProperties.Name="{Binding TextContrastAutomationName}">
@@ -232,7 +215,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- The active family's variants (Light / Dark ...) as one switch; OLED variants are reached through True black (design Q7). Hidden for a single-variant theme. -->
                     <StackPanel IsVisible="{Binding HasActiveFamilyVariants}" Spacing="8" Tag="appearance.variants">
                         <TextBlock Classes="settingsGroupCaption" Text="VARIANTS" Margin="0" />
                         <Border Classes="segGroup" HorizontalAlignment="Left">
@@ -251,7 +233,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Per-theme options (docs/superpowers/specs/2026-09-16-theme-system-design.md § Extended scope) -->
                     <StackPanel Tag="appearance.themeOptions">
                         <TextBlock Classes="settingsGroupCaption" Text="THEME OPTIONS" />
                         <pref:SettingsRow Icon="DarkTheme" Title="True black"
@@ -268,10 +249,8 @@
                                 <ToggleSwitch IsChecked="{Binding MatrixRainEnabled}" OnContent="{x:Null}" OffContent="{x:Null}" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                        <!-- The accent moved to Personalize (swatches + picker), docs/superpowers/specs/2026-11-06-personalization-design.md. -->
                     </StackPanel>
 
-                    <!-- Auto switch: a global behaviour, so it sits apart from the per-theme options above. -->
                     <StackPanel Tag="appearance.autoSwitch">
                         <TextBlock Classes="settingsGroupCaption" Text="AUTO SWITCH" />
                         <pref:SettingsRow Icon="Clock" Title="Auto switch"
@@ -302,18 +281,14 @@
                 </ScrollViewer>
             </Grid>
 
-            <!-- PERSONALIZE (design Q2/Q13): the controls and Customize scroll on the left; the live preview stays pinned on the right. -->
             <Grid IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=personalize}"
                   ColumnDefinitions="*,24,380" Margin="0,16,0,0">
                 <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,12,40" Spacing="22">
-                        <!-- Personalize (docs/superpowers/specs/2026-11-06-personalization-design.md): the friendly controls, above the token-level Customize list. -->
                         <StackPanel Tag="appearance.personalize">
                             <pref:PersonalizeGroup DataContext="{Binding Personalize}" />
                         </StackPanel>
 
-                        <!-- Customize (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 2): the user's own values for all
-                             themes, this theme family or this variant. These are overrides kept beside the database; the installed theme is never edited. -->
                         <StackPanel Tag="appearance.customize" Spacing="6">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Grid.Column="0" Classes="settingsGroupCaption" Text="CUSTOMIZE" Margin="0" VerticalAlignment="Center" />
@@ -385,7 +360,6 @@
                                         AutomationProperties.AutomationId="ThemeResetLayout" />
                             </Grid>
 
-                            <!-- Files: a theme exported as it is installed, and the customizations above as their own small file. -->
                             <WrapPanel Orientation="Horizontal" Margin="12,6,0,0">
                                 <Button Classes="ghost" Content="Export this theme…" Margin="0,0,8,6" Command="{Binding ExportActiveThemeCommand}"
                                         ToolTip.Tip="Save this theme as a .crpck, exactly as installed" AutomationProperties.AutomationId="ThemeExport" />
@@ -416,11 +390,8 @@
                 </ScrollViewer>
             </Grid>
 
-            <!-- COVERS & DETAIL -->
             <ScrollViewer IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=covers}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
-        <!-- Cosmetics (docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md) - Paperbunkr
-             additions with no ComicRack equivalent; all applied live. -->
         <StackPanel Tag="appearance.cosmetics">
             <TextBlock Classes="settingsGroupCaption" Text="COVER COSMETICS" />
             <pref:SettingsRow Icon="Book" Title="Binding spine"
@@ -484,10 +455,8 @@
                     <ToggleSwitch IsChecked="{Binding SplashAmbientMotion}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <!-- Accent glow moved to Personalize as Ring strength (docs/superpowers/specs/2026-11-06-personalization-design.md). -->
         </StackPanel>
 
-        <!-- Detail screens (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #8/#9). -->
         <StackPanel Tag="appearance.detail">
             <TextBlock Classes="settingsGroupCaption" Text="DETAIL SCREENS" />
             <pref:SettingsRow Icon="Image" Title="Hero backdrop"
@@ -506,11 +475,8 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- HOME & INTERFACE -->
             <ScrollViewer IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=interface}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
-        <!-- Home (docs/superpowers/specs/2026-09-28-home-improvements-design.md I1/I5, 2026-09-28-home-cosmetics-design.md C10):
-             section order and visibility, the seasonal flourish, and the "Not interested" list. -->
         <StackPanel Tag="appearance.home" Spacing="8">
             <TextBlock Classes="settingsGroupCaption" Text="HOME" />
             <pref:SettingsRow Icon="Home" Title="Sections"
@@ -577,9 +543,6 @@
             </ItemsControl>
         </StackPanel>
 
-        <!-- Interface - Motion/Navigation/Developer consolidated from 3 single-row groups into one
-             (docs/superpowers/specs/2026-09-07-appearance-redesign-design.md §4/Goal 6). Developer's
-             row keeps its own IsDebugBuild visibility rather than the whole group needing it. -->
         <StackPanel Tag="appearance.interface">
             <TextBlock Classes="settingsGroupCaption" Text="INTERFACE" />
             <pref:SettingsRow Icon="TextLineSpacing" Title="Density"

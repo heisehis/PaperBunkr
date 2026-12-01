@@ -7,19 +7,6 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// Real adapter for <see cref="IRulesEngine"/> (docs/superpowers/specs/2026-08-28-plugin-api-v3-
-/// data-manager-design.md §4). Translates the plugin-facing <see cref="PluginConditionGroup"/> /
-/// <see cref="PluginCondition"/> DTOs into the <see cref="SmartListConditionGroup"/> /
-/// <see cref="SmartListCondition"/> shape <see cref="SmartListQueryBuilder.Build"/> already consumes
-/// and calls it directly — no duplicated matching logic.
-///
-/// Because <see cref="PluginConditionGroup"/> intentionally mirrors
-/// <see cref="SmartListConditionGroup"/>'s shape (<c>Mode</c>/<c>Conditions</c>/<c>ChildGroups</c>),
-/// <see cref="ToGroup"/> is closer to a projection than a rewrite. <see cref="SmartListQueryBuilder"/>
-/// is <see langword="internal"/> to <c>Paperbunkr.Data</c> (§7) and reachable here via
-/// <c>InternalsVisibleTo("Paperbunkr.App")</c> — never directly from a plugin script.
-/// </summary>
 public sealed class PaperbunkrRulesEngine : IRulesEngine
 {
     public IReadOnlyList<Issue> Evaluate(PluginConditionGroup rule)

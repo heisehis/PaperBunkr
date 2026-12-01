@@ -19,13 +19,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One story event's page (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Event page"): the hero (stats, source
-/// and continuity chips, Continue, Add issues, Manage), Follows ← This event → Followed by, Needs attention, the reading list with its
-/// filter chips, Related events and Issue suggestions. The member list and panels load synchronously as on the old screen (ported
-/// behaviour unchanged, docs/superpowers/specs/2026-08-17-metadata-model-phase4b-story-events-design.md and the phase 4d/4e specs); the
-/// overview is worked out off the UI thread. Edits persist immediately.
-/// </summary>
 public partial class EventPageViewModel : ViewModelBase
 {
     private readonly ContinuityScreenNavigation _nav;
@@ -43,8 +36,6 @@ public partial class EventPageViewModel : ViewModelBase
     public ObservableCollection<string> EventTypes { get; } = new();
     public bool HasEventTypes => EventTypes.Count > 0;
 
-    /// <summary>How one event relates to another (docs/superpowers/specs/2026-08-27-metadata-model-phase4d-event-relations-design.md) -
-    /// the creation picker's subset of <see cref="RelationType"/>.</summary>
     public static RelationTypeOption[] RelationTypeOptions { get; } = new[]
     {
         RelationType.Prequel, RelationType.Sequel, RelationType.Continuation, RelationType.Crossover,
@@ -118,12 +109,8 @@ public partial class EventPageViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleDescription() => IsDescriptionExpanded = !IsDescriptionExpanded;
 
-    // --- Reading list ---
-
-    /// <summary>Every member in reading order. Commands and selection act on this; the view shows <see cref="VisibleMembers"/>.</summary>
     public ObservableCollection<EventMemberRowViewModel> Members { get; } = new();
 
-    /// <summary><see cref="Members"/> through the active filter, still in reading order.</summary>
     public ObservableCollection<EventMemberRowViewModel> VisibleMembers { get; } = new();
 
     public bool HasNoMembers => EventId is not null && Members.Count == 0;
@@ -174,7 +161,7 @@ public partial class EventPageViewModel : ViewModelBase
     {
         if (Filter == EventMemberFilter.NeedsReview && !HasRoleSuggestions)
         {
-            Filter = EventMemberFilter.All;             // re-enters through OnFilterChanged
+            Filter = EventMemberFilter.All;
             return;
         }
 
@@ -194,12 +181,8 @@ public partial class EventPageViewModel : ViewModelBase
         RefreshAttention();
     }
 
-    // --- Related events, suggestions, chain ---
-
-    /// <summary>Non-directional links (crossovers and the like). Prequel/Sequel/Continuation show in the Follows / Followed by strip.</summary>
     public ObservableCollection<ConnectedEventCard> ConnectedEvents { get; } = new();
 
-    /// <summary>Every connection, directional ones included - what Remove and the old "connected" count work from.</summary>
     public ObservableCollection<ConnectedEventCard> AllConnections { get; } = new();
 
     public ObservableCollection<StoryEventSearchResult> EventSearchResults { get; } = new();
@@ -220,7 +203,6 @@ public partial class EventPageViewModel : ViewModelBase
 
     public bool HasNoConnectionSuggestions => ConnectionSuggestions.Count == 0;
 
-    /// <summary>True only when the graph reaches beyond this event and its direct connections (a real chain).</summary>
     public bool HasEventChain => EventFamily.Count > AllConnections.Count + 1;
 
     [ObservableProperty]
@@ -251,10 +233,7 @@ public partial class EventPageViewModel : ViewModelBase
 
     public string IssueSuggestionsSummary => SuggestedIssues.Count == 1 ? "1 to review" : $"{SuggestedIssues.Count} to review";
 
-    /// <summary>Raised when an attention item asks the view to bring a panel into view ("issues", "related").</summary>
     public event Action<string>? ScrollToPanelRequested;
-
-    // --- Load ---
 
     public void Load(int storyEventId)
     {
@@ -320,7 +299,7 @@ public partial class EventPageViewModel : ViewModelBase
         {
             Filter = EventMemberFilter.All;
             IsDescriptionExpanded = false;
-            _deleteConfirm?.Cancel();          // an armed delete never carries over to another event
+            _deleteConfirm?.Cancel();
             ClearOverview();
         }
 
@@ -371,9 +350,6 @@ public partial class EventPageViewModel : ViewModelBase
     {
         ConnectionSuggestions.Clear();
 
-        // Untyped "these look connected" candidates only. The typed ones (a guessed sequel or crossover) were dropped on 2026-10-12: a date
-        // order alone is placement, not a link (docs/superpowers/specs/2026-10-12-continuity-sources-design.md §4.2); strong inferences are
-        // saved by the sweep as inferred relations and show in the strip.
         foreach (var suggestion in EventRelationSuggestionResolver.GetSuggestions(context, storyEventId))
         {
             ConnectionSuggestions.Add(new EventConnectionSuggestionCard
@@ -388,7 +364,6 @@ public partial class EventPageViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasNoConnectionSuggestions));
     }
 
-    /// <summary>Reload after an edit here, then the sidebar's counts.</summary>
     private void Reload()
     {
         if (EventId is int id)
@@ -398,10 +373,7 @@ public partial class EventPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Reload once the click that asked for it has finished routing: the clicked control lives in a row (or a row's menu) that
-    /// the reload replaces (CLAUDE.md, routed-event detach rule).</summary>
     private void ReloadAfterClick() => Dispatcher.UIThread.Post(Reload);
-    // --- Overview (off the UI thread) ---
 
     [ObservableProperty]
     private string _statsLine = string.Empty;
@@ -461,7 +433,6 @@ public partial class EventPageViewModel : ViewModelBase
 
     public bool HasAttention => Attention.Count > 0;
 
-    /// <summary>The most recent overview load - tests await it.</summary>
     internal Task OverviewTask { get; private set; } = Task.CompletedTask;
 
     private Task LoadOverviewAsync()
@@ -582,7 +553,6 @@ public partial class EventPageViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasAttention));
     }
 
-    /// <summary>An attention item: the Needs review filter, the Issue suggestions or Related events panel, or the duplicate pair.</summary>
     [RelayCommand]
     private void OpenAttention(AttentionItem? item)
     {
@@ -605,8 +575,6 @@ public partial class EventPageViewModel : ViewModelBase
         }
     }
 
-    // --- Hero actions ---
-
     [RelayCommand]
     private void ContinueReading()
     {
@@ -616,7 +584,6 @@ public partial class EventPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>A neighbour card or a continuity chip swaps the page it lives on - deferred one tick.</summary>
     [RelayCommand]
     private void OpenNeighbour(EventNeighbour? neighbour)
     {
@@ -627,8 +594,6 @@ public partial class EventPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Removes the before/after link(s) to a neighbour - the strip's Unlink, since directional links no longer show in Related
-    /// events. A link the smart connector made is also dismissed so it isn't re-created.</summary>
     [RelayCommand]
     private void UnlinkNeighbour(EventNeighbour? neighbour)
     {
@@ -668,14 +633,11 @@ public partial class EventPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Manage → Delete event: the same two-click confirm as the sidebar row.</summary>
     public TwoStepConfirm DeleteConfirm => _deleteConfirm ??= new TwoStepConfirm(() => DeleteEventCommand.Execute(null),
         idleLabel: "Delete event", armedLabel: "Confirm delete event?");
 
     private TwoStepConfirm? _deleteConfirm;
 
-    /// <summary>The "Detect roles" action: roles it is sure of are applied (where the role is itself automatic); the rest are offered
-    /// as suggestions. Reported through the Activity Center.</summary>
     [RelayCommand]
     private void DetectRoles()
     {
@@ -699,11 +661,8 @@ public partial class EventPageViewModel : ViewModelBase
             return;
         }
 
-        // Reload after the click has finished routing (the rows being rebuilt include the control that raised it).
         Dispatcher.UIThread.Post(Reload);
     }
-
-    // --- Member rows ---
 
     private void MoveMemberUp(EventMemberRowViewModel row) => Reorder(row, offset: -1);
 
@@ -747,17 +706,13 @@ public partial class EventPageViewModel : ViewModelBase
             if (member is not null)
             {
                 member.Role = row.SelectedRole;
-                MemberRoleApplier.CopyState(row.Member, member);      // role source / reason / pending suggestion, as the row now shows them
+                MemberRoleApplier.CopyState(row.Member, member);
                 context.SaveChanges();
             }
         }
 
-        // The filter counts and Needs review follow the change; the row set itself only changes when the filter hides the row, which
-        // must wait until the menu/button that raised it has finished routing.
         Dispatcher.UIThread.Post(ApplyFilter);
     }
-
-    // --- Bulk selection ---
 
     public TileSelectionController<IssueSearchResult> SearchSelection { get; } = new();
 
@@ -910,8 +865,6 @@ public partial class EventPageViewModel : ViewModelBase
         Reload();
     }
 
-    // --- Add issues (the search panel under the hero) ---
-
     public ObservableCollection<IssueSearchResult> SearchResults { get; } = new();
 
     [ObservableProperty]
@@ -941,7 +894,6 @@ public partial class EventPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Live search - typing alone fills the results; <see cref="SearchCommand"/> stays on Enter as a manual re-trigger.</summary>
     partial void OnSearchQueryChanged(string value)
     {
         SearchSelection.Clear(SearchResults);
@@ -949,7 +901,6 @@ public partial class EventPageViewModel : ViewModelBase
         RaiseSelectionState();
     }
 
-    /// <summary>Opens/closes the Add issues panel; clears the box and results either way.</summary>
     [RelayCommand]
     public void ToggleAddIssues()
     {
@@ -1006,8 +957,6 @@ public partial class EventPageViewModel : ViewModelBase
         SearchQuery = string.Empty;
         ReloadAfterClick();
     }
-
-    // --- Connect an event ---
 
     [ObservableProperty]
     private bool _isConnectingEvent;
@@ -1098,14 +1047,12 @@ public partial class EventPageViewModel : ViewModelBase
 
         using (var context = PaperbunkrDb.CreateContext())
         {
-            // A relation the smart connector made is also dismissed, so it isn't re-created (continuity-map design §2).
             EventConnectorSweep.RemoveRelation(context, card.EventRelationId);
         }
 
         ReloadAfterClick();
     }
 
-    /// <summary>A connected event's card opens it - a natural way to walk an event chain.</summary>
     [RelayCommand]
     private void OpenConnectedEvent(ConnectedEventCard? card)
     {
@@ -1124,7 +1071,6 @@ public partial class EventPageViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Connect a suggested candidate: a typed suggestion creates exactly what it says, else the picker's relation type.</summary>
     [RelayCommand]
     private void ConnectSuggestedEvent(EventConnectionSuggestionCard? card)
     {
@@ -1148,7 +1094,6 @@ public partial class EventPageViewModel : ViewModelBase
         ReloadAfterClick();
     }
 
-    /// <summary>"Not connected": never suggested or created again. Deferred - the row is in the list this rebuilds.</summary>
     [RelayCommand]
     private void DismissSuggestedConnection(EventConnectionSuggestionCard? card)
     {
@@ -1169,8 +1114,6 @@ public partial class EventPageViewModel : ViewModelBase
         });
     }
 
-    // --- Issue suggestions (docs/superpowers/specs/2026-08-27-metadata-model-phase4e-format-signal-suggestions-design.md) ---
-
     private void AddSuggestion(SuggestedIssueRowViewModel row)
     {
         if (EventId is not int eventId)
@@ -1186,7 +1129,6 @@ public partial class EventPageViewModel : ViewModelBase
         ReloadAfterClick();
     }
 
-    /// <summary>"Never suggest this issue for this event again" - reversible from the Dismissed list.</summary>
     private void DismissSuggestion(SuggestedIssueRowViewModel row)
     {
         if (EventId is not int eventId)

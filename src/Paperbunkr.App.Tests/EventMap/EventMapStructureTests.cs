@@ -8,14 +8,11 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>Continuity map M5 (docs/superpowers/specs/2026-11-11-continuity-map-structure-links-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class EventMapStructureTests
 {
     private const int EventId = 1;
     private const int Wolverine = 7, XMen = 8;
-
-    // ===================== Pure =====================
 
     [Theory]
     [InlineData("Wolverine, Cyclops", "Wolverine")]
@@ -23,8 +20,6 @@ public sealed class EventMapStructureTests
     [InlineData("  ", null)]
     [InlineData(null, null)]
     public void FaceNameIsTheFirstSegment(string? text, string? expected) => Assert.Equal(expected, EventMapStructureLoader.FaceName(text));
-
-    // ===================== View model =====================
 
     private static (EventMapViewModel Vm, EventMapRow[] Rows) Load(int count = 4, Func<int, MapIssueStructure>? perIssue = null,
         IReadOnlyList<MapBracket>? brackets = null, bool indexReady = true)
@@ -69,7 +64,6 @@ public sealed class EventMapStructureTests
     [Fact]
     public void ColourByWriterGivesTheTopCreatorsColoursAndOthersTheFaintBar()
     {
-        // Eight issues by eight different writers: six get colours, two share "others".
         var (vm, _) = Load(8, i => new MapIssueStructure(Array.Empty<int>(), Array.Empty<int>(), new MapCreator(200 + i, $"W{i}"), null, null, null));
         vm.ColourByText = "Writer";
         Assert.Equal(EventMapColourBy.Writer, vm.ColourBy);
@@ -83,7 +77,7 @@ public sealed class EventMapStructureTests
         vm.ColourByText = "Read state";
         Assert.Empty(vm.Legend);
         Assert.All(vm.BarColors!, c => Assert.Equal(EventMapViewModel.BarUnread, c));
-        Assert.Null(vm.FeatureSet);                    // changing Colour by clears the highlight
+        Assert.Null(vm.FeatureSet);
 
         vm.ColourByText = "Lane";
         Assert.Null(vm.BarColors);
@@ -93,7 +87,6 @@ public sealed class EventMapStructureTests
     public void BracketsSplitIntoContiguousStretchesWithTheLabelOnTheFirst()
     {
         var rows = Enumerable.Range(0, 4).Select(i => Row(SeriesA, $"{i + 1}", i + 1)).ToArray();
-        // An arc over issues 1, 2 and 4 of one lane: two stretches.
         var arc = new MapBracket(SeriesA, MapBracketKind.Arc, "", null, "Dark Phoenix", "Dark Phoenix · #1–#4", new[] { rows[0].IssueId, rows[1].IssueId, rows[3].IssueId });
         var run = new MapBracket(SeriesA, MapBracketKind.Run, "Writer", 100, "Claremont · #1–#4", "Claremont", rows.Select(r => r.IssueId).ToList());
         var source = Source("No match", rows) with
@@ -105,7 +98,7 @@ public sealed class EventMapStructureTests
             runInBackground: work => Task.FromResult(work()));
         vm.LoadAsync(EventId).GetAwaiter().GetResult();
 
-        Assert.False(vm.ShowArcs);                     // event maps start with arcs off
+        Assert.False(vm.ShowArcs);
         Assert.Empty(vm.Brackets);
         vm.ToggleArcsCommand.Execute(null);
         var arcs = vm.Brackets.Where(b => b.Kind == MapBracketKind.Arc).ToList();
@@ -114,7 +107,7 @@ public sealed class EventMapStructureTests
         Assert.Null(arcs[1].Label);
         Assert.Equal((0, 1), (arcs[0].FirstColumn, arcs[0].LastColumn));
         Assert.Equal((3, 3), (arcs[1].FirstColumn, arcs[1].LastColumn));
-        Assert.DoesNotContain(vm.Brackets, b => b.Kind == MapBracketKind.Run);   // runs only with Writer / Artist colouring
+        Assert.DoesNotContain(vm.Brackets, b => b.Kind == MapBracketKind.Run);
 
         vm.ColourByText = "Writer";
         var runSpan = Assert.Single(vm.Brackets, b => b.Kind == MapBracketKind.Run);
@@ -138,7 +131,7 @@ public sealed class EventMapStructureTests
         };
         var vm = new EventMapViewModel(load: _ => source, activity: new ActivityService(dispatch: a => a(), recordRun: _ => { }),
             runInBackground: work => Task.FromResult(work()));
-        vm.SetFeaturing(ComicMetadataEntityKind.Character, Wolverine);   // before the map has data
+        vm.SetFeaturing(ComicMetadataEntityKind.Character, Wolverine);
         Assert.False(vm.IsFeaturing);
         vm.LoadAsync(EventId).GetAwaiter().GetResult();
         Assert.True(vm.IsFeaturing);
@@ -154,8 +147,6 @@ public sealed class EventMapStructureTests
         Assert.Null(vm.Cards[1].FacePath);
         Assert.True(vm.IsIndexBuilding);
     }
-
-    // ===================== Loader (throwaway database) =====================
 
     [Fact]
     public void LoaderReadsAppearancesFirstCreditsAndRuns()
@@ -195,7 +186,7 @@ public sealed class EventMapStructureTests
             var run = Assert.Single(structure.Brackets, b => b.Kind == MapBracketKind.Run);
             Assert.Equal(7, run.IssueIds.Count);
             Assert.Equal(claremont.Id, run.CreatorId);
-            Assert.False(structure.IndexReady);        // a fresh database hasn't run the index rebuild
+            Assert.False(structure.IndexReady);
         }
         finally
         {

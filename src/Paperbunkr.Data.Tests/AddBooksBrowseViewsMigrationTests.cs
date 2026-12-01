@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Books slice 2a settings columns (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §10).</summary>
 public class AddBooksBrowseViewsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261026203325_AddBookMetadataFoundation";

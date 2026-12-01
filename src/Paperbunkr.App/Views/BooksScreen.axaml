@@ -16,16 +16,10 @@
              x:DataType="vm:BooksScreenViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <!-- The Books screen, "Reading Room with shelves" (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §3):
-         header (title, count, search, Add books) / tabs row (status tabs + Shelves, Group, Sort, Workspace, view switch; the selection bar
-         replaces it) / scrolling content: the "Now reading" spread + nightstand on the All tab, then the cover grid or the bookshelf.
-         The tabs row sits outside the scroll area so it is always reachable (the spec's "pinned" row, without a duplicate copy). -->
     <UserControl.Styles>
         <Style Selector="Button.menuRow">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
-        <!-- A-Z rail letters: dim when nothing is filed under them. A mouse shortcut, out of keyboard focus: the keyboard jumps by type-ahead,
-             and a focusable rail sat beside the grid as the arrow keys' nearest neighbour (Up from the first row landed on a letter). -->
         <Style Selector="Button.alphaLetter">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Background" Value="Transparent" />
@@ -41,7 +35,6 @@
             <Setter Property="Opacity" Value="0.3" />
             <Setter Property="Cursor" Value="Arrow" />
         </Style>
-        <!-- One book spine: the shared SpineTile draws it; the Button carries click, keyboard and focus. A ghost spine is not a book. -->
         <Style Selector="Button.spine">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -49,15 +42,12 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
-        <!-- A bare hit target around content that draws itself (the spread cover, a group header, the "This week" line): not a family button,
-             so it carries no padding, fill or border of its own; the shared focus ring still applies. -->
         <Style Selector="Button.plainHit">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <!-- Toolbar labels shed in narrow windows (code-behind sets .narrow under 1100 px of screen width, .compact under 900). -->
         <Style Selector=":is(UserControl).narrow TextBlock.toolLabel">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -91,7 +81,6 @@
             </Button>
         </DataTemplate>
 
-        <!-- A group's header, the same in both views (redesign §3.4): serif title, count, hairline. A series header opens Series mode. -->
         <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="models:BookCardGroup">
             <Panel Margin="0,0,0,12">
                 <Button Classes="plainHit" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
@@ -115,7 +104,6 @@
 
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <!-- ============ Header ============ -->
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="24,20,24,0">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                 <TextBlock Text="Books" Classes="pbTextHeading" VerticalAlignment="Center" />
@@ -131,7 +119,6 @@
                     <fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
                 </StackPanel>
             </Button>
-            <!-- Add books: the folder scan plus every other way books come in (Scan left the selection bar and the toolbar). -->
             <Popup Grid.Column="3" PlacementTarget="{Binding #AddBooksButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                    IsOpen="{Binding IsAddMenuOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
                 <Border Classes="dropdown" Width="240"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -155,8 +142,6 @@
             </Popup>
         </Grid>
 
-        <!-- ============ Tabs row / selection bar ============
-             The six tab buttons share one StackPanel on purpose: TabStrip.Step groups a strip by visual parent. -->
         <Panel Grid.Row="1" Margin="24,8,24,0" MinHeight="44">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding !HasSelection}">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
@@ -187,7 +172,6 @@
                         </Button>
                     </StackPanel>
 
-                    <!-- "Author: X" chip, set from Book Detail's author link. -->
                     <Border Grid.Column="1" Classes="pbChip" VerticalAlignment="Center" IsVisible="{Binding HasAuthorFilter}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="{Binding AuthorFilterLabel}" VerticalAlignment="Center" />
@@ -201,7 +185,6 @@
                     </Border>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <!-- Shelves: built-ins, novel smart lists, collections. A chosen shelf narrows the grid until cleared. -->
                         <Button x:Name="ShelvesButton" Classes="ghost" Classes.open="{Binding IsShelvesOpen}"
                                 Command="{Binding ToggleShelvesCommand}" AutomationProperties.AutomationId="BooksShelvesButton"
                                 AutomationProperties.Name="{Binding ShelfButtonLabel}">
@@ -256,7 +239,6 @@
                 </Grid>
             </Border>
 
-            <!-- Selection bar (redesign §3.2): replaces the tabs row while books are selected, as the Library's does. -->
             <Border IsVisible="{Binding HasSelection}" Background="{DynamicResource PbAccentSoftBrush}" CornerRadius="{DynamicResource PbRadius}"
                     BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="0,0,0,1" Padding="12,0">
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
@@ -311,7 +293,6 @@
                 </Grid>
             </Border>
 
-            <!-- The toolbar's dropdowns, anchored to their buttons. -->
             <Popup PlacementTarget="{Binding #WorkspaceButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                    IsOpen="{Binding IsWorkspaceOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
                 <Border Classes="dropdown" Width="270"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -345,8 +326,6 @@
                                 AutomationProperties.AutomationId="BooksWorkspaceSaveAs" />
                         <Button Classes="menuRow" Content="Reset to default view" Command="{Binding ResetToDefaultViewCommand}"
                                 AutomationProperties.AutomationId="BooksWorkspaceReset" />
-                        <!-- List layouts (docs/superpowers/specs/2026-10-04-list-layouts-design.md): CE's Edit List Layout / Save List Layout /
-                             Edit Layouts / "Set 'X' Layout" items. Applying one copies it onto the list now on screen. -->
                         <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,4" />
                         <TextBlock Classes="pbTextOverline" Text="LIST LAYOUTS" Margin="12,4,12,4" />
                         <ItemsControl ItemsSource="{Binding ListLayouts.Layouts}">
@@ -474,11 +453,9 @@
             </Popup>
         </Panel>
 
-        <!-- ============ Content ============ -->
         <ScrollViewer Grid.Row="2" x:Name="ContentScroller">
             <StackPanel Margin="24,20,24,40" Spacing="24">
 
-                <!-- The "Now reading" spread + nightstand (redesign §3.1). All tab only, nothing narrowing the list. -->
                 <Grid IsVisible="{Binding ShowSpread}" ColumnDefinitions="*,Auto" ColumnSpacing="24">
                     <books:CoverWash Grid.Column="0" CoverKey="{Binding Spread.Card.CoverKey}" CornerRadius="{DynamicResource PbRadiusLg}"
                                      BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="20">
@@ -512,7 +489,6 @@
                         </Grid>
                     </books:CoverWash>
 
-                    <!-- The nightstand: other books in progress on a little board, and the week's reading. -->
                     <Border Grid.Column="1" Classes="nightstand" Width="300" VerticalAlignment="Top">
                         <StackPanel Spacing="8">
                             <TextBlock Classes="pbTextOverline" Text="ON YOUR NIGHTSTAND" IsVisible="{Binding HasNightstand}" />
@@ -539,7 +515,6 @@
                 </Grid>
 
                 <Grid x:Name="ContentGrid">
-                    <!-- ============ Covers ============ -->
                     <ItemsControl x:Name="FlatGrid" ItemsSource="{Binding Books}" IsVisible="{Binding IsGridUngrouped}"
                                   controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}"
                                   ItemTemplate="{StaticResource BookCardTemplate}">
@@ -564,7 +539,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- ============ Bookshelf ============ The Library's spines on shelf boards, packed by width. -->
                     <Grid IsVisible="{Binding IsShelfUngrouped}">
                         <views:ShelfBoards />
                         <ItemsControl x:Name="FlatShelf" ItemsSource="{Binding Books}" ItemTemplate="{StaticResource BookSpineTemplate}"
@@ -594,7 +568,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- ============ Empty states ============ -->
                     <StackPanel IsVisible="{Binding ShowEmptyLibrary}" Spacing="12" MaxWidth="360" Margin="0,80,0,0"
                                 HorizontalAlignment="Center" VerticalAlignment="Top">
                         <fi:SymbolIcon FontSize="{StaticResource PbIconSizeXl}" HorizontalAlignment="Center"
@@ -619,7 +592,6 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Pinned group header (redesign §3.3, the Library's pattern): the group whose header has scrolled under the top edge. -->
         <Border x:Name="PinnedGroupHeader" Grid.Row="2" IsVisible="False" IsHitTestVisible="False" VerticalAlignment="Top"
                 Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1"
                 Padding="24,8">
@@ -629,7 +601,6 @@
             </StackPanel>
         </Border>
 
-        <!-- A-Z jump rail: a letter scrolls to the first book (or group) filed under it. Both views. -->
         <Border Grid.Row="2" IsVisible="{Binding ShowAlphabetIndex}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
                 Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
                 BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="4,8">

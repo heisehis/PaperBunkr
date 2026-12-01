@@ -8,17 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// BookSeries properties overlay (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-
-/// design.md, component c) - edits a <see cref="BookSeries"/> row: Name (renamed in place - the
-/// deliberate opposite of <see cref="BookPropertiesScreenViewModel"/>'s "the name box never renames"
-/// rule, because this *is* the series editor), Sort name, Author. Buffered Save/Cancel like the
-/// other book overlays.
-///
-/// Not undoable: series-row edits sit outside the per-book <see cref="MetadataEditHistoryService"/>
-/// model, same call the Book Properties editor made for series Author/SortName. Renaming to collide
-/// with a different existing series is blocked (merging series is out of scope).
-/// </summary>
 public partial class BookSeriesPropertiesScreenViewModel : ViewModelBase
 {
     private readonly Action _goBack;

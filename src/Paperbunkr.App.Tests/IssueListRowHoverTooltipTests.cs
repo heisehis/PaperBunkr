@@ -2,12 +2,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises the pure hover-tooltip content helpers on <see cref="IssueListRow"/> (docs/superpowers/
-/// specs/2026-09-13-preferences-cosmetic-toggles-design.md's <c>ShowToolTips</c>) - the actual
-/// hover/popup mechanics live in <c>LibraryScreen.axaml.cs</c> and aren't headlessly testable
-/// (standing no-computer-use caveat), but the content these helpers compute is plain string logic.
-/// </summary>
 public class IssueListRowHoverTooltipTests
 {
     private static IssueListRow Row(string? writer = null, string? penciller = null, string? summary = null, long? fileSize = null, string? format = null) => new()
@@ -60,7 +54,7 @@ public class IssueListRowHoverTooltipTests
         string longSummary = new string('x', 200);
         var row = Row(summary: longSummary);
 
-        Assert.Equal(151, row.SummaryExcerpt!.Length); // 150 chars + ellipsis
+        Assert.Equal(151, row.SummaryExcerpt!.Length);
         Assert.EndsWith("…", row.SummaryExcerpt);
         Assert.StartsWith(new string('x', 150), row.SummaryExcerpt);
     }

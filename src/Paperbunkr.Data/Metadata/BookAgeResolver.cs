@@ -3,12 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Read/display-time comic-age classification for an <see cref="Issue"/> (docs/superpowers/specs/
-/// 2026-08-27-metadata-model-phase4g-age-progression-design.md). Not a stored/backfilled column and
-/// not a reviewable <c>MetadataProposal</c> - runs on demand wherever an age is displayed.
-/// </summary>
-// internal - see MediaRelationResolver (Plugin API v3 §7). Plugins read through IMetadataGraph.
 internal static class BookAgeResolver
 {
     private const string DisputedWindowReason =
@@ -16,8 +10,6 @@ internal static class BookAgeResolver
 
     public static (ComicAge? Age, decimal Confidence, string? Reason) Resolve(Issue issue)
     {
-        // 1. An explicit user/CE-migrated BookAge label is authoritative - match on the leading
-        //    word, ignoring CE's parenthetical year range (e.g. "Golden (1938-55)" -> "Golden").
         if (!string.IsNullOrWhiteSpace(issue.BookAge))
         {
             int paren = issue.BookAge.IndexOf('(');
@@ -31,7 +23,6 @@ internal static class BookAgeResolver
             }
         }
 
-        // 2. Fall back to year inference.
         if (issue.Year is int year)
         {
             var age = ComicAgeCatalog.FromYear(year);
@@ -48,7 +39,6 @@ internal static class BookAgeResolver
             return (age, 1.0m, null);
         }
 
-        // 3. Nothing to go on - no guess.
         return (null, 0m, null);
     }
 }

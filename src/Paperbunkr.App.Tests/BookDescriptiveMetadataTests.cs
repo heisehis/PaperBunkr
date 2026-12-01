@@ -2,10 +2,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The descriptive fields each book format hands back (publisher, language, ISBN, series index, subjects, rating, description) -
-/// docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §4. Real synthetic files via the shared fixtures.
-/// </summary>
 public class BookDescriptiveMetadataTests : IDisposable
 {
     private readonly string _path;
@@ -145,7 +141,7 @@ public class BookDescriptiveMetadataTests : IDisposable
     [InlineData("9780441172719", "9780441172719")]
     [InlineData("0306406152", "0306406152")]
     [InlineData("080442957X", "080442957X")]
-    [InlineData("978-0-441-17271-8", null)] // bad check digit
+    [InlineData("978-0-441-17271-8", null)]
     [InlineData("urn:uuid:00000000-0000-0000-0000-000000000001", null)]
     [InlineData("", null)]
     [InlineData(null, null)]

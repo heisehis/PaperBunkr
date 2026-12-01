@@ -6,7 +6,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary><see cref="ContinuityOverviewLoader"/> against a real database and a small GCD extract.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContinuityOverviewLoaderTests : ContinuityScreenTestBase
 {
@@ -20,8 +19,6 @@ public class ContinuityOverviewLoaderTests : ContinuityScreenTestBase
     [Fact]
     public void TwoMemberSeriesMatchedToTheSameGcdSeries_LoadsAndLinksThePlaceholderToBoth()
     {
-        // A wrong Metron gcd_id (or a duplicated series row) can leave two library series on one GCD series. The overview used to
-        // key a dictionary by GCD id and failed with "An item with the same key has already been added".
         int fcbd = SeedSeries("Free Comic Book Day 2015 (Secret Wars)", ("1", 2015));
         int sw2099 = SeedSeries("Secret Wars 2099", ("1", 2015));
         int continuityId = SeedContinuity("Earth 616", fcbd, sw2099);

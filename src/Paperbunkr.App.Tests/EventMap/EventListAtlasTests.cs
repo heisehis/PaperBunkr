@@ -12,13 +12,10 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>M6a (docs/superpowers/specs/2026-11-11-continuity-list-atlas-views-design.md): the List sections and the continuity Atlas.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class EventListAtlasTests
 {
     private const int EventId = 1;
-
-    // ===================== List: pure =====================
 
     [Fact]
     public void SpineSectionsAreNamedChaptersAndRowsTieIntoTheirTrunkIssue()
@@ -57,8 +54,6 @@ public sealed class EventListAtlasTests
         Assert.Equal(layout.Cells.Count, list.Sections.Sum(s => s.Indices.Count));
     }
 
-    // ===================== List: view model =====================
-
     [Fact]
     public async Task ListShowsHeadersAndRowsAndCollapsingIsDeferred()
     {
@@ -73,7 +68,6 @@ public sealed class EventListAtlasTests
 
         var chapter1 = headers[1];
         vm.ToggleListSectionCommand.Execute(chapter1);
-        // Deferred a tick (the header's own button raised it): nothing changes until the dispatcher runs.
         Assert.Contains(vm.ListItems.OfType<EventListIssueItem>(), r => r.SectionKey == chapter1.SectionKey);
         TestDispatcher.Drain();
         Assert.DoesNotContain(vm.ListItems.OfType<EventListIssueItem>(), r => r.SectionKey == chapter1.SectionKey);
@@ -92,7 +86,6 @@ public sealed class EventListAtlasTests
         vm.Select(first.Card.Index);
         vm.ToggleReadCommand.Execute(null);
 
-        // Same items (no rebuild under the user), new counts and a new "Next up".
         Assert.Equal(rowsBefore, vm.ListItems.ToList());
         Assert.False(first.IsNextUp);
         Assert.True(vm.ListItems.OfType<EventListIssueItem>().Skip(1).First().IsNextUp);
@@ -121,8 +114,6 @@ public sealed class EventListAtlasTests
         Assert.True(vm.IsMapMode);
     }
 
-    // ===================== Atlas: pure =====================
-
     [Fact]
     public void MonthsCoverYearOnlyAndOneSidedDates()
     {
@@ -140,7 +131,7 @@ public sealed class EventListAtlasTests
         var atlas = ContinuityAtlasBuilder.Build(data, null, id => id == 92);
 
         Assert.Equal(new[] { "Planet Hulk", "World War Hulk" }, atlas.Bars.Select(b => b.Name));
-        Assert.All(atlas.Bars, b => Assert.Equal(0, b.Row));                       // a year apart: one row
+        Assert.All(atlas.Bars, b => Assert.Equal(0, b.Row));
         var planet = atlas.Bars[0];
         Assert.Equal(0.5, planet.ReadFraction);
         Assert.Equal("2006", planet.YearsLabel);
@@ -149,7 +140,7 @@ public sealed class EventListAtlasTests
         Assert.Equal(planet.EventId, atlas.Connectors[0].EarlierEventId);
         Assert.Equal(1, atlas.LooseByYear[1990]);
         Assert.Equal(2, atlas.LooseByYear[2006]);
-        Assert.False(atlas.LooseByYear.ContainsKey(0));                            // the undated loose issue is left out
+        Assert.False(atlas.LooseByYear.ContainsKey(0));
     }
 
     [Fact]
@@ -169,7 +160,7 @@ public sealed class EventListAtlasTests
         Assert.Equal(2, atlas.RowCount);
         Assert.Equal(0, atlas.Bars.Single(b => b.Name == "A").Row);
         Assert.Equal(1, atlas.Bars.Single(b => b.Name == "B").Row);
-        Assert.Equal(0, atlas.Bars.Single(b => b.Name == "C").Row);               // fits back in row 0 after the two-month gap
+        Assert.Equal(0, atlas.Bars.Single(b => b.Name == "C").Row);
         Assert.Equal("Undated", Assert.Single(atlas.Undated).Name);
 
         var hidden = ContinuityAtlasBuilder.Build(data, new HashSet<int> { 2 }, _ => false);
@@ -185,8 +176,6 @@ public sealed class EventListAtlasTests
         var atlas = ContinuityAtlasBuilder.Build(data, null, _ => false);
         Assert.Equal(new[] { 6.0, 6, 10, 10, 14, 14 }, atlas.Bars.OrderBy(b => b.IssueCount).Select(b => b.Thickness));
     }
-
-    // ===================== Atlas: control =====================
 
     [Fact]
     public void AtlasKeyboardStepsChronologicallyAndEnterOpensTheEvent()

@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddStoryEventIdentity</c> migration (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §1): existing
-/// events with an arc id are backfilled as <see cref="StoryEventOrigin.Provider"/>, the rest as <see cref="StoryEventOrigin.User"/>, and
-/// the new alias / duplicate-dismissal tables accept rows. Forward-only: migrate to the previous migration, seed, migrate to head.
-/// </summary>
 public class AddStoryEventIdentityMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_event_identity_migration_test_{Guid.NewGuid():N}.db");

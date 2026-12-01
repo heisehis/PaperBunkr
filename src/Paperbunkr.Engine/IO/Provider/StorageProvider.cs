@@ -149,7 +149,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
             }
             finally
             {
-                //Delete temp file if it exists
                 if (tempFile != null)
                 {
                     FileUtility.SafeDelete(tempFile);
@@ -290,7 +289,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
                     {
                         Bitmap bitmap4 = array2[i];
                         bool isDoublePage = bitmap4.Width > bitmap4.Height;
-						int width = (setting.DontEnlarge ? Math.Min(bitmap4.Width, setting.PageWidth) : setting.PageWidth); //This is the width of a single page
+						int width = (setting.DontEnlarge ? Math.Min(bitmap4.Width, setting.PageWidth) : setting.PageWidth);
 						int height = (setting.DontEnlarge ? Math.Min(bitmap4.Height, setting.PageHeight) : setting.PageHeight);
                         switch (setting.PageResize)
                         {
@@ -301,7 +300,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
                                 if (setting.DoublePages == DoublePageHandling.AdaptWidth && isDoublePage)
                                 {
                                     int doublePageWidth = width *= 2;
-									//Recalculate the width for a double page so it respects dont't enlarge
 									width = setting.DontEnlarge ? Math.Min(bitmap4.Width, doublePageWidth) : doublePageWidth; 
 								}
                                 bitmap3 = bitmap4.Scale(new Size(width, 0), setting.Resampling, PixelFormat.Format24bppRgb);
@@ -374,7 +372,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
             ".webp" => StoragePageType.Webp,
             ".heif" or ".heic" => StoragePageType.Heif,
             ".avif" => StoragePageType.Avif,
-            //".jp2" or ".j2k" => StoragePageType.Jpeg2000,
             ".jxl" => StoragePageType.JpegXL,
             _ => StoragePageType.Jpeg,
         };
@@ -389,8 +386,7 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
             StoragePageType.Webp => ".webp",
             StoragePageType.Heif => ".heif",
             StoragePageType.Avif => ".avif",
-            //StoragePageType.Jpeg2000 => ".jp2",
-           StoragePageType.JpegXL => ".jxl", // We can't infer if it's lossless or lossy from the extension
+           StoragePageType.JpegXL => ".jxl",
             _ => ".jpg",
         };
 
@@ -407,7 +403,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
                 StoragePageType.Webp => WebpImage.ConvertoToWebp(bitmap, setting.PageCompression),
                 StoragePageType.Heif => HeifAvifImage.ConvertToHeif(bitmap, setting.PageCompression, false),
                 StoragePageType.Avif => HeifAvifImage.ConvertToHeif(bitmap, setting.PageCompression, true),
-                //StoragePageType.Jpeg2000 => Jpeg2000Image.ConvertToJpeg2000(bitmap, setting.PageCompression, true),
                 StoragePageType.JpegXL => JpegXLImage.ConvertToJpegXL(bitmap, setting.PageCompression, setting.Lossless, ec.JpegXLEncoderEffort, ec.ForceJpegReconstruction),
                 _ => bitmap.ImageToBytes(ImageFormat.Jpeg, 24, setting.PageCompression),
             };

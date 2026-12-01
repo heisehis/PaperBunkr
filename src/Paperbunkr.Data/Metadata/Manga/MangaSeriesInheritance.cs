@@ -6,11 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Manga;
 
-/// <summary>
-/// A confirmed manga series' canonical values, ready to be written onto a chapter (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §5). Used where a chapter
-/// is created or re-read from its file, so old embedded ComicInfo can never override what the user confirmed on the series. Load returns null for a series that is not
-/// manga-family, is not confirmed yet, or is a mirror of another library, and the caller then does nothing, so Comics are never touched.
-/// </summary>
 public sealed class MangaSeriesInheritance
 {
     private MangaSeriesInheritance(int seriesId, MangaFieldValues values, bool syncEnabled)
@@ -41,11 +36,6 @@ public sealed class MangaSeriesInheritance
         return new MangaSeriesInheritance(seriesId, MangaInheritedFields.ReadFromSeries(series), series.EmbeddedSyncEnabled);
     }
 
-    /// <summary>
-    /// Writes the series value onto <paramref name="issue"/> for every inheritable field that is not overridden and where the series actually has a value (a blank series value
-    /// never blanks a chapter). <see cref="Issue.Tags"/> must be loaded for an existing chapter. Returns the keys that changed; marks the chapter
-    /// <see cref="Issue.EmbeddedDirty"/> when anything did and sync is on. The caller saves.
-    /// </summary>
     public IReadOnlyList<string> Apply(Issue issue, ISet<string>? overriddenKeys = null)
     {
         var changed = new List<string>();
@@ -74,7 +64,6 @@ public sealed class MangaSeriesInheritance
         return changed;
     }
 
-    /// <summary>The override keys for the given chapters, so a batch can apply inheritance without a query per chapter.</summary>
     public static Dictionary<int, HashSet<string>> LoadOverrides(PaperbunkrDbContext context, IEnumerable<int> issueIds)
     {
         var ids = issueIds.ToList();

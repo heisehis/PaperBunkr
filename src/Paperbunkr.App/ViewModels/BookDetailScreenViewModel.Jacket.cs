@@ -14,24 +14,16 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>A fact in the Overview tab's "About this edition" card.</summary>
 public sealed record EditionFact(string Label, string Value);
 
-/// <summary>
-/// The Book Detail "jacket" and its tabs' new content (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §4): the chapter
-/// ribbon, the series spines, edition facts, "More by", the latest highlight, part-grouped contents, the "Your reading" tab and Series mode's
-/// stack and per-book ribbon.
-/// </summary>
 public partial class BookDetailScreenViewModel
 {
     private TimeSpan? _timeLeft;
 
-    /// <summary>The spine-colour key the jacket's wash and the cover flight use: this book's, or in Series mode the front book's.</summary>
     public string? JacketCoverKey => IsSeriesMode
         ? SeriesStack.FirstOrDefault()?.CoverKey
         : SpineColorCache.BookKeyPrefix + _bookId.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The shared-element key for the cover flight from the Books grid (redesign §7.2).</summary>
     public string JacketFlightKey => "book-cover:" + _bookId.ToString(CultureInfo.InvariantCulture);
 
     public ObservableCollection<RibbonSegment> RibbonSegments { get; } = new();
@@ -41,11 +33,9 @@ public partial class BookDetailScreenViewModel
 
     public bool HasRibbon => RibbonSegments.Count > 0;
 
-    /// <summary>"EPUB · 2019" over the title.</summary>
     [ObservableProperty]
     private string _overline = string.Empty;
 
-    /// <summary>"The Orchard Cycle #2" beside the author; empty when the book stands alone.</summary>
     [ObservableProperty]
     private string _seriesPart = string.Empty;
 
@@ -58,7 +48,6 @@ public partial class BookDetailScreenViewModel
 
     public bool HasMoreByAuthor => MoreByAuthor.Count > 0;
 
-    /// <summary>"MORE BY MAARJA ILVES": overlines are capitals.</summary>
     public string MoreByOverline => $"More by {Author}".ToUpper(CultureInfo.CurrentCulture);
 
     [ObservableProperty]
@@ -69,17 +58,12 @@ public partial class BookDetailScreenViewModel
     [ObservableProperty]
     private string _notesCountLabel = string.Empty;
 
-    /// <summary>The book's series as spines beside the ribbon, the current book selected (so the spine draws its accent outline), ghosts for gaps.</summary>
     public ObservableCollection<BookCardSample> SeriesSpines { get; } = new();
 
     public bool HasSeriesSpines => SeriesSpines.Count > 1;
 
-    /// <summary>The Contents tab, grouped by part title (a book without parts is one group with no title).</summary>
     public ObservableCollection<BookTocGroup> ChapterGroups { get; } = new();
 
-    // --- Series mode ---
-
-    /// <summary>Up to three covers for the fanned stack, front first.</summary>
     public ObservableCollection<BookCardSample> SeriesStack { get; } = new();
 
     [ObservableProperty]
@@ -91,8 +75,6 @@ public partial class BookDetailScreenViewModel
     private BookCardSample? _seriesContinueBook;
 
     public bool HasSeriesContinue => _seriesContinueBook is not null;
-
-    // --- the ⋯ menu ---
 
     [ObservableProperty]
     private bool _isMoreMenuOpen;
@@ -110,8 +92,6 @@ public partial class BookDetailScreenViewModel
     [RelayCommand]
     private void AskDelete() => IsDeleteConfirmOpen = true;
 
-    // The ⋯ menu's rows live in the popup they close: closing it (or leaving the screen) while the row's click is still routing detaches the
-    // row mid-event (CLAUDE.md, "don't remove/detach a control from inside a routed event"), so each row closes the menu, then acts, a tick later.
     private void FromMenu(Action action)
     {
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -134,7 +114,6 @@ public partial class BookDetailScreenViewModel
     [RelayCommand]
     private void ConfirmDelete() => FromMenu(() => DeleteBookCommand.Execute(null));
 
-    /// <summary>A ribbon segment: a chapter opens the reader there, a book in a series opens its Detail.</summary>
     [RelayCommand]
     private void OpenRibbonSegment(object? tag)
     {
@@ -149,7 +128,6 @@ public partial class BookDetailScreenViewModel
         }
     }
 
-    /// <summary>A spine or a "More by" cover: that book's Detail.</summary>
     [RelayCommand]
     private void OpenOtherBook(BookCardSample? card)
     {
@@ -159,7 +137,6 @@ public partial class BookDetailScreenViewModel
         }
     }
 
-    /// <summary>Opens another book's Detail; set by MainViewModel (null in tests that do not care).</summary>
     public Action<int>? GoBookDetailForOther
     {
         get => _goBookDetailForOther;
@@ -168,7 +145,6 @@ public partial class BookDetailScreenViewModel
 
     private Action<int>? _goBookDetailForOther;
 
-    /// <summary>Series mode's primary button: the book in progress, else the next unread one.</summary>
     [RelayCommand]
     private void ContinueSeries()
     {
@@ -178,11 +154,9 @@ public partial class BookDetailScreenViewModel
         }
     }
 
-    /// <summary>"n notes · see all" on the latest-highlight card.</summary>
     [RelayCommand]
     private void ShowNotes() => ActiveTab = BookDetailTab.Notes;
 
-    /// <summary>Called at the end of every book load (from <see cref="LoadTabData"/>), with the book's tags, highlights and bookmarks loaded.</summary>
     private void LoadJacket(Book book)
     {
         Overline = string.Join(" · ", new[] { FormatBadge, book.PublishedDate?.Year.ToString(CultureInfo.CurrentCulture) }
@@ -214,7 +188,6 @@ public partial class BookDetailScreenViewModel
         RibbonSegments.Clear();
         if (Chapters.Count == 0)
         {
-            // A PDF or a book without contents: one bar for the whole book.
             double progress = BookProgress.Compute(book);
             RibbonSegments.Add(new RibbonSegment { Fill = progress, Label = $"{Math.Round(progress * 100):0}% read", IsCurrent = true });
             RibbonCaption = TimeLeftSuffix(Math.Round(progress * 100) + "% read");
@@ -333,7 +306,6 @@ public partial class BookDetailScreenViewModel
         }
     }
 
-    /// <summary>Called at the end of <see cref="LoadSeries"/>: the fanned stack, the per-book ribbon and the Continue target.</summary>
     private void LoadSeriesJacket()
     {
         var owned = SeriesBooks.Where(c => !c.IsGhost).ToList();

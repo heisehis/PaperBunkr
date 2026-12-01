@@ -7,17 +7,12 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>The Continuity screen (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md) - see the .axaml for the layout.</summary>
 public partial class ContinuityScreen : UserControl
 {
-    /// <summary>Keeps keyboard focus inside the screen (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md): the
-    /// Overview/Timeline/Map/Suggestions bodies are permanently attached and toggled by <c>IsVisible</c>, so a page or view switch hides
-    /// whatever held focus. Falls back to the active view-toggle chip (or the empty prompt's first button).</summary>
     private readonly FocusReclaimer _focus;
 
     private readonly AttachedInputRegistration _screenInput;
 
-    /// <summary>The input service this screen's actions arrive through: the application's, unless a test supplies its own.</summary>
     public IInputService InputService
     {
         get => _screenInput.Service;
@@ -47,7 +42,6 @@ public partial class ContinuityScreen : UserControl
         };
     }
 
-    /// <summary>Puts keyboard focus inside the screen, on its usual landing (the active view-toggle chip, or the empty prompt's first button): where the sidebar sends focus after an event or continuity is opened from it.</summary>
     public void FocusEntry() => _focus.Reclaim();
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

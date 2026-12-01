@@ -3,11 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="BookAgeResolver"/> (docs/superpowers/specs/2026-08-27-metadata-model-
-/// phase4g-age-progression-design.md) - read-time computation over a plain <see cref="Issue"/>,
-/// no database.
-/// </summary>
 public class BookAgeResolverTests
 {
     [Fact]

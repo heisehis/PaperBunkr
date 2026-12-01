@@ -11,17 +11,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Insights screen's "Recap" tab (docs/superpowers/specs/2026-09-23-insights-year-in-review-recap-
-/// design.md) - a calendar-year-scoped, 9-slide "Wrapped"-style summary. Same shape as
-/// <see cref="StatsScreenViewModel"/>: holds one <see cref="RecapSnapshot"/> per year for the session,
-/// rebuilt on first view of a year and dropped whenever a reading event fires while the app is running.
-/// All computation is in <see cref="RecapResolver"/>; this class is presentation glue + the session cache.
-/// No <see cref="IFilePickerService"/> dependency here - exporting needs a live Avalonia control for
-/// <c>RenderTargetBitmap</c>, which a view-model can't hold, so <c>InsightsScreen</c>'s code-behind owns
-/// the export flow directly (same reasoning as <see cref="StatsScreenViewModel.ChartsChanged"/> existing
-/// because ScottPlot rendering can't be data-bound either).
-/// </summary>
 public partial class RecapViewModel : ViewModelBase
 {
     private readonly Func<DateTime> _nowUtc;
@@ -46,7 +35,6 @@ public partial class RecapViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Set by the shell while the Recap tab is the visible tab.</summary>
     public bool IsActive { get; set; }
 
     [ObservableProperty]
@@ -59,10 +47,6 @@ public partial class RecapViewModel : ViewModelBase
 
     public IReadOnlyList<RecapTile> Tiles { get; private set; } = Array.Empty<RecapTile>();
 
-    /// <summary>Named per-tile accessors (docs/superpowers/specs/2026-09-23-insights-redesign-design.md's
-    /// Recap layout revision) for the grid layout's fixed positions - replaces the old slide-by-slide
-    /// paging (<c>CurrentSlideIndex</c>/dots/prev-next), which this all-tiles-visible-at-once layout has
-    /// no use for. Index order matches <see cref="BuildTiles"/>'s fixed 9-tile arc.</summary>
     public RecapTile ItemsFinishedTile => TileAt(0);
 
     public RecapTile PagesReadTile => TileAt(1);
@@ -148,13 +132,6 @@ public partial class RecapViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The fixed 9-tile narrative order (design doc's "broad totals → habits → favorites →
-    /// superlatives" arc). Shared by the in-app grid layout (via the named <c>*Tile</c> accessors above)
-    /// and <c>RecapPosterView</c> (tile 0 as the headline, the rest in its grid) so formatting lives in
-    /// exactly one place. Takes a live <paramref name="context"/> only to resolve cover art (docs/
-    /// superpowers/specs/2026-09-23-insights-redesign-design.md) for the three tiles that name a
-    /// coverable item - <see cref="RecapResolver"/> itself stays untouched otherwise, it just now also
-    /// hands back the series/issue id a <see cref="HighlightGroup"/> came from.</summary>
     private static IReadOnlyList<RecapTile> BuildTiles(RecapSnapshot snap, PaperbunkrDbContext context)
     {
         string? topSeriesCover = ResolveSeriesCoverKey(context, snap.TopSeries?.SeriesId);
@@ -200,27 +177,14 @@ public partial class RecapViewModel : ViewModelBase
     }
 }
 
-/// <summary>One Recap slide/poster-cell's label + formatted value (docs/superpowers/specs/2026-09-23-
-/// insights-year-in-review-recap-design.md). <see cref="Value"/> is already the tile's own empty-state
-/// message when the underlying <see cref="RecapSnapshot"/> field is null - the view never needs to branch
-/// on nullability itself. <see cref="CoverKey"/> (docs/superpowers/specs/2026-09-23-insights-redesign-
-/// design.md) is non-null only for the three tiles that name a coverable item (Top Series, Highest
-/// Rated, Most Reread).</summary>
 public sealed record RecapTile(string Label, string Value, string? CoverKey = null);
 
-/// <summary>DataContext for <c>RecapPosterView</c> - split from the same 9-<see cref="RecapTile"/> list
-/// <see cref="RecapViewModel"/> already built for the in-app slides (<see cref="Headline"/> is tile 0,
-/// <see cref="GridTiles"/> the remaining 8) so the poster's XAML never needs a list-skipping converter,
-/// plus the heading fields the poster shows that the slide viewer doesn't need.</summary>
 public sealed record RecapPosterDisplayModel(int Year, bool IsCurrentYear, RecapTile Headline, IReadOnlyList<RecapTile> GridTiles)
 {
     public static RecapPosterDisplayModel From(int year, bool isCurrentYear, IReadOnlyList<RecapTile> tiles)
         => new(year, isCurrentYear, tiles[0], tiles.Skip(1).ToList());
 }
 
-/// <summary>One entry in the Recap tab's year picker - same shape as <see cref="RangeOption"/> on
-/// <see cref="StatsScreenViewModel"/>. <see cref="Label"/> is "{year} (so far)" for the current year,
-/// otherwise the plain year.</summary>
 public sealed partial class YearOption : ObservableObject
 {
     public YearOption(int value, string label)

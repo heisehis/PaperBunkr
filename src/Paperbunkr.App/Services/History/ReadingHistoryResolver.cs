@@ -9,15 +9,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.History;
 
-/// <summary>
-/// Builds the Insights History list (docs/superpowers/specs/2026-09-29-insights-reading-history-design.md §2):
-/// one row per comic series / book series / standalone book, at its most recent non-hidden reading event,
-/// newest first (Mihon-style - a series appears once, however often it was read).
-///
-/// Lives in App rather than Data because "next issue" must use the reader's own <see cref="IssueOrdering.OrderByNumber"/>
-/// (<c>ReadingOrderResolver</c>'s series branch). Every live lookup goes through <c>IgnoreQueryFilters()</c> so
-/// remote-library items resolve while their source is connected. Search and type filtering are the caller's job.
-/// </summary>
 public static class ReadingHistoryResolver
 {
     private sealed record Ev(int Id, ReadingItemType ItemType, int ItemId, ReadingEventKind Kind, DateTime TimestampUtc, int? SeriesId, string? SeriesTitle, string? ItemLabel);
@@ -33,8 +24,6 @@ public static class ReadingHistoryResolver
             return Array.Empty<ReadingHistoryRow>();
         }
 
-        // A comic row written without a SeriesId (shouldn't happen from the readers, but the column is nullable)
-        // is attributed to its issue's live series; if that's unknowable too the row can't be grouped and is skipped.
         var orphanIssueIds = events.Where(e => e.ItemType == ReadingItemType.Comic && e.SeriesId is null).Select(e => e.ItemId).Distinct().ToList();
         var orphanSeriesByIssue = orphanIssueIds.Count == 0
             ? new Dictionary<int, int>()
@@ -119,7 +108,6 @@ public static class ReadingHistoryResolver
         var kind = ContentTypeFamily.IsManga(series.ContentType) ? ReadingHistoryContentKind.Manga : ReadingHistoryContentKind.Comic;
         string? coverKey = coverIssue is null ? null : CoverFingerprint.Stem(coverIssue.Id, coverIssue.FilePath, coverIssue.FileSize);
 
-        // Newest read issue still in this series (design Q17: a deleted last-read issue falls back to an earlier one).
         var issue = newestFirst.Select(e => issuesById.GetValueOrDefault(e.ItemId)).FirstOrDefault(i => i is not null);
         if (issue is null)
         {
@@ -153,7 +141,6 @@ public static class ReadingHistoryResolver
 
     private static ReadingHistoryRow BookSeriesRow(ReadingHistoryGroupKey key, BookSeries series, List<Ev> newestFirst, Dictionary<int, Book> booksById)
     {
-        // Newest read book still in this book series.
         var book = newestFirst
             .Select(e => booksById.GetValueOrDefault(e.ItemId))
             .FirstOrDefault(b => b is not null && b.BookSeriesId == series.Id);
@@ -185,8 +172,6 @@ public static class ReadingHistoryResolver
             DetailSeriesId: null, DetailBookId: book.Id);
     }
 
-    /// <summary>The whole series/book is gone - named from the newest event that carries a snapshot, or dropped
-    /// when none does (items deleted before snapshots existed, design Q16).</summary>
     private static ReadingHistoryRow? GreyedRow(ReadingHistoryGroupKey key, List<Ev> newestFirst, ReadingHistoryContentKind kind)
     {
         var named = newestFirst.FirstOrDefault(e => !string.IsNullOrWhiteSpace(e.SeriesTitle));

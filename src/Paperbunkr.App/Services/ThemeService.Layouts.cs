@@ -11,11 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Phases 4 and 5 of the v2 theme engine (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md): publishes the active
-/// theme's layouts and motion to the screens that host them, once the theme's resources have been committed. Neither is a resource, so
-/// neither can half-apply: a screen asks for its layout by name and falls back to its built-in one if that layout is refused.
-/// </summary>
 public partial class ThemeService
 {
     partial void AfterCommitExtensions(ResolvedTheme theme)
@@ -63,7 +58,6 @@ public partial class ThemeService
 
     public bool GetAllowThemeLayouts() => _overrideStore.Load().AllowThemeLayouts;
 
-    /// <summary>Turns theme layouts on or off (design doc decision D11). Screens showing a theme's layout go back to their built-in one immediately when it is turned off.</summary>
     public void SetAllowThemeLayouts(bool allow)
     {
         var overrides = _overrideStore.Load();
@@ -77,13 +71,8 @@ public partial class ThemeService
         RefreshAfterOverrideChange();
     }
 
-    /// <summary>The screens the active theme ships a layout for ("Home"). Empty for most themes; of the built-ins only Newsprint and Arcade ship one.</summary>
     public IReadOnlyCollection<string> ActiveThemeLayoutScreens => Current?.Layouts.Keys.ToList() ?? (IReadOnlyCollection<string>)Array.Empty<string>();
 
-    /// <summary>
-    /// Sets (or, with a null <paramref name="patch"/>, removes) the user's own adjustment to one node of the active theme's layout for a
-    /// screen (design doc section 8.6). Stored per theme family by node id, so it survives a theme update as long as that node still exists.
-    /// </summary>
     public void SetLayoutPatch(string screen, string nodeId, JsonObject? patch)
     {
         if (ActiveOverrideTarget is not { } target)
@@ -119,7 +108,6 @@ public partial class ThemeService
         RefreshAfterOverrideChange();
     }
 
-    /// <summary>Removes every layout adjustment the user made to the active theme family ("Reset layout").</summary>
     public void ResetLayoutPatches()
     {
         if (ActiveOverrideTarget is not { } target)

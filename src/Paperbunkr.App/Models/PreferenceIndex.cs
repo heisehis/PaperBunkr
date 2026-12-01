@@ -3,15 +3,6 @@ using System.Linq;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// One searchable entry per settings group card (docs/superpowers/specs/
-/// 2026-08-28-preferences-rework-design.md "Search"). <see cref="Keywords"/> carries the labels of
-/// the individual controls inside the group so a query like "double page" still resolves to the
-/// Reader → Display card. <see cref="AnchorKey"/> matches the <c>Tag</c> on that group's
-/// <c>Border</c> in the section's .axaml, which the shell scrolls into view. <see cref="SubTab"/> is the key of the section tab
-/// that holds the group (docs/superpowers/specs/2026-09-26-preferences-reader-organize-tabs-design.md); the shell selects it
-/// before scrolling. Null for sections without tabs (Library Health has its own reveal).
-/// </summary>
 public sealed record PreferenceIndexEntry(
     PreferencesSection Section,
     string GroupTitle,
@@ -20,14 +11,8 @@ public sealed record PreferenceIndexEntry(
     string AnchorKey,
     string? SubTab = null);
 
-/// <summary>
-/// The static catalog behind the Preferences search box. Hand-maintained; kept honest by
-/// <c>PreferenceIndexTests</c>, which asserts every <see cref="PreferenceIndexEntry.AnchorKey"/>
-/// resolves to a real <c>Border.Tag</c> in its section control.
-/// </summary>
 public static class PreferenceIndex
 {
-    /// <summary>The entry with this anchor key, or null.</summary>
     public static PreferenceIndexEntry? Find(string? anchorKey)
         => anchorKey is null ? null : Entries.FirstOrDefault(e => e.AnchorKey == anchorKey);
 
@@ -89,8 +74,6 @@ public static class PreferenceIndex
         new(PreferencesSection.Library, "Library Health", "Library Health",
             new[] { "missing files", "verify", "confirmed missing", "recently removed", "restore", "relink", "dismiss all", "ghost", "library health" },
             "library.health"),
-        // One entry per Library Health section (docs/superpowers/specs/2026-09-26-library-health-subtabs-design.md) - opening a hit
-        // switches to the section's sub-tab, opens it and scrolls to it. Anchors are the sections' own Border tags.
         new(PreferencesSection.Library, "Library Health", "Duplicate files",
             new[] { "duplicate", "duplicates", "same file", "keep largest", "dismiss all", "merge entries", "copies" },
             "library.healthDuplicates"),
@@ -145,7 +128,6 @@ public static class PreferenceIndex
             new[] { "schedule", "scheduled task", "automation", "automatic", "recurring", "background job", "backup", "scan on startup", "periodic", "cron" },
             "automation.tasks"),
 
-        // Reader: one entry per group, each naming the tab that holds it (PreferencesScreenViewModel.ReaderTabKeys).
         new(PreferencesSection.Reader, "Reading direction", "Reading direction",
             new[] { "right to left", "rtl", "manga", "page turn direction", "reverse" },
             "reader.rtl", "pages"),
@@ -258,7 +240,6 @@ public static class PreferenceIndex
         new(PreferencesSection.Acquisition, "Connections", "Prowlarr, qBittorrent and ComicVine",
             new[] { "prowlarr", "qbittorrent", "comicvine", "indexer", "api key", "torrent", "download client", "web ui", "password", "acquisition", "test connection" },
             "acquisition.connections"),
-        // Organize & Scrape: one entry per group, each naming its tab (OrganizeScrapeSettingsViewModel.TabKeys).
         new(PreferencesSection.OrganizeScrape, "Source", "Scrape source",
             new[] { "scrape from", "source", "provider", "comicvine", "metron", "api key", "login", "connections", "scraper" },
             "organizeScrape.source", "scrape"),

@@ -23,7 +23,6 @@ namespace cYo.Projects.ComicRack.Engine
 			collection = new ComicBookMetadataCollection();
 		}
 
-		// Take the list of IColumn and create the Collection
 		public static void Create(IEnumerable<IColumn> columns)
 		{
 			if (columns is null)
@@ -45,7 +44,6 @@ namespace cYo.Projects.ComicRack.Engine
 
 
 		#region Generics Comparers
-		// Converts the sortKey to a list of ComicBookMetadata & returns the lists of comparers associated with it, returns null if the first one is null
 		private static IEnumerable<IComparer<T>> GetGenericComparers<T>(string sortKey)
 		{
 			var columns = ConvertKeyToMetadata(sortKey);
@@ -56,10 +54,8 @@ namespace cYo.Projects.ComicRack.Engine
 			return comparers.Where(m => m.GetComparer<T>() != null).Select(m => m.GetComparer<T>());
 		}
 
-		// Gets the first generic comparer for the given comma separated sort key
 		private static IComparer<T> GetGenericFirstComparer<T>(string sortKey) => GetGenericComparers<T>(sortKey)?.FirstOrDefault();
 
-		// Gets an array of comparers for the given comma separated sort key
 		private static IComparer<T>[] GetGenericChainedComparer<T>(string sortKey)
 		{
 			var comparer = GetGenericComparers<T>(sortKey);
@@ -69,22 +65,17 @@ namespace cYo.Projects.ComicRack.Engine
 
 
 		#region Comparers
-		// Gets the first comparer for the given comma separated sort key
 		public static IComparer<ComicBook> GetComparer(string sortKey) => GetGenericFirstComparer<ComicBook>(sortKey);
 
-		// Gets an array of comparers for the given comma separated sort key
 		public static IComparer<ComicBook>[] GetComparers(string sortKey) => GetGenericChainedComparer<ComicBook>(sortKey);
 
-		// Gets the first comparer for the given comma separated sort key
 		public static IComparer<IViewableItem> GetIViewableItemComparer(string sortKey) => GetGenericFirstComparer<IViewableItem>(sortKey);
 
-		// Gets an array of comparers for the given comma separated sort key
 		public static IComparer<IViewableItem>[] GetIViewableItemComparers(string sortKey) => GetGenericChainedComparer<IViewableItem>(sortKey);
 		#endregion
 
 
 		#region Generic Groupers
-		// Converts the sortKey to a list of ComicBookMetadata & returns the lists of groupers associated with it, returns null if the first one is null
 		private static IEnumerable<IGrouper<T>> GetGenericGrouper<T>(string sortKey)
 		{
 			var columns = ConvertKeyToMetadata(sortKey);
@@ -95,10 +86,8 @@ namespace cYo.Projects.ComicRack.Engine
 			return groupers?.Where(m => m.GetGrouper<T>() != null).Select(m => m.GetGrouper<T>());
 		}
 
-		// Gets the first generic grouper for the given comma separated sort key
 		private static IGrouper<T> GetGenericFirstGrouper<T>(string sortKey) => GetGenericGrouper<T>(sortKey)?.FirstOrDefault();
 
-		// Gets a chained generic grouper for the given comma separated sort key
 		private static IGrouper<T> GetGenericCompoundGroupers<T>(string sortKey)
 		{
 			var groupers = GetGenericGrouper<T>(sortKey);
@@ -108,21 +97,16 @@ namespace cYo.Projects.ComicRack.Engine
 
 
 		#region Groupers
-		// Gets the first grouper for the given comma separated sort key
 		public static IGrouper<ComicBook> GetGrouper(string sortKey) => GetGenericFirstGrouper<ComicBook>(sortKey);
 
-		// Gets a chained grouper for the given comma separated sort key
 		public static IGrouper<ComicBook> GetGroupers(string sortKey) => GetGenericCompoundGroupers<ComicBook>(sortKey);
 
-		// Gets the first grouper for the given comma separated sort key
 		public static IGrouper<IViewableItem> GetIViewableItemGrouper(string sortKey) => GetGenericFirstGrouper<IViewableItem>(sortKey);
 
-		// Gets a chained grouper for the given comma separated sort key
 		public static IGrouper<IViewableItem> GetIViewableItemGroupers(string sortKey) => GetGenericCompoundGroupers<IViewableItem>(sortKey); 
 		#endregion
 
 
-		//takes the key and outputs the corresponding ComicBookMetadata from the Manager Collection
 		private static IEnumerable<ComicBookMetadata> ConvertKeyToMetadata(string key)
 		{
 			if (string.IsNullOrEmpty(key))

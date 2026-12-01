@@ -11,21 +11,14 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Auto-levels, sharpen and auto-crop on the view-model side (docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md #2 and #3). Auto-levels and auto-crop change the decoded pixels, so they
-/// are handed to the pipeline (<see cref="IReaderPageProcessing"/>); sharpen is a paint-level filter the canvas applies itself. Kept in its own file so the already-large reader view model does not grow further.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
-    /// <summary>Stretch each washed-out page's levels (CE's auto contrast). The default comes from Preferences (with the reader profile laid over it); a change here is stored on this issue.</summary>
     [ObservableProperty]
     private bool _autoLevels;
 
-    /// <summary>Sharpening 0-3 (CE's range).</summary>
     [ObservableProperty]
     private int _sharpen;
 
-    /// <summary>Bumped whenever the pipeline's processing changes, so a canvas that draws continuous pages asks the pipeline for them again.</summary>
     [ObservableProperty]
     private int _imageProcessingVersion;
 
@@ -36,10 +29,8 @@ public partial class ReaderScreenViewModel
     private bool _suppressImageQualityPersist;
     private Dictionary<int, PageCropMode> _cropOverrides = new();
 
-    /// <summary>Whether auto-crop is on for this visit: the setting, unless the palette switched it for this visit only.</summary>
     public bool AutoCrop => _autoCropSession ?? _autoCropSetting;
 
-    /// <summary>The current page's own auto-crop choice (Automatic when it has none).</summary>
     public PageCropMode CurrentPageCropMode => _cropOverrides.TryGetValue(_currentPageIndex, out var mode) ? mode : PageCropMode.Auto;
 
     partial void OnAutoLevelsChanged(bool value)
@@ -86,10 +77,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>
-    /// Sets the three image quality values from the (profile-overlaid) settings and this issue's stored overrides, without writing anything. <paramref name="pushIfChanged"/> hands a change of auto-levels or
-    /// auto-crop to the pipeline and redraws (a settings or profile change while the reader is open); a fresh load pushes once the pipeline exists instead.
-    /// </summary>
     private void ApplyImageQualityDefaults(Issue? issue, AppSettings effective, bool pushIfChanged)
     {
         bool levelsBefore = AutoLevels;
@@ -110,7 +97,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Hands the pipeline what to do to pages from now on, and (when <paramref name="refresh"/>) draws the page again so the change shows.</summary>
     private void PushImageProcessing(bool refresh)
     {
         if (_decoder is not IReaderPageProcessing processing)
@@ -134,10 +120,8 @@ public partial class ReaderScreenViewModel
     private void LoadCropOverrides(PaperbunkrDbContext context, int issueId) =>
         _cropOverrides = context.PageCropOverrides.Where(o => o.IssueId == issueId).ToDictionary(o => o.PageNumber, o => o.Mode);
 
-    /// <summary>Clears the visit-only auto-crop switch (called from <c>GoBack</c>, like the session profile).</summary>
     private void ClearImageQualitySession() => _autoCropSession = null;
 
-    /// <summary>Resets this issue's auto-levels and sharpen to the defaults (part of the ADJUST section's Reset).</summary>
     private void ResetImageQuality(Issue? issue)
     {
         _suppressImageQualityPersist = true;
@@ -157,16 +141,12 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    // ===================== Commands =====================
-
     [RelayCommand]
     private void ToggleAutoLevels() => AutoLevels = !AutoLevels;
 
-    /// <summary>Palette: off, 1, 2, 3 and round again.</summary>
     [RelayCommand]
     private void CycleSharpen() => Sharpen = (Sharpen + 1) % (ImageAdjustmentMath.MaxSharpen + 1);
 
-    /// <summary>Palette: switches auto-crop for this visit only (the setting is not touched).</summary>
     [RelayCommand]
     private void ToggleAutoCrop()
     {
@@ -185,7 +165,6 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void SetCurrentPageCropAlways() => SetPageCropMode(_currentPageIndex, PageCropMode.Always);
 
-    /// <summary>Stores a page's own auto-crop choice (Automatic deletes the row) and shows the page again.</summary>
     internal void SetPageCropMode(int pageIndex, PageCropMode mode)
     {
         if (_loadedIssueId is not int issueId)
@@ -235,7 +214,6 @@ public partial class ReaderScreenViewModel
             }));
     }
 
-    /// <summary>Palette "Show crop": says what auto-crop finds on the current page (tuning aid; the detector's thresholds are constants in <see cref="PageCropDetector"/>).</summary>
     [RelayCommand]
     private void ShowCrop()
     {

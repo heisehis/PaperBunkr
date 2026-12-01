@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// The continuity and event Overviews' pure builders (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md): runs with
-/// placeholders, branches and cycles, the stats lines, events in order with their link lines, attention items, Continue and the source
-/// label. No database - the loaders are exercised through the page view model tests.
-/// </summary>
 public class OverviewBuilderTests
 {
     private static int _nextIssue = 1;

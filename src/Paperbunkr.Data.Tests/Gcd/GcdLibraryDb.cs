@@ -4,7 +4,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.Data.Tests.Gcd;
 
-/// <summary>A temp library database plus a <see cref="FakeGcdDump"/>, for the GCD matcher/bond tests.</summary>
 public abstract class GcdLibraryDb : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_gcd_library_test_{Guid.NewGuid():N}.db");

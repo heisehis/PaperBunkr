@@ -9,12 +9,6 @@ using static Paperbunkr.App.Tests.Theming.FoundationStyleTests;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The shared control families in Styles/Controls.axaml (docs/superpowers/specs/2026-10-19-ui-polish-shared-controls-design.md), loaded with
-/// the real tokens over the stock Fluent theme (see FoundationStyleTests). Each test pins one decision the user made: compact 28/22 buttons,
-/// solid-accent segments, the underline tab, the accent-bar sidebar item, the soft-accent filter chip and the raised card.
-/// Set PB_RENDER_OUT to also write a sheet of every family per theme.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SharedControlsStyleTests
 {
@@ -41,7 +35,6 @@ public class SharedControlsStyleTests
             var ghost = new Button { Content = "Cancel", Classes = { "ghost" } };
             var window = Host(ghost);
 
-            // PbButtonGhostBorder is a theme role; its fallback (and the role's default token) is the faint text colour, not PbBorder.
             Assert.Equal(Color.Parse("#77726A"), ((ISolidColorBrush)ghost.BorderBrush!).Color);
             window.Close();
         });
@@ -87,7 +80,6 @@ public class SharedControlsStyleTests
 
             Assert.Equal(new Thickness(3, 0, 0, 0), item.BorderThickness);
             Assert.Equal(Token("PbAccentColor"), ((ISolidColorBrush)Presenter(item).BorderBrush!).Color);
-            // The bar is always there (transparent when not selected), so both labels start at the same x.
             Assert.Equal(item.BorderThickness, other.BorderThickness);
             window.Close();
         });
@@ -120,7 +112,6 @@ public class SharedControlsStyleTests
         });
     }
 
-    /// <summary>Not an assertion: every family in Default, Daylight and Matrix, written when PB_RENDER_OUT is set.</summary>
     [Fact]
     public void RenderControlSheets()
     {

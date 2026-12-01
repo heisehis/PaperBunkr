@@ -12,7 +12,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Controls.EventMap;
 
-/// <summary>A single focusable, viewport-culled series-by-phase matrix.</summary>
 public sealed class EventMatrixCanvas : Control
 {
     public static readonly StyledProperty<EventMatrix?> MatrixProperty = AvaloniaProperty.Register<EventMatrixCanvas, EventMatrix?>(nameof(Matrix));
@@ -51,17 +50,14 @@ public sealed class EventMatrixCanvas : Control
     internal int FocusedColumn => _column;
     internal Vector Offset => _offset;
 
-    /// <summary>Decode covers inline: an off-screen export (M6b §4) needs them all in its single render.</summary>
     internal void UseSynchronousCovers()
     {
         _covers?.Dispose();
         _covers = new EventMapCoverSource(InvalidateVisual, synchronous: true);
     }
 
-    /// <summary>The full content size (no scrolling), for an export.</summary>
     internal Size ContentSize => Matrix is { } m ? new Size(Rail + m.Columns.Count * Column, Header + m.Rows.Count * RowHeight) : default;
 
-    /// <summary>The next issue to read: the first unread card in reading order (the map's own rule lives in EventMapReadPath).</summary>
     internal int? NextUpIndex => Cards is { } cards && cards.FirstOrDefault(c => !c.IsRead) is { } card ? card.Index : null;
     protected override AutomationPeer OnCreateAutomationPeer() => new EventMatrixAutomationPeer(this);
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); _covers ??= new EventMapCoverSource(InvalidateVisual); }
@@ -236,7 +232,6 @@ public sealed class EventMatrixCanvas : Control
                 context.DrawRectangle(null, new Pen(border, 0.5), rect);
                 if (cell.Missing > 0)
                 {
-                    // Issues the provider lists that the library doesn't own (M4): a dashed danger ring.
                     var danger = Brush("PbDangerColor");
                     context.DrawEllipse(null, new Pen(danger, 1.5, new DashStyle(new double[] { 2, 2 }, 0)), new Point(x + Column - 14, y + 14), 7.5, 7.5);
                     if (cell.Count == 0)
@@ -256,7 +251,6 @@ public sealed class EventMatrixCanvas : Control
                 }
                 if ((SelectedIndex is int selected && cell.Indices.Contains(selected)) || (r == _row && c == _column && IsFocused))
                     context.DrawRectangle(null, new Pen(accent, 2), rect.Deflate(1));
-                // "You are here" (M6b §1): the cell holding the next issue to read gets the map's ring, drawn still here.
                 if (!matrix.Columns[c].IsTotal && nextUp is int next && cell.Indices.Contains(next))
                     using (context.PushOpacity(0.8)) context.DrawEllipse(null, new Pen(accent, 2.5), new Point(x + Column - 14, y + 14), 9.5, 9.5);
             }

@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="RecapResolver"/> (docs/superpowers/specs/2026-09-23-insights-year-in-review-recap-
-/// design.md). Reuses <see cref="InsightsResolverTests"/>'s seed helpers - same fixture shape as
-/// <see cref="StatsResolverTests"/>.
-/// </summary>
 public class RecapResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -37,9 +32,6 @@ public class RecapResolverTests : IDisposable
 
     private PaperbunkrDbContext NewContext() => new(_dbOptions);
 
-    /// <summary>Local midnight of <paramref name="year"/>-01-01, converted to the UTC instant it
-    /// represents on this machine - used for boundary-precision tests instead of a fixed UTC offset,
-    /// since <see cref="RecapResolver"/> buckets everything by local calendar day.</summary>
     private static DateTime LocalNewYearUtc(int year)
         => TimeZoneInfo.ConvertTimeToUtc(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), TimeZoneInfo.Local);
 
@@ -60,7 +52,7 @@ public class RecapResolverTests : IDisposable
         var i2 = InsightsResolverTests.SeedIssue(ctx, series.Id);
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, i1.Id, ReadingEventKind.Finished, Now, pages: 22);
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, i2.Id, ReadingEventKind.Finished, Now.AddDays(-10), pages: 30);
-        InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, i1.Id, ReadingEventKind.Finished, Now.AddYears(-1), pages: 99); // prior year, excluded
+        InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, i1.Id, ReadingEventKind.Finished, Now.AddYears(-1), pages: 99);
 
         var snap = RecapResolver.Build(ctx, 2026, Now);
         Assert.Equal(2, snap.ItemsFinished);
@@ -76,7 +68,7 @@ public class RecapResolverTests : IDisposable
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Opened, Now);
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Opened, Now.AddDays(-1));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Opened, Now.AddDays(-2));
-        InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Opened, Now.AddDays(-10)); // isolated day
+        InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Opened, Now.AddDays(-10));
 
         var snap = RecapResolver.Build(ctx, 2026, Now);
         Assert.Equal(3, snap.LongestStreakDays);
@@ -89,8 +81,7 @@ public class RecapResolverTests : IDisposable
         var series = InsightsResolverTests.SeedSeries(ctx, "Saga");
         var issue = InsightsResolverTests.SeedIssue(ctx, series.Id);
 
-        var newYear = LocalNewYearUtc(2027); // local Jan 1 2027 00:00:00
-        // Dec 30, 31 of 2026 and Jan 1, 2 of 2027 - a 4-day lifetime streak spanning the boundary.
+        var newYear = LocalNewYearUtc(2027);
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Opened, newYear.AddDays(-2));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Opened, newYear.AddDays(-1));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Opened, newYear);
@@ -141,8 +132,6 @@ public class RecapResolverTests : IDisposable
         Assert.NotNull(topSeries);
         Assert.Equal(2, topSeries!.Titles.Count);
         Assert.Equal("Saga and 1 other", topSeries.DisplayTitle);
-        // Cover-key identity (docs/superpowers/specs/2026-09-23-insights-redesign-design.md) - the
-        // first tied series, matching DisplayTitle's own "Saga and 1 other" convention.
         Assert.Equal(saga.Id, topSeries.SeriesId);
     }
 
@@ -230,7 +219,7 @@ public class RecapResolverTests : IDisposable
         var reread = RecapResolver.Build(ctx, 2026, Now).MostRereadItem;
         Assert.NotNull(reread);
         Assert.Equal(2, reread!.Titles.Count);
-        Assert.Equal(sagaIssue.Id, reread.IssueId); // first tied comic issue, matching DisplayTitle's own "first" convention
+        Assert.Equal(sagaIssue.Id, reread.IssueId);
     }
 
     [Fact]

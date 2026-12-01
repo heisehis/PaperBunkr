@@ -3,10 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddMetadataProposalReviewedAt</c> migration (docs/superpowers/specs/2026-09-25-needs-review-into-library-health-design.md):
-/// <c>MetadataProposal.ReviewedAt</c> is nullable and null for every existing/auto-applied row, so all of them keep showing in the Applied list until reviewed.
-/// </summary>
 public class AddMetadataProposalReviewedAtMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_proposal_reviewed_migration_test_{Guid.NewGuid():N}.db");
@@ -41,8 +37,8 @@ public class AddMetadataProposalReviewedAtMigrationTests : IDisposable
         command.CommandText = "SELECT \"notnull\" FROM pragma_table_info('MetadataProposals') WHERE name = 'ReviewedAt'";
         var notNull = command.ExecuteScalar();
 
-        Assert.NotNull(notNull); // the column exists
-        Assert.Equal(0L, Convert.ToInt64(notNull)); // and is nullable
+        Assert.NotNull(notNull);
+        Assert.Equal(0L, Convert.ToInt64(notNull));
     }
 
     [Fact]

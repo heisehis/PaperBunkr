@@ -8,11 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Covers <see cref="BooksContextMenuBuilder"/> - the Books screen right-click menu as plain data
-/// (docs/superpowers/specs/2026-08-29-context-menu-rebuild-design.md's own follow-up list named
-/// this screen). Same harness as <see cref="BooksScreenViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksContextMenuBuilderTests : IDisposable
 {

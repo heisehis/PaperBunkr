@@ -11,7 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-10-22-splash-theme-redesign-design.md - the splash follows the theme, light or dark.</summary>
 public class SplashThemeChooserTests
 {
     private static SplashPalette P(bool light, string surface) =>
@@ -42,10 +41,10 @@ public class SplashThemeChooserTests
         Assert.Same(Current, SplashThemeChooser.Choose(Snap(ThemeAutoMode.FollowSystem), null, 12));
 
     [Theory]
-    [InlineData(12, false)] // day
-    [InlineData(21, true)]  // after the dark hour
-    [InlineData(2, true)]   // past midnight, before the light hour
-    [InlineData(7, false)]  // the light hour itself is light
+    [InlineData(12, false)]
+    [InlineData(21, true)]
+    [InlineData(2, true)]
+    [InlineData(7, false)]
     public void Scheduled_WrapsPastMidnight(int hour, bool expectDark) =>
         Assert.Same(expectDark ? Dark : Light, SplashThemeChooser.Choose(Snap(ThemeAutoMode.Scheduled), null, hour));
 
@@ -176,7 +175,7 @@ public class ThemeServiceSplashSnapshotTests : IDisposable
     public void WithoutAStore_WritesNothing()
     {
         var service = new ThemeService(() => new PaperbunkrDbContext(_options));
-        service.SaveSplashSnapshot(); // must not throw or touch the real file
+        service.SaveSplashSnapshot();
     }
 }
 
@@ -197,7 +196,6 @@ public class SplashWindowPaletteTests
         window.Close();
     }
 
-    /// <summary>Not an assertion: the splash in Default, Daylight, Matrix and Maximum Contrast, written when PB_RENDER_OUT is set.</summary>
     [Fact]
     public void RenderSplashes()
     {

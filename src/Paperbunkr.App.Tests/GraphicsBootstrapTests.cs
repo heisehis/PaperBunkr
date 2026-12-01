@@ -7,12 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="GraphicsBootstrap"/> (docs/superpowers/specs/2026-08-27-hardware-
-/// accelerated-rendering-design.md §5/§8) - pure config resolution, no real GPU or Avalonia
-/// bootstrap. Redirects the cache path to a temp file and stubs env-var reads so nothing touches
-/// the real process environment or <c>%AppData%</c>.
-/// </summary>
 public class GraphicsBootstrapTests : IDisposable
 {
     private readonly string _cachePath;

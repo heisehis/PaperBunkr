@@ -2,11 +2,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// Pure-function tests for <c>requiresApi</c> evaluation and failure hints (docs/superpowers/specs/
-/// 2026-09-20-plugin-api-4-1-design.md §3). Every test injects the host version rather than reading
-/// <see cref="PluginApi.Current"/>, so none of them break when the constant is bumped.
-/// </summary>
 public sealed class PluginApiCompatibilityTests
 {
     private static readonly Version Host40 = new(4, 0);

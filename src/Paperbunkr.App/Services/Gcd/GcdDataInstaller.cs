@@ -13,17 +13,10 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.App.Services.Gcd;
 
-/// <summary>A download that can't be installed (wrong size or hash, not a data file this version reads). The message is for the user.</summary>
 public sealed class GcdInstallException(string message) : Exception(message);
 
-/// <summary>
-/// Installs, updates and removes the Grand Comics Database extract (docs/superpowers/specs/2026-09-27-gcd-data-design.md §2). The
-/// manifest (<c>gcd-data.json</c> at the repo root) names the release asset and its SHA-256; the zip is downloaded next to the data
-/// folder, checked, unpacked into a staging folder, opened once to check its schema, and only then swapped in.
-/// </summary>
 public sealed class GcdDataInstaller
 {
-    /// <summary>The manifest in the data repo (<see cref="ProjectLinks.GcdDataRepository"/>), so new data can be published without an app release.</summary>
     public const string DefaultManifestUrl = "https://raw.githubusercontent.com/heisehis/paperbunkr-gcd-data/main/gcd-data-v2.json";
     public const string LegacyManifestUrl = "https://raw.githubusercontent.com/heisehis/paperbunkr-gcd-data/main/gcd-data.json";
 
@@ -44,21 +37,18 @@ public sealed class GcdDataInstaller
         _manifestUrl = manifestUrl ?? DefaultManifestUrl;
     }
 
-    /// <summary><c>%AppData%/Paperbunkr/gcd</c> unless a test says otherwise.</summary>
     public string Folder { get; }
 
     public string ExtractPath => Path.Combine(Folder, GcdExtractor.ExtractFileName);
 
     public bool IsInstalled => File.Exists(ExtractPath);
 
-    /// <summary>The installed data's dump date ("2026-09-15"), or null when nothing usable is installed.</summary>
     public string? InstalledDumpDate()
     {
         using var store = GcdDataStore.TryOpen(ExtractPath);
         return store?.DumpDate;
     }
 
-    /// <summary>True when <paramref name="manifest"/> is newer data than <paramref name="installedDumpDate"/> (dates compare as text).</summary>
     public static bool IsNewer(GcdManifest manifest, string? installedDumpDate, int installedSchema = 1) =>
         manifest.SchemaVersion >= installedSchema && (installedDumpDate is null || string.CompareOrdinal(manifest.DumpDate, installedDumpDate) > 0
         || (manifest.DumpDate == installedDumpDate && manifest.SchemaVersion > installedSchema));
@@ -69,7 +59,6 @@ public sealed class GcdDataInstaller
         return store?.SchemaVersion ?? 0;
     }
 
-    /// <summary>The manifest built into this version of the app (the repo's <c>gcd-data.json</c> when it was built), if any.</summary>
     public static GcdManifest? BundledManifest()
     {
         try
@@ -83,7 +72,6 @@ public sealed class GcdDataInstaller
         }
     }
 
-    /// <summary>The published manifest; null when there isn't one yet, it's for another schema, or the network is unavailable.</summary>
     public async Task<GcdManifest?> FetchManifestAsync(CancellationToken cancellationToken)
     {
         try
@@ -125,7 +113,6 @@ public sealed class GcdDataInstaller
             ? manifest
             : null;
 
-    /// <summary>Downloads, checks and swaps in the data <paramref name="manifest"/> describes. Throws <see cref="GcdInstallException"/> on a bad download.</summary>
     public async Task InstallAsync(GcdManifest manifest, IProgress<(long Done, long Total)>? progress, CancellationToken cancellationToken)
     {
         string parent = Path.GetDirectoryName(Folder)!;
@@ -225,7 +212,6 @@ public sealed class GcdDataInstaller
         }
     }
 
-    /// <summary>Deletes the data and forgets every GCD id and GCD-only series relation.</summary>
     public void Remove(Func<PaperbunkrDbContext> contextFactory)
     {
         SqliteConnection.ClearAllPools();

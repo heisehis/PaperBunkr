@@ -7,19 +7,6 @@ using Paperbunkr.Plugins.Abstractions.Native;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// Real <see cref="IPluginActivity"/> (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md §4):
-/// a deliberately narrow view of <see cref="IActivityService"/> for one plugin. Every job is a visible
-/// <see cref="ActivityJobKind.Plugin"/> row triggered by <see cref="ActivityTrigger.Plugin"/> and titled
-/// with the plugin's name; toast policy is fixed by the host (failures only) so a plugin can't spam
-/// toasts; and alert dedupe keys are namespaced by plugin key so one plugin can never suppress another
-/// plugin's - or the app's - alerts.
-/// <para>
-/// Bound to one plugin key at construction. <see cref="PaperbunkrPluginEnvironment"/> is shallow-cloned
-/// per command, so the environment builds one of these per <c>Activity</c> access rather than caching
-/// it - a cached instance would stay bound to whichever clone created it.
-/// </para>
-/// </summary>
 internal sealed class PluginActivityAdapter : IPluginActivity
 {
     private readonly IActivityService _activity;

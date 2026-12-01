@@ -14,37 +14,11 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tracking.Adapters;
 
-/// <summary>
-/// MangaDex (mangadex.org) tracker adapter - corrects a stale assumption in
-/// <see cref="MangaDexMetadataProvider"/>'s own doc comment ("no authenticated per-user library
-/// API"), confirmed wrong live 2026-09-18: <c>GET /manga/status</c>/<c>/user/follows/manga</c> both
-/// return <c>401</c> (not <c>404</c>), and <c>auth.mangadex.org</c> is a real Keycloak OIDC server
-/// supporting the <c>password</c> grant. Unlike Kitsu's shared hardcoded OAuth client, MangaDex has
-/// no public client - confirmed live (a made-up client_id/secret pair returns <c>invalid_client</c>,
-/// not a scope/grant error), so each user registers their own "Personal Client" (mangadex.org
-/// account settings -&gt; API Clients) and this adapter needs Client ID + Client Secret *and*
-/// username/password, unlike every other <see cref="ITrackerAdapter"/> in this file (none combine
-/// both). <see cref="ConnectionDialogKind.CredentialWithClient"/> is the new dialog shape this
-/// needs.
-///
-/// <para><b>Deliberately status-only, no chapter-progress push/pull.</b> MangaDex has no numeric
-/// "chapter progress" field on any tracker-facing endpoint - progress is tracked by marking
-/// individual chapter UUIDs read/unread (<c>POST /manga/{id}/read</c>), which needs a separate
-/// chapter-list resolution (<c>/manga/{id}/aggregate</c>) to reconcile "read up to chapter N"
-/// against real UUIDs. Not attempted this pass rather than guessed at without a live account to
-/// verify against - <see cref="GetEntryAsync"/> always returns a null <c>ChapterProgress</c>, and
-/// <see cref="PushEntryAsync"/> never attempts to push one.</para>
-/// </summary>
 public sealed class MangaDexTrackerAdapter : ITrackerSearchProvider, ITrackerAdapter, ITrackerDetailedPush
 {
     private const string ApiBase = "https://api.mangadex.org";
     private const string TokenEndpoint = "https://auth.mangadex.org/realms/mangadex/protocol/openid-connect/token";
 
-    /// <summary>Both <c>auth.mangadex.org</c> and <c>api.mangadex.org</c> reject requests with no
-    /// User-Agent header (confirmed live 2026-09-18: a real Personal Client + correct credentials
-    /// still got <c>400 "You must set an appropriate User-Agent header"</c> from the token endpoint
-    /// with .NET's default, header-less <see cref="HttpClient"/>) - same requirement, same fix
-    /// shape as <see cref="BangumiTrackerAdapter"/>'s own <c>UserAgent</c> constant.</summary>
     private const string UserAgent = "Paperbunkr/1.0 (+https://github.com/paperbunkr/paperbunkr)";
 
     private readonly HttpClient _httpClient;
@@ -56,27 +30,12 @@ public sealed class MangaDexTrackerAdapter : ITrackerSearchProvider, ITrackerAda
 
     public TrackingService Service => TrackingService.MangaDex;
 
-    /// <summary>Satisfies <see cref="ITrackerSearchProvider"/> by delegating to the existing
-    /// unauthenticated <see cref="MangaDexMetadataProvider"/> - search itself needs no bearer
-    /// token, confirmed by that class's own real, already-tested implementation.</summary>
     public Task<IReadOnlyList<MetadataSearchResult>> SearchAsync(string query, CancellationToken cancellationToken) =>
         MangaDexMetadataProvider.Shared.SearchAsync(query, cancellationToken);
 
-    /// <summary>OAuth2 password grant against the user's own registered Personal Client.
-    /// <paramref name="clientId"/>/<paramref name="clientSecret"/> are persisted by the caller
-    /// regardless of outcome (same "worth keeping for a retry" precedent as Shikimori's own
-    /// Client ID/Secret) - only the resulting tokens are this method's own concern.</summary>
     public async Task<bool> CompleteConnectAsync(PaperbunkrDbContext context, string clientId, string clientSecret, string username, string password, CancellationToken cancellationToken) =>
         (await CompleteConnectDetailedAsync(context, clientId, clientSecret, username, password, cancellationToken).ConfigureAwait(false)).Success;
 
-    /// <summary>
-    /// Same as <see cref="CompleteConnectAsync"/> but returns the real server-reported error
-    /// (Keycloak's own <c>error</c>/<c>error_description</c> body, e.g. <c>invalid_grant</c> for a
-    /// bad password vs <c>unauthorized_client</c> for a Personal Client that doesn't have "Direct
-    /// Access Grants" enabled) instead of collapsing every failure into a bare <see langword="false"/> -
-    /// added after a live "all fields correct, still won't connect" report where the generic
-    /// failure gave no way to tell a wrong password apart from a client-configuration problem.
-    /// </summary>
     public async Task<(bool Success, string? ErrorDetail)> CompleteConnectDetailedAsync(PaperbunkrDbContext context, string clientId, string clientSecret, string username, string password, CancellationToken cancellationToken)
     {
         var form = new Dictionary<string, string>
@@ -157,11 +116,6 @@ public sealed class MangaDexTrackerAdapter : ITrackerSearchProvider, ITrackerAda
     public async Task<bool> PushEntryAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken) =>
         (await PushEntryDetailedAsync(context, link, payload, cancellationToken).ConfigureAwait(false)).Success;
 
-    /// <summary>Same as <see cref="PushEntryAsync"/> but returns the real failure reason - added
-    /// alongside the token-refresh fix below (a live "reports success, mangadex.org itself never
-    /// updates" report traced to the access token being silently expired by sync time, a 401 that
-    /// <see cref="PushEntryAsync"/>'s old bare-bool contract couldn't distinguish from any other
-    /// failure).</summary>
     public async Task<(bool Success, string? ErrorDetail)> PushEntryDetailedAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken)
     {
         string? token = CredentialStore.Get(context, nameof(TrackingService.MangaDex), CredentialKind.OAuthAccessToken);
@@ -173,10 +127,6 @@ public sealed class MangaDexTrackerAdapter : ITrackerSearchProvider, ITrackerAda
         (bool ok, string? error, string? refreshedToken) = await TryPushOnceAsync(context, link, payload, token, cancellationToken).ConfigureAwait(false);
         if (!ok && refreshedToken is not null)
         {
-            // 401 on the first attempt - the stored access token is likely expired (Keycloak
-            // default lifetimes are short, e.g. 15 minutes, and a sync rarely runs immediately
-            // after connect). Refresh once and retry, rather than surfacing a confusing
-            // "unauthorized" for what's really just a stale token.
             CredentialStore.Set(context, nameof(TrackingService.MangaDex), CredentialKind.OAuthAccessToken, refreshedToken);
             token = refreshedToken;
             (ok, error, _) = await TryPushOnceAsync(context, link, payload, refreshedToken, cancellationToken).ConfigureAwait(false);
@@ -189,10 +139,6 @@ public sealed class MangaDexTrackerAdapter : ITrackerSearchProvider, ITrackerAda
 
         if (!payload.UpdateScore)
         {
-            // Rating lives on a separate resource (POST/DELETE /rating/{id}) - only touch it when
-            // this push explicitly means to; otherwise an ordinary status/progress-only sync
-            // (UpdateScore defaults false) would issue a real DELETE and wipe a rating the user set
-            // independently on mangadex.org, since payload.Score is always null for that call shape.
             return (true, null);
         }
 
@@ -288,9 +234,6 @@ public sealed class MangaDexTrackerAdapter : ITrackerSearchProvider, ITrackerAda
         }
     }
 
-    /// <summary><see cref="TrackerRemoteEntry.ChapterProgress"/> is always null - see this class's
-    /// own doc comment on why chapter-level progress isn't wired up. Same expired-token refresh-
-    /// and-retry as <see cref="PushEntryDetailedAsync"/>.</summary>
     public async Task<TrackerRemoteEntry?> GetEntryAsync(PaperbunkrDbContext context, TrackingLink link, CancellationToken cancellationToken)
     {
         var result = await GetEntryOutcomeAsync(context, link, cancellationToken).ConfigureAwait(false);
@@ -414,11 +357,6 @@ public sealed class MangaDexTrackerAdapter : ITrackerSearchProvider, ITrackerAda
         }
     }
 
-    /// <summary>Uses the stored refresh_token + the same Client ID/Secret persisted at connect
-    /// time (<see cref="CompleteConnectDetailedAsync"/>) to mint a fresh access token, without
-    /// needing the user's password again. Persists the new access/refresh tokens itself on
-    /// success (the caller only receives the access token back, to retry its own in-flight
-    /// request with).</summary>
     private async Task<string?> TryRefreshAccessTokenAsync(PaperbunkrDbContext context, CancellationToken cancellationToken)
     {
         string? refreshToken = CredentialStore.Get(context, nameof(TrackingService.MangaDex), CredentialKind.OAuthRefreshToken);
@@ -473,9 +411,6 @@ public sealed class MangaDexTrackerAdapter : ITrackerSearchProvider, ITrackerAda
     }
 }
 
-/// <summary><see cref="ReadingStatus"/> -&gt; MangaDex's own status string. Unlike Kitsu/
-/// MangaUpdates, MangaDex has a real dedicated <c>re_reading</c> value - no lossy ReReading
-/// collapse needed here.</summary>
 public static class MangaDexStatusMapper
 {
     public static string ToStatus(ReadingStatus status) => status switch
@@ -510,9 +445,6 @@ internal sealed class MangaDexOAuthResponse
     public string? RefreshToken { get; set; }
 }
 
-/// <summary>Standard Keycloak/OIDC error body shape, e.g. <c>{"error":"invalid_grant",
-/// "error_description":"Invalid user credentials"}</c> or <c>{"error":"unauthorized_client",
-/// "error_description":"..."}</c> for a client missing "Direct Access Grants".</summary>
 internal sealed class MangaDexOAuthErrorResponse
 {
     [JsonPropertyName("error")]

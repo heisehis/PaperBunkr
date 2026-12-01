@@ -7,58 +7,38 @@ namespace Paperbunkr.Data.ComicVine;
 
 public sealed record ComicVineVolume(int Id, string Name, string? Publisher, int? StartYear, int CountOfIssues, string? ImageUrl)
 {
-    /// <summary>The series' own publication status as the source words it (Metron: Ongoing, Completed, Cancelled, Hiatus). ComicVine volumes carry none.</summary>
     public string? Status { get; init; }
 
-    /// <summary>The series description (plain text), when the source has one.</summary>
     public string? Description { get; init; }
 }
 
-/// <param name="CoverHash">Metron's perceptual hash of the cover (<see cref="Scraping.MetronCoverHash"/>); ComicVine has none.</param>
 public sealed record ComicVineIssue(int Id, string IssueNumber, string? Name, DateTime? StoreDate, DateTime? CoverDate, string? ImageUrl, int? VolumeId, string? CoverHash = null)
 {
     public IReadOnlyList<string> AlternateCoverUrls { get; init; } = Array.Empty<string>();
 }
 
-/// <summary>ComicVine could not be reached, rejected the request, or returned something unparseable.</summary>
 public sealed class ComicVineException(string message, int? apiStatusCode = null, Exception? inner = null) : Exception(message, inner)
 {
-    /// <summary>ComicVine's own <c>status_code</c> when it answered (100 = invalid key, 101 = not found, 107 = rate limit...).</summary>
     public int? ApiStatusCode { get; } = apiStatusCode;
 
-    /// <summary>The HTTP status behind the failure when the server answered with one this class has no <see cref="ApiStatusCode"/> for (a 400 from a write, say).</summary>
     public int? HttpStatus { get; init; }
 }
 
-/// <summary>Volume and issue lookups for the acquisition daemon and the "track this series" UI.</summary>
 public interface IComicVineClient
 {
     Task<IReadOnlyList<ComicVineVolume>> SearchVolumesAsync(string query, CancellationToken cancellationToken);
 
-    /// <summary>Word-based fuzzy series search, as the original ComicVine Scraper does it. Defaults to the plain name-filter search for a source with no such mode (Metron).</summary>
     Task<IReadOnlyList<ComicVineVolume>> SearchVolumesFuzzyAsync(string query, CancellationToken cancellationToken) => SearchVolumesAsync(query, cancellationToken);
 
     Task<ComicVineVolume?> GetVolumeAsync(int volumeId, CancellationToken cancellationToken);
 
-    /// <summary>Every issue of a volume, following ComicVine's 100-per-page pagination.</summary>
     Task<IReadOnlyList<ComicVineIssue>> GetVolumeIssuesAsync(int volumeId, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// ComicVine REST client for volumes and issues (docs/superpowers/specs/2026-09-19-comic-acquisition-
-/// daemon-design.md §3). Field names and the 100-item page limit follow ComicVine's published API
-/// documentation. Everything goes through the shared <see cref="ComicVineHttp"/> client (so the global rate
-/// limit applies) unless a test injects its own <see cref="HttpClient"/>.
-/// <para>
-/// Priority: the daemon constructs this with <see cref="ComicVineRequestPriority.Low"/> so its polling yields to
-/// the UI; interactive lookups use <see cref="ComicVineRequestPriority.High"/>.
-/// </para>
-/// </summary>
 public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIssueFirstSeriesSearch, IPullListSource, Scraping.IStoryArcSource
 {
     private const string BaseUrl = "https://comicvine.gamespot.com/api";
     private const int PageSize = 100;
-    /// <summary>Safety valve against a runaway pagination loop (5,000 issues is far beyond any real volume).</summary>
     private const int MaxPages = 50;
 
     private const string VolumeFields = "id,name,publisher,start_year,count_of_issues,image,description";
@@ -80,19 +60,11 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
 
     public async Task<IReadOnlyList<ComicVineVolume>> SearchVolumesAsync(string query, CancellationToken cancellationToken)
     {
-        // /volumes/ with a name filter rather than the generic /search/ endpoint: the existing ComicVineSource
-        // documents /search/ silently returning empty for some resource types.
         var url = Url("volumes", $"filter=name:{Uri.EscapeDataString(query)}&field_list={VolumeFields}&limit=25&sort=count_of_issues:desc");
         var root = await GetAsync(url, cancellationToken).ConfigureAwait(false);
         return (root["results"] as JsonArray)?.Select(ParseVolume).OfType<ComicVineVolume>().ToList() ?? new List<ComicVineVolume>();
     }
 
-    /// <summary>
-    /// CE's actual series search (cvconnection.py <c>_query_series_ids_dom</c>, verified): the fuzzy
-    /// <c>/search/?resources=volume</c> endpoint, up to 100 results. The name-filter search above is a
-    /// substring match on the exact stored name - "Batman Dark Victory" never finds "Batman: Dark
-    /// Victory" - and its 25-result cap sorted by issue count drops short or recent series entirely.
-    /// </summary>
     public async Task<IReadOnlyList<ComicVineVolume>> SearchVolumesFuzzyAsync(string query, CancellationToken cancellationToken)
     {
         var url = Url("search", $"resources=volume&field_list={VolumeFields}&limit={PageSize}&query={Uri.EscapeDataString(query)}");
@@ -100,10 +72,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         return (root["results"] as JsonArray)?.Select(ParseVolume).OfType<ComicVineVolume>().ToList() ?? new List<ComicVineVolume>();
     }
 
-    /// <summary>
-    /// <c>issues/?filter=issue_number:N,cover_date:Y-01-01|Y-12-31</c>, keeping the volumes whose name contains every word of
-    /// <paramref name="seriesName"/>. Needs the year: without it every issue #N ever printed would have to be paged. Up to three pages.
-    /// </summary>
     public async Task<IReadOnlyList<ComicVineVolume>> FindSeriesByIssueAsync(string seriesName, string issueNumber, int? year, CancellationToken cancellationToken)
     {
         if (year is not int y)
@@ -143,11 +111,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         return volumes.Values.ToList();
     }
 
-    /// <summary>
-    /// Volumes by name from both ends of ComicVine's list (reported 2026-10-22). ComicVine ignores <c>sort</c> on /volumes and returns matches oldest
-    /// first, so a busy name ("X-Men": 1,559 volumes) never reached anything after the 1990s in the first pages. The first
-    /// <paramref name="perEnd"/> and the last <paramref name="perEnd"/> (the newest) are fetched: four requests at most.
-    /// </summary>
     public async Task<IReadOnlyList<ComicVineVolume>> SearchVolumesBothEndsAsync(string query, int perEnd, CancellationToken cancellationToken)
     {
         var volumes = new Dictionary<int, ComicVineVolume>();
@@ -182,8 +145,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
 
     public async Task<IReadOnlyList<ComicVineVolume>> SearchVolumesAsync(string query, int maxResults, CancellationToken cancellationToken)
     {
-        // The single-page overload above stops at 25 by issue count, which surfaces only the longest old runs that share a word with the name. This walks
-        // further (ComicVine's page limit is 100) so a short or recent series is in the set at all; callers rank the whole set themselves.
         var volumes = new List<ComicVineVolume>();
         int offset = 0;
 
@@ -211,7 +172,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         return volumes;
     }
 
-    /// <summary>A character, team or person record (docs/superpowers/specs/2026-11-10-series-structure-and-discovery-design.md §3.3). Null when ComicVine has no such record or kind.</summary>
     public async Task<EntityProfile?> GetEntityProfileAsync(Paperbunkr.Data.Entities.ComicMetadataEntityKind kind, string externalId, CancellationToken cancellationToken)
     {
         if (EntityProfileParser.ComicVineResource(kind) is not { } resource || !int.TryParse(externalId, out int id))
@@ -227,7 +187,7 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         catch (ComicVineException ex) when (ex.ApiStatusCode == 101 ||
             ex.InnerException is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound })
         {
-            return null; // "Object Not Found"
+            return null;
         }
     }
 
@@ -240,7 +200,7 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         }
         catch (ComicVineException ex) when (ex.ApiStatusCode == 101)
         {
-            return null; // "Object Not Found"
+            return null;
         }
     }
 
@@ -273,10 +233,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         return issues;
     }
 
-    /// <summary>
-    /// Every issue with a store date in the window, across all volumes (<c>issues?filter=store_date:from|to</c>, 100 a page). It costs one request per 100 issues from ComicVine's
-    /// small hourly budget, so it is the fallback when no Metron login is saved, not the first choice.
-    /// </summary>
     public async Task<IReadOnlyList<PullListEntry>> GetReleasesAsync(DateTime from, DateTime to, CancellationToken cancellationToken)
     {
         var entries = new List<PullListEntry>();
@@ -334,13 +290,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         return volume is null ? null : new PullListSeriesInfo(volume.Id, volume.Name, volume.Publisher, volume.StartYear, ComicVineId: null);
     }
 
-    /// <summary>
-    /// ComicVine's own person-role -> Paperbunkr credit field mapping (CE's real <c>cvdb.py</c>
-    /// <c>ROLE_DICT</c>, verified directly against the extracted plugin source - docs/superpowers/specs/
-    /// 2026-09-24-comicvine-scraper-fidelity-design.md §2.6). "Artist" fans out to BOTH Penciller and
-    /// Inker in CE (cvdb.py:663-667: <c>artist -> [pencillers_sl, inkers_sl]</c>) - every other key maps
-    /// to exactly one field, but the value type has to be an array to express this one case honestly.
-    /// </summary>
     private static readonly IReadOnlyDictionary<string, string[]> PersonRoleMap = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
         ["writer"] = new[] { "Writer" },
@@ -357,10 +306,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
 
     private const string IssueDetailFields = "id,name,issue_number,site_detail_url,cover_date,store_date,description,volume,story_arc_credits,character_credits,team_credits,location_credits,concept_credits,person_credits,associated_images";
 
-    /// <summary>
-    /// The fork's <c>_query_story_arc_order</c> inputs: the arc's issue ids (<c>story_arc/4045-{id}</c>, 4045- being
-    /// ComicVine's story-arc prefix), then issue number and both dates for those ids in batches of 100 (its page limit).
-    /// </summary>
     public async Task<IReadOnlyList<Scraping.StoryArcIssue>> GetStoryArcIssuesAsync(int storyArcId, CancellationToken cancellationToken)
     {
         var arc = await GetAsync(Url($"story_arc/4045-{storyArcId}", "field_list=id,name,issues"), cancellationToken).ConfigureAwait(false);
@@ -392,7 +337,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         JsonNode root;
         try
         {
-            // 4000- is ComicVine's issue resource-type prefix.
             root = await GetAsync(Url($"issue/4000-{issueId}", $"field_list={IssueDetailFields}"), cancellationToken).ConfigureAwait(false);
         }
         catch (ComicVineException ex) when (ex.ApiStatusCode == 101)
@@ -416,16 +360,8 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
                     continue;
                 }
 
-                // ComicVine's person_credits carry a real id per person (confirmed present on the
-                // live API shape, previously unread) - docs/superpowers/specs/2026-09-23-metron-api-
-                // utilization-design.md. Unlike Metron, ComicVine's credit objects genuinely do
-                // identify the creator, not just the role.
                 int? personId = person["id"] is { } pid && int.TryParse(pid.ToString(), out int parsedPersonId) ? parsedPersonId : null;
 
-                // Apply EVERY recognized role token, not just the first (CE's cvdb.py:686-691 loops
-                // over every role a person has, not just one) - a person credited "writer, artist"
-                // gets a Writer credit AND a Penciller AND an Inker credit, not just the first match.
-                // Dedup in case two tokens resolve to the same field (e.g. "penciler, penciller").
                 var resolvedFields = new List<string>();
                 foreach (var token in (person["role"]?.GetValue<string>() ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 {
@@ -472,16 +408,9 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
             IdNamesOf(o["location_credits"]),
             credits)
         {
-            // The fork's Tags (Concepts): ComicVine's concept_credits, names only.
             Concepts = IdNamesOf(o["concept_credits"]).Select(c => c.Name).ToList(),
             AlternateCoverUrls = AssociatedImageUrls(o["associated_images"]),
         };
-            // Genre/AgeRating/Isbn/Upc/Universes are left at their record defaults for
-            // ComicVine (docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md) - none of
-            // these fields is confirmed to exist on ComicVine's real API from anything in this repo,
-            // and IssueDetailFields deliberately doesn't request unverified field names (a rejected or
-            // silently-ignored field could otherwise degrade the whole request). Confirm against a
-            // live response before requesting any of them.
     }
 
     private static IReadOnlyList<ComicVineIdName> IdNamesOf(JsonNode? array) =>
@@ -494,7 +423,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
                 .ToList()
             : new List<ComicVineIdName>();
 
-    /// <summary>ComicVine dates arrive as <c>yyyy-MM-dd HH:mm:ss</c> (or just <c>yyyy-MM-dd</c>); any part can be missing, so this is not a single DateTime.</summary>
     private static ComicVineDatePart ParseDatePart(string? date)
     {
         if (string.IsNullOrWhiteSpace(date))
@@ -525,14 +453,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
 
     private string Url(string path, string query) => $"{BaseUrl}/{path}/?api_key={Uri.EscapeDataString(_apiKey)}&format=json&{query}";
 
-    /// <summary>CE's real <c>__get_dom</c> retries the whole request exactly once, after a flat 2.5s
-    /// sleep, on ANY transport/parse-level failure - network error, empty body, XML/JSON parse failure
-    /// (cvconnection.py:159-219, verified directly against source). Docs/superpowers/specs/2026-09-24-
-    /// comicvine-scraper-fidelity-design.md §2.2. Deliberately NOT a retry trigger: a well-formed
-    /// response with a non-1 <c>status_code</c> (rejected key, rate-limited, not-found) - that's an API-
-    /// level answer, not a failure to get one, and is handled below, outside this retry.</summary>
-    /// <summary>Mutable (not <c>readonly</c>) so tests can shrink it - a real 2.5s sleep per retried
-    /// test would make the suite slow for no benefit, same test-seam shape as <see cref="MetronQuota.Clock"/>.</summary>
     internal static TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(2500);
 
     private async Task<JsonNode> GetAsync(string url, CancellationToken cancellationToken)
@@ -588,7 +508,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         int status = root["status_code"]?.GetValue<int>() ?? 0;
         if (status == 107)
         {
-            // ComicVine's own "rate limit exceeded": pause every caller, not just this one.
             _rateLimiter?.ReportRateLimited();
         }
 
@@ -640,7 +559,6 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         };
     }
 
-    /// <summary>ComicVine sends <c>start_year</c> as a string (sometimes "2026", sometimes with junk like "1990?").</summary>
     private static int? ParseYear(JsonNode? node)
     {
         var text = node?.ToString();

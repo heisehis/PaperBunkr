@@ -12,32 +12,24 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Copy Data / Paste Data… / Clear Data… (CE's <c>CopyComicData</c>, <c>PasteComicData</c>, <c>ClearComicData</c>,
-/// <c>ComicBrowserControl.cs:2808-2866</c>; docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §2/§3). Unlike CE, Paste is one
-/// undo step too.
-/// </summary>
 public partial class LibraryScreenViewModel
 {
     private MetadataClipboardService _metadataClipboard = MetadataClipboardService.Shared;
     private Action<IReadOnlyList<int>, MetadataClipboardContent> _openPasteData = (_, _) => { };
     private IDialogService? _dialogs;
 
-    /// <summary>The Copy Data clipboard - shared with the single-book editor. A test can swap it.</summary>
     internal MetadataClipboardService MetadataClipboard
     {
         get => _metadataClipboard;
         set => _metadataClipboard = value;
     }
 
-    /// <summary>Opens the Paste Data dialog - set by the shell.</summary>
     internal Action<IReadOnlyList<int>, MetadataClipboardContent> OpenPasteData
     {
         get => _openPasteData;
         set => _openPasteData = value;
     }
 
-    /// <summary>Confirmations for Clear Data and Re-read - set by the shell; without it those actions don't run.</summary>
     internal IDialogService? Dialogs
     {
         get => _dialogs;
@@ -46,7 +38,6 @@ public partial class LibraryScreenViewModel
 
     public bool HasMetadataClipboard => _metadataClipboard.HasContent;
 
-    /// <summary>"Copy Data" (Ctrl+C): the first targeted book's data (CE copies the first selected book).</summary>
     [RelayCommand]
     private void CopyData(LibraryTarget target)
     {
@@ -70,7 +61,6 @@ public partial class LibraryScreenViewModel
         _showToast("Copied data", $"Copied data from {caption}.");
     }
 
-    /// <summary>"Paste Data…" (Ctrl+V): opens the field picker for the targeted local books.</summary>
     [RelayCommand]
     private void PasteData(LibraryTarget target)
     {
@@ -86,9 +76,6 @@ public partial class LibraryScreenViewModel
         }
     }
 
-    /// <summary>The Paste Data dialog's result: every ticked field onto every book, a ticked empty value clearing it, list fields replaced
-    /// whole (CE's <c>CopyDataFrom</c>; Genre/Tags go through <c>MergeFrom</c>, which diffs against the new set - a replace that keeps
-    /// Category/Weight for values that survive) - as one undo step.</summary>
     internal void ApplyPastedData(IReadOnlyList<int> issueIds, IReadOnlyDictionary<string, string?> fields)
     {
         var descriptors = BulkFieldRegistry.IssueOwned.Where(f => fields.ContainsKey(f.Label)).ToList();
@@ -115,11 +102,6 @@ public partial class LibraryScreenViewModel
         }
     }
 
-    /// <summary>
-    /// "Commit proposed values" (ComicRack's command of the same name; docs/superpowers/specs/2026-10-11-proposed-values-design.md): for the selected books, writes every
-    /// accepted, filename-inferred value that the book's own field does not hold yet into that field. Only fills empty fields, so it asks nothing; it is one undo step and
-    /// queues the usual file write-back.
-    /// </summary>
     [RelayCommand]
     private void CommitProposedValues(LibraryTarget target)
     {
@@ -129,8 +111,6 @@ public partial class LibraryScreenViewModel
             return;
         }
 
-        // Read what is proposed in its own query: the editing context below must load the books without their proposals, or Effective*() would already read
-        // the value and the undo step's before/after snapshots would show no change.
         Dictionary<int, IReadOnlyList<(Paperbunkr.Data.Entities.MetadataProposalField Field, string Value)>> pending;
         using (var context = PaperbunkrDb.CreateContext())
         {
@@ -160,10 +140,6 @@ public partial class LibraryScreenViewModel
         }
     }
 
-    /// <summary>
-    /// "Complete count" (ComicRack's Complete Count script; docs/superpowers/specs/2026-10-11-series-checks-and-bulk-fixes-design.md §2): the selected books of a <em>completed</em> series get
-    /// the series' last issue number as their Count. One undo step; only books whose Count would change are touched.
-    /// </summary>
     [RelayCommand]
     private void CompleteSeriesCount(LibraryTarget target)
     {
@@ -173,7 +149,6 @@ public partial class LibraryScreenViewModel
             return;
         }
 
-        // Worked out from a read that includes the proposals (a number may exist only as one); the edit below loads the books without them, so its undo snapshot is right.
         Dictionary<int, int> toChange;
         using (var context = PaperbunkrDb.CreateContext())
         {
@@ -202,10 +177,6 @@ public partial class LibraryScreenViewModel
         }
     }
 
-    /// <summary>
-    /// "First page is an ad" (ComicRack's Remove Scanner Credits / Move First Page to End; docs/superpowers/specs/2026-10-11-series-checks-and-bulk-fixes-design.md §3): page 1 is tagged an
-    /// advertisement and page 2 the cover. Page tags are not part of the metadata undo history, hence the confirmation.
-    /// </summary>
     [RelayCommand]
     private async Task MarkFirstPageAsAd(LibraryTarget target)
     {
@@ -236,10 +207,6 @@ public partial class LibraryScreenViewModel
         _showToast(tagged == 0 ? "Nothing tagged" : "Tagged first pages", tagged == 0 ? "None of these books has two known pages" : $"Tagged the first two pages of {Books(tagged)}");
     }
 
-    /// <summary>
-    /// "Find scanner from file name" (ComicRack's Scan Information From Filename script; docs/superpowers/specs/2026-10-11-scan-credits-design.md): the scan or release group named
-    /// in each selected book's file name is added to its Scan Information. One undo step; a book whose name has no credit, or that already lists it, is left alone.
-    /// </summary>
     [RelayCommand]
     private void FindScannerFromFileName(LibraryTarget target)
     {
@@ -280,10 +247,6 @@ public partial class LibraryScreenViewModel
         }
     }
 
-    /// <summary>
-    /// "Guess format from name" (docs/superpowers/specs/2026-10-11-format-presets-design.md): a selected book with no format gets one when its series name, title or file name
-    /// says it (Annual, Director's Cut, TPB, One-Shot, Black &amp; White). One undo step; books that already have a format are left alone.
-    /// </summary>
     [RelayCommand]
     private void GuessFormatFromName(LibraryTarget target)
     {
@@ -293,7 +256,6 @@ public partial class LibraryScreenViewModel
             return;
         }
 
-        // Read with the proposals (a proposed format counts as "already has one"); the edit below loads the books without them so its undo snapshot is right.
         var updates = new Dictionary<int, string>();
         using (var context = PaperbunkrDb.CreateContext())
         {
@@ -323,8 +285,6 @@ public partial class LibraryScreenViewModel
         }
     }
 
-    /// <summary>"Clear Data…": after CE's confirmation, every book-owned field back to empty - read progress, files, pages, bookmarks, the
-    /// cover and the series stay (CE keeps read state and file info too; it also zeroes PageCount, which Paperbunkr derives from the file).</summary>
     [RelayCommand]
     private async Task ClearData(LibraryTarget target)
     {

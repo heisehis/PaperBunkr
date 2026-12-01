@@ -18,11 +18,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// "Request missing" on reading lists (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §8). Same isolation as
-/// <see cref="ReadingListsScreenViewModelTests"/>: the screen has no context-factory seam, so <see cref="PaperbunkrDbContext.DatabasePathOverride"/>
-/// points at a temp database.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingListPageRequestMissingTests : IDisposable
 {
@@ -130,7 +125,7 @@ public class ReadingListPageRequestMissingTests : IDisposable
 
         using var context = PaperbunkrDb.CreateContext();
         Assert.Equal(2, context.WantedIssues.Count(w => w.Status == WantedIssueStatus.Wanted));
-        Assert.False(context.WatchedSeries.Single().WatchFutureReleases);     // requesting arc issues never follows the series
+        Assert.False(context.WatchedSeries.Single().WatchFutureReleases);
         Assert.Equal("Requested 2 issues.", vm.List.StatusMessage);
 
         var run = Assert.Single(_runs);
@@ -226,7 +221,7 @@ public class ReadingListPageRequestMissingTests : IDisposable
         Assert.True(rows[0].IsPlaceholder);
         Assert.True(rows[0].CanRequest);
         Assert.False(rows[1].IsPlaceholder);
-        Assert.False(rows[1].CanRequest);          // a real issue in the library is never requested
+        Assert.False(rows[1].CanRequest);
     }
 
     [Fact]
@@ -242,7 +237,7 @@ public class ReadingListPageRequestMissingTests : IDisposable
         row.RequestCommand.Execute(null);
         for (int i = 0; i < 100 && _runs.Count == 0; i++)
         {
-            await Task.Delay(20);                  // the request runs as a background job
+            await Task.Delay(20);
         }
 
         using var context = PaperbunkrDb.CreateContext();
@@ -288,12 +283,12 @@ public class ReadingListPageRequestMissingTests : IDisposable
 
         var reopened = Create();
         reopened.LoadReadingList(arcId);
-        Assert.True(reopened.List.FollowArc);                       // loading the list must not write it back or reset it
+        Assert.True(reopened.List.FollowArc);
 
         int plainId = SeedList(arcLinked: false, ("Spawn", "263"));
         reopened.LoadReadingList(plainId);
         Assert.False(reopened.List.FollowArc);
-        reopened.List.FollowArc = true;                              // the menu item is hidden for these; the guard is belt-and-braces
+        reopened.List.FollowArc = true;
         using var check = PaperbunkrDb.CreateContext();
         Assert.False(check.ReadingLists.Single(l => l.Id == plainId).FollowArc);
     }

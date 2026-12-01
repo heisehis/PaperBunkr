@@ -8,7 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Daemon.Tests.Services;
 
-/// <summary>The weekly pull list inside the acquisition cycle (docs/superpowers/specs/2026-09-20-weekly-pull-list-design.md).</summary>
 public class PullListCycleTests : CycleTestBase
 {
     private sealed class FakeSource : IPullListSource
@@ -84,9 +83,9 @@ public class PullListCycleTests : CycleTestBase
         }
 
         await cycle.RunAsync(manual: false, CancellationToken.None);
-        Assert.Equal(1, source.Fetches);                 // scheduled: 12 hours
+        Assert.Equal(1, source.Fetches);
         await cycle.RunAsync(manual: true, CancellationToken.None);
-        Assert.Equal(2, source.Fetches);                 // "Search now": an hour is enough
+        Assert.Equal(2, source.Fetches);
     }
 
     [Fact]
@@ -132,11 +131,11 @@ public class PullListCycleTests : CycleTestBase
 
         var announced = Assert.Single(Drain().OfType<NewReleasesEvent>());
         Assert.Equal(6, announced.Count);
-        Assert.Equal(4, announced.Labels.Count);                            // the message names a few, the count says the rest
+        Assert.Equal(4, announced.Labels.Count);
         Assert.Equal("Spawn #350", announced.Labels[0]);
 
         await cycle.RunAsync(manual: true, CancellationToken.None);
-        Assert.Empty(Drain().OfType<NewReleasesEvent>());                   // nothing new, nothing said
+        Assert.Empty(Drain().OfType<NewReleasesEvent>());
     }
 
     [Fact]
@@ -149,17 +148,17 @@ public class PullListCycleTests : CycleTestBase
             createPullListSource: _ => metronSource, createComicVinePullList: _ => comicVineSource);
 
         await cycle.RunAsync(manual: true, CancellationToken.None);
-        Assert.Equal((1, 0), (comicVineSource.Fetches, metronSource.Fetches));       // a key alone: ComicVine
+        Assert.Equal((1, 0), (comicVineSource.Fetches, metronSource.Fetches));
 
         SaveMetronLogin();
         using (var context = NewContext())
         {
-            context.GetOrCreateAcquisitionSettings().PullListRefreshedAt = null;     // due again
+            context.GetOrCreateAcquisitionSettings().PullListRefreshedAt = null;
             context.SaveChanges();
         }
 
         await cycle.RunAsync(manual: true, CancellationToken.None);
-        Assert.Equal((1, 1), (comicVineSource.Fetches, metronSource.Fetches));       // now a Metron login exists: it takes over
+        Assert.Equal((1, 1), (comicVineSource.Fetches, metronSource.Fetches));
     }
 
     [Fact]

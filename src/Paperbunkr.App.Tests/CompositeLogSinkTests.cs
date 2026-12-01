@@ -5,10 +5,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="CompositeLogSink"/> (docs/superpowers/specs/2026-08-27-hardware-
-/// accelerated-rendering-design.md §5/§8).
-/// </summary>
 public class CompositeLogSinkTests
 {
     private sealed class RecordingSink : ILogSink

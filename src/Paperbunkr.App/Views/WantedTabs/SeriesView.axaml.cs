@@ -9,7 +9,6 @@ public partial class SeriesView : UserControl
 {
     public SeriesView() => InitializeComponent();
 
-    /// <summary>The row's "…" button offers what right-click offers (Open series, Stop tracking).</summary>
     private void OnMoreClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: WatchedSeriesRowViewModel row } button

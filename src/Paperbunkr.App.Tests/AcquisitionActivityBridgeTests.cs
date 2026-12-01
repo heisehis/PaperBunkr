@@ -10,7 +10,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The one seam between the acquisition daemon and the UI: daemon events -> Activity Center jobs and alerts.</summary>
 public class AcquisitionActivityBridgeTests
 {
     private static (AcquisitionActivityBridge Bridge, ActivityService Activity, List<ActivityRun> Runs, List<ToastRequest> Toasts, ChannelEventPublisher Events) Create(
@@ -55,7 +54,7 @@ public class AcquisitionActivityBridgeTests
 
         bridge.Handle(new CycleStartedEvent(Manual: false));
         bridge.Handle(new CycleCompletedEvent("Nothing to search for.", 0, 0));
-        Assert.Empty(toasts);                                   // an hourly background success is not worth interrupting for
+        Assert.Empty(toasts);
 
         bridge.Handle(new CycleStartedEvent(Manual: false));
         bridge.Handle(new CycleFailedEvent("Prowlarr didn't answer."));
@@ -64,7 +63,7 @@ public class AcquisitionActivityBridgeTests
         toasts.Clear();
         bridge.Handle(new CycleStartedEvent(Manual: true));
         bridge.Handle(new CycleCompletedEvent("Searched 1 issue, found 2 candidates.", 1, 2));
-        Assert.Single(toasts);                                  // "Search now" answers the user
+        Assert.Single(toasts);
     }
 
     [Fact]
@@ -110,7 +109,7 @@ public class AcquisitionActivityBridgeTests
         bridge.Handle(new DaemonAlertClearedEvent("acq-indexer"));
 
         Assert.Equal("acq-info", Assert.Single(activity.Alerts).DedupeKey);
-        bridge.Handle(new DaemonAlertClearedEvent("never-raised"));   // clearing something that isn't there is harmless
+        bridge.Handle(new DaemonAlertClearedEvent("never-raised"));
     }
 
     [Fact]
@@ -154,7 +153,7 @@ public class AcquisitionActivityBridgeTests
         bridge.Handle(new IssueScrapeFailedEvent(7, "Spawn #263", "ComicVine request failed", WillRetry: true));
         bridge.Handle(new IssueScrapeFailedEvent(7, "Spawn #263", "ComicVine request failed", WillRetry: true));
 
-        var alert = Assert.Single(activity.Alerts);                 // the same want never piles up alerts
+        var alert = Assert.Single(activity.Alerts);
         Assert.Contains("Spawn #263", alert.Title);
         Assert.Contains("try again", alert.Detail);
         Assert.Equal(ActivityLinkKind.WantedScreen, alert.ActionLink!.Kind);
@@ -188,7 +187,7 @@ public class AcquisitionActivityBridgeTests
         Assert.Equal(ActivityLinkKind.WantedScreen, alert.ActionLink!.Kind);
 
         bridge.Handle(new NewReleasesEvent(1, new[] { "Spawn #352" }) { At = DateTimeOffset.UtcNow.AddMinutes(30) });
-        Assert.Equal(2, activity.Alerts.Count);                              // a later batch is a new notice, not a stale count kept by a dedupe key
+        Assert.Equal(2, activity.Alerts.Count);
         Assert.Contains(activity.Alerts, a => a.Title == "1 new release from a series you follow");
     }
 }

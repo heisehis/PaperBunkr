@@ -4,19 +4,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// Series-level publisher / year / format / age-rating / language, aggregated across the series'
-/// issues rather than read off one (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-
-/// glyphs-design.md Part 4 - user report: "Absolute Batman" showed no publisher/format/rating
-/// because the cover issue happened to have none set). Feeds the hero badge row's whole-series view;
-/// a focused issue's own values still take over when one is selected.
-/// </summary>
 public readonly record struct SeriesMetaFields(string? Publisher, string? Year, string? Format, string? AgeRating, string? LanguageIso)
 {
     public static readonly SeriesMetaFields Empty = new(null, null, null, null, null);
 
-    /// <summary><see cref="Year"/> as a number (the series' earliest release year) - what a
-    /// publisher mark uses to pick that era's logo.</summary>
     public int? YearValue => int.TryParse(Year, out int y) ? y : null;
 
     public static SeriesMetaFields FromSeries(Series series)
@@ -34,7 +25,6 @@ public readonly record struct SeriesMetaFields(string? Publisher, string? Year, 
 
     private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 
-    /// <summary>The most frequent non-blank value; ties broken by first appearance. Null when none set.</summary>
     private static string? MostCommon(IEnumerable<string?> values) => values
         .Select(Blank)
         .Where(v => v is not null)
@@ -43,8 +33,6 @@ public readonly record struct SeriesMetaFields(string? Publisher, string? Year, 
         .Select(g => g.First())
         .FirstOrDefault();
 
-    /// <summary>The one value every non-blank issue shares - null if they disagree or none are set
-    /// (a mixed-language series shouldn't claim a single flag).</summary>
     private static string? SingleDistinct(IEnumerable<string?> values)
     {
         var distinct = values.Select(Blank).Where(v => v is not null)

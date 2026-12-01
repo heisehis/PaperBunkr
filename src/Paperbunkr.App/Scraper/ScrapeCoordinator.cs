@@ -19,15 +19,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>
-/// The app-side glue for "Scrape with ComicVine" (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md section 8): builds the orchestrator
-/// from the saved settings and the ComicVine key in Connections, shows the series-match and issue-match review dialogs through the shared modal host with the batch
-/// progress header, reports the whole run as one Activity Center job, and queues the changed files for metadata write-back.
-/// <para>
-/// An interactive run may open dialogs; an unattended run (<paramref name="isInteractive"/> false, used by the scheduled task) never does: with auto-choose off
-/// the orchestrator skips any book it would have had to ask about, exactly as the original plugin's headless gate specified.
-/// </para>
-/// </summary>
 public sealed class ScrapeCoordinator(
     NativePluginModalHostViewModel modalHost,
     Func<PaperbunkrDbContext> createContext,
@@ -39,7 +30,6 @@ public sealed class ScrapeCoordinator(
     private readonly Func<ComicProvider, ComicVineRequestPriority, IScrapeComicVine?> _createComicVine = createComicVine ?? CreateDefaultComicVine(createContext);
     private readonly Func<int, string?> _getCoverPath = getCoverPath ?? (issueId => ResolveScrapeCoverPath(issueId, createContext));
 
-    /// <summary>The real client for a source (shared rate-limited HTTP) using the login saved under Connections, or <c>null</c> when there is none.</summary>
     public static Func<ComicProvider, ComicVineRequestPriority, IScrapeComicVine?> CreateDefaultComicVine(Func<PaperbunkrDbContext> createContext) => (provider, priority) =>
     {
         using var context = createContext();
@@ -47,7 +37,6 @@ public sealed class ScrapeCoordinator(
         return client is null ? null : new ScrapeComicVineAdapter(client, client, Paperbunkr.Data.ComicVine.Caching.ProviderCache.Shared, searchVolumesFirst: true);
     };
 
-    /// <summary>The source most of <paramref name="books"/> were last scraped from, or <paramref name="fallback"/> when none has a recorded source (ties go to the fallback).</summary>
     internal static ComicProvider StartingProvider(IReadOnlyList<Issue> books, ComicProvider fallback)
     {
         var counts = books.Where(b => b.MetadataSource is not null).GroupBy(b => b.MetadataSource!.Value).Select(g => (Provider: g.Key, Count: g.Count())).ToList();
@@ -66,8 +55,6 @@ public sealed class ScrapeCoordinator(
     public async Task<string> ScrapeIssuesAsync(IReadOnlyList<int> issueIds, bool isInteractive = true, CancellationToken cancellationToken = default, IActivityJobHandle? existingJob = null,
         string jobKind = "Selection", ScrapeJobRecord? resuming = null)
     {
-        // Off the UI thread: SQLite's "async" calls complete synchronously, so this (and the orchestrator below) would otherwise run inside
-        // the click that started the scrape. A plain await, so the rest of the method still resumes on the UI thread (BeginBatch needs it).
         var (books, settings, identityBefore) = await Task.Run(() =>
         {
             using var context = createContext();
@@ -88,9 +75,6 @@ public sealed class ScrapeCoordinator(
             return ReadingListHealingCoordinator.Summary(ReadingListHealingCoordinator.Recheck(createContext, changed));
         }
 
-        // Starts on the source most of these comics were last scraped from (an id from one source means nothing on the other), else the default from
-        // Preferences → Organize & Scrape; an interactive run can switch inside the match dialog. Unattended runs only ever take never-scraped comics,
-        // which have no recorded source, so they use the default.
         var provider = StartingProvider(books, settings.DefaultProvider);
         var priority = isInteractive ? ComicVineRequestPriority.High : ComicVineRequestPriority.Low;
         var comicVine = _createComicVine(provider, priority);
@@ -108,10 +92,8 @@ public sealed class ScrapeCoordinator(
             switchTo => _createComicVine(switchTo, priority) is { } source ? (source, new ComicVineMatchMemory(createContext, switchTo)) : null,
             getCoverPath: _getCoverPath)
         {
-            // The other source's copy of each issue, for per-field source choices and Metron's blanks (spec C section 4).
             SecondaryDetails = CreateSecondaryDetails(settings, priority),
         };
-        // A scheduled task already has its own Activity Center job; it lends it here so one run is one job, and settles it itself.
         string? jobTitle = existingJob is null && books.Count == 1
             ? $"Scraping {await ScrapeOrchestrator.ResolveBookLabelAsync(books[0], createContext, cancellationToken).ConfigureAwait(true)}"
             : null;
@@ -123,8 +105,6 @@ public sealed class ScrapeCoordinator(
         var job = existingJob ?? owned!;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, job.CancellationToken);
 
-        // A source's "slow down" pause is shown, not sat through in silence (reported 2026-10-21: ComicVine scraping looked hung while its limiter
-        // waited out a cool-off). Checked every few seconds for the length of the run.
         using var pauseWatch = new Timer(_ =>
         {
             if (ComicVineHttp.Handler.PausedUntil is { } until)
@@ -133,8 +113,6 @@ public sealed class ScrapeCoordinator(
             }
         }, null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5));
 
-        // Written down as it goes, so a cancel or a crash resumes from the last finished comic (docs/superpowers/specs/
-        // 2026-10-21-scraper-organizer-b-speed-core-design.md section 8). Short batches are quicker to redo.
         var jobStore = ScrapeJobStore.Shared;
         ScrapeJobRecord? record = resuming;
         if (record is null && jobStore is not null && books.Count >= ScrapeJobStore.MinimumBooks)
@@ -144,13 +122,9 @@ public sealed class ScrapeCoordinator(
         }
 
         var bookOrder = books.Select(b => b.Id).ToList();
-        // What earlier sessions of a resumed job finished. Read once: `record` is that same object, so adding to its own Done on every progress
-        // report compounded (an import job read "3870 of 111").
         int doneBefore = resuming?.Done ?? 0;
         bool preview = isInteractive && settings.PreviewChanges && books.Count > 1;
 
-        // "Undo this batch" (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 3): the before picture,
-        // saved at the end for the comics the batch actually changed.
         ScrapeUndoBatch? undo = null;
         if (ScrapeUndoStore.Shared is not null)
         {
@@ -159,8 +133,6 @@ public sealed class ScrapeCoordinator(
         }
         void NoteProgress(ScrapePhase phase, int index)
         {
-            // Book `index` (1-based) is starting, so every book before it in this pass is finished. The Reviewing pass revisits deferred
-            // books, which stay pending until the run ends.
             if (record is null || jobStore is null || phase == ScrapePhase.Reviewing)
             {
                 return;
@@ -178,8 +150,6 @@ public sealed class ScrapeCoordinator(
         ScrapeBatchResult result;
         try
         {
-            // One heavy job at a time (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md §4.3). A scheduled run
-            // arrives already inside the lane with its own job, and passes straight through.
             using var laneSlot = HeavyJobLane.Activate(await HeavyJobLane.Shared.EnterAsync(isInteractive, linked.Token));
             owned?.Begin();
 
@@ -194,15 +164,11 @@ public sealed class ScrapeCoordinator(
             }
             else
             {
-                // Preview (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 3): every match is worked out
-                // without writing; the changes are shown at the end and only the comics the user keeps are applied.
                 orchestrator.DryRun = preview;
                 var coverSelectionMemory = new Dictionary<string, string>(StringComparer.Ordinal);
                 var header = new ScrapeBatchHeaderViewModel(books.Count, linked.Cancel);
                 using (var batch = modalHost.BeginBatch(new ScrapeBatchHeaderView { DataContext = header }))
                 {
-                    // On the pool: the orchestrator's first stretch (database reads, cover thumbnail generation for the progress header) is
-                    // synchronous, and a dialog's resolve used to continue it inside the button click.
                     result = await Task.Run(() => orchestrator.ScrapeAsync(
                         books,
                         isInteractive: true,
@@ -220,8 +186,6 @@ public sealed class ScrapeCoordinator(
 
             }
 
-            // ComicVine last (docs/superpowers/specs/2026-10-21-scraper-organizer-b-speed-core-design.md section 1): what Metron found nothing for
-            // gets one unattended, cover-checked try on ComicVine before the run ends.
             ScrapeOrchestrator? fallback;
             (result, fallback) = await FallBackToComicVineAsync(result, books, orchestrator.Provider, settings, preview, priority, linked.Token).ConfigureAwait(false);
 
@@ -232,17 +196,11 @@ public sealed class ScrapeCoordinator(
 
             if (isInteractive)
             {
-                // CE's real FinishForm (docs/superpowers/specs/2026-09-24-scraper-review-tables-and-
-                // batch-summary-design.md §3.2) - a separate modal shown once the batch header/progress
-                // UI has closed, not layered above it. Never shown for an unattended run, matching the
-                // headless-automation gate every other modal in this scraper already respects.
                 await ShowBatchSummaryAsync(result).ConfigureAwait(false);
             }
         }
         catch (ComicVineException ex) when (ScrapeOrchestrator.IsCredentialFailure(ex))
         {
-            // The source refused the token/key/login: every other comic would fail the same way, so stop and say so plainly instead of
-            // writing only the series-level fields (reported 2026-10-21). What's left stays resumable once the credential is fixed.
             if (record is not null)
             {
                 jobStore!.Save(record);
@@ -257,12 +215,11 @@ public sealed class ScrapeCoordinator(
         {
             if (record is not null)
             {
-                jobStore!.Save(record); // kept: offered for resuming
+                jobStore!.Save(record);
             }
 
             if (undo is not null)
             {
-                // Which comics were changed before the cancel isn't known here; restoring an unchanged one is harmless.
                 ScrapeUndoStore.Shared!.Save(undo, bookOrder);
             }
 
@@ -292,22 +249,16 @@ public sealed class ScrapeCoordinator(
             enqueueWriteBack(id);
         }
 
-        // New names, years and event memberships may connect series (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5.2).
         var appliedIds = result.Outcomes.Where(o => o.Kind == ScrapeOutcomeKind.Applied).Select(o => o.IssueId).ToHashSet();
         if (appliedIds.Count > 0)
         {
             LibraryEvents.Default.Raise(new ScrapeCompletedEvent(books.Where(b => appliedIds.Contains(b.Id)).Select(b => b.SeriesId).Distinct().ToList()));
         }
 
-        // The real breakdown (docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-design.md
-        // §4.1), not just the old bare "applied to N of M" - only the non-zero buckets beyond Applied
-        // are named, so a clean run still reads as the simple sentence it always did.
         var parts = new List<string> { $"Applied a {ComicProviderFactory.DisplayName(orchestrator.Provider)} match to {result.Applied} of {books.Count} comic{(books.Count == 1 ? string.Empty : "s")}." };
         if (result.SkippedByUser > 0) parts.Add($"{result.SkippedByUser} skipped.");
         if (result.NoMatchFound > 0) parts.Add($"{result.NoMatchFound} no match found.");
         if (result.Failed > 0) parts.Add($"{result.Failed} failed.");
-        // Write-back is off by default and otherwise silent - a scrape that applied metadata but never
-        // touched the .cbz files looked, to the user, like the write step had just never reported back.
         if (result.Applied > 0)
         {
             using var settingsContext = createContext();
@@ -336,10 +287,6 @@ public sealed class ScrapeCoordinator(
         return summary;
     }
 
-    /// <summary>
-    /// Re-runs the comics Metron found nothing for on ComicVine, unattended and cover-checked, when that is switched on and a ComicVine key is
-    /// saved. Their outcomes replace the Metron ones; everything else is returned as it was.
-    /// </summary>
     private async Task<(ScrapeBatchResult Result, ScrapeOrchestrator? Fallback)> FallBackToComicVineAsync(ScrapeBatchResult result, IReadOnlyList<Issue> books, ComicProvider provider,
         ScrapeSettings settings, bool dryRun, ComicVineRequestPriority priority, CancellationToken cancellationToken)
     {
@@ -352,8 +299,6 @@ public sealed class ScrapeCoordinator(
             .Where(o => o.Kind == ScrapeOutcomeKind.NoMatchFound && o.Reason is not ("Permanently skipped" or "No series name on file"))
             .Select(o => o.IssueId)
             .ToHashSet();
-        // The run's own priority: a fallback inside a scrape the user is watching is foreground work, and the ComicVine limiter caps background calls at
-        // 150 an hour - at Low a big interactive batch sat out the rest of the hour after its 150th call, with no dialog left open to say so.
         if (retry.Count == 0 || _createComicVine(ComicProvider.ComicVine, priority) is not { } comicVine)
         {
             return (result, null);
@@ -379,10 +324,6 @@ public sealed class ScrapeCoordinator(
             .ToList()), fallback);
     }
 
-    /// <summary>
-    /// Finds a matched issue on the other source through the cross-reference id the two keep: a Metron issue names its ComicVine id
-    /// (<c>cv_id</c>); a ComicVine issue is looked up on Metron by that id. Null when nothing needs the other source, or it has no saved credential.
-    /// </summary>
     private Func<ComicProvider, ComicVineIssueDetails, CancellationToken, Task<ComicVineIssueDetails?>>? CreateSecondaryDetails(ScrapeSettings settings,
         ComicVineRequestPriority priority)
     {
@@ -397,16 +338,11 @@ public sealed class ScrapeCoordinator(
         bool gaveUp = false;
         return async (primary, details, ct) =>
         {
-            // One lookup that ran out of patience means the other source is throttled for a while: the rest of this run skips it rather than
-            // spending the same wait on every comic.
             if (gaveUp || (primary == ComicProvider.Metron && ComicVineHttp.Handler.PausedUntil is not null))
             {
                 return null;
             }
 
-            // Optional extra values: never worth holding the batch for. When the other source's limiter would keep this comic waiting (its hourly
-            // share spent, a "slow down" pause), the matched source's values stand and the run moves on (reported 2026-10-28: a bulk scrape with
-            // "fill blanks from ComicVine" on stopped dead at book 100 of 105).
             using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
             patience.CancelAfter(SecondaryLookupPatience);
             try
@@ -432,13 +368,8 @@ public sealed class ScrapeCoordinator(
         };
     }
 
-    /// <summary>How long one optional other-source lookup may wait (queue plus request) before it is skipped.</summary>
     internal static TimeSpan SecondaryLookupPatience { get; set; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>
-    /// The end of a previewed run: shows every proposed change, applies the comics the user keeps (with the decisions already made), and
-    /// turns the rest into "skipped". Cancelling the preview applies nothing.
-    /// </summary>
     private async Task<ScrapeBatchResult> ApplyPreviewedAsync(ScrapeBatchResult result, ScrapeOrchestrator primary, ScrapeOrchestrator? fallback, CancellationToken cancellationToken)
     {
         var proposals = primary.Proposals.Concat(fallback?.Proposals ?? Array.Empty<ScrapeProposal>()).ToList();
@@ -449,7 +380,6 @@ public sealed class ScrapeCoordinator(
                 DataContext = new ScrapePreviewDialogViewModel(proposals, resolve),
             }).ConfigureAwait(false))?.ToHashSet() ?? new HashSet<int>();
 
-        // Writing every kept proposal is database work for the whole batch; never on the UI thread.
         var applied = new HashSet<int>(await Task.Run(() => primary.ApplyProposalsAsync(primary.Proposals.Where(p => keep.Contains(p.IssueId)), createContext, cancellationToken), cancellationToken).ConfigureAwait(false));
         if (fallback is not null)
         {
@@ -461,10 +391,6 @@ public sealed class ScrapeCoordinator(
             .ToList());
     }
 
-    /// <summary>
-    /// What an unattended run could not confirm goes to the review queue; what this run applied leaves it
-    /// (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 2).
-    /// </summary>
     private static void UpdateReviewQueue(ScrapeBatchResult result, bool isInteractive)
     {
         var queue = ScrapeReviewQueue.Shared;
@@ -482,7 +408,6 @@ public sealed class ScrapeCoordinator(
         }
     }
 
-    /// <summary>"Scrape all unmatched" (same spec, section 8): every comic never scraped, unattended, as one resumable job.</summary>
     public Task<string> ScrapeAllUnmatchedAsync(CancellationToken cancellationToken = default)
     {
         List<int> ids;
@@ -495,10 +420,6 @@ public sealed class ScrapeCoordinator(
         return ids.Count == 0 ? Task.FromResult("Every comic already has a match.") : ScrapeIssuesAsync(ids, isInteractive: false, cancellationToken, jobKind: "UnmatchedAll");
     }
 
-    /// <summary>
-    /// The review list: each Review closes it and runs an interactive scrape of that series, then the list comes back while anything is left.
-    /// Never nests one modal inside another (the scraper's dialogs share one modal host).
-    /// </summary>
     public async Task OpenReviewQueueAsync()
     {
         var queue = ScrapeReviewQueue.Shared;
@@ -527,7 +448,6 @@ public sealed class ScrapeCoordinator(
         }
     }
 
-    /// <summary>Restores the comics of a scrape batch to how they were before it, and queues them to be written back to their files.</summary>
     public string UndoBatch(ScrapeUndoBatch batch)
     {
         IReadOnlyList<int> restored;
@@ -556,10 +476,6 @@ public sealed class ScrapeCoordinator(
         return healing is null ? message : $"{message} {healing}";
     }
 
-    /// <summary>
-    /// The scheduled health pass (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 10): the review list is
-    /// tried again unattended (what still can't be confirmed stays on it), then leftover swap files are swept from the library folders.
-    /// </summary>
     public async Task<string> RunHealthPassAsync(CancellationToken cancellationToken, IActivityJobHandle? existingJob = null)
     {
         var parts = new List<string>();
@@ -592,11 +508,9 @@ public sealed class ScrapeCoordinator(
         return parts.Count == 0 ? "Nothing needed attention." : string.Join("; ", parts) + ".";
     }
 
-    /// <summary>Picks up a batch that was cancelled or cut short, from its first unfinished comic.</summary>
     public Task<string> ResumeAsync(ScrapeJobRecord job, CancellationToken cancellationToken = default) =>
         ScrapeIssuesAsync(job.Pending, isInteractive: false, cancellationToken, jobKind: job.Kind, resuming: job);
 
-    /// <summary>Every issue of a series (the Detail screen panel's button). Includes the series so the orchestrator can key its search and memory on its name.</summary>
     public Task<string> ScrapeSeriesAsync(int seriesId, bool isInteractive = true)
     {
         List<int> ids;
@@ -608,26 +522,17 @@ public sealed class ScrapeCoordinator(
         return ids.Count == 0 ? Task.FromResult("No issues in this series to scrape.") : ScrapeIssuesAsync(ids, isInteractive);
     }
 
-    /// <summary>The scheduled task: every comic with no ComicVine volume link yet, never asking anything.</summary>
     public Task<string> ScrapeUnscrapedAsync(CancellationToken cancellationToken, IActivityJobHandle? existingJob = null)
     {
         List<int> ids;
         using (var context = createContext())
         {
-            // Never scraped: no recorded source and no volume. (The volume alone can't say, since it is only a year and stays empty when the source doesn't know one.)
             ids = context.Issues.Where(i => i.MetadataSource == null && string.IsNullOrEmpty(i.Volume) && i.FilePath != null).Select(i => i.Id).ToList();
         }
 
         return ids.Count == 0 ? Task.FromResult("Nothing left to scrape.") : ScrapeIssuesAsync(ids, isInteractive: false, cancellationToken, existingJob);
     }
 
-    /// <summary>Shown when a series' Detail page asks for the scrape panel: not for the manga family, whose sources are different.
-    /// <paramref name="onScraped"/> fires once the batch actually finishes (whether it applied to
-    /// anything or not) - the panel itself has no way to refresh the Issues tab's tiles it lives
-    /// beside, so without this callback every field the scrape just wrote stayed invisible until the
-    /// user navigated away from Detail and back (the panel's own "Applied a match to N of M" status
-    /// text was the only visible sign anything happened at all). Optional so every pre-existing
-    /// caller/test that doesn't pass it keeps today's exact behavior.</summary>
     public Control? CreateSeriesPanel(Series series, Action? onScraped = null)
     {
         if (series.ContentType is ContentType.Manga or ContentType.Manhua or ContentType.Manhwa)
@@ -646,7 +551,6 @@ public sealed class ScrapeCoordinator(
         };
     }
 
-    // The dialogs use a plain data fetch for the issue list: nesting a second modal inside the first crashed the original plugin when the queued modal was cancelled.
     private Task<ComicVineVolumeSearchResult?> ShowMatchReviewAsync(
         ScrapeOrchestrator orchestrator,
         ScrapeSettings settings,
@@ -678,9 +582,6 @@ public sealed class ScrapeCoordinator(
             DataContext = new ScrapeBatchSummaryDialogViewModel(result, () => resolve(true)),
         });
 
-    /// <summary>Durable "never auto-match this book again" marker (docs/superpowers/specs/2026-09-24-
-    /// comicvine-scraper-fidelity-plan.md Step 16) - CE's real <c>book.skip_forever()</c>. Synchronous
-    /// and best-effort: a failed write here shouldn't crash the dialog resolution it's called from.</summary>
     private void MarkPermanentlySkipped(int issueId)
     {
         using var context = createContext();
@@ -738,9 +639,6 @@ public sealed class ScrapeCoordinator(
             return null;
         }
 
-        // The review header and the automatic cover-match gate both need the local cover. Older
-        // libraries can have a valid archive but no generated thumbnail yet, so populate the
-        // normal cache from the archive using its effective tagged/preferred cover page.
         if (!new CoverThumbnailService(createContext).TryGenerateThumbnail(issueId, filePath, fileSize))
         {
             return null;

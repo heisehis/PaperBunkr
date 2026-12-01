@@ -136,7 +136,6 @@ namespace cYo.Common.Win32
 				SHGDN_FORPARSING = 0x8000
 			}
 
-			// COM fills these output structures; the C# compiler cannot see the native writes.
 #pragma warning disable CS0649
 			public struct RECT
 			{

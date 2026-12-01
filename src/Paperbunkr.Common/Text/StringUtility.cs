@@ -504,14 +504,14 @@ namespace cYo.Common.Text
 			if (!string.IsNullOrEmpty(value))
 			{
 				HashSet<string> uniqueValues = new HashSet<string>() { };
-				StringBuilder stringBuilder = new StringBuilder(returnValue); //create a new StringBuilder containing the current value
+				StringBuilder stringBuilder = new StringBuilder(returnValue);
 
 				var values = value.Split(delimiter, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim());
 				var existing = returnValue.Split(delimiter, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim());
 
 				foreach (var item in values)
 				{
-					if (!string.IsNullOrEmpty(item) && !existing.Contains(item) && uniqueValues.Add(item)) //Add only unique values that don't already exist
+					if (!string.IsNullOrEmpty(item) && !existing.Contains(item) && uniqueValues.Add(item))
 					{
 						if (stringBuilder.Length != 0)
 						{

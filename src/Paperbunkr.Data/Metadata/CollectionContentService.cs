@@ -5,22 +5,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>What <see cref="CollectionContentService.MapVolumes"/> did.</summary>
-/// <param name="Mapped">Files given a chapter range.</param>
-/// <param name="Unmatched">Numbered files MangaDex has no volume of that number for.</param>
 public sealed record VolumeMappingResult(int Mapped, int Unmatched);
 
-/// <summary>
-/// Reads and writes <see cref="CollectionContent"/> (Metadata Model Phase 7). The one automatic source is MangaDex's own volume list: when a
-/// series' files are numbered by volume, "volume 5 = chapters 41-50" is exactly what MangaDex says, so each file is given that range. A range
-/// the user entered (<see cref="CollectionContentSource.Manual"/>) is never replaced or cleared by it.
-/// </summary>
 public static class CollectionContentService
 {
-    /// <summary>
-    /// Gives every numbered issue of <paramref name="seriesId"/> the chapters MangaDex files under the volume with that number. Replaces this
-    /// source's earlier rows for those issues, so running it again after MangaDex's list changed is safe. The caller saves.
-    /// </summary>
     public static VolumeMappingResult MapVolumes(PaperbunkrDbContext context, int seriesId, MangaDexAggregate aggregate, DateTime nowUtc)
     {
         var chaptersByVolume = aggregate.Chapters
@@ -68,7 +56,6 @@ public static class CollectionContentService
         return new VolumeMappingResult(mapped, unmatched);
     }
 
-    /// <summary>Removes the ranges <see cref="MapVolumes"/> wrote for a series (the user's own are kept); returns how many. The caller saves.</summary>
     public static int ClearMapped(PaperbunkrDbContext context, int seriesId)
     {
         var ids = context.Issues.Where(i => i.SeriesId == seriesId).Select(i => i.Id).ToList();
@@ -77,7 +64,6 @@ public static class CollectionContentService
         return rows.Count;
     }
 
-    /// <summary>True when any file of the series has a range recorded.</summary>
     public static bool HasRanges(PaperbunkrDbContext context, int seriesId) =>
         context.CollectionContents.Any(c => context.Issues.Any(i => i.Id == c.IssueId && i.SeriesId == seriesId));
 

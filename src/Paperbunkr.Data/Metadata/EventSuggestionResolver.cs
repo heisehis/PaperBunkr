@@ -6,17 +6,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>One reviewable "this issue looks like it belongs to this event" suggestion (docs/superpowers/specs/2026-08-27-metadata-model-phase4e-format-signal-suggestions-design.md).</summary>
 public sealed record EventSuggestion(Issue Issue, FormatSignalStrength Strength, EventMembershipRole? SuggestedRole, string Reason);
 
-/// <summary>
-/// Surfaces a reviewable queue of issues that look like they belong to a given <see cref="StoryEvent"/>
-/// (docs/superpowers/specs/2026-08-27-metadata-model-phase4e-format-signal-suggestions-design.md) -
-/// "propose, don't assert", same posture as <c>MetadataProposal</c> and Phase 3's manual-only
-/// relation creation. Creates nothing; the Story Events screen turns a suggestion into a real
-/// <see cref="EventMembership"/> only on the user's explicit Add.
-/// </summary>
-// internal - see MediaRelationResolver (Plugin API v3 §7). Plugins read through IMetadataGraph.
 internal static class EventSuggestionResolver
 {
     public static IReadOnlyList<EventSuggestion> GetSuggestions(PaperbunkrDbContext context, int storyEventId)
@@ -32,16 +23,11 @@ internal static class EventSuggestionResolver
             .Select(m => m.IssueId)
             .ToHashSet();
 
-        // Persisted dismissals (docs/superpowers/specs/2026-08-27-metadata-model-phase4e-format-
-        // signal-suggestions-design.md - the "don't suggest this again" state that phase deferred).
         var dismissedIssueIds = context.EventSuggestionDismissals
             .Where(d => d.StoryEventId == storyEventId)
             .Select(d => d.IssueId)
             .ToHashSet();
 
-        // Format is a signal, not a filter on its own - requiring at least one of (year in range)
-        // or (event name in the issue's Series Group / Story Arc text) keeps this from surfacing
-        // every Annual in the whole library for every event.
         var effectiveStart = EventEnrichment.EventPublicationDate.Effective(storyEvent, false);
         var effectiveEnd = EventEnrichment.EventPublicationDate.Effective(storyEvent, true);
         bool hasRange = effectiveStart is not null || effectiveEnd is not null;
@@ -100,7 +86,6 @@ internal static class EventSuggestionResolver
             .ToList();
     }
 
-    /// <summary>Persists "never suggest this issue for this event again" - idempotent.</summary>
     public static void Dismiss(PaperbunkrDbContext context, int storyEventId, int issueId)
     {
         bool already = context.EventSuggestionDismissals.Any(d => d.StoryEventId == storyEventId && d.IssueId == issueId);
@@ -113,7 +98,6 @@ internal static class EventSuggestionResolver
         context.SaveChanges();
     }
 
-    /// <summary>Clears a persisted dismissal so the issue can be suggested again - a no-op if it isn't dismissed.</summary>
     public static void Restore(PaperbunkrDbContext context, int storyEventId, int issueId)
     {
         var row = context.EventSuggestionDismissals.FirstOrDefault(d => d.StoryEventId == storyEventId && d.IssueId == issueId);
@@ -124,7 +108,6 @@ internal static class EventSuggestionResolver
         }
     }
 
-    /// <summary>The issues currently dismissed for this event, for a "show dismissed" affordance.</summary>
     public static IReadOnlyList<Issue> GetDismissed(PaperbunkrDbContext context, int storyEventId) =>
         context.EventSuggestionDismissals
             .Include(d => d.Issue).ThenInclude(i => i!.Series)

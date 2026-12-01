@@ -10,13 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Real adapter tests for <see cref="PaperbunkrApplication"/>'s gap-closure additions
-/// (docs/superpowers/specs/2026-08-30-plugin-api-automation-gaps-design.md): AddNewBook, the icon
-/// methods, and GetComicFields. Same fixture convention as <c>PluginApiV3Tests</c> - redirects
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite file rather than
-/// injecting a context factory (the adapter has none, same as production).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class PaperbunkrApplicationTests : IDisposable
 {
@@ -59,8 +52,6 @@ public sealed class PaperbunkrApplicationTests : IDisposable
         return i.Id;
     }
 
-    // --- GetOrCreateSeriesId ---
-
     [Fact]
     public void GetOrCreateSeriesId_ExistingSeries_CaseInsensitive_ReturnsExistingId_NoDuplicate()
     {
@@ -86,8 +77,6 @@ public sealed class PaperbunkrApplicationTests : IDisposable
         Assert.Equal(result, series.Id);
         Assert.Equal("Brand New Series", series.Name);
     }
-
-    // --- AddNewBook ---
 
     [Fact]
     public void AddNewBook_NoDialog_CreatesFilelessIssueUnderSeries()
@@ -140,8 +129,6 @@ public sealed class PaperbunkrApplicationTests : IDisposable
         Assert.Equal(issue!.Id, saved.Id);
     }
 
-    // --- Icon methods ---
-
     [Fact]
     public void GetComicPublisherIcon_ResolvesToARealAsset_ReturnsDecodablePng()
     {
@@ -178,7 +165,7 @@ public sealed class PaperbunkrApplicationTests : IDisposable
 
         byte[]? bytes = app.GetComicImprintIcon(issue);
 
-        Assert.NotNull(bytes); // falls back to Marvel's real asset
+        Assert.NotNull(bytes);
     }
 
     [Fact]
@@ -213,11 +200,6 @@ public sealed class PaperbunkrApplicationTests : IDisposable
     [Fact]
     public void GetComicFormatIcon_UnrecognisedFormat_ReturnsNull()
     {
-        // An unrecognised format string never resolves to a table row at all, so ResolveFormat
-        // can't reach its SvgAsset branch - exercises the same null-safety path the other icon
-        // methods use. (A recognised format like "Trade Paperback" now has a real bundled asset,
-        // Assets/Marks/Formats/trade-paperback.svg, since the brand-iconography work landed - this
-        // test originally used that value, back when no format had a bundled asset yet.)
         int seriesId = AddSeries("Unknown Format Series");
         int issueId = AddIssue(seriesId, "1", format: "Not A Real Format Xyz");
         var app = new PaperbunkrApplication(new MainViewModel());
@@ -225,8 +207,6 @@ public sealed class PaperbunkrApplicationTests : IDisposable
 
         Assert.Null(app.GetComicFormatIcon(issue));
     }
-
-    // --- GetComicFields ---
 
     [Fact]
     public void GetComicFields_KeysMatchEnumNames_ValuesMatchCatalogDisplayNames()

@@ -5,10 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>
-/// <see cref="ContinuityMapBuilder"/>, the block-relay layout and the ruler's band hit-testing (docs/superpowers/specs/
-/// 2026-09-27-continuity-map-design.md §3-§4). Pure: the data is built by hand.
-/// </summary>
 public class ContinuityMapTests
 {
     [Fact]
@@ -39,11 +35,6 @@ public class ContinuityMapTests
         return new EventMapRow(issueId, issueId, 0, role, seriesId, series, number, year, month, false, EventMapReadState.Unread, OutsideContinuity: outside);
     }
 
-    /// <summary>
-    /// Hulk and Thor are the continuity's series. Planet Hulk (2006) is the prequel of World War Hulk (2007); Hulk #93 is in both;
-    /// World War Hulk also has an issue from a series outside the continuity. Loose issues: Hulk #1 (1990) and Thor #1 (Jan 2006)
-    /// before Planet Hulk, Thor #2 (Dec 2006) between the two, Thor #3 undated.
-    /// </summary>
     internal static ContinuityMapData Sample(IReadOnlyList<ContinuityRelationData>? relations = null)
     {
         var hulk92 = Row(92, Hulk, "92", 2006, 4);
@@ -121,7 +112,6 @@ public class ContinuityMapTests
     [Fact]
     public void RelationsBeatDates_ForTheEventOrder()
     {
-        // A (wrong-looking but stored) Sequel makes Planet Hulk come after World War Hulk despite its dates.
         var map = Build(Sample(new[] { new ContinuityRelationData(PlanetHulk, WorldWarHulk, RelationType.Sequel, false, "inferred · x") }));
 
         var events = map.Blocks.Where(b => b.Kind == EventMapBlockKind.Event).Select(b => b.Label).ToList();
@@ -215,7 +205,7 @@ public class ContinuityMapTests
         Assert.Equal(WorldWarHulk, map.Rows.Single(r => r.IssueId == 93).OwnerEventId);
         Assert.DoesNotContain(map.Rows, r => r.IssueId == 92);
         Assert.Empty(map.Connectors);
-        Assert.Equal(2, map.Events.Count);          // the picker still lists both
+        Assert.Equal(2, map.Events.Count);
     }
 
     [Fact]
@@ -244,7 +234,6 @@ public class ContinuityMapTests
     [Fact]
     public void PublicationOrder_PrefersGcdOnSaleDate_OverCoverDate()
     {
-        // Cover-dated March, but GCD says on sale in January: it goes before a February cover.
         var rows = new[] { Row(1, Hulk, "1", 2006, 2), Row(2, Thor, "1", 2006, 3) with { SortDate = 200601 } };
 
         var sorted = ContinuityMapBuilder.SortLoose(rows, new Dictionary<int, int> { [Hulk] = 0, [Thor] = 1 });
@@ -255,7 +244,6 @@ public class ContinuityMapTests
     [Fact]
     public void Lanes_ContinuedSeriesSitNextToEachOther_OlderFirst_WithMarker()
     {
-        // Continuity order: Hulk (2008), Thor, Incredible Hulk (1968); Hulk (2008) continues Incredible Hulk.
         var lanes = new[] { new ContinuityLane(3, "Hulk (2008)", false), new ContinuityLane(Thor, "Thor", false), new ContinuityLane(Hulk, "Incredible Hulk", false) };
 
         var ordered = ContinuityMapLoader.OrderByContinuation(lanes, new[] { (Newer: 3, Older: Hulk) });
@@ -283,7 +271,6 @@ public class ContinuityMapTests
     [Fact]
     public void BetweenBlocks_ArePackedByMonth_EventBlocksStayOnePerColumn()
     {
-        // Publication order (no events): Nov 2003 has Hulk #37, Hulk #38 and Thor #12; Dec 2003 has Thor #13.
         var loose = new[]
         {
             Row(1, Hulk, "37", 2003, 11), Row(2, Hulk, "38", 2003, 11), Row(3, Thor, "12", 2003, 11), Row(4, Thor, "13", 2003, 12),
@@ -296,14 +283,12 @@ public class ContinuityMapTests
         var layout = EventMapLayout.ComputeBlocks(map, EventMapDensity.Standard);
         var column = layout.Cells.ToDictionary(c => c.Row.IssueId, c => c.Column);
 
-        // Nov 2003 is two columns wide (Hulk has two that month); Thor #12 shares the first; Dec 2003 follows.
         Assert.Equal((0, 1, 0, 2), (column[1], column[2], column[3], column[4]));
         Assert.Equal(3, layout.ColumnCount);
         Assert.Equal(new[] { "Nov 2003", null, "Dec 2003" },
             Enumerable.Range(0, 3).Select(layout.ColumnLabel).Select(l => l?.Replace(".", "")));
         Assert.Equal((0, 2), layout.BlockColumns(map.Blocks.Single()));
 
-        // The events sample keeps one card per column inside each event block.
         var events = Build(Sample());
         var eventLayout = EventMapLayout.ComputeBlocks(events, EventMapDensity.Standard);
         foreach (var block in events.Blocks.Where(b => b.Kind == EventMapBlockKind.Event))
@@ -333,7 +318,7 @@ public class ContinuityMapTests
         {
             var from = layout.Cells[edge.From];
             var to = layout.Cells[edge.To];
-            Assert.Equal(from.Segment, to.Segment);                                         // same block
+            Assert.Equal(from.Segment, to.Segment);
             var block = map.Blocks[from.Segment];
             Assert.Equal(block.Kind == EventMapBlockKind.Event ? EventMapEdgeKind.Chain : EventMapEdgeKind.Sequence, edge.Kind);
             if (edge.Kind == EventMapEdgeKind.Sequence)
@@ -350,10 +335,10 @@ public class ContinuityMapTests
     public void Ruler_HitTests_BandsAndConnectors()
     {
         var map = Build(Sample());
-        var layout = EventMapLayout.ComputeBlocks(map, EventMapDensity.Standard);   // slot 170: blocks at columns 0-1, 2-3, 4, 5-6, 7
+        var layout = EventMapLayout.ComputeBlocks(map, EventMapDensity.Standard);
 
         Assert.Equal(1, EventMapRuler.BlockAt(layout, offsetX: 0, x: 2.5 * 170));
-        Assert.Equal(3, EventMapRuler.BlockAt(layout, offsetX: 340, x: 3.5 * 170));     // scrolled two columns: column 5.5
+        Assert.Equal(3, EventMapRuler.BlockAt(layout, offsetX: 340, x: 3.5 * 170));
         Assert.Null(EventMapRuler.BlockAt(layout, 0, 50 * 170));
 
         double x1 = EventMapRuler.BlockCentre(layout, 0, 1);

@@ -7,10 +7,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.App.Tests.Gcd;
 
-/// <summary>
-/// A tiny Grand Comics Database extract (the <c>gcd.sqlite</c> schema <see cref="GcdExtractor"/> writes), its zip and manifest, and an
-/// HTTP handler that serves them - so the installer and the Related tab can be tested with no network.
-/// </summary>
 internal sealed class GcdTestExtract : IDisposable
 {
     public GcdTestExtract(string dumpDate = "2026-09-15", int schemaVersion = GcdExtractor.SchemaVersion)
@@ -60,7 +56,6 @@ internal sealed class GcdTestExtract : IDisposable
         return this;
     }
 
-    /// <summary>Zips the extract and returns the zip's bytes plus a manifest describing them (<paramref name="corruptHash"/> lies about the hash).</summary>
     public (byte[] Zip, GcdManifest Manifest) Package(bool corruptHash = false)
     {
         SqliteConnection.ClearAllPools();
@@ -112,7 +107,6 @@ internal sealed class GcdTestExtract : IDisposable
     }
 }
 
-/// <summary>Serves fixed responses by URL; anything else is a 404. Records what was asked for.</summary>
 internal sealed class FakeGcdHttp : HttpMessageHandler
 {
     private readonly Dictionary<string, Func<HttpResponseMessage>> _routes = new(StringComparer.Ordinal);

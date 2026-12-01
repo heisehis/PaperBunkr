@@ -12,7 +12,6 @@ namespace cYo.Common.Text.FunctionParser.Functions.Boolean
     {
         protected override Func<IfFunctionParameters, string> Function => param =>
         {
-            //if condition doesn't resolve to a true or false, return an empty string
             if (param.BoolEval is null)
                 return string.Empty; 
 

@@ -5,13 +5,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The <c>SaveChanges</c> gap-filler (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md §3):
-/// a reading-list membership write that skipped <see cref="ReadingListManager"/> is announced by the context
-/// itself, and a managed write is never announced twice. The backstop can only speak on
-/// <see cref="LibraryEvents.Default"/>, so each test uses a uniquely named list and listens for that name only -
-/// other test classes write reading-list items directly too.
-/// </summary>
 public class ReadingListBackstopTests : IDisposable
 {
     private readonly string _dbPath;
@@ -69,7 +62,6 @@ public class ReadingListBackstopTests : IDisposable
         context.SaveChanges();
         for (int i = 0; i < itemsInList; i++)
         {
-            // Seeding goes through the backstop too; the heard lists are cleared once seeding is done.
             context.ReadingListItems.Add(new ReadingListItem { ReadingListId = list.Id, IssueId = issues[i].Id, SortOrder = i });
         }
 
@@ -172,7 +164,6 @@ public class ReadingListBackstopTests : IDisposable
         using var context = NewContext();
         var list = context.ReadingLists.Include(l => l.Items).Single(l => l.Id == listId);
 
-        // An arc refresh that only tidied duplicate rows: it deletes items but has nothing to announce.
         context.ReadingListItems.Remove(list.Items.First());
         ReadingListManager.Record(context, list, ReadingListChangeKind.None, Array.Empty<int>(), Array.Empty<int>(), new LibraryEvents());
         context.SaveChanges();

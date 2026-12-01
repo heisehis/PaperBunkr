@@ -7,7 +7,6 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>Continuity map M4 (docs/superpowers/specs/2026-11-11-continuity-map-completeness-design.md) on the app side.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class EventMissingTests
 {
@@ -18,8 +17,6 @@ public sealed class EventMissingTests
 
     private static EventGhost Ghost(string series, string number, int? after, int? lane, EventGhostKind kind = EventGhostKind.Missing, int? owned = null, string? issueId = "500") =>
         new(kind, Entry(series, number, issueId), EventArcSnapshots.Metron, DateTime.UtcNow.AddDays(-3), owned, after, lane);
-
-    // ===================== Placement and gaps (pure) =====================
 
     [Fact]
     public void GhostsAreInsertedAfterTheirAnchorWithNegativeIdsAndLanes()
@@ -40,7 +37,7 @@ public sealed class EventMissingTests
         Assert.All(placed.Where(r => r.IsGhost), r => Assert.True(r.IssueId < 0 && r.MembershipId < 0));
         Assert.Equal(SeriesA, placed[2].SeriesId);
         Assert.True(placed[0].SeriesId < 0);
-        Assert.Equal(placed[0].SeriesId, placed[4].SeriesId);    // one lane for the series with nothing on the map
+        Assert.Equal(placed[0].SeriesId, placed[4].SeriesId);
         Assert.Equal(2015, placed[0].Year);
         Assert.Equal(6, placed[0].Month);
     }
@@ -54,8 +51,6 @@ public sealed class EventMissingTests
         Assert.Equal(new[] { "93", "95" }, gaps.Select(g => g.Number));
         Assert.All(gaps, g => Assert.Equal(SeriesA, g.SeriesId));
     }
-
-    // ===================== View model =====================
 
     private sealed class Harness
     {
@@ -121,7 +116,7 @@ public sealed class EventMissingTests
         await vm.LoadAsync(EventId);
         Assert.True(vm.HasMissingSnapshot);
         Assert.DoesNotContain(vm.Cards, c => c.IsGhost);
-        Assert.Equal(1, vm.MissingCount);                         // known before turning it on
+        Assert.Equal(1, vm.MissingCount);
 
         vm.ShowMissing = true;
         Assert.Equal(4, vm.Cards.Count);

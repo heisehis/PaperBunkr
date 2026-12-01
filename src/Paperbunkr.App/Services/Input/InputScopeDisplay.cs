@@ -1,9 +1,7 @@
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>Plain-language names for an action's <see cref="InputScope"/> and <see cref="InputContext"/>, for the "where it works" line in Preferences &gt; Keyboard Shortcuts.</summary>
 public static class InputScopeDisplay
 {
-    /// <summary>"comic reader, paged mode", "library", "everywhere": where the action can fire. A scope this table does not know falls back to its own name, so a plugin's scope still reads.</summary>
     public static string Describe(InputScope scope, InputContext context)
     {
         string where = ScopeName(scope);
@@ -26,7 +24,6 @@ public static class InputScopeDisplay
         _ => scope.Name.ToLowerInvariant(),
     };
 
-    /// <summary>Empty for <see cref="InputContext.Always"/>: an action that works in every state needs no qualifier.</summary>
     public static string ContextName(InputContext context) => context switch
     {
         InputContext.Always or InputContext.None => string.Empty,

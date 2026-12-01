@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Series / issue memberships for the Library's collection badges (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md).</summary>
 public sealed class CollectionMembershipResolverTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"paperbunkr_membership_{Guid.NewGuid():N}.db");
@@ -46,7 +45,7 @@ public sealed class CollectionMembershipResolverTests : IDisposable
 
         var memberships = CollectionMembershipResolver.GetMemberships(_context);
 
-        Assert.Equal(new[] { c.Id, a.Id }, memberships.BySeries[series.Id]); // pinned first, like the sidebar
+        Assert.Equal(new[] { c.Id, a.Id }, memberships.BySeries[series.Id]);
         Assert.DoesNotContain(b.Id, memberships.BySeries[series.Id]);
     }
 

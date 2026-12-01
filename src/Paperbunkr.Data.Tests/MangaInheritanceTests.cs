@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>New-chapter inheritance, override sync/reset and Manga to Comic restore (acceptance B, C, K).</summary>
 public class MangaInheritanceTests : IDisposable
 {
     private readonly MangaTestDb _db = new();
@@ -67,7 +66,6 @@ public class MangaInheritanceTests : IDisposable
         using var context = _db.CreateContext();
         Assert.Null(MangaSeriesInheritance.Load(context, unconfirmed));
 
-        // Confirm both, then compare: only the manga one inherits.
         var service = new MangaSeriesMetadataService(_db.Factory);
         service.Save(service.Load(unconfirmed)!);
         service.Save(service.Load(comic)!);
@@ -85,7 +83,6 @@ public class MangaInheritanceTests : IDisposable
         issues[0].FieldOverrides.Add(new IssueFieldOverride { FieldKey = "Publisher" });
         context.SaveChanges();
 
-        // A re-read puts the file's old value on every chapter...
         foreach (var issue in issues)
         {
             issue.Publisher = "Stale from file";
@@ -98,7 +95,6 @@ public class MangaInheritanceTests : IDisposable
             inheritance.Apply(issue, overrides.GetValueOrDefault(issue.Id));
         }
 
-        // ...and inheritance puts the series value back, except where the chapter is an exception.
         Assert.Equal("Stale from file", issues[0].Publisher);
         Assert.All(issues.Skip(1), i => Assert.Equal("Y", i.Publisher));
     }
@@ -164,7 +160,6 @@ public class MangaInheritanceTests : IDisposable
     [Fact]
     public void ReclassifyingMangaToComic_RestoresEachChaptersOwnHistory()
     {
-        // Chapters start with different writers (the deliberate per-issue history), the series is confirmed with "Keep as exceptions" off (Replace all), then flipped to Comic.
         int id = _db.SeedSeries(4, (n, issue) => issue.Writer = $"Writer {n}");
         var service = new MangaSeriesMetadataService(_db.Factory);
         var edit = service.Load(id)!;

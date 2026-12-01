@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>"You vs Community" data (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 2) against real SQLite.</summary>
 public class CommunityComparisonResolverTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_community_{Guid.NewGuid():N}.db");
@@ -114,7 +113,6 @@ public class CommunityComparisonResolverTests : IDisposable
 
         var row = Assert.Single(Build().Rows);
 
-        // (5*30 + 3*10) / 40 = 4.5 stars = 90
         Assert.Equal(90, row.Community);
         Assert.Equal(80, row.User);
         Assert.Equal(1, row.SourceCount);

@@ -20,7 +20,6 @@ public partial class MangaDetailScreen : UserControl
 
     private readonly AttachedInputRegistration _screenInput;
 
-    /// <summary>The input service this screen's actions arrive through: the application's, unless a test supplies its own.</summary>
     public IInputService InputService
     {
         get => _screenInput.Service;
@@ -81,7 +80,6 @@ public partial class MangaDetailScreen : UserControl
         }
     }
 
-    // The first chapter row on the Chapters tab; on Related/Details/Activity (whose bodies swap in by IsVisible) the active tab header.
     private void FocusDefault()
     {
         var row = this.GetVisualDescendants().OfType<Button>()

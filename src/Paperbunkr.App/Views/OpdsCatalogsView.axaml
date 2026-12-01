@@ -11,11 +11,9 @@
              x:Class="Paperbunkr.App.Views.OpdsCatalogsView"
              x:DataType="vm:OpdsCatalogsViewModel">
 
-    <!-- OPDS catalog browser (docs/superpowers/specs/2026-10-27-books-slice4c-opds-design.md section 4). -->
     <controls:DialogCard Title="Catalogs" Subtitle="Browse and download from OPDS catalogs such as Calibre's content server, Calibre-Web or Komga." Size="XLarge">
         <Grid ColumnDefinitions="240,*" ColumnSpacing="20" Height="460">
 
-            <!-- Catalog list -->
             <DockPanel Grid.Column="0" LastChildFill="True">
                 <Button DockPanel.Dock="Top" Classes="secondary" Content="Add catalog" Command="{Binding AddCatalogCommand}"
                         HorizontalAlignment="Stretch" Margin="0,0,0,12" AutomationProperties.AutomationId="OpdsAddCatalog" />
@@ -51,7 +49,6 @@
                 </ScrollViewer>
             </DockPanel>
 
-            <!-- Add / edit form -->
             <StackPanel Grid.Column="1" Spacing="12" IsVisible="{Binding IsEditing}">
                 <TextBlock Classes="fieldLabel" Text="CATALOG" />
                 <TextBox Text="{Binding EditName}" Watermark="Name, e.g. Home library" AutomationProperties.AutomationId="OpdsEditName" />
@@ -67,7 +64,6 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- Browser -->
             <DockPanel Grid.Column="1" IsVisible="{Binding IsNotEditing}" LastChildFill="True">
                 <TextBlock DockPanel.Dock="Top" Classes="pbTextBody" Text="Choose a catalog on the left, or add one." IsVisible="{Binding !HasSelectedCatalog}"
                            Foreground="{DynamicResource PbTextMutedBrush}" />

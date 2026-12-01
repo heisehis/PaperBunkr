@@ -7,11 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Where a ComicRack <c>.cbl</c> lands depending on what it holds (docs/superpowers/specs/2026-10-04-smart-list-cbl-import-design.md): the Smart screen's Import
-/// button and the New Reading List dialog. Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite file, like
-/// <see cref="SmartScreenViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CeImportRoutingTests : IDisposable
 {
@@ -75,8 +70,6 @@ public class CeImportRoutingTests : IDisposable
         using var context = PaperbunkrDb.CreateContext();
         return context.SmartLists.Count(s => !s.IsSystem);
     }
-
-    // --- The Smart screen's Import button ---
 
     [Fact]
     public async Task SmartScreen_Import_AddsTheListAndOpensIt()
@@ -161,8 +154,6 @@ public class CeImportRoutingTests : IDisposable
 
         Assert.Contains("is not a ComicRack list", Assert.Single(activity.Alerts).Detail);
     }
-
-    // --- The New Reading List dialog ---
 
     private NewReadingListViewModel NewReadingListDialog(IActivityService activity, Action<int> created)
     {

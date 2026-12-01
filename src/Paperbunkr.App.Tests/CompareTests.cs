@@ -11,7 +11,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Two-edition compare (docs/superpowers/specs/2026-09-26-comic-reader-compare-design.md #11): the pure aligner and badges, the screen's view model over two real files, its entry points and the decisions.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CompareTests : IDisposable
 {
@@ -23,7 +22,6 @@ public class CompareTests : IDisposable
     private readonly int _b;
     private readonly int _c;
 
-    /// <summary>A pseudo-random 64-bit picture hash for "picture number k": different pictures differ in about half their bits, the same picture not at all.</summary>
     private static long Picture(int k) => unchecked((long)(0x9E3779B97F4A7C15UL * (ulong)(k + 1)));
 
     public CompareTests()
@@ -43,7 +41,7 @@ public class CompareTests : IDisposable
         string pathB = Path.Combine(_folder, "Twins 01 (high).cbz");
         string pathC = Path.Combine(_folder, "Twins 01 (third).cbz");
         CbzFixture.Create(pathA, pageCount: 4, pageSize: _ => new System.Drawing.Size(200, 300));
-        CbzFixture.Create(pathB, pageCount: 5, pageSize: _ => new System.Drawing.Size(600, 900));   // a bigger scan with an extra page at the front
+        CbzFixture.Create(pathB, pageCount: 5, pageSize: _ => new System.Drawing.Size(600, 900));
         CbzFixture.Create(pathC, pageCount: 4, pageSize: _ => new System.Drawing.Size(300, 450));
         var a = new Issue { SeriesId = series.Id, Number = "1", FilePath = pathA };
         var b = new Issue { SeriesId = series.Id, Number = "1", FilePath = pathB };
@@ -84,14 +82,12 @@ public class CompareTests : IDisposable
         }
     }
 
-    /// <summary>A view model whose page hashes come from a table: A's page i is picture i, B's page 0 is an extra cover and B's page j is picture j - 1.</summary>
     private CompareScreenViewModel NewVm(Action? goBack = null, List<(string, string)>? toasts = null, FakeDialogs? dialogs = null) =>
         new(goBack ?? (() => { }), (t, m) => toasts?.Add((t, m)), dialogs)
         {
             PageHashProvider = (path, page) => path.Contains("(high)") ? (page == 0 ? Picture(99) : Picture(page - 1)) : Picture(page),
         };
 
-    /// <summary>Waits for the background pairing and runs what it posted to the UI thread (the test bodies run on the pinned UI thread, so they wait rather than await).</summary>
     private static void Settle(CompareScreenViewModel vm)
     {
         vm.AlignmentTask.GetAwaiter().GetResult();
@@ -100,12 +96,10 @@ public class CompareTests : IDisposable
 
     private static void Run(Task task) => task.GetAwaiter().GetResult();
 
-    // ===== The aligner and the badges =====
-
     [Fact]
     public void FindMatch_FindsThePartnerAcrossAnExtraPage_WithinTheWindow()
     {
-        long?[] b = [Picture(99), Picture(0), Picture(1), Picture(2)];        // B has an extra front cover
+        long?[] b = [Picture(99), Picture(0), Picture(1), Picture(2)];
 
         var match = PageAligner.FindMatch(Picture(0), pageA: 0, offset: 0, pageCountB: 4, page => b[page]);
 
@@ -122,19 +116,19 @@ public class CompareTests : IDisposable
         var match = PageAligner.FindMatch(Picture(0), pageA: 1, offset: 0, pageCountB: 3, page => b[page]);
 
         Assert.False(match.IsMatched);
-        Assert.Equal(1, match.PageB);                                           // the same number
+        Assert.Equal(1, match.PageB);
     }
 
     [Fact]
     public void FindMatch_HonoursTheOffset_TheWindow_AndUnknownHashes()
     {
         long?[] b = new long?[30];
-        b[20] = Picture(0);                                                     // the partner is far outside the window of page 0
+        b[20] = Picture(0);
         Assert.False(PageAligner.FindMatch(Picture(0), 0, 0, 30, page => b[page]).IsMatched);
-        Assert.True(PageAligner.FindMatch(Picture(0), 0, offset: 18, 30, page => b[page]).IsMatched);   // an offset moves the window there
+        Assert.True(PageAligner.FindMatch(Picture(0), 0, offset: 18, 30, page => b[page]).IsMatched);
         Assert.Equal(20, PageAligner.FindMatch(Picture(0), 0, offset: 18, 30, page => b[page]).PageB);
 
-        Assert.False(PageAligner.FindMatch(Picture(0), 0, 0, 3, _ => null).IsMatched);                  // hashes not known yet
+        Assert.False(PageAligner.FindMatch(Picture(0), 0, 0, 3, _ => null).IsMatched);
     }
 
     [Fact]
@@ -165,10 +159,10 @@ public class CompareTests : IDisposable
         Assert.Equal(FactsWinner.B, EditionComparison.HigherResolution(small, big));
         Assert.Equal(FactsWinner.A, EditionComparison.LargerFile(big, small));
         Assert.Equal(FactsWinner.B, EditionComparison.MorePages(small, big));
-        Assert.Equal(FactsWinner.None, EditionComparison.HigherResolution(small, same));                // within 5%
+        Assert.Equal(FactsWinner.None, EditionComparison.HigherResolution(small, same));
         Assert.Equal(FactsWinner.None, EditionComparison.LargerFile(small, same));
         Assert.Equal(FactsWinner.None, EditionComparison.MorePages(small, same));
-        Assert.Equal("28.6 MB", big.SizeLabel);                              // binary megabytes, like Explorer
+        Assert.Equal("28.6 MB", big.SizeLabel);
         Assert.Equal("1600 × 2400", big.ResolutionLabel);
         Assert.Equal(1_363_636, big.BytesPerPage);
     }
@@ -184,12 +178,10 @@ public class CompareTests : IDisposable
         Assert.Equal(Picture(0), cache.Get(0));
         Assert.Equal(Picture(0), cache.Get(0));
         Assert.Null(cache.Get(1));
-        Assert.True(cache.IsKnown(1));                                          // "could not be hashed" is remembered too
-        Assert.Null(cache.Get(9));                                              // out of range
+        Assert.True(cache.IsKnown(1));
+        Assert.Null(cache.Get(9));
         Assert.Equal(2, computed);
     }
-
-    // ===== The view model =====
 
     [Fact]
     public void Open_ShowsBothEditions_PairsAByContent_AndBuildsTheFacts()
@@ -204,7 +196,7 @@ public class CompareTests : IDisposable
         Assert.Equal("Twins 01 (high).cbz", vm.TitleB);
         Assert.NotNull(vm.PageA);
         Assert.NotNull(vm.PageB);
-        Assert.Equal(1, vm.PageIndexB);                                        // A's cover pairs with B's second page: B has an extra front page
+        Assert.Equal(1, vm.PageIndexB);
         Assert.True(vm.IsMatched);
         Assert.StartsWith("Matched", vm.MatchText);
         Assert.Equal(4, vm.FactsA!.PageCount);
@@ -231,7 +223,7 @@ public class CompareTests : IDisposable
         Assert.Equal(2, vm.PageIndexB);
 
         vm.PreviousPageCommand.Execute(null);
-        vm.PreviousPageCommand.Execute(null);                                   // already on the first page: stays
+        vm.PreviousPageCommand.Execute(null);
         Settle(vm);
         Assert.Equal(0, vm.PageIndex);
 
@@ -241,14 +233,14 @@ public class CompareTests : IDisposable
         }
 
         Settle(vm);
-        Assert.Equal(3, vm.PageIndex);                                          // the last page of A
+        Assert.Equal(3, vm.PageIndex);
     }
 
     [Fact]
     public void WhenNothingMatches_TheExpectedPageIsShown_AndTheOffsetMovesThePairing_ForTheVisit()
     {
         using var vm = NewVm();
-        vm.PageHashProvider = (path, page) => path.Contains("(high)") ? Picture(1000 + page) : Picture(page);   // nothing in B looks like A
+        vm.PageHashProvider = (path, page) => path.Contains("(high)") ? Picture(1000 + page) : Picture(page);
         vm.Open(_a, [_b]);
         Settle(vm);
         Assert.False(vm.IsMatched);
@@ -261,7 +253,7 @@ public class CompareTests : IDisposable
         Assert.Equal(1, vm.PageIndexB);
         Assert.Equal("Offset +1", vm.OffsetText);
 
-        vm.Open(_a, [_b]);                                                      // reopening the same pair remembers the offset
+        vm.Open(_a, [_b]);
         Settle(vm);
         Assert.Equal(1, vm.Offset);
 
@@ -291,7 +283,7 @@ public class CompareTests : IDisposable
         Assert.Same(vm.PageA, vm.LeftPage);
 
         vm.ToggleModeCommand.Execute(null);
-        vm.FlipCommand.Execute(null);                                           // flipping means nothing side by side
+        vm.FlipCommand.Execute(null);
         Assert.Same(vm.PageA, vm.LeftPage);
     }
 
@@ -310,7 +302,7 @@ public class CompareTests : IDisposable
         Assert.Equal(4, vm.FactsB!.PageCount);
 
         vm.NextCandidateCommand.Execute(null);
-        Assert.Equal("Twins 01 (high).cbz", vm.TitleB);                         // round again
+        Assert.Equal("Twins 01 (high).cbz", vm.TitleB);
     }
 
     [Fact]
@@ -333,8 +325,6 @@ public class CompareTests : IDisposable
         Assert.False(vm.IsOpen);
     }
 
-    // ===== Deciding =====
-
     [Fact]
     public void KeepA_AfterConfirmation_RemovesBAndItsFile_AndGoesBack()
     {
@@ -350,7 +340,6 @@ public class CompareTests : IDisposable
             pathB = context.Issues.Single(i => i.Id == _b).FilePath!;
         }
 
-        // Nothing is deleted when the confirmation is declined.
         dialogs.Answer = false;
         Run(vm.KeepACommand.ExecuteAsync(null));
         using (var context = PaperbunkrDb.CreateContext())
@@ -359,7 +348,7 @@ public class CompareTests : IDisposable
         }
 
         Assert.Equal(0, back);
-        Assert.Contains("Twins 01 (low).cbz", dialogs.LastMessage);               // the confirmation names both files
+        Assert.Contains("Twins 01 (low).cbz", dialogs.LastMessage);
         Assert.Contains("Twins 01 (high).cbz", dialogs.LastMessage);
 
         dialogs.Answer = true;
@@ -373,7 +362,7 @@ public class CompareTests : IDisposable
 
         Assert.Equal(1, back);
         Assert.Contains(toasts, t => t.Item1.StartsWith("Kept"));
-        Assert.False(File.Exists(pathB));                                         // to the Recycle Bin (the file is gone from its folder)
+        Assert.False(File.Exists(pathB));
     }
 
     [Fact]
@@ -437,8 +426,6 @@ public class CompareTests : IDisposable
         Assert.False(context.Issues.Any(i => i.DuplicateAcknowledged));
     }
 
-    // ===== Entry points =====
-
     [Fact]
     public void TheDuplicateReviewRow_ComparesTheKeptCopyWithTheOthers()
     {
@@ -479,11 +466,11 @@ public class CompareTests : IDisposable
         library.CompareRequested += (a, o) => requested = (a, o);
         var rows = new List<IssueListRow> { Row(_a, _seriesId), Row(_b, _seriesId), Row(_c, _seriesId) };
 
-        library.CompareSelectedIssuesCommand.Execute(_a);                       // nothing selected: just the clicked one
+        library.CompareSelectedIssuesCommand.Execute(_a);
         Assert.Null(requested);
         Assert.Contains(toasts, t => t.Item1 == "Select two comics to compare");
 
-        library.Selection.SelectAll(rows);                                      // three selected: still refused
+        library.Selection.SelectAll(rows);
         library.CompareSelectedIssuesCommand.Execute(_a);
         Assert.Null(requested);
 
@@ -497,7 +484,7 @@ public class CompareTests : IDisposable
 
         using (var context = PaperbunkrDb.CreateContext())
         {
-            File.Delete(context.Issues.Single(i => i.Id == _b).FilePath!);      // a missing file is refused
+            File.Delete(context.Issues.Single(i => i.Id == _b).FilePath!);
         }
 
         requested = null;
@@ -514,7 +501,6 @@ public class CompareTests : IDisposable
         shell.Library.CompareSelectedIssuesCommand.CanExecute(_a);
         shell.NeedsReview.CompareRequested += (_, _) => { };
 
-        // The Library raises CompareRequested; the shell listens.
         var rows = new List<IssueListRow> { Row(_a, _seriesId), Row(_b, _seriesId) };
         shell.Library.Selection.SelectAll(rows);
         shell.Library.CompareSelectedIssuesCommand.Execute(_a);
@@ -525,11 +511,11 @@ public class CompareTests : IDisposable
         }
 
         Assert.True(shell.IsCompare);
-        Assert.True(shell.IsInReader);                                              // full-bleed: the rail and status bar hide
+        Assert.True(shell.IsInReader);
         Assert.Same(shell.Compare, shell.ActiveDrillDownContent);
         Assert.True(shell.Compare.IsOpen);
 
-        shell.EscapeCommand.Execute(null);                                          // Escape closes it
+        shell.EscapeCommand.Execute(null);
         for (int i = 0; i < 100 && shell.IsCompare; i++)
         {
             TestDispatcher.Drain();
@@ -539,8 +525,6 @@ public class CompareTests : IDisposable
         Assert.False(shell.IsCompare);
         Assert.False(shell.Compare.IsOpen);
     }
-
-    // ===== On screen =====
 
     [Fact]
     public void TheScreen_ShowsTwoCanvases_LinkedZoom_AndTakesItsKeys()
@@ -552,7 +536,7 @@ public class CompareTests : IDisposable
         var input = ReaderTestInput.Create();
         screen.InputService = input;
         var window = new Avalonia.Controls.Window { Width = 1200, Height = 800, Content = screen };
-        InputHost.Attach(window, input);   // what MainWindow does for the app
+        InputHost.Attach(window, input);
         window.Show();
         try
         {
@@ -564,7 +548,7 @@ public class CompareTests : IDisposable
             Assert.NotNull(canvasB.Page);
             Assert.True(canvasB.IsVisible);
 
-            vm.ZoomLevel = 2.0;                                                     // one shared zoom: both canvases follow
+            vm.ZoomLevel = 2.0;
             TestDispatcher.Drain();
             Assert.Equal(2.0, canvasA.ZoomLevel);
             Assert.Equal(2.0, canvasB.ZoomLevel);

@@ -8,7 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>OPDS 1.2 client pieces (docs/superpowers/specs/2026-10-27-books-slice4c-opds-design.md), on hand-written feeds shaped like Calibre's content server.</summary>
 public class OpdsTests : IDisposable
 {
     private const string AcquisitionFeed = """

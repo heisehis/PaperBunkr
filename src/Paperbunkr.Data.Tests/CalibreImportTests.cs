@@ -6,10 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Calibre import (docs/superpowers/specs/2026-10-27-books-slice4a-calibre-import-design.md). The fixture builds a library with the real
-/// <c>metadata.db</c> table layout (checked against a real Calibre library) and tiny placeholder format files.
-/// </summary>
 public class CalibreImportTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"paperbunkr_calibre_{Guid.NewGuid():N}");
@@ -73,7 +69,6 @@ public class CalibreImportTests : IDisposable
 
     private static string Q(string? value) => value is null ? "null" : "'" + value.Replace("'", "''") + "'";
 
-    /// <summary>Adds one Calibre book with its format files on disk.</summary>
     private void AddBook(
         int id, string title, string author, string[]? formats = null, string? series = null, double index = 1, string[]? tags = null,
         string? publisher = null, string? language = null, string? comments = null, string? isbn = null, int rating = 0, bool cover = false,
@@ -353,7 +348,7 @@ public class CalibreImportTests : IDisposable
         Assert.Equal(2, result.NeedsReview);
         Assert.Contains(result.Review, r => r.Reason == "Same ISBN" && r.Title == "Dune");
         Assert.Contains(result.Review, r => r.Reason == "Same title and author" && r.Title == "Emma");
-        Assert.Equal(3, Db().Books.Count()); // the two existing books plus "Other"; no duplicates of the reviewed ones
+        Assert.Equal(3, Db().Books.Count());
     }
 
     [Fact]
@@ -450,17 +445,12 @@ public class CalibreImportTests : IDisposable
         _calibre = null;
         string db = Path.Combine(_root, "metadata.db");
 
-        // An exclusive hold on the file makes the in-place open fail on some platforms; the copy path must still read it.
         using var hold = new FileStream(db, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = CalibreLibraryReader.Open(_root);
 
         Assert.Equal("Locked", Assert.Single(reader.ReadBooks()).Title);
     }
 
-    /// <summary>
-    /// A smoke test against the developer's own Calibre library when it exists (otherwise a no-op): read-only on Calibre's side, imported into
-    /// this test's scratch database, never the real one.
-    /// </summary>
     [Fact]
     public void RealLibrary_ImportsIntoAScratchDatabase()
     {

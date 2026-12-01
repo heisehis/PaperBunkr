@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.EntityPages;
 
-/// <summary>Per-kind variations, docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §4.</summary>
 public class EntityPageKindTests
 {
     private static EntityPage Page(int appearances, int read, params int?[] years)

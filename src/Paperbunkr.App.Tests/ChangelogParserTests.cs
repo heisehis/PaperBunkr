@@ -2,11 +2,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ChangelogParser"/> (docs/superpowers/specs/2026-09-01-auto-update-and-
-/// changelog-design.md) - pure string parsing, no I/O. Uses inline fixtures rather than reading the
-/// real repo CHANGELOG.md, so these stay independent of that file's future edits.
-/// </summary>
 public class ChangelogParserTests
 {
     [Fact]

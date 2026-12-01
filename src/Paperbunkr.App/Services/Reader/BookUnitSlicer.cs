@@ -5,19 +5,12 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>
-/// One reading unit: the slice of a file's injected markup that one contents entry covers (docs/superpowers/specs/2026-10-27-books-reader-
-/// paged-scroll-modes-design.md §4). <see cref="Start"/>/<see cref="End"/> are offsets into that file's injected HTML, so block ids, and
-/// everything stored against them, are the file's own. <see cref="Fragment"/> is the element id the unit opens with (null for a file's first
-/// unit), which doubles as the position that lands on the unit's start.
-/// </summary>
 public sealed record BookUnit(int FileIndex, int Start, int End, string Title, string? Fragment)
 {
     public string? Slice(string? injectedFileHtml) =>
         injectedFileHtml is null ? null : injectedFileHtml.Substring(Math.Min(Start, injectedFileHtml.Length), Math.Max(0, Math.Min(End, injectedFileHtml.Length) - Start));
 }
 
-/// <summary>Every unit of a book in reading order, plus which unit each contents row opens.</summary>
 public sealed class BookUnitSet
 {
     public BookUnitSet(IReadOnlyList<BookUnit> units, IReadOnlyList<int> rowToUnit)
@@ -28,10 +21,8 @@ public sealed class BookUnitSet
 
     public IReadOnlyList<BookUnit> Units { get; }
 
-    /// <summary>Index = contents row (<see cref="BookTocBuilder.Build"/> order), value = index into <see cref="Units"/>.</summary>
     public IReadOnlyList<int> RowToUnit { get; }
 
-    /// <summary>The unit holding a block of a file: the last of that file's units starting at or before the block; its first unit when the block is unknown.</summary>
     public int UnitOf(int fileIndex, string? injectedFileHtml, string? blockId)
     {
         int first = -1;
@@ -58,7 +49,6 @@ public sealed class BookUnitSet
         return found >= 0 ? found : Math.Max(0, first);
     }
 
-    /// <summary>The first contents row that opens <paramref name="unitIndex"/> (the row the drawer marks active); -1 when none does.</summary>
     public int RowOf(int unitIndex)
     {
         for (int row = 0; row < RowToUnit.Count; row++)
@@ -73,11 +63,8 @@ public sealed class BookUnitSet
     }
 }
 
-/// <summary>Cuts each file at its contents entries' anchors. Content before the first anchor joins the first unit; an anchor that is missing from the markup does not cut, so its row opens the unit it falls in.</summary>
 public static class BookUnitSlicer
 {
-    /// <param name="rows">The book's contents rows, in reading order (<see cref="BookTocBuilder.Build"/>).</param>
-    /// <param name="injectedFiles">Each file's markup with the reader's block ids already injected; null for a file without markup.</param>
     public static BookUnitSet Build(IReadOnlyList<BookTocEntry> rows, IReadOnlyList<string?> injectedFiles)
     {
         var units = new List<BookUnit>();
@@ -89,7 +76,6 @@ public static class BookUnitSlicer
             int length = html?.Length ?? 0;
             var fileRows = Enumerable.Range(0, rows.Count).Where(r => rows[r].ChapterIndex == file).ToList();
 
-            // Cut points: 0 for the first row (its preamble joins it), then each later row's element start, kept only when it moves forward.
             var cuts = new List<(int Start, string Title, string? Fragment)>();
             var rowCut = new Dictionary<int, int>();
             foreach (int r in fileRows)
@@ -124,7 +110,6 @@ public static class BookUnitSlicer
         return new BookUnitSet(units, rowToUnit);
     }
 
-    /// <summary>Where the tag carrying <paramref name="fragment"/> opens; -1 when the anchor is not in the markup (so it does not cut).</summary>
     private static int ElementStart(string? html, string? fragment)
     {
         if (html is null || fragment is null)

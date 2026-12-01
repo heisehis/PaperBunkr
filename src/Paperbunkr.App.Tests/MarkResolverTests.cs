@@ -4,22 +4,16 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="MarkResolver"/> - alias tables + bundled-asset resolution for the brand / metadata
-/// iconography (docs/superpowers/specs/2026-08-28-brand-metadata-iconography-design.md). Runs under
-/// <see cref="AvaloniaTestCollection"/> because the resolver reads <c>avares://</c> assets at
-/// construction.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MarkResolverTests
 {
     private readonly MarkResolver _r = new();
 
     [Theory]
-    [InlineData("AniList")]       // has a bundled SVG
+    [InlineData("AniList")]
     [InlineData("MyAnimeList")]
     [InlineData("ComicVine")]
-    [InlineData("Prowlarr")]      // the Connections "Download automation" rows
+    [InlineData("Prowlarr")]
     [InlineData("qBittorrent")]
     public void ResolveService_KnownWithAsset_IsSvg(string id)
     {
@@ -54,15 +48,11 @@ public class MarkResolverTests
     [Fact]
     public void ResolvePublisher_KnownButNoAsset_IsColouredLetterMark()
     {
-        // DSTLRY is in publisher-aliases.tsv but has neither a curated SVG nor a file in the CE pack.
         var spec = _r.ResolvePublisher("DSTLRY");
         Assert.Equal(MarkKind.LetterMark, spec.Kind);
         Assert.Equal("D", spec.Text);
         Assert.NotNull(spec.Background);
     }
-
-    // --- CE publisher raster pack (docs/superpowers/specs/2026-09-25-publisher-icons-and-reader-
-    //     textures-design.md §A2) ---
 
     [Fact]
     public void ResolvePublisher_NotInTableButInThePack_IsARaster()
@@ -75,7 +65,6 @@ public class MarkResolverTests
     [Fact]
     public void ResolvePublisher_HashAliasFilename_ResolvesAndOpens()
     {
-        // "12bis#12 Bis.png" - the '#' must survive the avares URI round-trip.
         var spec = _r.ResolvePublisher("12 Bis");
         Assert.Equal(MarkKind.Raster, spec.Kind);
         using var stream = Avalonia.Platform.AssetLoader.Open(new Uri(spec.AssetPath!));
@@ -118,7 +107,6 @@ public class MarkResolverTests
     [Fact]
     public void ResolvePublisher_DatedOnlyPublisher_WithoutAYear_StillGetsARasterNotAChip()
     {
-        // The pack only has a dated "(2019 - 2021)" file for this one: no year -> newest era, not plain text.
         var spec = _r.ResolvePublisher("Comic Kairakuten BEAST");
         Assert.Equal(MarkKind.Raster, spec.Kind);
         Assert.Equal(MarkKind.Raster, _r.ResolvePublisher("Comic Kairakuten BEAST", 2020).Kind);
@@ -141,9 +129,6 @@ public class MarkResolverTests
     [InlineData("year 0", "year-zero")]
     public void ResolveFormat_CeAliases_ResolveToPictogram(string input, string stem)
     {
-        // Every comic-format row ships a hand-drawn SVG pictogram (via the tsv's `asset` column).
-        // These carry their own category-hued colour, so - unlike a mono service/publisher mark -
-        // they resolve with no Foreground tint and render as-is.
         var spec = _r.ResolveFormat(input);
         Assert.Equal(MarkKind.SvgAsset, spec.Kind);
         Assert.Equal($"avares://Paperbunkr.App/Assets/Marks/Formats/{stem}.svg", spec.AssetPath);
@@ -225,12 +210,9 @@ public class MarkResolverTests
         Assert.Equal(MarkKind.None, _r.ResolveLanguage(null).Kind);
     }
 
-    // --- Reading status / scan group (docs/superpowers/specs/2026-09-04-detail-screen-icons-
-    //     and-glyphs-design.md §8) ---
-
     [Theory]
     [InlineData("Reading", "Reading")]
-    [InlineData("reading", "Reading")]          // case-insensitive
+    [InlineData("reading", "Reading")]
     [InlineData("ReReading", "Re-reading")]
     [InlineData("Completed", "Completed")]
     [InlineData("Paused", "On Hold")]
@@ -273,16 +255,13 @@ public class MarkResolverTests
         Assert.Equal(MarkKind.None, _r.ResolveScanGroup(value).Kind);
     }
 
-    // --- Book-format aliases (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-
-    //     design.md Part 2 §B) - so the band's Format mark renders a glyph for EPUB/PDF/etc ---
-
     [Theory]
     [InlineData("EPUB")]
     [InlineData("epub")]
     [InlineData("PDF")]
     [InlineData("FB2")]
     [InlineData("MOBI")]
-    [InlineData("azw3")]   // MOBI alias
+    [InlineData("azw3")]
     [InlineData("CBZ")]
     [InlineData("CBR")]
     public void ResolveFormat_BookFormats_RenderAGlyph(string format)
@@ -294,14 +273,11 @@ public class MarkResolverTests
         Assert.NotNull(spec.Glyph);
     }
 
-    // --- Canonical age-rating list for the metadata editors' Age Rating dropdown
-    //     (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md §4.3) ---
-
     [Fact]
     public void AgeRatingCanonicals_ContainsCanonicalSpellings_NotAliases()
     {
         Assert.Contains("Mature 17+", _r.AgeRatingCanonicals);
         Assert.Contains("Everyone", _r.AgeRatingCanonicals);
-        Assert.DoesNotContain("m17", _r.AgeRatingCanonicals);   // an alias, not a canonical
+        Assert.DoesNotContain("m17", _r.AgeRatingCanonicals);
     }
 }

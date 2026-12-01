@@ -3,10 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Splash;
 
-/// <summary>
-/// What <c>splash-theme.json</c> holds: the current theme's palette, plus the light and dark themes Auto mode would switch to and the
-/// Auto settings, so the splash can show the theme this launch will actually open with.
-/// </summary>
 public sealed record SplashThemeSnapshot(
     ThemeAutoMode AutoMode,
     int DarkHour,
@@ -15,7 +11,6 @@ public sealed record SplashThemeSnapshot(
     SplashPalette? Light,
     SplashPalette? Dark);
 
-/// <summary>Picks the splash palette for this launch. Pure: the OS preference and the hour are passed in.</summary>
 public static class SplashThemeChooser
 {
     public static SplashPalette Choose(SplashThemeSnapshot? snapshot, PlatformThemeVariant? osVariant, int hour)

@@ -4,7 +4,6 @@ using Paperbunkr.Data.ComicVine;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>Fixture-based (no live network): parsing, pagination, error mapping and priority for <see cref="ComicVineClient"/>.</summary>
 public class ComicVineClientTests
 {
     private sealed class FakeHandler(Func<HttpRequestMessage, (HttpStatusCode Status, string Body)> respond) : HttpMessageHandler
@@ -61,7 +60,7 @@ public class ComicVineClientTests
         Assert.Null(volumes[1].Publisher);
         var url = handler.Requests[0].RequestUri!.OriginalString;
         Assert.Contains("/volumes/?api_key=KEY", url);
-        Assert.Contains("filter=name:Spawn%20%26%20co", url);   // query is escaped, not concatenated raw
+        Assert.Contains("filter=name:Spawn%20%26%20co", url);
         Assert.Contains("&field_list=", url);
         Assert.Contains(",description", url);
     }
@@ -99,12 +98,12 @@ public class ComicVineClientTests
 
         var issues = await client.GetVolumeIssuesAsync(9, CancellationToken.None);
 
-        Assert.Equal(2, issues.Count);                         // the row without an id is skipped
-        Assert.Equal("0", issues[0].IssueNumber);              // trimmed, kept as text
+        Assert.Equal(2, issues.Count);
+        Assert.Equal("0", issues[0].IssueNumber);
         Assert.Equal(new DateTime(2026, 9, 16), issues[0].StoreDate);
-        Assert.Equal("http://x/s.jpg", issues[0].ImageUrl);    // falls back to small_url
+        Assert.Equal("http://x/s.jpg", issues[0].ImageUrl);
         Assert.Equal("Annual 1", issues[1].IssueNumber);
-        Assert.Null(issues[1].StoreDate);                      // ComicVine's "0000-00-00" is not a date
+        Assert.Null(issues[1].StoreDate);
         Assert.Equal(new DateTime(2026, 10, 1), issues[1].CoverDate);
     }
 
@@ -144,12 +143,12 @@ public class ComicVineClientTests
     [Fact]
     public async Task HttpFailure_AndGarbageBody_BothBecomeComicVineException()
     {
-        ComicVineClient.RetryDelay = TimeSpan.Zero;   // both paths now retry once - keep the test fast
+        ComicVineClient.RetryDelay = TimeSpan.Zero;
         try
         {
             var (failing, failingHandler) = Make(_ => (HttpStatusCode.InternalServerError, "boom"));
             await Assert.ThrowsAsync<ComicVineException>(() => failing.SearchVolumesAsync("x", CancellationToken.None));
-            Assert.Equal(2, failingHandler.Requests.Count);   // retried once, then gave up
+            Assert.Equal(2, failingHandler.Requests.Count);
 
             var (garbage, garbageHandler) = Make(_ => (HttpStatusCode.OK, "<html>not json</html>"));
             await Assert.ThrowsAsync<ComicVineException>(() => garbage.SearchVolumesAsync("x", CancellationToken.None));
@@ -164,10 +163,6 @@ public class ComicVineClientTests
     [Fact]
     public async Task GetAsync_RetriesOnceOnTransientFailure_ThenSucceeds()
     {
-        // docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-design.md §2.2 - CE's real
-        // __get_dom retries the whole request exactly once after a flat 2.5s sleep on any transport/
-        // parse-level failure. Verified here with a stateful handler: fails the first call, succeeds
-        // the second.
         ComicVineClient.RetryDelay = TimeSpan.Zero;
         try
         {
@@ -192,8 +187,6 @@ public class ComicVineClientTests
     [Fact]
     public async Task GetAsync_ANonOneStatusCode_IsNotRetried_ItsARealAnswer()
     {
-        // A well-formed response with a non-1 status_code (e.g. a rejected key) is an API-level answer,
-        // not a transport failure - it must not consume the retry budget.
         var (client, handler) = Make(_ => (HttpStatusCode.OK, """{"status_code":100,"error":"Invalid API Key","results":[]}"""));
 
         await Assert.ThrowsAsync<ComicVineException>(() => client.SearchVolumesAsync("x", CancellationToken.None));
@@ -242,14 +235,12 @@ public class ComicVineClientTests
         Assert.Equal(new[] { new ComicVineIdName(601, "Spawn"), new ComicVineIdName(602, "Sam") }, details.Characters);
         Assert.Empty(details.Teams);
         Assert.Equal(new[] { new ComicVineIdName(701, "Rat City") }, details.Locations);
-        // "writer, artist" -> Writer AND (Penciller + Inker from "artist" fanning out to both,
-        // cvdb.py:663-667 verified) - three credit rows for Todd, not one.
         Assert.Equal(3, details.Credits.Count(c => c.Name == "Todd"));
         Assert.Contains(new ComicVineCredit("Todd", "Writer", CreatorExternalId: 801), details.Credits);
         Assert.Contains(new ComicVineCredit("Todd", "Penciller", CreatorExternalId: 801), details.Credits);
         Assert.Contains(new ComicVineCredit("Todd", "Inker", CreatorExternalId: 801), details.Credits);
         Assert.Contains(new ComicVineCredit("Greg", "Colorist", CreatorExternalId: 802), details.Credits);
-        Assert.Contains(details.Credits, c => c.Name == "Nobody" && c.Field is null);   // a role with no Paperbunkr equivalent is kept, unmapped
+        Assert.Contains(details.Credits, c => c.Name == "Nobody" && c.Field is null);
         Assert.Contains("/issue/4000-4321/", handler.Requests[0].RequestUri!.OriginalString);
     }
 
@@ -279,8 +270,8 @@ public class ComicVineClientTests
         });
 
         var all = await ((IComicVineVolumeSearch)client).SearchVolumesAsync("Captain America", 300, CancellationToken.None);
-        Assert.Equal(250, all.Count);                                            // stops at ComicVine's own total
-        Assert.Equal(3, handler.Requests.Count);                                 // 100 + 100 + 50
+        Assert.Equal(250, all.Count);
+        Assert.Equal(3, handler.Requests.Count);
         Assert.All(handler.Requests, r => Assert.Contains("limit=", r.RequestUri!.OriginalString));
 
         var (capped, cappedHandler) = Make(request =>
@@ -290,7 +281,7 @@ public class ComicVineClientTests
             return (HttpStatusCode.OK, Ok(Page(offset, int.Parse(query["limit"]!)), total: 1000, offset: offset));
         });
         var some = await ((IComicVineVolumeSearch)capped).SearchVolumesAsync("x", 150, CancellationToken.None);
-        Assert.Equal(150, some.Count);                                           // the cap is honoured even when ComicVine has more
+        Assert.Equal(150, some.Count);
         Assert.Equal(2, cappedHandler.Requests.Count);
     }
 
@@ -310,7 +301,7 @@ public class ComicVineClientTests
 
         var releases = await ((IPullListSource)client).GetReleasesAsync(new DateTime(2026, 9, 23), new DateTime(2026, 10, 21), CancellationToken.None);
 
-        Assert.Equal(new[] { 901, 903 }, releases.Select(r => r.IssueId));                  // 902 has no store date
+        Assert.Equal(new[] { 901, 903 }, releases.Select(r => r.IssueId));
         Assert.Equal(new PullListEntry(901, 10, "Spawn", "350", new DateTime(2026, 9, 30), new DateTime(2026, 10, 1), "http://x/s.jpg"), releases[0]);
         var first = handler.Requests[0].RequestUri!.OriginalString;
         Assert.Contains("/issues/?api_key=KEY", first);

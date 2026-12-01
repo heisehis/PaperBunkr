@@ -31,29 +31,10 @@ public partial class BookReaderScreen : UserControl
         _bookInput = new AttachedInputRegistration(this, InputScope.BookReader, OnBookInputAction, service: _input, focusRoot: () => this);
         _input.BindingsChanged += (_, _) => PushBoundKeys();
 
-        // Default WebView2 UserDataFolder is next to the EXE. A per-machine install (installer/
-        // Installer.iss DefaultDirName={autopf} → Program Files) is not writable by a standard,
-        // non-elevated user, so CoreWebView2Environment creation throws
-        // UnauthorizedAccessException/E_ACCESSDENIED at WebView2HwndAdapter.CreateBuilder before
-        // any navigation happens - confirmed via a real user crash report on a Program-Files
-        // install. Redirect to a per-user, always-writable folder instead.
         ReaderWebView.EnvironmentRequested += OnReaderWebViewEnvironmentRequested;
 
-        // SizeChanged alone isn't reliable for the very first time this screen becomes visible:
-        // if this control was already measured with its final size while IsVisible was still
-        // false (its ContentControl's Content is bound eagerly from app startup, same as every
-        // other screen), the size never actually *changes* when it's shown, so SizeChanged never
-        // fires - leaving BookReaderScreenViewModel.RecomputeCurrentPage stuck behind its
-        // viewport-not-yet-known guard and the reader blank. Loaded fires whenever this control is
-        // attached and laid out, regardless of whether its size changed, so it closes that gap
-        // without needing to know which of Avalonia's measure-while-hidden behaviors is in play.
         Loaded += OnLoaded;
 
-        // The rail-nav screen switcher never destroys/recreates screens (MainWindow.axaml just
-        // toggles a ContentControl's content) - same reasoning ReaderScreen.axaml.cs's own
-        // DataContextChanged wiring documents. DataContext is set once, at startup, to a single
-        // long-lived BookReaderScreenViewModel reused across every LoadBook call, so a one-time
-        // PropertyChanged hook here is enough - it doesn't need to re-fire per book.
         DataContextChanged += OnDataContextChanged;
     }
 
@@ -67,7 +48,6 @@ public partial class BookReaderScreen : UserControl
 
     private bool _isPageReady;
 
-    /// <summary>A block to scroll/page to once the reading pane is next ready - see <see cref="OnPositionRestoreRequested"/>'s own doc comment.</summary>
     private string? _pendingScrollBlockId;
 
     private void OnDataContextChanged(object? sender, EventArgs e)
@@ -100,11 +80,6 @@ public partial class BookReaderScreen : UserControl
         PushMarginNotes();
     }
 
-    /// <summary>
-    /// Parses a <see cref="HighlightScript"/>-sent message (docs/superpowers/specs/2026-09-02-books-
-    /// reflow-reader-webview-redesign-design.md) and translates its WebView-local rect into
-    /// <c>RootGrid</c>'s coordinate space via <c>ReaderWebView.TranslatePoint</c>.
-    /// </summary>
     private async void OnReaderWebMessageReceived(object? sender, WebMessageReceivedEventArgs e)
     {
         if (_viewModel is null || string.IsNullOrEmpty(e.Body))
@@ -118,10 +93,6 @@ public partial class BookReaderScreen : UserControl
 
         if (type == "contentTap")
         {
-            // Restores the reading pane's tap-to-toggle-chrome interaction (docs/superpowers/specs/
-            // 2026-09-02-books-reflow-reader-webview-redesign-design.md) - see HighlightScript's own
-            // doc comment on why this moved to a JS message instead of an Avalonia PointerPressed
-            // handler.
             _viewModel.ToggleChromeCommand.Execute(null);
             return;
         }
@@ -134,8 +105,6 @@ public partial class BookReaderScreen : UserControl
 
         if (type == "pointer")
         {
-            // The page now fills the window (books redesign §5.1), so pointer moves over it never reach RootGrid: the page script forwards
-            // them (throttled), with whether the pointer is near the top or bottom edge, which is what brings the clusters back.
             _viewModel.NotifyPointerActivity(root.TryGetProperty("edge", out var edge) && edge.GetBoolean());
             return;
         }
@@ -184,14 +153,12 @@ public partial class BookReaderScreen : UserControl
 
         if (type == "page")
         {
-            // Paged mode: which screen page of the unit is showing, for the footer.
             _viewModel.OnScreenPage(root.GetProperty("page").GetInt32(), root.GetProperty("count").GetInt32());
             return;
         }
 
         if (type == "turn")
         {
-            // A page turn the page asked for (wheel, the ruler running off the page): the same path as the Next/Previous keys, so unit boundaries work.
             if (root.GetProperty("dir").GetInt32() > 0)
             {
                 _ = NextPageAsync();
@@ -206,7 +173,6 @@ public partial class BookReaderScreen : UserControl
 
         if (type == "key")
         {
-            // A key the page swallowed because the input service has it bound in the book reader (see HighlightScript's keydown listener): resolve it like any other key.
             string jsKey = root.TryGetProperty("key", out var keyProp) ? keyProp.GetString() ?? string.Empty : string.Empty;
             if (WebKeyMap.TryFromJsKey(jsKey, out var key))
             {
@@ -219,10 +185,6 @@ public partial class BookReaderScreen : UserControl
 
         if (type == "position")
         {
-            // Topmost-visible-block report (docs/superpowers/specs/2026-09-07-books-reader-
-            // pagination-and-position-fix-design.md) - fired on every page-turn and from a debounced
-            // scroll listener in the vertical-scroll fallback mode (see HighlightScript's own
-            // pbSchedulePositionCapture/pbReportPosition).
             _viewModel.OnPositionCaptured(
                 root.GetProperty("blockId").GetString() ?? string.Empty,
                 root.GetProperty("fraction").GetDouble(),
@@ -253,7 +215,6 @@ public partial class BookReaderScreen : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // Books redesign §5.1-5.2: the page edges and folio follow the place; the clusters follow the chrome state.
         if (e.PropertyName == nameof(BookReaderScreenViewModel.ProgressLabel))
         {
             PushPaperState();
@@ -273,7 +234,6 @@ public partial class BookReaderScreen : UserControl
         }
         else if (e.PropertyName == nameof(BookReaderScreenViewModel.Layout))
         {
-            // Re-render the unit in the other layout and come back to the same block (spec §5).
             string? block = _viewModel!.CurrentBlockId;
             PushCurrentChapterHtml();
             OnPositionRestoreRequested(block);
@@ -296,7 +256,6 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>Applies the ruler state to the page; line height follows the font size and spacing, so it is re-sent when those change too (see <see cref="OnSettingsPropertyChanged"/>).</summary>
     private void PushRuler()
     {
         if (_viewModel is null || !_isPageReady)
@@ -349,7 +308,6 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>Shows or hides the in-page jump-back chip to match the view model; re-run after each chapter load, since a new document starts without it.</summary>
     private void PushJumpBackChip()
     {
         if (_viewModel is null || !_isPageReady)
@@ -362,15 +320,6 @@ public partial class BookReaderScreen : UserControl
             $"if (window.pbSetJumpChip) window.pbSetJumpChip({JsonSerializer.Serialize(label)}, {JsonSerializer.Serialize(_viewModel.JumpBackHint)});");
     }
 
-    /// <summary>
-    /// Books reflow reader WebView redesign (docs/superpowers/specs/2026-09-02-books-reflow-reader-
-    /// webview-redesign-design.md, Step 6) - any font/spacing/theme slider or preset change re-injects
-    /// the CSS variable layer live, without a full chapter reload (which would flicker and reset
-    /// scroll position). <c>BookReaderSettings</c> raises a change for every one of the properties
-    /// <see cref="BuildTypographyCss"/> reads (FontSize, FontFamilyOption, LineSpacing, Theme,
-    /// CharacterSpacing, WordSpacing, ParagraphSpacing, PageMargin), so reacting to all of them
-    /// uniformly here (rather than filtering by name) is correct, not just simpler.
-    /// </summary>
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         PushTypographyCss();
@@ -381,12 +330,6 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>
-    /// Loads the current reading unit into the page (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §5.1). One DOM shape for
-    /// both layouts: <c>#pb-viewport</c> is the fixed frame, <c>#pb-content</c> the flowing text. Paged mode lays the text out as one ordinary column and
-    /// lets <see cref="HighlightScript"/>'s <c>pbApplyPagination</c> cut it into whole-line pages; scroll mode scrolls the viewport. CSS columns are not used:
-    /// three attempts at them (2026-09-02 to 09-07) all showed the next column bleeding in at the edge inside this WebView.
-    /// </summary>
     private void PushCurrentChapterHtml()
     {
         string? chapterHtml = _viewModel?.CurrentChapterHtml;
@@ -397,7 +340,6 @@ public partial class BookReaderScreen : UserControl
 
         _isPageReady = false;
 
-        // Paged: the viewport never scrolls (pages are a translate plus a clip) and a picture is never taller than a page, so it always fits on one.
         bool paged = _viewModel.IsPaged;
         string modeCss = paged
             ? """
@@ -410,10 +352,6 @@ public partial class BookReaderScreen : UserControl
         var motion = Controls.MotionTokens.Get(Theming.Motion.MotionRole.Replace);
         int motionMs = motion.AllowsTransform ? (int)motion.Fade.TotalMilliseconds : 0;
 
-        // pb-base-style: pagination mechanics only, never changes. pb-user-style: the live typography/
-        // theme layer (Step 6 of the parent WebView redesign) - baked in here for the *initial* render
-        // of each chapter (no NavigationCompleted race to wait out), then re-injected in place via
-        // InvokeScript by PushTypographyCss whenever a setting changes without needing a full reload.
         string document = $$"""
             <!DOCTYPE html>
             <html lang="{{Services.Reader.BookReaderCss.LanguageAttribute(_viewModel.BookLanguage)}}">
@@ -476,16 +414,6 @@ public partial class BookReaderScreen : UserControl
     }
 
 
-    // Books reflow reader WebView redesign (docs/superpowers/specs/2026-09-02-books-reflow-reader-
-    // webview-redesign-design.md, Step 7). Selection capture: on mouseup inside #pb-content, resolves
-    // the selection to a single BlockIdInjector block + a character offset/length within that block's
-    // own text content (via a TreeWalker over text nodes, not raw innerHTML indices, since HTML tags
-    // don't count as characters) - single-block selections only, a real documented limitation, not
-    // a silent mishandling of cross-block drags. pbApplyHighlights/pbClearHighlights re-render the
-    // full highlight set from scratch (unwrap-then-rewrap) rather than incrementally patching - a
-    // chapter's highlight count is small enough that this is simpler and more robust than tracking
-    // incremental DOM diffs. Both selection and highlight-tap message the host via invokeCSharpAction
-    // (Avalonia.Controls.WebView's own JS bridge global, not the raw WebView2 API).
     private const string HighlightScript = """
         function pbBlockOf(node) {
             while (node && node.nodeType !== 1) node = node.parentNode;
@@ -1015,7 +943,6 @@ public partial class BookReaderScreen : UserControl
         pbReportPosition();
         """;
 
-    /// <summary>Re-renders every highlight in the current chapter from scratch - called after the chapter's initial load and after any create/delete, per <see cref="HighlightScript"/>'s own doc comment on why "clear and reapply" beats incremental patching here.</summary>
     private void ApplyHighlightsToWebView()
     {
         if (_viewModel is null)
@@ -1027,16 +954,8 @@ public partial class BookReaderScreen : UserControl
         _ = ReaderWebView.InvokeScript($"if (window.pbApplyHighlights) window.pbApplyHighlights({JsonSerializer.Serialize(json)});");
     }
 
-    /// <summary>
-    /// The three-layer CSS injection's "after" layer (docs/superpowers/specs/2026-09-02-books-reflow-
-    /// reader-webview-redesign-design.md, Step 6) - declares <c>--pb-*</c> custom properties AND
-    /// forces them onto <c>#pb-content</c>/its paragraphs with <c>!important</c>. Bare variable
-    /// declarations alone wouldn't override a real EPUB chapter's own hardcoded <c>color</c>/
-    /// <c>font-family</c> - this is the design's explicitly-called-out nuance, not an oversight.
-    /// </summary>
     private static string BuildTypographyCss(BookReaderSettings settings)
     {
-        // The CSS itself is built by BookReaderCss so every rule is unit-testable without the WebView.
         return Services.Reader.BookReaderCss.Build(new Services.Reader.BookReaderCssInput(
             Services.Reader.BookReaderCss.FontStack(settings.FontFamilyOption, settings.CustomFont),
             settings.FontSize,
@@ -1050,7 +969,6 @@ public partial class BookReaderScreen : UserControl
             settings.Justify,
             settings.Hyphenate,
             settings.UsePublisherStyles,
-            // Books redesign §5.1: paper on a desk, except OLED Black and High Contrast, which keep the whole window as page.
             Paper: settings.Theme is not (BookTheme.OledBlack or BookTheme.HighContrast),
             Accent: Application.Current?.TryGetResource("PbAccentColor", null, out object? accent) == true && accent is Color accentColor
                 ? $"#{accentColor.R:X2}{accentColor.G:X2}{accentColor.B:X2}"
@@ -1058,11 +976,6 @@ public partial class BookReaderScreen : UserControl
             UiFont: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"));
     }
 
-    /// <summary>
-    /// The paper's page script (books redesign §5.1): page-edge widths and the folio (set from C# as the place changes), margin notes beside
-    /// the lines they belong to (when the window is wide enough; below that the existing dot after a noted highlight stays the only mark), and
-    /// pointer forwarding so moving to the top or bottom edge brings the reader's clusters back (the WebView swallows pointer events).
-    /// </summary>
     private const string PaperScript = """
         (function () {
             window.pbSetEdges = function (left, right) {
@@ -1129,8 +1042,6 @@ public partial class BookReaderScreen : UserControl
         })();
         """;
 
-    /// <summary>Pushes the page-edge widths and the folio for the current place (books redesign §5.1). Edges only in paged mode, 2-24 px,
-    /// proportional to the book read before and after this page.</summary>
     private void PushPaperState()
     {
         if (_viewModel is null || !_isPageReady)
@@ -1146,7 +1057,6 @@ public partial class BookReaderScreen : UserControl
         _ = ReaderWebView.InvokeScript(script);
     }
 
-    /// <summary>Pushes this unit's noted highlights for the margin (books redesign §5.1).</summary>
     private void PushMarginNotes()
     {
         if (_viewModel is null || !_isPageReady)
@@ -1180,28 +1090,15 @@ public partial class BookReaderScreen : UserControl
         }
 
         string css = BuildTypographyCss(_viewModel.Settings);
-        // Font-size/spacing changes reflow the chapter's content, changing how many columns it spans
-        // in paged mode - re-run pbApplyPagination right after so window.pbPageCount/pbCurrentPage
-        // stay correct instead of drifting stale until the next explicit page-turn (docs/superpowers/
-        // specs/2026-09-07-books-reader-pagination-and-position-fix-design.md). A no-op in scroll mode
-        // (pbApplyPagination itself checks window.pbPageMode).
         string script = "var el = document.getElementById('pb-user-style'); if (el) el.textContent = " + JsonSerializer.Serialize(css) +
             "; if (window.pbApplyPagination) window.pbApplyPagination();";
         _ = ReaderWebView.InvokeScript(script);
     }
 
-    // "moved:<fraction>" reports the new page/scroll position after a successful within-chapter
-    // page-turn; "end"/"start" means the WebView is already at that chapter's boundary - the caller
-    // falls back to the ViewModel's chapter-advance commands in that case. window.pbNextPage/
-    // pbPreviousPage (HighlightScript) pick the column-transform or vertical-scroll implementation
-    // based on window.pbPageMode - see PushCurrentChapterHtml's own doc comment.
     private const string NextPageScript = "window.pbNextPage();";
 
     private const string PreviousPageScript = "window.pbPreviousPage();";
 
-    // ReaderChrome.PreviousRequested/NextRequested (docs/superpowers/specs/2026-09-03-books-reader-
-    // hud-redesign-design.md) - plain EventHandler, not RoutedEventArgs, since these fire from the
-    // shared control's own Click handling rather than a Button.Click routed event on this screen.
     private async void OnNextButtonClick(object? sender, EventArgs e) => await NextPageAsync();
 
     private async void OnPreviousButtonClick(object? sender, EventArgs e) => await PreviousPageAsync();
@@ -1210,13 +1107,10 @@ public partial class BookReaderScreen : UserControl
 
     private async void OnClusterPreviousRequested(object? sender, RoutedEventArgs e) => await PreviousPageAsync();
 
-    // --- floating clusters (books redesign §5.2) ---
-
     private Reader.ClusterWindowController? _navigateWindow;
     private Reader.ClusterWindowController? _actionsWindow;
     private Reader.ClusterWindowController? _pageWindow;
 
-    /// <summary>Shows the three clusters, each in its own owned window, while the chrome is visible and the screen is on screen; hides them otherwise.</summary>
     private void SyncClusters()
     {
         if (_navigateWindow is null)
@@ -1234,7 +1128,7 @@ public partial class BookReaderScreen : UserControl
         bool show = _viewModel is { IsChromeVisible: true } && IsEffectivelyVisible && VisualRoot is not null;
         if (!show)
         {
-            _viewModel?.SetPointerOverChrome(false); // a closing window may not report the pointer leaving
+            _viewModel?.SetPointerOverChrome(false);
         }
         if (show != _navigateWindow.IsOpen)
         {
@@ -1247,12 +1141,6 @@ public partial class BookReaderScreen : UserControl
         _pageWindow!.SetOpen(show);
     }
 
-    /// <summary>
-    /// Shared with the Right-arrow/PageDown keyboard path (<see cref="OnRootKeyDown"/>/
-    /// <see cref="HighlightScript"/>'s <c>pageTurn</c> message) so both routes to "next page" - mouse
-    /// click and keyboard, chrome-focused or WebView-focused - go through identical logic instead of
-    /// two copies that could quietly drift apart.
-    /// </summary>
     private async System.Threading.Tasks.Task NextPageAsync()
     {
         string? result = DecodeScriptResult(await ReaderWebView.InvokeScript(NextPageScript));
@@ -1270,7 +1158,6 @@ public partial class BookReaderScreen : UserControl
         ApplyScrollResult(result);
     }
 
-    /// <summary>Shared with the Left-arrow/PageUp keyboard path - see <see cref="NextPageAsync"/>'s own doc comment for why this is a shared method rather than duplicated per input source.</summary>
     private async System.Threading.Tasks.Task PreviousPageAsync()
     {
         string? result = DecodeScriptResult(await ReaderWebView.InvokeScript(PreviousPageScript));
@@ -1288,29 +1175,9 @@ public partial class BookReaderScreen : UserControl
         ApplyScrollResult(result);
     }
 
-    /// <summary>
-    /// <see cref="NativeWebView.InvokeScript"/> hands back WebView2's raw
-    /// <c>ExecuteScriptAsync</c> result verbatim (confirmed via <c>ildasm</c> against the installed
-    /// 12.1.0 assembly, not assumed: <c>WebView2BaseAdapter.InvokeScript</c>'s completion handler
-    /// calls <c>TaskCompletionSource.TrySetResult</c> directly on the COM callback's
-    /// <c>resultObjectAsJson</c> argument, with no decoding step anywhere in that path) - i.e. a
-    /// *JSON-encoded* string, not the bare JS string <see cref="NextPageScript"/>/
-    /// <see cref="PreviousPageScript"/> actually return. A JS string result of <c>"end"</c> arrives
-    /// here as the 5-character literal <c>"end"</c> (with its quotes), so every direct comparison
-    /// below this call used to silently never match - the chapter-boundary fallback
-    /// (<c>NextPageCommand</c>/<c>PreviousPageCommand</c>) never fired, which is exactly what "the
-    /// next page button doesn't work" looks like on a book whose first chapter is a short cover
-    /// page with nothing to scroll (the very first click already hits "end").
-    /// </summary>
     private static string? DecodeScriptResult(string? raw) =>
         raw is null ? null : JsonSerializer.Deserialize<string>(raw);
 
-    /// <summary>
-    /// Known Step 5 simplification: <c>CanGoPrevious</c> stays driven by the ViewModel's chapter
-    /// history (unchanged from before) rather than also tracking "scrolled partway into this chapter,
-    /// so Previous should be enabled even with empty history" - that needs the position/locator work
-    /// in Step 8 to track cleanly. Documented gap, not silently dropped.
-    /// </summary>
     private void ApplyScrollResult(string result)
     {
         if (_viewModel is null || !result.StartsWith("moved:", StringComparison.Ordinal))
@@ -1324,7 +1191,6 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>Pixels from the top within which a pointer move is treated as "near the top edge" for chrome auto-hide reveal (docs/superpowers/specs/2026-09-01-books-reader-ergonomics-and-annotations-design.md) - roughly the height of the top chrome bar itself.</summary>
     private const double AutoHideRevealZonePixels = 60;
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
@@ -1341,21 +1207,13 @@ public partial class BookReaderScreen : UserControl
         PushJumpBackChip();
         PushPaperState();
         PushMarginNotes();
-        SyncClusters(); // the screen is certainly on screen once its page has loaded
+        SyncClusters();
         PushRuler();
         PushAutoScroll();
         PushSpeechPill();
         FlushPendingScroll();
     }
 
-    /// <summary>
-    /// The ViewModel wants the reading pane scrolled/paged to a specific block - resume-on-load, a
-    /// bookmark jump, a highlight jump (docs/superpowers/specs/2026-09-07-books-reader-pagination-and-
-    /// position-fix-design.md). Fired *after* <c>RecomputeCurrentPage()</c> already ran, so
-    /// <see cref="_isPageReady"/> correctly reflects whether a chapter reload is now in flight (set
-    /// false by <see cref="PushCurrentChapterHtml"/> if <c>CurrentChapterHtml</c> changed) or the
-    /// target chapter was already the one on screen (no reload, DOM still there right now).
-    /// </summary>
     private void OnPositionRestoreRequested(string? blockId)
     {
         _pendingScrollBlockId = blockId;
@@ -1363,8 +1221,6 @@ public partial class BookReaderScreen : UserControl
         {
             FlushPendingScroll();
         }
-
-        // else: OnReaderNavigationCompleted flushes it once the new chapter finishes loading.
     }
 
     private void FlushPendingScroll()
@@ -1382,10 +1238,6 @@ public partial class BookReaderScreen : UserControl
 
     private OverlayHostWindow? _highlightWindow;
 
-    /// <summary>
-    /// Shows the highlight colour / note / Look up card in an owned window under the selection. A Popup is embedded in the window (Win32PlatformOptions.OverlayPopups) and so is covered by the
-    /// NativeWebView; an owned window is not. Clicking anywhere else (the page, another window) deactivates it, which dismisses it like the old light-dismiss.
-    /// </summary>
     private void SetHighlightPopupOpen(bool open)
     {
         if (!open)
@@ -1446,7 +1298,6 @@ public partial class BookReaderScreen : UserControl
     {
         base.OnDetachedFromVisualTree(e);
         CloseHighlightWindow();
-        // Leaving the reader: the cluster windows go with it.
         _navigateWindow?.SetOpen(false);
         _actionsWindow?.SetOpen(false);
         _pageWindow?.SetOpen(false);
@@ -1456,7 +1307,6 @@ public partial class BookReaderScreen : UserControl
     {
         base.OnAttachedToVisualTree(e);
         Dispatcher.UIThread.Post(SyncClusters, DispatcherPriority.Background);
-        // A route host can show or hide this screen by an ancestor's visibility, which raises nothing here; the viewport change does.
         RootGrid.EffectiveViewportChanged -= OnRootViewportChanged;
         RootGrid.EffectiveViewportChanged += OnRootViewportChanged;
     }
@@ -1473,7 +1323,6 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>Enter in the Go to page field jumps (a text box's own commit key, not a hotkey).</summary>
     private void OnGoToPageKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && _viewModel is { } vm)
@@ -1510,11 +1359,6 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>
-    /// The book reader's shortcuts, as input-service actions in the BookReader scope (docs/superpowers/specs/2026-10-03-input-service-design.md section 9): Right/PageDown/Space and
-    /// Left/PageUp turn pages (a real gap found via manual testing 2026-09-02 - the reader had no keyboard page-turning at all), Ctrl+Shift+W announces the reading position. This
-    /// is the Avalonia side (focus on the chrome); keys typed while the WebView has focus arrive through the page's own forwarder as a "key" message and reach the same handler.
-    /// </summary>
     private async void OnBookInputAction(InputActionEventArgs e)
     {
         if (_viewModel is not { } vm)
@@ -1559,7 +1403,6 @@ public partial class BookReaderScreen : UserControl
             case InputActionIds.BookSpeakPause:
             case InputActionIds.BookSpeakFaster:
             case InputActionIds.BookSpeakSlower:
-                // Only meaningful while reading aloud, so these decline otherwise (Ctrl+Up / Ctrl+Down and Shift+T keep any other meaning).
                 if (vm.IsSpeaking)
                 {
                     e.Handled = true;
@@ -1577,7 +1420,6 @@ public partial class BookReaderScreen : UserControl
                 break;
             case InputActionIds.BookRulerLineUp:
             case InputActionIds.BookRulerLineDown:
-                // Declines while the ruler is off so Alt+Up / Alt+Down keep any other meaning.
                 if (vm.IsRulerOn)
                 {
                     e.Handled = true;
@@ -1594,7 +1436,6 @@ public partial class BookReaderScreen : UserControl
                 break;
             case InputActionIds.BookAutoScrollFaster:
             case InputActionIds.BookAutoScrollSlower:
-                // Speed keys only mean something while it scrolls.
                 if (vm.IsAutoScrolling)
                 {
                     e.Handled = true;
@@ -1605,7 +1446,6 @@ public partial class BookReaderScreen : UserControl
 
                 break;
             case InputActionIds.BookJumpBack:
-                // Declines unless the chip is showing, so Alt+Left keeps any other meaning.
                 if (vm.TryJumpBack())
                 {
                     e.Handled = true;
@@ -1616,7 +1456,6 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>Any key counts as activity for the chrome's idle timer, whether or not it is a shortcut (the shortcuts note it themselves, since the service handles them before this runs).</summary>
     private void OnRootKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is BookReaderScreenViewModel vm)
@@ -1625,7 +1464,6 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>The keys the web page must swallow and forward: every keyboard binding of the book reader's actions, in the page's own notation (<see cref="WebKeyMap"/>), as a JSON array.</summary>
     private string BoundKeysJson()
     {
         var bindings = _input.Actions.All
@@ -1634,7 +1472,6 @@ public partial class BookReaderScreen : UserControl
         return JsonSerializer.Serialize(WebKeyMap.NormalizedKeysFor(bindings));
     }
 
-    /// <summary>Tells the page which keys are bound now, after a remap in Preferences (a chapter already on screen would otherwise keep the old set until the next page load).</summary>
     private async void PushBoundKeys()
     {
         try
@@ -1643,7 +1480,6 @@ public partial class BookReaderScreen : UserControl
         }
         catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException or NotSupportedException)
         {
-            // No page is loaded yet; the next chapter's page carries the current set in its own markup.
         }
     }
 
@@ -1657,15 +1493,10 @@ public partial class BookReaderScreen : UserControl
         }
     }
 
-    /// <summary>Tapping the dimmed backdrop behind any drawer/sheet/overlay closes whichever is open - the other close calls are harmless no-ops for the ones that aren't.</summary>
     private void OnScrimPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (DataContext is BookReaderScreenViewModel vm)
         {
-            // Deferred: the scrim itself lives inside the drawer/sheet Popup's own content, so
-            // closing synchronously here would detach that content mid pointer-event-route -
-            // Avalonia's detach walk crashes with an ArgumentOutOfRangeException (see
-            // Paperbunkr.App.Controls.SuggestBox.Commit for the fully diagnosed case).
             Dispatcher.UIThread.Post(() =>
             {
                 vm.CloseTocCommand.Execute(null);

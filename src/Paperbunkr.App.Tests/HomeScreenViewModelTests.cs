@@ -5,15 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="HomeScreenViewModel"/>'s five modules (docs/superpowers/specs/
-/// 2026-08-18-home-screen-design.md) end to end - query/pick logic itself is covered by
-/// <c>HomeFeedResolverTests</c> (Paperbunkr.Data.Tests); this only needs to confirm the ViewModel
-/// maps results into the right card types and wires navigation correctly. Redirects
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite file, matching
-/// <see cref="LibraryScreenViewModelTests"/>'s pattern. Runs under <see cref="AvaloniaTestCollection"/>
-/// since <c>SeriesCardSample</c>/cover-brush construction needs a real Skia platform.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomeScreenViewModelTests : IDisposable
 {
@@ -85,7 +76,6 @@ public class HomeScreenViewModelTests : IDisposable
 
         var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
 
-        // CE formula (LastPageRead is a 0-based index): page index 30 of 100 is the 31st page, so 31%.
         Assert.Equal(0.31, vm.ContinueReading[0].ResumeProgressFraction, precision: 5);
     }
 
@@ -124,9 +114,6 @@ public class HomeScreenViewModelTests : IDisposable
 
         Assert.Equal(seriesId, navigatedSeriesId);
     }
-
-    // --- Collections shelf (docs/superpowers/specs/2026-08-27-collections-design.md's own deferred
-    // "Home-feed shelf" follow-on) ---
 
     [Fact]
     public void Construct_PopulatesCollections_ExcludingEmptyOnes()
@@ -167,16 +154,6 @@ public class HomeScreenViewModelTests : IDisposable
         Assert.Equal(collectionId, navigatedCollectionId);
     }
 
-    /// <summary>
-    /// End-to-end coverage for Module 3 ("Because You Read") - only the empty-state path
-    /// (<see cref="Construct_NoData_AllModulesEmpty"/>) had a test before this; the actual wiring
-    /// through <c>HomeFeedResolver.GetRecentlyOpenedSeriesIds</c> then <c>RecommendationResolver.
-    /// GetRecommendations</c> into a real <see cref="BecauseYouReadRow"/> had none. Needs a real
-    /// <see cref="MediaRelation"/> between the two series - <see cref="RecommendationResolver"/>'s
-    /// candidate pool is relationally-anchored (docs/superpowers/specs/2026-08-18-metadata-model-
-    /// phase6a-recommendation-engine-design.md), so genre/character overlap alone would never surface
-    /// an otherwise-unrelated series here.
-    /// </summary>
     [Fact]
     public void Construct_PopulatesBecauseYouRead_FromARelatedSeriesTheUserRecentlyOpened()
     {
@@ -246,7 +223,6 @@ public class HomeScreenViewModelTests : IDisposable
         {
             for (int i = 0; i < 4; i++)
             {
-                // One series each - the spotlight now takes at most one issue per series (2026-09-28 Home pitch, I4).
                 var series = new Series { Name = $"Series {i}" };
                 context.Series.Add(series);
                 context.SaveChanges();
@@ -257,7 +233,7 @@ public class HomeScreenViewModelTests : IDisposable
             context.SaveChanges();
         }
         var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
-        Assert.True(vm.SpotlightItems.Count > 1); // sanity: enough picks to actually exercise dot navigation
+        Assert.True(vm.SpotlightItems.Count > 1);
 
         var target = vm.SpotlightItems[^1];
         vm.SetSpotlightItemCommand.Execute(target);
@@ -301,7 +277,6 @@ public class HomeScreenViewModelTests : IDisposable
     [Fact]
     public void OpenSpotlightCommand_NoOps_WhenSpotlightIsNull()
     {
-        // Every issue is fully read - candidate pool is empty, Spotlight stays null.
         SeedSeriesWithIssue("Finished Series", lastPageRead: 100, pageCount: 100);
         int? readerIssueId = null;
         var vm = new HomeScreenViewModel(_ => { }, id => readerIssueId = id, _ => { }, (_, _) => { }, (_, _) => { });
@@ -369,8 +344,6 @@ public class HomeScreenViewModelTests : IDisposable
     [Fact]
     public async Task LoadFromDatabaseAsync_PopulatesTheSameModulesAsTheSyncLoad()
     {
-        // The startup path uses the async variant (queries + cover-wall render off the UI thread,
-        // collections applied back on it) so the just-shown shell doesn't freeze for ~2.7s.
         SeedSeriesWithIssue("Async Recently Added", addedTime: DateTime.UtcNow);
         SeedSeriesWithIssue("Async In Progress", lastPageRead: 20, pageCount: 100, openedTime: DateTime.UtcNow);
 
@@ -384,9 +357,6 @@ public class HomeScreenViewModelTests : IDisposable
         Assert.Contains(vm.RecentlyAdded, c => c.Name == "Async Recently Added");
         Assert.Single(vm.ContinueReading);
     }
-
-    // --- Continue Reading — Books (docs/superpowers/specs/2026-08-27-books-screen-chrome-and-home-
-    // strip-design.md) ---
 
     private static int SeedBook(string title, DateTime? lastOpened = null, int lastChapter = 0,
         bool finished = false, int chapterCount = 10, Paperbunkr.Data.Entities.BookFormat format = Paperbunkr.Data.Entities.BookFormat.Epub)
@@ -411,7 +381,6 @@ public class HomeScreenViewModelTests : IDisposable
     [Fact]
     public void ContinueReading_MergesStartedBooksWithComics_NewestFirst()
     {
-        // Books and comics share one row now (docs/superpowers/specs/2026-09-28-home-improvements-design.md I2).
         SeedBook("Old Progress", lastOpened: new DateTime(2024, 1, 1), lastChapter: 3);
         SeedSeriesWithIssue("Comic In Progress", lastPageRead: 20, pageCount: 100, openedTime: new DateTime(2024, 3, 1, 0, 0, 0, DateTimeKind.Utc));
         SeedBook("New Progress", lastOpened: new DateTime(2024, 6, 1), lastChapter: 2);

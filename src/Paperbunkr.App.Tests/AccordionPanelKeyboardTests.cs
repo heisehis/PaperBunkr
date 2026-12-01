@@ -8,8 +8,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Left/Right across the Spotlight carousel as Home really builds it: the AccordionPanel is an ItemsControl's panel, so its
-/// children are item containers that cannot take focus - the buttons inside them must.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class AccordionPanelKeyboardTests
 {
@@ -45,7 +43,6 @@ public class AccordionPanelKeyboardTests
             Press(window, Key.Right);
             Assert.Same(buttons[0], Focused(window));
 
-            // Left on the first panel does not wrap round to the last: the nav rail is to its left, so the key goes on to the shell.
             Press(window, Key.Left);
             Assert.Same(buttons[0], Focused(window));
 

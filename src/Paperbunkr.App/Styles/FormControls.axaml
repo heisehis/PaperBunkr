@@ -2,31 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fi="using:FluentIcons.Avalonia"
         xmlns:c="using:Paperbunkr.App.Controls">
-    <!--
-        Form-control skin coordination for the metadata editors (docs/superpowers/specs/
-        2026-09-05-metadata-editor-affordances-design.md §3.4). FluentAvaloniaTheme owns the base
-        templates for NumericUpDown / AutoCompleteBox / editable ComboBox; these Styles only pull
-        their surface/border/radius onto the Pb* skin tokens so they match the plain TextBoxes they
-        sit beside and react to a runtime skin switch. No literal hex, no literal sizes where a
-        PbRadius*/PbFontSize* token fits.
 
-        Kept as plain Styles rather than ControlTheme overrides - same rationale as Primitives.axaml:
-        these are token nudges on existing templated controls, not re-templates.
-    -->
-
-    <!-- NumericUpDown: match the TextBox corner radius. Its own spin buttons are now restyled too
-         (docs/superpowers/specs/2026-09-14-metadata-editors-redesign-design.md §4). Three prior
-         misses on this exact style, root cause found by fetching FluentAvalonia's real theme
-         source (amwx/FluentAvalonia, src/FluentAvalonia/Styling/ControlThemes/BasicControls/
-         NumericUpDownStyles.axaml) - App.axaml's FluentAvaloniaTheme REPLACES Avalonia's built-in
-         FluentTheme, so base Avalonia's ButtonSpinner.cs (src/Avalonia.Controls) was never the
-         control actually rendering here; every earlier attempt was reading the wrong theme's
-         source. FluentAvalonia's own template: NumericUpDown hosts a ButtonSpinner, whose own
-         template hosts a StackPanel (PART_SpinnerPanel) containing the two RepeatButtons -
-         PART_IncreaseButton / PART_DecreaseButton. Type is RepeatButton, not Button (that was
-         miss #1); two /template/ levels are required to cross both templated-control boundaries
-         (miss #2 only had one). -->
-    <!-- 2026-10-19 foundation §4: every form input shares the underlined-field look (bottom line only, PbFieldRadius corners). -->
     <Style Selector="NumericUpDown">
         <Setter Property="CornerRadius" Value="{DynamicResource PbFieldRadius}" />
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
@@ -44,8 +20,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
     </Style>
 
-    <!-- AutoCompleteBox: the inner TextBox is themed by FluentAvalonia; the drop-down popup is a
-         bare ListBox in a Popup - give it the same surface/border as our other flyouts. -->
     <Style Selector="AutoCompleteBox">
         <Setter Property="CornerRadius" Value="{DynamicResource PbFieldRadius}" />
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
@@ -59,9 +33,6 @@
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
     </Style>
 
-    <!-- Editable ComboBox: used for Format / Publisher / Imprint / Age Rating / Book Age / Language.
-         Only the radius + surface need pinning; FluentAvalonia handles the rest incl. the accent
-         focus border from SystemAccentColor (seeded from our amber, see App.axaml). -->
     <Style Selector="ComboBox">
         <Setter Property="CornerRadius" Value="{DynamicResource PbFieldRadius}" />
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
@@ -69,21 +40,16 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
 
-    <!-- TextBox: the underlined field (foundation design §4). Colours, the bottom-only border thickness and the accent focus line come from
-         Styles/FluentBridge.axaml (FluentAvalonia's own TextControl* keys); only what has no key lives here. -->
     <Style Selector="TextBox">
         <Setter Property="CornerRadius" Value="{DynamicResource PbFieldRadius}" />
     </Style>
-    <!-- Placeholder reads as "not a value": muted (from the bridge) and italic (Q10). PART_Placeholder is FluentAvalonia's part name. -->
     <Style Selector="TextBox /template/ TextBlock#PART_Placeholder">
         <Setter Property="FontStyle" Value="Italic" />
     </Style>
-    <!-- Data-validation failure: the underline turns danger red; the message itself uses Border.inlineError (Overlays.axaml). -->
     <Style Selector="TextBox:error /template/ Border#PART_BorderElement">
         <Setter Property="BorderBrush" Value="{DynamicResource PbDangerBrush}" />
     </Style>
 
-    <!-- Shared form label (foundation §6): the overline role. Replaces 12 local copies that disagreed on size (10 / 10.5) and weight. -->
     <Style Selector="TextBlock.fieldLabel">
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMicro}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -92,34 +58,11 @@
         <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
 
-    <!-- ToggleSwitch (docs/superpowers/specs/2026-09-06-toggleswitch-adoption-design.md) - only the
-         thumb-slide duration is overridden, via the real KnobTransitions property FluentAvalonia's
-         own ControlTheme already exposes directly on ToggleSwitch (confirmed against FluentAvalonia's
-         source, ToggleSwitchStyles.axaml - no /template/ part targeting needed). Track/thumb colors,
-         sizing, and every other visual stay FluentAvalonia's defaults. Same DynamicResource-bound-
-         Duration convention as every BrushTransition/DoubleTransition in Primitives.axaml above -
-         closes the gap where Reduced Motion previously had zero effect on this control. -->
     <Styles.Resources>
-        <!-- FluentAvalonia's own ToggleSwitchStyles.axaml reserves these as GridLength *rows* above
-             and below the 20px switch track (10px each = 20px total) for OnContent/OffContent labels
-             sitting beside the switch. Every conversion in this app uses a bare switch with the label
-             in a separate adjacent TextBlock instead (OnContent/OffContent left null) - without this
-             override, that reserved space still renders as dead empty space in every converted
-             control's bounding box, making rows look taller than intended and the label center
-             against the wrong height. Zeroed here once, app-wide, instead of overriding per instance. -->
         <GridLength x:Key="ToggleSwitchPreContentMargin">0</GridLength>
         <GridLength x:Key="ToggleSwitchPostContentMargin">0</GridLength>
 
-        <!-- SuggestBox (Controls/SuggestBox.cs) - the ComboBox/AutoCompleteBox replacement for the
-             metadata editors. A TextBox + disclosure button + a plain Popup list, mirroring
-             LibraryToolbar's own dropdown idiom. Deliberately NO two-way IsOpen<->IsDropDownOpen
-             binding (the popup's IsOpen is one-way off IsDropDownOpen; the control's code owns every
-             close via Popup.Closed) - that cross-property oscillation is exactly the dropdown-open
-             freeze this control was built to sidestep (see SuggestBox / FluentAvaloniaWorkarounds). -->
         <ControlTheme x:Key="{x:Type c:SuggestBox}" TargetType="c:SuggestBox">
-            <!-- Defaults for the metadata-editor look; a classed Style (e.g. .contentTypePicker on
-                 the detail screens) can override any of these and the TemplateBindings below carry
-                 the override down to PART_TextBox. -->
             <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbTextMutedBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
@@ -134,8 +77,6 @@
                                  Background="{TemplateBinding Background}"
                                  BorderBrush="{TemplateBinding BorderBrush}"
                                  Foreground="{TemplateBinding Foreground}">
-                            <!-- Keeps the text clear of the chevron button laid over this box's right edge, whatever Padding a screen gives
-                                 the box (the Detail screens' content-type picker set 10,0 and its label ran under the arrow, 2026-10-20). -->
                             <TextBox.InnerRightContent>
                                 <Border Width="22" IsHitTestVisible="False" />
                             </TextBox.InnerRightContent>
@@ -167,14 +108,6 @@
                                              ItemsSource="{Binding FilteredItems, RelativeSource={RelativeSource TemplatedParent}}"
                                              Background="Transparent" BorderThickness="0"
                                              SelectionMode="Single">
-                                        <!-- Non-virtualizing panel: the default VirtualizingStackPanel's
-                                             recycled-container bookkeeping corrupts when this Popup
-                                             closes (ArgumentOutOfRangeException deep in Avalonia's
-                                             detach walk, SetVisualParent -> AvaloniaList<T>.Remove),
-                                             independent of what triggers the close or when. List is
-                                             capped at MaxRows (60) in SuggestBox.cs, so virtualization
-                                             buys nothing here - a plain StackPanel sidesteps the whole
-                                             recycling path. -->
                                         <ListBox.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <StackPanel />
@@ -197,7 +130,6 @@
         </ControlTheme>
     </Styles.Resources>
 
-    <!-- The knob is Acknowledge feedback moving between two states (Motion v2): its move token and the move curve; Reduced snaps it. -->
     <Style Selector="ToggleSwitch">
         <Setter Property="KnobTransitions">
             <Transitions>
@@ -206,10 +138,6 @@
         </Setter>
     </Style>
 
-    <!-- Text-box spinner (Behaviors/TextSpinner.cs), restyled per docs/superpowers/specs/2026-09-14-
-         metadata-editors-redesign-design.md §4 - a bordered pill container around the two
-         RepeatButtons instead of them floating borderless, divider between the halves, solid accent
-         fill (not just a foreground-color change) on hover. -->
     <Style Selector="Border.textSpinnerContainer">
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />

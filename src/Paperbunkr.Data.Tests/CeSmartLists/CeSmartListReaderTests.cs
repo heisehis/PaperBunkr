@@ -4,10 +4,6 @@ using Paperbunkr.Data.SmartLists.CeImport;
 
 namespace Paperbunkr.Data.Tests.CeSmartLists;
 
-/// <summary>
-/// <see cref="CeSmartListReader"/> against real ComicRack smart-list files (<c>TestData\CeSmartLists</c>, a user's workflow lists) and small inline documents
-/// (docs/superpowers/specs/2026-10-04-smart-list-cbl-import-design.md).
-/// </summary>
 public class CeSmartListReaderTests
 {
     private const string Header = "<?xml version=\"1.0\"?><ReadingList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"";
@@ -26,8 +22,6 @@ public class CeSmartListReaderTests
         $"<ComicBookMatcher xsi:type=\"{type}\" MatchOperator=\"{op}\"{(not ? " Not=\"true\"" : "")}{extra}><MatchValue>{value}</MatchValue>{(value2 is null ? "" : $"<MatchValue2>{value2}</MatchValue2>")}</ComicBookMatcher>";
 
     private static SmartListCondition Single(CeSmartListDraft draft) => Assert.Single(draft.List.RootGroup.Conditions);
-
-    // --- Real files ---
 
     [Fact]
     public void RealFile_KeepsTheListName()
@@ -119,7 +113,6 @@ public class CeSmartListReaderTests
     [Fact]
     public void RealFile_RootMatcherModeOr_IsKept()
     {
-        // "6.6.1 Set Format TPB" has MatcherMode="Or" on <ReadingList> itself.
         var draft = ReadFixture("6.6.1 Set Format TPB (double check)");
 
         Assert.Equal(SmartListGroupMode.Or, draft.List.RootGroup.Mode);
@@ -194,8 +187,6 @@ public class CeSmartListReaderTests
         Assert.Equal("#[0-9]-[0-9]", summary.Value);
     }
 
-    // --- Plugin matchers ---
-
     [Fact]
     public void PluginMatcher_WithNoEquivalent_IsDroppedAndNamed()
     {
@@ -262,8 +253,6 @@ public class CeSmartListReaderTests
         Assert.Equal("script matcher", Assert.Single(draft.Warnings).ConditionType);
         Assert.Single(draft.List.RootGroup.Conditions);
     }
-
-    // --- Mapping details ---
 
     [Theory]
     [InlineData(0, SmartListOperator.Is)]
@@ -359,8 +348,6 @@ public class CeSmartListReaderTests
         Assert.Equal([SmartListField.SeriesMaxCount, SmartListField.SeriesMaxGapSize], draft.List.RootGroup.Conditions.OrderBy(c => c.SortOrder).Select(c => c.Field));
     }
 
-    // --- Unsupported things ---
-
     [Fact]
     public void AnUnknownMatcherType_IsDroppedWithAWarning()
     {
@@ -450,8 +437,6 @@ public class CeSmartListReaderTests
         Assert.False(draft.List.IsSystem);
     }
 
-    // --- Group negation (De Morgan), checked against every truth assignment ---
-
     private static Issue Book(string format, string publisher, string title) =>
         new() { Series = new Series { Name = "S" }, Format = format, Publisher = publisher, Title = title };
 
@@ -467,7 +452,6 @@ public class CeSmartListReaderTests
         return books.Select(b => matched.Contains(b.Id)).ToArray();
     }
 
-    // Eight books: every combination of (format == F, publisher == P, title == T).
     private static List<Issue> TruthTable() =>
         Enumerable.Range(0, 8).Select(bits => Book((bits & 1) != 0 ? "F" : "other-f", (bits & 2) != 0 ? "P" : "other-p", (bits & 4) != 0 ? "T" : "other-t")).ToList();
 
@@ -498,7 +482,6 @@ public class CeSmartListReaderTests
 
         bool[] actual = Evaluate(ReadXml(outer).List, books);
 
-        // NOT( NOT(F or P) and T ) per book
         bool[] expected = books.Select(b => !(!(b.Format == "F" || b.Publisher == "P") && b.Title == "T")).ToArray();
         Assert.Equal(expected, actual);
     }
@@ -520,7 +503,6 @@ public class CeSmartListReaderTests
 
         var draft = ReadXml(group);
 
-        // NOT(A and B) is (NOT A) or (NOT B): losing a term of an OR narrows the list.
         Assert.Equal(CeWarningEffect.Narrowed, Assert.Single(draft.Warnings).Effect);
     }
 

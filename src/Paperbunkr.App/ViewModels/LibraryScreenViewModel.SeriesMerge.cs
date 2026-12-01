@@ -10,15 +10,10 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// "Merge series…" for two or more selected series (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §2/§3) - surfaces the
-/// existing <see cref="SeriesMergeHelper"/>, until now only reachable from Library Health's Needs Review and Find Similar Series.
-/// </summary>
 public partial class LibraryScreenViewModel
 {
     private Action<IReadOnlyList<int>, IReadOnlyDictionary<int, IBrush>> _openMergeSeries = (_, _) => { };
 
-    /// <summary>Opens the Merge series dialog - set by the shell.</summary>
     internal Action<IReadOnlyList<int>, IReadOnlyDictionary<int, IBrush>> OpenMergeSeries
     {
         get => _openMergeSeries;
@@ -40,7 +35,6 @@ public partial class LibraryScreenViewModel
         _openMergeSeries(local, covers);
     }
 
-    /// <summary>The dialog's confirm: every source merged into <paramref name="targetId"/> in one fresh context and one save.</summary>
     internal void ApplySeriesMerge(int targetId, IReadOnlyList<int> sourceIds)
     {
         string targetName;
@@ -69,7 +63,6 @@ public partial class LibraryScreenViewModel
         }
         catch (DbUpdateException ex)
         {
-            // A duplicate row still referenced elsewhere (a reading list, an event) can't be removed; nothing was saved.
             _showToast("Merge failed", $"The series were not merged: {ex.InnerException?.Message ?? ex.Message}");
             return;
         }

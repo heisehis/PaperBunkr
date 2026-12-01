@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>Where an issue is in the acquisition pipeline; what the Queue's stage chips filter on.</summary>
 public enum QueueStage
 {
     Wanted,
@@ -32,21 +31,14 @@ public enum QueueSort
     Alphabetical,
     RecentlyAdded,
 
-    /// <summary>Most likely to be read first (<c>WantedAffinityScorer</c>).</summary>
     Affinity,
 }
 
-/// <summary>
-/// A row of the Queue's flat, virtualized list (docs/superpowers/specs/2026-09-21-wanted-screen-redesign-design.md 2). The key is stable across refreshes so the list
-/// can be reconciled in place instead of reloaded: an instance is reused for as long as its key exists, which is what keeps scroll position and expansion steady while
-/// downloads tick along.
-/// </summary>
 public abstract class QueueItemViewModel : ObservableObject
 {
     public abstract string Key { get; }
 }
 
-/// <summary>One release found for a wanted issue.</summary>
 public sealed class CandidateRowViewModel : QueueItemViewModel
 {
     public required int Id { get; init; }
@@ -59,21 +51,18 @@ public sealed class CandidateRowViewModel : QueueItemViewModel
     public override string Key => "c" + Id;
 }
 
-/// <summary>An imported issue whose ComicVine details could not be added (a failed scrape-on-import); the row stays until the user retries or dismisses it.</summary>
 public sealed class ScrapeReviewRowViewModel : QueueItemViewModel
 {
     public required int Id { get; init; }
     public required string Title { get; init; }
     public required string Reason { get; init; }
 
-    /// <summary>Retrying without the user changing something is pointless (no such issue upstream, no key).</summary>
     public bool NeedsYourAction { get; init; }
     public string Hint => NeedsYourAction ? "Needs your attention" : "Paperbunkr will retry on its own";
     public RemoteCoverSource Cover { get; init; } = new(null);
     public override string Key => "s" + Id;
 }
 
-/// <summary>A series header in the Queue: its cover, how many issues are at each stage, and the bulk actions.</summary>
 public sealed partial class QueueGroupViewModel : QueueItemViewModel
 {
     public required int WatchedSeriesId { get; init; }
@@ -84,26 +73,20 @@ public sealed partial class QueueGroupViewModel : QueueItemViewModel
     [ObservableProperty] private RemoteCoverSource _cover = new(null);
     [ObservableProperty] private bool _isMetron;
 
-    /// <summary>"7 wanted · 2 candidates · 1 downloading".</summary>
     [ObservableProperty] private string _summary = string.Empty;
 
-    /// <summary>Something here needs the user: a failure, candidates to review, or a download in flight.</summary>
     [ObservableProperty] private bool _needsAttention;
 
     [ObservableProperty] private bool _isExpanded;
 
-    /// <summary>The issues the current filter lists under this header that a bulk action would touch (not downloading ones).</summary>
     [ObservableProperty] private bool _canBulk;
 
-    /// <summary>0-100: how likely the reader is to read more of this series; orders the "Most likely to read" sort.</summary>
     internal double Affinity { get; set; }
 
-    /// <summary>Why the series ranks where it does, in words (the header tooltip).</summary>
     [ObservableProperty] private string? _affinityWhy;
 
     private string? _coverUrl;
 
-    /// <summary>Every issue of the series in the queue, whatever the filter says.</summary>
     internal List<QueueIssueViewModel> Issues { get; set; } = new();
 
     internal DateTime NewestCreatedAt => Issues.Count == 0 ? DateTime.MinValue : Issues.Max(i => i.CreatedAt);
@@ -121,7 +104,6 @@ public sealed partial class QueueGroupViewModel : QueueItemViewModel
     }
 }
 
-/// <summary>One wanted, upcoming, downloading or failed issue.</summary>
 public sealed partial class QueueIssueViewModel : QueueItemViewModel
 {
     public required int Id { get; init; }
@@ -146,14 +128,11 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CandidateText), nameof(HasCandidateChip))]
     private int _candidateCount;
 
-    /// <summary>Failure reason, or the release being downloaded.</summary>
     [ObservableProperty] private string? _detail;
 
-    /// <summary>0..100 for the progress bar.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ProgressText))]
     private double _progressPercent;
 
-    /// <summary>The candidates are shown under this row.</summary>
     [ObservableProperty] private bool _isExpanded;
 
     private string? _coverUrl;
@@ -163,10 +142,8 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
     public DateTime CreatedAt { get; private set; }
     public DateTime? StoreDate { get; private set; }
 
-    /// <summary>This issue's own cover, or its series' when it has none; a group borrows it when its series has no cover of its own.</summary>
     internal string? CoverUrl => _coverUrl;
 
-    /// <summary>Best first.</summary>
     public IReadOnlyList<CandidateRowViewModel> Candidates { get; private set; } = Array.Empty<CandidateRowViewModel>();
 
     public string Title => $"{SeriesName} #{IssueNumber}";
@@ -175,13 +152,11 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
     public bool IsDownloading => Stage == QueueStage.Downloading;
     public bool ShowProgress => IsDownloading;
 
-    /// <summary>Only issues that are still just wanted can be marked owned or dropped; a grab in flight is cancelled instead.</summary>
     public bool CanEdit => Stage is QueueStage.Wanted or QueueStage.Upcoming;
 
     public bool HasCandidateChip => Stage == QueueStage.Wanted && CandidateCount > 0;
     public string CandidateText => CandidateCount == 1 ? "1 candidate" : $"{CandidateCount} candidates";
 
-    /// <summary>"38% · 2.1 MB/s · 4m": the percent is stored; speed and time left only exist while the client is reporting them.</summary>
     public string ProgressText
     {
         get
@@ -201,7 +176,6 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
         }
     }
 
-    /// <summary>Copies a freshly built snapshot onto this long-lived row, keeping what only this instance knows (expansion, live speed) and reusing candidate rows.</summary>
     internal void Apply(QueueIssueViewModel fresh)
     {
         SeriesName = fresh.SeriesName;
@@ -243,7 +217,6 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
         StoreDate = storeDate;
     }
 
-    /// <summary>The client's live numbers, which the database never stores.</summary>
     internal void ApplyLiveProgress(double percent, long bytesPerSecond, TimeSpan? eta)
     {
         _bytesPerSecond = bytesPerSecond;
@@ -262,12 +235,10 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
         ? $"{(int)eta.TotalHours}h {eta.Minutes}m"
         : eta.TotalMinutes >= 1 ? $"{(int)Math.Ceiling(eta.TotalMinutes)}m" : $"{Math.Max(1, (int)eta.TotalSeconds)}s";
 
-    /// <summary>Series order: by issue number where it is one (16 before 105), text otherwise.</summary>
     internal static (double Number, string Text) SortKey(string issueNumber) =>
         double.TryParse(issueNumber, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) ? (n, issueNumber) : (double.MaxValue, issueNumber);
 }
 
-/// <summary>A stage filter chip with its live count.</summary>
 public sealed partial class QueueChipViewModel : ObservableObject
 {
     public QueueChipViewModel(QueueFilter filter, string label)
@@ -285,7 +256,6 @@ public sealed partial class QueueChipViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsVisible))]
     private bool _isActive;
 
-    /// <summary>Empty stages stay out of the way; All and the chip in use are always there.</summary>
     public bool IsVisible => Filter == QueueFilter.All || IsActive || Count > 0;
 
     public string Text => $"{Label} {Count}";

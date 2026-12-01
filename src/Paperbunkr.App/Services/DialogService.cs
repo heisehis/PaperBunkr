@@ -3,8 +3,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Thin wrapper over the shared <see cref="ConfirmDialogViewModel"/> instance mounted in
-/// <c>MainWindow.axaml</c> - see <see cref="IDialogService"/> for the contract.</summary>
 public sealed class DialogService : IDialogService
 {
     private readonly ConfirmDialogViewModel _viewModel;

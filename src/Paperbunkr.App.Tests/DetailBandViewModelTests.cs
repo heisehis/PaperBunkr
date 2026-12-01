@@ -4,13 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Covers <see cref="DetailBandViewModel"/> (docs/superpowers/specs/
-/// 2026-08-28-detail-screens-streaming-redesign-design.md) - the band that replaced
-/// <c>DetailMetaViewModel</c> + <c>DetailPillsViewModel</c>. Focus: tamed groups (cap + expand),
-/// the CVDB junk-tag filter, empty-group suppression, and the Credits group's Writer/Artist-only
-/// scope.
-/// </summary>
 public class DetailBandViewModelTests
 {
     private static Issue IssueWith(params (IssueTagField Field, string Value)[] tags)
@@ -166,7 +159,6 @@ public class DetailBandViewModelTests
         var issue = new Issue();
         issue.MergeFrom(IssueTagField.Genre, new[] { "superhero", "cosmic" });
         issue.Tags.Single(t => t.Value == "superhero").Weight = IssueTagWeight.Core;
-        // "cosmic" left Unset
 
         var vm = new DetailBandViewModel();
         vm.LoadIssue(issue);
@@ -195,8 +187,6 @@ public class DetailBandViewModelTests
         Assert.True(vm.HasPublisher);
         Assert.False(vm.HasYear);
     }
-
-    // --- Language flag (docs/superpowers/specs/2026-09-04-detail-screen-icons-and-glyphs-design.md Part 2 §A) ---
 
     [Fact]
     public void LoadIssue_LanguageIso_ComesFromTheIssue()

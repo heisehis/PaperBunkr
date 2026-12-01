@@ -2,11 +2,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// <c>Environment.Log</c> as a plugin author uses it (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md
-/// §1): a real <c>.csx</c> script through the real <see cref="PluginEngine"/>. File output, rolling and the
-/// host's own failure entries are tested against the real writer in <c>Paperbunkr.App.Tests</c>.
-/// </summary>
 public sealed class PluginLoggerScriptTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "paperbunkr-plugin-logger-tests-" + Guid.NewGuid().ToString("N"));

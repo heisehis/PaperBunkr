@@ -3,10 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises the computed properties on <see cref="ScheduledTaskRow"/> added by
-/// docs/superpowers/specs/2026-09-08-automation-tasks-redesign-design.md.
-/// </summary>
 public class ScheduledTaskRowTests
 {
     private static ScheduledTaskRow CreateRow() => new()
@@ -84,8 +80,6 @@ public class ScheduledTaskRowTests
         Assert.Contains(nameof(ScheduledTaskRow.IsActive), raised);
         Assert.Contains(nameof(ScheduledTaskRow.RunButtonLabel), raised);
     }
-
-    // --- SuggestBox string projection (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md) ---
 
     [Fact]
     public void ModeText_RoundTripsAndIgnoresUnknownText()

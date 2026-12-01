@@ -7,7 +7,6 @@ public sealed record SidebarFolderInfo(int Id, int? ParentId, int SortOrder, boo
 
 public sealed record SidebarListInfo(int Id, int? FolderId, int SortOrder);
 
-/// <summary>One visible sidebar row, in order: a folder or a list, how deep it sits, and its containing folder.</summary>
 public sealed record SidebarSlot(bool IsFolder, int Id, int Depth, int? ParentFolderId);
 
 public enum SidebarDropZone
@@ -17,15 +16,8 @@ public enum SidebarDropZone
     After,
 }
 
-/// <summary>A resolved drop: put the folder or list <see cref="Id"/> into <see cref="TargetFolderId"/> (null = top level) at <see cref="Index"/>
-/// among that folder's folders or lists (clamped by the write path, so <c>int.MaxValue</c> means "at the end").</summary>
 public sealed record SidebarMove(bool IsFolder, int Id, int? TargetFolderId, int Index);
 
-/// <summary>
-/// The Reading Lists sidebar's folder tree, as pure functions (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-
-/// design.md §2): depth-first flattening (folders before lists, collapsed folders hide their contents), recursive list counts, and what a
-/// drag-and-drop means. A folder whose parent is gone, or a cycle, is treated as top level so nothing ever disappears from the sidebar.
-/// </summary>
 public static class ReadingSidebarTree
 {
     public static IReadOnlyList<SidebarSlot> Flatten(IReadOnlyList<SidebarFolderInfo> folders, IReadOnlyList<SidebarListInfo> lists)
@@ -80,7 +72,6 @@ public static class ReadingSidebarTree
 
         Walk(null, 0);
 
-        // Folders caught in a parent cycle were never reached from the top: show them (and their lists) at the top level.
         foreach (var stray in folders.Where(f => !visited.Contains(f.Id)).OrderBy(f => f.SortOrder).ThenBy(f => f.Id))
         {
             if (visited.Add(stray.Id))
@@ -99,7 +90,6 @@ public static class ReadingSidebarTree
         return slots;
     }
 
-    /// <summary>Lists anywhere under each folder.</summary>
     public static IReadOnlyDictionary<int, int> ListCounts(IReadOnlyList<SidebarFolderInfo> folders, IReadOnlyList<SidebarListInfo> lists)
     {
         var parentOf = folders.ToDictionary(f => f.Id, f => f.ParentId);
@@ -116,12 +106,6 @@ public static class ReadingSidebarTree
         return counts;
     }
 
-    /// <summary>
-    /// What dropping <paramref name="source"/> on <paramref name="target"/> means. The middle of a folder row moves the item into that
-    /// folder (a list dropped anywhere on a folder row does too, since lists always sit below folders). The top or bottom of a row of the
-    /// same kind reorders before or after it, in that row's folder. A folder dropped on a list goes to the end of that list's folder's
-    /// folders. Null when the drop means nothing or would put a folder inside itself.
-    /// </summary>
     public static SidebarMove? ResolveDrop(SidebarSlot source, SidebarSlot target, SidebarDropZone zone, IReadOnlyList<SidebarSlot> slots)
     {
         if (source.IsFolder == target.IsFolder && source.Id == target.Id)

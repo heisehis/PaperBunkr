@@ -12,12 +12,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Library Health's "Chapter alignment" section (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 1):
-/// manga series whose chapters differ from MangaDex's. Opening the section only reads the cached lists (no network); "Check now" fetches the
-/// missing or stale ones, one MangaDex request at a time. Report-only: nothing here edits an issue. "Not a problem" is a
-/// <see cref="HealthDismissals"/> entry keyed on the series and its differing numbers, so a newly missing chapter brings the row back.
-/// </summary>
 public sealed partial class ChapterAlignmentViewModel : ObservableObject
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -38,7 +32,6 @@ public sealed partial class ChapterAlignmentViewModel : ObservableObject
         _nowUtc = nowUtc ?? (() => DateTime.UtcNow);
     }
 
-    /// <summary>Opens a series' Detail page. Set by the shell; null in tests and until then.</summary>
     public Action<int>? OpenSeries { get; set; }
 
     public ObservableCollection<AlignmentRow> Rows { get; } = new();
@@ -64,7 +57,6 @@ public sealed partial class ChapterAlignmentViewModel : ObservableObject
 
     public bool HasStatus => StatusText.Length > 0;
 
-    /// <summary>True once the cached lists have been read and nothing differs.</summary>
     public bool IsClean => IsScanned && Rows.Count == 0;
 
     public string HeaderDetail => !IsScanned
@@ -75,7 +67,6 @@ public sealed partial class ChapterAlignmentViewModel : ObservableObject
 
     partial void OnStatusTextChanged(string value) => OnPropertyChanged(nameof(HasStatus));
 
-    /// <summary>Reads the cached lists once; the section calls this when it is opened.</summary>
     public void EnsureScanned()
     {
         if (!IsScanned)
@@ -106,7 +97,6 @@ public sealed partial class ChapterAlignmentViewModel : ObservableObject
         NotifyCounts();
     }
 
-    /// <summary>Fetches MangaDex's chapter list for every linked series that has none yet (or an old one), then rereads the lists.</summary>
     [RelayCommand]
     private async Task CheckNowAsync()
     {
@@ -154,7 +144,6 @@ public sealed partial class ChapterAlignmentViewModel : ObservableObject
         }
     }
 
-    /// <summary>"Not a problem": remembers the dismissal now, takes the row out one tick later (its own button is still raising the click).</summary>
     [RelayCommand]
     private void NotAProblem(AlignmentRow? row)
     {
@@ -202,7 +191,6 @@ public sealed partial class ChapterAlignmentViewModel : ObservableObject
         OnPropertyChanged(nameof(DismissedHeader));
     }
 
-    /// <summary>Reports on the caller's thread at once. <see cref="Progress{T}"/> posts to the captured context, so its last report could land after the final status text.</summary>
     private sealed class InlineProgress : IProgress<(int Done, int Total)>
     {
         private readonly Action<(int Done, int Total)> _report;

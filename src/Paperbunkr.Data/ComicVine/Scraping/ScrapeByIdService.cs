@@ -4,23 +4,15 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.ComicVine.Scraping;
 
-/// <summary>How one by-id scrape ended.</summary>
 public enum ScrapeResultKind
 {
-    /// <summary>ComicVine's details were fetched and applied (possibly changing nothing, if the issue already had them all).</summary>
     Scraped,
 
-    /// <summary>Worth trying again later: a network problem, a rate limit, a ComicVine hiccup.</summary>
     Retryable,
 
-    /// <summary>Retrying won't help until the user acts: ComicVine has no such issue, the key is missing or rejected, or the local issue is gone.</summary>
     Terminal,
 }
 
-/// <param name="Kind">How it ended.</param>
-/// <param name="Message">Plain-language reason for a failure; <c>null</c> on success.</param>
-/// <param name="IssueId">The local issue that was updated (for the file write-back), when one was.</param>
-/// <param name="Changed">The fields that actually changed.</param>
 public sealed record ScrapeOutcome(ScrapeResultKind Kind, string? Message, int? IssueId, IReadOnlyList<ScrapeField> Changed)
 {
     public static ScrapeOutcome Success(int issueId, IReadOnlyList<ScrapeField> changed) => new(ScrapeResultKind.Scraped, null, issueId, changed);
@@ -30,11 +22,6 @@ public sealed record ScrapeOutcome(ScrapeResultKind Kind, string? Message, int? 
     public static ScrapeOutcome Terminal(string message) => new(ScrapeResultKind.Terminal, message, null, Array.Empty<ScrapeField>());
 }
 
-/// <summary>
-/// Adds ComicVine's details to an imported issue using the ComicVine issue id the want already carries: no series search, no scoring, no review
-/// (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md section 6). It never throws for an expected failure - the caller gets an
-/// <see cref="ScrapeOutcome"/> that says whether trying again could help. The caller owns the status bookkeeping and the file write-back.
-/// </summary>
 public sealed class ScrapeByIdService(Func<PaperbunkrDbContext> createContext, Func<ComicProvider, IComicVineIssueDetailsSource?> createSource, ScrapeFieldPolicy? policy = null)
 {
     private readonly ScrapeFieldPolicy _policy = policy ?? ScrapeFieldPolicy.Default;
@@ -101,11 +88,6 @@ public sealed class ScrapeByIdService(Func<PaperbunkrDbContext> createContext, F
             await write.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        // Keeps the derived Character/Team/Location/Creator/Publisher index current with every scrape
-        // (docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md) - previously this only
-        // ran on manual Issue Properties save, so a scrape-only issue never got indexed at all. Runs
-        // unconditionally (not gated on `changed.Count > 0`) since it's idempotent and a first-ever
-        // scrape needs it even when nothing looked "changed" by IssueDetailsApplier's own field policy.
         CharacterResolver.SyncFromIssue(write, issue.Id);
         TeamResolver.SyncFromIssue(write, issue.Id);
         LocationResolver.SyncFromIssue(write, issue.Id);
@@ -124,7 +106,6 @@ public sealed class ScrapeByIdService(Func<PaperbunkrDbContext> createContext, F
                 }
                 catch (ComicVineException)
                 {
-                    // Best-effort continuity enrichment; issue metadata was already scraped successfully.
                 }
             }
         }

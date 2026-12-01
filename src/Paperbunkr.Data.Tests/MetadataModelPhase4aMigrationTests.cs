@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>MetadataModelPhase4aContinuity</c> migration against a real SQLite database
-/// carrying pre-migration data (docs/superpowers/specs/2026-08-17-metadata-model-phase4a-
-/// continuity-design.md) - purely additive schema (one new table plus the implicit skip-navigation
-/// join table, no existing-column changes), following 2a/2b/3's precedent.
-/// </summary>
 public class MetadataModelPhase4aMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260817153929_MetadataModelPhase3MediaRelations";
@@ -65,7 +59,6 @@ public class MetadataModelPhase4aMigrationTests : IDisposable
             seriesAId = seriesA.Id;
             seriesBId = seriesB.Id;
 
-            // Pre-existing rows untouched, new table exists and starts empty.
             Assert.Empty(context.Continuities);
 
             var continuity = new Continuity { Name = "Earth-616", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
@@ -80,8 +73,6 @@ public class MetadataModelPhase4aMigrationTests : IDisposable
             var continuity = Assert.Single(context.Continuities.Include(c => c.Memberships).ThenInclude(m => m.Series));
             Assert.Equal(2, continuity.Memberships.Count);
 
-            // Cascade delete (Series side): removing a member series clears its join row without
-            // deleting the Continuity row or the other member.
             context.Series.Remove(context.Series.Single(s => s.Id == seriesAId));
             context.SaveChanges();
         }
@@ -92,8 +83,6 @@ public class MetadataModelPhase4aMigrationTests : IDisposable
             var remaining = Assert.Single(continuity.Memberships);
             Assert.Equal(seriesBId, remaining.SeriesId);
 
-            // Cascade delete (Continuity side): removing the continuity clears its join rows
-            // without deleting the remaining series.
             context.Continuities.Remove(continuity);
             context.SaveChanges();
         }
@@ -101,7 +90,7 @@ public class MetadataModelPhase4aMigrationTests : IDisposable
         using (var context = CreateContext())
         {
             Assert.Empty(context.Continuities);
-            Assert.Single(context.Series); // Series B survives
+            Assert.Single(context.Series);
         }
     }
 }

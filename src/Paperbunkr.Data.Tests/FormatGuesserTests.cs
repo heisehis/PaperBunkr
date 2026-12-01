@@ -3,7 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary><see cref="FormatGuesser"/> (docs/superpowers/specs/2026-10-11-format-presets-design.md).</summary>
 public class FormatGuesserTests
 {
     [Theory]

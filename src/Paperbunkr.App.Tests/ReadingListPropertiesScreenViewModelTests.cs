@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReadingListPropertiesScreenViewModel"/>'s buffered Load/Save/Cancel
-/// (docs/superpowers/specs/2026-08-23-reading-list-tags-design.md), including the fields this
-/// screen newly consolidates (Name/Description/Type/arc-link had no prior editing UI at all -
-/// Type was the only one previously edited inline on the old Reading screen) and the
-/// cover picker's buffered-with-precedence behavior.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadingListPropertiesScreenViewModelTests : IDisposable
 {
@@ -112,7 +105,6 @@ public class ReadingListPropertiesScreenViewModelTests : IDisposable
         Assert.Equal("arc-2", list.ArcId);
         Assert.Equal("New Arc", list.ArcName);
 
-        // Generated tags (List type, Source) are not the editor's to touch: two user tags, plus the generated ones left as they were.
         Assert.Equal(2, list.Tags.Count(t => t.Origin == ReadingListTagOrigin.User));
         Assert.All(list.Tags.Where(t => t.Origin == ReadingListTagOrigin.Generated), t => Assert.NotEqual("Mood", t.Category));
         var dark = list.Tags.Single(t => t.Value == "Dark");
@@ -145,7 +137,7 @@ public class ReadingListPropertiesScreenViewModelTests : IDisposable
 
         var tags = GetList().Tags;
         Assert.DoesNotContain(tags, t => t.Origin == ReadingListTagOrigin.User);
-        Assert.Contains(tags, t => t.Origin == ReadingListTagOrigin.Generated);   // clearing the box never deletes a generated tag
+        Assert.Contains(tags, t => t.Origin == ReadingListTagOrigin.Generated);
     }
 
     [Fact]
@@ -173,12 +165,6 @@ public class ReadingListPropertiesScreenViewModelTests : IDisposable
         Assert.Contains(matching, t => t.Origin == ReadingListTagOrigin.Generated);
     }
 
-    // ChangeCoverCommand itself calls `new FilePickerService().PickImageFileAsync(...)` directly
-    // (same as DetailScreenViewModel's Issue-level "Change Cover", per its own doc comment - not on
-    // IFilePickerService, so there's no fake to drive here headlessly). The buffered-until-Save and
-    // local-pick-wins-over-URL behaviors this unlocks are verified on-screen instead, per this
-    // project's standing practice for anything touching a real StorageProvider dialog.
-
     [Fact]
     public void Save_ChangedCoverImageUrlOnly_UpdatesTheField()
     {
@@ -190,9 +176,6 @@ public class ReadingListPropertiesScreenViewModelTests : IDisposable
 
         Assert.Equal("https://example.test/new.jpg", GetList().CoverImageUrl);
     }
-
-    // ===================== "Choose from List…" (docs/superpowers/specs/2026-09-17-reader-save-
-    // page-and-cover-picker-design.md extended to reading lists) =====================
 
     private readonly string _thumbDir = Path.Combine(Path.GetTempPath(), $"paperbunkr_readinglistcover_thumbs_{Guid.NewGuid():N}");
 

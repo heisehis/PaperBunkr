@@ -5,11 +5,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the <see cref="SmartListField.Continuity"/> smart-list field (docs/superpowers/specs/
-/// 2026-08-27-metadata-model-phase4f-continuity-browse-design.md's deferred continuity-scoped Smart
-/// Lists).
-/// </summary>
 public class SmartListContinuityFieldTests : IDisposable
 {
     private readonly string _dbPath;

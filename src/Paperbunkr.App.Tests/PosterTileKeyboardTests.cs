@@ -9,8 +9,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Keyboard reach for the Home shelf tile (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-detail-home-smart-design.md):
-/// Enter/Space open it, Delete dismisses, Left/Right/Home/End walk the shelf.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PosterTileKeyboardTests
 {

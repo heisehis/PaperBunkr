@@ -4,12 +4,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReaderPageContextMenuBuilder"/> (docs/superpowers/specs/2026-08-31-
-/// keyboard-operability-design.md) - the ported page-thumbnail menu, formerly dead (a plain
-/// <c>ContextMenu</c> element that never renders in this Avalonia build). First builder in this
-/// batch to exercise nested submenus.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderPageContextMenuBuilderTests
 {
@@ -73,8 +67,6 @@ public class ReaderPageContextMenuBuilderTests
         Assert.Same(thumbnail, spread.Children[1].CommandParameter);
     }
 
-    /// <summary>Pairing (and therefore the manual spread-position escape hatch) never applies in
-    /// continuous/webtoon scroll - the submenu is omitted entirely rather than shown disabled.</summary>
     [Fact]
     public void Build_Thumbnail_InContinuousMode_OmitsTheSpreadPositionSubmenu()
     {
@@ -120,11 +112,6 @@ public class ReaderPageContextMenuBuilderTests
         Assert.Same(vm.SetPageRotation90Command, rotate.Children[1].Command);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-09-17-reader-save-page-and-cover-picker-design.md - the "not a
-    /// thumbnail" fallback is the main displayed page (right-click anywhere else in the reader), so
-    /// it now returns the Save Page As entries instead of null.
-    /// </summary>
     [Fact]
     public void Build_UnrecognizedTarget_ReturnsSavePageAsEntries()
     {
@@ -134,8 +121,6 @@ public class ReaderPageContextMenuBuilderTests
         foreach (var entries in new[] { builder.Build(new object()), builder.Build(null) })
         {
             Assert.NotNull(entries);
-            // Copy Page joined the menu with the comfort slice (docs/superpowers/specs/2026-09-25-comic-reader-comfort-design.md section 2); the spread items only appear while a spread is showing. The image quality slice added
-            // "Auto-crop this page" (2026-09-26 #3) and the in-reader reference slice "Add Note…", "Clip a Region…" and "Pin this page as a reference" (2026-09-26 #7, #29).
             Assert.Equal(
                 new[] { "Copy Page", "Add Note…", "Clip a Region…", "Pin this page as a reference", "Save Page as PNG…", "Save Page as JPEG…", "Auto-crop this page", "Report Bad Page…" },
                 entries!.Select(e => e.Header).ToArray());

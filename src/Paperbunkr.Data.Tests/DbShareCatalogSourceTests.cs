@@ -6,10 +6,6 @@ using Paperbunkr.Sharing;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="DbShareCatalogSource"/> (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md
-/// §5): what the host is willing to serve, resolved from the sharing scope. Real SQLite, no network.
-/// </summary>
 public class DbShareCatalogSourceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -37,7 +33,6 @@ public class DbShareCatalogSourceTests : IDisposable
             var i = new Issue
             {
                 SeriesId = s.Id, Number = number, Title = $"Issue {number}", FilePath = $@"C:\comics\{s.Name}-{number}.cbz",
-                // Host-personal state that must never be shared, seeded so a leak would be visible:
                 Rating = 5, Review = "private review", Notes = "private note", LastPageRead = 7, OpenCount = 9,
             };
             tweak?.Invoke(i);
@@ -128,8 +123,8 @@ public class DbShareCatalogSourceTests : IDisposable
 
         Assert.DoesNotContain("private review", json);
         Assert.DoesNotContain("private note", json);
-        Assert.DoesNotContain("comics", json, StringComparison.OrdinalIgnoreCase); // no file path fragments
-        Assert.Contains("Space", json); // real metadata still flows
+        Assert.DoesNotContain("comics", json, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Space", json);
     }
 
     [Fact]
@@ -142,7 +137,7 @@ public class DbShareCatalogSourceTests : IDisposable
             context.ReadingLists.Add(list);
             context.SaveChanges();
             context.ReadingListItems.Add(new ReadingListItem { ReadingListId = list.Id, IssueId = _servable1, SortOrder = 0 });
-            context.ReadingListItems.Add(new ReadingListItem { ReadingListId = list.Id, IssueId = _placeholder, SortOrder = 1 }); // unservable: still excluded
+            context.ReadingListItems.Add(new ReadingListItem { ReadingListId = list.Id, IssueId = _placeholder, SortOrder = 1 });
             context.SaveChanges();
             listId = list.Id;
         }
@@ -173,7 +168,6 @@ public class DbShareCatalogSourceTests : IDisposable
 
         _scope = new ShareScope { Mode = ShareMode.Selected, CollectionIds = { collectionId } };
 
-        // The whole "Saga" series is a member, so its servable issues are shared - not "Other"'s.
         Assert.Equal(new[] { _servable1, _servable2 }.OrderBy(x => x), await AllIssueIdsAsync(Source()));
     }
 
@@ -190,7 +184,6 @@ public class DbShareCatalogSourceTests : IDisposable
             context.SaveChanges();
             smartId = smart.Id;
 
-            // Give issue 1 (only) the publisher the rule looks for.
             context.Issues.Single(i => i.Id == _servable1).Publisher = "Image";
             context.SaveChanges();
         }
@@ -209,7 +202,7 @@ public class DbShareCatalogSourceTests : IDisposable
 
         using (var context = new PaperbunkrDbContext(_options))
         {
-            context.Issues.Single(i => i.Id == _servable1).Rating = 1;      // personal - invisible to clients
+            context.Issues.Single(i => i.Id == _servable1).Rating = 1;
             context.Issues.Single(i => i.Id == _servable1).LastPageRead = 20;
             context.SaveChanges();
         }
@@ -218,7 +211,7 @@ public class DbShareCatalogSourceTests : IDisposable
 
         using (var context = new PaperbunkrDbContext(_options))
         {
-            context.Issues.Single(i => i.Id == _servable1).Title = "Renamed";  // visible
+            context.Issues.Single(i => i.Id == _servable1).Title = "Renamed";
             context.SaveChanges();
         }
         time.Advance(TimeSpan.FromSeconds(2));
@@ -240,7 +233,7 @@ public class DbShareCatalogSourceTests : IDisposable
 
         using (var context = new PaperbunkrDbContext(_options))
         {
-            context.Issues.Single(i => i.Id == _servable1).FileModifiedTime = new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);   // file replaced on disk
+            context.Issues.Single(i => i.Id == _servable1).FileModifiedTime = new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
             context.SaveChanges();
         }
         source.Invalidate();
@@ -249,7 +242,7 @@ public class DbShareCatalogSourceTests : IDisposable
         Assert.NotNull(before);
         Assert.NotEqual(before, after);
         Assert.Equal(16, after!.Length);
-        Assert.DoesNotContain("123456", after);                               // an opaque hash, not the raw size
+        Assert.DoesNotContain("123456", after);
     }
 
     [Fact]
@@ -257,7 +250,7 @@ public class DbShareCatalogSourceTests : IDisposable
     {
         var source = Source(new FakeTimeProvider(), TimeSpan.Zero);
         var page = await source.GetCatalogPageAsync(null, 50, default);
-        Assert.Null(page.Issues.First().ContentStamp);                        // seeded rows have no size/mtime
+        Assert.Null(page.Issues.First().ContentStamp);
 
         string versionBefore = await source.GetCatalogVersionAsync(default);
         using (var context = new PaperbunkrDbContext(_options))
@@ -267,7 +260,7 @@ public class DbShareCatalogSourceTests : IDisposable
         }
         source.Invalidate();
 
-        Assert.NotEqual(versionBefore, await source.GetCatalogVersionAsync(default));   // a replaced book makes clients re-pull the catalog
+        Assert.NotEqual(versionBefore, await source.GetCatalogVersionAsync(default));
     }
 
     [Fact]
@@ -278,13 +271,13 @@ public class DbShareCatalogSourceTests : IDisposable
         Assert.True(await source.IsIssueSharedAsync(_servable1, default));
 
         _scope = new ShareScope { Mode = ShareMode.None };
-        Assert.True(await source.IsIssueSharedAsync(_servable1, default)); // still cached
+        Assert.True(await source.IsIssueSharedAsync(_servable1, default));
 
         source.Invalidate();
-        Assert.False(await source.IsIssueSharedAsync(_servable1, default)); // narrowed scope now applies
+        Assert.False(await source.IsIssueSharedAsync(_servable1, default));
 
         _scope = new ShareScope { Mode = ShareMode.All };
         time.Advance(TimeSpan.FromSeconds(31));
-        Assert.True(await source.IsIssueSharedAsync(_servable1, default)); // TTL expiry rebuilds
+        Assert.True(await source.IsIssueSharedAsync(_servable1, default));
     }
 }

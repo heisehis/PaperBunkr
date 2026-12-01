@@ -7,36 +7,24 @@ using System.Text.Json.Nodes;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>Where the user's keymap overrides are loaded from and saved to.</summary>
 public interface IKeymapStore
 {
-    /// <summary>Loads the saved config, or a fresh default one when there is none or it cannot be used. Never throws for bad content.</summary>
     KeymapConfig Load();
 
-    /// <summary>Saves the config.</summary>
     void Save(KeymapConfig config);
 }
 
-/// <summary>Upgrades a stored keymap one schema version at a time; run in order by <see cref="KeymapMigrations"/>.</summary>
 public interface IKeymapMigration
 {
-    /// <summary>The schema version this step reads.</summary>
     int FromVersion { get; }
 
-    /// <summary>Rewrites <paramref name="root"/> in place from <see cref="FromVersion"/> to <c>FromVersion + 1</c>.</summary>
     void Apply(JsonObject root);
 }
 
-/// <summary>Runs the chain of <see cref="IKeymapMigration"/> steps over a raw keymap document.</summary>
 public static class KeymapMigrations
 {
-    /// <summary>The built-in chain. Empty while only schema 1 exists.</summary>
     public static IReadOnlyList<IKeymapMigration> Default { get; } = [];
 
-    /// <summary>
-    /// Brings <paramref name="root"/> up to <see cref="KeymapConfig.CurrentSchemaVersion"/>. Returns false when the document is newer than this build understands (or has
-    /// no usable version, or a step is missing), in which case it must not be partly read.
-    /// </summary>
     public static bool TryUpgrade(JsonObject root, IReadOnlyList<IKeymapMigration> steps, int currentVersion)
     {
         int version = root["SchemaVersion"] is JsonValue v && v.TryGetValue(out int parsed) ? parsed : 1;
@@ -62,14 +50,8 @@ public static class KeymapMigrations
     }
 }
 
-/// <summary>
-/// <see cref="IKeymapStore"/> backed by <c>keymap.json</c> next to the database. Writes go to a temporary file first and replace the target, so a crash mid-save
-/// cannot leave a half-written keymap. A file that cannot be read (invalid JSON, a newer schema than this build, wrong shape) is renamed to <c>keymap.json.bad</c>
-/// and defaults are used, so a bad file is kept for inspection but never silently overwritten.
-/// </summary>
 public sealed class JsonKeymapStore : IKeymapStore
 {
-    // Relaxed escaping so "Ctrl+WheelUp" is written as such, not as "Ctrl\u002BWheelUp": the file is meant to be read and hand-edited.
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -82,10 +64,6 @@ public sealed class JsonKeymapStore : IKeymapStore
     private readonly Action<string>? _log;
     private readonly int _currentSchemaVersion;
 
-    /// <param name="path">Full path of the keymap file.</param>
-    /// <param name="migrations">Schema upgrade steps; defaults to <see cref="KeymapMigrations.Default"/>.</param>
-    /// <param name="log">Receives a one-line warning when a file is set aside.</param>
-    /// <param name="currentSchemaVersion">The schema the migration chain upgrades to; always <see cref="KeymapConfig.CurrentSchemaVersion"/> outside tests.</param>
     public JsonKeymapStore(
         string path,
         IReadOnlyList<IKeymapMigration>? migrations = null,
@@ -98,7 +76,6 @@ public sealed class JsonKeymapStore : IKeymapStore
         _currentSchemaVersion = currentSchemaVersion;
     }
 
-    /// <summary>The default location: <c>keymap.json</c> in the same folder as the database, so a database-path override moves it too.</summary>
     public static string DefaultPath() =>
         Path.Combine(Path.GetDirectoryName(Paperbunkr.Data.PaperbunkrDbContext.GetDefaultDatabasePath()) ?? ".", "keymap.json");
 
@@ -176,7 +153,6 @@ public sealed class JsonKeymapStore : IKeymapStore
     }
 }
 
-/// <summary>An in-memory <see cref="IKeymapStore"/> for tests and for hosts that do not want persistence.</summary>
 public sealed class MemoryKeymapStore : IKeymapStore
 {
     private KeymapConfig _saved;
@@ -186,7 +162,6 @@ public sealed class MemoryKeymapStore : IKeymapStore
         _saved = initial ?? new KeymapConfig();
     }
 
-    /// <summary>How many times <see cref="Save"/> has been called.</summary>
     public int SaveCount { get; private set; }
 
     public KeymapConfig Load() => Clone(_saved);

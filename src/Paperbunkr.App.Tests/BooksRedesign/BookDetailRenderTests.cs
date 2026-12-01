@@ -11,7 +11,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>Not an assertion: with PB_RENDER_OUT set, writes Book Detail (book and series mode) per theme for a human look (books redesign plan Steps 13-15).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookDetailRenderTests : IDisposable
 {

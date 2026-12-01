@@ -8,11 +8,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.PanelHarness.Modes;
 
-/// <summary>
-/// Measures how often the pipeline finds panels on a real comics folder (docs/superpowers/specs/2026-09-28-guided-view-detection-upgrade-design.md).
-/// Read-only: opens archives for reading, writes only into --out.
-/// Usage: PanelHarness [COMICS_ROOT] [--issues N] [--pages K] [--seed S] [--out DIR] [--detector heuristic|onnx|both] [--model PATH] [--tmp] [--only FOLDER]
-/// </summary>
 internal static class SurveyMode
 {
     public static int Run(Args a)
@@ -32,7 +27,6 @@ internal static class SurveyMode
 
         Directory.CreateDirectory(outDir);
 
-        // --tmp also reads unfinished "*.cbz.tmp" downloads (they are often complete zips; entries that fail are skipped).
         var all = Directory.EnumerateFiles(root, "*.cbz", SearchOption.AllDirectories).ToList();
         if (a.Has("--tmp"))
         {
@@ -41,7 +35,6 @@ internal static class SurveyMode
 
         Console.WriteLine($"{all.Count} cbz under {root}");
 
-        // Stratify by top-level folder (loose files at the root form their own group) so small folders like Manga are represented.
         string only = a.Str("--only", "");
         var groups = all.GroupBy(f => TopFolder(root, f)).Where(g => only.Length == 0 || g.Key.Equals(only, StringComparison.OrdinalIgnoreCase)).OrderBy(g => g.Key).ToList();
         if (groups.Count == 0)
@@ -100,7 +93,6 @@ internal static class SurveyMode
                     }
 
                     sw.Restart();
-                    // The exact pipeline the reader runs: model, then heuristic, then whole page; tall strips take the strip detector.
                     PanelDetectionService.UseOnnx = detector != "heuristic";
                     var result = PanelDetectionService.Detect(page, rtl);
                     sw.Stop();

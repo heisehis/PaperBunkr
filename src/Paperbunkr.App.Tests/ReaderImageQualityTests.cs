@@ -10,10 +10,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Auto-levels, sharpen and auto-crop through the reader view model, settings, profiles, palette and page menu (docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md). The pixel work itself is
-/// covered in <see cref="PageImageProcessingTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderImageQualityTests : IDisposable
 {
@@ -78,8 +74,6 @@ public class ReaderImageQualityTests : IDisposable
         return context.Issues.Single(i => i.Id == _issueId);
     }
 
-    // ===== Defaults, overrides, reset =====
-
     [Fact]
     public void Defaults_AreOff_AndTheSettingsFlowIn()
     {
@@ -95,7 +89,7 @@ public class ReaderImageQualityTests : IDisposable
         Assert.Equal(2, configured.Sharpen);
         Assert.True(configured.AutoCrop);
         var processing = Assert.IsAssignableFrom<IReaderPageProcessing>(configured.Decoder);
-        Assert.Equal(new PageProcessingOptions(true, true), processing.Processing);   // the pipeline was told
+        Assert.Equal(new PageProcessingOptions(true, true), processing.Processing);
     }
 
     [Fact]
@@ -109,7 +103,7 @@ public class ReaderImageQualityTests : IDisposable
         Assert.Equal(3, StoredIssue().SharpenOverride);
         Assert.Equal(new PageProcessingOptions(true, false), ((IReaderPageProcessing)vm.Decoder!).Processing);
 
-        vm.AutoLevels = false;                                    // back to the default: the override goes away
+        vm.AutoLevels = false;
         vm.Sharpen = 0;
         Assert.Null(StoredIssue().AutoLevelsOverride);
         Assert.Null(StoredIssue().SharpenOverride);
@@ -142,7 +136,7 @@ public class ReaderImageQualityTests : IDisposable
 
         Assert.Equal(3, vm.Sharpen);
         vm.CycleSharpenCommand.Execute(null);
-        Assert.Equal(0, vm.Sharpen);                              // 3 wraps round to off
+        Assert.Equal(0, vm.Sharpen);
         vm.CycleSharpenCommand.Execute(null);
         Assert.Equal(1, vm.Sharpen);
     }
@@ -176,8 +170,6 @@ public class ReaderImageQualityTests : IDisposable
         Assert.True(((IReaderPageProcessing)vm.Decoder!).Processing.AutoLevels);
     }
 
-    // ===== Auto-crop: the visit switch and per-page overrides =====
-
     [Fact]
     public void ToggleAutoCrop_IsForTheVisitOnly()
     {
@@ -192,10 +184,10 @@ public class ReaderImageQualityTests : IDisposable
         Assert.Contains(toasts, t => t.Title == "Auto-crop on");
         using (var context = PaperbunkrDb.CreateContext())
         {
-            Assert.False(context.GetOrCreateAppSettings().AutoCropMargins);    // the setting is untouched
+            Assert.False(context.GetOrCreateAppSettings().AutoCropMargins);
         }
 
-        vm.GoBackCommand.Execute(null);                           // leaving the reader ends the visit's switch
+        vm.GoBackCommand.Execute(null);
         Assert.False(vm.AutoCrop);
     }
 
@@ -214,14 +206,14 @@ public class ReaderImageQualityTests : IDisposable
             Assert.Equal(PageCropMode.Never, row.Mode);
         }
 
-        vm.SetCurrentPageCropAlwaysCommand.Execute(null);         // the same page: the row changes, it is not duplicated
+        vm.SetCurrentPageCropAlwaysCommand.Execute(null);
         using (var context = PaperbunkrDb.CreateContext())
         {
             Assert.Equal(PageCropMode.Always, context.PageCropOverrides.Single().Mode);
         }
 
         Assert.Equal(PageCropMode.Always, vm.CurrentPageCropMode);
-        Assert.Equal(PageCropMode.Always, Load().GoToPageAndGetCropMode(2));   // a later visit reads it back
+        Assert.Equal(PageCropMode.Always, Load().GoToPageAndGetCropMode(2));
 
         vm.SetCurrentPageCropAutoCommand.Execute(null);
         using (var context = PaperbunkrDb.CreateContext())
@@ -239,12 +231,10 @@ public class ReaderImageQualityTests : IDisposable
         var toasts = new List<ToastRequest>();
         vm.ToastRequested += toasts.Add;
 
-        vm.ShowCropCommand.Execute(null);                         // the fixture pages are solid colour: no border to find
+        vm.ShowCropCommand.Execute(null);
 
         Assert.Contains(toasts, t => t.Title == "Nothing to trim");
     }
-
-    // ===== Profiles =====
 
     [Fact]
     public void AProfile_CanSetAutoLevelsSharpenAndAutoCrop()
@@ -255,10 +245,10 @@ public class ReaderImageQualityTests : IDisposable
         Assert.True(applied.DefaultAutoLevels);
         Assert.Equal(2, applied.DefaultSharpen);
         Assert.True(applied.AutoCropMargins);
-        Assert.False(settings.DefaultAutoLevels);                 // the stored settings are not touched
+        Assert.False(settings.DefaultAutoLevels);
 
         var unset = ReaderProfileOverlay.Apply(new AppSettings { DefaultSharpen = 1 }, new ReaderProfileState());
-        Assert.Equal(1, unset.DefaultSharpen);                    // a field a profile does not set leaves the default alone
+        Assert.Equal(1, unset.DefaultSharpen);
     }
 
     [Fact]
@@ -274,8 +264,6 @@ public class ReaderImageQualityTests : IDisposable
         Assert.Equal(1, state.Sharpen);
         Assert.False(state.AutoCrop);
     }
-
-    // ===== Palette and page menu =====
 
     [Fact]
     public void ThePalette_OffersTheNewCommands()
@@ -299,8 +287,6 @@ public class ReaderImageQualityTests : IDisposable
         Assert.Contains(entries, e => e.Header == "Auto-crop this page");
     }
 
-    // ===== Sharpen and sampling (the paint-level pieces the canvas relies on) =====
-
     [Fact]
     public void TheSharpenKernel_RaisesTheContrastOfAnEdge_AndLeavesAFlatAreaAlone()
     {
@@ -311,7 +297,7 @@ public class ReaderImageQualityTests : IDisposable
             canvas.Clear(new SKColor(200, 200, 200));
             using (var dark = new SKPaint { Color = new SKColor(60, 60, 60) })
             {
-                canvas.DrawRect(new SKRect(0, 0, 8, 16), dark);         // a vertical edge between 60 and 200 at x = 8
+                canvas.DrawRect(new SKRect(0, 0, 8, 16), dark);
             }
 
             using var target = new SKBitmap(new SKImageInfo(16, 16, SKColorType.Rgba8888, SKAlphaType.Opaque));
@@ -330,8 +316,8 @@ public class ReaderImageQualityTests : IDisposable
 
         Assert.Equal(60, plain.Dark);
         Assert.Equal(200, plain.Light);
-        Assert.True(sharp.Dark < plain.Dark, $"dark side {sharp.Dark}");         // the dark side of the edge gets darker
-        Assert.True(sharp.Light > plain.Light, $"light side {sharp.Light}");     // and the light side lighter
+        Assert.True(sharp.Dark < plain.Dark, $"dark side {sharp.Dark}");
+        Assert.True(sharp.Light > plain.Light, $"light side {sharp.Light}");
     }
 
     [Fact]
@@ -343,14 +329,13 @@ public class ReaderImageQualityTests : IDisposable
 
         Assert.Equal(SKMipmapMode.Linear, down.Mipmap);
         Assert.Equal(SKFilterMode.Linear, down.Filter);
-        Assert.True(up.UseCubic);                                                // an enlargement is smoothed, not blocky
+        Assert.True(up.UseCubic);
         Assert.Equal(SKFilterMode.Linear, low.Filter);
     }
 }
 
 internal static class ReaderImageQualityTestExtensions
 {
-    /// <summary>Goes to a page and returns its own auto-crop choice (a small helper for the reload test).</summary>
     public static PageCropMode GoToPageAndGetCropMode(this ReaderScreenViewModel vm, int page)
     {
         vm.GoToPage(page);

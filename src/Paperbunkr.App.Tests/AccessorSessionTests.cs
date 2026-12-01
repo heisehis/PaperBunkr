@@ -2,12 +2,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Step 2 of the reader-pipeline plan: the non-default engine sessions
-/// (<see cref="ZipSharpAccessorSession"/>, <see cref="SharpCompressAccessorSession"/>). Both are
-/// exercised directly against a synthetic .cbz - the same held-open contract as the default 7z
-/// session, verified to read the same bytes in and out of order.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class AccessorSessionTests : IDisposable
 {

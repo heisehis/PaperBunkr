@@ -5,16 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddReaderBackgroundTextureAndSpreadPosition</c> migration (docs/superpowers/specs/
-/// 2026-09-10-reader-backlog-batch-b-design.md) - two plain nullable column adds
-/// (<c>AppSettings.BackgroundTexture</c>, <c>IssuePages.SpreadPosition</c>), no data fix, no
-/// sentinel needed for either (both nullable, null is a real "not set" value). <c>Down</c> is a
-/// deliberate no-op (see the migration's comment) - same reasoning as every other AppSettings/
-/// IssuePage column migration: a <c>DropColumn</c> would trigger SQLite's full-table rebuild,
-/// silently dropping the orphaned <c>LibraryGroupField</c> family of columns and breaking a later
-/// <c>Down()</c> step in a rollback chain.
-/// </summary>
 public class AddReaderBackgroundTextureAndSpreadPositionMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260909221449_AddReaderMemoryLimitMb";
@@ -48,10 +38,6 @@ public class AddReaderBackgroundTextureAndSpreadPositionMigrationTests : IDispos
     [Fact]
     public void Migration_AddsBothNullableColumns_ThatRoundTrip_AndDownIsANoOp()
     {
-        // Up to HEAD: AppSettings.BackgroundTexture and IssuePages.SpreadPosition both land as
-        // nullable, defaulting to null (Auto/first-texture and PageSpreadPosition.Default
-        // respectively, per each entity's own doc comment - null is a real value here, not CLR-
-        // default ambiguity, so no HasSentinel needed).
         int issueId;
         using (var context = CreateContext())
         {
@@ -82,8 +68,6 @@ public class AddReaderBackgroundTextureAndSpreadPositionMigrationTests : IDispos
             Assert.Equal(PageSpreadPosition.Near, page.SpreadPosition);
         }
 
-        // Down one step: Down() is a deliberate no-op, so both columns stay put (left as orphans)
-        // and the existing rows are untouched.
         using (var context = CreateContext())
         {
             context.GetService<IMigrator>().Migrate(PriorMigration);

@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The one-time import of the old KeyBinding table / exported layouts into the new keymap (docs/superpowers/specs/2026-10-03-input-service-design.md §4 Q11).</summary>
 public class LegacyKeyBindingImporterTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_legacy_keys_test_{Guid.NewGuid():N}.db");

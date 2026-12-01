@@ -8,11 +8,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// A small saturation/value square over a hue strip (docs/superpowers/specs/2026-11-06-collection-dialog-polish-design.md, the custom-accent
-/// flyout of the Edit Collection dialog). Code-only on purpose - no template, no new .axaml - and drawn directly, so the only colours here are the
-/// picked colour itself (data) and the thumb rings. Mouse: drag in either area. Keyboard: arrows move saturation/value, PageUp/PageDown the hue.
-/// </summary>
 public sealed class HsvColorPicker : Control
 {
     public static readonly StyledProperty<Color> ColorProperty =
@@ -54,7 +49,6 @@ public sealed class HsvColorPicker : Control
 
     private void OnColorChanged()
     {
-        // An external change (a hex entry, a preset) re-seeds H/S/V; our own drags already hold them. Grey keeps its hue.
         var ours = AccentColorInput.FromHsv(_h, _s, _v);
         if (ours != Color)
         {

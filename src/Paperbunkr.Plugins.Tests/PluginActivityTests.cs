@@ -2,13 +2,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// The Activity reporter as a plugin author actually uses it (docs/superpowers/specs/2026-09-20-
-/// plugin-api-4-1-design.md §4): a real <c>.csx</c> script driving <c>Environment.Activity</c> through
-/// the real <see cref="PluginEngine"/>. The Python path is covered by <see cref="PythonHelloPluginTests"/>.
-/// The host-side adapter (job kind, title prefix, alert mapping, dedupe scoping) is tested against a
-/// real <c>ActivityService</c> in <c>Paperbunkr.App.Tests</c>.
-/// </summary>
 public sealed class PluginActivityTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "paperbunkr-plugin-activity-tests-" + Guid.NewGuid().ToString("N"));

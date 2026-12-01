@@ -33,7 +33,6 @@ public partial class ReadingListReviewView : UserControl
             _observed = DataContext as ReadingListReviewViewModel;
             if (_observed is not null) _observed.PropertyChanged += ReviewStateChanged;
         };
-        // Item navigation belongs to the focused list; take it before ItemsControl can drop a nested button's focus.
         AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Source is not Control source || source is TextBox) return;

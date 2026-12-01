@@ -19,22 +19,8 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Books grid + chrome (docs/superpowers/specs/2026-08-27-books-screen-chrome-and-home-strip-
-/// design.md) - search, a sort menu, and a group-by menu, lighter than
-/// <see cref="LibraryScreenViewModel"/> (no view modes or filter chips). Multi-select + a bulk
-/// editor + a series editor were added in B3 (docs/superpowers/specs/2026-08-27-books-bulk-series-
-/// editing-design.md). Folder management + scanning live in Preferences → Libraries. Sort/group
-/// persist via <see cref="AppSettings"/>; search and selection do not.
-/// </summary>
 public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider, IListLayoutHost
 {
-    /// <summary>Right-click menu for a book tile / series-group header (docs/superpowers/specs/
-    /// 2026-08-29-context-menu-rebuild-design.md's own follow-up list named this screen - the old
-    /// in-template Button.ContextMenu blocks never rendered at all, same root cause Library had
-    /// before its rebuild: a ContextMenu popup doesn't render in this Avalonia build, and its
-    /// $parent[UserControl] ancestor bindings resolve to null inside that popup's own visual tree
-    /// anyway.</summary>
     IReadOnlyList<ContextMenuEntry>? IContextMenuProvider.BuildContextMenu(object? target) =>
         new BooksContextMenuBuilder(this).Build(target);
 
@@ -49,7 +35,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
     public bool IsBookFolderOperationRunning => _preferencesForScan?.IsAnyBookFolderOperationRunning ?? false;
 
-    /// <summary>Connects the Books toolbar to the shared Preferences book-scan workflow.</summary>
     public void AttachManualScan(PreferencesScreenViewModel preferences)
     {
         if (_preferencesForScan is not null)
@@ -83,12 +68,8 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         await _preferencesForScan.ScanBookFoldersFromToolbarAsync(LoadFromDatabase);
     }
 
-    /// <summary>Every book, unfiltered/ungrouped - <see cref="Rebuild"/> derives <see cref="Books"/>
-    /// / <see cref="Groups"/> from this on every search/sort/group change without re-querying.</summary>
     private readonly List<BookCardSample> _allCards = new();
 
-    /// <summary>Set from code-behind's PointerPressed just before a card <see cref="CardClickCommand"/>
-    /// fires, so <see cref="TileSelectionController{T}.Toggle"/> can range-extend; reset after each click.</summary>
     private bool _shiftHeld;
 
     public BooksScreenViewModel(Action<int> goBookDetail, Action<int> goBookSeriesDetail, Action<int> goEditBook,
@@ -118,11 +99,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         RefreshWorkspaces();
     }
 
-    // --- List layouts (docs/superpowers/specs/2026-10-04-list-layouts-design.md) ---
-    // Books has no columns, captions or tiles: a Books layout is its sort field, direction and group, the same three
-    // fields a Books workspace holds. It has one list, so one remembered layout (key "all").
-
-    /// <summary>The "List layouts" section of the Workspace menu, and the Edit Layouts overlay's view model.</summary>
     public ListLayoutsViewModel ListLayouts { get; private set; } = null!;
 
     WorkspaceScreen IListLayoutHost.LayoutScreen => WorkspaceScreen.Books;
@@ -175,11 +151,8 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
     }
 
-    /// <summary>A List Options editor over the Books list's sort and group.</summary>
     public ListOptionsViewModel CreateListOptions(Action close) =>
         ListOptionsViewModel.ForBooks(CaptureBooksState(), state => ListLayouts.ApplyToCurrentList(WorkspaceStateJson.Serialize(state)), close);
-
-    // --- multi-select (B3, mirrors LibraryScreenViewModel.Selection) ---
 
     public TileSelectionController<BookCardSample> Selection { get; } = new();
 
@@ -187,12 +160,9 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
     public int SelectionCount => Selection.Count;
     public string SelectionCountLabel => $"{Selection.Count} selected";
 
-    /// <summary>The currently displayed flat card order (groups flattened) - the ordering
-    /// <see cref="TileSelectionController{T}.Toggle"/>'s shift-range logic walks.</summary>
     private IList<BookCardSample> OrderedCards =>
         IsGrouped ? Groups.SelectMany(g => g.Items).ToList() : Books;
 
-    /// <summary>Called by code-behind before a card click so shift-range works.</summary>
     public void SetShiftHeld(bool held) => _shiftHeld = held;
 
     public void ToggleBookSelection(BookCardSample card, bool isShiftHeld)
@@ -217,7 +187,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         OnPropertyChanged(nameof(SelectionCountLabel));
     }
 
-    /// <summary>Ctrl+A: selects every card currently shown.</summary>
     [RelayCommand]
     private void SelectAllVisible()
     {
@@ -260,7 +229,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
     public ObservableCollection<BookCardGroup> Groups { get; }
 
-    /// <summary>Every <c>Collection</c> row, for the tile context menu's "Add to Collection ▸" submenu only - see <see cref="LoadFromDatabase"/>'s own note on why there's no <c>DeleteConfirm</c> here.</summary>
     public ObservableCollection<CollectionSummary> Collections { get; }
 
     public bool IsGrouped => GroupField != BooksGroupField.None;
@@ -270,8 +238,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
     public bool ShowEmptyLibrary => _allCards.Count == 0;
 
     public bool ShowNoMatches => _allCards.Count > 0 && !HasBooks;
-
-    // --- chrome state ---
 
     [ObservableProperty]
     private string _searchQuery = string.Empty;
@@ -285,7 +251,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
     public bool HasSearch => !string.IsNullOrWhiteSpace(SearchQuery);
 
-    /// <summary>"No books match “x”." while searching, otherwise the tab-specific line.</summary>
     public string NoMatchesMessage => HasSearch ? $"No books match “{SearchQuery.Trim()}”." : EmptyTabMessage;
 
     [ObservableProperty]
@@ -346,8 +311,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         _ => "None",
     };
 
-    // --- status tabs, author filter, shelf, view mode (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md) ---
-
     public ObservableCollection<BooksStatusTabItem> StatusTabs { get; } = new(new[]
     {
         new BooksStatusTabItem(BooksStatusTab.All, "All"),
@@ -382,7 +345,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
     }
 
-    /// <summary>The one-line reason the list is empty under the current tab/filters (the "no matches" state).</summary>
     public string EmptyTabMessage => ActiveStatusTab switch
     {
         BooksStatusTab.All => "No books match your search or filters.",
@@ -393,7 +355,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         _ => "No abandoned books match.",
     };
 
-    /// <summary>"Author: X" chip, set when Book Detail's author link opens the grid (docs/superpowers/specs/2026-10-27-books-slice2b-detail-design.md §7).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAuthorFilter), nameof(AuthorFilterLabel))]
     private string? _authorFilter;
@@ -404,11 +365,9 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
     partial void OnAuthorFilterChanged(string? value) => Rebuild();
 
-    /// <summary>"7 books · 3 finished" for the chosen author, over everything they have in the library (not narrowed by the tab or search).</summary>
     [ObservableProperty]
     private string _authorSummary = string.Empty;
 
-    /// <summary>0-1: finished books over all of the author's books, for the thin bar.</summary>
     [ObservableProperty]
     private double _authorFinishedFraction;
 
@@ -430,12 +389,8 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
     [RelayCommand]
     private void ClearAuthorFilter() => AuthorFilter = null;
 
-    /// <summary>Book ids allowed by the chosen shelf; null = no shelf. Session-only.</summary>
     private IReadOnlySet<int>? _shelfIds;
 
-    // --- Shelves menu (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §4) ---
-
-    /// <summary>Test seam; production uses the real database.</summary>
     internal BookShelfService ShelfService { get; set; } = new();
 
     public ObservableCollection<BookShelfRow> BuiltInShelves { get; } = new();
@@ -452,18 +407,14 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
     public bool HasActiveShelf => _activeShelf is not null;
 
-    /// <summary>"Shelves" while none is chosen, otherwise "Shelf: Favorites".</summary>
     public string ShelfButtonLabel => _activeShelf is null ? "Shelves" : $"Shelf: {_activeShelf.Name}";
 
     public bool IsShelvesOpen => ActiveDropdown == "shelves";
 
-    // "Add books" menu: ways to bring books in beyond the scanned folders (Slice 4).
     public bool IsAddMenuOpen => ActiveDropdown == "add";
 
-    /// <summary>Set by MainViewModel: opens the Import from Calibre dialog.</summary>
     public Action? GoCalibreImport { get; set; }
 
-    /// <summary>Set by MainViewModel: opens the OPDS catalog browser.</summary>
     public Action? GoCatalogs { get; set; }
 
     [RelayCommand]
@@ -479,7 +430,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
     [RelayCommand]
     private void ImportFromCalibre()
     {
-        // Deferred: this runs from a menu row Button.Click still routing through the popup that closing it would detach.
         Avalonia.Threading.Dispatcher.UIThread.Post(() => ActiveDropdown = null);
         GoCalibreImport?.Invoke();
     }
@@ -495,7 +445,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         ActiveDropdown = ActiveDropdown == "shelves" ? null : "shelves";
     }
 
-    /// <summary>Rebuilds the three shelf lists from the database (new smart lists / collections appear without a restart) and keeps the choice if it still exists.</summary>
     private void RefreshShelves()
     {
         BuiltInShelves.Clear();
@@ -526,7 +475,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
     [RelayCommand]
     private void SelectShelf(BookShelfRow? row)
     {
-        // The row's own button raised this click; closing the popup (which detaches that button) is deferred a tick (CLAUDE.md: don't detach a control from inside the event it is raising).
         Avalonia.Threading.Dispatcher.UIThread.Post(() => ActiveDropdown = null);
         SetShelf(row?.Shelf);
     }
@@ -563,20 +511,14 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
     public bool IsBookshelfView => ViewMode == BooksViewMode.Bookshelf;
 
-    // The four content layouts: covers or spines, flat or grouped.
     public bool IsGridUngrouped => IsGridView && !IsGrouped;
     public bool IsGridGrouped => IsGridView && IsGrouped;
     public bool IsShelfUngrouped => IsBookshelfView && !IsGrouped;
     public bool IsShelfGrouped => IsBookshelfView && IsGrouped;
 
-    // --- A-Z jump rail (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §7) ---
-
-    /// <summary>The rail's 27 letters, dimmed where nothing in the current view starts with them.</summary>
     [ObservableProperty]
     private IReadOnlyList<AlphabetIndexEntry> _alphabetIndex = System.Array.Empty<AlphabetIndexEntry>();
 
-    /// <summary>Both views (books redesign §3.4: the rail jumps with ScrollIntoView, which a virtualized list supports), a flat Title/Author
-    /// sort or any grouping but Status.</summary>
     [ObservableProperty]
     private bool _showAlphabetIndex;
 
@@ -599,7 +541,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
     [RelayCommand]
     private void SetViewMode(BooksViewMode mode) => ViewMode = mode;
 
-    /// <summary>Persists the tab and view mode on their own: they are not part of a workspace, so they must not reset the workspace label the way a sort change does.</summary>
     private void SaveBrowseViewSettings()
     {
         if (_loadingBrowseViewSettings)
@@ -640,10 +581,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
     [RelayCommand] private void ToggleSortDirection() =>
         SortDirection = SortDirection == SortDirection.Ascending ? SortDirection.Descending : SortDirection.Ascending;
     [RelayCommand] private void ClearSearch() => SearchQuery = string.Empty;
-
-    // --- Saved Workspaces (docs/superpowers/specs/2026-09-03-library-saved-workspaces-design.md) ---
-    // Books' own independent list, parallel to LibraryScreenViewModel's. Three-field snapshots
-    // (sort field + direction + group); search text is never captured, matching LoadBooksSettings.
 
     private readonly WorkspaceService _workspaceService;
     private readonly Action<string?, Action<string>> _promptForName;
@@ -715,10 +652,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
         RefreshWorkspaces();
 
-        // Deferred: this command runs from a row Button.Click still routing through the Workspace
-        // Popup's own content. Closing the popup synchronously here detaches that same row's visual
-        // tree mid-route, which crashes Avalonia's detach walk with an ArgumentOutOfRangeException
-        // (see Paperbunkr.App.Controls.SuggestBox.Commit for the fully diagnosed case).
         Dispatcher.UIThread.Post(() => ActiveDropdown = null);
     }
 
@@ -777,9 +710,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
             PersistActiveWorkspaceId();
         }
 
-        // Deferred: this command runs from the row's own ✕ Button.Click still routing through the
-        // Workspaces row's own ItemsControl - see ApplyWorkspace above for the fully diagnosed crash
-        // this avoids.
         Dispatcher.UIThread.Post(RefreshWorkspaces);
     }
 
@@ -799,9 +729,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         (user[index], user[target]) = (user[target], user[index]);
         _workspaceService.Reorder(WorkspaceScreen.Books, user);
 
-        // Deferred: this command runs from the row's own ▲/▼ Button.Click still routing through the
-        // Workspaces row's own ItemsControl - see ApplyWorkspace above for the fully diagnosed crash
-        // this avoids.
         Dispatcher.UIThread.Post(RefreshWorkspaces);
     }
 
@@ -823,8 +750,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         context.SaveChanges();
     }
 
-    // --- data ---
-
     public void LoadFromDatabase()
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -834,7 +759,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
             .Include(b => b.Tags)
             .ToList();
 
-        // Time left for the Reading books' card captions (redesign §2): one read of their sessions, then Slice 2b's pace per book.
         var readingIds = books.Where(b => b.Status == BookReadingStatus.Reading).Select(b => b.Id).ToHashSet();
         var sessionsByBook = readingIds.Count == 0
             ? new Dictionary<int, List<ReadingEvent>>()
@@ -857,9 +781,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
             _shelfIds = ShelfService.Resolve(_activeShelf);
         }
 
-        // Read-only list for the tile context menu's "Add to Collection ▸" submenu - this screen
-        // doesn't manage collections (no create/rename/delete UI here, that's the Library sidebar),
-        // so unlike LibraryScreenViewModel.Collections there's no DeleteConfirm to wire up.
         Collections.Clear();
         foreach (var collection in Paperbunkr.Data.Collections.CollectionOrdering.Apply(context.Collections.Include(c => c.Items)))
         {
@@ -870,7 +791,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         Rebuild();
     }
 
-    /// <summary>Context-menu "Add to Collection ▸ {name}" for a book tile. Parameter is <c>(bookId, collectionId)</c>.</summary>
     [RelayCommand]
     private void AddBookToCollection((int BookId, int CollectionId) target)
     {
@@ -887,7 +807,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         _showToast("Added to collection", added ? $"Added to \"{collection.Name}\"." : $"Already in \"{collection.Name}\".");
     }
 
-    /// <summary>"Add to Collection ▸ New collection…" for a book tile.</summary>
     [RelayCommand]
     private void CreateCollectionAndAddBook(int bookId)
     {
@@ -897,23 +816,18 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         LoadFromDatabase();
     }
 
-    // --- Plugin API v2 Books hook (docs/superpowers/specs/2026-09-05-plugin-api-v2-remaining-hooks-plan.md §3/§4) ---
-
     private PluginHostService? _pluginHost;
 
     public bool HasPluginHost => _pluginHost is not null;
 
-    /// <summary>Called once from <c>App.axaml.cs</c> after <see cref="PluginHostService.Initialize"/> - same pattern as <c>LibraryScreenViewModel.AttachHost</c>.</summary>
     public void AttachHost(PluginHostService host)
     {
         _pluginHost = host;
         OnPropertyChanged(nameof(HasPluginHost));
     }
 
-    /// <summary>Enabled commands registered under the Books hook, for the tile context menu's plugin submenu - one entry per command (unlike Library's single hardcoded "Find Duplicates" item, since this is a new anchor with no single-plugin assumption baked in).</summary>
     public IEnumerable<Command> NovelBooksPluginCommands => _pluginHost?.GetNovelBooksCommands() ?? Enumerable.Empty<Command>();
 
-    /// <summary>Runs one Books-hook command against a single book tile. Parameter is <c>(bookId, command)</c>.</summary>
     [RelayCommand]
     private async Task RunNovelBooksPlugin((int BookId, Command Command) target)
     {
@@ -932,22 +846,16 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         await _pluginHost.RunNovelBooksCommandAsync(target.Command, new[] { book });
     }
 
-    /// <summary>Staggered grid entrance (docs/superpowers/specs/2026-09-12-entrance-animation-v2-
-    /// design.md) - set true by <see cref="Rebuild"/>, the one funnel every real trigger (nav-in
-    /// reload via <see cref="LoadFromDatabase"/>, search/sort/sort-direction changes) runs through.
-    /// Read once per container preparation by <see cref="Controls.EntranceAnimation.Prepare"/>, not
-    /// a live binding, so ordinary scroll-driven virtualization recycling never replays it.</summary>
     [ObservableProperty]
     private bool _playEntranceAnimation;
 
-    /// <summary>The options <see cref="BooksBrowseQuery"/> runs with: tab, search, shelf and author filters plus the sort/group state.</summary>
     private BooksBrowseOptions BrowseOptions => new(ActiveStatusTab, SearchQuery, _shelfIds, AuthorFilter, SortField, SortDirection, GroupField);
 
     private void Rebuild()
     {
-        PlayEntranceAnimation = false; // pulse: a one-shot entrance opens on a real false -> true change (Motion v2 D, Q19)
+        PlayEntranceAnimation = false;
         PlayEntranceAnimation = true;
-        OnPropertyChanged(nameof(ShowSpread)); // every tab, search, shelf and author change funnels through here
+        OnPropertyChanged(nameof(ShowSpread));
         RaiseChromeLabels();
 
         var options = BrowseOptions;
@@ -958,7 +866,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         if (IsGrouped)
         {
             var groups = BooksBrowseQuery.Group(sorted, GroupField, SortField);
-            // A ghost says "you do not own this", so it is only shown when nothing hides books (no tab, shelf, author or search).
             if (GroupField == BooksGroupField.Series && options.Tab == BooksStatusTab.All && options.ShelfIds is null
                 && string.IsNullOrWhiteSpace(options.Author) && string.IsNullOrWhiteSpace(options.Search))
             {
@@ -978,9 +885,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
             }
         }
 
-        // Re-apply selection to the freshly rebuilt cards so it survives a re-sort / re-group
-        // (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-design.md). LoadFromDatabase
-        // is the one that actually clears it.
         foreach (var card in _allCards)
         {
             card.IsSelected = Selection.IsSelected(card.BookId);
@@ -993,8 +897,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         OnPropertyChanged(nameof(ShowEmptyLibrary));
         OnPropertyChanged(nameof(ShowNoMatches));
     }
-
-    // --- persistence (mirrors LibraryScreenViewModel.LoadLibrarySettings / SaveLibrarySettings) ---
 
     private void LoadBooksSettings()
     {
@@ -1012,8 +914,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
     private void SaveBooksSettings()
     {
-        // See LibraryScreenViewModel.SaveLibrarySettings - any governed-field change that isn't an
-        // apply drops the toolbar workspace label back to "Workspace".
         if (!_suppressWorkspaceTracking && _activeWorkspaceId is not null)
         {
             _activeWorkspaceId = null;
@@ -1035,15 +935,9 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         settings.BooksGroupField = GroupField;
         context.SaveChanges();
 
-        // Null only while the constructor is still seeding.
         ListLayouts?.TrackChange();
     }
 
-    // --- navigation / actions ---
-
-    /// <summary>Card click - navigates to Book Details normally, but toggles selection instead once
-    /// the grid is in selection mode (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-
-    /// design.md). Shift-state comes from code-behind via <see cref="SetShiftHeld"/>.</summary>
     [RelayCommand]
     private void CardClick(BookCardSample? book)
     {
@@ -1064,9 +958,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         _shiftHeld = false;
     }
 
-    /// <summary>Grouped-by-Series section header click - opens that series' Book Details view.
-    /// No-op for the "Standalone" bucket and Author groups (their <see cref="BookCardGroup.BookSeriesId"/>
-    /// is null and the header is disabled in XAML anyway).</summary>
     [RelayCommand]
     private void OpenSeries(int? bookSeriesId)
     {
@@ -1076,15 +967,11 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
     }
 
-    /// <summary>Grid card context menu's "Edit…" - opens the Book Properties overlay
-    /// (docs/superpowers/specs/2026-08-27-book-properties-editor-design.md).</summary>
     [RelayCommand]
     private void EditBook(int bookId) => _goEditBook(bookId);
 
-    /// <summary>Set by MainViewModel: opens the single-book "Match metadata" dialog.</summary>
     public Action<int>? GoMatchBook { get; set; }
 
-    /// <summary>Set by MainViewModel: runs the bulk match as an Activity Center job.</summary>
     public Action<IReadOnlyList<int>>? RunBulkMatch { get; set; }
 
     [RelayCommand]
@@ -1100,7 +987,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
     }
 
-    /// <summary>Tile context menu's "Set status ▸ {status}". Parameter is <c>(bookId, status)</c>.</summary>
     [RelayCommand]
     private void SetBookStatus((int BookId, BookReadingStatus Status) target)
     {
@@ -1110,7 +996,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
     }
 
-    /// <summary>Tile context menu's "Rate ▸ {stars}". Parameter is <c>(bookId, rating)</c>; a null or 0 rating clears it.</summary>
     [RelayCommand]
     private void RateBook((int BookId, float? Rating) target)
     {
@@ -1120,9 +1005,6 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
     }
 
-    /// <summary>Grouped-by-Series section header context menu's "Edit series…" - opens the
-    /// BookSeries properties overlay (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-
-    /// design.md). No-op for null (non-series headers).</summary>
     [RelayCommand]
     private void EditSeries(int? bookSeriesId)
     {
@@ -1132,23 +1014,12 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
     }
 
-    /// <summary>Empty-state action - jumps to Preferences → Libraries where book folders and the
-    /// scan live now.</summary>
     [RelayCommand]
     private void OpenLibrarySettings() => _goLibrarySettings();
 
-    /// <summary>
-    /// Tile context menu's "Delete Book" (docs/superpowers/specs/2026-08-22-delete-functionality-
-    /// design.md) - moves the file to the Recycle Bin. <see cref="Entities.Book"/> has no
-    /// reading-list/event cross-references (<see cref="Entities.BookBookmark"/>'s FK is Cascade).
-    /// </summary>
     [RelayCommand]
     private void DeleteBook(int bookId) => DeleteBooks(new[] { bookId });
 
-    /// <summary>Deletes each book (Recycle Bin + row), invalidates its cover, then prunes any
-    /// <see cref="Entities.BookSeries"/> left with no books
-    /// (docs/superpowers/specs/2026-08-27-books-bulk-series-editing-design.md, component d). One
-    /// context, one final <see cref="LoadFromDatabase"/>.</summary>
     private void DeleteBooks(IEnumerable<int> bookIds)
     {
         var ids = bookIds.ToList();

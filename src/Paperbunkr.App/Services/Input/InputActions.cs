@@ -4,12 +4,6 @@ using Avalonia.Input;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>
-/// The central table of built-in actions and their default bindings (docs/superpowers/specs/2026-10-03-input-service-design.md §5.1, §5.4): the one place a
-/// default key, mouse or gamepad binding is defined. Replaces <c>KeyboardCommandRegistry</c>; every action that existed there keeps its id and its defaults
-/// exactly (including the clicker/media/Space extras on next/previous page), and the extras that used to live in hardcoded handlers (F11, Ctrl+wheel zoom,
-/// the thumb buttons, the whole gamepad layout, the shell shortcuts) are listed here too.
-/// </summary>
 public static class InputActions
 {
     public const string NavigationGroup = "Navigation";
@@ -26,7 +20,6 @@ public static class InputActions
     public const string DetailGroup = "Detail screens";
     public const string MapGroup = "Map";
 
-    /// <summary>Every built-in action, in the order Preferences lists them within a group.</summary>
     public static IReadOnlyList<InputActionInfo> Core { get; } = Build();
 
     private static InputBinding K(Key key, KeyModifiers modifiers = KeyModifiers.None) => InputBinding.ForKey(key, modifiers);
@@ -43,7 +36,6 @@ public static class InputActions
     private static InputActionInfo App(string id, string group, string label, InputScope scope, bool firesInTextInput, params InputBinding[] defaults) =>
         new(id, group, label, scope, InputContext.Always, defaults, FiresInTextInput: firesInTextInput);
 
-    /// <summary>An "every screen" action with a canonical key: the key the focused controls already understand, bound by default, plus any controller inputs.</summary>
     private static InputActionInfo Canon(string id, string label, Key canonical, params InputBinding[] extras) =>
         new(id, AllScreensGroup, label, InputScope.Global, InputContext.Always, [K(canonical), .. extras], CanonicalKey: canonical);
 
@@ -63,7 +55,6 @@ public static class InputActions
             App(InputActionIds.ContinuityToggleMapMaximize, MapGroup, "Maximize map", InputScope.Continuity, false, K(Key.F11)),
             App(InputActionIds.ContinuityMapZoomIn, MapGroup, "Zoom map in", InputScope.Continuity, false, Wheel(WheelDirection.Up, Ctrl)),
             App(InputActionIds.ContinuityMapZoomOut, MapGroup, "Zoom map out", InputScope.Continuity, false, Wheel(WheelDirection.Down, Ctrl)),
-            // ----- Reader: navigation. Spatial turns (arrows) are separate from reading-order ones (PageDown, Space, clickers) because a right-to-left book flips the former. -----
             Reader(InputActionIds.PageTurnLeft, NavigationGroup, "Page back (spatial left)", Unzoomed, K(Key.Left), Pad(GamepadInput.DPadLeft), Pad(GamepadInput.LeftStickLeft)),
             Reader(InputActionIds.PageTurnRight, NavigationGroup, "Page forward (spatial right)", Unzoomed, K(Key.Right), Pad(GamepadInput.DPadRight), Pad(GamepadInput.LeftStickRight)),
             Reader(InputActionIds.PageTurnUp, NavigationGroup, "Page back (vertical paging)", Unzoomed, K(Key.Up), Pad(GamepadInput.DPadUp), Pad(GamepadInput.LeftStickUp)),
@@ -97,7 +88,6 @@ public static class InputActions
             Reader(InputActionIds.ScrollToEnd, NavigationGroup, "Scroll to end (continuous)", Continuous, K(Key.End)),
             Reader(InputActionIds.ToggleAutoScroll, NavigationGroup, "Toggle auto-scroll (continuous)", Continuous, K(Key.S)),
 
-            // Mirrors CE's defaults (MainForm.cs InitializeKeyboard: MoveToPrevBookmark/MoveToNextBookmark); CE has no default for *setting* a bookmark.
             Reader(InputActionIds.PreviousBookmark, NavigationGroup, "Previous bookmark", Always, K(Key.PageUp, Ctrl)),
             Reader(InputActionIds.NextBookmark, NavigationGroup, "Next bookmark", Always, K(Key.PageDown, Ctrl)),
             Reader(InputActionIds.JumpBack, NavigationGroup, "Back to previous position (after a jump)", Always, K(Key.Left, Alt)),
@@ -105,7 +95,6 @@ public static class InputActions
             Reader(InputActionIds.ReportBadPage, NavigationGroup, "Report a bad page", Always, K(Key.X)),
             Reader(InputActionIds.CommandPalette, NavigationGroup, "Reader command palette", Always, K(Key.K, Ctrl), Pad(GamepadInput.Start)),
 
-            // ----- Reader: view -----
             Reader(InputActionIds.ZoomIn, ZoomFitGroup, "Zoom in", Always, K(Key.Z), Wheel(WheelDirection.Up, Ctrl)),
             Reader(InputActionIds.ZoomOut, ZoomFitGroup, "Zoom out", Always, K(Key.Z, Shift), Wheel(WheelDirection.Down, Ctrl)),
             Reader(InputActionIds.ResetZoom, ZoomFitGroup, "Reset zoom", Always),
@@ -120,7 +109,6 @@ public static class InputActions
             Reader(InputActionIds.ToggleReadingDirection, DisplayGroup, "Toggle reading direction (LTR/RTL)", Always),
             Reader(InputActionIds.ToggleGuidedView, DisplayGroup, "Toggle guided panel view", Paged, K(Key.G)),
 
-            // ----- Reader: tools -----
             Reader(InputActionIds.ToggleInfoPanel, DisplayGroup, "Toggle info panel", Always, K(Key.I)),
             Reader(InputActionIds.PinPage, DisplayGroup, "Pin this page as a reference", Always, K(Key.P, Shift)),
             Reader(InputActionIds.ClipRegion, DisplayGroup, "Clip a region of this page", Paged, K(Key.C, Ctrl | Shift)),
@@ -131,15 +119,12 @@ public static class InputActions
             Reader(InputActionIds.ToggleChrome, DisplayGroup, "Show or hide the toolbar", Always, Pad(GamepadInput.Y)),
             Reader(InputActionIds.TogglePerfOverlay, DisplayGroup, "Toggle the performance overlay", Always, K(Key.P, Ctrl | Shift)),
 
-            // ----- Reader: fullscreen (F is the remappable default; F11 was a hardcoded OS-convention extra) -----
             Reader(InputActionIds.ToggleFullscreen, DisplayGroup, "Toggle fullscreen", Always, K(Key.F), K(Key.F11), Pad(GamepadInput.X)),
 
-            // ----- Reader: analogue axes (gamepad). The right stick pans (down positive), the triggers zoom (right minus left). -----
             new(InputActionIds.PanHorizontal, GamepadGroup, "Pan / scroll horizontally (right stick)", InputScope.Reader, Always, [Pad(GamepadInput.RightStickX)], InputActionKind.Axis),
             new(InputActionIds.PanVertical, GamepadGroup, "Pan / scroll vertically (right stick)", InputScope.Reader, Always, [Pad(GamepadInput.RightStickY)], InputActionKind.Axis),
             new(InputActionIds.ZoomAxis, GamepadGroup, "Zoom (triggers)", InputScope.Reader, Always, [Pad(GamepadInput.Triggers)], InputActionKind.Axis),
 
-            // ----- Global and layout. Escape, the browser-back key and quick open also work while a text box has focus, as the old shell handler allowed. -----
             App(InputActionIds.CloseCurrentView, GeneralGroup, "Close the current overlay or view", InputScope.Global, true, K(Key.Escape), Pad(GamepadInput.B)),
             App(InputActionIds.NavigateBack, GeneralGroup, "Navigate back", InputScope.Global, true, K(Key.BrowserBack), Mouse(MouseButton.XButton1), Wheel(WheelDirection.Left)),
             App(InputActionIds.NavigateForward, GeneralGroup, "Navigate forward", InputScope.Global, false, K(Key.BrowserForward), Mouse(MouseButton.XButton2), Wheel(WheelDirection.Right)),
@@ -153,8 +138,6 @@ public static class InputActions
             App(InputActionIds.FocusSearch, GeneralGroup, "Focus the search box", InputScope.Global, false, K(Key.F, Ctrl), K(Key.OemQuestion)),
             App(InputActionIds.ToggleSidebar, GeneralGroup, "Toggle the sidebar", InputScope.Global, false, K(Key.F6, Shift)),
 
-            // ----- Every screen. Keyboard arrows, Enter, Space, F2 and Delete already work on the focused control, so those actions have no key by default: they exist so the controller
-            // can send the same keys, and so a user can bind any other input to one. -----
             Canon(InputActionIds.FocusUp, "Move up", Key.Up, Pad(GamepadInput.DPadUp), Pad(GamepadInput.LeftStickUp)),
             Canon(InputActionIds.FocusDown, "Move down", Key.Down, Pad(GamepadInput.DPadDown), Pad(GamepadInput.LeftStickDown)),
             Canon(InputActionIds.FocusLeft, "Move left", Key.Left, Pad(GamepadInput.DPadLeft), Pad(GamepadInput.LeftStickLeft)),
@@ -176,7 +159,6 @@ public static class InputActions
             new(InputActionIds.ScrollVertical, AllScreensGroup, "Scroll up / down (right stick)", InputScope.Global, Always, [Pad(GamepadInput.RightStickY)], InputActionKind.Axis),
             new(InputActionIds.ScrollHorizontal, AllScreensGroup, "Scroll left / right (right stick)", InputScope.Global, Always, [Pad(GamepadInput.RightStickX)], InputActionKind.Axis),
 
-            // ----- Book reader. Right/PageDown/Space and Left/PageUp turn pages (a real gap found by manual testing 2026-09-02: the reader had no keyboard paging at all). -----
             new(InputActionIds.BookNextPage, BookReaderGroup, "Next page", InputScope.BookReader, Always, [K(Key.Right), K(Key.PageDown), K(Key.Space)]),
             new(InputActionIds.BookPreviousPage, BookReaderGroup, "Previous page", InputScope.BookReader, Always, [K(Key.Left), K(Key.PageUp)]),
             new(InputActionIds.BookAnnouncePosition, BookReaderGroup, "Announce reading position", InputScope.BookReader, Always, [K(Key.W, Ctrl | Shift)]),
@@ -193,7 +175,6 @@ public static class InputActions
             new(InputActionIds.BookAutoScrollFaster, BookReaderGroup, "Auto-scroll faster", InputScope.BookReader, Always, [K(Key.OemPeriod)]),
             new(InputActionIds.BookAutoScrollSlower, BookReaderGroup, "Auto-scroll slower", InputScope.BookReader, Always, [K(Key.OemComma)]),
 
-            // ----- Compare. Mirrors the keys the screen documented: Left/Right and PageUp/PageDown turn A's page, Space or F flips, M switches mode, 0 resets the view, 1 and 2 keep A or B. -----
             new(InputActionIds.CompareNextPage, CompareGroup, "Next page", InputScope.Compare, Always, [K(Key.Right), K(Key.PageDown)]),
             new(InputActionIds.ComparePreviousPage, CompareGroup, "Previous page", InputScope.Compare, Always, [K(Key.Left), K(Key.PageUp)]),
             new(InputActionIds.CompareFirstPage, CompareGroup, "First page", InputScope.Compare, Always, [K(Key.Home)]),
@@ -203,29 +184,22 @@ public static class InputActions
             new(InputActionIds.CompareKeepA, CompareGroup, "Keep A", InputScope.Compare, Always, [K(Key.D1)]),
             new(InputActionIds.CompareKeepB, CompareGroup, "Keep B", InputScope.Compare, Always, [K(Key.D2)]),
 
-            // ----- Books -----
             App(InputActionIds.BooksSelectAll, BooksGroup, "Select all", InputScope.Books, false, K(Key.A, Ctrl)),
             App(InputActionIds.BooksEditSelection, BooksGroup, "Edit properties of the selection", InputScope.Books, false, K(Key.I, Ctrl)),
             App(InputActionIds.BooksDeleteSelection, BooksGroup, "Remove the selection", InputScope.Books, false, K(Key.Delete)),
 
-            // ----- Detail screens -----
             App(InputActionIds.DetailBack, DetailGroup, "Back to the previous screen", InputScope.Detail, false, K(Key.Back)),
             App(InputActionIds.DetailContinue, DetailGroup, "Continue reading", InputScope.Detail, false, K(Key.Enter, Ctrl)),
             App(InputActionIds.DetailEdit, DetailGroup, "Edit properties of the selected issues", InputScope.Detail, false, K(Key.I, Ctrl)),
 
-            // ----- Smart lists -----
             App(InputActionIds.SmartDuplicate, SmartListsGroup, "Duplicate the smart list", InputScope.SmartLists, false, K(Key.D, Ctrl)),
 
-            // ----- Library -----
             App(InputActionIds.ToggleLibraryPreview, LibraryGroup, "Toggle the preview panel", InputScope.Library, false, K(Key.B, Ctrl)),
 
-            // List layouts. Global, not Library: Books claims them too, and a screen with no list declines. CE's own keys
-            // (Edit List Layout Ctrl+L, Edit Layouts Ctrl+Alt+L; Save List Layout has none).
             App(InputActionIds.ListOptions, LibraryGroup, "List options", InputScope.Global, false, K(Key.L, Ctrl)),
             App(InputActionIds.SaveListLayout, LibraryGroup, "Save list layout", InputScope.Global, false),
             App(InputActionIds.EditListLayouts, LibraryGroup, "Edit layouts", InputScope.Global, false, K(Key.L, Ctrl | Alt)),
 
-            // The selection actions: what each runs for the issues or series currently selected is LibraryActionCatalog's call, so the menu, the bar and these keys cannot drift apart.
             App(InputActionIds.LibraryEdit, LibraryGroup, "Edit properties (bulk edit for several)", InputScope.Library, false, K(Key.I, Ctrl)),
             App(InputActionIds.LibraryRate0, LibraryGroup, "Rating: none", InputScope.Library, false, K(Key.D0, Alt | Shift)),
             App(InputActionIds.LibraryRate1, LibraryGroup, "Rating: 1 star", InputScope.Library, false, K(Key.D1, Alt | Shift)),

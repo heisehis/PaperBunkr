@@ -7,12 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Daemon.Services;
 
-/// <summary>
-/// Follows the downloads Paperbunkr started (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §5-6). Each tick asks the
-/// client - **restricted to the Paperbunkr category and to the hashes Paperbunkr recorded** - how each grab is doing, keeps
-/// <see cref="WantedIssue.DownloadProgress"/> current, and hands a finished download to the <see cref="IImportProcessor"/>. A torrent that
-/// vanished from the client, or errored, fails the issue and blocklists the release so the next search can't pick it again.
-/// </summary>
 public sealed class DownloadTracker(
     Func<PaperbunkrDbContext> createContext,
     Func<PaperbunkrDbContext, IDownloadClient?> createClient,
@@ -25,10 +19,8 @@ public sealed class DownloadTracker(
     private readonly SemaphoreSlim _gate = new(1, 1);
     private int _lastActive = -1;
 
-    /// <summary>True right after the last running download settled but the host hasn't been told yet (so the timer ticks once more).</summary>
     public bool HasPendingReport => _lastActive > 0;
 
-    /// <summary>True when any grab is in flight - the timer only runs the tracker when there is something to follow.</summary>
     public bool HasActiveDownloads()
     {
         using var context = createContext();
@@ -39,7 +31,7 @@ public sealed class DownloadTracker(
     {
         if (!await _gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
         {
-            return;   // a previous tick (possibly mid-import) is still running
+            return;
         }
 
         try
@@ -69,7 +61,7 @@ public sealed class DownloadTracker(
         var client = createClient(context);
         if (client is null)
         {
-            return;   // qBittorrent was un-configured while downloads were in flight: leave them alone rather than failing them
+            return;
         }
 
         IReadOnlyList<DownloadStatus> statuses;
@@ -79,7 +71,6 @@ public sealed class DownloadTracker(
         }
         catch (DownloadClientException ex)
         {
-            // Not the downloads' fault: keep them as they are and tell the user once.
             events.Publish(new DaemonAlertEvent(ClientAlert, DaemonAlertSeverity.Warning, "qBittorrent couldn't be reached", ex.Message));
             return;
         }
@@ -95,7 +86,6 @@ public sealed class DownloadTracker(
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            // An earlier import in this tick (a pack) may already have settled this row: re-read it, and skip it if so.
             context.Entry(wanted).Reload();
             if (wanted.Status is not (WantedIssueStatus.Snatched or WantedIssueStatus.Downloading))
             {
@@ -142,7 +132,6 @@ public sealed class DownloadTracker(
 
         if (importer is null)
         {
-            // Nothing can import yet: show it as finished downloading and try again on the next tick.
             wanted.Status = WantedIssueStatus.Downloading;
             context.SaveChanges();
             return;
@@ -157,12 +146,11 @@ public sealed class DownloadTracker(
         catch (DownloadClientException ex)
         {
             events.Publish(new DaemonAlertEvent(ClientAlert, DaemonAlertSeverity.Warning, "qBittorrent couldn't be reached", ex.Message));
-            return;   // try again next tick; the download itself is fine
+            return;
         }
 
         if (outcome.IsDeferred)
         {
-            // The user's to fix (no destination folder, a bad template, a full disk): keep the finished download and retry on a later tick.
             events.Publish(new DaemonAlertEvent(ImportAlert, DaemonAlertSeverity.Warning, "A finished download can't be imported yet", outcome.Failure));
             return;
         }
@@ -184,10 +172,9 @@ public sealed class DownloadTracker(
         if (outcome.RemoveTorrent)
         {
             try { await client.RemoveAsync(status.Hash, deleteFiles: true, cancellationToken).ConfigureAwait(false); }
-            catch (DownloadClientException) { /* the comics are safely in the library; a leftover torrent is harmless */ }
+            catch (DownloadClientException) {  }
         }
 
-        // The importer records each satisfied issue itself (a pack can satisfy several), through its own context.
         context.Entry(wanted).Reload();
     }
 
@@ -201,7 +188,6 @@ public sealed class DownloadTracker(
         events.Publish(new IssueFailedEvent(wanted.Id, label, reason));
     }
 
-    /// <summary>Publishes an aggregate update only when it would change what the host shows.</summary>
     private void ReportActive(int active, double averageProgress, string? detail)
     {
         if (active == 0 && _lastActive <= 0)

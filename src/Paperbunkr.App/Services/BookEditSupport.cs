@@ -8,7 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Display names for <see cref="BookReadingStatus"/> (the editors' closed Status drop-down) and back.</summary>
 public static class BookStatusLabels
 {
     public static IReadOnlyList<string> All { get; } = new[] { "Unread", "Want to read", "Reading", "Finished", "Abandoned" };
@@ -35,7 +34,6 @@ public static class BookStatusLabels
     }
 }
 
-/// <summary>Conversions between a book's tag rows and the comma-separated text the multi-value <c>SuggestBox</c> edits.</summary>
 public static class BookTagText
 {
     public static IReadOnlyList<string> Split(string? text) => BookMetadataParsing.SplitKeywords(text);
@@ -46,7 +44,6 @@ public static class BookTagText
     public static string For(Book book, BookTagField field) =>
         Join(book.Tags.Where(t => t.Field == field).Select(t => t.Value));
 
-    /// <summary>Makes the book's <paramref name="field"/> tags exactly <paramref name="wanted"/> (case-insensitive), keeping the casing already stored.</summary>
     public static void Set(Book book, BookTagField field, IReadOnlyList<string> wanted)
     {
         foreach (var stale in book.Tags.Where(t => t.Field == field && !wanted.Contains(t.Value, StringComparer.OrdinalIgnoreCase)).ToList())
@@ -63,7 +60,6 @@ public static class BookTagText
         }
     }
 
-    /// <summary>Adds <paramref name="add"/> and removes <paramref name="remove"/> without touching the rest (bulk editing).</summary>
     public static void AddRemove(Book book, BookTagField field, IReadOnlyList<string> add, IReadOnlyList<string> remove)
     {
         foreach (var stale in book.Tags.Where(t => t.Field == field && remove.Contains(t.Value, StringComparer.OrdinalIgnoreCase)).ToList())
@@ -81,7 +77,6 @@ public static class BookTagText
     }
 }
 
-/// <summary>Type-ahead lists for the book editors, built from what the library already holds.</summary>
 public sealed record BookVocabulary(
     IReadOnlyList<string> Publishers,
     IReadOnlyList<string> Genres,

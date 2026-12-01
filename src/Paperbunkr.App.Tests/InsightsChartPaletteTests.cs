@@ -4,8 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Exercises <see cref="InsightsChartPalette"/> (docs/superpowers/specs/2026-10-04-insights-goal-outcomes-and-chart-colour-design.md).
-/// Pure - no Avalonia application needed.</summary>
 public class InsightsChartPaletteTests
 {
     private static CompositionSlice S(string label, int count = 1) => new(label, count);
@@ -92,7 +90,7 @@ public class InsightsChartPaletteTests
         var other = layout.Last();
         Assert.Equal("Other", other.Label);
         Assert.True(other.IsNeutral);
-        Assert.Equal(10 + 20 + 30 + 40, other.Count); // Cat1..Cat4 folded; Cat5..Cat9 kept
+        Assert.Equal(10 + 20 + 30 + 40, other.Count);
         Assert.Equal(slices.Sum(s => s.Count), layout.Sum(s => s.Count));
     }
 

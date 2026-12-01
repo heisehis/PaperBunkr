@@ -6,7 +6,7 @@ namespace Paperbunkr.Data.Tests.Acquisition;
 
 public class PullListServiceTests : AcquisitionTestBase
 {
-    private static readonly DateTime Today = new(2026, 9, 23);   // a Wednesday
+    private static readonly DateTime Today = new(2026, 9, 23);
 
     [Fact]
     public async Task IncompleteSeriesInfo_IsRetriedAfterBackoff_WithoutDuplicateRows()
@@ -83,8 +83,8 @@ public class PullListServiceTests : AcquisitionTestBase
         Assert.NotNull(Context.GetOrCreateAcquisitionSettings().PullListRefreshedAt);
 
         await PullListService.RefreshAsync(Context, source, Today, CancellationToken.None);
-        Assert.Equal(2, source.SeriesLookups.Count);                 // cached: never asked again
-        Assert.Equal(3, Context.PullListReleases.Count());           // upserted, not duplicated
+        Assert.Equal(2, source.SeriesLookups.Count);
+        Assert.Equal(3, Context.PullListReleases.Count());
     }
 
     [Fact]
@@ -94,15 +94,15 @@ public class PullListServiceTests : AcquisitionTestBase
         var source = new FakeSource();
         source.Entries.Add(Entry(1, 20, "Aardvark", "1", Today.AddDays(7)));
         source.Entries.Add(Entry(2, 21, "Batman", "1", Today.AddDays(7)));
-        source.Entries.Add(Entry(3, 22, "Spawn", "350", Today.AddDays(7)));      // matches the followed series by name: first in line
+        source.Entries.Add(Entry(3, 22, "Spawn", "350", Today.AddDays(7)));
 
         await PullListService.RefreshAsync(Context, source, Today, CancellationToken.None, maxSeriesLookups: 1);
         Assert.Equal(new[] { 22 }, source.SeriesLookups);
 
-        source.RateLimitAfterLookups = 2;                                         // one more lookup allowed this time, then the limit hits
+        source.RateLimitAfterLookups = 2;
         await PullListService.RefreshAsync(Context, source, Today, CancellationToken.None);
         Assert.Equal(2, source.SeriesLookups.Count);
-        Assert.Equal(2, Context.ReleaseSeries.Count());                            // the limited lookup left no half-row behind
+        Assert.Equal(2, Context.ReleaseSeries.Count());
     }
 
     [Fact]
@@ -117,16 +117,16 @@ public class PullListServiceTests : AcquisitionTestBase
 
         Assert.Equal(1, count);
         Assert.Equal((Today.AddDays(66), Today.AddDays(72)), source.Window);
-        Assert.Equal(3, Context.PullListReleases.Count());                        // the earlier weeks survive
+        Assert.Equal(3, Context.PullListReleases.Count());
         Assert.Equal("DC Comics", Context.ReleaseSeries.Single(m => m.SeriesId == 11).Publisher);
-        Assert.Null(Context.GetOrCreateAcquisitionSettings().PullListRefreshedAt);  // a browsed week is not a refresh
+        Assert.Null(Context.GetOrCreateAcquisitionSettings().PullListRefreshedAt);
     }
 
     [Fact]
     public async Task FetchRange_DropsCachedReleasesInsideTheRangeThatTheSourceNoLongerReturns()
     {
         PullListService.Store(Context, ComicProvider.Metron, new[] { Entry(1, 10, "Spawn", "350", Today.AddDays(70)), Entry(2, 10, "Spawn", "351", Today) }, DateTime.UtcNow);
-        var source = new FakeSource();                                             // nothing that week any more
+        var source = new FakeSource();
 
         await PullListService.FetchRangeAsync(Context, source, Today.AddDays(66), Today.AddDays(72), CancellationToken.None);
 
@@ -155,7 +155,7 @@ public class PullListServiceTests : AcquisitionTestBase
 
         var remaining = Assert.Single(Context.PullListReleases);
         Assert.Equal(2, remaining.ExternalIssueId);
-        Assert.Equal(Today.AddDays(8), remaining.StoreDate);                      // moved by the publisher: updated
+        Assert.Equal(Today.AddDays(8), remaining.StoreDate);
     }
 
     [Fact]
@@ -164,9 +164,9 @@ public class PullListServiceTests : AcquisitionTestBase
         int watchedId = TrackSpawn(ComicProvider.Metron, 10, follow: true, out _);
         PullListService.Store(Context, ComicProvider.Metron, new[]
         {
-            Entry(1, 10, "Spawn", "349", Today.AddDays(-5)),      // already out: shown in the tab, never auto-requested
+            Entry(1, 10, "Spawn", "349", Today.AddDays(-5)),
             Entry(2, 10, "Spawn", "350", Today.AddDays(7)),
-            Entry(3, 99, "Batman", "1", Today.AddDays(7)),         // not followed
+            Entry(3, 99, "Batman", "1", Today.AddDays(7)),
         }, DateTime.UtcNow);
 
         int requested = PullListService.PromoteFollowedReleases(Context, Today);
@@ -178,9 +178,9 @@ public class PullListServiceTests : AcquisitionTestBase
         Assert.Equal(ComicProvider.Metron, wanted.Provider);
         Assert.Equal(2, wanted.ExternalIssueId);
         Assert.Equal(Today.AddDays(7), wanted.StoreDate);
-        Assert.Single(Upcoming());                                                // it shows in Upcoming until its store date
+        Assert.Single(Upcoming());
 
-        Assert.Equal(0, PullListService.PromoteFollowedReleases(Context, Today)); // idempotent
+        Assert.Equal(0, PullListService.PromoteFollowedReleases(Context, Today));
     }
 
     private List<WantedIssue> Upcoming() => WantedService.Upcoming(Context, Today).ToList();
@@ -190,7 +190,7 @@ public class PullListServiceTests : AcquisitionTestBase
     {
         int watchedId = TrackSpawn(ComicProvider.ComicVine, 4321, follow: true, out _);
         Context.ReleaseSeries.Add(new ReleaseSeriesInfo { Provider = ComicProvider.Metron, SeriesId = 10, Name = "Spawn", ComicVineId = 4321, FetchedAt = DateTime.UtcNow });
-        Context.ReleaseSeries.Add(new ReleaseSeriesInfo { Provider = ComicProvider.Metron, SeriesId = 12, Name = "Spawn", ComicVineId = 9999, FetchedAt = DateTime.UtcNow });   // a different Spawn
+        Context.ReleaseSeries.Add(new ReleaseSeriesInfo { Provider = ComicProvider.Metron, SeriesId = 12, Name = "Spawn", ComicVineId = 9999, FetchedAt = DateTime.UtcNow });
         Context.SaveChanges();
         PullListService.Store(Context, ComicProvider.Metron, new[] { Entry(1, 10, "Spawn", "350", Today.AddDays(7)), Entry(2, 12, "Spawn", "1", Today.AddDays(7)) }, DateTime.UtcNow);
 
@@ -198,7 +198,7 @@ public class PullListServiceTests : AcquisitionTestBase
 
         var wanted = Assert.Single(Context.WantedIssues);
         Assert.Equal(watchedId, wanted.WatchedSeriesId);
-        Assert.Equal(ComicProvider.Metron, wanted.Provider);                       // the want carries Metron's id even though the series is ComicVine's
+        Assert.Equal(ComicProvider.Metron, wanted.Provider);
         Assert.Equal("350", wanted.IssueNumber);
     }
 
@@ -212,8 +212,8 @@ public class PullListServiceTests : AcquisitionTestBase
         WantedService.Request(Context, watched, new ComicVineIssue(777, "351", null, Today.AddDays(14), null, null, 10));
         PullListService.Store(Context, ComicProvider.Metron, new[]
         {
-            Entry(1, 10, "Spawn", "350", Today.AddDays(7)),        // owned
-            Entry(2, 10, "Spawn", "351", Today.AddDays(14)),       // already wanted (under a different id)
+            Entry(1, 10, "Spawn", "350", Today.AddDays(7)),
+            Entry(2, 10, "Spawn", "351", Today.AddDays(14)),
             Entry(3, 10, "Spawn", "352", Today.AddDays(21)),
         }, DateTime.UtcNow);
 
@@ -236,8 +236,8 @@ public class PullListServiceTests : AcquisitionTestBase
         Assert.NotNull(WantedService.RequestFromRelease(Context, watched, release));
 
         var missing = WantedService.GetMissing(Context, watched);
-        Assert.Equal("351", Assert.Single(missing).IssueNumber);                   // 350 is wanted (from the pull list), so it is no longer "missing"
-        Assert.Equal(1, WantedService.PromoteFollowedUpcoming(Context, Today));      // and the catalog path only requests the remaining one
+        Assert.Equal("351", Assert.Single(missing).IssueNumber);
+        Assert.Equal(1, WantedService.PromoteFollowedUpcoming(Context, Today));
         Assert.Equal(2, Context.WantedIssues.Count());
     }
 
@@ -245,7 +245,7 @@ public class PullListServiceTests : AcquisitionTestBase
     public void IsDue_RefetchesAboutTwiceADay_AndAnHourApartForManualRuns()
     {
         var now = new DateTime(2026, 9, 23, 12, 0, 0, DateTimeKind.Utc);
-        Assert.True(PullListService.IsDue(Context, now, manual: false));           // never fetched
+        Assert.True(PullListService.IsDue(Context, now, manual: false));
 
         Context.GetOrCreateAcquisitionSettings().PullListRefreshedAt = now.AddMinutes(-30);
         Context.SaveChanges();
@@ -274,10 +274,10 @@ public class PullListServiceTests : AcquisitionTestBase
 
         var wanted = Assert.Single(created);
         Assert.Equal("351", wanted.IssueNumber);
-        Assert.Equal("Spawn", wanted.WatchedSeries!.Name);                          // loaded, so the caller can name it
+        Assert.Equal("Spawn", wanted.WatchedSeries!.Name);
 
         PullListService.Store(Context, ComicProvider.Metron, new[] { Entry(1, 10, "Spawn", "350", Today.AddDays(9)), Entry(2, 10, "Spawn", "351", Today.AddDays(14)) }, DateTime.UtcNow);
-        Assert.True(Context.PullListReleases.Single(r => r.ExternalIssueId == 1).IsHidden);   // a refresh (even a moved date) keeps the choice
+        Assert.True(Context.PullListReleases.Single(r => r.ExternalIssueId == 1).IsHidden);
     }
 
     [Fact]
@@ -290,11 +290,11 @@ public class PullListServiceTests : AcquisitionTestBase
             new ComicVineIssue(1, "1", null, Today.AddDays(-60), null, "https://x/first.jpg", 10),
             new ComicVineIssue(3, "3", null, Today.AddDays(-5), null, null, 10),
         });
-        Assert.Equal("https://x/first.jpg", metron.CoverImageUrl);                 // the earliest issue stands in for the series
+        Assert.Equal("https://x/first.jpg", metron.CoverImageUrl);
 
         var comicVine = WantedService.TrackVolume(Context, new ComicVineVolume(20, "Batman", "DC", 2016, 50, "https://cv/volume.jpg"), null, false);
         WantedService.RefreshCatalog(Context, comicVine, new[] { new ComicVineIssue(9, "1", null, Today, null, "https://cv/issue.jpg", 20) });
-        Assert.Equal("https://cv/volume.jpg", comicVine.CoverImageUrl);            // ComicVine's own volume cover is kept
+        Assert.Equal("https://cv/volume.jpg", comicVine.CoverImageUrl);
     }
 
     [Fact]
@@ -309,8 +309,8 @@ public class PullListServiceTests : AcquisitionTestBase
         var covers = PullListService.CachedCovers(Context, new[] { 10, 11, 12 });
 
         Assert.Equal("https://x/new.jpg", covers[10]);
-        Assert.False(covers.ContainsKey(11));                                       // its release has no image
-        Assert.False(covers.ContainsKey(12));                                       // not in the window
+        Assert.False(covers.ContainsKey(11));
+        Assert.False(covers.ContainsKey(12));
     }
 
     [Fact]
@@ -323,16 +323,16 @@ public class PullListServiceTests : AcquisitionTestBase
         var source = new FakeSource { Kind = ComicProvider.ComicVine };
         for (int i = 0; i < PullListService.MaxComicVineSeriesLookupsPerRefresh + 15; i++)
         {
-            source.Entries.Add(Entry(100 + i, 10 + i, $"Series {i:00}", "1", Today.AddDays(7)));      // volume id 10 also exists on ComicVine: a different series
+            source.Entries.Add(Entry(100 + i, 10 + i, $"Series {i:00}", "1", Today.AddDays(7)));
             source.Series[10 + i] = new PullListSeriesInfo(10 + i, $"Series {i:00}", "DC", 2020, null);
         }
 
         await PullListService.RefreshAsync(Context, source, Today, CancellationToken.None);
 
-        Assert.Equal(PullListService.MaxComicVineSeriesLookupsPerRefresh, source.SeriesLookups.Count);   // ComicVine's small budget: far fewer lookups
-        Assert.All(Context.PullListReleases, r => Assert.Equal(ComicProvider.ComicVine, r.Provider));    // switching source replaced Metron's list
+        Assert.Equal(PullListService.MaxComicVineSeriesLookupsPerRefresh, source.SeriesLookups.Count);
+        Assert.All(Context.PullListReleases, r => Assert.Equal(ComicProvider.ComicVine, r.Provider));
         Assert.Equal(ComicProvider.ComicVine, PullListService.ListProvider(Context));
-        Assert.Contains(Context.ReleaseSeries, m => m.Provider == ComicProvider.Metron && m.SeriesId == 10);   // Metron's cached info is not disturbed
+        Assert.Contains(Context.ReleaseSeries, m => m.Provider == ComicProvider.Metron && m.SeriesId == 10);
         Assert.Contains(Context.ReleaseSeries, m => m.Provider == ComicProvider.ComicVine && m.SeriesId == 10);
     }
 
@@ -352,13 +352,12 @@ public class PullListServiceTests : AcquisitionTestBase
         Assert.Equal(1, requested);
         var wanted = Assert.Single(Context.WantedIssues);
         Assert.Equal(watchedId, wanted.WatchedSeriesId);
-        Assert.Equal(ComicProvider.ComicVine, wanted.Provider);                     // ComicVine's own ids: the catalog and details lookups treat it like any other want
+        Assert.Equal(ComicProvider.ComicVine, wanted.Provider);
         Assert.Equal(1, wanted.ExternalIssueId);
     }
 
     private void TrackSpawnOnMetronToo()
     {
-        // A Metron series whose id equals the ComicVine list's series id must NOT be matched: different databases, same number.
         var other = new Series { Name = "Unrelated" };
         Context.Series.Add(other);
         Context.SaveChanges();
@@ -371,7 +370,7 @@ public class PullListServiceTests : AcquisitionTestBase
         TrackSpawn(ComicProvider.Metron, 10, follow: true, out _);
         PullListService.Store(Context, ComicProvider.ComicVine, new[] { Entry(1, 10, "Spawn", "350", Today.AddDays(7)) }, DateTime.UtcNow);
 
-        Assert.Equal(0, PullListService.PromoteFollowedReleases(Context, Today));  // its Metron id says nothing about ComicVine's volume 10
+        Assert.Equal(0, PullListService.PromoteFollowedReleases(Context, Today));
         Assert.Empty(Context.WantedIssues);
     }
 }

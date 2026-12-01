@@ -4,10 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="SchedulerDueLogic"/> - the pure "is this task due?" matrix
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 1).
-/// </summary>
 public class SchedulerDueLogicTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 6, 12, 0, 0, TimeSpan.Zero);
@@ -50,14 +46,12 @@ public class SchedulerDueLogicTests
     [Fact]
     public void Interval_LongGap_StillJustOneRun()
     {
-        // Level-triggered: a week-old last run is "due", singular - the caller runs it once.
         Assert.Equal(DueDecision.Run, SchedulerDueLogic.Evaluate(State(intervalHours: 6, lastRun: Now.UtcDateTime.AddDays(-7)), Now));
     }
 
     [Fact]
     public void DailyAt_BeforeTheTime_IsNotDue()
     {
-        // 12:00 now, target 23:00 (1380 min) - hasn't arrived.
         Assert.Equal(DueDecision.NotDue, SchedulerDueLogic.Evaluate(State(mode: ScheduleMode.DailyAt, dailyAtMinutes: 1380, lastRun: null), Now));
     }
 

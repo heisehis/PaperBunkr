@@ -2,12 +2,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// In-memory <see cref="IThumbnailRegistry"/>: <see cref="Classes"/> plays HKCU\Software\Classes (key path →
-/// value name ("" = default) → value), <see cref="Machine"/> plays what other programs registered machine-wide.
-/// The effective handler follows Windows' lookup - the extension's ProgID first, then the extension key, each
-/// with HKCU winning over the machine view.
-/// </summary>
 internal sealed class FakeThumbnailRegistry : IThumbnailRegistry
 {
     public Dictionary<string, Dictionary<string, string>> Classes { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -86,7 +80,6 @@ internal sealed class FakeThumbnailRegistry : IThumbnailRegistry
 
     public void RefreshShell() => RefreshCount++;
 
-    /// <summary>A temp "app folder" with a stand-in handler DLL (and optionally DjVuLibre's ddjvu.exe).</summary>
     public static string CreateAppDirectory(bool withHandler = true, bool withDdjvu = false)
     {
         string dir = Path.Combine(Path.GetTempPath(), "pb-thumbs-app-" + Guid.NewGuid().ToString("N"));

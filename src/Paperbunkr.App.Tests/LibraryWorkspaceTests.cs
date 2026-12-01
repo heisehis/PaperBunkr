@@ -9,12 +9,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Library Saved Workspaces - capture / apply round-trip, active-label tracking, overwrite-by-name,
-/// stale-collection fallback, and a built-in starter (docs/superpowers/specs/2026-09-03-library-
-/// saved-workspaces-design.md). Uses the <see cref="PaperbunkrDbContext.DatabasePathOverride"/>
-/// temp-file isolation <see cref="LibraryScreenViewModelTests"/> already relies on.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryWorkspaceTests : IDisposable
 {
@@ -181,7 +175,7 @@ public class LibraryWorkspaceTests : IDisposable
         vm.SaveWorkspaceAsCommand.Execute(null);
 
         vm.SelectTilesGridCommand.Execute(null);
-        vm.SaveWorkspaceAsCommand.Execute(null); // same name "Weekly"
+        vm.SaveWorkspaceAsCommand.Execute(null);
 
         var weekly = vm.Workspaces.Where(w => !w.IsBuiltIn).ToList();
         Assert.Single(weekly);

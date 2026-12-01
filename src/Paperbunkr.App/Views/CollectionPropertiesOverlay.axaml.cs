@@ -11,7 +11,6 @@ public partial class CollectionPropertiesOverlay : UserControl
     public CollectionPropertiesOverlay()
     {
         InitializeComponent();
-        // The hex field of the custom-colour flyout commits on Enter and closes on Escape (text-box commit/cancel stays the control's own key handling).
         CustomHexBox.AddHandler(KeyDownEvent, OnHexKeyDown, RoutingStrategies.Tunnel);
     }
 
@@ -27,7 +26,6 @@ public partial class CollectionPropertiesOverlay : UserControl
             vm.ApplyCustomAccentCommand.Execute(null);
             if (vm.CustomAccentError is null)
             {
-                // The key is still routing through a control inside the popup: close it after the event has finished.
                 Dispatcher.UIThread.Post(() => vm.IsColorFlyoutOpen = false);
             }
 

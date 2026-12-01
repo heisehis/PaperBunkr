@@ -7,10 +7,6 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="LopProfileReader"/> against the real profile files a Library Organizer user supplied (<c>TestData\Lop</c>) and small inline documents
-/// (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md).
-/// </summary>
 public class LopProfileReaderTests
 {
     private static LopReadResult ReadFile(string name)
@@ -28,11 +24,8 @@ public class LopProfileReaderTests
         return Assert.Single(result.Profiles);
     }
 
-    /// <summary>A minimal <c>&lt;Profile&gt;</c> with the given extra child XML.</summary>
     private static string Profile(string extra = "", string name = "P", string mode = "Move", string folder = "{&lt;publisher&gt;}", string file = "{&lt;series&gt;}") =>
         $"<Profile Name=\"{name}\" Version=\"2.1\"><FolderTemplate>{folder}</FolderTemplate><FileTemplate>{file}</FileTemplate><BaseFolder>C:\\Comics</BaseFolder><Mode>{mode}</Mode>{extra}</Profile>";
-
-    // --- The supplied files ---
 
     [Theory]
     [InlineData("01 - Marvel-DC - Main-Limited-B&W-Annual.lop")]
@@ -91,12 +84,10 @@ public class LopProfileReaderTests
     [Fact]
     public void AnOnlyProfile_StoresTheInvertedRules()
     {
-        // 01: ExcludeMode Only, Operator All, three groups (Any / All / Any).
         var profile = Only(ReadFile("01 - Marvel-DC - Main-Limited-B&W-Annual.lop")).Profile;
 
         var group = JsonSerializer.Deserialize<PluginConditionGroup>(profile.ExcludeRuleJson!)!;
 
-        // Only + All: the books to skip are those failing any group, so the root flips to Or and each group flips too.
         Assert.Equal(SmartListGroupMode.Or, group.Mode);
         Assert.Equal(3, group.ChildGroups.Count);
         Assert.Equal(SmartListGroupMode.And, group.ChildGroups[0].Mode);
@@ -123,8 +114,6 @@ public class LopProfileReaderTests
     {
         Assert.Null(Only(ReadFile(file)).Profile.ExcludeRuleJson);
     }
-
-    // --- File level ---
 
     [Fact]
     public void AProfilesFile_ReadsEveryProfileInIt()
@@ -164,8 +153,6 @@ public class LopProfileReaderTests
         Assert.Empty(result.Profiles);
     }
 
-    // --- Profiles that are refused ---
-
     [Fact]
     public void AProfileWithAnUntranslatableRule_IsRefused_AndTheOthersStillImport()
     {
@@ -197,8 +184,6 @@ public class LopProfileReaderTests
 
         Assert.Contains("Teleport", Assert.Single(result.Rejected).Reason);
     }
-
-    // --- Settings that are copied ---
 
     [Fact]
     public void TheListAndDictionarySettings_AreCopied()
@@ -239,8 +224,6 @@ public class LopProfileReaderTests
         var group = JsonSerializer.Deserialize<PluginConditionGroup>(profile.ExcludeRuleJson!)!;
         Assert.Equal("TPB", Assert.Single(group.Conditions).Value);
     }
-
-    // --- Notes for what the profile model does not have ---
 
     [Fact]
     public void ACleanCopyProfile_HasNoNotes()

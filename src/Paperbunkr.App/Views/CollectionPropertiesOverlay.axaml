@@ -12,11 +12,7 @@
              x:DataType="vm:CollectionPropertiesScreenViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <!-- Edit Collection dialog (docs/superpowers/specs/2026-11-06-collection-dialog-polish-design.md): live preview, swatches + custom colour,
-         description with a counter, member rows with covers + drag + Sort, and collapsible sections (Appearance / Members open; Rules / Related
-         collapsed, remembered for the session). Same floatingPanel primitives as ReadingListPropertiesOverlay. -->
     <UserControl.Resources>
-        <!-- One icon tile of any kind (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md). -->
         <DataTemplate x:Key="IconChoiceTemplate" x:DataType="models:GlyphChoice">
             <Button Classes="iconButton glyphChoice" Classes.selected="{Binding IsSelected}" Margin="0,0,4,4"
                     AutomationProperties.Name="{Binding AutomationName}" ToolTip.Tip="{Binding Label}"
@@ -47,12 +43,10 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <!-- Selected = a ring in the text colour (a shape cue, not colour alone). -->
         <Style Selector="Button.swatch.selected">
             <Setter Property="BorderThickness" Value="2" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
         </Style>
-        <!-- Selected glyph: the same ring state as a swatch, plus the accent soft fill. -->
         <Style Selector="Button.glyphChoice.selected">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -68,12 +62,10 @@
             <Setter Property="BorderThickness" Value="0,0,0,1" />
             <Setter Property="Padding" Value="0,8" />
         </Style>
-        <!-- Drop line while a member is dragged over a row. -->
         <Style Selector="Border.memberRow.dropTarget">
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="BorderThickness" Value="0,2,0,1" />
         </Style>
-        <!-- The section header is the toggle. The theme paints hover/press on the button's template part, so the fill is cleared there. -->
         <Style Selector="Button.sectionToggle">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -105,7 +97,6 @@
                            HorizontalAlignment="Right" Margin="0,4,0,0" />
             </StackPanel>
 
-            <!-- ============ Appearance ============ -->
             <Border Classes="card" Padding="0" Margin="0,0,0,16">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -128,7 +119,6 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:AccentSwatchItem">
-                                            <!-- A raw hex bound to a Color property does not coerce under compiled bindings: go through the converter. -->
                                             <Button Classes="swatch" Classes.selected="{Binding IsSelected}"
                                                     Background="{Binding Hex, Converter={x:Static views:AccentColorToBrushConverter.Instance}}"
                                                     AutomationProperties.Name="{Binding AutomationName}"
@@ -138,7 +128,6 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <!-- A custom colour shows as a seventh, selected swatch. -->
                                 <Button Classes="swatch selected" IsVisible="{Binding IsCustomAccent}"
                                         Background="{Binding AccentColor, Converter={x:Static views:AccentColorToBrushConverter.Instance}}"
                                         AutomationProperties.Name="Custom accent" ToolTip.Tip="{Binding AccentColor}"
@@ -171,7 +160,6 @@
                                 <TextBlock Classes="pbTextCaption" Text="{Binding AccentContrastWarningText}" VerticalAlignment="Center" />
                             </StackPanel>
 
-                            <!-- Glyph: replaces the accent dot in the sidebar row (docs/superpowers/specs/2026-11-06-collection-identity-design.md). -->
                             <TextBlock Classes="fieldLabel" Text="ICON" Margin="0,16,0,4" />
                             <TextBlock Classes="pbTextCaption" Foreground="{DynamicResource PbTextMutedBrush}" Text="Symbols" Margin="0,4,0,4" />
                             <ItemsControl ItemsSource="{Binding GlyphChoices}" ItemTemplate="{StaticResource IconChoiceTemplate}">
@@ -240,7 +228,6 @@
                                        IsVisible="{Binding !IsAutoCover}" TextTrimming="CharacterEllipsis" MaxWidth="260" />
                         </StackPanel>
 
-                        <!-- Live preview: the buffered name, accent, cover and count as the Home shelf will show them. Decorative. -->
                         <Border Grid.Column="1" Margin="16,0,0,0" Width="112" VerticalAlignment="Top"
                                 CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" Background="{DynamicResource PbSurface2Brush}"
                                 BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
@@ -270,7 +257,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Members ============ -->
             <Border Classes="card" Padding="0">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -309,7 +295,6 @@
                                     <Border Classes="memberRow" Classes.dropTarget="{Binding IsDropTarget}"
                                             views:CollectionMemberRowDrag.Owner="{Binding $parent[UserControl].((vm:CollectionPropertiesScreenViewModel)DataContext)}">
                                         <Grid ColumnDefinitions="20,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
-                                            <!-- Grip: the only part that starts a drag, so the buttons stay clickable. The arrows are the keyboard path. -->
                                             <Border Grid.Column="0" Background="Transparent" Cursor="SizeAll" VerticalAlignment="Stretch"
                                                     views:CollectionMemberRowDrag.Handle="True" IsVisible="{Binding !IsRuleMatched}"
                                                     ToolTip.Tip="Drag to reorder (or use the arrows)" AutomationProperties.Name="Drag to reorder">
@@ -359,7 +344,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Rules (the three smart-list slots) ============ -->
             <Border Classes="card" Padding="0" Margin="0,16,0,0">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -404,7 +388,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ============ Related (collections + series) ============ -->
             <Border Classes="card" Padding="0" Margin="0,16,0,0">
                 <StackPanel>
                     <Border Classes="groupHeader">

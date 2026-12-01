@@ -8,11 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReadingHistoryResolver"/> (docs/superpowers/specs/2026-09-29-insights-reading-history-
-/// design.md §2 and §6) against a temp SQLite database, writing events through the real
-/// <see cref="ReadingEventRecorder"/> where snapshot names matter.
-/// </summary>
 public class ReadingHistoryResolverTests : IDisposable
 {
     private static readonly DateTime T0 = new(2026, 9, 20, 12, 0, 0, DateTimeKind.Utc);
@@ -50,8 +45,6 @@ public class ReadingHistoryResolverTests : IDisposable
         return ReadingHistoryResolver.Resolve(ctx);
     }
 
-    // ----- seeding helpers -----
-
     private (Series Series, List<Issue> Issues) SeedSeries(string name, ContentType type = ContentType.Comic, int issueCount = 3, int? remoteSourceId = null)
     {
         using var ctx = NewContext();
@@ -82,7 +75,6 @@ public class ReadingHistoryResolverTests : IDisposable
         ctx.SaveChanges();
     }
 
-    /// <summary>Records through the real recorder (so snapshots are filled), then pins the timestamp for ordering.</summary>
     private void Read(ReadingItemType type, int itemId, int? seriesId, DateTime at, ReadingEventKind kind = ReadingEventKind.Opened)
     {
         var recorder = new ReadingEventRecorder(NewContext);
@@ -109,8 +101,6 @@ public class ReadingHistoryResolverTests : IDisposable
         ctx.Remove(entity);
         ctx.SaveChanges();
     }
-
-    // ----- grouping -----
 
     [Fact]
     public void OneRowPerSeries_NewestReadFirst_AndRereadMovesItUp()
@@ -140,7 +130,6 @@ public class ReadingHistoryResolverTests : IDisposable
         BookSeries bookSeries;
         using (var ctx = NewContext())
         {
-            // Force a book series whose id equals the comic series id.
             bookSeries = new BookSeries { Id = saga.Id, Name = "Kingkiller Chronicle" };
             ctx.BookSeries.Add(bookSeries);
             ctx.SaveChanges();
@@ -186,8 +175,6 @@ public class ReadingHistoryResolverTests : IDisposable
         Assert.Equal(solo.Id, standalone.DetailBookId);
     }
 
-    // ----- hiding -----
-
     [Fact]
     public void HiddenGroups_AreExcluded_UntilReadAgain_ThenOnlyTheNewReadCounts()
     {
@@ -217,8 +204,6 @@ public class ReadingHistoryResolverTests : IDisposable
         Assert.Empty(Resolve());
     }
 
-    // ----- deleted items -----
-
     [Fact]
     public void DeletedLastReadIssue_FallsBackToTheNewestSurvivingIssue()
     {
@@ -231,7 +216,7 @@ public class ReadingHistoryResolverTests : IDisposable
         Assert.True(row.IsInLibrary);
         Assert.Equal("#1", row.ItemLabel);
         Assert.Equal(issues[0].Id, row.TargetId);
-        Assert.Equal(T0.AddHours(1), row.LastReadUtc); // the group's newest read, not the fallback issue's
+        Assert.Equal(T0.AddHours(1), row.LastReadUtc);
     }
 
     [Fact]
@@ -273,7 +258,6 @@ public class ReadingHistoryResolverTests : IDisposable
     {
         using (var ctx = NewContext())
         {
-            // A pre-feature row whose item was deleted before the backfill ran: no names anywhere.
             ctx.ReadingEvents.Add(new ReadingEvent { ItemType = ReadingItemType.Comic, ItemId = 404, SeriesId = 77, Kind = ReadingEventKind.Opened, TimestampUtc = T0 });
             ctx.SaveChanges();
         }
@@ -302,7 +286,6 @@ public class ReadingHistoryResolverTests : IDisposable
 
         using (var ctx = NewContext())
         {
-            // What RemoteLibraryService does on source removal.
             ctx.IncludeRemote = true;
             ctx.Issues.Where(i => i.RemoteSourceId == sourceId).ExecuteDelete();
             ctx.Series.Where(s => s.RemoteSourceId == sourceId).ExecuteDelete();
@@ -312,8 +295,6 @@ public class ReadingHistoryResolverTests : IDisposable
         Assert.False(greyed.IsInLibrary);
         Assert.Equal("Remote Saga", greyed.Title);
     }
-
-    // ----- the ▶ table -----
 
     [Fact]
     public void UnfinishedIssue_Resumes_WithPageProgress()
@@ -394,8 +375,6 @@ public class ReadingHistoryResolverTests : IDisposable
         Assert.Equal(ReadingHistoryContentKind.Comic, rows.Single(r => r.Title == "Saga").ContentKind);
     }
 
-    // ----- stats are untouched by hiding (spec Q2, plan step 5) -----
-
     [Fact]
     public void Hiding_LeavesStatsLifetimeTotalsUnchanged()
     {
@@ -415,8 +394,6 @@ public class ReadingHistoryResolverTests : IDisposable
         Assert.Equal(before, FinishedCount());
         Assert.Equal(2, before);
     }
-
-    // ----- perf smoke -----
 
     [Fact]
     public void Resolves500Groups_And20kEvents_Quickly()

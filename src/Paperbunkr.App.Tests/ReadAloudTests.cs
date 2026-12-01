@@ -39,9 +39,9 @@ public class BookReadAloudPlanTests
     [Fact]
     public void Build_AStartOnABlockThatIsNotReadLandsOnTheNextOneThatIs()
     {
-        Assert.Equal("pb-p4", BookReadAloudPlan.Build(Html, "pb-p3")[0].BlockId); // the blockquote around a paragraph
-        Assert.Equal("pb-p7", BookReadAloudPlan.Build(Html, "pb-p5")[0].BlockId); // an empty paragraph
-        Assert.Empty(BookReadAloudPlan.Build(Html, "pb-p99")); // past the last block there is nothing left to read
+        Assert.Equal("pb-p4", BookReadAloudPlan.Build(Html, "pb-p3")[0].BlockId);
+        Assert.Equal("pb-p7", BookReadAloudPlan.Build(Html, "pb-p5")[0].BlockId);
+        Assert.Empty(BookReadAloudPlan.Build(Html, "pb-p99"));
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class BookReaderReadAloudViewModelTests : IDisposable
         Assert.True(vm.IsSpeaking);
         Assert.Single(engine.Spoken);
         Assert.Equal("Ben", engine.VoiceName);
-        Assert.Equal(4, engine.Rate); // SAPI scale is twice the reader's -5..5
+        Assert.Equal(4, engine.Rate);
         Assert.StartsWith("pb-p", blocks[0]);
     }
 
@@ -171,7 +171,7 @@ public class BookReaderReadAloudViewModelTests : IDisposable
         Assert.Equal(total, engine.Spoken.Count);
         vm.OnBlockSpoken(cancelled: false);
 
-        Assert.False(vm.IsSpeaking); // never goes on into the next chapter
+        Assert.False(vm.IsSpeaking);
     }
 
     [Fact]
@@ -299,7 +299,7 @@ public class BookReaderReadAloudViewModelTests : IDisposable
         var (vm, _) = Open();
         vm.ToggleSpeakCommand.Execute(null);
 
-        Assert.True(vm.IsSpeaking); // each spoken block calls NoteInput; the activity tracker's own tests cover the clock
+        Assert.True(vm.IsSpeaking);
     }
 
     [Fact]

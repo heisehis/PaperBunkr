@@ -7,11 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="ScheduledRunStore"/> - seeding + the three tasks that mirror pre-existing
-/// <see cref="AppSettings"/> columns
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 1).
-/// </summary>
 public class ScheduledRunStoreTests : IDisposable
 {
     private readonly string _dbPath;
@@ -40,7 +35,7 @@ public class ScheduledRunStoreTests : IDisposable
     {
         var store = Store();
         store.SeedMissing(ScheduledTaskCatalog.All);
-        store.SeedMissing(ScheduledTaskCatalog.All); // idempotent
+        store.SeedMissing(ScheduledTaskCatalog.All);
 
         using var ctx = new PaperbunkrDbContext(_dbOptions);
         Assert.Equal(ScheduledTaskCatalog.All.Count, ctx.ScheduledTaskStates.Count());

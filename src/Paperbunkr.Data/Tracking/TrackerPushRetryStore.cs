@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tracking;
 
-/// <summary>Persistence operations for the coalesced automatic tracker push queue.</summary>
 public static class TrackerPushRetryStore
 {
     public static TrackerPushRetry EnqueueTransientFailure(

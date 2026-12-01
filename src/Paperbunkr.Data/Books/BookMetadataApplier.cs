@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Books;
 
-/// <summary>Field names used in <see cref="BookFieldSource.Field"/> and in the applier's change lists.</summary>
 public static class BookFields
 {
     public const string Subtitle = "Subtitle";
@@ -20,7 +19,6 @@ public static class BookFields
     public const string Status = "Status";
 }
 
-/// <summary>A source-neutral bundle of descriptive values (from a file or a provider) that <see cref="BookMetadataApplier"/> can apply to a <see cref="Book"/>.</summary>
 public sealed class BookFieldValues
 {
     public string? Subtitle { get; init; }
@@ -64,23 +62,13 @@ public sealed class BookFieldValues
 
 public enum BookApplyMode
 {
-    /// <summary>Only fill fields that are empty and not marked <see cref="BookFieldSourceKind.Manual"/>. Never overwrites. Used by import, the file refresh and bulk matching.</summary>
     FillEmpty,
 
-    /// <summary>The user explicitly accepted these values: overwrite (ignoring Manual protection), limited to <c>onlyFields</c> when given.</summary>
     Override,
 }
 
-/// <summary>
-/// Applies descriptive metadata to a <see cref="Book"/> and records where each value came from
-/// (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §3.4, §4). One implementation shared by import,
-/// the "Refresh from files" job and the provider match dialog, so the "never overwrite a user edit" rule lives in one place.
-/// </summary>
 public static class BookMetadataApplier
 {
-    /// <param name="resolveSeries">Find-or-create the <see cref="BookSeries"/> with this name (the caller owns its cache and context).</param>
-    /// <param name="onlyFields">When given, only these <see cref="BookFields"/> are considered.</param>
-    /// <returns>The <see cref="BookFields"/> that changed, in application order.</returns>
     public static IReadOnlyList<string> Apply(
         Book book,
         BookFieldValues values,
@@ -127,7 +115,6 @@ public static class BookMetadataApplier
         SetString(BookFields.Isbn, book.ISBN, values.ISBN, v => book.ISBN = v);
         SetString(BookFields.Summary, book.Summary, values.Summary, v => book.Summary = v);
 
-        // Series membership, then the index within it.
         bool seriesJustSet = false;
         if (!string.IsNullOrWhiteSpace(values.SeriesName))
         {
@@ -178,7 +165,6 @@ public static class BookMetadataApplier
             changed.Add(BookFields.CommunityRating);
         }
 
-        // Tags are additive in both modes (never removes), and a Manual tag edit stops FillEmpty from re-adding.
         MergeTags(book, BookTagField.Genre, BookFields.Genre, values.Genres, source, sourceRef, nowUtc, mode, onlyFields, changed);
         MergeTags(book, BookTagField.Tags, BookFields.Tags, values.Tags, source, sourceRef, nowUtc, mode, onlyFields, changed);
 
@@ -222,7 +208,6 @@ public static class BookMetadataApplier
     public static bool IsManual(Book book, string field) =>
         book.FieldSources.Any(s => s.Field == field && s.Source == BookFieldSourceKind.Manual);
 
-    /// <summary>Upserts the provenance row for one field.</summary>
     public static void Record(Book book, string field, BookFieldSourceKind source, string? sourceRef, DateTime nowUtc)
     {
         var row = book.FieldSources.FirstOrDefault(s => s.Field == field);
@@ -237,7 +222,6 @@ public static class BookMetadataApplier
         row.SourceRef = sourceRef;
     }
 
-    /// <summary>A user edit: marks each field Manual so no file refresh or bulk match will overwrite it.</summary>
     public static void MarkManual(Book book, IEnumerable<string> fields, DateTime nowUtc)
     {
         foreach (string field in fields)

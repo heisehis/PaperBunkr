@@ -8,11 +8,8 @@ using Avalonia.VisualTree;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Shared headless plumbing for the keyboard-focus-reclaim view tests (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md).</summary>
 internal static class FocusTestHarness
 {
-    /// <summary>The Fluent theme plus the app tokens the views' StaticResources need (App.axaml isn't loaded headless). Always overrides and then
-    /// restores, because an earlier test in the full suite can leave real values behind.</summary>
     public static void WithThemeAndTokens(Action body)
     {
         TestAppBuilder.EnsureInitialized();
@@ -25,8 +22,6 @@ internal static class FocusTestHarness
             ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
             ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
             ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-            // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-            // shared app resources (a transition caught mid-flight then reads as the wrong colour).
             ["PbMotionFast"] = TimeSpan.Zero,
             ["PbMotionStandard"] = TimeSpan.Zero,
             ["PbMotionLarge"] = TimeSpan.Zero,
@@ -106,7 +101,6 @@ internal static class FocusTestHarness
         RunLayout(window);
     }
 
-    /// <summary>True when focus is on a live (effectively visible) element that is a descendant of <paramref name="region"/>.</summary>
     public static bool FocusIsInside(Window window, Visual region) =>
         Focused(window) is { IsEffectivelyVisible: true } focused && IsAncestor(region, focused);
 
@@ -123,11 +117,8 @@ internal static class FocusTestHarness
         return false;
     }
 
-    /// <summary>Loads the app's Primitives.axaml (which holds the app-wide focus-ring adorner) for the duration of the returned scope.</summary>
     public static IDisposable AppStyles()
     {
-        // Controls.axaml holds the shared families (card padding, buttons, tabs) since the 2026-10-19 shared-controls pass; without it a card has
-        // no padding here and its controls' focus rings sit on the card edge, unlike in the app.
         var includes = new[] { "Primitives", "Controls" }
             .Select(name => new StyleInclude(new Uri("avares://Paperbunkr.App/")) { Source = new Uri($"avares://Paperbunkr.App/Styles/{name}.axaml") })
             .ToList();
@@ -141,8 +132,6 @@ internal static class FocusTestHarness
 
     private static ResourceDictionary? _appResources;
 
-    /// <summary>The app's real design tokens (Styles/AppTokens.axaml, which App.axaml merges) for the duration of the returned scope, so a
-    /// screen's StaticResources resolve headless without hand-copying tokens. Loaded once and reused.</summary>
     public static IDisposable AppResources()
     {
         _appResources ??= LoadAppResources();
@@ -150,8 +139,6 @@ internal static class FocusTestHarness
         return new Removal(() => Application.Current!.Resources.MergedDictionaries.Remove(_appResources));
     }
 
-    // Loaded directly rather than through an App instance: building one creates a second FluentAvaloniaTheme, whose platform-event
-    // subscription the app's workaround doesn't remove, and it leaked into FluentAvaloniaWorkaroundsTests.
     private static ResourceDictionary LoadAppResources() =>
         new() { MergedDictionaries = { new ResourceInclude(new Uri("avares://Paperbunkr.App/")) { Source = new Uri("avares://Paperbunkr.App/Styles/AppTokens.axaml") } } };
 
@@ -160,11 +147,6 @@ internal static class FocusTestHarness
         public void Dispose() => undo();
     }
 
-    /// <summary>
-    /// Every keyboard-focusable control under <paramref name="scope"/> whose focus ring (the app adorner reaches <paramref name="ring"/> px
-    /// past the control) would be cut off by a clipping ancestor while the control itself is fully visible. A control only partly scrolled
-    /// into view is skipped - its ring being cut is expected. Controls that draw their own ring (FocusAdorner null) are skipped too.
-    /// </summary>
     public static List<string> ClippedFocusRings(Window window, Visual scope, double ring = 6)
     {
         var found = new List<string>();
@@ -177,7 +159,6 @@ internal static class FocusTestHarness
                 continue;
             }
 
-            // The part of a ring past the window's edge can't show anyway, so only the part inside the window has to survive.
             var windowRect = new Rect(window.Bounds.Size);
             var ringRect = own.Inflate(ring).Intersect(windowRect);
             foreach (var ancestor in control.GetVisualAncestors().OfType<Control>())

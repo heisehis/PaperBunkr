@@ -5,13 +5,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="CollectionResolver"/> (docs/superpowers/specs/2026-08-27-collections-
-/// design.md) - previously untested. Adds coverage for the hybrid manual+rule-matched union
-/// (docs/superpowers/specs/2026-08-30-smart-collections-design.md): dedup when a manually-added
-/// item also matches its collection's rule, and that <see cref="CollectionResolver.GetOtherSeriesSharingCollection"/>/
-/// <see cref="CollectionResolver.GetCoverHint"/> pick up rule-matched members too.
-/// </summary>
 public class CollectionResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -126,14 +119,14 @@ public class CollectionResolverTests : IDisposable
         var members = CollectionResolver.GetMembers(_context, collection.Id);
 
         var member = Assert.Single(members);
-        Assert.NotNull(member.CollectionItemId); // the manual row wins, not a synthetic duplicate
+        Assert.NotNull(member.CollectionItemId);
     }
 
     [Fact]
     public void GetMembers_RuleMatchedRows_HaveNoCollectionItemId()
     {
         var collection = AddCollection();
-        AddSeries("Matched"); // no manual membership at all
+        AddSeries("Matched");
         int ruleId = AddSeriesRule("Matched");
         collection.SeriesSmartListId = ruleId;
         _context.SaveChanges();

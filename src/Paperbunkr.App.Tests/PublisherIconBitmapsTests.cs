@@ -3,8 +3,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Contrast-plate classifier for CE publisher rasters
-/// (docs/superpowers/specs/2026-09-25-publisher-icons-and-reader-textures-design.md §A3).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PublisherIconBitmapsTests
 {
@@ -26,7 +24,6 @@ public class PublisherIconBitmapsTests
             counts[icon!.Plate] = counts.GetValueOrDefault(icon.Plate) + 1;
         }
 
-        // Opaque logos, dark-on-transparent (the bulk) and light-on-transparent all exist in the pack.
         Assert.True(counts.GetValueOrDefault(IconPlate.None) > 50, "opaque: " + counts.GetValueOrDefault(IconPlate.None));
         Assert.True(counts.GetValueOrDefault(IconPlate.Light) > 300, "light: " + counts.GetValueOrDefault(IconPlate.Light));
         Assert.True(counts.GetValueOrDefault(IconPlate.Dark) > 20, "dark: " + counts.GetValueOrDefault(IconPlate.Dark));

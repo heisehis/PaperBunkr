@@ -3,10 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// The metadata consistency scan (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.4): an issue is only an outlier when
-/// its series has a clear norm - at least four issues with a value and 70% of them agreeing.
-/// </summary>
 public class MetadataConsistencyResolverTests
 {
     private static int _nextId = 1;
@@ -61,7 +57,6 @@ public class MetadataConsistencyResolverTests
     [Fact]
     public void Year_WithNoClearNorm_ReportsNothing()
     {
-        // An anthology spread across decades: fewer than 70% sit near the median, so nothing is "wrong".
         var s = NewSeries("Anthology");
         var issues = new[] { Issue(s, "1", 1950), Issue(s, "2", 1965), Issue(s, "3", 1980), Issue(s, "4", 1995), Issue(s, "5", 2010) };
 

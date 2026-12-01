@@ -6,8 +6,6 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>Displays one candidate's main and associated ComicVine cover images, remembering an
-/// explicitly selected URL only for the lifetime of the current scrape run.</summary>
 public sealed partial class ComicVineCoverCarouselViewModel : ObservableObject
 {
     private readonly IDictionary<string, string> _sessionSelections;

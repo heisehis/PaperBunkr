@@ -7,11 +7,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Wanted screen's place in the app shell: rail order, Ctrl+Tab cycling, screen key. Isolated exactly like <c>MainViewModelTests</c>:
-/// <c>MainViewModel</c> reads the per-user database and fires a background cover-cache reconcile in its constructor, so both are redirected to
-/// temp locations (and the test joins <see cref="AvaloniaTestCollection"/> because the DB-path override is a shared static).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class WantedNavigationTests : IDisposable
 {
@@ -97,7 +92,6 @@ public class WantedNavigationTests : IDisposable
         Assert.NotNull(vm.Acquisition);
         Assert.NotNull(vm.AcquisitionBridge);
         Assert.NotNull(vm.AcquisitionEvents);
-        // Constructing the view model must have no side effects on the network or database: nothing has been published.
         Assert.False(vm.AcquisitionEvents.Reader.TryRead(out _));
     }
 }

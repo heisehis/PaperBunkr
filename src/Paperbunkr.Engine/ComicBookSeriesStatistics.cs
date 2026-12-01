@@ -363,7 +363,7 @@ namespace cYo.Projects.ComicRack.Engine
 
         private static IEnumerable<float> GetRangeNumber(ComicBook cb)
         {
-            return cb.CompareNumber.GetRange().Skip(1);//Skip the first number, because it is added to the list by GetSafeNumber
+            return cb.CompareNumber.GetRange().Skip(1);
         }
     }
 }

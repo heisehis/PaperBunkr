@@ -9,13 +9,7 @@
              x:Class="Paperbunkr.App.Scraper.ScrapeBatchSummaryDialogView"
              x:DataType="vm:ScrapeBatchSummaryDialogViewModel">
 
-    <!-- docs/superpowers/specs/2026-09-24-scraper-review-tables-and-batch-summary-design.md §3.2:
-         CE's real FinishForm, the blocking modal at the end of a scrape batch - richer here (CE only
-         ever had two plain numbers) with a real per-bucket breakdown, still informational only. -->
     <UserControl.Styles>
-        <!-- Same unified button language as the other scraper dialogs - see
-             ComicVineMatchReviewDialogView.axaml's own comment for why this is duplicated rather than
-             shared. -->
         <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
             <Setter Property="Opacity" Value="0.9" />
         </Style>

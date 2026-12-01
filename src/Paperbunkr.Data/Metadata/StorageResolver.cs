@@ -7,13 +7,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Storage and file-type breakdown (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md §4). Comics only: <see cref="Issue.FileSize"/>
-/// is the only stored size, and a book has none (adding the column and backfill is its own migration). Remote issues are excluded - not on this disk.
-/// "File type" is the extension (cbz, cbr, pdf...), not the publication format the Composition card already charts.
-/// Reclaimable space is the sum of the non-recommended copies in each duplicate group, via <see cref="DuplicateKeeperRanker"/>; groups whose
-/// members are all <see cref="Issue.DuplicateAcknowledged"/> are skipped.
-/// </summary>
 public static class StorageResolver
 {
     public const int LargestCount = 10;

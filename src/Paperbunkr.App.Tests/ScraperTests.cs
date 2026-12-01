@@ -22,7 +22,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Preferences → Organize &amp; Scrape, and the app-side scrape coordinator (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md 8).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ScraperTests : IDisposable
 {
@@ -55,8 +54,6 @@ public class ScraperTests : IDisposable
         Assert.True(vm.ConfirmIssueMatch);
         Assert.False(vm.AutoChooseTopMatch);
         Assert.Equal("100", vm.MaxSearchResults);
-        // CE leaves CommunityRating off by default, Paperbunkr turns it on (docs/superpowers/specs/
-        // 2026-10-26-you-vs-community-and-chapter-alignment-design.md) - so every field defaults on.
         Assert.All(vm.FieldToggles, t => Assert.True(t.IsEnabled));
 
         vm.AutoChooseTopMatch = true;
@@ -215,15 +212,6 @@ public class ScraperTests : IDisposable
     [Fact]
     public async Task AnUnattendedScrape_NeverAsks_AndIsOneActivityJobEvenWhenTheCoverGateDeclines()
     {
-        // ScrapeCoordinator always wires ScrapeOrchestrator's cover-hash safety gate (docs/superpowers/
-        // specs/2026-09-24-comicvine-scraper-fidelity-design.md §2.1) via CoverThumbnailService.
-        // GetEffectiveCoverPath - FakeComicVine's candidate carries no ImageUrl and this fixture issue
-        // has no real cached cover on disk, so the gate can never confirm a match here, and an
-        // unattended run correctly declines to auto-apply on text score alone (CE parity: "can't
-        // confirm" means "don't trust it", not "check unavailable" - see PassesCoverHashGateAsync).
-        // This test's own purpose is the activity-job/write-back wiring around that outcome, not the
-        // gate's own pass/fail logic - that's covered directly by ScrapeOrchestratorTests'
-        // Cover_hash_gate_* tests in Paperbunkr.Data.Tests.
         var id = SeedIssue();
         using (var context = NewContext())
         {
@@ -232,15 +220,12 @@ public class ScraperTests : IDisposable
 
         var message = await Coordinator(new FakeComicVine()).ScrapeIssuesAsync(new[] { id }, isInteractive: false);
 
-        // docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-design.md §4.1 - a gate decline
-        // with no reviewer available is the NoMatchFound bucket (nothing written, no exception, no
-        // human decision), not Failed, so the job's own ItemsFailed count stays 0 here.
         Assert.Contains("Applied a ComicVine match to 0 of 1", message);
         Assert.Contains("1 no match found", message);
         Assert.DoesNotContain("failed", message);
         using var check = NewContext();
         Assert.Null(check.Issues.Single(i => i.Id == id).Publisher);
-        Assert.Equal(new[] { id }, _writeBacks);                          // the file is queued for write-back
+        Assert.Equal(new[] { id }, _writeBacks);
         var run = Assert.Single(_runs);
         Assert.Equal(ActivityJobKind.Scrape, run.Kind);
         Assert.Equal(ActivityRunStatus.Succeeded, run.Status);
@@ -263,15 +248,11 @@ public class ScraperTests : IDisposable
         Assert.Contains("1 failed", message);
         Assert.DoesNotContain("no match found", message);
         var run = Assert.Single(_runs);
-        Assert.Equal(ActivityRunStatus.Succeeded, run.Status); // a per-book search failure doesn't fail the whole job - same per-item resilience as the rest of the scraper
+        Assert.Equal(ActivityRunStatus.Succeeded, run.Status);
         Assert.Equal(0, run.ItemsProcessed);
         Assert.Equal(1, run.ItemsFailed);
     }
 
-    /// <summary>Solid-color fixtures don't work for average-hash comparisons (every pixel equals the
-    /// image's own mean regardless of the actual color, so any two solid colors hash near-identically)
-    /// - a real tonal split is needed, same fixture shape as CoverPerceptualHashTests in
-    /// Paperbunkr.Data.Tests.</summary>
     private static byte[] TopLightBottomDarkCover(int size = 64)
     {
         using var image = new Image<Rgba32>(size, size);
@@ -290,9 +271,6 @@ public class ScraperTests : IDisposable
         return stream.ToArray();
     }
 
-    /// <summary>Returns the same canned image bytes for every request, regardless of URL - stands in
-    /// for <see cref="ScrapeOrchestrator.CoverHttp"/> (a static test seam) so the cover-hash gate never
-    /// needs a live network call.</summary>
     private sealed class FakeImageHandler : HttpMessageHandler
     {
         private readonly byte[] _bytes;
@@ -316,7 +294,7 @@ public class ScraperTests : IDisposable
         string localCoverPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_scraper_cover_{Guid.NewGuid():N}.png");
         File.WriteAllBytes(localCoverPath, coverBytes);
         HttpClient originalCoverHttp = ScrapeOrchestrator.CoverHttp;
-        ScrapeOrchestrator.CoverHttp = new HttpClient(new FakeImageHandler(coverBytes)); // the candidate's own fetched cover - identical bytes, so the gate sees a perfect match
+        ScrapeOrchestrator.CoverHttp = new HttpClient(new FakeImageHandler(coverBytes));
 
         string message;
         try
@@ -342,7 +320,7 @@ public class ScraperTests : IDisposable
     [Fact]
     public async Task AnUnattendedScrape_WithAutoChooseOff_SkipsInsteadOfOpeningADialog()
     {
-        var id = SeedIssue();     // default settings: auto-choose off
+        var id = SeedIssue();
 
         var message = await Coordinator(new FakeComicVine()).ScrapeIssuesAsync(new[] { id }, isInteractive: false);
 
@@ -359,7 +337,6 @@ public class ScraperTests : IDisposable
         using (var context = NewContext())
         {
             var issue = new Issue { Series = new Series { Name = "Done" }, Number = "1", FilePath = "C:/x/done.cbz", Volume = "12345" };
-            // scraped from a source that knew no start year: the volume stays empty, but the recorded source says it was scraped
             context.Issues.Add(new Issue { Series = new Series { Name = "Yearless" }, Number = "1", FilePath = "C:/x/yearless.cbz", MetadataSource = ComicProvider.Metron });
             context.Issues.Add(issue);
             context.SaveChanges();
@@ -370,7 +347,7 @@ public class ScraperTests : IDisposable
         var comicVine = new FakeComicVine();
         await Coordinator(comicVine).ScrapeUnscrapedAsync(CancellationToken.None);
 
-        Assert.Equal(1, comicVine.SearchCalls);                           // only the unscraped one was searched
+        Assert.Equal(1, comicVine.SearchCalls);
         Assert.Equal(new[] { unscraped }, _writeBacks);
         Assert.NotEqual(scraped, unscraped);
     }
@@ -378,20 +355,6 @@ public class ScraperTests : IDisposable
     [Fact]
     public async Task TheSeriesPanel_InvokesOnScraped_OnceTheBatchFinishes()
     {
-        // Real bug (2026-09-24): the whole-series scrape panel had no completion callback at all, so
-        // the Detail screen's Issues tab tiles never reloaded after a whole-series scrape - every field
-        // the scrape wrote stayed invisible until the user navigated away and back. onScraped is the
-        // fix; this proves the panel actually calls it, and only after the scrape (not before/never).
-        //
-        // Deliberately a series with zero issues: CreateSeriesPanel's own wired callback always calls
-        // ScrapeSeriesAsync with isInteractive left at its true default (matching the real button, which
-        // has no other mode) - any seeded issue would hit the cover-hash gate (there's no real decoded
-        // cover for a fake file path) and defer into a genuine interactive ComicVineMatchReviewDialog
-        // via the real NativePluginModalHostViewModel, which nothing in this test would ever resolve -
-        // an unconditional hang, not a flaky timing issue. Zero issues makes ScrapeSeriesAsync return
-        // "No issues in this series to scrape." immediately, never touching the modal host at all, which
-        // is enough to prove the completion wiring itself (this test's actual point) without needing to
-        // fake a real matching cover.
         TestAppBuilder.EnsureInitialized();
         int seriesId;
         using (var context = NewContext())
@@ -427,11 +390,10 @@ public class ScraperTests : IDisposable
         var coordinator = Coordinator(new FakeComicVine());
 
         Assert.NotNull(coordinator.CreateSeriesPanel(new Series { Name = "Batman", ContentType = ContentType.Comic }));
-        Assert.NotNull(coordinator.CreateSeriesPanel(new Series { Name = "Unclassified", ContentType = ContentType.Unknown }));   // most real comics are never explicitly classified
+        Assert.NotNull(coordinator.CreateSeriesPanel(new Series { Name = "Unclassified", ContentType = ContentType.Unknown }));
         Assert.Null(coordinator.CreateSeriesPanel(new Series { Name = "One Piece", ContentType = ContentType.Manga }));
     }
 
-    /// <summary>Proves each new view's compiled XAML was woven (see CLAUDE.md, "adding a new Avalonia View").</summary>
     [Fact]
     public void TheNewViews_Construct()
     {
@@ -440,8 +402,6 @@ public class ScraperTests : IDisposable
         vm.Load();
 
         Assert.NotNull(new OrganizeScrapeSection { DataContext = vm }.Content);
-        // (ConnectionsSection needs the app's own theme resources such as PbRadiusSm, which the headless test app doesn't load, so it is verified by its compiled
-        // bindings building cleanly rather than by constructing it here.)
         Assert.NotNull(new AcquisitionSection { DataContext = new AcquisitionSettingsViewModel(NewContext, () => { }) }.Content);
         Assert.NotNull(new ScrapeBatchHeaderView { DataContext = new ScrapeBatchHeaderViewModel(3, () => { }) }.Content);
         Assert.NotNull(new ComicVineIssueReviewDialogView
@@ -467,16 +427,15 @@ public class ScraperTests : IDisposable
         static Issue Book(ComicProvider? source) => new() { MetadataSource = source };
 
         Assert.Equal(ComicProvider.Metron, ScrapeCoordinator.StartingProvider(new[] { Book(ComicProvider.Metron), Book(ComicProvider.Metron), Book(ComicProvider.ComicVine) }, ComicProvider.ComicVine));
-        Assert.Equal(ComicProvider.ComicVine, ScrapeCoordinator.StartingProvider(new[] { Book(null), Book(null) }, ComicProvider.ComicVine));          // never scraped: the default
+        Assert.Equal(ComicProvider.ComicVine, ScrapeCoordinator.StartingProvider(new[] { Book(null), Book(null) }, ComicProvider.ComicVine));
         Assert.Equal(ComicProvider.Metron, ScrapeCoordinator.StartingProvider(new[] { Book(null) }, ComicProvider.Metron));
-        Assert.Equal(ComicProvider.ComicVine, ScrapeCoordinator.StartingProvider(new[] { Book(ComicProvider.Metron), Book(ComicProvider.ComicVine) }, ComicProvider.ComicVine));   // a tie goes to the default
-        Assert.Equal(ComicProvider.Metron, ScrapeCoordinator.StartingProvider(new[] { Book(ComicProvider.Metron), Book(null), Book(null) }, ComicProvider.ComicVine));                // unscraped ones don't outvote a recorded source
+        Assert.Equal(ComicProvider.ComicVine, ScrapeCoordinator.StartingProvider(new[] { Book(ComicProvider.Metron), Book(ComicProvider.ComicVine) }, ComicProvider.ComicVine));
+        Assert.Equal(ComicProvider.Metron, ScrapeCoordinator.StartingProvider(new[] { Book(ComicProvider.Metron), Book(null), Book(null) }, ComicProvider.ComicVine));
     }
 
     [Fact]
     public async Task Metron_is_the_default_source_and_ComicVine_gets_what_it_found_nothing_for()
     {
-        // docs/superpowers/specs/2026-10-21-scraper-organizer-b-speed-core-design.md section 1
         var id = SeedIssue();
         using (var context = NewContext())
         {
@@ -493,7 +452,7 @@ public class ScraperTests : IDisposable
 
         Assert.Equal(ComicProvider.Metron, asked[0]);
         Assert.Contains(ComicProvider.ComicVine, asked);
-        Assert.Equal(2, comicVine.SearchCalls); // Metron's try, then ComicVine's
+        Assert.Equal(2, comicVine.SearchCalls);
     }
 
     [Fact]

@@ -6,12 +6,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.Benchmarks;
 
-/// <summary>
-/// Baseline measurements for the reader pipeline (docs/superpowers/specs/2026-09-08-reader-decode-
-/// cache-prefetch-pipeline-design.md §12.1). Run: <c>dotnet run -c Release --project
-/// src/Paperbunkr.Benchmarks -- --filter *ReaderPipelineBenchmarks*</c>. Record the first run's
-/// numbers as the committed baseline any later change is compared against.
-/// </summary>
 [MemoryDiagnoser]
 public class ReaderPipelineBenchmarks
 {
@@ -21,8 +15,6 @@ public class ReaderPipelineBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        // Real Skia platform - Bitmap decode needs IPlatformRenderInterface, same bootstrap the
-        // test assembly uses.
         AppBuilder.Configure<Application>()
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })

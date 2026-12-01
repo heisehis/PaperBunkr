@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §3.1: the spread's book, the nightstand, the quote fallbacks and "This week".</summary>
 public class BooksSpreadResolverTests
 {
     private static readonly DateTime Now = new(2026, 10, 27, 12, 0, 0, DateTimeKind.Utc);

@@ -11,8 +11,6 @@
              x:DataType="vm:WantedScreenViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <!-- The Wanted screen (docs/superpowers/specs/2026-09-21-wanted-screen-redesign-design.md): a thin shell - title, three tabs, Search now - around the Queue, Series and
-         Releases views in Views/WantedTabs. Shared chrome only: Button.tab from Styles, Pb* tokens, no hardcoded colors. Transient results are toasts; nothing lingers here. -->
     <Grid RowDefinitions="Auto,*">
 
         <Border Grid.Row="0" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,10,24,0">
@@ -54,7 +52,6 @@
             </Grid>
         </Border>
 
-        <!-- One scroll region per tab (each view owns its own) -->
         <Panel Grid.Row="1">
             <tabs:QueueView IsVisible="{Binding IsQueueTab}" controls:Replace.On="{Binding IsQueueTab}" />
             <tabs:SeriesView IsVisible="{Binding IsSeriesTab}" controls:Replace.On="{Binding IsSeriesTab}" />

@@ -7,17 +7,10 @@ using Avalonia.VisualTree;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// <c>controls:PopupFit.ToWindow="True"</c> on a dropdown <see cref="Popup"/> caps its content at the room left in the window below (or above)
-/// its anchor, so a long menu scrolls instead of running past the window's edge (the Library Workspaces menu ran over the taskbar with a fixed
-/// MaxHeight of 620; 2026-10-20 UI polish). The content needs a ScrollViewer inside to scroll.
-/// </summary>
 public static class PopupFit
 {
-    /// <summary>Space kept clear between the popup and the window edge.</summary>
     public const double EdgeMargin = 12;
 
-    /// <summary>A popup never shrinks below this, so a cramped window still shows a few rows.</summary>
     public const double MinHeight = 160;
 
     public static readonly AttachedProperty<bool> ToWindowProperty =
@@ -39,8 +32,6 @@ public static class PopupFit
 
     public static void SetToWindow(Popup popup, bool value) => popup.SetValue(ToWindowProperty, value);
 
-    /// <summary>The height left for a popup anchored at <paramref name="anchorTop"/>..<paramref name="anchorBottom"/> in a window
-    /// <paramref name="windowHeight"/> tall: the larger of the space below and above, since the popup flips when there is more room above.</summary>
     public static double AvailableHeight(double windowHeight, double anchorTop, double anchorBottom, double offset)
     {
         double below = windowHeight - anchorBottom - offset - EdgeMargin;

@@ -5,14 +5,8 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// The plugin developer-mode switch (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A1), kept in
-/// <c>plugin-developer.json</c> beside the database rather than in <c>AppSettings</c>: it is a per-user tooling preference, not
-/// library data, and a file needs no migration. Missing or unreadable means off. Never throws.
-/// </summary>
 public static class PluginDeveloperSettings
 {
-    /// <summary>Test seam - where the file lives.</summary>
     internal static string FilePath { get; set; } = AppDataPaths.Combine("plugin-developer.json");
 
     public static bool LoadDeveloperMode()
@@ -42,7 +36,6 @@ public static class PluginDeveloperSettings
         }
         catch (Exception)
         {
-            // Not worth failing a toggle over; the switch simply won't survive a restart.
         }
     }
 }

@@ -7,17 +7,10 @@ using System.Threading.Tasks;
 
 namespace Paperbunkr.App.Services.Sharing;
 
-/// <summary>
-/// Finds active networks Windows has classed as <em>Public</em> (docs/superpowers/specs/2026-09-19-remote-library-
-/// sharing-design.md §6/§12): the classification Windows gives cafés and airports. Sharing there would offer the
-/// library to strangers on that network, so the Sharing settings warn (they never block - a user who knows the
-/// network is fine can carry on). Best effort: no PowerShell, a timeout or any error simply means "no warning".
-/// </summary>
 public static class NetworkProfileProbe
 {
     private const string Command = "Get-NetConnectionProfile | ForEach-Object { $_.Name + '|' + $_.NetworkCategory }";
 
-    /// <summary>Names of networks reported as Public in <paramref name="output"/> (one <c>Name|Category</c> per line). Pure, for testing.</summary>
     public static IReadOnlyList<string> ParsePublicNetworks(string? output)
     {
         if (string.IsNullOrWhiteSpace(output))
@@ -34,7 +27,6 @@ public static class NetworkProfileProbe
             .ToList();
     }
 
-    /// <summary>The user-facing sentence for the Sharing settings, or null when there is nothing to warn about.</summary>
     public static string? WarningFor(IReadOnlyList<string> publicNetworks) => publicNetworks.Count == 0
         ? null
         : $"Windows treats {(publicNetworks.Count == 1 ? "this network" : "these networks")} as Public: {string.Join(", ", publicNetworks)}. " +

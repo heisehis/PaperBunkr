@@ -10,12 +10,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Series-status chip: coloured dot + icon + label in a <c>PbRadiusChip</c> squircle (docs/superpowers/specs/2026-09-21-
-/// cosmetics-pitch-2-design.md #10). Colour is never the only signal - the icon and text both carry the status. All brushes
-/// are bound to theme resources, so a skin switch restyles it live. Built in code (no .axaml) so it needs no XAML weave.
-/// Hidden when <see cref="Status"/> is null/"Unknown".
-/// </summary>
 public sealed class SeriesStatusChip : Border
 {
     public static readonly StyledProperty<string?> StatusProperty =
@@ -29,7 +23,6 @@ public sealed class SeriesStatusChip : Border
     public SeriesStatusChip()
     {
         Padding = new Thickness(7, 2);
-        // One indicator only - the icon; the dot beside it doubled the signal (2026-10-20 UI polish, remaining screens Q3).
         _dot.IsVisible = false;
         Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { _dot, _icon, _text } };
         _bindings.Add(this.Bind(CornerRadiusProperty, this.GetResourceObservable("PbRadiusChip")));
@@ -77,8 +70,6 @@ public sealed class SeriesStatusChip : Border
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        // Resource subscriptions hold this control alive via the resource host; drop them when it leaves the tree
-        // and re-establish on re-attach (tiles/rows are recycled).
         foreach (var binding in _styleBindings)
         {
             binding.Dispose();

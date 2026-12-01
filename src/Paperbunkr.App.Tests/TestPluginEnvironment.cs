@@ -6,13 +6,6 @@ using Paperbunkr.Plugins.Theme;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Minimal real <see cref="IPluginEnvironment"/> shared across App.Tests plugin-related fixtures
-/// (originally written for <c>PluginPackageServiceTests</c>, extracted when <c>SmartScreenViewModelTests</c>
-/// needed the same shape rather than a second copy). Only <see cref="IApplication"/> has real
-/// behavior (<see cref="TestPluginApplication.Library"/> is settable) - every other sub-interface
-/// is a bare no-op stand-in, since no test using this exercises them.
-/// </summary>
 internal sealed class TestPluginEnvironment : IPluginEnvironment
 {
     public IPluginHostWindow MainWindow { get; } = new FakeHostWindow();
@@ -24,7 +17,6 @@ internal sealed class TestPluginEnvironment : IPluginEnvironment
     public IRulesEngine Rules { get; } = new FakeRulesEngine();
     public IMetadataWriter Writer { get; } = new FakeMetadataWriter();
     public IThemePlugin ThemePlugin { get; } = new FakeThemePlugin();
-    /// <summary>What every command clone reported through <see cref="Activity"/> - shared by reference across <see cref="Clone"/>.</summary>
     public RecordingPluginActivity RecordedActivity { get; } = new();
 
     public IPluginActivity Activity => RecordedActivity;
@@ -118,7 +110,6 @@ internal sealed class NullPluginLogger : IPluginLogger
     public void Error(string message, Exception? exception = null) { }
 }
 
-/// <summary>Records every alert a plugin raised and every job title it started; job handles are inert. Thread-safe - domain hooks run in the background.</summary>
 internal sealed class RecordingPluginActivity : IPluginActivity
 {
     private readonly object _gate = new();
@@ -176,7 +167,6 @@ internal sealed class RecordingPluginActivity : IPluginActivity
     }
 }
 
-/// <summary>The one sub-interface fake with real, settable behavior - a plain in-memory library list.</summary>
 internal sealed class TestPluginApplication : IApplication
 {
     public string ProductVersion => "0.0.0-test";

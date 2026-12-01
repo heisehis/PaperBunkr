@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the scope model of <see cref="GoalResolver"/> (docs/superpowers/specs/2026-10-04-insights-goal-scopes-design.md): membership scopes
-/// (reading list, collection, story event, continuity, creator), the media-type predicate, combined (AND) scopes, finish goals, count-each-once, and a
-/// goal whose scope was deleted. The single-legacy-scope path is covered by <see cref="GoalResolverTests"/>.
-/// </summary>
 public class GoalScopeResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -96,8 +91,8 @@ public class GoalScopeResolverTests : IDisposable
         var b = InsightsResolverTests.SeedIssue(ctx, series.Id);
         var c = InsightsResolverTests.SeedIssue(ctx, series.Id);
         var list = SeedList(ctx, "Civil War", a.Id, b.Id, c.Id);
-        Finish(ctx, a.Id, daysAgo: 400); // long before the goal's window - still counts for a finish goal
-        Finish(ctx, a.Id, daysAgo: 2); // a re-read - does not count twice
+        Finish(ctx, a.Id, daysAgo: 400);
+        Finish(ctx, a.Id, daysAgo: 2);
         Finish(ctx, b.Id, daysAgo: 1);
         Goal(ctx, GoalKind.Finish, 0, (GoalScopeKind.ReadingList, list.Id.ToString()));
 
@@ -119,7 +114,7 @@ public class GoalScopeResolverTests : IDisposable
         var list = SeedList(ctx, "Pair", a.Id, b.Id);
         Finish(ctx, a.Id, daysAgo: 9);
         Finish(ctx, b.Id, daysAgo: 3);
-        Finish(ctx, a.Id, daysAgo: 1); // a later re-read must not move the completion date
+        Finish(ctx, a.Id, daysAgo: 1);
         Goal(ctx, GoalKind.Finish, 0, (GoalScopeKind.ReadingList, list.Id.ToString()));
 
         var progress = GoalResolver.Build(ctx, Now).Single();
@@ -145,7 +140,7 @@ public class GoalScopeResolverTests : IDisposable
 
         var progress = GoalResolver.Build(ctx, Now).Single();
         Assert.Equal(2, progress.EffectiveTarget);
-        Assert.Equal(GoalOutcome.Active, progress.Outcome); // finished a goal's worth, then the list grew: back to in progress
+        Assert.Equal(GoalOutcome.Active, progress.Outcome);
     }
 
     [Fact]
@@ -206,7 +201,7 @@ public class GoalScopeResolverTests : IDisposable
 
         Assert.True(progress.ScopeMissing);
         Assert.Equal("Civil War", progress.MissingScopeLabel);
-        Assert.Equal(0, progress.CurrentValue); // not widened to the whole library
+        Assert.Equal(0, progress.CurrentValue);
         Assert.False(progress.IsComplete);
     }
 
@@ -280,8 +275,8 @@ public class GoalScopeResolverTests : IDisposable
 
         var progress = GoalResolver.Build(ctx, Now).Single();
 
-        Assert.Equal(4, progress.EffectiveTarget); // 2 series issues + 1 loose issue + 1 book
-        Assert.Equal(3, progress.CurrentValue); // s1, loose, the book; s2 unread; unrelated is not in the collection
+        Assert.Equal(4, progress.EffectiveTarget);
+        Assert.Equal(3, progress.CurrentValue);
     }
 
     [Fact]
@@ -290,7 +285,7 @@ public class GoalScopeResolverTests : IDisposable
         using var ctx = NewContext();
         var series = InsightsResolverTests.SeedSeries(ctx, "Saga");
         var a = InsightsResolverTests.SeedIssue(ctx, series.Id);
-        InsightsResolverTests.SeedIssue(ctx, series.Id); // a second, unread issue
+        InsightsResolverTests.SeedIssue(ctx, series.Id);
         var continuity = new Continuity { Name = "Earth-616" };
         ctx.Continuities.Add(continuity);
         ctx.SaveChanges();

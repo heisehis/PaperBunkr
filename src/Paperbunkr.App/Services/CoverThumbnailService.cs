@@ -13,20 +13,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Generates real cover thumbnails from comic archives (docs/superpowers/specs/2026-08-06-cover-thumbnails-design.md
-/// §1-2), decoding via the already-proven <see cref="PageImageDecoder"/> Reader Canvas pipeline.
-///
-/// <para>
-/// Cache files are named <c>{issueId}.jpg</c> (docs/superpowers/specs/2026-09-06-scheduled-tasks-
-/// and-cover-durability-design.md). A cover is only ever <b>moved to the attic</b>
-/// (<see cref="CoverCacheAttic"/>) when its id matches no issue row at all - a routine file-path
-/// change (metadata write-back, a move, the <c>~RF*.TMP</c> watch bug) no longer touches it,
-/// because the file name doesn't encode the path any more. id-reuse after a library rebuild is
-/// handled by <see cref="CoverCacheState"/>'s explicit purge, not by a per-file fingerprint.
-/// User-picked covers live in <see cref="CustomCoverPaths"/> and are never swept.
-/// </para>
-/// </summary>
 public class CoverThumbnailService
 {
     private const int ThumbnailLongestEdge = 400;
@@ -39,19 +25,11 @@ public class CoverThumbnailService
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal CoverThumbnailService(Func<PaperbunkrDbContext> contextFactory)
     {
         _contextFactory = contextFactory;
     }
 
-    /// <summary>
-    /// Decodes <paramref name="filePath"/>'s first page and saves a scaled-down JPEG to this issue's
-    /// cache path (<c>{issueId}.jpg</c>). Returns false (without throwing) for a
-    /// missing/unsupported/corrupt file - callers treat that as "skip, try again next run".
-    /// <paramref name="force"/> skips the presence check so <see cref="VerifyAllAsync"/> can
-    /// unconditionally re-derive a cover from source.
-    /// </summary>
     public bool TryGenerateThumbnail(int issueId, string filePath, long? fileSize = null, bool force = false)
     {
         bool ok = TryGenerateThumbnail(issueId, filePath, fileSize, force, out double? aspectRatio);
@@ -63,11 +41,6 @@ public class CoverThumbnailService
         return ok;
     }
 
-    /// <summary>
-    /// Generation core. <paramref name="aspectRatio"/> is the source cover's width/height when a
-    /// thumbnail was produced (or was already present and can be re-measured from its JPEG header),
-    /// else null.
-    /// </summary>
     internal bool TryGenerateThumbnail(int issueId, string filePath, long? fileSize, bool force, out double? aspectRatio)
     {
         aspectRatio = null;
@@ -77,8 +50,6 @@ public class CoverThumbnailService
         {
             if (!File.Exists(destPath))
             {
-                // A cover atticked while this issue was briefly gone (a DB restore, a healed path)
-                // is cheaper to move back than to re-decode.
                 CoverCacheAttic.TryRestoreById(issueId, CoverThumbnailPaths.ThumbnailDirectory, CoverThumbnailPaths.AtticDirectory);
             }
 
@@ -97,8 +68,6 @@ public class CoverThumbnailService
         using Bitmap? page = PageDecodeCore.DecodeSinglePage(filePath, pageNumber);
         if (page is null && pageNumber != 0)
         {
-            // A stale preferred page (for example after an archive is replaced) must not blank
-            // the issue cover. Page zero remains the final compatibility fallback.
             using Bitmap? fallback = PageDecodeCore.DecodeSinglePage(filePath, 0);
             if (fallback is null)
             {
@@ -171,9 +140,6 @@ public class CoverThumbnailService
         }
     }
 
-    /// <summary>Promotes an archive page to the preferred issue cover. The generated replacement is
-    /// written before changing metadata or removing a manual override, so a failed decode preserves
-    /// the cover the reader already showed.</summary>
     public bool TrySetIssueCoverPage(int issueId, string filePath, int pageNumber)
     {
         if (pageNumber < 0)
@@ -217,11 +183,6 @@ public class CoverThumbnailService
         }
     }
 
-    /// <summary>
-    /// Overrides an issue's displayed cover with a user-picked local image, written to
-    /// <see cref="CustomCoverPaths"/> - its own directory, never swept by the orphan GC or the
-    /// rebuild purge. Any generated <c>{id}.jpg</c> is removed so the custom art wins cleanly.
-    /// </summary>
     public bool TrySetCustomCover(int issueId, string sourceImagePath)
     {
         try
@@ -235,11 +196,6 @@ public class CoverThumbnailService
         }
     }
 
-    /// <summary>
-    /// Same override as <see cref="TrySetCustomCover"/>, sourced from an in-memory image (a
-    /// downloaded external-provider cover, docs/superpowers/specs/2026-09-18-external-metadata-
-    /// full-extraction-design.md §2) instead of a local file path.
-    /// </summary>
     public bool TrySetCustomCoverFromBytes(int issueId, byte[] imageBytes)
     {
         try
@@ -285,13 +241,6 @@ public class CoverThumbnailService
         }
     }
 
-    /// <summary>
-    /// The cover file currently representing <paramref name="issueId"/>, custom-wins-over-generated
-    /// (docs/superpowers/specs/2026-09-17-reader-save-page-and-cover-picker-design.md) - the source
-    /// resolution the cover picker's "From Series"/"From Reading List" tabs need to both render a
-    /// candidate's thumbnail and copy it into another issue's custom-cover slot. Null when the issue
-    /// has no cover at all yet.
-    /// </summary>
     public static string? GetEffectiveCoverPath(int issueId)
     {
         if (CustomCoverPaths.Exists(issueId))
@@ -308,10 +257,6 @@ public class CoverThumbnailService
         return Sharing.PeerCoverPaths.Exists(issueId) ? Sharing.PeerCoverPaths.GetCachePath(issueId) : null;
     }
 
-    /// <summary>
-    /// Reverts a custom cover: deletes the custom + generated file and the in-memory entry, then
-    /// regenerates the real decoded-page-1 cover if the issue has a linked file.
-    /// </summary>
     public void ResetCover(int issueId, string? filePath)
     {
         CoverImageCache.Invalidate(issueId);
@@ -321,11 +266,6 @@ public class CoverThumbnailService
         }
     }
 
-    /// <summary>
-    /// Generates thumbnails for every Issue that has a file path but no cached thumbnail, then
-    /// attics cache files whose id matches no current issue. Presence-based, one bad file doesn't
-    /// stop the batch.
-    /// </summary>
     public async Task GenerateAllAsync(IProgress<(int Done, int Total)> progress, CancellationToken ct = default)
     {
         await Task.Run(
@@ -362,7 +302,6 @@ public class CoverThumbnailService
                     }
                     catch
                     {
-                        // One bad file doesn't stop the batch.
                     }
 
                     progress.Report((++done, total));
@@ -375,11 +314,6 @@ public class CoverThumbnailService
             ct);
     }
 
-    /// <summary>
-    /// Orphan attic + prune + count record - best-effort housekeeping that must never fail the
-    /// generation it rides on (a caller like <c>LiveFolderWatchService</c> chains a user-visible
-    /// toast right after the await).
-    /// </summary>
     private static void RunCacheMaintenance(HashSet<int> validIds, int issueCount)
     {
         try
@@ -393,10 +327,6 @@ public class CoverThumbnailService
         }
     }
 
-    /// <summary>
-    /// Fills <c>Issue.CoverAspectRatio</c> for every issue that has a cached cover file but no
-    /// stored ratio, by reading each JPEG's dimensions from its header (no full decode).
-    /// </summary>
     public Task BackfillAspectRatios(CancellationToken ct = default) =>
         Task.Run(() => BackfillAspectRatiosCore(ct), ct);
 
@@ -453,16 +383,9 @@ public class CoverThumbnailService
         }
         catch (Exception)
         {
-            // Best-effort persistence - cover generation itself already succeeded.
         }
     }
 
-    /// <summary>
-    /// Re-derives an Issue's cover from source only when the source file changed since the cover was
-    /// made (mtime-smart, docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-
-    /// design.md) - replaces the old force-decode-everything pass. Then runs the same id-based
-    /// orphan attic + prune as <see cref="GenerateAllAsync"/>.
-    /// </summary>
     public async Task VerifyAllAsync(IProgress<(int Done, int Total)> progress, CancellationToken ct = default)
     {
         await Task.Run(
@@ -493,7 +416,6 @@ public class CoverThumbnailService
                     }
                     catch
                     {
-                        // One bad file doesn't stop the batch.
                     }
 
                     progress.Report((++done, total));
@@ -504,11 +426,6 @@ public class CoverThumbnailService
             ct);
     }
 
-    /// <summary>
-    /// Regenerates covers only for issues that currently have <b>no</b> cover (generated or custom)
-    /// and whose source file is readable right now. Watchable + cancellable + resumable
-    /// (presence-based). Never attics anything.
-    /// </summary>
     public async Task RepairMissingAsync(IProgress<(int Done, int Total)> progress, CancellationToken ct = default)
     {
         await Task.Run(
@@ -559,7 +476,7 @@ public class CoverThumbnailService
         }
         catch (IOException)
         {
-            return false; // source unreadable right now - leave the existing cover alone
+            return false;
         }
         catch (UnauthorizedAccessException)
         {
@@ -579,7 +496,6 @@ public class CoverThumbnailService
         }
     }
 
-    /// <summary>Attics cache files whose id matches no live issue - the only sweep that ever runs.</summary>
     private static void CollectOrphans(HashSet<int> validIds)
     {
         foreach (string path in CoverThumbnailPaths.EnumerateAll().ToList())

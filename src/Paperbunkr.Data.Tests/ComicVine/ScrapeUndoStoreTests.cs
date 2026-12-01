@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>"Undo this batch" (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 3).</summary>
 public sealed class ScrapeUndoStoreTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("pb-undo-").FullName;
@@ -49,7 +48,7 @@ public sealed class ScrapeUndoStoreTests : IDisposable
             issue.Writer = "Jurgens";
             issue.Year = 2023;
             issue.MetadataSource = ComicProvider.Metron;
-            issue.OpenCount = 3; // read after the scrape: not the scrape's to undo
+            issue.OpenCount = 3;
             context.SaveChanges();
         }
 

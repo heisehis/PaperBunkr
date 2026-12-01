@@ -1,10 +1,5 @@
 namespace Paperbunkr.Data.Entities;
 
-/// <summary>
-/// Links a <see cref="Series"/> to an external tracker/metadata source. New entity — feeds the
-/// content-type classification pipeline (docs/onboarding.md §7) and chapter/volume alignment
-/// during metadata scraping (§9).
-/// </summary>
 public class TrackingLink
 {
     public int Id { get; set; }

@@ -4,16 +4,11 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Drop-off watch, Up Next and the Wanted affinity score (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.3-§4.5): all
-/// three are pure over per-series progress, so they are tested on in-memory series with no database.
-/// </summary>
 public class ReadingBehaviourResolverTests
 {
     private static readonly DateTime Now = new(2026, 10, 6, 12, 0, 0, DateTimeKind.Utc);
     private static int _nextId = 1;
 
-    /// <summary>A series with <paramref name="read"/> read issues then <paramref name="unread"/> unread ones, last opened <paramref name="daysAgo"/> days ago.</summary>
     private static Series Series(string name, int read, int unread, int? daysAgo, ReadingStatus status = ReadingStatus.Reading, int inProgress = 0)
     {
         var series = new Series { Id = _nextId++, Name = name, ReadingStatus = status };
@@ -49,8 +44,6 @@ public class ReadingBehaviourResolverTests
     };
 
     private static DateTime? NoEvents(int seriesId) => null;
-
-    // ----- Drop-off -----
 
     [Fact]
     public void DropOff_FindsTheMostCommonStallPoint_AndTheActiveSeriesOneIssueShortOfIt()
@@ -97,7 +90,7 @@ public class ReadingBehaviourResolverTests
     public void DropOff_IgnoresDroppedAndCompletedSeries_AndPausedOnesAreNotAtRisk()
     {
         var series = Enumerable.Range(0, 5).Select(i => Series($"Stalled {i}", 3, 5, 40)).ToList();
-        series.Add(Series("Dropped on purpose", 1, 5, 40, ReadingStatus.Dropped));     // would otherwise pull the cliff
+        series.Add(Series("Dropped on purpose", 1, 5, 40, ReadingStatus.Dropped));
         series.Add(Series("Paused", 2, 8, 2, ReadingStatus.Paused));
         series.Add(Series("Reading", 2, 8, 2));
 
@@ -122,8 +115,6 @@ public class ReadingBehaviourResolverTests
         Assert.Equal(2, watch!.Cliff);
         Assert.Equal("First issue done", Assert.Single(watch.AtRisk).SeriesName);
     }
-
-    // ----- Up Next -----
 
     [Fact]
     public void UpNext_PicksTheNextUnreadIssueInOrder_ForSeriesYouHaveStarted()
@@ -197,7 +188,7 @@ public class ReadingBehaviourResolverTests
         var item = Assert.Single(UpNextResolver.Build([started, crossover], [list], NoEvents, Now));
 
         Assert.Equal("Crossover", item.SeriesName);
-        Assert.Equal("#2", item.IssueLabel);     // the list's entry, not the series' first issue
+        Assert.Equal("#2", item.IssueLabel);
         Assert.Equal(UpNextReason.NextInList, item.Reason);
     }
 
@@ -213,8 +204,6 @@ public class ReadingBehaviourResolverTests
         Assert.Equal("S6", items[0].SeriesName);
     }
 
-    // ----- Wanted affinity -----
-
     [Fact]
     public void Affinity_CombinesFinishRatioRecencyAndPublisherShare_AndExplainsItself()
     {
@@ -223,7 +212,6 @@ public class ReadingBehaviourResolverTests
 
         var affinity = WantedAffinityScorer.Score("Image", progress, finished, Now);
 
-        // 50 * 0.8 + 30 * (1 - 9/90) + 20 * 0.4
         Assert.Equal(75, affinity.Score);
         Assert.Equal("You finished 80% of the issues you own · read 9 days ago · Image is 40% of what you finish", affinity.Why);
     }

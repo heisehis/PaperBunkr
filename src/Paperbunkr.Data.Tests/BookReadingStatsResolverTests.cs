@@ -41,13 +41,12 @@ public class BookReadingStatsResolverTests
     [Fact]
     public void Estimate_NeedsTwoQualifyingSessions_AndALength()
     {
-        // 1800 chars/page: 40 pages in 40 minutes = 1800 chars/min.
         var two = new[] { Opened(1, 1200, 20), Opened(2, 1200, 20) };
 
         var stats = BookReadingStatsResolver.Compute(two, characterCount: 360_000, progress: 0.5, finished: false);
 
         Assert.Equal(1800d, stats.CharsPerMinute!.Value, 3);
-        Assert.Equal(TimeSpan.FromMinutes(100), stats.TimeLeft); // 180,000 left / 1,800 per minute
+        Assert.Equal(TimeSpan.FromMinutes(100), stats.TimeLeft);
 
         Assert.Null(BookReadingStatsResolver.Compute(new[] { Opened(1, 1200, 20) }, 360_000, 0.5, false).TimeLeft);
         Assert.Null(BookReadingStatsResolver.Compute(two, null, 0.5, false).TimeLeft);
@@ -62,7 +61,6 @@ public class BookReadingStatsResolverTests
         var stats = BookReadingStatsResolver.Compute(events, 360_000, 0.0, finished: false);
 
         Assert.Equal(5, stats.Sessions);
-        // Qualifying: day 1 (20 min, 20 pages) and day 5 (10 min, 10 pages): 30 pages * 1800 / 30 min = 1800 chars/min.
         Assert.Equal(1800d, stats.CharsPerMinute!.Value, 3);
         Assert.Equal(TimeSpan.FromMinutes(200), stats.TimeLeft);
     }
@@ -72,9 +70,7 @@ public class BookReadingStatsResolverTests
     {
         var two = new[] { Opened(1, 1200, 20), Opened(2, 1200, 20) };
 
-        // 3,600 chars left / 1,800 per minute = 2 minutes: rounds to 0 -> hidden.
         Assert.Null(BookReadingStatsResolver.Compute(two, 360_000, 0.99, false).TimeLeft);
-        // 15,300 chars left = 8.5 minutes -> 10.
         Assert.Equal(TimeSpan.FromMinutes(10), BookReadingStatsResolver.Compute(two, 360_000, 1d - (15_300d / 360_000d), false).TimeLeft);
         Assert.Null(BookReadingStatsResolver.Compute(two, 360_000, 0.5, finished: true).TimeLeft);
         Assert.Null(BookReadingStatsResolver.Compute(two, 360_000, 1.0, false).TimeLeft);

@@ -22,15 +22,8 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The list page's ⋯ Manage actions (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §7, decision Q16): imports and
-/// exports, role detection, arc refresh / follow / request missing, and dropped-file import. Ported unchanged from the previous screen.
-/// </summary>
 public partial class ReadingListPageViewModel
 {
-    /// <summary>The "Detect roles" action: runs role detection over every item of the open list. Roles it is sure of fill items that have
-    /// no role yet (marked automatic); a role you set is never changed - a differing guess is offered as a suggestion instead. Reported
-    /// through the Activity Center.</summary>
     [RelayCommand]
     private void DetectRoles()
     {
@@ -55,8 +48,6 @@ public partial class ReadingListPageViewModel
             return;
         }
 
-        // Reload after the click has finished routing (the rows being rebuilt include the control that raised it); the reload clears the
-        // status line, so the result is shown once it is done.
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             LoadReadingList(listId);
@@ -86,10 +77,6 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    /// <summary>
-    /// "Recheck library" (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.9, decision Q8): looks again for the comics
-    /// this list's "missing" entries are waiting for. Works offline and on any list - a .cbl import has no source to refresh from.
-    /// </summary>
     [RelayCommand]
     private void RecheckLibrary()
     {
@@ -113,7 +100,6 @@ public partial class ReadingListPageViewModel
             return;
         }
 
-        // Reload after the click has finished routing (the rows being rebuilt include the control that raised it).
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             LoadReadingList(listId);
@@ -121,7 +107,6 @@ public partial class ReadingListPageViewModel
         });
     }
 
-    /// <summary>The counts line plus, when the source could not deliver everything, the names behind "duplicate" and "skipped".</summary>
     private static string WithDetails(string summary, ImportReport? report)
     {
         if (report is null)
@@ -145,10 +130,6 @@ public partial class ReadingListPageViewModel
 
     private bool _loadingFollowArc;
 
-    /// <summary>
-    /// "Follow this arc": a scheduled task keeps the list in step with its source and requests newly listed issues you don't have
-    /// (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md 8). Only meaningful on arc-linked lists.
-    /// </summary>
     [ObservableProperty]
     private bool _followArc;
 
@@ -173,20 +154,14 @@ public partial class ReadingListPageViewModel
             : "No longer following this arc.";
     }
 
-    /// <summary>Test seam: the ComicVine client used for "Request missing". Production uses the shared, rate-limited one at foreground priority.</summary>
     internal Func<string, IComicVineClient> CreateComicVine { get; set; } = key => new ComicVineClient(key, ComicVineRequestPriority.High);
 
-    /// <summary>Test seam: the Metron client, for a series that was tracked on Metron. Production builds it from the login saved under Connections.</summary>
     internal Func<IComicVineClient?> CreateMetron { get; set; } = () =>
     {
         using var context = PaperbunkrDb.CreateContext();
         return ComicProviderFactory.Create(context, ComicProvider.Metron, ComicVineRequestPriority.High);
     };
 
-    /// <summary>
-    /// "Request missing issues" (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md 8): turns this arc-linked list's
-    /// placeholders into wanted issues. Runs as an Activity Center job because matching each series to ComicVine takes a few rate-limited requests.
-    /// </summary>
     [RelayCommand]
     private async Task RequestMissingFromArc()
     {
@@ -204,7 +179,6 @@ public partial class ReadingListPageViewModel
         await RequestAsync(listId, "Requesting missing issues", (context, client, clientFor, ct) => ArcRequestService.RequestMissingAsync(context, listId, client, ct, clientFor));
     }
 
-    /// <summary>Per-item Request on a missing (placeholder) row of any list.</summary>
     private void RequestItem(ReadingListItemRowViewModel row)
     {
         if (_activeReadingListId is not int listId || row.Item.Issue is not { IsPlaceholder: true } issue)
@@ -255,7 +229,6 @@ public partial class ReadingListPageViewModel
         }
     }
 
-    /// <summary>One line of totals, then up to three of the entries that couldn't be matched (never silently dropped).</summary>
     internal static string DescribeRequestResult(ArcRequestResult result)
     {
         var parts = new List<string> { result.Requested == 1 ? "Requested 1 issue" : $"Requested {result.Requested} issues" };
@@ -306,7 +279,6 @@ public partial class ReadingListPageViewModel
         CblImportResult imported = CblImport.ImportAny(context, path);
         if (imported.Kind == CblFileKind.SmartList)
         {
-            // A ComicRack smart list: it becomes a Smart List, not a reading list, so there is nothing to place or open here.
             var notes = imported.Warnings.Select(w => w.ToString()).ToList();
             if (imported.Refused)
             {
@@ -408,7 +380,6 @@ public partial class ReadingListPageViewModel
         StatusMessage = "Copied to clipboard.";
     }
 
-    /// <summary>Export by format name - the gallery tile's Export ▸ runs this after opening the list.</summary>
     public Task ExportAs(string format) => format switch
     {
         "cbl" => ExportCbl(),
@@ -418,7 +389,6 @@ public partial class ReadingListPageViewModel
         _ => Task.CompletedTask,
     };
 
-    /// <summary>A list created from this page (import, story arc) lands in the open list's folder (decision Q8).</summary>
     private void PlaceInThisFolder(int listId)
     {
         using var context = PaperbunkrDb.CreateContext();

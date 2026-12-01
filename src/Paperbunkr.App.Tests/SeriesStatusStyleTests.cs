@@ -5,7 +5,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #10 - one colour + icon language for series status.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SeriesStatusStyleTests
 {
@@ -65,7 +64,6 @@ public class SeriesStatusStyleTests
         Assert.True(badge.IsStatus);
         Assert.False(badge.IsPlain);
 
-        // A comic series whose status was never set keeps the generic chip it always had.
         var fallback = DetailMetaBadge.Build(null, "Ongoing", false, null, null, null, null, statusKind: "Unknown");
         var plain = Assert.Single(fallback);
         Assert.False(plain.IsStatus);

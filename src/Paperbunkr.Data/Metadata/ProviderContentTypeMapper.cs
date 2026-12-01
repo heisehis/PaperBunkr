@@ -3,13 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// What a provider's own type fields say about a series (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md).
-/// </summary>
-/// <param name="Type">The mapped type, or null when the provider's value tells us nothing usable (unknown string, missing field).</param>
-/// <param name="QueueOnly">The mapping is a weak guess (an OEL or English-language original): it may be shown in the queue but never applied on its own.</param>
-/// <param name="Ignored">The entry is not a comic at all (a light novel); it counts as no match.</param>
-/// <param name="Raw">The provider's own value, shown as the evidence chip's tooltip ("manhwa", "KR", "ko").</param>
 public sealed record MappedProviderType(ContentType? Type, bool QueueOnly, bool Ignored, string? Raw)
 {
     public static MappedProviderType Typed(ContentType type, string? raw) => new(type, false, false, raw);
@@ -21,13 +14,8 @@ public sealed record MappedProviderType(ContentType? Type, bool QueueOnly, bool 
     public static MappedProviderType Unmapped(string? raw) => new(null, false, false, raw);
 }
 
-/// <summary>
-/// Pure mapping from a provider's normalized metadata to a <see cref="ContentType"/>. MangaBaka states the type outright;
-/// AniList and MangaDex only state a country / language of origin, which is what separates manhwa and manhua from manga.
-/// </summary>
 public static class ProviderContentTypeMapper
 {
-    /// <summary>The reading mode that goes with a type - the same pairs <c>LanguageIsoClassifier</c> and <c>PublisherContentTypeClassifier</c> use.</summary>
     public static ReadingMode ReadingModeFor(ContentType type) => type switch
     {
         ContentType.Manga => ReadingMode.RightToLeft,
@@ -74,7 +62,6 @@ public static class ProviderContentTypeMapper
             "JP" => MappedProviderType.Typed(ContentType.Manga, raw),
             "KR" => MappedProviderType.Typed(ContentType.Manhwa, raw),
             "CN" or "TW" or "HK" => MappedProviderType.Typed(ContentType.Manhua, raw),
-            // A one-shot with no country is, on AniList, overwhelmingly a Japanese one; a plain MANGA with no country says nothing.
             "" when fmt == "ONE_SHOT" => MappedProviderType.Typed(ContentType.Manga, raw),
             _ => MappedProviderType.Unmapped(raw),
         };

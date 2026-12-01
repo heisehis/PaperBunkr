@@ -16,11 +16,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Headless renders of the real Insights screen with seeded data (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md): the
-/// compiled XAML for the five new cards loads and binds, the cards show the seeded figures, and a PNG of each is written for a human look
-/// (set PAPERBUNKR_RENDER_DIR to keep them; otherwise they go to the temp folder).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class InsightsPitchRenderTests : IDisposable
 {
@@ -62,8 +57,6 @@ public class InsightsPitchRenderTests : IDisposable
         frame.Save(Path.Combine(OutDir(), $"insights-pitch-{name}.png"));
     }
 
-    /// <summary>A library with: three series by one writer (rated, read), six stopped Marvel series, five finished DC series,
-    /// sized files (one duplicate pair), reading sessions across the week, and a run of daily finishes.</summary>
     private void Seed()
     {
         var rng = new Random(7);
@@ -129,7 +122,6 @@ public class InsightsPitchRenderTests : IDisposable
         var dup = ctx.Series.First(x => x.Name == "Saga");
         ctx.Issues.Add(new Issue { SeriesId = dup.Id, Number = "1", Publisher = "Image", PageCount = 24, FileSize = 18L << 20, FilePath = @"C:\lib\Saga\1-copy.cbz" });
 
-        // Reading sessions: evenings and weekend mornings, with timing on most.
         for (int i = 0; i < 60; i++)
         {
             int dayOffset = rng.Next(1, 28);
@@ -143,7 +135,6 @@ public class InsightsPitchRenderTests : IDisposable
             });
         }
 
-        // A run of daily finishes (Opened an hour earlier so none looks like import data).
         for (int d = 0; d < 12; d++)
         {
             var finish = now.AddDays(-d - 1);

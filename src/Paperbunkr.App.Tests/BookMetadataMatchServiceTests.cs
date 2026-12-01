@@ -7,7 +7,6 @@ using Paperbunkr.Data.Metadata.Books;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Match dialog + bulk job logic (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §5) against a fake catalogue.</summary>
 public class BookMetadataMatchServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -97,12 +96,12 @@ public class BookMetadataMatchServiceTests : IDisposable
 
         var diff = Service(new FakeProvider()).BuildDiff(id, record).ToDictionary(d => d.Field);
 
-        Assert.False(diff[BookFields.Publisher].DefaultChecked); // had a value: not pre-ticked
+        Assert.False(diff[BookFields.Publisher].DefaultChecked);
         Assert.Equal("My Pub", diff[BookFields.Publisher].Current);
         Assert.True(diff[BookFields.Isbn].DefaultChecked);
         Assert.True(diff[BookFields.Series].DefaultChecked);
         Assert.Equal("Science Fiction", diff[BookFields.Genre].Proposed);
-        Assert.DoesNotContain(BookFields.Summary, diff.Keys); // the record has no description
+        Assert.DoesNotContain(BookFields.Summary, diff.Keys);
     }
 
     [Fact]
@@ -116,10 +115,10 @@ public class BookMetadataMatchServiceTests : IDisposable
             new HashSet<string> { BookFields.Publisher, BookFields.Isbn, BookFields.Series }, applyCover: false, CancellationToken.None);
 
         var book = Get(id);
-        Assert.Equal("Ace", book.Publisher); // explicit override of an existing value
+        Assert.Equal("Ace", book.Publisher);
         Assert.Equal("9780441172719", book.ISBN);
         Assert.Equal("Dune Chronicles", book.BookSeries!.Name);
-        Assert.Null(book.LanguageISO); // not accepted
+        Assert.Null(book.LanguageISO);
         Assert.Equal(3, changed.Count);
         var source = book.FieldSources.Single(s => s.Field == BookFields.Publisher);
         Assert.Equal(BookFieldSourceKind.OpenLibrary, source.Source);
@@ -167,7 +166,7 @@ public class BookMetadataMatchServiceTests : IDisposable
         Assert.Equal(1, result.Skipped);
         Assert.False(result.RateLimited);
         var dune = Get(clear);
-        Assert.Equal("Mine", dune.Publisher); // fill-only: the existing value survives
+        Assert.Equal("Mine", dune.Publisher);
         Assert.Equal("en", dune.LanguageISO);
         Assert.Null(Get(vague).LanguageISO);
         Assert.Contains("matched", result.Describe());

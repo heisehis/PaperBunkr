@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="StatsResolver"/> (docs/superpowers/specs/2026-09-08-stats-v2-mangabaka-
-/// design.md §6-7). Reuses <see cref="InsightsResolverTests"/>'s seed helpers - same fixture, two
-/// resolvers over it now that Insights and Stats are separate screens.
-/// </summary>
 public class StatsResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -57,8 +52,6 @@ public class StatsResolverTests : IDisposable
         Assert.Empty(snap.TopArtists);
     }
 
-    // --- moved from InsightsResolverTests, unchanged behavior --------------------------------
-
     [Fact]
     public void Lifetime_CountsDistinctFinishedItems_RereadsDoNotInflate()
     {
@@ -66,7 +59,7 @@ public class StatsResolverTests : IDisposable
         var s = InsightsResolverTests.SeedSeries(ctx, "S");
         var i = InsightsResolverTests.SeedIssue(ctx, s.Id, pageCount: 20);
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, i.Id, ReadingEventKind.Finished, Now.AddDays(-10));
-        InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, i.Id, ReadingEventKind.Finished, Now.AddDays(-1)); // re-read
+        InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, i.Id, ReadingEventKind.Finished, Now.AddDays(-1));
 
         var snap = StatsResolver.Build(ctx, InsightsRange.Days90, Now);
         Assert.Equal(1, snap.Lifetime.ItemsRead);
@@ -141,15 +134,13 @@ public class StatsResolverTests : IDisposable
         Assert.Equal(1, ratings.Single(r => r.Stars == 5).Count);
     }
 
-    // --- Breakdown (replaces the old 3-bucket Completion donut) ------------------------------
-
     [Fact]
     public void Breakdown_CountsSeriesByRealReadingStatusAndContentType_IncludingUnknown()
     {
         using var ctx = NewContext();
         var reading = InsightsResolverTests.SeedSeries(ctx, "A", ReadingStatus.Reading);
         InsightsResolverTests.SeedIssue(ctx, reading.Id);
-        var unknown = InsightsResolverTests.SeedSeries(ctx, "B"); // default ReadingStatus.Unknown
+        var unknown = InsightsResolverTests.SeedSeries(ctx, "B");
         InsightsResolverTests.SeedIssue(ctx, unknown.Id);
 
         var breakdown = StatsResolver.Build(ctx, InsightsRange.Days90, Now).Breakdown;
@@ -157,8 +148,6 @@ public class StatsResolverTests : IDisposable
         Assert.Equal(1, breakdown.ByReadingStatus.Single(s => s.Label == nameof(ReadingStatus.Reading)).Count);
         Assert.Equal(1, breakdown.ByReadingStatus.Single(s => s.Label == nameof(ReadingStatus.Unknown)).Count);
     }
-
-    // --- Highlights: the backfill-exclusion logic is the important new behavior --------------
 
     [Fact]
     public void LongestJourney_ExcludesBackfilledPairs_IncludesRealOnes()
@@ -168,11 +157,9 @@ public class StatsResolverTests : IDisposable
         var backfilled = InsightsResolverTests.SeedIssue(ctx, s.Id);
         var real = InsightsResolverTests.SeedIssue(ctx, s.Id);
 
-        // Backfilled: Opened and Finished at the exact same instant (ReadingEventBackfill's signature).
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, backfilled.Id, ReadingEventKind.Opened, Now.AddDays(-100));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, backfilled.Id, ReadingEventKind.Finished, Now.AddDays(-100));
 
-        // Real: Opened then Finished 5 days later.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, real.Id, ReadingEventKind.Opened, Now.AddDays(-10));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, real.Id, ReadingEventKind.Finished, Now.AddDays(-5));
 
@@ -217,10 +204,10 @@ public class StatsResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var planned = InsightsResolverTests.SeedSeries(ctx, "Planned", ReadingStatus.Planned);
-        InsightsResolverTests.SeedIssue(ctx, planned.Id); // never opened, but Planned - counts as PlanToRead, not ZeroProgress
+        InsightsResolverTests.SeedIssue(ctx, planned.Id);
 
         var untouched = InsightsResolverTests.SeedSeries(ctx, "Untouched", ReadingStatus.Unknown);
-        InsightsResolverTests.SeedIssue(ctx, untouched.Id); // never opened, not Planned - ZeroProgress
+        InsightsResolverTests.SeedIssue(ctx, untouched.Id);
 
         var opened = InsightsResolverTests.SeedSeries(ctx, "Opened", ReadingStatus.Unknown);
         var openedIssue = InsightsResolverTests.SeedIssue(ctx, opened.Id, openedTime: Now.AddDays(-1));
@@ -230,8 +217,6 @@ public class StatsResolverTests : IDisposable
         Assert.Equal(1, highlights.PlanToReadCount);
         Assert.Equal(1, highlights.ZeroProgressCount);
     }
-
-    // --- Library Growth / Heatmap / Publication Year / Content Rating ------------------------
 
     [Fact]
     public void LibraryGrowth_BucketsByAddedTime()
@@ -257,7 +242,7 @@ public class StatsResolverTests : IDisposable
 
         var heatmap = StatsResolver.Build(ctx, InsightsRange.Days90, Now).Heatmap;
 
-        Assert.Equal(2, heatmap.Count); // two distinct local days
+        Assert.Equal(2, heatmap.Count);
         Assert.Equal(2, heatmap[DateOnly.FromDateTime(Now.ToLocalTime().Date)]);
     }
 
@@ -270,7 +255,7 @@ public class StatsResolverTests : IDisposable
         i1.Year = 2020;
         var i2 = InsightsResolverTests.SeedIssue(ctx, s.Id);
         i2.Year = 2020;
-        InsightsResolverTests.SeedIssue(ctx, s.Id); // no year
+        InsightsResolverTests.SeedIssue(ctx, s.Id);
         ctx.SaveChanges();
 
         var years = StatsResolver.Build(ctx, InsightsRange.Days90, Now).PublicationYear;
@@ -286,7 +271,7 @@ public class StatsResolverTests : IDisposable
         var s = InsightsResolverTests.SeedSeries(ctx, "S");
         var i1 = InsightsResolverTests.SeedIssue(ctx, s.Id);
         i1.AgeRating = "Teen";
-        InsightsResolverTests.SeedIssue(ctx, s.Id); // blank -> Unknown
+        InsightsResolverTests.SeedIssue(ctx, s.Id);
         ctx.SaveChanges();
 
         var byRating = StatsResolver.Build(ctx, InsightsRange.Days90, Now).ContentRating;
@@ -294,8 +279,6 @@ public class StatsResolverTests : IDisposable
         Assert.Equal(1, byRating.Single(r => r.Label == "Teen").Count);
         Assert.Equal(1, byRating.Single(r => r.Label == "Unknown").Count);
     }
-
-    // --- Top Authors / Top Artists ------------------------------------------------------------
 
     [Fact]
     public void TopAuthors_SplitsCommaSeparatedWriterField()
@@ -320,7 +303,7 @@ public class StatsResolverTests : IDisposable
         var s = InsightsResolverTests.SeedSeries(ctx, "S");
         var i = InsightsResolverTests.SeedIssue(ctx, s.Id);
         i.Penciller = "Jim Lee";
-        i.Inker = "Jim Lee"; // same person, same issue, two roles - should count once for this issue
+        i.Inker = "Jim Lee";
         ctx.SaveChanges();
 
         var artists = StatsResolver.Build(ctx, InsightsRange.Days90, Now).TopArtists;
@@ -328,37 +311,30 @@ public class StatsResolverTests : IDisposable
         Assert.Equal(1, Assert.Single(artists).Count);
     }
 
-    // --- Trend: period-over-period deltas + sparklines (design 2026-09-22) -------------------
-
     [Fact]
     public void AvgDaysToComplete_NowActuallyRespondsToRange_RegressionForTheBugFoundThisSession()
     {
         using var ctx = NewContext();
-        // Outside Days90 (200 days ago), inside Months12 (< 365 days ago): Opened -> Finished, 5 real days.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 1, ReadingEventKind.Opened, Now.AddDays(-200));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 1, ReadingEventKind.Finished, Now.AddDays(-195));
-        // Inside both ranges: Opened -> Finished, 2 real days.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 2, ReadingEventKind.Opened, Now.AddDays(-10));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 2, ReadingEventKind.Finished, Now.AddDays(-8));
 
         double days90Avg = StatsResolver.Build(ctx, InsightsRange.Days90, Now).ReadingActivity.AvgDaysToComplete;
         double months12Avg = StatsResolver.Build(ctx, InsightsRange.Months12, Now).ReadingActivity.AvgDaysToComplete;
 
-        Assert.Equal(2, days90Avg); // only the recent span is in range
-        Assert.Equal(3.5, months12Avg); // both spans average to (5+2)/2
-        Assert.NotEqual(days90Avg, months12Avg); // today (pre-fix) these would be identical
+        Assert.Equal(2, days90Avg);
+        Assert.Equal(3.5, months12Avg);
+        Assert.NotEqual(days90Avg, months12Avg);
     }
 
     [Fact]
     public void Trend_FinishedAndPace_SamePercentChange_BothPositiveWhenActivityIncreases()
     {
         using var ctx = NewContext();
-        // Anchor event at the prior window's own start, satisfies the "enough history" guard.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 1, ReadingEventKind.Opened, Now.AddDays(-180));
-        // Prior window [-180, -90): 2 finished.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 2, ReadingEventKind.Finished, Now.AddDays(-100));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 3, ReadingEventKind.Finished, Now.AddDays(-95));
-        // Current window [-90, 0): 4 finished - double the prior window's count.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 4, ReadingEventKind.Finished, Now.AddDays(-10));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 5, ReadingEventKind.Finished, Now.AddDays(-9));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 6, ReadingEventKind.Finished, Now.AddDays(-8));
@@ -380,8 +356,6 @@ public class StatsResolverTests : IDisposable
     public void Trend_ShowsNew_WhenPriorWindowHadNoFinishedEvents()
     {
         using var ctx = NewContext();
-        // Anchor: an Opened (not Finished) event exactly at the prior window's start - satisfies the
-        // history guard without contributing to FinishedInRange in either window.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 1, ReadingEventKind.Opened, Now.AddDays(-180));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 2, ReadingEventKind.Finished, Now.AddDays(-10));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 3, ReadingEventKind.Finished, Now.AddDays(-5));
@@ -398,12 +372,11 @@ public class StatsResolverTests : IDisposable
     public void Trend_TileIsNull_WhenBothWindowsHaveNoActivity()
     {
         using var ctx = NewContext();
-        // Only the history-guard anchor - no Finished events anywhere, so both windows are empty.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 1, ReadingEventKind.Opened, Now.AddDays(-180));
 
         var trend = StatsResolver.Build(ctx, InsightsRange.Days90, Now).Trend;
 
-        Assert.NotNull(trend); // the guard itself passed (there is history)
+        Assert.NotNull(trend);
         Assert.Null(trend!.FinishedItems);
         Assert.Null(trend.AvgIssuesPerDay);
         Assert.Null(trend.AvgDaysToComplete);
@@ -413,7 +386,6 @@ public class StatsResolverTests : IDisposable
     public void Trend_IsNull_WhenHistoryDoesNotReachBackFarEnoughForAFullPriorWindow()
     {
         using var ctx = NewContext();
-        // Everything within the last 20 days; Days30's prior window needs history back to -60.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 1, ReadingEventKind.Finished, Now.AddDays(-5));
 
         var trend = StatsResolver.Build(ctx, InsightsRange.Days30, Now).Trend;
@@ -437,12 +409,9 @@ public class StatsResolverTests : IDisposable
     public void Trend_AvgDaysToComplete_FasterIsGood_EvenThoughPercentChangeIsNegative()
     {
         using var ctx = NewContext();
-        // History guard anchor.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 1, ReadingEventKind.Opened, Now.AddDays(-180));
-        // Prior window: a 10-day journey.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 2, ReadingEventKind.Opened, Now.AddDays(-150));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 2, ReadingEventKind.Finished, Now.AddDays(-140));
-        // Current window: a 2-day journey - much faster.
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 3, ReadingEventKind.Opened, Now.AddDays(-15));
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, 3, ReadingEventKind.Finished, Now.AddDays(-13));
 
@@ -450,15 +419,29 @@ public class StatsResolverTests : IDisposable
 
         Assert.NotNull(avgDaysTrend);
         Assert.Equal(-80, avgDaysTrend!.PercentChange!.Value, precision: 3);
-        Assert.True(avgDaysTrend.IsGoodDirection); // fewer days is the improvement, despite the negative percent
+        Assert.True(avgDaysTrend.IsGoodDirection);
     }
-
-    // --- BurnDown: backlog burn-down chart (design 2026-09-22-insights-backlog-burndown) -----
 
     private static void SeedSnapshot(PaperbunkrDbContext ctx, DateOnly date, int total, int backlog)
     {
         ctx.LibrarySnapshots.Add(new LibrarySnapshot { SnapshotDate = date, TotalOwnedComics = total, BacklogComics = backlog });
         ctx.SaveChanges();
+    }
+
+    [Fact]
+    public void BurnDownByScope_BooksAndAll_UseOnlyDaysThatRecordedBooks()
+    {
+        using var ctx = NewContext();
+        SeedSnapshot(ctx, new DateOnly(2026, 9, 3), 100, 50);
+        ctx.LibrarySnapshots.Add(new LibrarySnapshot { SnapshotDate = new DateOnly(2026, 9, 4), TotalOwnedComics = 100, BacklogComics = 45, TotalOwnedBooks = 10, BacklogBooks = 6 });
+        ctx.LibrarySnapshots.Add(new LibrarySnapshot { SnapshotDate = new DateOnly(2026, 9, 5), TotalOwnedComics = 100, BacklogComics = 40, TotalOwnedBooks = 10, BacklogBooks = 5 });
+        ctx.SaveChanges();
+
+        var byScope = StatsResolver.Build(ctx, InsightsRange.Days90, Now).BurnDownByScope!;
+
+        Assert.Equal(new[] { 50, 45, 40 }, byScope[BacklogScope.Comics].Points.Select(p => p.BacklogCount));
+        Assert.Equal(new[] { 6, 5 }, byScope[BacklogScope.Books].Points.Select(p => p.BacklogCount));
+        Assert.Equal(new[] { 51, 45 }, byScope[BacklogScope.All].Points.Select(p => p.BacklogCount));
     }
 
     [Fact]
@@ -482,7 +465,7 @@ public class StatsResolverTests : IDisposable
     {
         using var ctx = NewContext();
         SeedSnapshot(ctx, new DateOnly(2026, 9, 4), 100, 5);
-        SeedSnapshot(ctx, new DateOnly(2026, 9, 5), 100, 0); // latest - cleared, only 2 rows total
+        SeedSnapshot(ctx, new DateOnly(2026, 9, 5), 100, 0);
 
         var burnDown = StatsResolver.Build(ctx, InsightsRange.Days90, Now).BurnDown;
 
@@ -496,7 +479,7 @@ public class StatsResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var start = new DateOnly(2026, 8, 29);
-        int[] backlog = { 100, 90, 80, 70, 60, 50, 40, 30 }; // perfectly linear, slope -10/day
+        int[] backlog = { 100, 90, 80, 70, 60, 50, 40, 30 };
         for (int i = 0; i < backlog.Length; i++)
         {
             SeedSnapshot(ctx, start.AddDays(i), total: 200, backlog[i]);
@@ -507,7 +490,7 @@ public class StatsResolverTests : IDisposable
         Assert.True(burnDown.HasEnoughHistory);
         Assert.False(burnDown.IsCleared);
         Assert.NotNull(burnDown.ProjectedClearDate);
-        Assert.Equal(new DateOnly(2026, 9, 8), burnDown.ProjectedClearDate); // latest (Sep 5, backlog 30) + 3 days at -10/day
+        Assert.Equal(new DateOnly(2026, 9, 8), burnDown.ProjectedClearDate);
         Assert.NotNull(burnDown.ProjectedPoints);
         Assert.Equal(2, burnDown.ProjectedPoints!.Count);
         Assert.Equal(0, burnDown.ProjectedPoints[1].BacklogCount);
@@ -520,7 +503,7 @@ public class StatsResolverTests : IDisposable
         var start = new DateOnly(2026, 8, 29);
         for (int i = 0; i < 8; i++)
         {
-            SeedSnapshot(ctx, start.AddDays(i), total: 200, backlog: 50); // flat
+            SeedSnapshot(ctx, start.AddDays(i), total: 200, backlog: 50);
         }
 
         var burnDown = StatsResolver.Build(ctx, InsightsRange.Days90, Now).BurnDown;
@@ -535,17 +518,17 @@ public class StatsResolverTests : IDisposable
     public void BurnDown_Points_WindowByRange_ButProjection_AlwaysUsesTheLast30Rows()
     {
         using var ctx = NewContext();
-        var start = new DateOnly(2026, 7, 27); // 40 days of history, ending 2026-09-04
+        var start = new DateOnly(2026, 7, 27);
         for (int i = 0; i < 40; i++)
         {
-            SeedSnapshot(ctx, start.AddDays(i), total: 500, backlog: 400 - 10 * i); // perfectly linear throughout
+            SeedSnapshot(ctx, start.AddDays(i), total: 500, backlog: 400 - 10 * i);
         }
 
         var days30 = StatsResolver.Build(ctx, InsightsRange.Days30, Now).BurnDown;
         var months12 = StatsResolver.Build(ctx, InsightsRange.Months12, Now).BurnDown;
 
-        Assert.True(days30.Points.Count < months12.Points.Count); // Points windows by the selected range
-        Assert.Equal(months12.ProjectedClearDate, days30.ProjectedClearDate); // projection ignores the selected range
-        Assert.Equal(new DateOnly(2026, 9, 5), days30.ProjectedClearDate); // latest (Sep 4, backlog 10) + 1 day at -10/day
+        Assert.True(days30.Points.Count < months12.Points.Count);
+        Assert.Equal(months12.ProjectedClearDate, days30.ProjectedClearDate);
+        Assert.Equal(new DateOnly(2026, 9, 5), days30.ProjectedClearDate);
     }
 }

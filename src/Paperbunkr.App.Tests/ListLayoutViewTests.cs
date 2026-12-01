@@ -17,11 +17,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The list-layout views actually load and lay out (docs/superpowers/specs/2026-10-04-list-layouts-design.md §8): the
-/// List Options and Edit Layouts overlays, the Details header's resize grips, and a Library with custom caption lines
-/// and tile elements. Headless; how the drags feel is an on-screen check.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ListLayoutViewTests : IDisposable
 {
@@ -54,8 +49,6 @@ public class ListLayoutViewTests : IDisposable
     private static LibraryScreenViewModel CreateVm() =>
         new(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { }, promptForName: (_, cb) => cb("Saved"));
 
-    /// <summary>The Fluent theme and the app tokens the views' StaticResources need (App.axaml isn't loaded headless) - the same
-    /// baseline <see cref="LibraryScreenViewTests"/> uses.</summary>
     private static void WithThemeAndTokens(Action body)
     {
         TestAppBuilder.EnsureInitialized();
@@ -68,8 +61,6 @@ public class ListLayoutViewTests : IDisposable
             ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
             ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
             ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-            // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-            // shared app resources (a transition caught mid-flight then reads as the wrong colour).
             ["PbMotionFast"] = TimeSpan.Zero,
             ["PbMotionStandard"] = TimeSpan.Zero,
             ["PbMotionLarge"] = TimeSpan.Zero,
@@ -139,7 +130,6 @@ public class ListLayoutViewTests : IDisposable
             var vm = CreateVm();
             var options = vm.CreateListOptions(() => { });
 
-            // CE opens the dialog on the tab of the current view mode: a poster grid opens on Thumbnails.
             Assert.True(options.IsThumbnailsTab);
             options.SelectTabCommand.Execute("details");
             var window = Show(new ListOptionsOverlay { DataContext = options });
@@ -157,7 +147,6 @@ public class ListLayoutViewTests : IDisposable
                 var tiles = window.GetVisualDescendants().OfType<ListBox>().Single(l => ReferenceEquals(l.ItemsSource, options.TileElements));
                 Assert.True(tiles.IsEffectivelyVisible);
 
-                // The tab strip is the shared "tab" / "active" convention, so the bumpers and Ctrl+PageUp/PageDown drive it.
                 var tabs = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("tab") && b.IsEffectivelyVisible).ToList();
                 Assert.Equal(3, tabs.Count);
                 Assert.Single(tabs, b => b.Classes.Contains("active"));

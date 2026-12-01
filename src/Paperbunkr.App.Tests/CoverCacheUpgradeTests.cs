@@ -3,11 +3,6 @@ using Paperbunkr.App.Services.Covers;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="CoverCacheUpgrade"/> - the one-time on-disk flatten of the retired
-/// <c>{id}-{hash}.jpg</c> cover files to <c>{id}.jpg</c>
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 2).
-/// </summary>
 public class CoverCacheUpgradeTests : IDisposable
 {
     private readonly string _origThumbs;
@@ -61,7 +56,7 @@ public class CoverCacheUpgradeTests : IDisposable
 
         CoverCacheUpgrade.RunOnce();
 
-        Assert.Equal(2, new FileInfo(Path.Combine(_thumbs, "9.jpg")).Length); // the newer one
+        Assert.Equal(2, new FileInfo(Path.Combine(_thumbs, "9.jpg")).Length);
         Assert.Single(Directory.GetFiles(Path.Combine(_thumbs, ".attic"), "*.jpg"));
     }
 

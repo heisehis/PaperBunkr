@@ -12,7 +12,6 @@ using Paperbunkr.Sharing.Server;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>A page source that is slow on purpose and counts what the server is asked for.</summary>
 internal sealed class SlowPages : ISharePageSource
 {
     private int _concurrent;
@@ -65,7 +64,6 @@ internal sealed class AllSharedCatalog : IShareCatalogSource
     public Task<bool> IsIssueSharedAsync(int issueId, CancellationToken ct) => Task.FromResult(true);
 }
 
-/// <summary><see cref="PeerPageCache"/> (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md §7.3): bounded by quota and by idle time.</summary>
 public sealed class PeerPageCacheTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"paperbunkr_pagecache_{Guid.NewGuid():N}");
@@ -107,13 +105,13 @@ public sealed class PeerPageCacheTests : IDisposable
         cache.Put(1, 10, 0, Bytes(100)); time.Advance(TimeSpan.FromMinutes(1));
         cache.Put(1, 10, 1, Bytes(100)); time.Advance(TimeSpan.FromMinutes(1));
         cache.Put(1, 10, 2, Bytes(100)); time.Advance(TimeSpan.FromMinutes(1));
-        cache.TryGet(1, 10, 0, out _);                       // page 0 is used again: now the freshest of the three
+        cache.TryGet(1, 10, 0, out _);
         time.Advance(TimeSpan.FromMinutes(1));
 
-        cache.Put(1, 10, 3, Bytes(100));                     // 400 > 300: the oldest-used goes
+        cache.Put(1, 10, 3, Bytes(100));
 
-        Assert.False(cache.Contains(1, 10, 1));              // least recently used
-        Assert.True(cache.Contains(1, 10, 0));               // saved by the touch
+        Assert.False(cache.Contains(1, 10, 1));
+        Assert.True(cache.Contains(1, 10, 0));
         Assert.True(cache.Contains(1, 10, 2));
         Assert.True(cache.Contains(1, 10, 3));
         Assert.Equal(300, cache.TotalBytes);
@@ -127,7 +125,7 @@ public sealed class PeerPageCacheTests : IDisposable
 
         cache.Put(1, 10, 1, Bytes(500));
 
-        Assert.True(cache.Contains(1, 10, 1));               // the newest write is never evicted by its own pass
+        Assert.True(cache.Contains(1, 10, 1));
         Assert.False(cache.Contains(1, 10, 0));
     }
 
@@ -139,13 +137,13 @@ public sealed class PeerPageCacheTests : IDisposable
         cache.Put(1, 10, 0, Bytes(10));
         cache.Put(2, 20, 0, Bytes(10));
         time.Advance(TimeSpan.FromDays(20));
-        cache.Put(2, 20, 1, Bytes(10));                      // fresh
-        cache.TryGet(1, 10, 0, out _);                       // source 1's page is used again, resetting its clock
-        time.Advance(TimeSpan.FromDays(15));                 // 35 days since the first writes, 15 since the fresher ones
+        cache.Put(2, 20, 1, Bytes(10));
+        cache.TryGet(1, 10, 0, out _);
+        time.Advance(TimeSpan.FromDays(15));
 
         int removed = cache.SweepExpired();
 
-        Assert.Equal(1, removed);                            // only (2,20,0) is >30 days idle
+        Assert.Equal(1, removed);
         Assert.False(cache.Contains(2, 20, 0));
         Assert.True(cache.Contains(2, 20, 1));
         Assert.True(cache.Contains(1, 10, 0));
@@ -203,10 +201,6 @@ public sealed class PeerPageCacheTests : IDisposable
     }
 }
 
-/// <summary>
-/// Reading a remote issue (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md §7.3): a real
-/// server with a slow page source, the real fetcher/cache, and the real reader pipeline on top.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class RemoteReadingTests : IAsyncLifetime
 {
@@ -287,7 +281,6 @@ public sealed class RemoteReadingTests : IAsyncLifetime
         Assert.ThrowsAny<OperationCanceledException>(() => _fetcher.GetPage(1, 100, 1, cts.Token));
         Assert.True(watch.ElapsedMilliseconds < 600, $"took {watch.ElapsedMilliseconds}ms - the caller waited for the network instead of leaving");
 
-        // The fetcher still works afterwards (its slot was released once the abandoned fetch finished).
         _pages.DelayMs = 10;
         byte[]? page = await Task.Run(() => _fetcher.GetPage(1, 100, 3, CancellationToken.None));
         Assert.Equal(_pages.Png[3], page);
@@ -322,14 +315,12 @@ public sealed class RemoteReadingTests : IAsyncLifetime
     [Fact]
     public void WhenTheHostGoesAway_CachedPagesStillRead_AndUncachedOnesFailCleanly()
     {
-        _fetcher.GetPage(1, 100, 0, CancellationToken.None);          // page 0 read while online
+        _fetcher.GetPage(1, 100, 0, CancellationToken.None);
         _server.StopAsync().GetAwaiter().GetResult();
 
-        Assert.Equal(_pages.Png[0], _fetcher.GetPage(1, 100, 0, CancellationToken.None));                                       // offline, from disk
-        Assert.ThrowsAny<ShareClientException>(() => _fetcher.GetPage(1, 100, 1, CancellationToken.None));                      // never fetched
+        Assert.Equal(_pages.Png[0], _fetcher.GetPage(1, 100, 0, CancellationToken.None));
+        Assert.ThrowsAny<ShareClientException>(() => _fetcher.GetPage(1, 100, 1, CancellationToken.None));
     }
-
-    // ---- through the real reader pipeline ----
 
     private Issue MirrorIssue(int pageCount = 6) => new() { Id = 5, RemoteSourceId = 1, RemoteIssueId = 100, PageCount = pageCount };
 
@@ -345,7 +336,7 @@ public sealed class RemoteReadingTests : IAsyncLifetime
         using var page = pipeline.GetPage(1);
         Assert.Equal(800, page.PixelSize.Width);
         Assert.Equal(1200, page.PixelSize.Height);
-        Assert.True(_cache.Contains(1, 100, 1));                       // read-through populated the disk cache
+        Assert.True(_cache.Contains(1, 100, 1));
     }
 
     [Fact]
@@ -359,18 +350,15 @@ public sealed class RemoteReadingTests : IAsyncLifetime
         _server.StopAsync().GetAwaiter().GetResult();
 
         using var offline = source.TryOpen(MirrorIssue(), 64)!;
-        using var page = offline.GetPage(0);                            // from the disk cache
+        using var page = offline.GetPage(0);
 
         Assert.Equal(800, page.PixelSize.Width);
-        Assert.ThrowsAny<Exception>(() => offline.GetPage(4));          // never fetched, host gone: an error, not a hang or crash
+        Assert.ThrowsAny<Exception>(() => offline.GetPage(4));
     }
 
     [Fact]
     public void ReopeningARemoteBook_NeverServesAPreviousOpensPages_FromTheProcessWideRawCache()
     {
-        // Regression: the reader pipeline keeps a process-wide cache of raw page bytes keyed by container + a file mtime/size stamp.
-        // A remote book has no file, so its stamp was constant and one open's bytes were served to the next forever - stale content
-        // after the host replaced the book or a Relink re-keyed the id. Each open must now fetch (or read the disk cache) afresh.
         var source = new RemoteReaderSource(_fetcher);
         using (var first = source.TryOpen(MirrorIssue(), 64)!)
         {
@@ -378,19 +366,18 @@ public sealed class RemoteReadingTests : IAsyncLifetime
         }
         Assert.Equal(1, _pages.Requests);
 
-        // Same book id, but the host's page changed; the client's disk cache is empty (e.g. purged after a Relink).
         _pages.Png[0] = SlowPages.MakePng(800, 1200, 5);
         _cache.PurgeSource(1);
         using var second = source.TryOpen(MirrorIssue(), 64)!;
         using var page = second.GetPage(0);
 
-        Assert.Equal(2, _pages.Requests);                                  // fetched again - not served from the shared static cache
-        Assert.Equal(_pages.Png[0], _cache.TryGet(1, 100, 0, out var bytes) ? bytes : null);   // and what is on disk is the NEW content
+        Assert.Equal(2, _pages.Requests);
+        Assert.Equal(_pages.Png[0], _cache.TryGet(1, 100, 0, out var bytes) ? bytes : null);
     }
 
     [Theory]
-    [InlineData(null, null, 6)]      // a local issue: not this factory's business
-    [InlineData(1, 100, null)]       // no page count known
+    [InlineData(null, null, 6)]
+    [InlineData(1, 100, null)]
     [InlineData(1, 100, 0)]
     public void TryOpen_RefusesWhatItCannotOpen(int? source, int? remote, int? pages)
     {
@@ -398,8 +385,6 @@ public sealed class RemoteReadingTests : IAsyncLifetime
 
         Assert.Null(new RemoteReaderSource(_fetcher).TryOpen(issue, 64));
     }
-
-    // ---- covers ----
 
     [Fact]
     public async Task CoverFetcher_DownloadsOnlyMissingCovers_IntoTheirOwnDirectory_AndTheCoverCacheResolvesThem()
@@ -429,18 +414,18 @@ public sealed class RemoteReadingTests : IAsyncLifetime
                 (a, b) = (i1.Id, i2.Id);
                 Assert.Equal(1, src.Id);
             }
-            PeerCoverPaths.Save(a, new byte[] { 1, 2, 3 });               // one already cached
+            PeerCoverPaths.Save(a, new byte[] { 1, 2, 3 });
             var fetcher = new PeerCoverFetcher(inc => new PaperbunkrDbContext(options) { IncludeRemote = inc }, _ => _client, stored.Add);
 
             int fetched = await fetcher.FetchMissingAsync(1);
 
-            Assert.Equal(1, fetched);                                     // only the missing one
+            Assert.Equal(1, fetched);
             Assert.Equal(new[] { b }, stored);
             Assert.True(PeerCoverPaths.Exists(b));
-            Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(PeerCoverPaths.GetCachePath(a)));   // untouched
+            Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(PeerCoverPaths.GetCachePath(a)));
             Assert.Equal(PeerCoverPaths.GetCachePath(b), CoverImageCache.ResolveCoverFile(b.ToString()));
             Assert.Equal(PeerCoverPaths.GetCachePath(b), CoverThumbnailService.GetEffectiveCoverPath(b));
-            Assert.Equal(0, await fetcher.FetchMissingAsync(1));          // nothing left to do
+            Assert.Equal(0, await fetcher.FetchMissingAsync(1));
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         }
         finally

@@ -11,15 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Ground-truth render check for <see cref="MatrixRainOverlay"/>: mounts it in a real Skia-backed
-/// headless window over a black background and reads the last rendered frame's pixels. The rain
-/// shipped invisible (never rendered anywhere in the running app) because MainWindow.axaml marked
-/// both full-area screen hosts as opaque backplates, clipping the whole overlay away - no unit test
-/// could see that, only an actual rendered frame can. Two mounts are covered: visible from the start,
-/// and the real-world path (mounted invisible while another theme is active, flipped visible on a
-/// live switch to Matrix).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MatrixRainOverlayRenderTests
 {
@@ -56,8 +47,6 @@ public class MatrixRainOverlayRenderTests
             Marshal.Copy(fb.Address + (y * fb.RowBytes), row, 0, fb.RowBytes);
             for (int x = 0; x < width; x++)
             {
-                // Rendered in BGRA/RGBA depending on platform - the rain is green on black, so "the
-                // green channel clearly dominates" holds for either channel order.
                 byte b0 = row[x * 4];
                 byte g = row[(x * 4) + 1];
                 byte r2 = row[(x * 4) + 2];
@@ -71,7 +60,6 @@ public class MatrixRainOverlayRenderTests
         return count;
     }
 
-    /// <summary>Runs <paramref name="body"/> with the shared motion policy set explicitly and restores it afterwards.</summary>
     private static void WithMotion(bool reduced, Action body)
     {
         var previous = MotionPolicy.Preference;
@@ -120,8 +108,6 @@ public class MatrixRainOverlayRenderTests
     [Fact]
     public void Overlay_UnderReducedMotion_StaysIdle_RendersNoGlyphs() => WithMotion(reduced: true, () =>
     {
-        // With the shared policy set to reduced motion, the rain never starts. Kept as a test so the behaviour is
-        // deliberate and documented, and so a leaked zero shows up here by name instead of as a mysterious "no green pixels".
         var window = Mount(initiallyVisible: true, out _);
         try
         {

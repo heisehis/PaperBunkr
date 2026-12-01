@@ -11,7 +11,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.EntityPages;
 
-/// <summary>Shared entity page controls, docs/superpowers/specs/2026-11-12-entity-pages-redesign-design.md §5.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class EntityPageControlsTests
 {

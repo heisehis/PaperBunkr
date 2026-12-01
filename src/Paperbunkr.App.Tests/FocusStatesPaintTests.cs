@@ -15,7 +15,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Hover and keyboard-focus states that have to be seen on pixels (a style that is "applied" can still draw nothing).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FocusStatesPaintTests : IDisposable
 {
@@ -56,7 +55,6 @@ public class FocusStatesPaintTests : IDisposable
         return (uint)Marshal.ReadInt32(frame.Address, (y * frame.RowBytes) + (x * 4));
     }
 
-    /// <summary>The number of pixels inside <paramref name="area"/> that differ between two frames.</summary>
     private static int Changed(WriteableBitmap before, WriteableBitmap after, Rect area)
     {
         int count = 0;
@@ -81,16 +79,13 @@ public class FocusStatesPaintTests : IDisposable
         {
             using var styles = AppStyles();
             using var tokens = AppResources();
-            // A ScrollViewer has no template without the Fluent theme, which would leave the sidebar unpainted.
             using var theme = WithFluentTheme();
             var screen = new PreferencesScreen();
             var window = new Window { Content = screen, Width = 1300, Height = 900 };
             window.Show();
             RunLayout(window);
 
-            // An item that is not the active section, so the only change is the focus.
             var item = screen.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("prefNavItem") && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Appearance"));
-            // Without a view model its command binding leaves the button disabled; the state under test is the focus, so give it a live command.
             item.Command = new CommunityToolkit.Mvvm.Input.RelayCommand(() => { });
             RunLayout(window);
             var origin = item.TranslatePoint(default, window)!.Value;
@@ -130,11 +125,9 @@ public class FocusStatesPaintTests : IDisposable
             window.Show();
             RunLayout(window);
 
-            // The second card: its left edge has a neighbour's gutter, not the screen edge, to spread into.
             var card = screen.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("card") && b.IsEffectivelyVisible).ElementAt(1);
             var cover = card.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("bookArt"));
             var origin = cover.TranslatePoint(default, window)!.Value;
-            // A strip just outside the cover's left edge: nothing is drawn there until the ring shows.
             var strip = new Rect(origin.X - 3, origin.Y + 20, 2, cover.Bounds.Height - 40);
 
             var before = window.CaptureRenderedFrame()!;

@@ -3,11 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddStoryEventSpine</c> migration (docs/superpowers/specs/2026-09-25-event-map-design.md §2):
-/// <c>StoryEvent.SpineSeriesId</c> is nullable, existing events read back null ("auto"), and the relay sentinel 0
-/// round-trips distinctly from null. Forward-only (no up-down-up; see the migration up-down-up antipattern note).
-/// </summary>
 public class AddStoryEventSpineMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_spine_migration_test_{Guid.NewGuid():N}.db");

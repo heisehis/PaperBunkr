@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>CRUD + ordering for <see cref="VirtualTagDefinition"/> (docs/superpowers/specs/2026-08-07-preferences-libraries-tab-design.md §1.1).</summary>
 public class VirtualTagDefinitionTests : IDisposable
 {
     private readonly string _dbPath;

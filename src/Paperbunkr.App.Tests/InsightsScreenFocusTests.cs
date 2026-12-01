@@ -8,8 +8,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Keyboard focus for Insights (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-detail-home-smart-design.md): the
-/// Today/Trends/Recap bodies and their range chips are permanently attached and toggled by <c>IsVisible</c>.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class InsightsScreenFocusTests : IDisposable
 {

@@ -5,12 +5,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Verifies <c>Fb2BookSource</c> (docs/superpowers/specs/2026-09-01-books-format-ingestion-fb2-mobi-
-/// design.md) against real hand-built FB2 files from <see cref="Fb2Fixture"/> - metadata/chapter/cover
-/// extraction, nested-section flattening, inline bold/italic spans, both bare and .fb2.zip-wrapped,
-/// plus a malformed-XML negative case.
-/// </summary>
 public class Fb2BookSourceTests : IDisposable
 {
     private readonly string _fb2Path;
@@ -71,7 +65,6 @@ public class Fb2BookSourceTests : IDisposable
 
         using var source = new Fb2BookSource(_fb2Path);
 
-        // Still 2 chapters overall - the nested <section> under "The Beginning" didn't add a third.
         Assert.Equal(2, source.Chapters.Count);
 
         var firstChapterText = string.Join(" ", source.Chapters[0].Paragraphs.Select(p => p.Text));
@@ -130,8 +123,6 @@ public class Fb2BookSourceTests : IDisposable
         string html = source.Chapters[0].Html ?? string.Empty;
         Assert.Contains("<p>It was a <strong>dark</strong> and stormy night.</p>", html);
         Assert.Contains("<p>She walked <em>slowly</em> into the fog.</p>", html);
-        // The nested sub-section's title becomes a heading, flattened into the same chapter's HTML
-        // rather than a separate chapter - same rule Paragraphs already follows.
         Assert.Contains("A Sub Heading", html);
         Assert.Contains("Nested content that should flatten into the parent chapter.", html);
     }

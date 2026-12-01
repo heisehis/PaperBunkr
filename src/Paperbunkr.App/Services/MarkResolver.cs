@@ -9,12 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Resolves a metadata value (external service id, publisher, format, age rating, language ISO,
-/// or a derived "special" flag) to a <see cref="MarkSpec"/> the <c>BrandMark</c> control renders
-/// (docs/superpowers/specs/2026-08-28-brand-metadata-iconography-design.md). Pure - alias tables and
-/// bundled-asset presence are read once from <c>avares://.../Assets/Marks/</c> at construction.
-/// </summary>
 public sealed class MarkResolver
 {
     public static MarkResolver Instance { get; } = new();
@@ -22,16 +16,13 @@ public sealed class MarkResolver
     private const string Root = "avares://Paperbunkr.App/Assets/Marks/";
     private const string PublisherIconsRoot = "avares://Paperbunkr.App/Assets/Icons/Publishers/";
 
-    /// <summary>Single-colour SVGs that should follow the theme text colour rather than render their
-    /// own (near-black) fill. <see cref="MarkSpec.Foreground"/> == <see cref="ThemeTint"/> tells
-    /// <c>BrandMark</c> to tint with its inherited <c>Foreground</c>.</summary>
     public const string ThemeTint = "$theme";
 
     private static readonly HashSet<string> MonochromeAssets = new(StringComparer.OrdinalIgnoreCase)
     {
-        "anilist", "myanimelist", "kitsu", "mangaupdates",         // Services (Simple Icons, single path)
-        "prowlarr", "qbittorrent",                                 // Services (our own single-path glyphs, below)
-        "boom", "dynamite", "oni", "seven-seas", "dark-horse", "idw", "square-enix", // Publishers (potrace / wordmark)
+        "anilist", "myanimelist", "kitsu", "mangaupdates",
+        "prowlarr", "qbittorrent",
+        "boom", "dynamite", "oni", "seven-seas", "dark-horse", "idw", "square-enix",
     };
 
     private static readonly Dictionary<string, string> ServiceInitials = new(StringComparer.OrdinalIgnoreCase)
@@ -59,22 +50,14 @@ public sealed class MarkResolver
     private readonly PublisherIconIndex _publisherIcons;
     private readonly Dictionary<string, Uri> _publisherIconUris;
 
-    // The user's own logos (docs/superpowers/specs/2026-10-04-publisher-icons-user-folder-and-gaps-design.md): files in UserIconsFolder, indexed
-    // with the same CE filename rules as the bundled pack, and consulted FIRST - an icon you dropped in wins over the bundled SVG or CE raster.
-    // Swapped as a pair by ReloadUserIcons (a new instance each time, so a reader never sees a half-updated pair).
     private (PublisherIconIndex Index, Dictionary<string, string> Paths) _userIcons = (PublisherIconIndex.Build(Array.Empty<string>()), new());
 
-    /// <summary>Where user publisher logos go: <c>%APPDATA%\Paperbunkr\publisher-icons</c>. Created on first use of <see cref="EnsureUserIconsFolder"/>.</summary>
     public static string UserIconsFolder => PublisherIconFolder.Path;
 
-    /// <summary>How many image files the user icon folder currently supplies.</summary>
     public int UserIconCount => _userIcons.Paths.Count;
 
-    /// <summary>Creates the user icon folder if it does not exist and returns its path.</summary>
     public static string EnsureUserIconsFolder() => PublisherIconFolder.Ensure();
 
-    /// <summary>Re-reads the user icon folder, so files added since launch show up without a restart. Marks already drawn keep what they resolved until
-    /// their screen redraws.</summary>
     public void ReloadUserIcons() => _userIcons = LoadUserIcons();
 
     private static (PublisherIconIndex, Dictionary<string, string>) LoadUserIcons()
@@ -95,14 +78,13 @@ public sealed class MarkResolver
                     }
                     else
                     {
-                        paths[name] = file; // a later file of the same name (another subfolder) replaces an earlier one
+                        paths[name] = file;
                     }
                 }
             }
         }
         catch (Exception)
         {
-            // an unreadable folder just means no user icons - never a reason to break the marks
         }
 
         return (PublisherIconIndex.Build(paths.Keys, mapIni), paths);
@@ -111,9 +93,6 @@ public sealed class MarkResolver
     private MarkSpec? UserRaster(string file) =>
         _userIcons.Paths.TryGetValue(file, out string? path) ? new MarkSpec(MarkKind.Raster, AssetPath: path) : null;
 
-    /// <summary>Canonical age-rating spellings from <c>age-rating-aliases.tsv</c> (the ComicInfo
-    /// v2.1 value set + ESRB labels), for the metadata editors' Age Rating dropdown
-    /// (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md §4.3).</summary>
     public IReadOnlyList<string> AgeRatingCanonicals => _ageRatings.Canonicals;
 
     public MarkResolver()
@@ -134,8 +113,6 @@ public sealed class MarkResolver
 
     private static string NormaliseRatingKey(string s) =>
         new(s.Trim().ToLowerInvariant().Where(c => c is not (' ' or '-' or '+' or '_')).ToArray());
-
-    // ---- Services -------------------------------------------------------------------------------
 
     public MarkSpec ResolveService(string? id)
     {
@@ -166,13 +143,6 @@ public sealed class MarkResolver
         var s => new string(s.Where(c => char.IsLetterOrDigit(c)).ToArray()),
     };
 
-    // ---- Publishers --------------------------------------------------------------------------------
-
-    /// <summary>
-    /// Publisher → mark (docs/superpowers/specs/2026-09-25-publisher-icons-and-reader-textures-design.md
-    /// §A2). Precedence: an era-specific CE raster covering <paramref name="year"/>, the curated SVG,
-    /// an undated raster, the newest era's raster, then the coloured letter chip / plain text.
-    /// </summary>
     public MarkSpec ResolvePublisher(string? publisher, int? year = null, int? month = null)
     {
         if (string.IsNullOrWhiteSpace(publisher))
@@ -190,7 +160,6 @@ public sealed class MarkResolver
             names.Add(NormalisePublisher(row.Canonical));
         }
 
-        // Your own logos first: an icon you dropped into the user folder beats the bundled SVG and the CE pack.
         var user = _userIcons;
         if (user.Paths.Count > 0)
         {
@@ -225,8 +194,6 @@ public sealed class MarkResolver
             return raster;
         }
 
-        // The MangaBaka collection is the broad bundled fallback; keep curated SVG and the
-        // era-aware ComicRack/user marks ahead of it.
         if (_mangaBakaPublishers.TryResolve(normalised, out AliasRow mangaBaka) &&
             !string.IsNullOrWhiteSpace(mangaBaka.Col3))
         {
@@ -261,8 +228,6 @@ public sealed class MarkResolver
         {
             foreach (Uri uri in AssetLoader.GetAssets(new Uri(PublisherIconsRoot), null))
             {
-                // AbsolutePath is percent-encoded ("12bis%2312%20Bis.png") - the '#' in CE's
-                // alias filenames would otherwise read as a URI fragment.
                 string name = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
                 if (name.Equals("map.ini", StringComparison.OrdinalIgnoreCase))
                 {
@@ -278,7 +243,6 @@ public sealed class MarkResolver
         }
         catch (Exception)
         {
-            // pack not bundled - the resolver falls back to SVG / letter marks as before.
         }
 
         return (PublisherIconIndex.Build(uris.Keys, mapIni), uris);
@@ -298,8 +262,6 @@ public sealed class MarkResolver
         return v;
     }
 
-    // ---- Format / age rating -----------------------------------------------------------------------
-
     public MarkSpec ResolveFormat(string? format)
     {
         if (string.IsNullOrWhiteSpace(format))
@@ -309,14 +271,11 @@ public sealed class MarkResolver
 
         if (_formats.TryResolve(format.Trim().ToLowerInvariant(), out AliasRow row))
         {
-            // Optional SVG pictogram: an explicit 6th-column stem, or Formats/<canonical-slug>.svg.
             string stem = !string.IsNullOrWhiteSpace(row.Col6)
                 ? row.Col6
                 : new string(row.Canonical.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
             if (_formatAssets.Contains(stem))
             {
-                // Format pictograms carry their own colour (a category-hued palette, see
-                // Assets/Marks/SOURCES.md) - rendered as-is, like the age-rating boxes, not tinted.
                 return new MarkSpec(MarkKind.SvgAsset, AssetPath: Root + "Formats/" + stem + ".svg");
             }
         }
@@ -324,9 +283,6 @@ public sealed class MarkResolver
         return ResolveLabelled(_formats, format);
     }
 
-    /// <summary>Age rating: an ESRB-style SVG box (<c>Assets/Marks/AgeRatings/</c>, rendered as-is -
-    /// it is a two-colour glyph, not a tintable mono mark) when the alias row names an asset that
-    /// exists; otherwise a colour-coded letter chip.</summary>
     public MarkSpec ResolveAgeRating(string? ageRating)
     {
         if (string.IsNullOrWhiteSpace(ageRating))
@@ -377,8 +333,6 @@ public sealed class MarkResolver
         return new MarkSpec(MarkKind.LetterMark, Text: label, Background: bg);
     }
 
-    // ---- Language ------------------------------------------------------------------------------
-
     public MarkSpec ResolveLanguage(string? iso)
     {
         if (string.IsNullOrWhiteSpace(iso))
@@ -399,8 +353,6 @@ public sealed class MarkResolver
 
         return new MarkSpec(MarkKind.Text, Text: iso.Trim().ToUpperInvariant());
     }
-
-    // ---- Special (derived) -------------------------------------------------------------------------
 
     public IReadOnlyList<MarkSpec> ResolveSpecial(Issue? issue)
     {
@@ -425,17 +377,6 @@ public sealed class MarkResolver
         return marks;
     }
 
-    // ---- Reading status / scanlation group (docs/superpowers/specs/2026-09-04-detail-screen-
-    //      icons-and-glyphs-design.md §8) - pure glyph marks, no assets/alias tables. ------------
-
-    /// <summary>
-    /// A <see cref="ReadingStatus"/> value (its enum name, as every call site produces via
-    /// <c>series.ReadingStatus.ToString()</c>) → a colour-coded FluentIcons glyph + friendly
-    /// label. <see cref="ReadingStatus.Unknown"/> and anything unparseable → <see cref="MarkSpec.None"/>
-    /// (renders nothing). Hex colours mirror the app's semantic tokens - kept as literals here for
-    /// the same reason the age-rating chip colours live as hex in <c>age-rating-aliases.tsv</c>:
-    /// this resolver is deliberately Avalonia-resource-free.
-    /// </summary>
     public MarkSpec ResolveReadingStatus(string? value)
     {
         if (string.IsNullOrWhiteSpace(value) || !Enum.TryParse<ReadingStatus>(value.Trim(), ignoreCase: true, out var status))
@@ -447,14 +388,10 @@ public sealed class MarkResolver
         return p.HasGlyph ? new MarkSpec(MarkKind.Glyph, Glyph: p.Glyph, Text: p.Label, Foreground: p.Hex) : MarkSpec.None;
     }
 
-    /// <summary>A manga chapter's scanlation-group string → a "people" glyph beside the name.
-    /// Blank → <see cref="MarkSpec.None"/>. No colour override (inherits <c>Foreground</c>).</summary>
     public MarkSpec ResolveScanGroup(string? value) =>
         string.IsNullOrWhiteSpace(value)
             ? MarkSpec.None
             : new MarkSpec(MarkKind.Glyph, Glyph: Symbol.PeopleTeam, Text: value.Trim());
-
-    // ---- helpers ------------------------------------------------------------------------------------
 
     private static MarkSpec Svg(string folder, string stem) => new(
         MarkKind.SvgAsset,
@@ -471,7 +408,6 @@ public sealed class MarkResolver
 
         if (words.Length == 1)
         {
-            // "MU"/"TPB"-style short tokens keep their letters; a real word becomes a single initial.
             return words[0].Length <= 4 && words[0].ToUpperInvariant() == words[0]
                 ? words[0]
                 : char.ToUpperInvariant(words[0][0]).ToString();
@@ -496,7 +432,6 @@ public sealed class MarkResolver
         }
         catch (Exception)
         {
-            // folder not present yet (e.g. Flags before Step 6) - resolver just falls back.
         }
 
         return set;
@@ -533,8 +468,6 @@ public sealed class MarkResolver
         }
     }
 
-    // ---- alias table ---------------------------------------------------------------------------
-
     internal readonly record struct AliasRow(string Canonical, string Col3, string Col4, string Col5, string Col6);
 
     internal sealed class AliasTable
@@ -542,9 +475,6 @@ public sealed class MarkResolver
         private readonly Dictionary<string, AliasRow> _byKey = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<string> _canonicals = new();
 
-        /// <summary>Canonical spelling of every row, in file order - the primary values, without
-        /// the pipe-separated aliases. Used to seed autocomplete/dropdown vocabularies
-        /// (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md §3.1).</summary>
         public IReadOnlyList<string> Canonicals => _canonicals;
 
         public static AliasTable Load(string avares, Func<string, string>? normaliseKey = null)

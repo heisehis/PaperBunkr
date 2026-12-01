@@ -3,12 +3,6 @@ using System.Drawing;
 
 namespace cYo.Common.Drawing.ExtendedColors;
 
-/// <summary>
-/// source: <a href="https://github.com/dotnet/runtime">dotnet/runtime</a>. (.NET Foundation, MIT license)<br/>
-/// <c>src/libraries/System.Drawing.Primitives/src/System/Drawing/SystemColorsEx.cs</c><br/>
-/// source refers to Dark Theme colors as <c>AlternateSystemColors<c>; this has been kept the same.
-/// </summary>
-/// <remarks>Adds AlternateSystemColors (Dark Mode) support to SystemColorsEx.</remarks>
 public static class SystemColorsEx
 {
     internal static bool s_useAlternativeColorSet = false;
@@ -56,24 +50,6 @@ public static class SystemColorsEx
     public static Color WindowFrame => KnownColorTableEx.GetSystemColor(KnownColor.WindowFrame);
     public static Color WindowText => KnownColorTableEx.GetSystemColor(KnownColor.WindowText);
 
-    /// <summary>
-    /// When <see langword="true"/>, system <see cref="KnownColor"/> values will return
-    /// the alternative color set (as returned by <see cref="SystemColors"/> statics or
-    /// <see cref="Color.FromKnownColor(KnownColor)"/>). This is currently "dark mode"
-    /// variants of the system colors.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <see cref="KnownColor"/> <see cref="Color"/> values are always looked up every
-    /// time you use them and do not retain any other context. As such, existing
-    /// <see cref="Color"/> values will change when this property is set.
-    /// </para>
-    /// <para>
-    /// On Windows, system <see cref="KnownColor"/> values will always return the current
-    /// Windows color when the OS has a high contrast theme enabled.
-    /// </para>
-    /// </remarks>
-    //[Experimental(Experimentals.SystemColorsDiagId, UrlFormat = Experimentals.SharedUrlFormat)]
     public static bool UseAlternativeColorSet
     {
         get => s_useAlternativeColorSet;

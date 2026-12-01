@@ -18,7 +18,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Up and Down move through the rows of the Wanted queue and the Series tab.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class WantedArrowKeyTests : IDisposable
 {
@@ -94,7 +93,6 @@ public class WantedArrowKeyTests : IDisposable
             window.Show();
             RunLayout(window);
 
-            // Start from a control in the list body, not the tab header: the first button that is not a tab or a chip.
             var rows = screen.GetVisualDescendants().OfType<Button>()
                 .Where(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled && b.Focusable && !b.Classes.Contains("tab") && !b.Classes.Contains("filterChip") && b.TranslatePoint(default, screen)?.Y > 120)
                 .OrderBy(b => b.TranslatePoint(default, screen)!.Value.Y)
@@ -166,7 +164,6 @@ public class WantedArrowKeyTests : IDisposable
                 TestDispatcher.Drain();
             }
 
-            // The list recycles its row containers, so counting distinct controls says nothing; how far the list has scrolled does.
             var sv = screen.GetVisualDescendants().OfType<ScrollViewer>().First(v => v.IsEffectivelyVisible && v.Extent.Height > v.Viewport.Height * 2);
             Assert.True(sv.Offset.Y > sv.Viewport.Height * 2, $"after 40 Down presses the list is scrolled to {sv.Offset.Y:0} of {sv.Extent.Height:0} (viewport {sv.Viewport.Height:0}); focus on {Describe(window.FocusManager!.GetFocusedElement())}");
             window.Close();
@@ -266,7 +263,6 @@ public class WantedArrowKeyTests : IDisposable
                 RunLayout(window);
             }
 
-            // Up moves back up the screen (it need not retrace the same controls).
             var top = window.FocusManager!.GetFocusedElement() as Control;
             Assert.NotNull(top);
             Assert.True(top!.TranslatePoint(default, screen)!.Value.Y <= activeTab.TranslatePoint(default, screen)!.Value.Y + 120, "Up climbed back toward the tabs");
@@ -284,7 +280,6 @@ public class WantedArrowKeyTests : IDisposable
     {
         WithThemeAndTokens(() =>
         {
-            // Row 1 has a button only at the far right; row 2 has one only at the far left, so nothing overlaps horizontally.
             var region = new Region();
             var stack = new StackPanel { Spacing = 30 };
             var rightOnly = new Button { Content = "right", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Width = 100 };

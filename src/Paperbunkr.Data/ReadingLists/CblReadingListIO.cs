@@ -8,23 +8,12 @@ using Paperbunkr.Data.ReadingLists.Matching;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>
-/// .cbl import/export (docs/superpowers/specs/2026-08-06-reading-lists-design.md §4). Reuses
-/// <see cref="ComicReadingListContainer"/>/<see cref="ComicReadingListItem"/> directly — the real,
-/// already-ported <c>XmlSerializer</c>-based CBL format (Paperbunkr.Engine/Database), dormant since
-/// the retarget spike. No new parser needed.
-/// </summary>
 public static class CblReadingListIO
 {
-    /// <summary>Stored on <see cref="ReadingListItemSource.SourceKey"/> for entries that came from a .cbl file.</summary>
     public const string SourceKey = "cbl";
 
     public static ReadingList Import(PaperbunkrDbContext context, string filePath) => ImportWithReport(context, filePath).List;
 
-    /// <summary>
-    /// Imports the list and says what became of every entry (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.6-§5.8).
-    /// Entries are matched through <see cref="ReadingListResolver"/>; a ComicVine or Metron id the file carries for a book is used first.
-    /// </summary>
     public static (ReadingList List, ImportReport Report) ImportWithReport(PaperbunkrDbContext context, string filePath)
     {
         var prepared = Prepare(filePath);
@@ -71,12 +60,6 @@ public static class CblReadingListIO
         return new PreparedReadingList(list.Name, references) { Reported = reported };
     }
 
-    /// <summary>
-    /// The provider ids community-made lists carry per book, which ComicRack's own format has no place for and its serializer ignores:
-    /// <c>&lt;Book ...&gt;&lt;Database Name="cv" Series="20346" Issue="121607" /&gt;&lt;/Book&gt;</c> (checked against the files of the public
-    /// CBL-ReadingLists collection), plus the list's own <c>&lt;NumIssues&gt;</c>. A file without them, or one whose books do not line up with
-    /// what the serializer read, yields nothing and imports exactly as before.
-    /// </summary>
     private static ((string? ComicVineSeries, string? ComicVineIssue, string? MetronSeries, string? MetronIssue)[]? Ids, int? Reported) ReadProviderIds(
         string filePath, int expectedBooks)
     {
@@ -128,8 +111,6 @@ public static class CblReadingListIO
             .Include(r => r.Items).ThenInclude(i => i.Issue).ThenInclude(i => i!.MetadataProposals)
             .First(r => r.Id == readingListId);
 
-        // CE: Settings.ExportedListsContainFilenames (docs/superpowers/specs/2026-09-13-preferences-
-        // cosmetic-toggles-design.md) - export-only, CE itself never reads this on import either.
         bool includeFilenames = context.GetOrCreateAppSettings().ExportedListsContainFilenames;
 
         var container = new ComicReadingListContainer { Name = list.Name };

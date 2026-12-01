@@ -10,16 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// The only place the acquisition daemon's events meet the UI (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §3):
-/// it drains the daemon's <see cref="ChannelReader{T}"/> and turns each <see cref="DaemonEvent"/> into Activity Center jobs and alerts.
-/// The daemon never references the app; the app never reaches into the daemon's internals.
-/// <para>
-/// A scheduled cycle runs quietly (toast only on failure); a manual "Search now" always toasts its result. Alerts dedupe by the
-/// daemon's own key, so a Prowlarr outage raises one alert however many cycles hit it, and the alert is dismissed when the daemon
-/// reports the condition cleared.
-/// </para>
-/// </summary>
 public sealed class AcquisitionActivityBridge : IDisposable
 {
     private readonly IActivityService _activity;
@@ -35,10 +25,6 @@ public sealed class AcquisitionActivityBridge : IDisposable
     private int _failedInRun;
     private Task? _pump;
 
-    /// <param name="post">Marshals work onto the UI thread; defaults to the Avalonia dispatcher. Tests pass an inline executor.</param>
-    /// <param name="resultLink">The link attached to a finished cycle (the Wanted screen); null until that screen exists.</param>
-    /// <param name="onWantedChanged">Called (on the UI thread) whenever a download or import changed what the Wanted screen shows, so it can refresh itself.</param>
-    /// <param name="onDownloadProgress">Called (on the UI thread) with each download's live progress, ahead of <paramref name="onWantedChanged"/>.</param>
     public AcquisitionActivityBridge(IActivityService activity, ChannelReader<DaemonEvent> reader, Action<Action>? post = null, Func<ActivityLink?>? resultLink = null, Action? onWantedChanged = null,
         Action<DownloadProgressEvent>? onDownloadProgress = null)
     {
@@ -63,12 +49,10 @@ public sealed class AcquisitionActivityBridge : IDisposable
             }
             catch (OperationCanceledException)
             {
-                // shutting down
             }
         });
     }
 
-    /// <summary>Handles one event. UI-thread affine; public so tests can drive it directly.</summary>
     public void Handle(DaemonEvent daemonEvent)
     {
         switch (daemonEvent)
@@ -115,13 +99,12 @@ public sealed class AcquisitionActivityBridge : IDisposable
                 break;
 
             case NewReleasesEvent releases:
-                // Announced once per batch, not per issue: a new week can bring a dozen at a time.
                 _activity.RaiseAlert(new ActivityAlert
                 {
                     Severity = ActivityAlertSeverity.Info,
                     Title = releases.Count == 1 ? "1 new release from a series you follow" : $"{releases.Count} new releases from series you follow",
                     Detail = string.Join(", ", releases.Labels) + (releases.Count > releases.Labels.Count ? $" and {releases.Count - releases.Labels.Count} more" : string.Empty),
-                    DedupeKey = $"acquisition-new-releases-{releases.At.UtcTicks}",   // each batch is its own notice: a dedupe key would keep the old count
+                    DedupeKey = $"acquisition-new-releases-{releases.At.UtcTicks}",
                     ActionLabel = "Open Wanted",
                     ActionLink = new ActivityLink(ActivityLinkKind.WantedScreen),
                 });
@@ -133,14 +116,13 @@ public sealed class AcquisitionActivityBridge : IDisposable
                 break;
 
             case DownloadProgressEvent progress:
-                _onDownloadProgress?.Invoke(progress);   // speed and ETA are live-only (not stored), so the screen takes them before it reloads
+                _onDownloadProgress?.Invoke(progress);
                 _onWantedChanged?.Invoke();
                 break;
 
             case DownloadsChangedEvent downloads:
                 if (downloads.Active > 0)
                 {
-                    // One aggregate job for however many downloads are running: "Downloading comics", with their average progress.
                     _downloadJob ??= _activity.StartJob(ActivityJobKind.Acquisition, "Downloading comics", cancellable: false, trigger: ActivityTrigger.Scheduled);
                     _downloadJob.Report((int)Math.Round(downloads.AverageProgress * 100), 100, downloads.Detail);
                 }
@@ -179,7 +161,6 @@ public sealed class AcquisitionActivityBridge : IDisposable
                 break;
 
             case IssueScrapeFailedEvent scrapeFailed:
-                // The durable record is the want's ScrapeStatus; this alert only points at it (dismissing it never loses the failure).
                 _activity.RaiseAlert(new ActivityAlert
                 {
                     Severity = ActivityAlertSeverity.Warning,
@@ -194,7 +175,6 @@ public sealed class AcquisitionActivityBridge : IDisposable
 
             case IssueScrapedEvent scraped:
             {
-                // A retry that finally worked clears its own earlier alert.
                 var stale = _activity.Alerts.FirstOrDefault(a => a.DedupeKey == $"acquisition-scrape-failed-{scraped.WantedIssueId}");
                 if (stale is not null)
                 {

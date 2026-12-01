@@ -4,11 +4,6 @@ using Avalonia.Input;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>
-/// Translates between Avalonia keys and the DOM <c>KeyboardEvent.key</c> names an embedded web view reports, so the book reader's JavaScript can forward keys to the input service
-/// (docs/superpowers/specs/2026-10-03-input-service-design.md §9) instead of hardcoding which ones turn the page. A key pressed while the web view has focus never reaches Avalonia;
-/// the page asks C# which keys are bound (<see cref="NormalizedKeysFor"/>), swallows exactly those, and posts each one back for <see cref="IInputService.ProcessKey"/> to resolve.
-/// </summary>
 public static class WebKeyMap
 {
     private static readonly Dictionary<Key, string> ToJs = BuildToJs();
@@ -59,25 +54,18 @@ public static class WebKeyMap
         return map;
     }
 
-    /// <summary>The <c>KeyboardEvent.key</c> a web page reports for <paramref name="key"/>, or false when this map does not cover it.</summary>
     public static bool TryToJsKey(Key key, out string jsKey) => ToJs.TryGetValue(key, out jsKey!);
 
-    /// <summary>The Avalonia key for a <c>KeyboardEvent.key</c> (single letters in either case), or false when this map does not cover it.</summary>
     public static bool TryFromJsKey(string jsKey, out Key key)
     {
         key = Key.None;
         return !string.IsNullOrEmpty(jsKey) && FromJs.TryGetValue(jsKey.Length == 1 ? jsKey.ToLowerInvariant() : jsKey, out key);
     }
 
-    /// <summary>
-    /// The canonical text both sides compare: modifiers in the order <c>ctrl alt shift meta</c>, each followed by <c>+</c>, then the key (single characters lower-cased). The page builds
-    /// the same string from a <c>keydown</c> event to look it up in the bound set.
-    /// </summary>
     public static string Normalize(string jsKey, bool ctrl, bool alt, bool shift, bool meta) =>
         (ctrl ? "ctrl+" : string.Empty) + (alt ? "alt+" : string.Empty) + (shift ? "shift+" : string.Empty) + (meta ? "meta+" : string.Empty)
         + (jsKey.Length == 1 ? jsKey.ToLowerInvariant() : jsKey);
 
-    /// <summary>The normalised text of every keyboard binding in <paramref name="bindings"/> this map can express; mouse, wheel and gamepad bindings are skipped.</summary>
     public static IReadOnlyList<string> NormalizedKeysFor(IEnumerable<InputBinding> bindings)
     {
         var keys = new List<string>();
@@ -101,7 +89,6 @@ public static class WebKeyMap
         return keys;
     }
 
-    /// <summary>The modifier flags for a forwarded key.</summary>
     public static KeyModifiers ModifiersFor(bool ctrl, bool alt, bool shift, bool meta) =>
         (ctrl ? KeyModifiers.Control : KeyModifiers.None) | (alt ? KeyModifiers.Alt : KeyModifiers.None)
         | (shift ? KeyModifiers.Shift : KeyModifiers.None) | (meta ? KeyModifiers.Meta : KeyModifiers.None);

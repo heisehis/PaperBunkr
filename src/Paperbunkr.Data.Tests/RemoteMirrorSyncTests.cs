@@ -6,11 +6,6 @@ using Paperbunkr.Sharing.Protocol;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="RemoteMirrorSync"/> (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md
-/// §7.1): idempotent upsert keyed by the host's ids, client-local reading state preserved across
-/// re-syncs, removal of what the host stopped sharing, and no leak into local data.
-/// </summary>
 public class RemoteMirrorSyncTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_mirror_{Guid.NewGuid():N}.db");
@@ -119,9 +114,9 @@ public class RemoteMirrorSyncTests : IDisposable
 
         using var check = Ctx();
         var back = check.Issues.Single();
-        Assert.Equal(localId, back.Id);                     // same row, not delete+insert
-        Assert.Equal("New Title", back.Title);              // catalog field refreshed
-        Assert.Equal(17, back.LastPageRead);                // client-local state untouched
+        Assert.Equal(localId, back.Id);
+        Assert.Equal("New Title", back.Title);
+        Assert.Equal(17, back.LastPageRead);
         Assert.Equal(4, back.OpenCount);
         Assert.NotNull(back.OpenedTime);
         Assert.Equal(4.5f, back.Rating);
@@ -141,8 +136,8 @@ public class RemoteMirrorSyncTests : IDisposable
 
         using var context = Ctx();
         var tags = context.Issues.Include(i => i.Tags).Single().Tags.OrderBy(t => t.Value).ToList();
-        Assert.Equal(new[] { "Sci-Fi", "Space" }, tags.Select(t => t.Value).ToArray()); // "War" dropped, "Sci-Fi" added
-        Assert.Equal(IssueTagWeight.Defining, tags.Single(t => t.Value == "Space").Weight); // kept tag updated in place
+        Assert.Equal(new[] { "Sci-Fi", "Space" }, tags.Select(t => t.Value).ToArray());
+        Assert.Equal(IssueTagWeight.Defining, tags.Single(t => t.Value == "Space").Weight);
     }
 
     [Fact]
@@ -169,10 +164,10 @@ public class RemoteMirrorSyncTests : IDisposable
             Assert.Equal(context.Issues.Single(i => i.RemoteIssueId == 50).Id, series.CoverIssueId);
         }
 
-        Sync(new[] { Series(5) }, new[] { Issue(51, 5, "Second") }); // the cover issue vanishes
+        Sync(new[] { Series(5) }, new[] { Issue(51, 5, "Second") });
 
         using var check = Ctx();
-        Assert.Equal(check.Issues.Single().Id, check.Series.Single().CoverIssueId); // re-pointed to what remains
+        Assert.Equal(check.Issues.Single().Id, check.Series.Single().CoverIssueId);
     }
 
     [Fact]
@@ -207,21 +202,20 @@ public class RemoteMirrorSyncTests : IDisposable
         {
             var other = new RemoteSource { InstanceId = "host-2", DisplayName = "B", Host = "h", CertFingerprint = "x" };
             context.RemoteSources.Add(other);
-            var local = new Series { Name = "Saga" }; // same name as the mirrored series, on purpose
+            var local = new Series { Name = "Saga" };
             context.Series.Add(local);
             context.SaveChanges();
             otherSourceId = other.Id;
             context.Issues.Add(new Issue { SeriesId = local.Id, Number = "1", FilePath = @"C:\a.cbz", Title = "Local" });
             context.SaveChanges();
         }
-        // Another source's mirror with the SAME remote ids - a different key space.
         using (var context = Ctx())
         {
             RemoteMirrorSync.Apply(context, otherSourceId, new[] { Series(5, "B-Saga") }, new[] { Issue(50, 5, "B-One") });
         }
 
         Sync(new[] { Series(5) }, new[] { Issue(50, 5, "A-One") });
-        Sync(Array.Empty<CatalogSeriesDto>(), Array.Empty<CatalogIssueDto>()); // host un-shares everything
+        Sync(Array.Empty<CatalogSeriesDto>(), Array.Empty<CatalogIssueDto>());
 
         using var check = Ctx();
         Assert.Equal(new[] { "Local", "B-One" }.OrderBy(x => x), check.Issues.Select(i => i.Title).OrderBy(x => x).ToArray());
@@ -235,7 +229,7 @@ public class RemoteMirrorSyncTests : IDisposable
 
         var result = Sync(new[] { Series(5) }, new[] { Issue(50, 5, "One") with { PageCount = 24 }, Issue(51, 5, "Two") with { PageCount = 30 } });
 
-        Assert.Equal(new[] { 50 }, result.ChangedContent);                   // 50 changed 22 -> 24; 51 did not
+        Assert.Equal(new[] { 50 }, result.ChangedContent);
     }
 
     [Fact]
@@ -245,7 +239,7 @@ public class RemoteMirrorSyncTests : IDisposable
 
         var result = Sync(new[] { Series(5) }, new[] { Issue(50, 5, "One") with { PageCount = 22, ContentStamp = "cccc" }, Issue(51, 5, "Two") with { PageCount = 30, ContentStamp = "bbbb" } });
 
-        Assert.Equal(new[] { 50 }, result.ChangedContent);                   // same page count, different file: the stamp catches it
+        Assert.Equal(new[] { 50 }, result.ChangedContent);
         using var context = Ctx();
         Assert.Equal("cccc", context.Issues.Single(i => i.RemoteIssueId == 50).RemoteContentStamp);
     }
@@ -253,7 +247,7 @@ public class RemoteMirrorSyncTests : IDisposable
     [Fact]
     public void LearningAStampForTheFirstTime_IsNotAChange()
     {
-        Sync(new[] { Series(5) }, new[] { Issue(50, 5, "One") with { PageCount = 22 } });               // host that predates stamps
+        Sync(new[] { Series(5) }, new[] { Issue(50, 5, "One") with { PageCount = 22 } });
 
         var result = Sync(new[] { Series(5) }, new[] { Issue(50, 5, "One") with { PageCount = 22, ContentStamp = "aaaa" } });
 
@@ -284,8 +278,6 @@ public class RemoteMirrorSyncTests : IDisposable
     {
         Sync(new[] { Series(5, "Saga") }, new[] { Issue(50, 5, "Stable") });
 
-        // The series changes are saved first; make the later issue insert blow up so the rollback has
-        // real work to do (a trigger, since every column the sync writes is otherwise valid).
         using (var context = Ctx())
         {
             context.Database.ExecuteSqlRaw(
@@ -297,7 +289,7 @@ public class RemoteMirrorSyncTests : IDisposable
             new[] { Issue(50, 5, "Changed"), Issue(70, 7, "BOOM") }));
 
         using var check = Ctx();
-        Assert.Equal(new[] { "Saga" }, check.Series.Select(s => s.Name).ToArray());   // rename rolled back, "Brand New" never persisted
+        Assert.Equal(new[] { "Saga" }, check.Series.Select(s => s.Name).ToArray());
         Assert.Equal(new[] { "Stable" }, check.Issues.Select(i => i.Title!).ToArray());
     }
 

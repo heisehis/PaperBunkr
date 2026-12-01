@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>Sample data for a Reading List's story-arc grouping.</summary>
 public sealed class ReadingArcSample
 {
     public required string Title { get; init; }

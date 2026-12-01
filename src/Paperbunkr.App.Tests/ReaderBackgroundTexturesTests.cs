@@ -3,12 +3,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReaderBackgroundTextures"/> (docs/superpowers/specs/2026-09-10-reader-
-/// backlog-batch-b-design.md Item 1). Runs under <see cref="AvaloniaTestCollection"/> since
-/// <c>LoadBitmap</c> goes through <c>AssetLoader</c>/<c>Bitmap</c>, same as
-/// <see cref="WindowsElevenSkinTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderBackgroundTexturesTests
 {

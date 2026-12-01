@@ -10,11 +10,6 @@
         Topmost="True"
         Background="{DynamicResource PbSurface3Brush}">
 
-    <!--
-        Deliberately plain code-behind, no ViewModel/bindings - shown before MainWindow exists (the
-        database itself couldn't be opened), same pattern as CrashReportWindow. See
-        docs/superpowers/specs/2026-08-29-db-corruption-safeguards-design.md §3.
-    -->
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="20">
         <TextBlock Grid.Row="0" Text="Paperbunkr's database could not be opened."
                    FontWeight="Bold" FontSize="15" Foreground="{DynamicResource PbTextBrush}"

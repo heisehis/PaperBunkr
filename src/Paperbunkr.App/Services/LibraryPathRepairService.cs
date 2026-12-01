@@ -6,17 +6,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// One-time (idempotent) repair for comics whose <c>FilePath</c> got repointed at a Windows
-/// <c>ReplaceFile</c> backup (<c>&lt;name&gt;~RF&lt;hex&gt;.TMP</c>) by the metadata-write-back /
-/// folder-watch bug fixed in <see cref="FileWriteBackCoordinator"/>. Those backups are deleted
-/// milliseconds after they appear, so an affected issue points at nothing and shows as missing /
-/// unrecognised even though the real file is right where it always was.
-///
-/// Runs at startup. After it succeeds no issue carries a <c>~RF*.TMP</c> path, so re-running is a
-/// no-op. Only ever <b>reads</b> the disk and rewrites the DB <c>FilePath</c> back to the real
-/// file - it never deletes or moves anything.
-/// </summary>
 public static class LibraryPathRepairService
 {
     private static readonly Regex Backup =
@@ -53,9 +42,6 @@ public static class LibraryPathRepairService
 
             if (!File.Exists(real))
             {
-                // The real file genuinely isn't there (write-back failed, or it was moved since) -
-                // flag it so it lands in Needs Review's Missing Files instead of pointing at a
-                // scratch name.
                 issue.FileIsMissing = true;
                 manual++;
                 continue;
@@ -63,8 +49,6 @@ public static class LibraryPathRepairService
 
             if (takenPaths.Contains(real))
             {
-                // A rescan already re-imported the real file as a separate issue. Auto-merging would
-                // mean deleting a row - leave both and let the user resolve it in Needs Review.
                 manual++;
                 continue;
             }

@@ -4,7 +4,6 @@ using System.Linq;
 
 namespace Paperbunkr.Data.Metadata.Manga;
 
-/// <summary>Reads and writes <see cref="Entities.Series.LockedFields"/>, the comma-separated field keys a user set by hand and providers may not overwrite.</summary>
 public static class MangaFieldLocks
 {
     public const string SummaryKey = "Summary";

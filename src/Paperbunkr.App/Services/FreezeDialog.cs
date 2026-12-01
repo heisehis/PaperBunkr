@@ -5,35 +5,22 @@ using System.Threading;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>How the "not responding" dialog was closed.</summary>
 public enum FreezeDialogResult
 {
-    /// <summary>The user chose Keep waiting (or pressed Esc / the close box).</summary>
     KeepWaiting,
 
-    /// <summary>The user chose Close Paperbunkr.</summary>
     Close,
 
-    /// <summary>The UI thread answered again and the watchdog closed the dialog itself.</summary>
     Recovered,
 }
 
-/// <summary>
-/// The freeze watchdog's "not responding" dialog (docs/superpowers/specs/2026-10-21-freeze-watchdog-
-/// redesign-design.md §2). <see cref="Show"/> must not block: the watchdog keeps pinging the UI
-/// thread while the dialog is up, and calls <see cref="RequestClose"/> when it answers.
-/// </summary>
 public interface IFreezeDialog
 {
-    /// <param name="elapsed">How long the UI thread has not answered; read repeatedly for the live counter.</param>
-    /// <param name="onClosed">Called once, on the dialog's own thread, when the dialog closes.</param>
     void Show(Func<TimeSpan> elapsed, Action<FreezeDialogResult> onClosed);
 
-    /// <summary>Close the dialog because the app recovered. Safe to call when nothing is showing.</summary>
     void RequestClose();
 }
 
-/// <summary>Human-readable freeze durations: "47 s", "1 min 12 s".</summary>
 public static class FreezeDurationText
 {
     public static string Format(TimeSpan duration)
@@ -49,7 +36,6 @@ public static class FreezeDurationText
         return rest == 0 ? $"{minutes} min" : $"{minutes} min {rest} s";
     }
 
-    /// <summary>The dialog's live counter: "0:42", "12:05".</summary>
     public static string Clock(TimeSpan duration)
     {
         int seconds = Math.Max(0, (int)duration.TotalSeconds);
@@ -57,14 +43,6 @@ public static class FreezeDurationText
     }
 }
 
-/// <summary>
-/// Windows <c>TaskDialogIndirect</c> implementation of <see cref="IFreezeDialog"/>, shown on its own
-/// background thread so it never depends on the (wedged) Avalonia dispatcher. Needs Common Controls
-/// v6 (<c>app.manifest</c>); without it <c>TaskDialogIndirect</c> isn't exported and this falls back
-/// to <see cref="NativeMessageBox.ShowNotResponding"/>, which has no live counter and can't close
-/// itself. Not unit-tested (thin native wrapper, same as <see cref="NativeMessageBox"/>); checked on
-/// screen with the Debug-only <c>PAPERBUNKR_SIMULATE_FREEZE</c> trigger.
-/// </summary>
 internal sealed class NativeFreezeDialog : IFreezeDialog
 {
     private const int KeepWaitingButtonId = 100;
@@ -165,7 +143,7 @@ internal sealed class NativeFreezeDialog : IFreezeDialog
                     break;
             }
 
-            return 0; // S_OK; for TDN_BUTTON_CLICKED this lets the dialog close.
+            return 0;
         };
 
         try
@@ -226,8 +204,6 @@ internal sealed class NativeFreezeDialog : IFreezeDialog
         }
     }
 
-    // --- comctl32 v6 TaskDialog interop. commctrl.h declares these structs inside pshpack1.h. ---
-
     private const uint TDF_ENABLE_HYPERLINKS = 0x0001;
     private const uint TDF_ALLOW_DIALOG_CANCELLATION = 0x0008;
     private const uint TDF_CALLBACK_TIMER = 0x0800;
@@ -241,7 +217,6 @@ internal sealed class NativeFreezeDialog : IFreezeDialog
     private const uint TDM_SET_ELEMENT_TEXT = WM_USER + 108;
     private const int TDE_CONTENT = 0;
 
-    // MAKEINTRESOURCEW(-1)
     private static readonly IntPtr TD_WARNING_ICON = new(0xFFFF);
 
     private static readonly IntPtr HWND_TOPMOST = new(-1);

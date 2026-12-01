@@ -6,7 +6,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Phase 1 input-service domain models (docs/superpowers/specs/2026-10-03-input-service-design.md §5.1-§5.2, §5.5): action ids, scopes, contexts and event args.</summary>
 public class InputModelTests
 {
     private static IReadOnlyList<string> AllCoreIds() =>

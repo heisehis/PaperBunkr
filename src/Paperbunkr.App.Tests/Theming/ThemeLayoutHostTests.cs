@@ -18,11 +18,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>
-/// The layout engine on a real screen (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phases 4, 5 and 7): Home shown
-/// through a theme's layout, through two different layouts, and through its built-in layout whenever a theme's is missing, switched off,
-/// refused or broken; plus motion policy and the extension attachment point.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeLayoutHostTests : IDisposable
 {
@@ -63,7 +58,6 @@ public class ThemeLayoutHostTests : IDisposable
         using var context = PaperbunkrDb.CreateContext();
         context.Database.EnsureCreated();
 
-        // Something for Home to show: a series part-way through, so the Continue reading and Recently added sections exist.
         var series = new Series { Name = "Kilo Station" };
         context.Series.Add(series);
         context.SaveChanges();
@@ -120,7 +114,6 @@ public class ThemeLayoutHostTests : IDisposable
         TestDispatcher.Drain();
     }
 
-    /// <summary>Hosts a Home screen in a window of the given width and runs <paramref name="body"/> with it.</summary>
     private void WithHome(Action<Window, HomeScreen, ThemeLayoutHost> body, double width = 1300)
     {
         WithThemeAndTokens(() =>
@@ -158,8 +151,6 @@ public class ThemeLayoutHostTests : IDisposable
     private static T? Find<T>(Visual root, string automationId)
         where T : Control => root.GetVisualDescendants().OfType<T>().FirstOrDefault(c => AutomationProperties.GetAutomationId(c) == automationId);
 
-    // ===================== Built-in layout and fallback =====================
-
     [Fact]
     public void WithNoThemeLayout_HomeShowsItsBuiltInLayout()
     {
@@ -182,7 +173,7 @@ public class ThemeLayoutHostTests : IDisposable
             Settle(window);
 
             Assert.False(host.IsCustomLayoutActive);
-            Assert.True(ThemeLayoutSource.HasLayoutFor("Home"));                    // the UI can still say one is available
+            Assert.True(ThemeLayoutSource.HasLayoutFor("Home"));
             Assert.Single(screen.GetVisualDescendants().OfType<HomeMasthead>());
         });
     }
@@ -222,8 +213,6 @@ public class ThemeLayoutHostTests : IDisposable
         });
     }
 
-    // ===================== A theme's layout =====================
-
     [Fact]
     public void AThemeLayout_RearrangesHome_WithoutReimplementingIt()
     {
@@ -233,22 +222,19 @@ public class ThemeLayoutHostTests : IDisposable
             Settle(window);
 
             AssertActive(host);
-            Assert.Null(screen.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Name == "PageScroller"));   // the built-in arrangement is not on screen
-            Assert.Empty(screen.GetVisualDescendants().OfType<HomeMasthead>());                                                // this layout chose the bare search, not the masthead
-            Assert.Single(screen.GetVisualDescendants().OfType<HomeSections>());                                               // the real section list, not a copy of its logic
+            Assert.Null(screen.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Name == "PageScroller"));
+            Assert.Empty(screen.GetVisualDescendants().OfType<HomeMasthead>());
+            Assert.Single(screen.GetVisualDescendants().OfType<HomeSections>());
 
-            // The sidebar sits to the left of the sections.
             var side = host.FindNode("side")!;
             var sections = host.FindNode("sections")!;
             Assert.Equal(360, side.Bounds.Width);
             Assert.True(side.TranslatePoint(default, window)!.Value.X < sections.TranslatePoint(default, window)!.Value.X);
 
-            // Published values are shown, and only those.
             var vm = (HomeScreenViewModel)screen.DataContext!;
             Assert.Equal($"{vm.Greeting} - Paperbunkr", ((TextBlock)host.FindNode("hello")!).Text);
-            Assert.False(host.FindNode("empty")!.IsVisible);                        // there are sections, so the "nothing to show" line is hidden
+            Assert.False(host.FindNode("empty")!.IsVisible);
 
-            // The real section content is there.
             Assert.Contains(sections.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Kilo Station");
         });
     }
@@ -262,11 +248,11 @@ public class ThemeLayoutHostTests : IDisposable
             Settle(window);
             var button = (Button)host.FindNode("customize")!;
 
-            Assert.Equal("Customize", AutomationProperties.GetName(button));        // named by its text, whatever icon the theme draws
+            Assert.Equal("Customize", AutomationProperties.GetName(button));
             Assert.True(button.IsEnabled);
             button.Command!.Execute(null);
 
-            Assert.Equal(new[] { "appearance.home" }, _anchors);                    // the same command the built-in "Choose what to show" link runs
+            Assert.Equal(new[] { "appearance.home" }, _anchors);
         });
     }
 
@@ -280,7 +266,7 @@ public class ThemeLayoutHostTests : IDisposable
             var vm = (HomeScreenViewModel)screen.DataContext!;
             var box = Find<TextBox>(host, "HomeSearchBox");
 
-            Assert.NotNull(box);                                                    // Ctrl+F finds it by the same id as in the built-in layout
+            Assert.NotNull(box);
             box!.Text = "kilo";
             Assert.Equal("kilo", vm.SearchQuery);
         });
@@ -305,7 +291,6 @@ public class ThemeLayoutHostTests : IDisposable
             var tabs = Assert.Single(screen.GetVisualDescendants().OfType<TabControl>());
             Assert.Equal(new[] { "Reading", "Discover (" + ((HomeScreenViewModel)screen.DataContext!).Sections.Count + ")" }, tabs.Items.OfType<TabItem>().Select(t => t.Header));
 
-            // One section placed on its own shows that section; one the library has nothing for stays hidden.
             var continueReading = (HomeSectionSlot)host.FindNode("continue")!;
             Assert.True(continueReading.IsVisible);
             Assert.Equal("continueReading", continueReading.SectionKey);
@@ -328,7 +313,7 @@ public class ThemeLayoutHostTests : IDisposable
             Settle(window);
 
             Assert.False(host.IsCustomLayoutActive);
-            Assert.Equal(1, applied);                                               // the screen is told, so it can put focus back
+            Assert.Equal(1, applied);
             Assert.NotNull(screen.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Name == "PageScroller"));
             Assert.Single(screen.GetVisualDescendants().OfType<HomeMasthead>());
         });
@@ -343,14 +328,12 @@ public class ThemeLayoutHostTests : IDisposable
             Settle(window);
             var before = host.FindNode("sections");
 
-            Publish(SidebarLayout);                                                 // what every True Black toggle or override change does
+            Publish(SidebarLayout);
             Settle(window);
 
-            Assert.Same(before, host.FindNode("sections"));                         // same controls: scroll position and section state survive
+            Assert.Same(before, host.FindNode("sections"));
         });
     }
-
-    // ===================== Responsive, and the user's own adjustments =====================
 
     [Fact]
     public void ABreakpoint_AppliesBelowItsWidth()
@@ -403,8 +386,6 @@ public class ThemeLayoutHostTests : IDisposable
         });
     }
 
-    // ===================== Through the theme service =====================
-
     [Fact]
     public void AnInstalledTheme_ShipsALayout_TheServicePublishesIt_AndTheSwitchTurnsItOn()
     {
@@ -423,7 +404,7 @@ public class ThemeLayoutHostTests : IDisposable
             service.ApplyTheme("sidebar");
             Settle(window);
             Assert.Equal(new[] { "Home" }, service.ActiveThemeLayoutScreens);
-            Assert.False(host.IsCustomLayoutActive);                                // installed and active, but layouts are off by default
+            Assert.False(host.IsCustomLayoutActive);
 
             service.SetAllowThemeLayouts(true);
             Settle(window);
@@ -441,13 +422,11 @@ public class ThemeLayoutHostTests : IDisposable
 
             service.ApplyTheme("default");
             Settle(window);
-            Assert.False(host.IsCustomLayoutActive);                                // a built-in theme has no layouts
+            Assert.False(host.IsCustomLayoutActive);
 
             service.SetAllowThemeLayouts(false);
         });
     }
-
-    // ===================== Motion policy =====================
 
     private static readonly Dictionary<string, JsonObject> Breathing = new()
     {
@@ -466,8 +445,6 @@ public class ThemeLayoutHostTests : IDisposable
         });
     }
 
-    /// <summary>Motion v2 §4.2: Reduced plays no theme motion. The Performance tier now keeps finite Reveal motion (a load fade is a
-    /// cheap opacity/transform change, Q7) and drops only continuous Ambient - see <see cref="AContinuousMotion_PlaysOnlyAtHighQuality_AndNotWhenTheBatteryIsLow"/>.</summary>
     [Theory]
     [InlineData(true, ThemeEffectQuality.High)]
     [InlineData(true, ThemeEffectQuality.Performance)]
@@ -482,7 +459,7 @@ public class ThemeLayoutHostTests : IDisposable
 
             Assert.Empty(ThemeMotionRuntime.Started);
             AssertActive(host);
-            Assert.Equal(1, host.FindNode("sections")!.Opacity);                    // at rest, fully visible
+            Assert.Equal(1, host.FindNode("sections")!.Opacity);
         });
     }
 
@@ -496,7 +473,7 @@ public class ThemeLayoutHostTests : IDisposable
 
         ThemeMotionRuntime.IsBatteryLow = () => true;
         Assert.False(ThemeMotionRuntime.WouldPlay(breathe));
-        Assert.True(ThemeMotionRuntime.WouldPlay(fade));                            // a short finite motion is not what drains a battery
+        Assert.True(ThemeMotionRuntime.WouldPlay(fade));
 
         ThemeMotionRuntime.IsBatteryLow = () => false;
         ThemeMotionRuntime.Configure(Breathing, ThemeEffectQuality.Balanced, reducedMotion: false);
@@ -520,11 +497,9 @@ public class ThemeLayoutHostTests : IDisposable
         Assert.Contains(ThemeMotionRuntime.Diagnostics, d => d.Code == ThemeDiagnosticCodes.InvalidMotion && d.PropertyPath == "motion.bad");
         Assert.Contains(ThemeMotionRuntime.Diagnostics, d => d.PropertyPath == "motion.chain.then");
 
-        ThemeMotionRuntime.Play(new Border(), "noSuchMotion");                       // must not throw
+        ThemeMotionRuntime.Play(new Border(), "noSuchMotion");
         Assert.Empty(ThemeMotionRuntime.Started);
     }
-
-    // ===================== Extension attachment point (no plugin runtime) =====================
 
     private const string ExtensionLayout = """
         { "root": { "id": "root", "type": "Stack", "children": [
@@ -553,9 +528,9 @@ public class ThemeLayoutHostTests : IDisposable
 
             AssertActive(host);
             Assert.Equal("Weather unavailable", ((TextBlock)host.FindNode("fallback")!).Text);
-            Assert.NotNull(host.FindNode("bare"));                                  // no fallback given: an empty placeholder, not an error
+            Assert.NotNull(host.FindNode("bare"));
             Assert.Contains(host.Diagnostics, d => d.Code == ThemeDiagnosticCodes.MissingProvider && d.Message.Contains("org.example.weather") && d.FallbackUsed);
-            Assert.Empty(ThemeExtensionRegistry.ProviderIds);                       // naming a provider does not register, install or enable anything
+            Assert.Empty(ThemeExtensionRegistry.ProviderIds);
         });
     }
 
@@ -574,7 +549,7 @@ public class ThemeLayoutHostTests : IDisposable
 
             ThemeExtensionRegistry.Register(new FakeProvider("org.example.weather", _ => throw new InvalidOperationException("provider crashed")));
             Settle(window);
-            Assert.Equal("Weather unavailable", ((TextBlock)host.FindNode("fallback")!).Text);    // a failing provider is treated as absent
+            Assert.Equal("Weather unavailable", ((TextBlock)host.FindNode("fallback")!).Text);
 
             ThemeExtensionRegistry.Unregister("org.example.weather");
             Settle(window);

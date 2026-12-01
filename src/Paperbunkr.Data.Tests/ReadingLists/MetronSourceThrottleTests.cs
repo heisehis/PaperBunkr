@@ -5,10 +5,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests.ReadingLists;
 
-/// <summary>
-/// Metron's per-minute throttle answers 429 "Request was throttled. Expected available in 19 seconds." - reported 2026-10-29 as the error that
-/// stopped "create a reading list from Metron". It is a wait, not a failure.
-/// </summary>
 [Collection("MetronSourceStatics")]
 public sealed class MetronSourceThrottleTests : IDisposable
 {

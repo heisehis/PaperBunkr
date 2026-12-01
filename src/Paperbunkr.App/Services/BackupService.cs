@@ -6,15 +6,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Database backup/restore (docs/superpowers/specs/2026-08-07-preferences-advanced-tab-design.md
-/// §3) - a from-scratch, right-sized replacement for CE's own multi-file
-/// <c>ComicRack.Engine/Backup/BackupManager</c> apparatus, which backs up a sprawling footprint
-/// (ini/config/scripts/resources/thumbnails/cache) Paperbunkr doesn't have. Paperbunkr's entire
-/// footprint of record is one SQLite file, so this just copies that file. Manual "Backup Now"/
-/// "Restore" only - scheduled on-startup/on-shutdown triggers are a deliberately deferred
-/// follow-up once this is proven.
-/// </summary>
 public class BackupService
 {
     private const string FilePrefix = "paperbunkr_backup_";
@@ -26,25 +17,11 @@ public class BackupService
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal BackupService(Func<PaperbunkrDbContext> contextFactory)
     {
         _contextFactory = contextFactory;
     }
 
-    /// <summary>
-    /// The folder backups live in - the user's <see cref="Data.Entities.AppSettings.BackupLocation"/>
-    /// override, else <see cref="DefaultBackupLocation"/>.
-    /// </summary>
-    /// <remarks>
-    /// Must never throw. This is on the database-recovery path (<c>App.HandleDatabaseRecovery</c> →
-    /// <see cref="GetAvailableBackups"/> → here), which runs <b>precisely when the database is
-    /// unreadable</b> - so opening it to read the override can fail with
-    /// <c>SqliteException: database disk image is malformed</c>. Before this guard that crashed the
-    /// process before <c>DatabaseRecoveryWindow</c> could even appear, making the built-in
-    /// backup-restore recovery flow unreachable exactly when it's needed (real incident 2026-09-03).
-    /// A corrupt DB falls back to the default backups folder.
-    /// </remarks>
     public string GetBackupLocation()
     {
         try
@@ -108,16 +85,6 @@ public class BackupService
     private static string DefaultBackupLocation() =>
         Paperbunkr.Data.AppDataPaths.Combine("backups");
 
-    /// <summary>
-    /// Copies the live database file to a timestamped backup, then prunes anything beyond
-    /// <see cref="Data.Entities.AppSettings.BackupsToKeep"/>. A plain <see cref="File.Copy(string, string)"/>,
-    /// not <c>SqliteConnection.BackupDatabase</c> - every <see cref="PaperbunkrDbContext"/> in this
-    /// codebase is already short-lived and closed between operations. <c>ClearAllPools</c> is
-    /// still required first though: Microsoft.Data.Sqlite keeps disposed connections in an
-    /// internal pool rather than truly releasing the underlying file, and a raw byte copy against
-    /// a file a pooled connection still holds open can capture an inconsistent snapshot (confirmed
-    /// empirically - a restored backup came back missing tables without this call).
-    /// </summary>
     public string BackupNow()
     {
         string location = GetBackupLocation();
@@ -134,16 +101,6 @@ public class BackupService
         return backupPath;
     }
 
-    /// <summary>
-    /// Flushes WAL-mode's <c>-wal</c> file into the main <c>.db</c> file before a plain byte copy
-    /// (docs/superpowers/specs/2026-08-29-db-corruption-safeguards-design.md §2) - since
-    /// <see cref="PaperbunkrDb.CreateContext"/> now sets <c>journal_mode=WAL</c>, recently committed
-    /// data can live only in the <c>-wal</c> sidecar until checkpointed, and a raw copy of just
-    /// <c>paperbunkr.db</c> would silently miss it. <c>TRUNCATE</c> (not <c>PASSIVE</c>/<c>FULL</c>)
-    /// both flushes and truncates the <c>-wal</c> file back to zero bytes, so this keeps
-    /// <see cref="BackupNow"/> a single-file copy rather than needing to also copy the sidecars.
-    /// No-op (harmless) if the file doesn't exist yet or isn't in WAL mode.
-    /// </summary>
     private static void CheckpointWal(string dbPath)
     {
         if (!File.Exists(dbPath))
@@ -159,17 +116,6 @@ public class BackupService
         cmd.ExecuteNonQuery();
     }
 
-    /// <summary>
-    /// Automatic backup trigger (docs/superpowers/specs/2026-08-29-db-corruption-safeguards-
-    /// design.md §2), called from <c>App.axaml.cs</c> on startup and clean shutdown. No-ops if
-    /// <see cref="Data.Entities.AppSettings.AutoBackupEnabled"/> is off, or if the newest existing
-    /// backup is younger than <see cref="Data.Entities.AppSettings.AutoBackupMinIntervalHours"/> -
-    /// otherwise every restart in a short session would add its own backup and
-    /// <c>BackupsToKeep</c>'s rotation window would fill with startup noise instead of history.
-    /// Best-effort: any failure (missing file, locked file, etc.) is swallowed, since both call
-    /// sites treat this as a background nicety, never something that should block startup or delay
-    /// shutdown.
-    /// </summary>
     public void RunAutoBackupIfDue()
     {
         try
@@ -196,7 +142,6 @@ public class BackupService
         }
     }
 
-    /// <summary>Parses the UTC timestamp out of a <c>paperbunkr_backup_yyyyMMdd_HHmmss.db</c> filename, as written by <see cref="BackupNow"/>.</summary>
     private static bool TryParseBackupTimestamp(string backupPath, out DateTime utc)
     {
         string name = Path.GetFileNameWithoutExtension(backupPath);
@@ -224,7 +169,6 @@ public class BackupService
         }
     }
 
-    /// <summary>Newest first, matching filename timestamp ordering.</summary>
     public IReadOnlyList<string> GetAvailableBackups()
     {
         string location = GetBackupLocation();
@@ -233,7 +177,6 @@ public class BackupService
             : Array.Empty<string>();
     }
 
-    /// <summary>Overwrites the live database file with <paramref name="backupFilePath"/>'s content. Requires an app restart to take effect - Paperbunkr has no safe way to hot-swap the file underneath an app that's already running against it.</summary>
     public void RestoreBackup(string backupFilePath)
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

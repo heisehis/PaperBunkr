@@ -5,10 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="IssueVariantCoverSync"/> (docs/superpowers/specs/2026-09-23-metron-api-
-/// utilization-design.md) against a real SQLite database.
-/// </summary>
 public class IssueVariantCoverSyncTests : IDisposable
 {
     private readonly string _dbPath;

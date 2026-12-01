@@ -12,17 +12,11 @@ public sealed record GrabResult(bool Success, string Message)
     public static GrabResult Fail(string message) => new(false, message);
 }
 
-/// <summary>
-/// The user-facing acquisition actions that talk to the download client (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §5):
-/// approve a candidate, reject one, retry a failure, cancel a grab. Each opens its own <see cref="PaperbunkrDbContext"/> and never throws for an
-/// expected problem - it returns a message the UI can show.
-/// </summary>
 public sealed class GrabService(
     Func<PaperbunkrDbContext> createContext,
     Func<PaperbunkrDbContext, IDownloadClient?> createClient,
     IEventPublisher events)
 {
-    /// <summary>Sends a candidate to the download client: <c>Wanted</c>/<c>Failed</c> -> <c>Snatched</c>, hash stored, the other candidates dropped.</summary>
     public async Task<GrabResult> GrabAsync(int candidateId, bool automatic, CancellationToken cancellationToken)
     {
         using var context = createContext();
@@ -71,7 +65,6 @@ public sealed class GrabService(
         return GrabResult.Ok($"Sent {label} to qBittorrent.");
     }
 
-    /// <summary>"Reject": blocklists the release (by name) and drops it from the list, so it is never offered again.</summary>
     public void Reject(int candidateId)
     {
         using var context = createContext();
@@ -86,10 +79,6 @@ public sealed class GrabService(
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// Removes a torrent that is still downloading (and its partial files) because its issue turned up in the library by other means. A torrent that has
-    /// finished is left alone - it is a good, seeding file - and one outside the Paperbunkr category is never touched.
-    /// </summary>
     public async Task DiscardIfIncompleteAsync(string hash, CancellationToken cancellationToken)
     {
         using var context = createContext();
@@ -109,11 +98,9 @@ public sealed class GrabService(
         }
         catch (DownloadClientException)
         {
-            // best effort: a leftover torrent is harmless and will be noticed on the next pass
         }
     }
 
-    /// <summary>Puts a failed issue back to <c>Wanted</c> so the next search (or "Search now") looks for a different release.</summary>
     public void Retry(int wantedIssueId)
     {
         using var context = createContext();
@@ -127,14 +114,10 @@ public sealed class GrabService(
         wanted.FailureReason = null;
         wanted.TorrentHash = null;
         wanted.DownloadProgress = null;
-        wanted.LastSearchedAt = null;   // due for an immediate search
+        wanted.LastSearchedAt = null;
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// Stops a grab: removes the torrent (only ever one in the Paperbunkr category) and returns the issue to <c>Wanted</c>. Deleting the files
-    /// is optional and only applies to a torrent that hasn't finished.
-    /// </summary>
     public async Task<GrabResult> CancelAsync(int wantedIssueId, bool deleteFiles, CancellationToken cancellationToken)
     {
         using var context = createContext();
@@ -161,7 +144,7 @@ public sealed class GrabService(
         wanted.TorrentHash = null;
         wanted.DownloadProgress = null;
         wanted.GrabbedTitle = null;
-        wanted.LastSearchedAt = null;   // its candidates were dropped at grab time: due for a fresh search
+        wanted.LastSearchedAt = null;
         context.SaveChanges();
         return GrabResult.Ok("Cancelled.");
     }

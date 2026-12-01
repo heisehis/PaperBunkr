@@ -7,7 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Library's collection banner, empty state and membership badges (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CollectionBannerTests : IDisposable
 {
@@ -91,7 +90,7 @@ public class CollectionBannerTests : IDisposable
         Assert.Equal("50% read", banner.ReadText);
         Assert.True(banner.HasDescription);
         Assert.NotEmpty(banner.DescriptionBlocks);
-        Assert.False(vm.Collections.Single().HasProgress); // the sidebar ring setting stays off
+        Assert.False(vm.Collections.Single().HasProgress);
         Assert.False(vm.IsActiveCollectionEmpty);
     }
 
@@ -181,7 +180,7 @@ public class CollectionBannerTests : IDisposable
         Assert.Equal(new[] { "Events" }, CollectionBadgeStore.ForSeries(series).Select(b => b.Name));
 
         on.SelectCollectionCommand.Execute(on.Collections.Single());
-        Assert.Empty(CollectionBadgeStore.ForSeries(series)); // suppressed inside a collection
+        Assert.Empty(CollectionBadgeStore.ForSeries(series));
 
         on.SelectAllSeriesCommand.Execute(null);
         Assert.Equal(new[] { "Events" }, CollectionBadgeStore.ForSeries(series).Select(b => b.Name));
@@ -220,13 +219,13 @@ public class CollectionBannerTests : IDisposable
         Assert.False(vm.IsBannerSlim);
 
         vm.ReportListScroll(10);
-        Assert.False(vm.IsBannerSlim); // not yet past the threshold
+        Assert.False(vm.IsBannerSlim);
 
         vm.ReportListScroll(LibraryScreenViewModel.BannerSlimScrollThreshold + 1);
         Assert.True(vm.IsBannerSlim);
 
         vm.ReportListScroll(10);
-        Assert.True(vm.IsBannerSlim); // stays slim until the very top
+        Assert.True(vm.IsBannerSlim);
 
         vm.ReportListScroll(0);
         Assert.False(vm.IsBannerSlim);

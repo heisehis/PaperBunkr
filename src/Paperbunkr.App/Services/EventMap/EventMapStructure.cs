@@ -8,14 +8,11 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>A person credited on an issue (the first credited one in that role).</summary>
 public sealed record MapCreator(int Id, string Name);
 
-/// <summary>What the map knows about one issue's characters, teams and creators (M5).</summary>
 public sealed record MapIssueStructure(IReadOnlyList<int> Characters, IReadOnlyList<int> Teams, MapCreator? Writer, MapCreator? Artist,
     string? FaceName, string? FacePath);
 
-/// <summary>A character or team that appears in the map's issues, with how many.</summary>
 public sealed record MapEntity(ComicMetadataEntityKind Kind, int Id, string Name, int Count)
 {
     public string Label => $"{Name} · {Count}";
@@ -23,25 +20,14 @@ public sealed record MapEntity(ComicMetadataEntityKind Kind, int Id, string Name
 
 public enum MapBracketKind { Run, Arc }
 
-/// <summary>
-/// A creator run or a story arc inside one series (M5 §3-§4), as the issue ids it covers. The view turns these into column stretches
-/// on the series' lane.
-/// </summary>
 public sealed record MapBracket(int SeriesId, MapBracketKind Kind, string Role, int? CreatorId, string Label, string Tooltip, IReadOnlyList<int> IssueIds);
 
-/// <summary>The map's structure data (docs/superpowers/specs/2026-11-11-continuity-map-structure-links-design.md).</summary>
 public sealed record EventMapStructure(IReadOnlyDictionary<int, MapIssueStructure> Issues, IReadOnlyList<MapEntity> Entities,
     IReadOnlyList<MapBracket> Brackets, bool IndexReady)
 {
     public static EventMapStructure Empty { get; } = new(new Dictionary<int, MapIssueStructure>(), Array.Empty<MapEntity>(), Array.Empty<MapBracket>(), true);
 }
 
-/// <summary>
-/// Loads <see cref="EventMapStructure"/> for the map's issues from the Series structure indexes: character and team appearances, the first
-/// credited writer and artist (artist = penciller or artist, D2's combined role), faces from <c>MainCharacterOrTeam</c> (a character, else a
-/// team, and only when it has a real image: custom or cached provider, never fetched here), and per-series creator runs and story arcs.
-/// Read-only.
-/// </summary>
 public static class EventMapStructureLoader
 {
     public static EventMapStructure Load(PaperbunkrDbContext context, IReadOnlyCollection<int> issueIds)
@@ -113,7 +99,6 @@ public static class EventMapStructureLoader
         return new EventMapStructure(perIssue, entities, brackets, ready);
     }
 
-    /// <summary>The issue's main character or team: the text before the first <c>,</c> or <c>;</c>, trimmed; null when blank.</summary>
     public static string? FaceName(string? mainCharacterOrTeam)
     {
         if (string.IsNullOrWhiteSpace(mainCharacterOrTeam))
@@ -125,7 +110,6 @@ public static class EventMapStructureLoader
         return first.Length == 0 ? null : first;
     }
 
-    /// <summary>Face image paths by name: the character of that name, else the team; only custom or cached provider images (§2).</summary>
     public static Dictionary<string, string> Faces(PaperbunkrDbContext context, IReadOnlyList<string> names)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

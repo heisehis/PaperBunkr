@@ -15,7 +15,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>How the Sort menu of the Edit Collection dialog reorders the manual members.</summary>
 public enum CollectionMemberSort
 {
     TitleAscending,
@@ -23,19 +22,8 @@ public enum CollectionMemberSort
     Type,
 }
 
-/// <summary>
-/// Collection properties overlay (docs/superpowers/specs/2026-08-27-collections-design.md, step 8) -
-/// same modal-popup-over-MainWindow pattern as <see cref="ReadingListPropertiesScreenViewModel"/>
-/// (cloned from it): buffered Load/edit/Save/Cancel, a two-ctor test seam. Fields: Name,
-/// Description, an accent-colour swatch picker, Auto-vs-manual cover, and a reorderable/removable
-/// member list. Rows carry a lazily resolved cover (<see cref="CollectionMemberRowViewModel.Tile"/>, via
-/// <c>LibraryTile.FromMember</c>); drag, Sort and a live preview were added by
-/// docs/superpowers/specs/2026-11-06-collection-dialog-polish-design.md.
-/// </summary>
 public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IContextMenuProvider
 {
-    /// <summary>Right-click/Menu-key menu for member rows (docs/superpowers/specs/2026-08-31-
-    /// keyboard-operability-design.md) - a new menu, this screen had none before.</summary>
     IReadOnlyList<ContextMenuEntry>? IContextMenuProvider.BuildContextMenu(object? target) =>
         new CollectionMemberContextMenuBuilder().Build(target);
 
@@ -43,7 +31,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
     private readonly Func<PaperbunkrDbContext> _contextFactory;
     private int? _collectionId;
 
-    /// <summary>Buffered until Save, same reasoning as the reading-list overlay's own field.</summary>
     private string? _pendingCoverImagePath;
     private readonly List<int> _removedItemIds = new();
 
@@ -51,7 +38,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal CollectionPropertiesScreenViewModel(Action goBack, Func<PaperbunkrDbContext> contextFactory)
     {
         _goBack = goBack;
@@ -60,13 +46,10 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         Members.CollectionChanged += (_, _) => OnPropertyChanged(nameof(MembersSummary));
     }
 
-    /// <summary>The preset palette; a trailing "+" swatch in the dialog adds a custom colour (<see cref="ApplyCustomAccentCommand"/>).</summary>
     public static string[] AccentSwatches { get; } = { "#C9803F", "#5FA889", "#D7AC4C", "#7C93C9", "#C97C9E", "#8F7CC9" };
 
-    /// <summary>Soft description limit: the counter turns to the danger colour past it, Save is never blocked.</summary>
     public const int DescriptionSoftLimit = 500;
 
-    /// <summary>The surface the accent is judged against for the advisory contrast hint. A seam so tests need no Application.</summary>
     public Func<Color> SurfaceColorProvider { get; set; } = ResolveSurfaceColor;
 
     private static Color ResolveSurfaceColor()
@@ -96,8 +79,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
 
     public bool DescriptionOverLimit => Description.Length > DescriptionSoftLimit;
 
-    /// <summary>Hex string or empty (no accent). Empty renders as the generic accent via
-    /// <see cref="Paperbunkr.App.Views.AccentColorToBrushConverter"/>.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustomAccent))]
     private string _accentColor = string.Empty;
@@ -114,12 +95,10 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         OnPropertyChanged(nameof(PickerColor));
     }
 
-    /// <summary>True when the chosen accent is not one of the presets - the dialog shows it as a seventh, selected swatch.</summary>
     public bool IsCustomAccent =>
         !string.IsNullOrEmpty(AccentColor)
         && !AccentSwatches.Contains(AccentColor, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The preset swatches with their selected state (the active one gets a ring).</summary>
     public ObservableCollection<AccentSwatchItem> SwatchItems { get; } =
         new(AccentSwatches.Select(hex => new AccentSwatchItem(hex)));
 
@@ -131,7 +110,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         }
     }
 
-    /// <summary>Two-way colour for the flyout's picker; writing it sets the (buffered) accent live.</summary>
     public Color PickerColor
     {
         get => AccentColorInput.TryParseHex(AccentColor, out var c) ? c : Color.FromRgb(0xC9, 0x80, 0x3F);
@@ -158,7 +136,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
     [RelayCommand]
     private void ToggleSortMenu() => IsSortMenuOpen = !IsSortMenuOpen;
 
-    /// <summary>The hex field of the custom-colour flyout.</summary>
     [ObservableProperty]
     private string _customAccentHex = string.Empty;
 
@@ -170,7 +147,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
 
     public string AccentContrastWarningText => "Low contrast on this theme";
 
-    /// <summary>Advisory only; never blocks Save.</summary>
     public void RefreshContrastWarning()
     {
         HasAccentContrastWarning =
@@ -203,16 +179,11 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
 
     public ObservableCollection<CollectionMemberRowViewModel> Members { get; } = new();
 
-    // --- Live preview (reads the buffered values, not the database) ---
-
     public string PreviewName => string.IsNullOrWhiteSpace(Name) ? "Untitled collection" : Name;
 
     public string PreviewCountText => Members.Count == 1 ? "1 item" : $"{Members.Count} items";
 
-    /// <summary>The chosen cover member, else the first member in the *current* order, while the cover is automatic - reordering updates the preview.</summary>
     public LibraryTile? PreviewCoverTile => IsAutoCover ? (Members.FirstOrDefault(m => m.IsCoverMember) ?? Members.FirstOrDefault())?.Tile : null;
-
-    // --- Identity (docs/superpowers/specs/2026-11-06-collection-identity-design.md): glyph, pin, cover style, chosen cover member. All buffered until Save. ---
 
     public IReadOnlyList<GlyphChoice> GlyphChoices { get; } = CollectionGlyphs.All.Select(o => new GlyphChoice(o)).ToList();
 
@@ -224,41 +195,32 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         new(CollectionCoverStyle.Fan, "Fan", "Up to three overlapping covers."),
     };
 
-    /// <summary>The stored icon (<see cref="CollectionIcon"/>: a symbol name or a <c>hero:</c>/<c>publisher:</c>/<c>file:</c> value), or empty for the accent dot.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasGlyph))]
     [NotifyPropertyChangedFor(nameof(HasIconValue))]
     private string _iconGlyph = string.Empty;
 
-    /// <summary>True when the icon can be drawn; a value that no longer resolves (a deleted file) shows the dot.</summary>
     public bool HasGlyph => CollectionIconResolver.Resolve(IconGlyph) is not null;
 
-    /// <summary>True when there is any stored value, even one that no longer draws, so "No icon" can always clear it.</summary>
     public bool HasIconValue => !string.IsNullOrEmpty(IconGlyph);
 
-    /// <summary>The bundled hero icons (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md).</summary>
     public IReadOnlyList<GlyphChoice> HeroChoices { get; } = HeroGlyphs.All.Select(GlyphChoice.ForHero).ToList();
 
-    /// <summary>Publishers in the library that have a logo; the one most common in this collection first (suggested), the rest alphabetical.</summary>
     public ObservableCollection<GlyphChoice> PublisherChoices { get; } = new();
 
     public bool HasPublisherChoices => PublisherChoices.Count > 0;
 
-    /// <summary>The images in the user's "My icons" folder, by label.</summary>
     public ObservableCollection<GlyphChoice> MyIconChoices { get; } = new();
 
     public bool HasMyIconChoices => MyIconChoices.Count > 0;
 
-    /// <summary>"3 files skipped" when the folder holds files that are too large or will not load; null otherwise.</summary>
     [ObservableProperty]
     private string? _myIconsSkippedText;
 
     private int _myIconsVersion;
 
-    /// <summary>The "My icons" folder; tests point it at a temporary folder.</summary>
     public string IconsFolder { get; set; } = CollectionIconFolder.Path;
 
-    /// <summary>Opens a folder in the file manager; replaced in tests.</summary>
     public Action<string> OpenFolderInShell { get; set; } = folder => cYo.Common.Win32.FileExplorer.OpenFolder(folder);
 
     private IEnumerable<GlyphChoice> AllIconChoices => GlyphChoices.Concat(HeroChoices).Concat(PublisherChoices).Concat(MyIconChoices);
@@ -273,7 +235,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         }
     }
 
-    /// <summary>Re-reads the "My icons" folder on a worker thread (the picker's Refresh button, and when the dialog loads): user SVGs are never rendered on the UI thread.</summary>
     [RelayCommand]
     private async System.Threading.Tasks.Task RefreshMyIconsAsync()
     {
@@ -282,7 +243,7 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         var scan = await System.Threading.Tasks.Task.Run(() => CollectionIconImages.Scan(folder));
         if (version != _myIconsVersion)
         {
-            return; // a newer refresh started while this one was reading; let it win
+            return;
         }
 
         MyIconChoices.Clear();
@@ -315,10 +276,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         }
     }
 
-    /// <summary>
-    /// Fills <see cref="PublisherChoices"/>: every publisher of a series in the library that resolves to a logo, alphabetical, with the publisher most common
-    /// among this collection's members first and marked suggested.
-    /// </summary>
     private void LoadPublisherChoices(PaperbunkrDbContext context, IReadOnlyList<CollectionMember> members)
     {
         var names = context.Series.Select(s => s.Publisher).Where(p => p != null && p != "").Distinct().ToList()
@@ -350,7 +307,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         OnPropertyChanged(nameof(HasPublisherChoices));
     }
 
-    /// <summary>Picking the selected glyph again clears it.</summary>
     [RelayCommand]
     private void SetGlyph(string? name) =>
         IconGlyph = string.IsNullOrEmpty(name) || string.Equals(name, IconGlyph, StringComparison.Ordinal) ? string.Empty : name;
@@ -384,7 +340,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         }
     }
 
-    /// <summary>The chosen cover member's <c>CollectionItem.Id</c>; null = the first member.</summary>
     private int? _coverMemberItemId;
 
     private void UseMemberAsCover(CollectionMemberRowViewModel row)
@@ -410,7 +365,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         OnPropertyChanged(nameof(PreviewCoverBrush));
     }
 
-    /// <summary>The Auto-cover button's text: names the member it will use.</summary>
     public string AutoCoverLabel
     {
         get
@@ -420,13 +374,11 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         }
     }
 
-    /// <summary>Placeholder behind the preview cover: the first member's, else a stable colour from the name.</summary>
     public IBrush PreviewCoverBrush => PreviewCoverTile?.CoverBrush ?? SeriesCardSample.CoverBrushFor(PreviewName);
 
     private string? _manualCoverLoadedFor;
     private Avalonia.Media.Imaging.Bitmap? _manualCover;
 
-    /// <summary>The manually chosen cover file (also an unsaved pick); null for the automatic cover or an unreadable file.</summary>
     public Avalonia.Media.Imaging.Bitmap? PreviewManualCover
     {
         get
@@ -462,14 +414,11 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         OnPropertyChanged(nameof(PreviewCoverBrush));
     }
 
-    // --- Accordion sections: open/closed is remembered for the session only (no setting, no migration) ---
-
     private static bool s_appearanceOpen = true;
     private static bool s_membersOpen = true;
     private static bool s_rulesOpen;
     private static bool s_relatedOpen;
 
-    /// <summary>Test seam: restore the session defaults.</summary>
     internal static void ResetSectionState()
     {
         s_appearanceOpen = true;
@@ -544,7 +493,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
 
     private int _ruleCount;
 
-    /// <summary>Header caption shown even while the Rules section is collapsed.</summary>
     public string RulesSummary => _ruleCount == 0 ? "None set" : _ruleCount == 1 ? "1 rule set" : $"{_ruleCount} rules set";
 
     public string RelatedSummary
@@ -571,7 +519,7 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
             return;
         }
 
-        HeaderLabel = collection.Name; // the dialog subtitle; the title says "Edit collection"
+        HeaderLabel = collection.Name;
         Name = collection.Name;
         Description = collection.Description ?? string.Empty;
         AccentColor = collection.AccentColor ?? string.Empty;
@@ -638,8 +586,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
 
     private void RemoveMemberRow(CollectionMemberRowViewModel row)
     {
-        // Remove is disabled (CanExecute) for a rule-matched row, so CollectionItemId is always set
-        // here in practice - the null-check is a defensive no-op backstop, not the primary guard.
         if (row.CollectionItemId is int itemId)
         {
             Members.Remove(row);
@@ -675,10 +621,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         Members.Move(index, newIndex);
     }
 
-    /// <summary>
-    /// Drag-and-drop: puts <paramref name="dragged"/> where <paramref name="target"/> is. Rule-matched rows have no place in the manual order,
-    /// so a drag from or onto one does nothing (they stay where the rule puts them).
-    /// </summary>
     public void MoveMemberTo(CollectionMemberRowViewModel dragged, CollectionMemberRowViewModel target)
     {
         if (ReferenceEquals(dragged, target) || dragged.IsRuleMatched || target.IsRuleMatched)
@@ -696,9 +638,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         Members.Move(from, to);
     }
 
-    /// <summary>
-    /// Sorts the manual rows only (rule-matched rows keep their positions); buffered like every other edit here, so Cancel undoes it.
-    /// </summary>
     public void SortMembers(CollectionMemberSort sort)
     {
         var slots = Enumerable.Range(0, Members.Count).Where(i => !Members[i].IsRuleMatched).ToList();
@@ -712,7 +651,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
             _ => manual.OrderBy(r => r.DisplayTitle, comparer),
         };
 
-        // The wanted final order: the same list with only the manual slots refilled in sorted order.
         var sorted = ordered.ToList();
         var desired = Members.ToList();
         for (int n = 0; n < slots.Count; n++)
@@ -738,7 +676,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
             SortMembers(sort);
         }
 
-        // The menu row that raised this lives inside the popup: close it after the click has finished routing, not inside it.
         Avalonia.Threading.Dispatcher.UIThread.Post(() => IsSortMenuOpen = false);
     }
 
@@ -771,11 +708,8 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
             CollectionService.RemoveItem(context, itemId);
         }
 
-        // After the removals: SetIdentity drops a cover member id that is no longer one of this collection's items.
         CollectionService.SetIdentity(context, collectionId, NullIfEmpty(IconGlyph), CoverStyle, _coverMemberItemId, IsPinned);
 
-        // Rule-matched rows (CollectionItemId null) aren't part of the manual order at all - only
-        // real CollectionItem rows are reordered here.
         var manualOrder = Members.Where(m => m.CollectionItemId is not null).Select(m => m.CollectionItemId!.Value).ToList();
         if (manualOrder.Count > 0)
         {
@@ -789,12 +723,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
     private void Cancel() => _goBack();
 
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
-
-    // --- Rule slots (docs/superpowers/specs/2026-08-30-smart-collections-design.md) - up to three
-    // independent SmartList rules, one per target kind, whose live matches union with the manual
-    // members above (CollectionResolver.GetMembers). Each slot is set/cleared immediately (like the
-    // Related Collections section below), not buffered into Save - picking a rule is a structural
-    // change to what the collection *is*, not a property edit worth an accidental-Cancel undo. ---
 
     public ObservableCollection<SmartListOption> IssueSmartLists { get; } = new();
 
@@ -814,10 +742,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
     [NotifyPropertyChangedFor(nameof(SelectedNovelSmartListText))]
     private SmartListOption? _selectedNovelSmartList;
 
-    // --- SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-
-    // plan.md). SmartList names are user-defined and may collide - first match by name wins
-    // (accepted; see the plan doc). Empty text clears the rule slot's picker selection (the Set
-    // button is what actually persists it, so this matches the old placeholder behavior).
     public IReadOnlyList<string> IssueSmartListNames => IssueSmartLists.Select(o => o.Name).ToList();
 
     public IReadOnlyList<string> SeriesSmartListNames => SeriesSmartLists.Select(o => o.Name).ToList();
@@ -943,14 +867,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         }
     }
 
-    // --- Related Collections (Collection-to-Collection relations, e.g. "these two collections are
-    // the same fictional universe") - byte-for-byte DetailTabsViewModel's MediaRelation add/remove
-    // section, just against CollectionRelationResolver/context.Collections instead of
-    // MediaRelationResolver/context.Series. Immediate-write like that section (not part of the
-    // buffered Save/Cancel flow above), same rationale: a relation isn't a property of *this*
-    // collection's own row, it's a fact about two collections that should persist the moment it's
-    // asserted, same as MediaRelation never waited for a Detail-page "Save" either. ---
-
     public ObservableCollection<RelatedCollectionChip> RelatedCollections { get; } = new();
 
     private void RefreshRelatedCollections(PaperbunkrDbContext context, int collectionId)
@@ -972,7 +888,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
 
     public static IReadOnlyList<RelationTypeOption> RelationTypeOptions => RelationTypeOption.All;
 
-    /// <summary>Relation-type labels for the string-only <c>SuggestBox</c> pickers - unique per value.</summary>
     public static string[] RelationTypeNames { get; } = RelationTypeOption.All.Select(o => o.Label).ToArray();
 
     [ObservableProperty]
@@ -984,9 +899,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
     [ObservableProperty]
     private RelationType _selectedRelationType = RelationType.Related;
 
-    /// <summary>Bound to the ComboBox's SelectedItem, not SelectedValue/SelectedValueBinding - see
-    /// DetailTabsViewModel.SelectedRelationTypeOption's own doc comment for why (a real, permanent
-    /// XAML binding-resolution bug in this Avalonia version, not tooling noise).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedRelationTypeOptionText))]
     private RelationTypeOption _selectedRelationTypeOption = RelationTypeOptions.First(o => o.Type == RelationType.Related);
@@ -1018,9 +930,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
 
     partial void OnRelationSearchQueryChanged(string value) => SearchRelationCandidates();
 
-    /// <summary>No "create new" row here (unlike the Add-to-Collection picker's <c>CollectionSearchResult.IsNew</c>) -
-    /// a relation always names an existing collection on the other end, same as the Series relation
-    /// picker only ever searches real series.</summary>
     [RelayCommand]
     private void SearchRelationCandidates()
     {
@@ -1072,16 +981,6 @@ public partial class CollectionPropertiesScreenViewModel : ViewModelBase, IConte
         CollectionRelationResolver.Remove(context, chip.CollectionRelationId);
         RefreshRelatedCollections(context, currentCollectionId);
     }
-
-    // --- Related (Series-node MediaRelation edges, docs/superpowers/specs/2026-08-30-media-
-    // relation-collection-nodes-design.md) - a Collection can now sit on one side of a typed
-    // MediaRelation with a Series on the other (e.g. "this omnibus is a Crossover tying into this
-    // standalone series"). Structurally parallel to "Related Collections" above, distinctly named
-    // to avoid colliding with it, and deliberately Series-only in its search: a Collection↔
-    // Collection match found here would just be rejected by MediaRelationResolver.TryCreate (that's
-    // "Related Collections"'/CollectionRelation's job), so scoping the search up front avoids a
-    // confusing "found it, but can't add it" dead end. Same immediate-write posture as "Related
-    // Collections" - not part of the buffered Save/Cancel flow. ---
 
     public ObservableCollection<RelatedSeriesChip> RelatedSeries { get; } = new();
 

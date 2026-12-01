@@ -6,12 +6,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Remembers the result of the last explicit connection check per provider (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md,
-/// "Persistence of check results"): <c>connection-status.json</c> next to the database, so a database-path override moves it too. A cache, not a
-/// source of truth - a file that cannot be read is treated as empty, and writes go through a temporary file so a crash cannot leave a half-written one.
-/// No EF migration.
-/// </summary>
 public sealed class ConnectionStatusStore
 {
     private const int CurrentVersion = 1;
@@ -59,7 +53,6 @@ public sealed class ConnectionStatusStore
         return result;
     }
 
-    /// <summary>Stores <paramref name="check"/> for <paramref name="providerId"/>, keeping every other provider's last result. Best effort: a failed write is swallowed, since losing a cached status must never break the page.</summary>
     public void Record(string providerId, ConnectionCheck check)
     {
         var all = new Dictionary<string, StoreEntry?>(StringComparer.OrdinalIgnoreCase);
@@ -72,7 +65,6 @@ public sealed class ConnectionStatusStore
         Write(all);
     }
 
-    /// <summary>Forgets a provider's last result (a fresh sign-in or a disconnect supersedes it).</summary>
     public void Remove(string providerId)
     {
         var existing = Load();
@@ -109,7 +101,6 @@ public sealed class ConnectionStatusStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            // A cache - nothing to recover.
         }
     }
 

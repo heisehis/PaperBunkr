@@ -8,7 +8,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Persists user-selected series artwork separately from issue covers.</summary>
 public sealed class SeriesCoverService
 {
     public bool TrySetCustomCover(int seriesId, string sourcePath)

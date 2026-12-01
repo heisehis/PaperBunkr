@@ -2,11 +2,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// Where a command shows (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §E): with no
-/// <c>menus</c> attribute nothing changes from before 4.5; with one, exactly the listed menus. The manifest's <c>menus</c>/<c>toolbar</c>
-/// reach the command through the real manifest reader.
-/// </summary>
 public sealed class CommandMenuPlacementTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "pb-menus-" + Guid.NewGuid().ToString("N"));

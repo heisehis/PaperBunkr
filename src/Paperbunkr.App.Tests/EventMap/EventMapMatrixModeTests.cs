@@ -4,8 +4,6 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>M3 (docs/superpowers/specs/2026-11-11-continuity-matrix-rollcall-design.md §1 and §3): the Map | Matrix sub-switch and the
-/// roll-call panel's hide / show-all / reset / search behaviour, on the view model.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class EventMapMatrixModeTests
 {

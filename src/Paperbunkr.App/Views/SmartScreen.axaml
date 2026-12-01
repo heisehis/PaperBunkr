@@ -13,8 +13,6 @@
 
     <UserControl.Styles>
 
-        <!-- conditionPicker: rule-builder SuggestBox. Brush/radius setters ride the ControlTheme's
-             TemplateBindings to PART_TextBox; the inner padding needs the /template/ selector. -->
         <Style Selector="controls|SuggestBox.conditionPicker">
             <Setter Property="Background" Value="{DynamicResource PbChromeBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -25,14 +23,12 @@
         <Style Selector="controls|SuggestBox.conditionPicker /template/ TextBox#PART_TextBox">
             <Setter Property="Padding" Value="10,4" />
         </Style>
-        <!-- Surface, border and shape come from the shared underlined-field style (2026-10-19 UI polish foundation §4). -->
         <Style Selector="TextBox.conditionValue">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Padding" Value="10,4" />
             <Setter Property="MinWidth" Value="120" />
         </Style>
 
-        <!-- NOT / Aa toggles on a condition row -->
         <Style Selector="ToggleButton.conditionFlag">
             <Setter Property="Background" Value="{DynamicResource PbChromeBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -51,10 +47,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
         </Style>
 
-        <!-- And/Or toggle at the top of a group card -->
-
-
-        <!-- Matches Button.card in LibraryScreen.axaml - transparent hit-target wrapper. -->
         <Style Selector="Button.resultCard">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -62,9 +54,6 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
 
-        <!-- Matches Border.issueTile in DetailTabs.axaml exactly (docs/superpowers/specs/
-             2026-08-09-smart-lists-results-view-design.md) - same visual, no selection state since
-             results here are read-only/click-to-navigate. -->
         <Style Selector="Border.resultTile">
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -75,10 +64,6 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <!-- Recursive group card: the nested ItemsControl below references this same key, so an
-             arbitrarily deep AND/OR tree renders (docs/superpowers/specs/2026-08-28-smartlist-
-             engine-v2-design.md §2). A single non-nested group renders as a flat pill list,
-             exactly like the pre-v2 UI. -->
         <DataTemplate x:Key="GroupCardTemplate" x:DataType="vm:SmartListGroupViewModel">
             <Border Classes="card" Margin="0,0,0,10">
                 <StackPanel Spacing="10">
@@ -97,8 +82,6 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:SmartListConditionViewModel">
                                 <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
-                                    <!-- Fixed field/operator widths and the remove button in its own column, so every row's controls and ✕
-                                         line up (they followed each row's own text widths, 2026-10-20 UI polish). -->
                                     <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
                                         <ToggleButton Classes="conditionFlag" Content="NOT" IsChecked="{Binding Not}"
@@ -152,7 +135,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- Nested group cards (recursive: same template key). -->
                     <ItemsControl ItemsSource="{Binding ChildGroups}" Margin="16,0,0,0"
                                   ItemTemplate="{StaticResource GroupCardTemplate}" />
 
@@ -186,7 +168,6 @@
 
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <!-- Row 0: pinned top band - title/subtitle + Duplicate/Save. -->
         <StackPanel Grid.Row="0">
             <Grid ColumnDefinitions="*,Auto" Margin="24,20,24,16">
                 <StackPanel Grid.Column="0" VerticalAlignment="Bottom">
@@ -211,7 +192,6 @@
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" />
         </StackPanel>
 
-        <!-- Row 1: pinned stat row - stays visible while row 2 scrolls. -->
         <StackPanel Grid.Row="1">
             <Border Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
                     BorderThickness="1" CornerRadius="{StaticResource PbRadiusChip}" Padding="12,6" HorizontalAlignment="Left" Margin="24,16,24,16">
@@ -227,7 +207,6 @@
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" />
         </StackPanel>
 
-        <!-- Row 2: scrolling content - condition builder, Cancel/Apply, results. -->
         <ScrollViewer Grid.Row="2">
         <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="24,24,24,40">
 
@@ -279,9 +258,6 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- Series/Novel result grids (docs/superpowers/specs/2026-08-30-smart-collections-
-                     design.md) - only one of the three results grids is ever populated at a time,
-                     matching whichever target kind the active list is. -->
                 <ItemsControl x:Name="SeriesResultsList" ItemsSource="{Binding SeriesResults}" Margin="0,32,0,0"
                               controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}"
                               IsVisible="{Binding HasSeriesResults}">
@@ -335,10 +311,6 @@
         </StackPanel>
         </ScrollViewer>
 
-        <!-- ============ Grouped Review overlay (docs/superpowers/specs/2026-09-05-plugin-grouped-
-             review-and-scan-alerts-design.md §3) - a CreateBookList plugin command returning
-             grouped data opens this instead of the flat Results grid above. Same backdrop/
-             floatingPanel pattern as LibraryScreen's Add-issue overlay. ============ -->
         <Border Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding IsGroupedReviewOpen}" Background="#B0000000"
                 PointerPressed="OnGroupedReviewBackdropPressed" />
         <Border x:Name="GroupedReviewPanel" Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding IsGroupedReviewOpen}" Classes="floatingPanel"
@@ -405,7 +377,6 @@
             </DockPanel>
         </Border>
 
-        <!-- "New Smart List" gallery (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.2) -->
         <views:SmartTemplateGallery Grid.Row="0" Grid.RowSpan="3" DataContext="{Binding Gallery}" />
     </Grid>
 </UserControl>

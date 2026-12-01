@@ -9,12 +9,9 @@
              x:Class="Paperbunkr.App.Views.SmartTemplateGallery"
              x:DataType="vm:SmartTemplateGalleryViewModel">
 
-    <!-- The "New Smart List" gallery (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.2): kind tabs, a card grid with
-         "Blank list" first, each template's rules as chips, and a Create button. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsChrome.axaml" />
 
-        <!-- Cards fill their grid cell; the gaps come from the UniformGrid's own spacing, so every row and column gap is the same 12 px. -->
         <Style Selector="Button.clickCard">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -22,7 +19,6 @@
     </UserControl.Styles>
 
     <controls:OverlayShell IsOpen="{Binding IsOpen}" CloseCommand="{Binding CloseCommand}" CloseButtonAutomationId="SmartTemplateGalleryCloseButton">
-        <!-- The card list scrolls itself; the kind tabs stay put above it. -->
         <controls:DialogCard Title="New smart list" Size="Large" IsBodyScrollable="False" Margin="40" KeyboardNavigation.TabNavigation="Cycle"
                              AutomationProperties.AutomationId="SmartTemplateGallery">
             <Grid RowDefinitions="Auto,*" RowSpacing="12">

@@ -9,12 +9,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// <see cref="ContinuityPageViewModel"/> (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Continuity page"). The
-/// first half carries over the old screen's continuity tests (members, add/remove through <see cref="ContinuityResolver"/>, notes,
-/// order, bulk select, compare, reading list, delete); the rest covers the overview: runs, events in order, attention, Continue, the
-/// Custom order and merging.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContinuityPageViewModelTests : ContinuityScreenTestBase
 {
@@ -48,7 +42,7 @@ public class ContinuityPageViewModelTests : ContinuityScreenTestBase
         Assert.Equal(2, page.Members.Count);
         using (var c = PaperbunkrDb.CreateContext())
         {
-            Assert.Single(ContinuityResolver.GetOtherSeriesSharingContinuity(c, avengers));   // the path the Related tab uses sees it
+            Assert.Single(ContinuityResolver.GetOtherSeriesSharingContinuity(c, avengers));
         }
 
         page.RemoveSeriesCommand.Execute(page.Members.Single(m => m.SeriesId == xmen));
@@ -96,22 +90,22 @@ public class ContinuityPageViewModelTests : ContinuityScreenTestBase
         var page = Open(continuityId);
         page.UseCustomOrderCommand.Execute(null);
 
-        page.MoveSeriesTo(page.Members[0], 2);                // drag the first poster to the end
+        page.MoveSeriesTo(page.Members[0], 2);
         Drain();
         Assert.Equal(new[] { b, c, a }, page.Members.Select(m => m.SeriesId));
 
-        page.MoveSeriesEarlierCommand.Execute(page.Members[2]);    // Ctrl+← on it
+        page.MoveSeriesEarlierCommand.Execute(page.Members[2]);
         Drain();
         Assert.Equal(new[] { b, a, c }, page.Members.Select(m => m.SeriesId));
         Assert.Equal(new[] { b, a, c }, page.CustomPosters.Select(p => p.Card!.SeriesId));
 
-        Assert.Equal(new[] { b, a, c }, Open(continuityId).Members.Select(m => m.SeriesId));     // the order is stored
+        Assert.Equal(new[] { b, a, c }, Open(continuityId).Members.Select(m => m.SeriesId));
         var screen = CreateScreen();
         var again = Open(continuityId, screen);
         again.UseCustomOrderCommand.Execute(null);
         screen.LoadContinuity(SeedContinuity("Other"));
         screen.LoadContinuity(continuityId);
-        Assert.True(again.IsCustomOrder);                     // Custom is remembered for the session
+        Assert.True(again.IsCustomOrder);
     }
 
     [Fact]
@@ -147,7 +141,7 @@ public class ContinuityPageViewModelTests : ContinuityScreenTestBase
         var page = Open(e616);
 
         Assert.Equal("Ultimate", Assert.Single(page.OverlappingContinuities).Name);
-        page.ToggleCompareCommand.Execute(null);                // opens on the first overlapping continuity
+        page.ToggleCompareCommand.Execute(null);
 
         Assert.True(page.HasComparison);
         Assert.Equal("Avengers", Assert.Single(page.SharedSeries).Name);
@@ -169,7 +163,7 @@ public class ContinuityPageViewModelTests : ContinuityScreenTestBase
         page.MergeConfirm!.TriggerCommand.Execute(null);
         using (var c = PaperbunkrDb.CreateContext())
         {
-            Assert.NotNull(c.Continuities.Find(source));       // the first click only arms it
+            Assert.NotNull(c.Continuities.Find(source));
         }
 
         page.MergeConfirm!.TriggerCommand.Execute(null);
@@ -198,8 +192,6 @@ public class ContinuityPageViewModelTests : ContinuityScreenTestBase
         Assert.NotNull(created.ContinuityId);
     }
 
-    /// <summary>Story order is the default (docs/superpowers/specs/2026-09-28-reading-lists-build-from-events-design.md §2): the list reads
-    /// like the continuity map - with no events, that is the map's year blocks - and stays linked for Rebuild.</summary>
     [Fact]
     public void CreateReadingList_DefaultsToStoryOrder_LabelledLikeTheMap()
     {
@@ -233,8 +225,6 @@ public class ContinuityPageViewModelTests : ContinuityScreenTestBase
         Assert.Equal(keep, screen.ActiveContinuityId);
         Assert.Equal("Alpha", page.Name);
     }
-
-    // --- The overview ---
 
     [Fact]
     public void Runs_JoinContinuedSeries_OldestFirst_AndTheRestAreStandalone()
@@ -291,7 +281,7 @@ public class ContinuityPageViewModelTests : ContinuityScreenTestBase
         Assert.Equal((issues[1], war), opened);
 
         page.OpenEventMapCommand.Execute(page.EventsInOrder[1]);
-        Assert.True(screen.IsContinuitySelected);             // deferred: the row is on the page this swaps out
+        Assert.True(screen.IsContinuitySelected);
         Drain();
         Assert.Equal(war, screen.ActiveEventId);
         Assert.True(screen.IsMapView);

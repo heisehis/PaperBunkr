@@ -5,18 +5,13 @@ using Xunit;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="TrackerSyncResolver"/>'s conflict rule and remote-apply logic in isolation -
-/// no HTTP, no database, matching this codebase's "pure Data-layer logic gets exhaustive tests, the
-/// ViewModel wiring around it doesn't need its own copy" precedent.
-/// </summary>
 public class TrackerSyncResolverTests
 {
     [Theory]
-    [InlineData(5, 10, true)]   // remote further along -> remote wins
-    [InlineData(10, 5, false)]  // local further along -> local wins (push)
-    [InlineData(null, 3, true)] // no local progress at all -> remote wins
-    [InlineData(3, null, false)] // no remote progress -> local wins
+    [InlineData(5, 10, true)]
+    [InlineData(10, 5, false)]
+    [InlineData(null, 3, true)]
+    [InlineData(3, null, false)]
     public void RemoteWins_ComparesChapterProgressFirst(int? localProgress, int? remoteProgress, bool expected)
     {
         var remote = new TrackerRemoteEntry(ReadingStatus.Reading, remoteProgress);

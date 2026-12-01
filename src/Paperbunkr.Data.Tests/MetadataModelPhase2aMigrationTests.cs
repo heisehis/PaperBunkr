@@ -5,14 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>MetadataModelPhase2aMetadataProposals</c> migration against a real SQLite
-/// database carrying pre-migration data (docs/superpowers/specs/2026-08-17-metadata-model-phase2a-
-/// metadata-proposals-design.md) - purely additive schema (new table + one new column with a DB
-/// default on the existing <c>AppSettings</c> singleton row), so unlike Phase 1's migration this
-/// doesn't need a hand-verified raw-SQL backfill, but existing rows surviving untouched and the new
-/// column's default applying correctly still need real coverage, not just an assumption.
-/// </summary>
 public class MetadataModelPhase2aMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260817112016_MetadataModelPhase1CanonicalMetadata";
@@ -63,8 +55,6 @@ public class MetadataModelPhase2aMigrationTests : IDisposable
 
         using (var context = CreateContext())
         {
-            // Pre-existing rows are untouched - this migration adds a table and a defaulted column,
-            // it doesn't rewrite anything.
             var issue = context.Issues.Include(i => i.MetadataProposals).Single(i => i.Number == "1");
             Assert.Empty(issue.MetadataProposals);
 
@@ -73,7 +63,6 @@ public class MetadataModelPhase2aMigrationTests : IDisposable
 
             Assert.Empty(context.MetadataProposals);
 
-            // New table's real shape - insert/read round-trip via EF, not just "the table exists".
             context.MetadataProposals.Add(new MetadataProposal
             {
                 IssueId = issue.Id,

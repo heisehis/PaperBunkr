@@ -18,11 +18,6 @@ using Paperbunkr.App.ViewModels.Home;
 
 namespace Paperbunkr.App.Views.Home;
 
-/// <summary>
-/// Home's public layout contract (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 4; design doc sections 8.3
-/// and 8.4): the host components a theme's "Home" layout may place, the values it may show and the commands it may trigger. Everything a
-/// layout can do on Home is listed here. Removing or re-meaning an entry is a breaking change: bump <see cref="ThemeLayoutContract.Version"/>.
-/// </summary>
 public static class HomeLayoutContract
 {
     public const string Masthead = "Home.Masthead";
@@ -59,7 +54,6 @@ public static class HomeLayoutContract
             ["home.customize"] = "Open Preferences at the Home section settings.",
         },
 
-        // Whatever a theme does with Home, the user can still search and still reach their sections.
         RequiredAnyOf = new IReadOnlyList<string>[]
         {
             new[] { Masthead, Search },
@@ -86,7 +80,6 @@ public static class HomeLayoutContract
         _ => null,
     };
 
-    /// <summary>Builds a new instance of the host component a slot node names. The components bind to the HomeScreenViewModel they inherit.</summary>
     public static Control? CreateSlot(ThemeLayoutNode node) => node.Type switch
     {
         Masthead => new HomeMasthead(),
@@ -105,8 +98,6 @@ public static class HomeLayoutContract
         AutomationProperties.SetAutomationId(box, "HomeSearchBox");
         AutomationProperties.SetName(box, "Search the library");
 
-        // Enter in the box commits the search: the box's own key, same as the built-in masthead. (A KeyBinding built in code has no
-        // data context to bind its command against, so this is a plain handler.)
         box.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter && box.DataContext is HomeScreenViewModel { SearchCommand: { } search } && search.CanExecute(null))
@@ -137,10 +128,6 @@ public static class HomeLayoutContract
     }
 }
 
-/// <summary>
-/// One Home section by key (the "Home.Section" host component), using the same per-section templates as the full list. Shows nothing while
-/// the user has that section hidden or it has nothing to show - a layout places sections; the user still decides which ones exist.
-/// </summary>
 public sealed class HomeSectionSlot : ContentControl
 {
     public static readonly StyledProperty<string> SectionKeyProperty = AvaloniaProperty.Register<HomeSectionSlot, string>(nameof(SectionKey), string.Empty);
@@ -184,7 +171,6 @@ public sealed class HomeSectionSlot : ContentControl
         Attach(DataContext as HomeScreenViewModel);
     }
 
-    /// <summary>The section templates live in HomeSections' resources; one unshown instance is kept only to look them up.</summary>
     private IDataTemplate? Lookup(string resourceKey) => (_templates ??= new HomeSections()).Lookup(resourceKey);
 
     private void Attach(HomeScreenViewModel? vm)

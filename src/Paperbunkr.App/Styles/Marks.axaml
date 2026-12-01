@@ -2,21 +2,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Paperbunkr.App.Controls"
         xmlns:fi="using:FluentIcons.Avalonia">
-    <!--
-        BrandMark (docs/superpowers/specs/2026-08-28-brand-metadata-iconography-design.md §1) - the
-        one control every brand / metadata mark surface uses. Code-only TemplatedControl
-        (Controls/BrandMark.cs); this implicit ControlTheme is its template, same pattern as SplitText
-        in Styles/Typography.axaml. The control resolves everything and exposes ready-to-bind outputs
-        (ImageSource / Glyph / Label / ChipBackground + Is* flags) - the template just switches on them.
-    -->
-    <!-- Publisher logo laid straight on a cover tile (Library grids), no badge pill behind it: bigger
-         so it reads, and a soft shadow instead of a backdrop so a tinted / plain-text mark still
-         reads on a light cover (raster logos carry their own contrast plate already). -->
     <Style Selector="controls|BrandMark.coverLogo">
         <Setter Property="MarkSize" Value="22" />
         <Setter Property="MaxMarkWidth" Value="54" />
         <Setter Property="EnsureContrast" Value="True" />
-        <!-- 6 px from the cover edge, the same inset as the count/rating/read pills in the other corners (2026-10-20 Library pass Q4). -->
         <Setter Property="Margin" Value="6" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Top" />
@@ -33,17 +22,12 @@
                 <ControlTemplate>
                     <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
 
-                        <!-- Bitmap is already aspect-correct (SvgMarkRenderer fits longest side to
-                             2*MarkSize); Height drives display, wide wordmarks stay wide. -->
                         <Image Source="{TemplateBinding ImageSource}"
                                Height="{TemplateBinding MarkHeight}" Stretch="Uniform"
                                VerticalAlignment="Center"
                                RenderOptions.BitmapInterpolationMode="HighQuality"
                                IsVisible="{TemplateBinding IsBareImage}" />
 
-                        <!-- CE publisher raster (PNG/JPG): drawn as-is on a contrast plate picked from
-                             its own pixels (PlateBrush null = opaque image, no plate). Small squircle
-                             radius, not an oval (feedback: no oval pills). -->
                         <Border IsVisible="{TemplateBinding IsPlatedImage}" VerticalAlignment="Center"
                                 CornerRadius="{DynamicResource PbRadiusSm}" Padding="1.5" ClipToBounds="True"
                                 Background="{TemplateBinding PlateBrush}">

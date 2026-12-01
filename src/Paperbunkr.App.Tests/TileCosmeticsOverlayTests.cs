@@ -10,13 +10,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md #1/#2 - the progress math on the two
-/// Library row models, and ground-truth rendering of <see cref="TileCosmeticsOverlay"/> (spine edge,
-/// progress bar rules) via a real Skia-backed headless frame, the same approach
-/// <see cref="MatrixRainOverlayRenderTests"/> uses because a control that draws nothing passes every
-/// non-rendering unit test.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class TileCosmeticsOverlayTests
 {
@@ -41,7 +34,6 @@ public class TileCosmeticsOverlayTests
         Assert.Equal(1.0, read.ReadFraction);
         Assert.True(read.IsFinished);
 
-        // Out-of-range data can't overdraw the ring.
         var over = new IssueListRow { SeriesName = "S", Title = "T", CoverBrush = Brushes.Black, ReadPercentage = 140 };
         Assert.Equal(1.0, over.ReadFraction);
     }
@@ -58,7 +50,7 @@ public class TileCosmeticsOverlayTests
     [InlineData(10, 0, 1.0, true)]
     [InlineData(10, 4, 0.6, false)]
     [InlineData(10, 10, 0.0, false)]
-    [InlineData(0, 0, 0.0, false)] // an empty series is not "finished"
+    [InlineData(0, 0, 0.0, false)]
     public void SeriesCard_ReadFraction_IsIssuesReadOverTotal(int issueCount, int unread, double fraction, bool finished)
     {
         var card = new SeriesCardSample
@@ -97,10 +89,10 @@ public class TileCosmeticsOverlayTests
     }
 
     [Theory]
-    [InlineData(0.0, false, false)]   // nothing read: no bar
-    [InlineData(0.4, false, true)]    // in progress: bar
-    [InlineData(1.0, false, false)]   // everything opened: no bar either, the badge speaks
-    [InlineData(1.0, true, false)]    // finished
+    [InlineData(0.0, false, false)]
+    [InlineData(0.4, false, true)]
+    [InlineData(1.0, false, false)]
+    [InlineData(1.0, true, false)]
     [InlineData(0.4, true, false)]
     public void ProgressBar_ShowsOnlyWhileInProgress(double fraction, bool finished, bool expected)
     {
@@ -208,7 +200,6 @@ public class TileCosmeticsOverlayTests
         }
     }
 
-    /// <summary>Average of the three colour channels at (x, y) - channel-order independent, white = 255.</summary>
     private static int Brightness(WriteableBitmap bitmap, int x, int y)
     {
         using var fb = bitmap.Lock();

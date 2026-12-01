@@ -8,19 +8,12 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="SkiaBitmapConverter.ShareSkImage"/>: the reader's zero-copy route from a decoded page to the Skia image it draws
-/// with a colour filter (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md, 2026-10-08), and the reader's
-/// automatic memory budget. The sharing reads two non-public Avalonia members, so these tests are what will say so if an
-/// Avalonia upgrade moves them.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SharedSkImageTests
 {
     private const int Width = 8;
     private const int Height = 6;
 
-    /// <summary>An opaque BGRA page whose pixel (x, y) is blue = 10x, green = 20y, red = 200.</summary>
     private static Bitmap Page()
     {
         var pixels = new byte[Width * Height * 4];
@@ -65,8 +58,6 @@ public class SharedSkImageTests
 
         using var shared = SkiaBitmapConverter.TryShareSkImage(page);
 
-        // Null here means Avalonia moved Bitmap.PlatformImpl or ImmutableBitmap._image: the reader still works (it falls back
-        // to a copy), but every adjusted page costs a second full page of memory again. Update TryShareSkImage.
         Assert.NotNull(shared);
         AssertIsThePage(shared!);
     }
@@ -116,12 +107,12 @@ public class SharedSkImageTests
     }
 
     [Theory]
-    [InlineData(2, 128)]    // 64 MiB would be too small for a reading session: floor
+    [InlineData(2, 128)]
     [InlineData(4, 128)]
     [InlineData(8, 256)]
     [InlineData(12, 384)]
     [InlineData(16, 512)]
-    [InlineData(64, 512)]   // ceiling
+    [InlineData(64, 512)]
     public void ReaderAutoBudget_IsRamOver32_Between128And512Mebibytes(int ramGb, long expectedMib)
     {
         const long Mib = 1024 * 1024;
@@ -130,10 +121,10 @@ public class SharedSkImageTests
     }
 
     [Theory]
-    [InlineData(128, 112)]   // tiny limit: the whole display budget, never more than it
-    [InlineData(256, 128)]   // a quarter would be 56 MiB, too small to hold a strip's visible and margin bands
-    [InlineData(512, 128)]   // a quarter is 120 MiB: the floor still applies
-    [InlineData(1024, 248)]  // a quarter above the floor
+    [InlineData(128, 112)]
+    [InlineData(256, 128)]
+    [InlineData(512, 128)]
+    [InlineData(1024, 248)]
     public void StripBandCache_IsAQuarterOfTheDisplayBudget_ButNeverUnderItsFloor(int limitMb, long expectedMib)
     {
         Assert.Equal(expectedMib, ReaderMemoryBudget.Resolve(limitMb).BandBytes / (1024 * 1024));
@@ -142,7 +133,6 @@ public class SharedSkImageTests
     [Fact]
     public void StripBandCache_HoldsAnOrdinaryStripsResidentBands_OnTheAutoBudgetOfAn8GbMachine()
     {
-        // 800 px wide webtoon, 4,096-row bands: two visible, one margin each side, three prefetched.
         const long band = 800L * 4096 * 4;
         long auto = ReaderMemoryBudget.AutoFor(8L * 1024 * 1024 * 1024);
 
@@ -150,14 +140,14 @@ public class SharedSkImageTests
     }
 
     [Theory]
-    [InlineData(720, 135)]    // twelve bands of 11 MiB
+    [InlineData(720, 135)]
     [InlineData(800, 150)]
-    [InlineData(1600, 300)]   // raws and high-quality releases: twelve bands of 25 MiB
+    [InlineData(1600, 300)]
     [InlineData(2000, 375)]
-    [InlineData(6000, 512)]   // absurdly wide: the ceiling
+    [InlineData(6000, 512)]
     public void StripBandCache_GrowsWithTheStripsWidth_SoEveryBandThePlanKeepsFits(int stripWidth, long expectedMib)
     {
-        const int bandHeight = 4096; // ReaderImagePipeline.BandHeight
+        const int bandHeight = 4096;
         var budget = ReaderMemoryBudget.Resolve(256);
 
         long bytes = budget.BandBytesFor(stripWidth, bandHeight);

@@ -255,7 +255,7 @@ public class KitsuTrackerAdapterTests : IDisposable
         Assert.True(result);
         using var doc = System.Text.Json.JsonDocument.Parse(updateBody!);
         var variables = doc.RootElement.GetProperty("variables");
-        Assert.Equal(18, variables.GetProperty("rating").GetInt32()); // 4.5 * 4, clamped [2,20]
+        Assert.Equal(18, variables.GetProperty("rating").GetInt32());
         Assert.Equal("2026-09-18", variables.GetProperty("finishedAt").GetString());
     }
 
@@ -293,7 +293,7 @@ public class KitsuTrackerAdapterTests : IDisposable
         bool result = await adapter.PushEntryAsync(context, new TrackingLink { ExternalId = "42" }, payload, CancellationToken.None);
 
         Assert.True(result);
-        Assert.Equal(4, calls.Count); // find, create, refetch, update
+        Assert.Equal(4, calls.Count);
     }
 
     [Fact]

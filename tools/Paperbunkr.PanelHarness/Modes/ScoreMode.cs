@@ -8,12 +8,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.PanelHarness.Modes;
 
-/// <summary>
-/// Scores the app's panel pipeline against hand-labelled pages (docs/superpowers/specs/2026-11-07-panel-model-retraining-design.md, Scorer).
-/// Usage: --score SPLIT_DIR [--model PATH] [--label NAME] [--labels DIR] [--manifest PATH] [--webtoon-model] [--boxes-only] [--overlays]
-/// SPLIT_DIR holds <c>images/</c>; labels default to SPLIT_DIR/images/labels (where X-AnyLabeling exports YOLO); the manifest defaults to SPLIT_DIR/../manifest.csv.
-/// Writes DATA/scores/NAME.csv (one row per page) and NAME.md (the table for the design's Results). Read-only apart from that.
-/// </summary>
 internal static class ScoreMode
 {
     private sealed record Scored(ManifestRow Page, PageScore Score, double Ms, string Variant);
@@ -70,7 +64,6 @@ internal static class ScoreMode
 
             if (truth.Order is null)
             {
-                // Still scored on its boxes; it just doesn't count towards page-right or order-right.
                 noOrder.Add(id);
             }
 
@@ -83,7 +76,6 @@ internal static class ScoreMode
 
             if (!warmedUp)
             {
-                // The first call loads the model (about a second); keep it out of the timings.
                 PanelDetectionService.Detect(page, row.RightToLeft);
                 warmedUp = true;
             }
@@ -143,7 +135,6 @@ internal static class ScoreMode
         return sb.ToString();
     }
 
-    /// <summary>The Markdown table: one row per scoring group, plus a row for the model on tiled strips when it was run.</summary>
     public static string Table(string label, IReadOnlyList<(string Group, PageScore Score, double Ms)> rows, bool boxesOnly)
     {
         var sb = new StringBuilder();
@@ -165,7 +156,6 @@ internal static class ScoreMode
             double precision = matched + extra == 0 ? 1 : matched / (double)(matched + extra);
             double recall = truth == 0 ? 1 : matched / (double)truth;
             var ms = list.Select(r => r.Ms).OrderBy(v => v).ToList();
-            // Pages whose true order isn't recorded yet count for boxes only, so page-right and order-right are over the pages that have one.
             string page = boxesOnly || withOrder == 0 ? "-" : Pct(list.Count(r => r.Score.PageRight), withOrder) + (withOrder < n ? $" (of {withOrder})" : "");
             string order = boxesOnly || boxesRightWithOrder == 0 ? "-" : $"{Pct(orderRight, boxesRightWithOrder)} ({orderRight}/{boxesRightWithOrder})";
             sb.AppendLine($"| {g.Key} | {n} | {page} | {Pct(boxesRight, n)} | {order} | {Pct(precision)} | {Pct(recall)} | {Percentile(ms, 0.5):F0} | {Percentile(ms, 0.95):F0} |");
@@ -195,7 +185,6 @@ internal static class ScoreMode
         return sorted[lo] + ((sorted[hi] - sorted[lo]) * (rank - lo));
     }
 
-    /// <summary>True boxes in green (numbered in true order), detected boxes in red (numbered in detected order).</summary>
     private static void WriteWrongOverlay(SKBitmap page, PageTruth truth, PagePanels result, string path)
     {
         var boxes = new List<OverlayBox>();

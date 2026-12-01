@@ -8,9 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>Home screen's "Try This Reading List" card (docs/superpowers/specs/
-/// 2026-08-18-home-screen-design.md Module 5) - a synopsis/tags treatment for a
-/// <see cref="ReadingList"/>, not a per-issue or per-series card.</summary>
 public sealed class ReadingListSpotlightSample
 {
     public int ReadingListId { get; init; }

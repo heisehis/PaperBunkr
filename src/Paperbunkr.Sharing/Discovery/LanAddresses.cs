@@ -5,7 +5,6 @@ using Paperbunkr.Sharing.Server;
 
 namespace Paperbunkr.Sharing.Discovery;
 
-/// <summary>One network adapter as <see cref="LanAddresses"/> sees it (a snapshot, so the choice can be tested without real hardware).</summary>
 public sealed record NicSnapshot(
     string Name,
     string Description,
@@ -14,13 +13,6 @@ public sealed record NicSnapshot(
     bool HasGateway,
     IReadOnlyList<IPAddress> IPv4Addresses);
 
-/// <summary>
-/// The addresses other computers on the LAN can actually reach this one on. Windows reports an address for every adapter -
-/// Hyper-V / WSL switches, VirtualBox and VMware host-only adapters, Docker, Bluetooth, self-assigned 169.254 - and the mDNS
-/// library advertised all of them, while the browsing side takes the first IPv4 it receives. On a laptop that was often a
-/// virtual switch nobody else can reach, so "Add remote library" pre-filled an address that could not connect. The same list
-/// is shown in the host's Sharing settings so the user has the right address to type.
-/// </summary>
 public static class LanAddresses
 {
     private static readonly string[] VirtualMarkers =
@@ -28,10 +20,6 @@ public static class LanAddresses
         "Hyper-V", "vEthernet", "VirtualBox", "VMware", "WSL", "Docker", "Npcap", "Bluetooth", "Virtual Adapter", "Loopback",
     };
 
-    /// <summary>
-    /// Real, up, non-virtual adapters with a private IPv4 address. Adapters with a default gateway (the normal home/office LAN) come
-    /// first and are the only ones returned when there are any; otherwise every remaining candidate (a direct cable, a VPN) is returned.
-    /// </summary>
     public static IReadOnlyList<IPAddress> Select(IEnumerable<NicSnapshot> adapters)
     {
         var candidates = adapters
@@ -47,7 +35,6 @@ public static class LanAddresses
         return chosen.OrderBy(c => c.Rank).Select(c => c.Address).Distinct().ToList();
     }
 
-    /// <summary><see cref="Select"/> over this machine's adapters. Never throws: an empty list just means "no address to suggest".</summary>
     public static IReadOnlyList<IPAddress> Current()
     {
         try

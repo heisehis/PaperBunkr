@@ -19,17 +19,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Smart Lists screen, ported from SmartScreen.dc.html (Claude Design project 43c40b25). Loads a
-/// real <see cref="SmartList"/> (via <see cref="LoadSmartList"/>/<see cref="EnsureListLoaded"/>)
-/// and evaluates it live via <see cref="SmartListQueryBuilder"/> instead of the wireframe's
-/// hardcoded "Unread Salvage Noir" sample content — see
-/// docs/superpowers/specs/2026-08-06-smart-lists-design.md.
-///
-/// The rule builder is a nested AND/OR group tree (docs/superpowers/specs/2026-08-28-smartlist-
-/// engine-v2-design.md §2) rooted at <see cref="RootGroup"/>; a single-group list renders the same
-/// as the pre-v2 flat pill list.
-/// </summary>
 public partial class SmartScreenViewModel : ViewModelBase
 {
     private readonly Action<int> _goToSeries;
@@ -57,30 +46,19 @@ public partial class SmartScreenViewModel : ViewModelBase
         SeriesResults = new ObservableCollection<SeriesCardSample>();
         NovelResults = new ObservableCollection<BookCardSample>();
 
-        // Production (MainViewModel) passes false and lets GoSmart() call RefreshSidebar() on
-        // navigation instead - the ctor call did a full library load for every list's match count
-        // (its own comment below), ~1s+ on the UI thread during the frozen-splash startup window.
-        // Tests default to true.
         if (loadOnConstruction)
         {
             RefreshSidebar();
         }
     }
 
-    // "Missing Files"/"Duplicate Candidates" render under a separate Maintenance heading in the
-    // wireframe sidebar, matching the seed order in PaperbunkrDb.SeedSystemSmartLists. Both are
-    // Issue-kind built-ins - Series/Novel lists are always user-created (docs/superpowers/specs/
-    // 2026-08-30-smart-collections-design.md), so they only ever land in SeriesLists/NovelLists,
-    // never split into built-in/maintenance sub-groups.
     private static readonly string[] MaintenanceListNames = ["Missing Files", "Duplicate Candidates"];
 
     private int? _activeSmartListId;
     private SmartList? _workingList;
 
-    /// <summary>A user list is open for editing (a system list is read-only), so Ctrl+S has something to save.</summary>
     public bool CanSaveList => _workingList is not null && !IsReadOnly;
 
-    /// <summary>Any list is open, so Ctrl+D has something to duplicate.</summary>
     public bool CanDuplicateList => _workingList is not null;
     private IReadOnlyList<VirtualTagOption> _virtualTagOptions = [];
 
@@ -90,15 +68,6 @@ public partial class SmartScreenViewModel : ViewModelBase
     public ObservableCollection<SmartListSummary> SeriesLists { get; }
     public ObservableCollection<SmartListSummary> NovelLists { get; }
 
-    /// <summary>
-    /// Plugin API v2 CreateBookList hook (docs/superpowers/specs/2026-09-05-plugin-api-v2-remaining-
-    /// hooks-plan.md §6) - one entry per enabled command, computed fresh each time it's selected
-    /// (spec: "computed by scanning the whole library each time it's opened"), not backed by any
-    /// <see cref="SmartList"/> row. Doesn't fit <see cref="SmartListQueryBuilder"/>'s DB-row model at
-    /// all, so this is a parallel sidebar section rather than shoehorned into the existing ones.
-    /// Synthetic negative ids (never collide with a real <see cref="SmartList.Id"/>) map back to the
-    /// actual <see cref="Command"/> via <see cref="_pluginListCommands"/>.
-    /// </summary>
     public ObservableCollection<SmartListSummary> PluginLists { get; } = new();
 
     private readonly Dictionary<int, Command> _pluginListCommands = new();
@@ -107,8 +76,6 @@ public partial class SmartScreenViewModel : ViewModelBase
     private Command? _groupedReviewCommand;
 
     public bool HasPluginHost => _pluginHost is not null;
-
-    // --- Grouped Review overlay (docs/superpowers/specs/2026-09-05-plugin-grouped-review-and-scan-alerts-design.md §3) ---
 
     public ObservableCollection<PluginGroupRowViewModel> GroupedReviewRows { get; } = new();
 
@@ -120,7 +87,6 @@ public partial class SmartScreenViewModel : ViewModelBase
 
     private DispatcherTimer? _resolveArmRevertTimer;
 
-    /// <summary>Every non-kept book in every non-skipped group, right now - recomputed live as keep/skip choices change (each row's <c>onChanged</c> callback triggers this).</summary>
     public int GroupedReviewDeleteCount => GroupedReviewRows.Sum(r => r.DeleteCount);
 
     public bool HasGroupedReviewDeletions => GroupedReviewDeleteCount > 0;
@@ -152,12 +118,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         IsResolveArmed = false;
     }
 
-    /// <summary>
-    /// Two-step confirm inlined rather than reusing <see cref="TwoStepConfirm"/> directly - that
-    /// class's idle/armed labels are fixed at construction time, but this button's label carries a
-    /// live delete count that changes as the user toggles rows, so its content has to be computed,
-    /// not swapped between two fixed strings. Same 3-second arm/auto-revert timer shape though.
-    /// </summary>
     [RelayCommand]
     private async Task ResolveAll()
     {
@@ -205,7 +165,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Called once from <c>App.axaml.cs</c> after <see cref="PluginHostService.Initialize"/> - same pattern as <c>LibraryScreenViewModel.AttachHost</c>.</summary>
     public void AttachHost(PluginHostService host)
     {
         _pluginHost = host;
@@ -238,7 +197,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Runs the plugin command fresh and shows its returned issues as the current results - the CreateBookList counterpart to <see cref="LoadSmartList"/>.</summary>
     private async Task LoadPluginListAsync(int syntheticId)
     {
         if (_pluginHost is null || !_pluginListCommands.TryGetValue(syntheticId, out var command) || command.Environment is null)
@@ -262,12 +220,6 @@ public partial class SmartScreenViewModel : ViewModelBase
 
         if (result.ReturnValue is IEnumerable<PluginBookGroup> groups)
         {
-            // Grouped Review overlay (docs/superpowers/specs/2026-09-05-plugin-grouped-review-and-
-            // scan-alerts-design.md §2/§3) instead of the flat Results grid - Smart Lists' own
-            // sidebar/selection state underneath is left exactly as it was. No DB round-trip needed
-            // here - PaperbunkrApplication.GetLibraryBooks() (the real source of a CreateBookList
-            // script's Issue objects) already eager-loads Series, same as the flat-Issue branch below
-            // relies on.
             GroupedReviewRows.Clear();
             foreach (var group in groups)
             {
@@ -312,11 +264,6 @@ public partial class SmartScreenViewModel : ViewModelBase
                     IsUnread = issue.LastPageRead is null or 0,
                     CoverBrush = SeriesCardSample.CoverBrushFor(issue.Series!.Name),
                     CoverIssueId = issue.Id,
-                    // Real bug found while wiring the grouped branch above: AsyncCoverImage.SourceId
-                    // now binds CoverKey (a fingerprint string, docs/superpowers/specs/2026-08-27-
-                    // cover-thumbnail-identity-validation-design.md), not the CoverIssueId this
-                    // branch was still only setting - covers silently never rendered for a
-                    // flat-list plugin result. Same fix as the grouped branch.
                     CoverKey = CoverFingerprint.Stem(issue.Id, issue.FilePath, issue.FileSize),
                 });
             }
@@ -328,33 +275,17 @@ public partial class SmartScreenViewModel : ViewModelBase
         RefreshPluginLists();
     }
 
-    /// <summary>The root AND/OR group of the currently-open list (spec §2). Null until a list is loaded.</summary>
     [ObservableProperty]
     private SmartListGroupViewModel? _rootGroup;
 
-    /// <summary>
-    /// The list's actual matched issues (docs/superpowers/specs/
-    /// 2026-08-09-smart-lists-results-view-design.md) - previously only <see cref="MatchCountLabel"/>
-    /// was kept, even though <see cref="SmartListQueryBuilder.Build"/> always computed the full set.
-    /// </summary>
     public ObservableCollection<IssueCardSample> Results { get; }
 
-    /// <summary>Live matches for a Series-target list (docs/superpowers/specs/2026-08-30-smart-collections-design.md) - populated instead of <see cref="Results"/> when the active list's <see cref="SmartList.TargetKind"/> is <see cref="SmartListTargetKind.Series"/>.</summary>
     public ObservableCollection<SeriesCardSample> SeriesResults { get; }
 
-    /// <summary>Live matches for a Novel-target list - populated instead of <see cref="Results"/> when the active list's kind is <see cref="SmartListTargetKind.Novel"/>.</summary>
     public ObservableCollection<BookCardSample> NovelResults { get; }
 
-    /// <summary>
-    /// XAML's compiled-binding <c>!</c> negation needs a real <see langword="bool"/> - the results
-    /// collections have no bindable <c>Count</c>-as-bool, so this exists purely for the empty-state
-    /// <c>IsVisible</c> toggle, raised manually in <see cref="RecomputeMatchCount()"/> since
-    /// <see cref="ObservableCollection{T}"/> doesn't raise property-changed for a derived property.
-    /// Reflects whichever of the three results collections is active for the current list's kind.
-    /// </summary>
     public bool HasResults => Results.Count > 0 || SeriesResults.Count > 0 || NovelResults.Count > 0;
 
-    /// <summary>Per-kind visibility for the three results grids - only one is ever non-empty at a time (each RecomputeMatchCount overload clears the other two), but the view needs a real bool per grid to gate IsVisible.</summary>
     public bool HasIssueResults => Results.Count > 0;
 
     public bool HasSeriesResults => SeriesResults.Count > 0;
@@ -380,33 +311,20 @@ public partial class SmartScreenViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isReadOnly;
 
-    /// <summary>
-    /// Sidebar "Maintenance" group expand/collapse (P6 follow-up, docs/paperbunkr-todo.md) - the "▾"
-    /// caret next to that heading in MainWindow.axaml used to be a plain unbound TextBlock: it
-    /// looked like a working collapse toggle but did nothing at all, so the group was always shown
-    /// regardless. Real toggle now, matching the collapse affordance it always visually implied.
-    /// </summary>
     [ObservableProperty]
     private bool _isMaintenanceExpanded = true;
 
     [RelayCommand]
     private void ToggleMaintenance() => IsMaintenanceExpanded = !IsMaintenanceExpanded;
 
-    /// <summary>Loads the given smart list into the rule builder and refreshes the sidebar's live counts.</summary>
     public void LoadSmartList(int smartListId)
     {
         _loadGeneration++;
         ApplySmartList(ReadSmartList(smartListId));
     }
 
-    // Bumped by every load, so a background read that was overtaken by another load is dropped.
     private int _loadGeneration;
 
-    /// <summary>
-    /// What <see cref="EnsureListLoaded"/> does, with every query on a thread-pool thread (<see cref="ReadSmartList"/>): the
-    /// screen keeps what it showed until the list and the sidebar counts arrive. Logs and falls back to a synchronous load on
-    /// failure. The sidebar is refreshed by the load itself, so no separate <see cref="RefreshSidebar"/> is needed.
-    /// </summary>
     public async Task EnsureListLoadedAsync()
     {
         int generation = ++_loadGeneration;
@@ -430,8 +348,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Everything one smart-list load reads from the database, built by <see cref="ReadSmartList"/>.
-    /// <see cref="List"/> is null when there is no such list (or no list at all); the sidebar parts are still filled.</summary>
     private sealed record SmartLoad(
         int? SmartListId,
         SmartList? List,
@@ -441,14 +357,12 @@ public partial class SmartScreenViewModel : ViewModelBase
         SmartListQueryBuilder.LibrarySnapshot Snapshot,
         Dictionary<int, int> SeriesAndNovelCounts);
 
-    /// <summary>Every database read for one smart-list load, safe off the UI thread: no observable state touched.
-    /// A null <paramref name="smartListId"/> means "the first custom list, else the first list".</summary>
     private static SmartLoad ReadSmartList(int? smartListId)
     {
         using var context = PaperbunkrDb.CreateContext();
 
         smartListId ??= context.SmartLists
-            .OrderBy(s => s.IsSystem) // custom (false) lists first
+            .OrderBy(s => s.IsSystem)
             .ThenBy(s => s.SortOrder)
             .Select(s => (int?)s.Id)
             .FirstOrDefault();
@@ -461,11 +375,6 @@ public partial class SmartScreenViewModel : ViewModelBase
             .Select(t => new VirtualTagOption(t.Id, t.Name))
             .ToList();
 
-        // One library load feeds both the active Issue-kind list's Results and every Issue-kind
-        // list's sidebar count - opening the screen used to materialize the whole library twice
-        // (once here, once in RefreshSidebar) plus once more per sidebar list. Series/Novel lists
-        // are a newer, smaller surface (docs/superpowers/specs/2026-08-30-smart-collections-design.md)
-        // and don't share that batched-snapshot optimization - see RefreshSidebarCore.
         var all = context.SmartLists.OrderBy(s => s.SortOrder).ToList();
         var trees = LoadTrees(context, all);
         var issueTrees = trees.Where(t => t.TargetKind == SmartListTargetKind.Issue).ToList();
@@ -486,7 +395,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         return new SmartLoad(smartListId, list, virtualTags, all, issueTrees, snapshot, otherCounts);
     }
 
-    /// <summary>Puts a loaded list into the rule builder and refreshes the sidebar's counts. UI thread.</summary>
     private void ApplySmartList(SmartLoad load)
     {
         if (load.SmartListId is int requestedId)
@@ -535,16 +443,9 @@ public partial class SmartScreenViewModel : ViewModelBase
         RefreshSidebarCore(load.All, matchCounts);
     }
 
-    /// <summary>Loads each list's full nested condition tree (<see cref="SmartListTreeLoader"/>), dropping any that vanished.</summary>
     private static List<SmartList> LoadTrees(PaperbunkrDbContext context, IEnumerable<SmartList> lists) =>
         lists.Select(s => SmartListTreeLoader.LoadWithTree(context, s.Id)).OfType<SmartList>().ToList();
 
-    /// <summary>
-    /// Called on every navigation to the Smart screen. Re-loads the already-active list (so match
-    /// counts and results reflect whatever changed elsewhere - e.g. a CE migration - since the
-    /// last visit) or, on first visit, opens the first custom list, falling back to the first list
-    /// overall.
-    /// </summary>
     public void EnsureListLoaded()
     {
         if (_activeSmartListId is int activeId)
@@ -555,7 +456,7 @@ public partial class SmartScreenViewModel : ViewModelBase
 
         using var context = PaperbunkrDb.CreateContext();
         var firstId = context.SmartLists
-            .OrderBy(s => s.IsSystem) // custom (false) lists first
+            .OrderBy(s => s.IsSystem)
             .ThenBy(s => s.SortOrder)
             .Select(s => (int?)s.Id)
             .FirstOrDefault();
@@ -573,10 +474,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         var trees = LoadTrees(context, all);
         var issueTrees = trees.Where(t => t.TargetKind == SmartListTargetKind.Issue).ToList();
 
-        // One library load for every Issue-kind list's count, not one full-library materialization
-        // per list - the Smart screen open path was ~N of them. Series/Novel lists are evaluated
-        // individually below - a much smaller, newer surface that doesn't need that optimization yet
-        // (docs/superpowers/specs/2026-08-30-smart-collections-design.md).
         var matchCounts = SmartListQueryBuilder.MatchCounts(context, issueTrees);
         foreach (var seriesList in trees.Where(t => t.TargetKind == SmartListTargetKind.Series))
         {
@@ -637,15 +534,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Deletes a custom smart list (docs/superpowers/specs/2026-08-22-delete-functionality-design.md) -
-    /// never offered for a built-in/maintenance list (<see cref="SmartListSummary.DeleteConfirm"/> is
-    /// null for those). The list's <see cref="SmartList.RootGroup"/> and its whole condition tree
-    /// cascade with it (confirmed in <c>PaperbunkrDbContext.OnModelCreating</c>). Always calls
-    /// <see cref="RefreshSidebar"/> itself, even along the "fell back to another list" branch:
-    /// <see cref="EnsureListLoaded"/> only refreshes the sidebar as a side effect of successfully
-    /// loading *something*.
-    /// </summary>
     private void DeleteSmartList(int smartListId)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -658,11 +546,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         context.SmartLists.Remove(list);
         context.SaveChanges();
 
-        // Deferred: this command runs from the row's own TwoStepConfirm "Confirm" Button.Click
-        // still routing through the sidebar's own ItemsControl. RefreshSidebar (and EnsureListLoaded's
-        // own refresh) clears/rebuilds the very collection that row belongs to, which would detach it
-        // mid-route and crash Avalonia's detach walk with an ArgumentOutOfRangeException (see
-        // Paperbunkr.App.Controls.SuggestBox.Commit for the fully diagnosed case).
         Dispatcher.UIThread.Post(() =>
         {
             if (_activeSmartListId == smartListId)
@@ -675,18 +558,12 @@ public partial class SmartScreenViewModel : ViewModelBase
         });
     }
 
-    /// <summary>Staggered results-grid entrance (docs/superpowers/specs/2026-09-12-entrance-
-    /// animation-v2-design.md) - set true by both <see cref="RecomputeMatchCount()"/> overloads,
-    /// the one real funnel every results-repopulation path reaches: <see cref="LoadSmartList"/>'s
-    /// nav-in and the rule-tree editor's live <c>onChanged</c> condition-edit callback alike. Read
-    /// once per container preparation by <see cref="Controls.EntranceAnimation.Prepare"/>, not a
-    /// live binding, so ordinary scroll-driven virtualization recycling never replays it.</summary>
     [ObservableProperty]
     private bool _playEntranceAnimation;
 
     private void RecomputeMatchCount()
     {
-        PlayEntranceAnimation = false; // pulse: a one-shot entrance opens on a real false -> true change (Motion v2 D, Q19)
+        PlayEntranceAnimation = false;
         PlayEntranceAnimation = true;
 
         if (_workingList is null)
@@ -732,15 +609,9 @@ public partial class SmartScreenViewModel : ViewModelBase
             context, SmartListQueryBuilder.Flatten(_workingList.RootGroup).ToList()));
     }
 
-    /// <summary>
-    /// Evaluates the in-memory (possibly unsaved) working tree against <paramref name="snapshot"/>,
-    /// so results/count update as the user edits before Save persists anything. Takes a prebuilt
-    /// snapshot so <see cref="LoadSmartList"/> can share one library load between this and the
-    /// sidebar counts instead of materializing the library twice on every screen open.
-    /// </summary>
     private void RecomputeMatchCount(SmartListQueryBuilder.LibrarySnapshot snapshot)
     {
-        PlayEntranceAnimation = false; // pulse: a one-shot entrance opens on a real false -> true change (Motion v2 D, Q19)
+        PlayEntranceAnimation = false;
         PlayEntranceAnimation = true;
 
         if (_workingList is null)
@@ -763,7 +634,7 @@ public partial class SmartScreenViewModel : ViewModelBase
                 Title = string.IsNullOrWhiteSpace(issue.EffectiveNumber()) ? "#?" : $"#{issue.EffectiveNumber()}",
                 IsUnread = issue.LastPageRead is null or 0,
                 CoverBrush = SeriesCardSample.CoverBrushFor(issue.Series!.Name),
-                CoverIssueId = issue.Id, // lazy async decode via AsyncCoverImage - see IssueCardSample.CoverIssueId
+                CoverIssueId = issue.Id,
                 CoverKey = CoverFingerprint.Stem(issue.Id, issue.FilePath, issue.FileSize),
             });
         }
@@ -808,7 +679,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Top-level "+ Add condition" — appends to the root group, matching the pre-v2 flat-list affordance.</summary>
     [RelayCommand]
     private void AddCondition()
     {
@@ -837,9 +707,6 @@ public partial class SmartScreenViewModel : ViewModelBase
 
         existing.Name = ListName;
 
-        // Rebuild the persisted tree from the working copy without disturbing the root group row
-        // itself (severing a required 1:1 nav mid-save throws). Removing each direct child - a
-        // condition or a nested group - takes its whole subtree with it via the configured cascade.
         var root = existing.RootGroup;
         root.Mode = _workingList.RootGroup.Mode;
         context.SmartListConditions.RemoveRange(root.Conditions.ToList());
@@ -886,11 +753,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         LoadSmartList(clone.Id);
     }
 
-    /// <summary>
-    /// Imports a ComicRack smart list (<c>.cbl</c>) as a native smart list (docs/superpowers/specs/2026-10-04-smart-list-cbl-import-design.md) and opens it.
-    /// A reading-list <c>.cbl</c> is refused here - it would silently create a reading list from the Smart screen - and what could not be carried over is
-    /// reported as one Activity Center alert.
-    /// </summary>
     [RelayCommand]
     private async Task ImportComicRackList()
     {
@@ -977,11 +839,8 @@ public partial class SmartScreenViewModel : ViewModelBase
         LoadSmartList(list.Id);
     }
 
-    // --- Template gallery (docs/superpowers/specs/2026-10-06-smart-features-design.md §3.2) ---
-
     private SmartTemplateGalleryViewModel? _gallery;
 
-    /// <summary>The "New Smart List" gallery: the sidebar's three "+" buttons and Ctrl+N open it on their kind's tab.</summary>
     public SmartTemplateGalleryViewModel Gallery => _gallery ??= new SmartTemplateGalleryViewModel(CreateFromGallery);
 
     [RelayCommand]
@@ -993,10 +852,6 @@ public partial class SmartScreenViewModel : ViewModelBase
     [RelayCommand]
     private void OpenNovelGallery() => Gallery.Open(SmartListTargetKind.Novel);
 
-    /// <summary>
-    /// Makes the list the gallery asked for: a blank one (<paramref name="template"/> null) or an ordinary editable copy of a
-    /// template's rules, with nothing linking it back to the template. Opens it in the editor either way.
-    /// </summary>
     private void CreateFromGallery(SmartListTargetKind kind, SmartListTemplate? template)
     {
         if (template is null)
@@ -1031,12 +886,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Real anchor for <see cref="Models.ActivityLinkKind.PluginGroupedReview"/> - a scan alert's
-    /// "Review" link resolves here (docs/superpowers/specs/2026-09-05-plugin-grouped-review-and-
-    /// scan-alerts-design.md §4), driving straight to the same overlay a sidebar click already
-    /// opens for this exact command.
-    /// </summary>
     public async Task OpenPluginListByKey(string pluginKeyAndCommandKey)
     {
         string[] parts = pluginKeyAndCommandKey.Split('|', 2);
@@ -1054,7 +903,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         await LoadPluginListAsync(match.Key);
     }
 
-    /// <summary>Deep copy of a group tree with all Ids stripped, for Save/Duplicate (fresh rows every time).</summary>
     private static SmartListConditionGroup CloneGroup(SmartListConditionGroup source)
     {
         var copy = new SmartListConditionGroup { Mode = source.Mode, SortOrder = source.SortOrder };

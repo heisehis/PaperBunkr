@@ -3,11 +3,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="SvgMarkRenderer"/> rasterises the bundled brand / flag / rating SVGs into cached
-/// bitmaps (docs/superpowers/specs/2026-08-28-brand-metadata-iconography-design.md §1 / plan Step 1).
-/// A null result here means every SVG-backed mark in the app has gone blank.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SvgMarkRendererTests
 {

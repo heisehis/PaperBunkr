@@ -6,14 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="LibraryFolderScanner"/> (docs/superpowers/specs/
-/// 2026-08-07-preferences-libraries-tab-design.md §2) against real synthetic .cbz fixtures
-/// (<see cref="CbzFixture"/>, same "generate via the real code path" precedent used throughout
-/// this codebase). Filename-parsing correctness itself is <c>ComicNameInfo</c>'s own already-ported
-/// CE concern - these tests focus on the new glue: extension filtering, idempotent re-scan, and
-/// series find-or-create.
-/// </summary>
 public class LibraryFolderScannerTests : IDisposable
 {
     [Fact]
@@ -103,10 +95,6 @@ public class LibraryFolderScannerTests : IDisposable
 
         var issue = Assert.Single(context.Issues.Include(i => i.MetadataProposals));
         Assert.Equal(new[] { issue.Id }, result.AddedIssueIds);
-        // No embedded ComicInfo.xml - Number/Year land as MetadataProposal rows (docs/superpowers/
-        // specs/2026-08-17-metadata-model-phase2a-metadata-proposals-design.md), not direct field
-        // writes. Default policy is Automatic, so they're already Accepted and Effective* surfaces
-        // them exactly like the pre-existing direct-write behavior did.
         Assert.Null(issue.Number);
         Assert.Null(issue.Year);
         Assert.Equal("12", issue.EffectiveNumber());
@@ -136,7 +124,7 @@ public class LibraryFolderScannerTests : IDisposable
 
         using var context2 = new PaperbunkrDbContext(_dbOptions);
         var issue = Assert.Single(context2.Issues.Include(i => i.MetadataProposals));
-        Assert.Null(issue.EffectiveNumber()); // Pending proposal contributes nothing
+        Assert.Null(issue.EffectiveNumber());
         var numberProposal = Assert.Single(issue.MetadataProposals, p => p.Field == MetadataProposalField.Number);
         Assert.Equal(MetadataProposalStatus.Pending, numberProposal.Status);
         Assert.Null(numberProposal.ResolvedAt);
@@ -172,7 +160,7 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(0, secondDiagnostics.IssuesImported);
         var snapshot = Assert.IsType<LibraryScanPresenceSnapshot>(first.PresenceSnapshot);
         Assert.True(snapshot.TryGetExists(Path.Combine(_scanRoot, "Kilo Station 012 (2021).cbz"), out bool present));
-        Assert.True(present); // includes comics imported by this same scan
+        Assert.True(present);
         Assert.True(snapshot.TryGetExists(Path.Combine(_scanRoot, "gone.cbz"), out bool missing));
         Assert.False(missing);
         Assert.False(snapshot.TryGetExists(Path.Combine(Path.GetTempPath(), "outside.cbz"), out _));
@@ -191,9 +179,6 @@ public class LibraryFolderScannerTests : IDisposable
         var snapshot = Assert.IsType<LibraryScanPresenceSnapshot>(result.PresenceSnapshot);
         Assert.False(snapshot.TryGetExists(Path.Combine(unavailable, "gone.cbz"), out _));
     }
-
-    // ===================== Scanning: missing-file handling (docs/superpowers/specs/2026-09-06-
-    // scan-missing-file-handling-design.md) - the removed-files blacklist. =====================
 
     [Fact]
     public async Task ScanAllAsync_DontReimportRemovedFiles_On_SkipsBlacklistedPath()
@@ -215,7 +200,7 @@ public class LibraryFolderScannerTests : IDisposable
         var diagnostics = Assert.IsType<LibraryFolderScanDiagnostics>(result.Diagnostics);
         Assert.Equal(1, diagnostics.FilePathsEnumerated);
         Assert.Equal(1, diagnostics.SupportedComicFiles);
-        Assert.Equal(1, diagnostics.CandidateFiles); // Removed-file filtering happens in shared import processing.
+        Assert.Equal(1, diagnostics.CandidateFiles);
         Assert.Equal(0, diagnostics.IssuesImported);
         using var verifyContext = new PaperbunkrDbContext(_dbOptions);
         Assert.Empty(verifyContext.Issues);
@@ -230,7 +215,6 @@ public class LibraryFolderScannerTests : IDisposable
 
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
-            // Setting stays at its default (false) - the blacklist row exists but is unconsulted.
             context.RemovedFilePaths.Add(new RemovedFilePath { FilePath = path, RemovedAtUtc = DateTime.UtcNow });
             context.SaveChanges();
         }
@@ -249,8 +233,6 @@ public class LibraryFolderScannerTests : IDisposable
 
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
-            // The setting is off (its default), but this entry was removed with "keep the file": the file is still in the folder, so
-            // without this the very next scan would put the entry straight back.
             context.RemovedFilePaths.Add(new RemovedFilePath { FilePath = path, RemovedAtUtc = DateTime.UtcNow, KeepFile = true });
             context.SaveChanges();
         }
@@ -391,11 +373,6 @@ public class LibraryFolderScannerTests : IDisposable
             Writer = "Real Writer",
             Publisher = "Real Publisher",
         };
-        // Series name deliberately matches the embedded value here (docs/superpowers/specs/
-        // 2026-08-17-metadata-model-phase2b-series-reassignment-design.md) - a real, deliberately
-        // mismatched filename Series is covered by this file's dedicated Series-reassignment tests
-        // instead; mixing that trigger into this test (whose actual focus is Number/Volume/Year/
-        // Writer/Publisher) would make the two features' behaviors hard to tell apart at a glance.
         CbzFixture.Create(Path.Combine(_scanRoot, "Real Series 099 (1999).cbz"), pageCount: 1, embedded);
         AddWatchedFolder(_scanRoot);
 
@@ -411,15 +388,9 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(2023, issue.Year);
         Assert.Equal("Real Writer", issue.Writer);
         Assert.Equal("Real Publisher", issue.Publisher);
-        // Embedded metadata is already authoritative-by-source - no proposal needed for a field
-        // that already has a real, trusted value (design doc's explicit scope note).
         Assert.Empty(issue.MetadataProposals);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-10-reader-backlog-batch-b-design.md §2.4 - read-only
-    /// import of CE's per-page manual spread-position flag on a fresh scan. Only the flagged page
-    /// gets an IssuePage row; an unflagged page (Default) gets none, same sparse convention as
-    /// every other per-page field.</summary>
     [Fact]
     public async Task ScanAllAsync_EmbeddedComicInfoWithPagePosition_ImportsSpreadPositionOntoTheFlaggedPage()
     {
@@ -448,11 +419,7 @@ public class LibraryFolderScannerTests : IDisposable
         var embedded = new cYo.Projects.ComicRack.Engine.ComicInfo
         {
             Series = "Real Series",
-            // Number/Volume/Year deliberately left unset - filename parsing should fill these in.
         };
-        // Series name matches the embedded value - see the comment on
-        // ScanAllAsync_EmbeddedComicInfo_WinsOverMisleadingFilename for why a real Series mismatch
-        // isn't mixed into this test.
         CbzFixture.Create(Path.Combine(_scanRoot, "Real Series 007 (2018).cbz"), pageCount: 1, embedded);
         AddWatchedFolder(_scanRoot);
 
@@ -460,10 +427,10 @@ public class LibraryFolderScannerTests : IDisposable
 
         using var context = new PaperbunkrDbContext(_dbOptions);
         var series = Assert.Single(context.Series);
-        Assert.Equal("Real Series", series.Name); // embedded won
+        Assert.Equal("Real Series", series.Name);
         var issue = Assert.Single(context.Issues.Include(i => i.MetadataProposals));
-        Assert.Equal("7", issue.EffectiveNumber()); // filename fallback, via an Accepted proposal
-        Assert.Equal(2018, issue.EffectiveYear()); // filename fallback, via an Accepted proposal
+        Assert.Equal("7", issue.EffectiveNumber());
+        Assert.Equal(2018, issue.EffectiveYear());
     }
 
     [Fact]
@@ -497,11 +464,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(2019, issue.EffectiveYear());
     }
 
-    // ===================== TPB series-folding (docs/superpowers/specs/2026-08-31-series-identity-
-    // scan-fixes-design.md §1) - Prompt policy used throughout except the exact-match test, so an
-    // unrelated embedded/filename Series mismatch (a different, already-covered feature) never
-    // auto-reassigns the issue out from under these assertions. =====================
-
     private void SetPromptPolicy()
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -531,7 +493,7 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(1, result.IssuesAdded);
         using var context = new PaperbunkrDbContext(_dbOptions);
         var series = Assert.Single(context.Series);
-        Assert.Equal("Batman", series.Name); // folded, not a new "Batman: Court of Owls" row
+        Assert.Equal("Batman", series.Name);
         var issue = Assert.Single(context.Issues);
         Assert.Equal(series.Id, issue.SeriesId);
     }
@@ -540,8 +502,6 @@ public class LibraryFolderScannerTests : IDisposable
     public async Task ScanAllAsync_TpbWithNoMatchingBaseSeries_CreatesNewSeriesUnderRawName()
     {
         SetPromptPolicy();
-        // No pre-existing "Batman" series - the fold lookup misses, so this falls back to today's
-        // unchanged behavior: a new series under the raw, un-stripped name.
 
         var embedded = new cYo.Projects.ComicRack.Engine.ComicInfo { Series = "Batman: Court of Owls", Format = "TPB" };
         CbzFixture.Create(Path.Combine(_scanRoot, "Batman Court of Owls 001.cbz"), pageCount: 1, embedded);
@@ -551,7 +511,7 @@ public class LibraryFolderScannerTests : IDisposable
 
         using var context = new PaperbunkrDbContext(_dbOptions);
         var series = Assert.Single(context.Series);
-        Assert.Equal("Batman: Court of Owls", series.Name); // raw name, not the stripped "Batman"
+        Assert.Equal("Batman: Court of Owls", series.Name);
     }
 
     [Fact]
@@ -571,9 +531,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal("Batman", series.Name);
     }
 
-    // ===================== Punctuation-variant folding (docs/superpowers/specs/2026-09-17-series-
-    // name-matching-and-empty-row-cleanup-design.md) - not TPB-gated, unlike the fold above. =====
-
     [Fact]
     public async Task ScanAllAsync_PunctuationVariantSeriesName_FoldsIntoExistingSeries()
     {
@@ -590,7 +547,7 @@ public class LibraryFolderScannerTests : IDisposable
 
         using var context = new PaperbunkrDbContext(_dbOptions);
         var series = Assert.Single(context.Series);
-        Assert.Equal("Cataclysm: The Ultimates", series.Name); // first-created spelling wins, never renamed
+        Assert.Equal("Cataclysm: The Ultimates", series.Name);
         Assert.Equal(2, context.Issues.Count(i => i.SeriesId == series.Id));
     }
 
@@ -600,9 +557,6 @@ public class LibraryFolderScannerTests : IDisposable
         SetPromptPolicy();
         SeedSeries("Batman");
 
-        // Same collection wording as the folding test above, but no TPB format - folding is
-        // TPB-gated only, so this must create a separate series exactly like it would have before
-        // this feature existed.
         var embedded = new cYo.Projects.ComicRack.Engine.ComicInfo { Series = "Batman: Court of Owls", Format = "Annual" };
         CbzFixture.Create(Path.Combine(_scanRoot, "Batman Court of Owls 001.cbz"), pageCount: 1, embedded);
         AddWatchedFolder(_scanRoot);
@@ -620,9 +574,6 @@ public class LibraryFolderScannerTests : IDisposable
     {
         SeedSeries("Batman");
 
-        // Embedded Series is already an exact match - filename parses to "Batman" too, so there's
-        // no embedded/filename mismatch here either, keeping this test isolated to just the
-        // exact-match short-circuit (default Automatic policy is fine, nothing to auto-reassign).
         var embedded = new cYo.Projects.ComicRack.Engine.ComicInfo { Series = "Batman", Format = "TPB" };
         CbzFixture.Create(Path.Combine(_scanRoot, "Batman 001.cbz"), pageCount: 1, embedded);
         AddWatchedFolder(_scanRoot);
@@ -663,8 +614,8 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(1, result.IssuesUpdated);
         using var verify = new PaperbunkrDbContext(_dbOptions);
         var updated = verify.Issues.Single(i => i.Id == issueId);
-        Assert.Equal("Existing Writer", updated.Writer); // preserved
-        Assert.Equal("Embedded Publisher", updated.Publisher); // filled in
+        Assert.Equal("Existing Writer", updated.Writer);
+        Assert.Equal("Embedded Publisher", updated.Publisher);
     }
 
     [Fact]
@@ -691,7 +642,7 @@ public class LibraryFolderScannerTests : IDisposable
         using var verify = new PaperbunkrDbContext(_dbOptions);
         var issue2 = verify.Issues.Include(i => i.Series).Single(i => i.Id == issueId);
         Assert.Equal("Warhammer 40,000: Will of Iron", issue2.Series!.Name);
-        Assert.DoesNotContain(verify.Series, s => s.Name == "Warhammer 40"); // pruned, now empty
+        Assert.DoesNotContain(verify.Series, s => s.Name == "Warhammer 40");
     }
 
     [Fact]
@@ -736,7 +687,7 @@ public class LibraryFolderScannerTests : IDisposable
     public async Task ResyncSeriesFromFileAsync_NoEmbeddedInfo_FallsBackGracefully_NoReassign()
     {
         string cbzPath = Path.Combine(_scanRoot, "no-embedded-info.cbz");
-        CbzFixture.Create(cbzPath, pageCount: 1); // no embedded ComicInfo.xml
+        CbzFixture.Create(cbzPath, pageCount: 1);
 
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
@@ -793,8 +744,6 @@ public class LibraryFolderScannerTests : IDisposable
     [Fact]
     public async Task SyncMetadataAsync_AcrossSeveralPages_UpdatesEveryIssueOnce()
     {
-        // Five issues, two per page (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md section 4.4): the id
-        // cursor must reach the last, partial page and count each update exactly once. One id is removed to leave a gap.
         var ids = new List<int>();
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
@@ -827,7 +776,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(0, (await scanner.SyncMetadataAsync(new Progress<(int, int)>())).IssuesUpdated);
     }
 
-    /// <summary>Reports on the calling thread, so the test sees every report before the sweep returns.</summary>
     private sealed class SyncProgress(List<(int Done, int Total)> sink) : IProgress<(int Done, int Total)>
     {
         public void Report((int Done, int Total) value)
@@ -838,9 +786,6 @@ public class LibraryFolderScannerTests : IDisposable
             }
         }
     }
-
-    // ===================== Manga/ContentType scan-time detection (docs/superpowers/specs/
-    // 2026-08-16-manga-content-type-classification-design.md §4) =====================
 
     [Fact]
     public async Task ScanAllAsync_EmbeddedMangaYesAndRightToLeft_NewSeries_SetsContentTypeAndReadingMode()
@@ -861,12 +806,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(ReadingMode.RightToLeft, series.ReadingMode);
     }
 
-    /// <summary>
-    /// Real bug, caught while writing this test: a naive "isNewSeries" implementation could be
-    /// bypassed if the guard were based on ContentType's own value instead of series novelty - this
-    /// asserts the actual guarding behavior directly (an existing, already-classified series stays
-    /// untouched by a later scan, regardless of what its ContentType happens to be).
-    /// </summary>
     [Fact]
     public async Task ScanAllAsync_EmbeddedManga_ExistingSeries_NeverOverwritesItsContentType()
     {
@@ -902,11 +841,8 @@ public class LibraryFolderScannerTests : IDisposable
 
         using var context = new PaperbunkrDbContext(_dbOptions);
         var series = Assert.Single(context.Series);
-        Assert.Equal(ContentType.Unknown, series.ContentType); // Series.ContentType's own property initializer
+        Assert.Equal(ContentType.Unknown, series.ContentType);
     }
-
-    // ===================== LanguageISO content-type heuristic (docs/superpowers/specs/
-    // 2026-08-23-language-iso-content-type-heuristic-design.md) =====================
 
     [Fact]
     public async Task ScanAllAsync_LanguageIsoJapanese_NoEmbeddedManga_NewSeries_SetsContentTypeMangaAndRightToLeft()
@@ -946,8 +882,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(ReadingMode.Webtoon, series.ReadingMode);
     }
 
-    /// <summary>The embedded Manga field is a deliberate classification; LanguageISO is only an
-    /// inference. Confirms the field wins even when it disagrees with what LanguageISO would imply.</summary>
     [Fact]
     public async Task ScanAllAsync_EmbeddedMangaFieldPresent_LanguageIsoIgnored()
     {
@@ -993,9 +927,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(ReadingMode.LeftToRight, series.ReadingMode);
     }
 
-    // ===================== Publisher content-type heuristic (docs/superpowers/specs/
-    // 2026-08-30-publisher-content-type-classification-design.md) =====================
-
     [Fact]
     public async Task ScanAllAsync_PublisherMatch_NoEmbeddedManga_NewSeries_SetsContentTypeAndReadingMode()
     {
@@ -1040,8 +971,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(ReadingMode.LeftToRight, series.ReadingMode);
     }
 
-    /// <summary>The embedded Manga field is a deliberate classification; Publisher is only an
-    /// inference. Confirms the field wins even when it disagrees with what Publisher would imply.</summary>
     [Fact]
     public async Task ScanAllAsync_EmbeddedMangaFieldPresent_PublisherIgnored()
     {
@@ -1062,8 +991,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(ReadingMode.LeftToRight, series.ReadingMode);
     }
 
-    /// <summary>Publisher is checked before LanguageISO in the fallback chain - confirms it wins
-    /// even when LanguageISO is also present and would imply something different.</summary>
     [Fact]
     public async Task ScanAllAsync_PublisherMatch_LanguageIsoAlsoPresentButDisagrees_PublisherWins()
     {
@@ -1084,8 +1011,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(ReadingMode.LeftToRight, series.ReadingMode);
     }
 
-    /// <summary>No Manga field, no Publisher match - falls through to LanguageISO exactly as before
-    /// Publisher classification existed.</summary>
     [Fact]
     public async Task ScanAllAsync_NoPublisherMatch_FallsThroughToLanguageIso()
     {
@@ -1106,9 +1031,6 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(ReadingMode.RightToLeft, series.ReadingMode);
     }
 
-    // --- Series-reassignment proposals (docs/superpowers/specs/2026-08-17-metadata-model-phase2b-
-    // series-reassignment-design.md) ---
-
     [Fact]
     public async Task ScanAllAsync_AutomaticPolicy_SeriesMismatch_AttachesToFilenameSeries_CreatesAcceptedProposal()
     {
@@ -1119,8 +1041,6 @@ public class LibraryFolderScannerTests : IDisposable
         await CreateScanner().ScanAllAsync(new Progress<(int, int)>());
 
         using var context = new PaperbunkrDbContext(_dbOptions);
-        // Default policy is Automatic - the issue is attached to the filename-derived series, not
-        // the embedded-derived one, and no "Embedded Name" series is ever created at all.
         var series = Assert.Single(context.Series);
         Assert.Equal("Filename Name", series.Name);
         var issue = Assert.Single(context.Issues.Include(i => i.MetadataProposals));
@@ -1150,7 +1070,7 @@ public class LibraryFolderScannerTests : IDisposable
 
         using var context2 = new PaperbunkrDbContext(_dbOptions);
         var series = Assert.Single(context2.Series);
-        Assert.Equal("Embedded Name", series.Name); // stays on embedded, same as pre-2b behavior
+        Assert.Equal("Embedded Name", series.Name);
         var issue = Assert.Single(context2.Issues.Include(i => i.MetadataProposals));
         Assert.Equal(series.Id, issue.SeriesId);
 
@@ -1185,9 +1105,6 @@ public class LibraryFolderScannerTests : IDisposable
         var issue = Assert.Single(context.Issues.Include(i => i.MetadataProposals));
         Assert.DoesNotContain(issue.MetadataProposals, p => p.Field == MetadataProposalField.Series);
     }
-
-    // ===================== Publisher content-type periodic sweep (docs/superpowers/specs/
-    // 2026-08-30-publisher-content-type-classification-design.md) =====================
 
     [Theory]
     [InlineData(null, true)]
@@ -1255,10 +1172,9 @@ public class LibraryFolderScannerTests : IDisposable
 
         using var verify = new PaperbunkrDbContext(_dbOptions);
         var updated = Assert.Single(verify.Series);
-        Assert.Equal(ContentType.Unknown, updated.ContentType); // untouched - not due yet
+        Assert.Equal(ContentType.Unknown, updated.ContentType);
     }
 
-    // docs/superpowers/specs/2026-10-05-metroninfo-write-back-design.md - a file another tool identified arrives linked.
     [Fact]
     public async Task ScanAllAsync_MetronInfoIds_LinkTheNewIssue()
     {

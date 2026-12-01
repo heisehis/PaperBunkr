@@ -11,17 +11,8 @@ using Avalonia.VisualTree;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// A row where one child is open at a fixed width and the rest share what's left as slivers (docs/superpowers/specs/2026-09-29-home-
-/// spotlight-accordion-design.md) - the Home spotlight's accordion carousel. The panel animates its own layout: on a change it
-/// blends from the current widths to <see cref="AccordionLayout"/>'s new ones, so no child's <c>Width</c> is ever animated and the
-/// row always adds up to its full width. Hovering a sliver peeks it wider; keyboard focus reaching a child (Tab or ←/→) runs
-/// <see cref="ActivateCommand"/> with that child's DataContext. Reduced Motion jumps straight to the new layout.
-/// </summary>
 public sealed class AccordionPanel : Panel
 {
-    // Motion v2 D (Q22): the Ambient role's move time and the shared move curve, so Reduced/Performance jump, the quality tier and
-    // PB_MOTION_SCALE apply. Read per animation, not cached.
     private static TimeSpan Duration => MotionPolicy.Resolve(MotionRole.Ambient).Move;
 
     private static IEasing Ease =>
@@ -103,7 +94,6 @@ public sealed class AccordionPanel : Panel
         set => SetValue(ActivateCommandProperty, value);
     }
 
-    /// <summary>The widths the children are currently laid out at - exposed for tests.</summary>
     public double[] CurrentWidths => _current;
 
     private double[] Target(double width) => AccordionLayout.Compute(Children.Count, OpenIndex, _peekIndex, width, OpenWidth,
@@ -113,7 +103,7 @@ public sealed class AccordionPanel : Panel
     {
         if (index == OpenIndex)
         {
-            index = -1; // the open child doesn't peek
+            index = -1;
         }
 
         if (index != _peekIndex)
@@ -141,7 +131,6 @@ public sealed class AccordionPanel : Panel
             return;
         }
 
-        // Retarget from wherever the widths are now; a newer change supersedes the running frames.
         _from = (double[])_current.Clone();
         _to = target;
         _animationStart = DateTime.UtcNow;
@@ -179,7 +168,6 @@ public sealed class AccordionPanel : Panel
         double width = double.IsInfinity(availableSize.Width) ? OpenWidth + (Children.Count * (MinItemWidth + Spacing)) : availableSize.Width;
         if (Math.Abs(width - _lastWidth) > 0.5 || _current.Length != Children.Count)
         {
-            // A resize or a new child set: lay out straight at the target, no animation.
             _lastWidth = width;
             _from = _to = _current = Target(width);
         }
@@ -240,8 +228,6 @@ public sealed class AccordionPanel : Panel
         return -1;
     }
 
-    /// <summary>Keyboard focus landing on a closed child opens it (the demo's focus-in behaviour). Pointer focus doesn't - a click
-    /// already runs the child's own command.</summary>
     private void OnChildGotFocus(object? sender, FocusChangedEventArgs e)
     {
         if (e.NavigationMethod is not (NavigationMethod.Tab or NavigationMethod.Directional))
@@ -269,7 +255,6 @@ public sealed class AccordionPanel : Panel
             from = OpenIndex;
         }
 
-        // Left on the first panel is not a wrap-around: the nav rail is to its left, so the key goes on to the screen and the shell.
         if (e.Key == Key.Left && from == 0)
         {
             return;
@@ -277,8 +262,6 @@ public sealed class AccordionPanel : Panel
 
         int step = e.Key == Key.Right ? 1 : -1;
         int to = ((from + step) % Children.Count + Children.Count) % Children.Count;
-        // Focus alone opens it (OnChildGotFocus) - activating here too would hit the now-open child and open the reader. Inside an
-        // ItemsControl the children are item containers, which can't take focus themselves, so focus the control they hold.
         if (FocusTargetIn(Children[to]) is { } target)
         {
             target.Focus(NavigationMethod.Directional);

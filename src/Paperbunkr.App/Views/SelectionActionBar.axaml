@@ -6,9 +6,6 @@
              x:Class="Paperbunkr.App.Views.SelectionActionBar"
              x:DataType="vm:LibraryScreenViewModel">
 
-    <!-- The Library selection bar (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §1, option C): icon-only buttons built
-         from LibraryActionCatalog.BuildBar - the same definitions as the right-click menu and the keyboard. Every button carries a tooltip
-         (label + shortcut) and an automation name; a chevron marks a button that opens a menu. -->
     <UserControl.Styles>
         <Style Selector="Button.barAction">
             <Setter Property="MinWidth" Value="36" />
@@ -70,7 +67,6 @@
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>
-        <!-- Wraps to a second row when the window is too narrow for every button (the checklist's 800 px floor). -->
         <ItemsControl ItemsSource="{Binding BarLeadingItems}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>

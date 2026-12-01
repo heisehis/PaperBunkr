@@ -8,11 +8,6 @@ using Paperbunkr.App.Services.Reader.Panels;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Draws the panels the detector found on the page on screen as numbered rectangles (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md section 5), so a user can see exactly
-/// what guided view and smart zoom will use and report pages it gets wrong. A confident detection is drawn solid in the accent colour; a page the detector gave up on gets one dashed outline of the
-/// whole page and a caption. Pure drawing: not hit-testable, colours from theme resources.
-/// </summary>
 public sealed class PanelDebugOverlay : Control
 {
     public static readonly StyledProperty<Rect> PageRectProperty =
@@ -35,16 +30,12 @@ public sealed class PanelDebugOverlay : Control
         Focusable = false;
     }
 
-    /// <summary>Where the page is on the canvas (screen space), so panel fractions can be placed on it.</summary>
     public Rect PageRect { get => GetValue(PageRectProperty); set => SetValue(PageRectProperty, value); }
 
-    /// <summary>The panels in the orientation shown, in reading order.</summary>
     public IReadOnlyList<PanelRect>? Panels { get => GetValue(PanelsProperty); set => SetValue(PanelsProperty, value); }
 
-    /// <summary>False when the single rectangle is only the whole page because detection gave up.</summary>
     public bool Confident { get => GetValue(ConfidentProperty); set => SetValue(ConfidentProperty, value); }
 
-    /// <summary>The panels as rectangles on the canvas: each fraction scaled onto <paramref name="pageRect"/>.</summary>
     internal static IReadOnlyList<Rect> ToScreenRects(Rect pageRect, IReadOnlyList<PanelRect> panels)
     {
         var result = new List<Rect>(panels.Count);

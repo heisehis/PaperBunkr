@@ -7,10 +7,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Insights "You vs Community" card's view-model wiring (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 2):
-/// lazy load in the Top Lists group, the empty state, the disagreement rows and the fetch action. The numbers are covered by the resolver tests in Paperbunkr.Data.Tests.
-/// </summary>
 public class StatsCommunityViewModelTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 10, 26, 12, 0, 0, DateTimeKind.Utc);

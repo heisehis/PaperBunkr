@@ -46,7 +46,6 @@ public partial class DetailTabs : UserControl
 
     private void OnIssuesChanged(object? sender, NotifyCollectionChangedEventArgs e) => _focus.ReclaimIfFocusWithinOrNowhere();
 
-    // A tab or view-mode switch hides the focused tile without detaching it; the switch control itself stays focusable, so only a real loss reclaims.
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(DetailTabsViewModel.ActiveTab) or nameof(DetailTabsViewModel.IssueViewMode))
@@ -65,16 +64,6 @@ public partial class DetailTabs : UserControl
         target?.BringIntoView();
     }
 
-    /// <summary>
-    /// Issue tile click-to-select (docs/superpowers/specs/2026-08-07-bulk-issue-editing-design.md
-    /// §1) - direct pointer-event handling, same as <see cref="PageCanvas"/>, since Shift-range
-    /// selection needs <see cref="PointerEventArgs.KeyModifiers"/> that a plain Button/ICommand
-    /// binding can't carry. Only the left button toggles selection; right-clicks fall through
-    /// untouched so the screen's <see cref="Paperbunkr.App.Controls.ContextMenuHost"/> (bubbling
-    /// from the <c>DetailTabs</c> root) still picks them up. Attached in all three
-    /// Issues-tab view-mode templates (Poster/List/Card) - <c>sender</c> is whichever tile control
-    /// carries the <see cref="IssueCardSample"/> DataContext.
-    /// </summary>
     private void OnIssueTilePointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -90,8 +79,6 @@ public partial class DetailTabs : UserControl
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
 
-        // Plain click focuses one tile (drives the hero + "Read this issue" button); Ctrl/Shift
-        // build the bulk-edit multi-selection (real user direction 2026-09-04).
         if (shift || ctrl)
         {
             viewModel.ToggleIssueSelection(issue, shift);
@@ -102,8 +89,6 @@ public partial class DetailTabs : UserControl
         }
     }
 
-    /// <summary>Double-click / double-tap opens the tile's issue in the reader - attached on all
-    /// three view-mode templates (Poster/List/Card), same as <see cref="OnIssueTilePointerPressed"/>.</summary>
     private void OnIssueTileDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (sender is Control { DataContext: IssueCardSample issue } && DataContext is DetailTabsViewModel viewModel)
@@ -112,12 +97,6 @@ public partial class DetailTabs : UserControl
         }
     }
 
-    /// <summary>
-    /// Keyboard equivalent of <see cref="OnIssueTilePointerPressed"/> and <see cref="OnIssueTileDoubleTapped"/> (P5, docs/Paperbunkr-Roadmap.md):
-    /// Enter opens the issue in the reader, plain Space focuses it (drives the hero), Ctrl/Shift+Space toggles it in the bulk-edit selection.
-    /// Shift+arrow extends the range. Other arrow/Home/End keys delegate to <see cref="GridKeyboardNavigation"/> for spatial 2D movement,
-    /// resolving the active view mode's own <c>ItemsControl</c> from the focused tile rather than a fixed name.
-    /// </summary>
     private void OnIssueTileKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || !ReferenceEquals(e.Source, sender) || sender is not Control { DataContext: IssueCardSample issue } control || DataContext is not DetailTabsViewModel viewModel)

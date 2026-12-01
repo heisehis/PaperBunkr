@@ -3,7 +3,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The pure parts of the Connections status model (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md): the resolver, the age wording and the check cache.</summary>
 public class ConnectionStatusTests : IDisposable
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 12, 12, 0, 0, TimeSpan.Zero);
@@ -108,7 +107,7 @@ public class ConnectionStatusTests : IDisposable
         var store = new ConnectionStatusStore(_path);
 
         Assert.Empty(store.Load());
-        store.Record("Prowlarr", ConnectionCheck.Success(Now));      // and it recovers on the next write
+        store.Record("Prowlarr", ConnectionCheck.Success(Now));
         Assert.Single(store.Load());
     }
 

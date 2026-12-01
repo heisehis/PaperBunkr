@@ -13,7 +13,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Scrape on import and the review list (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md sections 2 and 9).</summary>
 public sealed class ScrapeAutomationTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("pb-scrape-auto-").FullName;
@@ -50,7 +49,7 @@ public sealed class ScrapeAutomationTests : IDisposable
         var all = new[] { comic, manga, scraped };
         using var import = new ScrapeOnImport(new LibraryEvents(), NewContext, _ => throw new InvalidOperationException());
 
-        Assert.Empty(import.Eligible(all)); // no Metron yet
+        Assert.Empty(import.Eligible(all));
 
         using (var context = NewContext())
         {
@@ -77,7 +76,7 @@ public sealed class ScrapeAutomationTests : IDisposable
         IReadOnlyList<int>? resolved = null;
         var vm = new ScrapeReviewQueueDialogViewModel(queue, NewContext, ids => resolved = ids);
 
-        var group = Assert.Single(vm.Groups);              // the comic no longer in the library dropped out
+        var group = Assert.Single(vm.Groups);
         Assert.Equal("Batman Beyond", group.SeriesName);
         Assert.Single(queue.Load());
 

@@ -4,11 +4,6 @@ using Xunit;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="SeriesRatingResolver"/> (docs/superpowers/specs/2026-09-18-per-tracker-
-/// score-and-finish-date-design.md) - read-time computation over a plain <see cref="Series"/>, no
-/// database.
-/// </summary>
 public class SeriesRatingResolverTests
 {
     [Fact]

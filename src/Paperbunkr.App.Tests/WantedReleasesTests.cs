@@ -22,11 +22,10 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Wanted screen's Releases tab: a cover shelf, one week per page, with a calendar (docs/superpowers/specs/2026-09-21-wanted-screen-redesign-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class WantedReleasesTests : IDisposable
 {
-    private static readonly DateTime Today = new(2026, 9, 23);     // a Wednesday; this week is Sep 21 - 27
+    private static readonly DateTime Today = new(2026, 9, 23);
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_releases_{Guid.NewGuid():N}.db");
     private readonly List<(string Message, bool IsError)> _toasts = new();
     private readonly List<(DateTime From, DateTime To)> _fetches = new();
@@ -122,7 +121,7 @@ public class WantedReleasesTests : IDisposable
         await vm.ThisWeekCommand.ExecuteAsync(null);
         Assert.True(vm.IsViewingThisWeek);
         Assert.Equal("Spawn #350", Assert.Single(Tiles(vm)).Title);
-        Assert.Equal(new[] { (new DateTime(2026, 9, 14), new DateTime(2026, 9, 20)) }, _fetches);   // only last week reaches outside the cached window
+        Assert.Equal(new[] { (new DateTime(2026, 9, 14), new DateTime(2026, 9, 20)) }, _fetches);
     }
 
     [Fact]
@@ -133,7 +132,7 @@ public class WantedReleasesTests : IDisposable
         vm.Refresh();
 
         vm.ReleasePublisherText = "DC Comics";
-        Assert.Equal(0, vm.ReleaseCount);                    // this week only has Spawn (Image)
+        Assert.Equal(0, vm.ReleaseCount);
         Assert.True(vm.HasNoReleases);
         Assert.Equal("Nothing matches these filters.", vm.ReleasesEmptyText);
 
@@ -142,7 +141,7 @@ public class WantedReleasesTests : IDisposable
 
         vm.ReleasePublisherText = WantedScreenViewModel.AllPublishers;
         vm.ReleasesFollowedOnly = true;
-        Assert.Equal(0, vm.ReleaseCount);                    // nothing is followed yet
+        Assert.Equal(0, vm.ReleaseCount);
         Assert.True(vm.HasNoReleases);
     }
 
@@ -193,7 +192,7 @@ public class WantedReleasesTests : IDisposable
         Assert.True(row.CanRequest);
         Assert.True(row.CanFollow);
         Assert.True(row.PrimaryIsRequest);
-        Assert.True(row.MenuHasFollow);                                   // Follow waits in the overflow menu while Request holds the button
+        Assert.True(row.MenuHasFollow);
 
         vm.RequestReleaseCommand.Execute(row);
 
@@ -202,14 +201,14 @@ public class WantedReleasesTests : IDisposable
         Assert.Equal(ComicProvider.Metron, watched.Provider);
         Assert.Equal(10, watched.ExternalVolumeId);
         Assert.Equal("Image", watched.Publisher);
-        Assert.False(watched.WatchFutureReleases);                       // requesting is not following
+        Assert.False(watched.WatchFutureReleases);
         var wanted = Assert.Single(context.WantedIssues);
         Assert.Equal("350", wanted.IssueNumber);
 
         var refreshed = Tiles(vm).Single(r => r.Title == "Spawn #350");
-        Assert.False(refreshed.CanRequest);                              // already wanted
+        Assert.False(refreshed.CanRequest);
         Assert.Equal("Wanted", refreshed.StatusText);
-        Assert.True(refreshed.PrimaryIsFollow);                          // the button now offers the next useful thing
+        Assert.True(refreshed.PrimaryIsFollow);
         Assert.Contains(_toasts, t => t.Message == "Requested Spawn #350.");
     }
 
@@ -252,7 +251,7 @@ public class WantedReleasesTests : IDisposable
         vm.ReleasesShowHidden = true;
         var hidden = Tiles(vm).Single(r => r.Title == "Spawn #350");
         Assert.Equal("Hidden", hidden.StatusText);
-        Assert.False(hidden.CanRequest);                                    // a hidden release offers Restore, not Request or Follow
+        Assert.False(hidden.CanRequest);
         Assert.False(hidden.CanFollow);
         Assert.False(hidden.PrimaryIsRequest);
         Assert.False(hidden.PrimaryIsFollow);
@@ -307,7 +306,7 @@ public class WantedReleasesTests : IDisposable
         Assert.Equal(new DateTime(2026, 9, 28), vm.ReleaseWeekStart);
         Assert.Equal("Sep 28 – Oct 4", vm.ReleaseWeekLabel);
         Assert.Equal("Batman #1", Assert.Single(Tiles(vm)).Title);
-        Assert.Empty(_fetches);                                             // inside the cached window
+        Assert.Empty(_fetches);
     }
 
     [Fact]
@@ -325,7 +324,7 @@ public class WantedReleasesTests : IDisposable
         };
 
         vm.CalendarMonth = new DateTime(2026, 11, 1);
-        vm.NextMonthCommand.Execute(null);                                   // through the month buttons, then pick a day
+        vm.NextMonthCommand.Execute(null);
         vm.PreviousMonthCommand.Execute(null);
         await vm.PickDateCommand.ExecuteAsync(vm.CalendarDays.Single(d => d.Date == new DateTime(2026, 11, 18)));
 
@@ -334,7 +333,7 @@ public class WantedReleasesTests : IDisposable
         Assert.False(vm.IsReleasesLoading);
 
         await vm.PickDateCommand.ExecuteAsync(vm.CalendarDays.Single(d => d.Date == new DateTime(2026, 11, 19)));
-        Assert.Single(_fetches);                                             // the same week again: already fetched
+        Assert.Single(_fetches);
     }
 
     [Fact]
@@ -366,23 +365,21 @@ public class WantedReleasesTests : IDisposable
         vm.Refresh();
         var day = vm.ReleaseDays.Single();
 
-        vm.Refresh();                                                        // a download ticking along elsewhere refreshes this screen every second
+        vm.Refresh();
 
         Assert.Same(day, vm.ReleaseDays.Single());
     }
 
-    /// <summary>Avalonia has no virtualizing wrap panel, so a busy Wednesday's tiles are all realized; a 150-tile week must still lay out.</summary>
     [Fact]
     public void ABusyWeekOf150Tiles_LaysOutWithoutTrouble()
     {
         TestAppBuilder.EnsureInitialized();
         var vm = Create();
-        vm.GoReleasesCommand.Execute(null);                                   // opening the tab reloads the shelf from the database, so add the tiles after
+        vm.GoReleasesCommand.Execute(null);
         var rows = Enumerable.Range(0, 150).Select(i => new ReleaseRowViewModel { ReleaseId = i, SeriesId = i, Title = $"Series {i} #1", Subtitle = "Pub" }).ToList();
         vm.ReleaseDays.Add(new ReleaseDayViewModel { Date = new DateTime(2026, 9, 23), Rows = rows });
 
         var view = new Paperbunkr.App.Views.WantedScreen { DataContext = vm };
-        // The headless test app has no theme, so a ToggleSwitch's template parts are missing; they are not what this test is about.
         foreach (var toggle in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(view).OfType<Avalonia.Controls.ToggleSwitch>().ToList())
         {
             toggle.IsVisible = false;
@@ -390,7 +387,6 @@ public class WantedReleasesTests : IDisposable
 
         var window = new Avalonia.Controls.Window { Content = view, Width = 1000, Height = 700 };
 
-        // ...and neither is the theme's ItemsControl template (the day and tile lists use it); give those the bare presenter, which keeps the view's own WrapPanel.
         var bare = new Style(x => x.OfType<Avalonia.Controls.ItemsControl>());
         bare.Setters.Add(new Setter(Avalonia.Controls.Primitives.TemplatedControl.TemplateProperty,
             new FuncControlTemplate<Avalonia.Controls.ItemsControl>((_, scope) =>

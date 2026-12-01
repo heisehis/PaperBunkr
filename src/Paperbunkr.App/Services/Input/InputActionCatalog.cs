@@ -4,11 +4,6 @@ using System.Linq;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>
-/// The default <see cref="IInputActionCatalog"/>: an ordered list of <see cref="InputActionInfo"/> with a lookup by id. <see cref="CreateWithCoreActions"/> seeds it
-/// with the built-in table (<see cref="InputActions.Core"/>); plugins and later features add to it with <see cref="Register"/>. Not thread-safe: like the rest of
-/// the input service it is used from the UI thread only.
-/// </summary>
 public sealed class InputActionCatalog : IInputActionCatalog
 {
     private readonly List<InputActionInfo> _all = [];
@@ -17,7 +12,6 @@ public sealed class InputActionCatalog : IInputActionCatalog
 
     public IReadOnlyList<InputActionInfo> All => _all;
 
-    /// <summary>A catalog holding every built-in action.</summary>
     public static InputActionCatalog CreateWithCoreActions()
     {
         var catalog = new InputActionCatalog();
@@ -31,7 +25,6 @@ public sealed class InputActionCatalog : IInputActionCatalog
 
     public InputActionInfo? Find(InputAction action) => action.Id is { } id && _byId.TryGetValue(id, out var info) ? info : null;
 
-    /// <summary>The current id of the action that replaced <paramref name="formerId"/>, or <see langword="null"/> when no registered action lists it.</summary>
     public string? ResolveFormerId(string formerId) => _formerIds.TryGetValue(formerId, out var current) ? current : null;
 
     public void Register(InputActionInfo info)
@@ -86,6 +79,5 @@ public sealed class InputActionCatalog : IInputActionCatalog
         return true;
     }
 
-    /// <summary>Convenience for tests and plugin hosts: the registered ids, in order.</summary>
     internal IReadOnlyList<string> Ids => _all.Select(i => i.Id).ToList();
 }

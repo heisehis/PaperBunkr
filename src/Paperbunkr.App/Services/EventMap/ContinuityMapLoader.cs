@@ -10,13 +10,11 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>One story event touching the continuity: its date span and its members as map rows, in the event's own order.</summary>
 public sealed record ContinuityEventData(int Id, string Name, int? Start, int? End, IReadOnlyList<EventMapRow> Members, int? SortKey = null, int? Rank = null,
     string? Description = null, string? CoverImageUrl = null, StoryEventCoverSource CoverSource = StoryEventCoverSource.None,
     IReadOnlyList<ContinuityEventTagData>? Tags = null, string? CbroListKey = null, string? CbroSourceName = null, int? CbroSourceYear = null,
     IReadOnlyList<CbroOverlapNoteData>? CbroOverlapNotes = null, EventMissingData? Missing = null)
 {
-    /// <summary>The event as <see cref="EventChronology"/> orders it: its span plus where an outside reading order placed it.</summary>
     public EventSpan Span => new(Id, Name, Start, End, SortKey, Rank);
 }
 
@@ -26,10 +24,8 @@ public sealed record ContinuityEventTagData(string Value, string Category, bool 
 }
 public sealed record ContinuityRelatedEventData(int EventId, string Name, string Relation);
 
-/// <summary>A stored relation between two of the continuity's events, with who asserted it and why (for the connector tooltip).</summary>
 public sealed record ContinuityRelationData(int SourceId, int TargetId, RelationType Type, bool IsYours, string Provenance);
 
-/// <summary>Everything the continuity map needs from the database, before filtering (see <see cref="ContinuityMapBuilder"/>).</summary>
 public sealed record ContinuityMapData(
     int ContinuityId,
     string Name,
@@ -42,11 +38,6 @@ public sealed record ContinuityMapData(
     IReadOnlyList<MapSeriesRelation>? SeriesRelations = null,
     EventMapStructure? Structure = null);
 
-/// <summary>
-/// The continuity map's database side (docs/superpowers/specs/2026-09-27-continuity-map-design.md §3): the continuity's member series
-/// (lanes, in its own order), every event touching it with its members, the relations among those events, and the member-series issues
-/// that are in no event. <see cref="ContinuityMapBuilder"/> turns this into rows and blocks, so changing a filter needs no new query.
-/// </summary>
 public static class ContinuityMapLoader
 {
     private static IEnumerable<ContinuityEventTagData> EventTags(PaperbunkrDbContext context, int eventId, IEnumerable<Issue> members)
@@ -61,8 +52,6 @@ public static class ContinuityMapLoader
             .Select(g => g.OrderBy(t => t.IsIssueDerived).First());
     }
 
-    /// <param name="gcd">The installed Grand Comics Database extract, when there is one: matched issues are dated by GCD's on-sale dates
-    /// (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4).</param>
     public static ContinuityMapData? LoadData(PaperbunkrDbContext context, int continuityId, GcdDataStore? gcd = null)
     {
         var continuity = context.Continuities.AsNoTracking().FirstOrDefault(c => c.Id == continuityId);
@@ -177,10 +166,6 @@ public static class ContinuityMapLoader
         return new ContinuityMapData(continuity.Id, continuity.Name, lanes, events, relations, loose, eventsByIssue, pending, seriesRelations, structure);
     }
 
-    /// <summary>
-    /// Member lanes in the continuity's order, except that a series continued by another (a Continuation relation - GCD bonds become these)
-    /// is followed directly by its continuation, older first, and says so in <see cref="ContinuityLane.ContinuesAs"/>.
-    /// </summary>
     internal static List<ContinuityLane> OrderByContinuation(IReadOnlyList<ContinuityLane> lanes, IReadOnlyCollection<(int Newer, int Older)> links)
     {
         if (links.Count == 0)
@@ -255,12 +240,6 @@ public static class ContinuityMapLoader
         SortDate: EventChronology.IssueDateKey(issue.EffectiveYear(), issue.Month, issue.GcdIssueId, gcdDates));
 }
 
-/// <summary>
-/// Turns <see cref="ContinuityMapData"/> into the map's ordered rows and blocks (docs/superpowers/specs/2026-09-27-continuity-map-design.md
-/// §3). Pure - every filter change rebuilds from the same data. Events mode: events in <see cref="EventChronology"/> order; before each,
-/// a between-events block of loose issues dated before it starts; the event's own members (an issue already placed is skipped and noted
-/// "Also in"); a final between-events block for the rest. Publication mode (no events): every issue by date in year blocks.
-/// </summary>
 public static class ContinuityMapBuilder
 {
     public static ContinuityMapSource Build(ContinuityMapData data, ContinuityMapOptions options)
@@ -385,7 +364,6 @@ public static class ContinuityMapBuilder
             }
         }
 
-        // Lanes with rows: member series in the continuity's order, then outside series by first appearance.
         var withRows = rows.Select(r => r.SeriesId).ToHashSet();
         var lanes = data.MemberLanes.Where(l => withRows.Contains(l.SeriesId)).ToList();
         foreach (var row in rows.Where(r => r.OutsideContinuity))
@@ -396,7 +374,6 @@ public static class ContinuityMapBuilder
             }
         }
 
-        // Missing issues (M4) from a series with nothing on the map get a lane of their own, after the real ones.
         foreach (var row in rows.Where(r => r.SeriesId < 0))
         {
             if (lanes.All(l => l.SeriesId != row.SeriesId))
@@ -479,10 +456,8 @@ public static class ContinuityMapBuilder
             eventIssues, publicationOrder ? rows.Count : data.LooseIssues.Count, data.PendingDuplicatePairs, data.SeriesRelations);
     }
 
-    /// <summary>A row's publication date key: <see cref="EventMapRow.SortDate"/> (GCD on-sale date when matched), else its cover date.</summary>
     internal static int? SortKey(EventMapRow row) => row.SortDate ?? EventChronology.DateKey(row.Year, row.Month);
 
-    /// <summary>Publication order: date (<see cref="SortKey"/>), then the series' place in the continuity, then issue number; undated last.</summary>
     internal static List<EventMapRow> SortLoose(IEnumerable<EventMapRow> rows, IReadOnlyDictionary<int, int> seriesOrder) => rows
         .OrderBy(r => SortKey(r) ?? int.MaxValue)
         .ThenBy(r => seriesOrder.GetValueOrDefault(r.SeriesId, int.MaxValue))

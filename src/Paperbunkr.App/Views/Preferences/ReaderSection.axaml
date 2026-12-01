@@ -14,18 +14,12 @@
              x:Class="Paperbunkr.App.Views.Preferences.ReaderSection"
              x:DataType="vm:PreferencesScreenViewModel">
 
-    <!-- Reader preferences, split into five tabs (docs/superpowers/specs/2026-09-26-preferences-reader-organize-tabs-design.md):
-         Pages / Controls / Image / Comfort / Profiles. The title and tab strip stay put; each tab's panel scrolls on its own
-         (a nested ScrollViewer inside one shared scroller would fight for the wheel). A new setting goes in the matching
-         captioned group; a new group gets a Tag + a PreferenceIndex entry naming its tab; a new area gets a tab in
-         PreferencesScreenViewModel.ReaderTabs and a panel here. -->
     <Grid RowDefinitions="Auto,Auto,*" Margin="28,20,0,0">
         <TextBlock Grid.Row="0" Classes="pbTextHeading" Text="Reader" Margin="0,0,0,14" />
         <pref:SettingsTabStrip Grid.Row="1" Tabs="{Binding ReaderTabs}" AutomationProperties.Name="Reader tabs" />
 
         <Panel Grid.Row="2">
 
-            <!-- PAGES: how pages are shown and turned -->
             <ScrollViewer IsVisible="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=pages}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
 
@@ -106,8 +100,6 @@
                         </pref:SettingsRow>
                     </StackPanel>
 
-                    <!-- Books (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §6.4): book pages are numbered by word count, so
-                         "p. 214 of 640" stays the same at any font size. A book whose file carries the printed page list uses those numbers instead. -->
                     <StackPanel Tag="reader.books">
                         <TextBlock Classes="settingsGroupCaption" Text="BOOKS" />
                         <pref:SettingsRow Icon="DocumentText" Title="{Binding BookPageWordsMin, StringFormat='Words per book page: at least {0}'}"
@@ -129,7 +121,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- CONTROLS: how you drive the reader -->
             <ScrollViewer IsVisible="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=controls}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
 
@@ -225,7 +216,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- IMAGE: how the page itself looks -->
             <ScrollViewer IsVisible="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=image}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
 
@@ -296,9 +286,6 @@
                                                      Suggestions="{Binding BackgroundModeNames}" Width="150" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                        <!-- Compound content: two controls (presets + freeform hex) for one logical setting
-                             (docs/superpowers/specs/2026-09-07-preferences-tile-hub-redesign-plan.md's own note
-                             on this row) - SettingsContent holds both side by side. -->
                         <pref:SettingsRow Icon="ColorBackground" Title="Background color"
                                            IsVisible="{Binding ImageBackgroundMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageBackgroundMode.Color}}">
                             <pref:SettingsRow.SettingsContent>
@@ -309,11 +296,6 @@
                                 </StackPanel>
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                        <!-- Texture swatch picker (docs/superpowers/specs/2026-09-10-reader-backlog-batch-b-
-                             design.md Item 1) - one clickable preview swatch per ReaderBackgroundTextures.All entry
-                             (docs/superpowers/specs/2026-09-25-publisher-icons-and-reader-textures-design.md §B),
-                             wrapping so the 16 swatches stay inside the row. ReaderTextureSwatchConverter turns the
-                             bound texture id into the preview brush. -->
                         <pref:SettingsRow Icon="ColorBackground" Title="Background texture"
                                            IsVisible="{Binding ImageBackgroundMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageBackgroundMode.Texture}}">
                             <pref:SettingsRow.SettingsContent>
@@ -351,7 +333,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- COMFORT: the reading session -->
             <ScrollViewer IsVisible="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=comfort}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
 
@@ -444,7 +425,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- PROFILES -->
             <ScrollViewer IsVisible="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=profiles}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
 

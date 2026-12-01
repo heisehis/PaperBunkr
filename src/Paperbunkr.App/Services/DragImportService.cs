@@ -13,14 +13,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Outcome of a completed <see cref="DragImportService.ImportAsync"/> call - the counts
-/// drive the Library/Reading-List screens' completion toast, and <see cref="IssueIds"/> lets the
-/// Reading List screen attach membership for every comic in the drop (freshly imported ones plus
-/// ones that already matched an existing <see cref="Issue"/> by path).</summary>
-/// <remarks><see cref="SmartListsImported"/> counts ComicRack smart lists among the dropped <c>.cbl</c> files, and <see cref="ImportNotes"/> says, one line each,
-/// what a smart-list import could not carry over (docs/superpowers/specs/2026-10-04-smart-list-cbl-import-design.md) - the caller raises one alert for them.
-/// <see cref="ProfilesImported"/> counts Library Organizer profiles from dropped <c>.lop</c> files (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md); what
-/// they could not carry over is in the same <see cref="ImportNotes"/>.</remarks>
 public record DragImportResult(
     int Imported,
     int AlreadyInLibrary,
@@ -32,27 +24,6 @@ public record DragImportResult(
     int ProfilesImported = 0,
     PreparedImport? PendingReadingLists = null);
 
-/// <summary>
-/// Shared entry point for the drag-and-drop file/folder import both the Library and Reading List
-/// screens expose (docs/superpowers/specs/2026-08-31-drag-and-drop-import-design.md). Takes the raw
-/// list of dropped filesystem paths (files and folders mixed) and:
-/// <list type="number">
-/// <item>Expands dropped folders to their contained comic files (recursive, same extension filter
-/// <see cref="LibraryFolderScanner"/> uses) and registers each dropped folder as a
-/// <see cref="WatchedFolder"/> if not already registered (<c>Watch = false</c>, matching the manual
-/// "Add Folder" flow) - a dropped folder is an explicit "this belongs in my library" gesture.</item>
-/// <item>Buckets the flattened file list by extension: <c>.cbl</c>/<c>.csv</c> import as new reading
-/// lists, supported comic extensions import into the library, everything else is counted as
-/// skipped.</item>
-/// <item>Imports comics via <see cref="LibraryFolderScanner.ImportNewFilesAsync"/> (already dedupes
-/// against existing <see cref="Issue.FilePath"/>) and reading-list files via the existing
-/// <see cref="CblReadingListIO"/>/<see cref="CsvReadingListIO"/> import paths, each wrapped so one
-/// malformed file doesn't abort the batch.</item>
-/// <item>Re-queries every dropped comic path back to an <see cref="Issue.Id"/> for the result.</item>
-/// </list>
-/// Constructed fresh at each call site (<c>new DragImportService()</c>), matching this app's
-/// "no DI container, construct stateless providers fresh" precedent.
-/// </summary>
 public class DragImportService
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -65,7 +36,6 @@ public class DragImportService
         _previewReadingLists = previewReadingLists;
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal DragImportService(Func<PaperbunkrDbContext> contextFactory, LibraryFolderScanner scanner, bool previewReadingLists = false)
     {
         _contextFactory = contextFactory;
@@ -86,8 +56,6 @@ public class DragImportService
         var readingListFiles = new List<string>();
         int skippedUnsupported = 0;
 
-        // Step 1: expand folders to their contained comic files, and register each dropped folder as
-        // a WatchedFolder (exact-path dedup, same check PreferencesScreenViewModel.AddFolder does).
         using (var context = _contextFactory())
         {
             var registered = new HashSet<string>(context.WatchedFolders.Select(w => w.Path), StringComparer.OrdinalIgnoreCase);
@@ -124,9 +92,6 @@ public class DragImportService
                         skippedUnsupported++;
                     }
                 }
-
-                // A path that's neither an existing file nor folder (e.g. a browser-sourced drag with
-                // no real file behind it) is silently dropped - it was never a real thing to import.
             }
 
             if (addedFolder)
@@ -135,8 +100,6 @@ public class DragImportService
             }
         }
 
-        // Step 2: import the comic files. LibraryFolderScanner.ImportNewFilesAsync already filters to
-        // supported extensions and dedupes against existing Issue.FilePath, so no new dedup here.
         int imported = 0;
         if (comicFiles.Count > 0)
         {
@@ -144,7 +107,6 @@ public class DragImportService
                 .GetAwaiter().GetResult().IssuesAdded;
         }
 
-        // Step 3: import reading-list files, one bad file skipped and counted rather than aborting.
         int readingListsImported = 0;
         int smartListsImported = 0;
         int profilesImported = 0;
@@ -158,7 +120,6 @@ public class DragImportService
             {
                 if (Path.GetExtension(file).Equals(".lop", StringComparison.OrdinalIgnoreCase))
                 {
-                    // A Library Organizer profile file: the profiles go to the organizer's store, never to the library.
                     var summary = LopProfileImporter.Import(new OrganizerProfileStore(_contextFactory), file);
                     profilesImported += summary.Saved.Count;
                     importNotes.AddRange(summary.Notes);
@@ -175,7 +136,6 @@ public class DragImportService
                 }
                 if (Path.GetExtension(file).Equals(".cbl", StringComparison.OrdinalIgnoreCase))
                 {
-                    // A .cbl is either a reading list or a ComicRack smart list; ImportAny tells them apart by content.
                     CblImportResult cbl = CblImport.ImportAny(context, file);
                     importNotes.AddRange(cbl.Warnings.Select(w => w.ToString()));
                     if (cbl.Refused)
@@ -199,12 +159,10 @@ public class DragImportService
             }
             catch (Exception ex)
             {
-                // Malformed reading-list file - skipped, not counted as imported, doesn't stop the batch.
                 importNotes.Add($"{Path.GetFileName(file)}: {ex.Message}");
             }
         }
 
-        // Step 4: resolve an IssueId for every dropped comic path (freshly imported + already present).
         IReadOnlyList<int> issueIds = Array.Empty<int>();
         if (comicFiles.Count > 0)
         {
@@ -219,9 +177,6 @@ public class DragImportService
                 .ToList();
         }
 
-        // AlreadyInLibrary = every dropped comic that resolved to an Issue minus the ones just added.
-        // A comic file that failed to import (corrupt archive) resolves to nothing and is counted
-        // nowhere, matching LibraryFolderScanner's own silent per-file skip.
         int alreadyInLibrary = Math.Max(0, issueIds.Count - imported);
 
         return new DragImportResult(imported, alreadyInLibrary, skippedUnsupported, readingListsImported, issueIds, smartListsImported, importNotes, profilesImported,

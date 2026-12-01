@@ -5,15 +5,6 @@ using CSJ2K.Util;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider
 {
-	// Written fresh for Paperbunkr. CSJ2K (the JPEG2000 decoder library, referenced via the CSJ2K
-	// NuGet package) ships a System.Drawing-based IImageCreator ("BitmapImageCreator") only in its
-	// .NET Framework build target; the netstandard1.3 build that net8.0 actually resolves to omits
-	// it (System.Drawing isn't universally available on netstandard). ComicRackCE's
-	// Jpeg2000Image.cs called that Framework-only helper via `BitmapImageCreator.Register()`
-	// followed by `J2kImage.FromBytes(data).As&lt;Bitmap&gt;()`. This reimplements just enough of
-	// that registration (IImageCreator -> System.Drawing.Bitmap) against CSJ2K's public
-	// CSJ2K.Util.IImageCreator/IImage contract so the same call sites keep working on net8+Windows,
-	// where System.Drawing.Common is available.
 	internal static class BitmapImageCreator
 	{
 		public static void Register()

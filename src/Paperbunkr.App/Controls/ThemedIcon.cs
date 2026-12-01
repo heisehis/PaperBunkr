@@ -15,16 +15,11 @@ using Paperbunkr.App.Theming;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Where <see cref="ThemedIcon"/> gets the active theme's icon replacements. Set by <c>ThemeService</c> on every apply; before that (and in a
-/// host with no theme) every icon is its built-in glyph.
-/// </summary>
 public static class ThemeIconSource
 {
     private static Func<string, ThemeIconOverride?>? s_resolve;
     private static Func<string, Stream?>? s_open;
 
-    /// <summary>Raised when the active theme's icon set changed, so icons on screen redraw.</summary>
     public static event Action? Changed;
 
     public static void Set(Func<string, ThemeIconOverride?>? resolve, Func<string, Stream?>? open)
@@ -39,11 +34,6 @@ public static class ThemeIconSource
     public static Stream? Open(string packagePath) => s_open?.Invoke(packagePath);
 }
 
-/// <summary>
-/// An icon named by what it means (<c>navigation.home</c>) rather than by its glyph, so a theme can replace it (design doc section 7.2).
-/// The built-in glyph is always the fallback: a missing, malformed or undecodable replacement shows the normal icon, never a blank. Only the
-/// picture changes - the control it sits in keeps its command, tooltip and accessible name.
-/// </summary>
 public sealed partial class ThemedIcon : Decorator
 {
     public static readonly StyledProperty<string?> IconNameProperty =
@@ -60,14 +50,12 @@ public sealed partial class ThemedIcon : Decorator
     [GeneratedRegex("<path\\b[^>]*?\\sd\\s*=\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase)]
     private static partial Regex SvgPathData();
 
-    /// <summary>The semantic name, from <see cref="ThemeIconRegistry"/>.</summary>
     public string? IconName
     {
         get => GetValue(IconNameProperty);
         set => SetValue(IconNameProperty, value);
     }
 
-    /// <summary>Regular or Filled, for the built-in glyphs (a nav button fills its icon while its screen is showing).</summary>
     public IconVariant IconVariant
     {
         get => GetValue(IconVariantProperty);
@@ -80,7 +68,6 @@ public sealed partial class ThemedIcon : Decorator
         set => SetValue(IconSizeProperty, value);
     }
 
-    /// <summary>What is currently drawn - for tests.</summary>
     public ThemeIconKind ShownKind { get; private set; } = ThemeIconKind.Default;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -149,7 +136,6 @@ public sealed partial class ThemedIcon : Decorator
                 Height = IconSize,
             };
 
-            // Drawn in the surrounding control's foreground, like a glyph, so hover / active colours still apply.
             path.Bind(Shape.FillProperty, this.GetObservable(TextElement.ForegroundProperty));
             return path;
         }
@@ -159,7 +145,6 @@ public sealed partial class ThemedIcon : Decorator
         }
     }
 
-    /// <summary>Only the path outlines of an SVG are used. Nothing else in the file (scripts, links, external references) is ever read or followed.</summary>
     private static string? ReadSvgPathData(string packagePath)
     {
         using var stream = ThemeIconSource.Open(packagePath);

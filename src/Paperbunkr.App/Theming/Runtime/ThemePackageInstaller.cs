@@ -7,13 +7,11 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Theming.Runtime;
 
-/// <summary>The outcome of installing a <c>.crpck</c>: the key it was installed under, or why it was refused, plus every finding.</summary>
 public sealed record ThemeInstallResult(bool Success, string? Key, string? Error, IReadOnlyList<ThemeDiagnostic> Diagnostics)
 {
     public IEnumerable<ThemeDiagnostic> Warnings => Diagnostics.Where(d => d.Severity == ThemeDiagnosticSeverity.Warning);
 }
 
-/// <summary>Bounds on a theme package (design doc decision D8). Generous for an honest theme, small enough that a hostile archive cannot fill a disk.</summary>
 public sealed record ThemePackageLimits
 {
     public int MaxEntries { get; init; } = 512;
@@ -27,12 +25,6 @@ public sealed record ThemePackageLimits
     public static ThemePackageLimits Default { get; } = new();
 }
 
-/// <summary>
-/// Installs a <c>.crpck</c> theme package (a ZIP with a <c>theme.json</c>) safely (design doc sections 5.5 and 13.3). The archive is extracted
-/// to a staging folder under the limits, validated there (schema, references, assets), and only then swapped into place - so a package that
-/// fails for any reason leaves a previously installed theme of the same name exactly as it was. Nothing in a package is ever executed, and
-/// nothing is fetched from the network.
-/// </summary>
 public static class ThemePackageInstaller
 {
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase) { ".json", ".txt", ".md" };
@@ -40,7 +32,6 @@ public static class ThemePackageInstaller
     private static readonly HashSet<string> VectorExtensions = new(StringComparer.OrdinalIgnoreCase) { ".svg" };
     private static readonly HashSet<string> FontExtensions = new(StringComparer.OrdinalIgnoreCase) { ".ttf", ".otf" };
 
-    /// <summary>Never allowed inside a theme, even though nothing would run them: their presence means the archive is not a theme.</summary>
     private static readonly HashSet<string> ForbiddenExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".exe", ".dll", ".com", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".js", ".jse", ".wsf", ".msi", ".scr", ".lnk", ".sys", ".jar", ".sh", ".py", ".pbpck",
@@ -75,7 +66,6 @@ public static class ThemePackageInstaller
             }
 
             var document = ThemeDocumentParser.Parse(File.ReadAllText(themePath), key, diagnostics, relative => ReadStaged(staging, relative));
-            // A broken optional detail (a missing layout file, say) is recorded and installs with its fallback; only an unusable or unsafe file is refused.
             if (document is null || diagnostics.Any(d => d.Severity == ThemeDiagnosticSeverity.Error && IsBlocking(d.Code)))
             {
                 string reason = diagnostics.FirstOrDefault(d => d.Severity == ThemeDiagnosticSeverity.Error)?.Message ?? "This file doesn't contain a valid theme.json.";
@@ -86,7 +76,6 @@ public static class ThemePackageInstaller
             ValidateReferences(document, staging, diagnostics);
             foreach (var variant in document.Variants)
             {
-                // Resolving surfaces reference cycles, type mismatches and contrast findings before the theme is ever applied.
                 diagnostics.AddRange(ThemeResolver.Resolve(document, variant.Id).Diagnostics);
             }
 
@@ -96,9 +85,8 @@ public static class ThemePackageInstaller
             }
 
             Swap(staging, Path.Combine(extractedDirectory, key));
-            staging = string.Empty; // moved into place - nothing left to clean up
+            staging = string.Empty;
 
-            // Keeping the original archive is a convenience (re-export, "open themes folder"); failing to copy it does not undo the install.
             try
             {
                 Directory.CreateDirectory(installedDirectory);
@@ -129,7 +117,6 @@ public static class ThemePackageInstaller
         }
     }
 
-    /// <summary>Errors that mean "do not install". A broken optional detail (a missing icon, a bad layout) installs with the finding recorded and its fallback used.</summary>
     private static bool IsBlocking(string code) => code is ThemeDiagnosticCodes.InvalidJson or ThemeDiagnosticCodes.UnsupportedSchema or ThemeDiagnosticCodes.UnsafePackage
         or ThemeDiagnosticCodes.LimitExceeded or ThemeDiagnosticCodes.ReferenceCycle;
 
@@ -139,7 +126,6 @@ public static class ThemePackageInstaller
         return new ThemeInstallResult(false, key, message, diagnostics);
     }
 
-    /// <summary>Extracts under the limits, entry by entry, counting real bytes (an archive can lie about its sizes). Returns an error message, or null.</summary>
     private static string? ExtractTo(string crpckPath, string staging, ThemePackageLimits limits, List<ThemeDiagnostic> diagnostics)
     {
         using var archive = ZipFile.OpenRead(crpckPath);
@@ -157,7 +143,7 @@ public static class ThemePackageInstaller
         {
             if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
             {
-                continue; // a directory entry
+                continue;
             }
 
             if (!ThemePackagePaths.TryNormalize(entry.FullName, out string relative))
@@ -218,7 +204,6 @@ public static class ThemePackageInstaller
         return null;
     }
 
-    /// <summary>Checks that every image decodes within the size limit and every font really is one. A bad asset is removed and reported; the theme still installs with its fallback.</summary>
     private static void ValidateAssets(string staging, ThemePackageLimits limits, List<ThemeDiagnostic> diagnostics)
     {
         foreach (string file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
@@ -255,7 +240,6 @@ public static class ThemePackageInstaller
             }
             else if (VectorExtensions.Contains(extension))
             {
-                // An SVG is only ever read as path data by the icon loader; scripts and external references inside it are never evaluated.
                 string text = File.ReadAllText(file);
                 if (!text.Contains("<svg", StringComparison.OrdinalIgnoreCase))
                 {
@@ -271,7 +255,6 @@ public static class ThemePackageInstaller
         }
     }
 
-    /// <summary>Reports icon, texture and font references that point at nothing (after bad assets were removed).</summary>
     private static void ValidateReferences(ThemeDocument document, string staging, List<ThemeDiagnostic> diagnostics)
     {
         foreach (var layer in document.Variants.Select(v => v.Layer).Prepend(document.Base))
@@ -286,7 +269,7 @@ public static class ThemePackageInstaller
 
                 if (!LooksLikeFileReference(reference))
                 {
-                    continue; // "symbol:Home", "path:M0 0..." and similar inline forms
+                    continue;
                 }
 
                 if (!ThemePackagePaths.TryNormalize(reference, out string normalized))
@@ -316,7 +299,6 @@ public static class ThemePackageInstaller
         }
     }
 
-    /// <summary>A value is a file reference when it ends in a known asset extension; anything with a scheme ("http:", "symbol:") is not.</summary>
     internal static bool LooksLikeFileReference(string value)
     {
         string extension = Path.GetExtension(value);
@@ -337,7 +319,6 @@ public static class ThemePackageInstaller
                 return false;
             }
 
-            // TrueType (00 01 00 00 or 'true'), OpenType/CFF ('OTTO'), collection ('ttcf').
             return (header[0] == 0x00 && header[1] == 0x01 && header[2] == 0x00 && header[3] == 0x00)
                 || (header[0] == (byte)'O' && header[1] == (byte)'T' && header[2] == (byte)'T' && header[3] == (byte)'O')
                 || (header[0] == (byte)'t' && header[1] == (byte)'r' && header[2] == (byte)'u' && header[3] == (byte)'e')
@@ -349,7 +330,6 @@ public static class ThemePackageInstaller
         }
     }
 
-    /// <summary>Puts the staged folder where the theme lives. The previous version is moved aside first and restored if the swap fails, so there is never a moment with no usable copy.</summary>
     private static void Swap(string staging, string target)
     {
         string? previous = null;

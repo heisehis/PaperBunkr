@@ -6,12 +6,6 @@
                     xmlns:models="using:Paperbunkr.App.Models"
                     xmlns:controls="using:Paperbunkr.App.Controls">
 
-    <!--
-        Up Next (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.4): a short ranked list of the next unread issue of each
-        series you are part-way through. The order is the message, so each row shows its rank, one reason and the time-left estimate -
-        never the score behind the order. HomeScreenViewModel leaves this section out of the list entirely when there is nothing to show.
-        Each row is one Button, so Enter / Space / a pad's A open it and the arrow keys move between rows like any other Home control.
-    -->
     <DataTemplate x:Key="HomeSection.upNext" DataType="home:UpNextSectionViewModel">
         <StackPanel Spacing="10" controls:ScrollReveal.Enabled="True">
             <StackPanel Orientation="Horizontal" Spacing="8">

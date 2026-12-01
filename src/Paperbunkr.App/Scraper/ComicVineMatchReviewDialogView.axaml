@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Paperbunkr.App.Scraper"
+             xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:conv="using:Avalonia.Data.Converters"
              mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="420"
@@ -16,16 +17,10 @@
             <Setter Property="BorderThickness" Value="1" />
         </Style>
 
-        <!-- Unified button language (grilling follow-up, 2026-09-13) - one per emphasis level, shared
-             hex palette with the search row above. Duplicated (not a shared resource) in every
-             scraper dialog view in this plugin, matching how Border.selected is already duplicated -
-             each dialog view is self-contained, no ResourceInclude infra wired up for this plugin. -->
         <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
             <Setter Property="Opacity" Value="0.9" />
         </Style>
 
-        <!-- The theme's selected row was a pale accent wash under light text (unreadable, reported 2026-10-21): a soft accent fill at full
-             opacity with the normal text colour instead. -->
         <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
             <Setter Property="Fill" Value="{DynamicResource PbAccentSoftBrush}" />
             <Setter Property="Opacity" Value="1" />
@@ -35,16 +30,7 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- docs/superpowers/specs/2026-09-13-cluster-scraper-ui-redesign-design.md §2: list + cover-
-         preview-pane (ComicRack CE's own "Choose a Comic Book Series" shape) plus Omnibus's toolbar
-         dropdowns. Select-then-confirm, not click-to-resolve - see the ViewModel's own doc comment.
-         No card chrome here - the host's NativePluginModalHost Border (MainWindow.axaml) owns it. -->
     <Grid Width="640">
-    <!-- IssuePeek swaps in as an embedded panel (ViewModel's own ShowIssues doc comment explains why
-         this isn't a second modal) rather than a sibling view swap via DataTemplates, since the two
-         states share this same Grid cell and root Width. IsVisible lives on each wrapper (which keeps
-         this dialog's own DataContext) so it isn't shadowed by the inner view's own re-pointed
-         DataContext. -->
     <Border IsVisible="{Binding IssuePeek, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
         <vm:ComicVineIssueReviewDialogView DataContext="{Binding IssuePeek}" />
     </Border>
@@ -52,20 +38,7 @@
         <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
         <TextBlock Text="{Binding BookLabel}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
 
-        <!-- Unified pill row (grilling follow-up, 2026-09-13): every element shares the same 38px
-             height, 8px radius, 1px #35302a border and #1e1912 fill, so the row reads as one
-             connected control group instead of three mismatched heights/radii. -->
         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-            <!-- Plain, non-interactive labels, not ComboBox - this app has a confirmed standing
-                 ComboBox/Popup bug (docs/superpowers/specs' own project memory: opening a ComboBox
-                 inside this app's overlay/scrim chrome has previously frozen the UI thread and, per
-                 live testing this session, can also mis-route its opening click to the scrim and
-                 close the whole dialog). The host's own fix was to stop using ComboBox
-                 (Controls/SuggestBox), but that control is host-only and this plugin ships standalone.
-                 Since "ComicVine"/"Best match" are the only options today anyway (design doc §2 - room
-                 for more later, nothing to actually pick from yet), a real dropdown has nothing to
-                 gain and a known crash class to lose - these become real pickers only once a second
-                 source/sort mode exists to choose between. -->
             <controls:SuggestBox Grid.Column="0" Height="38" Width="120" Margin="0,0,8,0" IsStrict="True" Text="{Binding ProviderText}"
                                  Suggestions="{x:Static vm:ComicVineMatchReviewDialogViewModel.ProviderNames}" IsEnabled="{Binding CanSwitchProvider}"
                                  AutomationProperties.Name="Search source" AutomationProperties.AutomationId="ScrapeMatchProviderSelect" />
@@ -85,14 +58,6 @@
                    FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
 
         <Grid ColumnDefinitions="*,160">
-            <!-- Real sortable table (docs/superpowers/specs/2026-09-24-scraper-review-tables-and-
-                 batch-summary-design.md §1.1) - CE's own seriesform.py shape, verified: a DataGridView
-                 with Series/Year/Issues/Publisher columns, AllowUserToOrderColumns=True (click-to-sort
-                 headers), defaulting to its own hidden Match column descending. Score stays visible
-                 here (Paperbunkr's own existing deviation from CE, which hides it) and is itself
-                 sortable like every other column. DataGrid column bindings are always reflection
-                 bindings even in this compiled-bindings app (confirmed Avalonia limitation, isolated
-                 to this one control) - x:DataType on a column's own template isn't supported. -->
             <DataGrid Grid.Column="0" Margin="0,0,16,0" MaxHeight="260"
                       ItemsSource="{Binding Candidates}" SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
                       AutoGenerateColumns="False" CanUserSortColumns="True" CanUserResizeColumns="True" CanUserReorderColumns="True"
@@ -112,15 +77,19 @@
                     <Image Stretch="Uniform" vm:RemoteCoverImage.SourceUrl="{Binding ResolvedCoverImageUrl}" />
                 </Border>
                 <Grid ColumnDefinitions="Auto,*,Auto" Width="140" IsVisible="{Binding ShowCoverCarousel}">
-                    <Button Grid.Column="0" Content="‹" Classes="icon ghost" Width="36" Height="36"
+                    <Button Grid.Column="0" Classes="iconButton"
                             AutomationProperties.Name="Previous cover"
-                            Command="{Binding SelectedCandidate.CoverCarousel.PreviousCoverCommand}" />
+                            Command="{Binding SelectedCandidate.CoverCarousel.PreviousCoverCommand}">
+                        <fi:SymbolIcon Symbol="ChevronLeft" />
+                    </Button>
                     <TextBlock Grid.Column="1" Text="{Binding SelectedCandidate.CoverCarousel.PositionLabel}"
                                FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}"
                                VerticalAlignment="Center" HorizontalAlignment="Center" />
-                    <Button Grid.Column="2" Content="›" Classes="icon ghost" Width="36" Height="36"
+                    <Button Grid.Column="2" Classes="iconButton"
                             AutomationProperties.Name="Next cover"
-                            Command="{Binding SelectedCandidate.CoverCarousel.NextCoverCommand}" />
+                            Command="{Binding SelectedCandidate.CoverCarousel.NextCoverCommand}">
+                        <fi:SymbolIcon Symbol="ChevronRight" />
+                    </Button>
                 </Grid>
                 <TextBlock Text="{Binding SelectedCandidate.Volume.Name}" FontSize="12" Foreground="{DynamicResource PbTextBrush}"
                            TextAlignment="Center" TextWrapping="Wrap" />
@@ -135,11 +104,6 @@
         </Grid>
 
         <Grid ColumnDefinitions="*,Auto,Auto">
-            <!-- Ctrl-held Skip (docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-plan.md
-                 Step 16, CE's real seriesform.py affordance, verified) - PointerPressed instead of a
-                 plain Command=, same established pattern as LibraryScreen's own ctrl/shift-click
-                 multi-select handlers, so the modifier key at click time decides plain vs permanent
-                 skip. PointerMoved/PointerExited separately track hover-while-Ctrl-held for the label. -->
             <Button Grid.Column="1" x:Name="SkipButton"
                     Content="{Binding SkipLabel}"
                     Classes="secondary" Margin="0,0,8,0"

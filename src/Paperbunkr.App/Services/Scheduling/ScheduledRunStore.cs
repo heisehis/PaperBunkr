@@ -7,13 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Scheduling;
 
-/// <summary>
-/// Reads, seeds and writes <see cref="ScheduledTaskState"/> rows
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 1).
-/// Same short-lived-context convention as <c>ActivityHistoryStore</c>. Three tasks mirror
-/// pre-existing <see cref="AppSettings"/> columns so the old backup / sweep / cover-verify code
-/// keeps working - reads overlay the legacy value, writes go to both.
-/// </summary>
 public class ScheduledRunStore
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -28,7 +21,6 @@ public class ScheduledRunStore
         _contextFactory = contextFactory;
     }
 
-    /// <summary>Insert a row for every catalog task that doesn't have one yet, using descriptor defaults.</summary>
     public void SeedMissing(IEnumerable<ScheduledTaskDescriptor> catalog)
     {
         try
@@ -62,7 +54,6 @@ public class ScheduledRunStore
         }
         catch (Exception)
         {
-            // Best-effort - the scheduler runs from in-memory catalog defaults for the session.
         }
     }
 
@@ -76,7 +67,6 @@ public class ScheduledRunStore
         return d.DefaultEnabled;
     }
 
-    /// <summary>Load every state row, with legacy-column values overlaid onto the mirrored tasks.</summary>
     public IReadOnlyList<ScheduledTaskState> LoadAll()
     {
         try
@@ -139,7 +129,6 @@ public class ScheduledRunStore
         });
     }
 
-    /// <summary>Stamp a completed (or failed) run. Skipped cycles are not recorded.</summary>
     public void RecordRun(string taskId, ScheduledRunStatus status, DateTime whenUtc)
     {
         if (status == ScheduledRunStatus.Skipped)
@@ -187,7 +176,6 @@ public class ScheduledRunStore
         }
         catch (Exception)
         {
-            // Best-effort persistence.
         }
     }
 

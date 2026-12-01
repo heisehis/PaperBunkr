@@ -12,11 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Headless smoke test for <see cref="InsightsHistoryView"/> (docs/superpowers/specs/2026-09-29-insights-reading-history-
-/// design.md §4): the compiled XAML loads, day headers and rows realize in the virtualized list, and each row state shows
-/// the right action button / tag. Same theme-and-tokens harness as <c>LibraryScreenViewTests</c>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class InsightsHistoryViewTests : IDisposable
 {
@@ -61,8 +56,6 @@ public class InsightsHistoryViewTests : IDisposable
             ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
             ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
             ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-            // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-            // shared app resources (a transition caught mid-flight then reads as the wrong colour).
             ["PbMotionFast"] = TimeSpan.Zero,
             ["PbMotionStandard"] = TimeSpan.Zero,
             ["PbMotionLarge"] = TimeSpan.Zero,
@@ -131,7 +124,6 @@ public class InsightsHistoryViewTests : IDisposable
 
         using (var ctx = NewContext())
         {
-            // Spread over two days, then delete Invincible so its row greys out.
             foreach (var e in ctx.ReadingEvents.ToList())
             {
                 e.TimestampUtc = e.ItemType == ReadingItemType.Novel ? Now.AddHours(-1) : Now.AddDays(-1).AddHours(-e.Id);
@@ -174,7 +166,7 @@ public class InsightsHistoryViewTests : IDisposable
             var actionButtons = view.GetVisualDescendants().OfType<Button>()
                 .Where(b => b.Classes.Contains("historyAction") && b.IsEffectivelyVisible)
                 .ToList();
-            Assert.Equal(2, actionButtons.Count); // ▶ for One Piece, Open for the PDF; none for the greyed row
+            Assert.Equal(2, actionButtons.Count);
             Assert.Contains(actionButtons, b => Equals(b.Content, "Open"));
 
             window.Close();

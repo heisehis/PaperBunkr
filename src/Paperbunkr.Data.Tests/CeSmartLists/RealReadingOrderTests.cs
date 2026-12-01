@@ -4,11 +4,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests.CeSmartLists;
 
-/// <summary>
-/// Reading-list import against reading-order files written by ComicRack itself (<c>TestData\ReadingOrders</c>, event reading orders a user supplied;
-/// docs/superpowers/specs/2026-10-11-format-presets-design.md). They must still be recognised as reading lists now that a <c>.cbl</c> can also be a smart list, and keep
-/// their books in order.
-/// </summary>
 public class RealReadingOrderTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"pb_readingorders_{Guid.NewGuid():N}.db");

@@ -47,15 +47,15 @@ namespace cYo.Projects.ComicRack.Engine.Database
 		public ComicReadingListContainer(ComicListItem list, bool withFilenames, bool alwaysList = false, Func<string, IComparer<ComicBook>> sortHandler = null) : this()
 		{
 			Name = list.Name;
-			ComicSmartListItem comicSmartListItem = list as ComicSmartListItem; // Check if it's a smart list
+			ComicSmartListItem comicSmartListItem = list as ComicSmartListItem;
 			if (alwaysList || comicSmartListItem == null)
 			{
-				List<ComicBook> bookList = list.GetBooks().ToList();// Get the list of books
+				List<ComicBook> bookList = list.GetBooks().ToList();
 				string sortKey = comicSmartListItem?.Display.View.SortKey;
 				if (comicSmartListItem != null && sortHandler != null && !string.IsNullOrEmpty(sortKey) && (sortHandler(sortKey) is IComparer<ComicBook> comparer) && comparer != null)
-					bookList.Sort(comparer);  // sort the book list using the sort key;
+					bookList.Sort(comparer);
 
-				bookList.ForEach((ComicBook b) => this.items.Add(new ComicReadingListItem(b, withFilenames))); // add the individual list of books
+				bookList.ForEach((ComicBook b) => this.items.Add(new ComicReadingListItem(b, withFilenames)));
 				return;
 			}
 			MatcherMode = comicSmartListItem.MatcherMode;

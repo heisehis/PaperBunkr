@@ -5,11 +5,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="DiagnosticsLogSink"/> (docs/superpowers/specs/2026-08-27-hardware-
-/// accelerated-rendering-design.md §5/§8). Joins <see cref="AvaloniaTestCollection"/> to
-/// serialize against other tests that mutate <c>DiagnosticsService.LogDirectoryOverride</c>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DiagnosticsLogSinkTests : IDisposable
 {

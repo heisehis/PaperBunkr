@@ -5,16 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.SmartLists.CeImport;
 
-/// <summary>
-/// Reads a ComicRack smart list (a <c>.cbl</c> whose <c>&lt;Matchers&gt;</c> hold the rules) into a detached <see cref="SmartList"/> plus the warnings for everything it
-/// could not keep (docs/superpowers/specs/2026-10-04-smart-list-cbl-import-design.md). Pure: no database, no UI. It reads the XML itself rather than going through
-/// CE's <c>XmlSerializer</c>, which cannot deserialize the plugin matcher type at all.
-/// </summary>
-/// <remarks>
-/// <para>A <c>Not</c> on a group has no spelling in our model (a group has no negation), so it is pushed down by De Morgan: the group's mode flips and every condition
-/// below it flips its own <c>Not</c>. Warnings are worded by the <em>effective</em> mode of the group a dropped condition sat in, so "list may match more" is true after the flip too.</para>
-/// <para>A condition that cannot be kept is dropped, never approximated: the warning says which way that moves the list.</para>
-/// </remarks>
 public sealed class CeSmartListReader
 {
     private static readonly XNamespace Xsi = "http://www.w3.org/2001/XMLSchema-instance";
@@ -26,7 +16,6 @@ public sealed class CeSmartListReader
         _plugins = plugins ?? PluginMatcherRegistry.Default;
     }
 
-    /// <summary>Reads the file's XML. Throws <see cref="InvalidDataException"/> when it is not a ComicRack list at all.</summary>
     public CeSmartListDraft Read(Stream stream, string fallbackName)
     {
         XDocument document;
@@ -53,7 +42,6 @@ public sealed class CeSmartListReader
         string name = root.Element("Name")?.Value.Trim() is { Length: > 0 } named ? named : fallbackName;
         var warnings = new List<CeImportWarning>();
 
-        // CE's smart list is itself a group matcher: a MatcherMode on <ReadingList> is how the top-level matchers combine (10 of the 154 supplied files say Or).
         var rootMode = string.Equals((string?)root.Attribute("MatcherMode"), "Or", StringComparison.OrdinalIgnoreCase) ? SmartListGroupMode.Or : SmartListGroupMode.And;
         var rootGroup = new SmartListConditionGroup { Mode = rootMode };
 
@@ -64,7 +52,6 @@ public sealed class CeSmartListReader
             ReadChildren(matchers, rootGroup, negated: false, name, warnings, wholeLibrary: true);
         }
 
-        // Options of ComicSmartListItem that narrow a list beyond its matchers; none of the supplied files set them, and we have no equivalent.
         if (string.Equals(root.Element("Limit")?.Value, "true", StringComparison.OrdinalIgnoreCase))
         {
             warnings.Add(new CeImportWarning(name, "limit", "capped the list to a number of books, which isn't supported", CeWarningEffect.Widened));
@@ -128,8 +115,6 @@ public sealed class CeSmartListReader
                 continue;
             }
 
-            // CE ran a script over the books the rules before it had kept; a condition that looks across books (same X, different Y) is evaluated over the whole library here, which is
-            // the same thing only while nothing before it narrowed the list (true of 8 of the 9 supplied uses, where it is the first rule).
             if (condition.Field == SmartListField.SameXDifferentY && !(wholeLibrary && position == 0))
             {
                 warnings.Add(new CeImportWarning(listName, Describe(matcher, type), "ran after other rules in ComicRack and only looked at the books they kept; here it looks at the whole library", CeWarningEffect.Approximated));
@@ -190,7 +175,6 @@ public sealed class CeSmartListReader
                 condition.Value = value;
                 break;
             case CeMatcherKind.CustomValue:
-                // Column 1: the value's name is MatchValue and the text compared is MatchValue2.
                 condition.CustomValueName = value;
                 condition.Value = value2;
                 break;
@@ -202,9 +186,6 @@ public sealed class CeSmartListReader
                 condition.Value = value;
                 condition.Value2 = op == SmartListOperator.DateInRange ? value2 : null;
 
-                // CE reads an empty date as DateTime.MinValue, and a comic with no year has Published == MinValue, so "published is <empty>" means "has no
-                // published date" there (and "is after <empty>" means "has one"). Our date conditions never match an unset date, so those two spell it
-                // through the year instead (Published is unset exactly when the year is not positive).
                 if (entry.Field == SmartListField.Published && string.IsNullOrWhiteSpace(value) && op is SmartListOperator.Is or SmartListOperator.IsAfter)
                 {
                     bool isUnset = op == SmartListOperator.Is;
@@ -223,7 +204,6 @@ public sealed class CeSmartListReader
         return condition;
     }
 
-    /// <summary>CE's numeric matcher turns a value it cannot parse into -1 (<c>ComicBookNumericMatcher.GetInvalidValue</c>); our evaluator would read it as 0.</summary>
     private static string Number(string text) =>
         float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f.ToString(CultureInfo.InvariantCulture) : "-1";
 

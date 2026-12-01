@@ -8,13 +8,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Wiring guard for docs/superpowers/specs/2026-09-18-tracker-behavior-settings-design.md §4/§5:
-/// every screen ViewModel receives its <see cref="ITrackerAutoSyncService"/> through an optional
-/// constructor parameter that defaults to a no-op null object - so a forgotten <c>MainViewModel</c>
-/// hand-off would silently disable a hook. This asserts the real service reaches every hooked screen,
-/// and that <see cref="DispatcherToastHost"/> marshals off-thread toasts onto the UI thread.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class TrackerAutoSyncWiringTests : IDisposable
 {
@@ -55,12 +48,12 @@ public class TrackerAutoSyncWiringTests : IDisposable
         Assert.IsType<TrackerAutoSyncService>(vm.TrackerAutoSync);
         Assert.Same(vm.TrackerAutoSync, ServiceOf(vm.Reader));
         Assert.Same(vm.TrackerAutoSync, ServiceOf(vm.Library));
-        Assert.Same(vm.TrackerAutoSync, ServiceOf(vm.Reading.List));      // the Reading Lists page (redesign 2026-09-28) holds it
+        Assert.Same(vm.TrackerAutoSync, ServiceOf(vm.Reading.List));
         Assert.Same(vm.TrackerAutoSync, ServiceOf(vm.Detail.Tabs));
         Assert.Same(vm.TrackerAutoSync, ServiceOf(vm.MangaDetail));
         Assert.Same(vm.TrackerAutoSync, ServiceOf(vm.MangaDetail.Tabs));
         Assert.True(vm.MangaDetail.Tabs.IsMangaDetailHost);
-        Assert.False(vm.Detail.Tabs.IsMangaDetailHost); // auto-open is manga-only
+        Assert.False(vm.Detail.Tabs.IsMangaDetailHost);
     }
 
     [Fact]
@@ -81,7 +74,7 @@ public class TrackerAutoSyncWiringTests : IDisposable
 
         host.Show(toast);
 
-        Assert.Empty(shown); // not run inline on the calling (background) thread
+        Assert.Empty(shown);
         posted.Single()();
         Assert.Equal(new[] { toast }, shown);
     }

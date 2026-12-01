@@ -7,10 +7,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Continuity map M4 data (docs/superpowers/specs/2026-11-11-continuity-map-completeness-design.md §1-§2): the saved provider lists and the
-/// ghost resolver. Throwaway SQLite databases only, never the user's.
-/// </summary>
 public sealed class EventMissingDataTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"paperbunkr_missing_{Guid.NewGuid():N}.db");
@@ -43,8 +39,6 @@ public sealed class EventMissingDataTests : IDisposable
         Enumerable.Range(1, count).Select(i => new ArcIssue("Thor", i.ToString(), 2015, null, MetronIssueId: $"{100 + i}", MetronSeriesId: "77")).ToList(),
         Enumerable.Range(0, skipped).Select(i => $"line {i}").ToList(), reported);
 
-    // ===================== Snapshots =====================
-
     [Fact]
     public void SaveReplacesTheListPerProviderAndFlagsIncompleteOnes()
     {
@@ -57,8 +51,8 @@ public sealed class EventMissingDataTests : IDisposable
         var lists = EventArcSnapshots.Load(context, new[] { id });
         Assert.Equal(new[] { EventArcSnapshots.Metron, EventArcSnapshots.ComicVine }, lists.Select(l => l.Provider));
         Assert.Equal(5, lists[0].Entries.Count);
-        Assert.False(lists[0].IsComplete);                 // reported 9, got 5
-        Assert.False(lists[1].IsComplete);                 // a skipped line
+        Assert.False(lists[0].IsComplete);
+        Assert.False(lists[1].IsComplete);
         Assert.Equal("101", lists[0].Entries[0].MetronIssueId);
         Assert.Equal(2, context.EventArcSnapshots.Count());
     }
@@ -93,8 +87,6 @@ public sealed class EventMissingDataTests : IDisposable
         Assert.Equal("3", lists.Single(l => l.Provider == EventArcSnapshots.ComicVine).ArcId);
     }
 
-    // ===================== Ghost resolver (pure) =====================
-
     private static EventArcEntry Entry(string series, string number, string? metron = null, string? cv = null, int year = 2015) =>
         new(series, number, year, null, null, null, null, cv, cv is null ? null : "900", metron, metron is null ? null : "77");
 
@@ -113,9 +105,9 @@ public sealed class EventMissingDataTests : IDisposable
         }, members, (p, id) => owned.TryGetValue((p, id), out int i) ? i : null, (_, _, _) => false);
 
         Assert.Equal(new[] { "Weirdworld 1", "Thor 2", "Secret Wars 2" }, ghosts.Select(g => $"{g.Entry.Series} {g.Entry.Number}"));
-        Assert.Null(ghosts[0].AfterIssueId);                       // before the first member
-        Assert.Null(ghosts[0].LaneSeriesId);                       // a series with nothing on the map
-        Assert.Equal(11, ghosts[1].AfterIssueId);                  // Thor #1 anchored by name and number (no provider id)
+        Assert.Null(ghosts[0].AfterIssueId);
+        Assert.Null(ghosts[0].LaneSeriesId);
+        Assert.Equal(11, ghosts[1].AfterIssueId);
         Assert.Equal(2, ghosts[1].LaneSeriesId);
         Assert.Equal(11, ghosts[2].AfterIssueId);
         Assert.Equal(1, ghosts[2].LaneSeriesId);
@@ -135,7 +127,7 @@ public sealed class EventMissingDataTests : IDisposable
 
         var owned = Assert.Single(ghosts, g => g.Kind == EventGhostKind.OwnedNotMember);
         Assert.Equal(55, owned.OwnedIssueId);
-        Assert.DoesNotContain(ghosts, g => g.Entry.Number == "4");  // likely owned: nothing shown
+        Assert.DoesNotContain(ghosts, g => g.Entry.Number == "4");
         Assert.Contains(ghosts, g => g.Entry.Series == "Loki" && g.Kind == EventGhostKind.Missing);
     }
 
@@ -157,8 +149,6 @@ public sealed class EventMissingDataTests : IDisposable
     [Fact]
     public void SeriesNamesMatchIgnoringVolumeAndYear() =>
         Assert.True(EventGhostResolver.SameSeries("Thor (2014)", "Thor Vol. 4"));
-
-    // ===================== Migration =====================
 
     [Fact]
     public void MigrationAddsTheTableAndShowMissingStaysOffForExistingSettings()

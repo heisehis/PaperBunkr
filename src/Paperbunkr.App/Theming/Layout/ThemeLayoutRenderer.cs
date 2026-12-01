@@ -15,51 +15,34 @@ using Paperbunkr.App.Controls;
 
 namespace Paperbunkr.App.Theming.Layout;
 
-/// <summary>What a screen gives the renderer: its host components, the values and commands its contract publishes, and theme services.</summary>
 public sealed class ThemeLayoutRenderContext
 {
-    /// <summary>Creates the host component for a slot node ("Home.Sections"), or null when it cannot.</summary>
     public required Func<ThemeLayoutNode, Control?> CreateSlot { get; init; }
 
-    /// <summary>The current value of a published binding ("home.greeting").</summary>
     public required Func<string, object?> GetBinding { get; init; }
 
-    /// <summary>The command behind a published command name. The command does its own validation and error handling, as it does for the built-in UI.</summary>
     public required Func<string, ICommand?> GetCommand { get; init; }
 
-    /// <summary>Opens a file from the active theme's own package, or null.</summary>
     public Func<string, Stream?> OpenAsset { get; init; } = _ => null;
 
-    /// <summary>A named material from the active theme as a brush, or null.</summary>
     public Func<string, IBrush?> GetMaterial { get; init; } = _ => null;
 
-    /// <summary>A component from an installed extension, or null when no provider offers it (design doc section 14). Never executes anything from the theme.</summary>
     public Func<string, string, ThemeLayoutNode, Control?> CreateExtension { get; init; } = (_, _, _) => null;
 
-    /// <summary>Plays a named theme motion on a control as it appears (phase 5). A no-op until a motion runtime is attached.</summary>
     public Action<Control, string> ApplyMotion { get; init; } = (_, _) => { };
 }
 
-/// <summary>A rendered layout: its root and the callbacks that re-read bound values.</summary>
 public sealed class ThemeLayoutRenderResult
 {
     public required Control Root { get; init; }
 
-    /// <summary>Re-evaluates every template and condition. Call when a published value may have changed.</summary>
     public required Action Refresh { get; init; }
 
-    /// <summary>Node id to the control built for it - for tests, focus restoration and motion.</summary>
     public required IReadOnlyDictionary<string, Control> Controls { get; init; }
 }
 
-/// <summary>
-/// Builds controls from a validated layout tree (design doc section 8). The vocabulary is closed and everything is built in code: a layout is
-/// data, so it cannot name an arbitrary control, bind to a view-model, attach an event handler or run an expression. Colours and backgrounds
-/// are bound to the live theme resources, so a rendered layout follows a theme switch like any hand-written view.
-/// </summary>
 public static class ThemeLayoutRenderer
 {
-    /// <summary>The id of the layout node a control was built for.</summary>
     public static readonly AttachedProperty<string?> NodeIdProperty =
         AvaloniaProperty.RegisterAttached<Control, Control, string?>("NodeId");
 
@@ -121,8 +104,6 @@ public static class ThemeLayoutRenderer
         return control;
     }
 
-    // ===================== Containers =====================
-
     private static Control BuildStack(ThemeLayoutNode node, ThemeLayoutRenderContext context, List<Action> refreshers, Dictionary<string, Control> controls)
     {
         var panel = new StackPanel
@@ -148,7 +129,6 @@ public static class ThemeLayoutRenderer
         {
             var child = Build(childNode, context, refreshers, controls);
 
-            // Clamp to the tracks that exist: a cell outside the grid would silently pile up in the last one.
             int column = Math.Min((int)(childNode.Number("column") ?? 0), Math.Max(0, grid.ColumnDefinitions.Count - 1));
             int row = (int)(childNode.Number("row") ?? 0);
             while (grid.RowDefinitions.Count <= row)
@@ -170,7 +150,6 @@ public static class ThemeLayoutRenderer
     {
         var panel = new DockPanel { LastChildFill = node.Flag("lastChildFill") ?? true };
 
-        // A "fill" child takes the remaining space, so it has to be added last whatever order the author wrote.
         foreach (var childNode in node.Children.OrderBy(c => string.Equals(c.Text("dock"), "fill", StringComparison.OrdinalIgnoreCase) ? 1 : 0))
         {
             var child = Build(childNode, context, refreshers, controls);
@@ -259,8 +238,6 @@ public static class ThemeLayoutRenderer
         return border;
     }
 
-    // ===================== Primitives =====================
-
     private static Control BuildText(ThemeLayoutNode node, ThemeLayoutRenderContext context, List<Action> refreshers)
     {
         var text = new TextBlock { TextWrapping = node.Flag("wrap") ?? true ? TextWrapping.Wrap : TextWrapping.NoWrap };
@@ -290,7 +267,7 @@ public static class ThemeLayoutRenderer
                 _ => Stretch.Uniform,
             },
         };
-        AutomationProperties.SetAccessibilityView(image, AccessibilityView.Raw); // decorative
+        AutomationProperties.SetAccessibilityView(image, AccessibilityView.Raw);
 
         if (node.Text("source") is { } source && ThemePackagePaths.TryNormalize(source, out string normalized))
         {
@@ -304,7 +281,6 @@ public static class ThemeLayoutRenderer
             }
             catch (Exception ex) when (ex is IOException or ArgumentException or InvalidOperationException or NotSupportedException)
             {
-                // A missing or broken decorative image is simply not drawn.
             }
         }
 
@@ -323,7 +299,6 @@ public static class ThemeLayoutRenderer
             label.Text = Format(template, context);
             label.IsVisible = label.Text.Length > 0;
 
-            // The accessible name is the button's own text, whatever icon a theme draws on it.
             AutomationProperties.SetName(button, label.Text.Length > 0 ? label.Text : node.Text("command") ?? node.Id);
         });
 
@@ -339,7 +314,6 @@ public static class ThemeLayoutRenderer
             button.Content = label;
         }
 
-        // A button whose command the screen did not supply does nothing; show that honestly rather than as a live control.
         button.IsEnabled = button.Command is not null;
         return button;
     }
@@ -373,10 +347,8 @@ public static class ThemeLayoutRenderer
         }
         catch (Exception)
         {
-            // A provider that fails is treated as absent: the fallback below is shown.
         }
 
-        // No provider (or it declined): the theme's own fallback, or nothing. Nothing is installed, fetched or run on a theme's say-so.
         return node.Children.Count == 1 ? Build(node.Children[0], context, refreshers, controls) : new Border();
     }
 
@@ -386,8 +358,6 @@ public static class ThemeLayoutRenderer
         note.Classes.Add("pbTextCaption");
         return note;
     }
-
-    // ===================== Shared =====================
 
     private static void ApplyCommon(Control control, ThemeLayoutNode node, ThemeLayoutRenderContext context, List<Action> refreshers)
     {
@@ -448,7 +418,6 @@ public static class ThemeLayoutRenderer
         return new Border { Padding = Thickness(node, "padding"), Child = panel };
     }
 
-    /// <summary>A condition is a literal, a boolean binding, or its negation. Anything that is not exactly true is false.</summary>
     private static bool Evaluate(JsonNode condition, ThemeLayoutRenderContext context)
     {
         if (condition is JsonValue literal && literal.TryGetValue(out bool flag))
@@ -466,7 +435,6 @@ public static class ThemeLayoutRenderer
         return true;
     }
 
-    /// <summary>Replaces each <c>{name}</c> with the published value's text. No expressions, no formatting language - just substitution.</summary>
     public static string Format(string template, ThemeLayoutRenderContext context)
     {
         if (template.IndexOf('{') < 0)
@@ -495,10 +463,6 @@ public static class ThemeLayoutRenderer
         return result.ToString();
     }
 
-    /// <summary>
-    /// Sets a brush property from a paint value: "material:name", a semantic role (bound to the live <c>Pb*Brush</c> resource so it follows
-    /// theme changes), or a literal colour.
-    /// </summary>
     private static void Paint(Control control, AvaloniaProperty property, string? paint, ThemeLayoutRenderContext context)
     {
         if (string.IsNullOrWhiteSpace(paint))

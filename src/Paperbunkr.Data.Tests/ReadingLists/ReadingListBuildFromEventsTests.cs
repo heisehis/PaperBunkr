@@ -7,10 +7,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests.ReadingLists;
 
-/// <summary>
-/// Data halves of docs/superpowers/specs/2026-09-28-reading-lists-build-from-events-design.md: continuity-linked lists and their Rebuild
-/// (§2), and the check against a provider's canonical order (§3).
-/// </summary>
 public class ReadingListBuildFromEventsTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_rl_events_test_{Guid.NewGuid():N}.db");
@@ -135,7 +131,7 @@ public class ReadingListBuildFromEventsTests : IDisposable
         Assert.Equal(new[] { "Legends", "Crisis", "Crisis" }, items.Select(i => i.GroupLabel));
         Assert.Equal("mine", items[0].Notes);
         Assert.Equal(EventMembershipRole.TieIn, items[0].Role);
-        Assert.Null(check.Issues.Find(placeholderId));        // orphaned placeholder deleted
+        Assert.Null(check.Issues.Find(placeholderId));
         var announced = Assert.Single(heard);
         Assert.Equal(new[] { ids[3] }, announced.AddedIssueIds);
         Assert.Equal(new[] { placeholderId }, announced.RemovedIssueIds);
@@ -150,11 +146,8 @@ public class ReadingListBuildFromEventsTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => ContinuityReadingListBuilder.RebuildFromOrder(context, list.Id, Array.Empty<ContinuityOrderEntry>()));
     }
 
-    // --- Canonical diff ---
-
     private static ArcIssue Arc(string number) => new("Crisis", number, 1985, null);
 
-    /// <summary>Library owns Crisis #1-#4; the list holds #3, #1, #2 (and a foreign #50 in between).</summary>
     private (int ListId, Dictionary<string, int> Ids) SeedDiffList()
     {
         using var context = NewContext();
@@ -180,15 +173,14 @@ public class ReadingListBuildFromEventsTests : IDisposable
     {
         var (listId, ids) = SeedDiffList();
         using var context = NewContext();
-        // Provider: #1, #2, #3, #4, #5 (#5 not in the library).
         var diff = ReadingListCanonicalDiff.Compute(context, listId, "ComicVine", new[] { Arc("1"), Arc("2"), Arc("3"), Arc("4"), Arc("5") });
 
         Assert.Equal(new[] { "4", "5" }, diff.Missing.Select(m => m.Arc.Number));
         Assert.Equal(ids["4"], diff.Missing[0].LocalIssueId);
         Assert.Null(diff.Missing[1].LocalIssueId);
-        Assert.Equal(1, diff.OutOfOrderCount);              // positions in list order: 2, 0, 1 -> longest run 2
+        Assert.Equal(1, diff.OutOfOrderCount);
         Assert.Equal("ComicVine", diff.SourceName);
-        Assert.Equal(0, context.Issues.Count(i => i.IsPlaceholder));   // compute never creates placeholders
+        Assert.Equal(0, context.Issues.Count(i => i.IsPlaceholder));
     }
 
     [Fact]
@@ -197,7 +189,6 @@ public class ReadingListBuildFromEventsTests : IDisposable
         var (listId, ids) = SeedDiffList();
         using (var context = NewContext())
         {
-            // Provider: #0 (not owned), #1, #2, #3, #4, #5 (not owned).
             var diff = ReadingListCanonicalDiff.Compute(context, listId, "Metron", new[] { Arc("0"), Arc("1"), Arc("2"), Arc("3"), Arc("4"), Arc("5") });
             Assert.Equal(3, ReadingListCanonicalDiff.InsertMissing(context, diff));
             context.SaveChanges();
@@ -206,7 +197,6 @@ public class ReadingListBuildFromEventsTests : IDisposable
         using var check = NewContext();
         var numbers = check.ReadingListItems.Where(i => i.ReadingListId == listId).OrderBy(i => i.SortOrder)
             .Select(i => i.Issue!.Number).ToList();
-        // #0 has no earlier provider entry -> top; #4 follows #3 (the item holding position 3); #5 follows the just-inserted #4.
         Assert.Equal(new[] { "0", "3", "4", "5", "50", "1", "2" }, numbers);
         Assert.Equal(2, check.Issues.Count(i => i.IsPlaceholder));
     }

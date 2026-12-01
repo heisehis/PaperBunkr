@@ -2,16 +2,11 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Which items <see cref="CoverPrefetcher"/> asks for, and when it drops pending prefetch (docs/superpowers/specs/
-/// 2026-09-19-library-scroll-smoothness-design.md section 3.3). Pure index math, plus the queue's ClearPrefetch.
-/// </summary>
 public class CoverPrefetcherTests
 {
     [Fact]
     public void ScrollingDown_PrefetchesTwoViewportsBeyondTheLastRealizedItem_NearestFirst()
     {
-        // 6 items per row, 4 visible rows -> budget 2 * 4 * 6 = 48.
         var indexes = CoverPrefetcher.ComputeIndexes(itemCount: 1000, firstRealized: 100, lastRealized: 159, direction: 1, itemsPerRow: 6, visibleRows: 4).ToList();
 
         Assert.Equal(48, indexes.Count);
@@ -36,7 +31,7 @@ public class CoverPrefetcherTests
         var indexes = CoverPrefetcher.ComputeIndexes(1000, 100, 159, direction: 0, itemsPerRow: 6, visibleRows: 4).ToList();
 
         Assert.Equal(new[] { 160, 99, 161, 98 }, indexes.Take(4));
-        Assert.Equal(48, indexes.Count); // 24 each side
+        Assert.Equal(48, indexes.Count);
     }
 
     [Fact]

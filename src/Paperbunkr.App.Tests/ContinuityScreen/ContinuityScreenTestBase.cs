@@ -6,13 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// Shared set-up for the Continuity screen's view-model tests (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md):
-/// a temp SQLite database through <see cref="PaperbunkrDbContext.DatabasePathOverride"/> (the pattern every screen test uses - the
-/// screen has no context-factory seam), synchronous runners for the overview, the map and the identity sweep so nothing leaves the
-/// pinned test thread, no GCD extract, and no network. Derived classes join <see cref="AvaloniaTestCollection"/>, which serialises
-/// everything that touches the shared database override.
-/// </summary>
 public abstract class ContinuityScreenTestBase : IDisposable
 {
     private readonly string? _originalDbPathOverride;
@@ -62,7 +55,6 @@ public abstract class ContinuityScreenTestBase : IDisposable
         return vm;
     }
 
-    /// <summary>Opens an event and returns its page.</summary>
     protected static EventPageViewModel OpenEvent(int eventId, ContinuityScreenViewModel? screen = null)
     {
         screen ??= CreateScreen();

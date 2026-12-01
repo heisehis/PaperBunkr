@@ -5,13 +5,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Panel-to-view geometry, stepping rules and the tween (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md sections 3 and 4).</summary>
 public class PanelViewMathTests
 {
     private static readonly Size Viewport = new(1000, 800);
-    private static readonly PixelSize Page = new(800, 1200);   // fits by height: base scale 800/1200
-
-    // --- ForPanel ---
+    private static readonly PixelSize Page = new(800, 1200);
 
     [Fact]
     public void ForPanel_WholePage_IsTheFitView()
@@ -26,7 +23,7 @@ public class PanelViewMathTests
     [Fact]
     public void ForPanel_CentredPanel_IsCentredExactly()
     {
-        var panel = new PanelRect(0.3, 0.35, 0.4, 0.3);   // centre (0.5, 0.5)
+        var panel = new PanelRect(0.3, 0.35, 0.4, 0.3);
 
         var (zoom, panX, panY) = PanelViewMath.ForPanel(panel, Page, Viewport);
 
@@ -66,7 +63,6 @@ public class PanelViewMathTests
         double shownH = panel.Height * Page.Height * baseScale * zoom;
         Assert.True(shownW <= Viewport.Width * (1 - (2 * PanelViewMath.Margin)) + 0.001);
         Assert.True(shownH <= Viewport.Height * (1 - (2 * PanelViewMath.Margin)) + 0.001);
-        // And the limiting side actually fills that room.
         Assert.True(Math.Abs(shownW - (Viewport.Width * 0.92)) < 0.01 || Math.Abs(shownH - (Viewport.Height * 0.92)) < 0.01 || zoom == ZoomPanMath.MaxZoom);
     }
 
@@ -81,7 +77,6 @@ public class PanelViewMathTests
     [Fact]
     public void ForPanel_NeverZoomsOutBelowFit()
     {
-        // A "panel" bigger than the page can't be requested, but a full-page one must give exactly fit.
         var (zoom, _, _) = PanelViewMath.ForPanel(new PanelRect(0, 0, 1, 1), Page, Viewport);
 
         Assert.True(zoom >= ZoomPanMath.FitZoom);
@@ -90,7 +85,6 @@ public class PanelViewMathTests
     [Fact]
     public void ForPanel_PanIsClamped_SoTheViewNeverLeavesThePage()
     {
-        // A panel in the very corner cannot be centred without showing space beyond the page; the pan stops at the edge.
         var panel = new PanelRect(0, 0, 0.3, 0.3);
 
         var (zoom, panX, panY) = PanelViewMath.ForPanel(panel, Page, Viewport);
@@ -106,8 +100,6 @@ public class PanelViewMathTests
         Assert.Equal((1.0, 0.0, 0.0), PanelViewMath.ForPanel(new PanelRect(0, 0, 0, 0.5), Page, Viewport));
         Assert.Equal((1.0, 0.0, 0.0), PanelViewMath.ForPanel(PanelRect.WholePage, Page, new Size(0, 0)));
     }
-
-    // --- Rotation ---
 
     [Theory]
     [InlineData(0, 0.1, 0.2, 0.3, 0.4, 0.1, 0.2, 0.3, 0.4)]
@@ -142,8 +134,6 @@ public class PanelViewMathTests
         Assert.Equal(r.Height, turned.Height, 9);
     }
 
-    // --- Hit testing ---
-
     [Fact]
     public void PagePointAt_FitView_MapsTheCanvasCentreToThePageCentre()
     {
@@ -157,7 +147,6 @@ public class PanelViewMathTests
     [Fact]
     public void PagePointAt_OutsideThePage_IsNull()
     {
-        // Fit view: the page is 533 px wide, centred in 1000, so x = 10 is beside it.
         Assert.Null(PanelViewMath.PagePointAt(new Point(10, 400), Viewport, Page, 1.0, 0, 0));
     }
 
@@ -170,8 +159,6 @@ public class PanelViewMathTests
         Assert.Equal(1, PanelViewMath.CurrentPanelIndex(panels, Viewport, Page, zoom, panX, panY));
         Assert.Equal(-1, PanelViewMath.CurrentPanelIndex([], Viewport, Page, 1, 0, 0));
     }
-
-    // --- Stepping ---
 
     [Theory]
     [InlineData(4, 0, true, PanelStepOutcome.Moved, 1)]
@@ -207,8 +194,8 @@ public class PanelViewMathTests
         var panels = new[] { new PanelRect(0.05, 0.05, 0.4, 0.4), new PanelRect(0.55, 0.05, 0.4, 0.4) };
 
         Assert.Equal(0, PanelStepper.IndexAt(panels, 0.2, 0.2));
-        Assert.Equal(0, PanelStepper.IndexAt(panels, 0.5, 0.2));          // the gutter is equally near both centres, the first one found wins
-        Assert.Equal(-1, PanelStepper.ContainingIndex(panels, 0.5, 0.2));  // strictly containing: the gutter finds nothing
+        Assert.Equal(0, PanelStepper.IndexAt(panels, 0.5, 0.2));
+        Assert.Equal(-1, PanelStepper.ContainingIndex(panels, 0.5, 0.2));
         Assert.Equal(1, PanelStepper.ContainingIndex(panels, 0.7, 0.3));
         Assert.Equal(-1, PanelStepper.IndexAt([], 0.5, 0.5));
     }
@@ -219,8 +206,6 @@ public class PanelViewMathTests
     [InlineData(-1, 7, "")]
     [InlineData(0, 0, "")]
     public void Label(int index, int count, string expected) => Assert.Equal(expected, PanelStepper.Label(index, count));
-
-    // --- Tween ---
 
     [Fact]
     public void Tween_StartsAtFrom_EndsAtTo_AndIsCompleteAfterTheDuration()
@@ -249,7 +234,6 @@ public class PanelViewMathTests
             previousPan = pan;
         }
 
-        // Ease-out: more than half the pan is done by the halfway time.
         Assert.True(tween.Evaluate(90).PanX > 50);
     }
 
@@ -258,10 +242,9 @@ public class PanelViewMathTests
     {
         var tween = new ZoomPanTween(1, 0, 0, 4, 0, 0, 200);
 
-        // At the eased midpoint (t such that ease = 0.5) zoom is the geometric, not arithmetic, mean.
         double zoomAtHalfEase = 1 * Math.Pow(4, 0.5);
         Assert.Equal(2.0, zoomAtHalfEase, 9);
-        double t = 1 - Math.Pow(0.5, 1.0 / 3.0);   // solves 1 - (1-t)^3 = 0.5
+        double t = 1 - Math.Pow(0.5, 1.0 / 3.0);
         Assert.Equal(2.0, tween.Evaluate(t * 200).Zoom, 6);
     }
 
@@ -281,8 +264,6 @@ public class PanelViewMathTests
     [InlineData(4, 1)]
     public void EaseOutCubic_IsClampedAtTheEnds(double t, double expected) => Assert.Equal(expected, ZoomPanTween.EaseOutCubic(t), 9);
 
-    // --- SplitOversized: panels bigger than the screen at 100% are cut into screen-sized slices ---
-
     [Fact]
     public void SplitOversized_PanelsThatFit_AreReturnedUntouched()
     {
@@ -296,9 +277,8 @@ public class PanelViewMathTests
     [Fact]
     public void SplitOversized_TallPanelInFitWidth_BecomesOverlappingScreenSizedSlices_TopToBottom()
     {
-        // A long strip, fit to width: 800x12000 at base scale 1.25 is 15000 px tall in a 1000x800 viewport.
         var strip = new PixelSize(800, 12000);
-        var panel = new PanelRect(0, 0.2, 1, 0.3);            // 4500 px tall on screen
+        var panel = new PanelRect(0, 0.2, 1, 0.3);
 
         var slices = PanelViewMath.SplitOversized([panel], strip, Viewport, ImageFitMode.FitWidth, false, false);
 
@@ -306,23 +286,23 @@ public class PanelViewMathTests
         double baseScale = ZoomPanMath.ComputeBaseScale(Viewport, strip, ImageFitMode.FitWidth);
         for (int i = 0; i < slices.Count; i++)
         {
-            Assert.InRange(slices[i].Height * strip.Height * baseScale, 0, Viewport.Height * 0.92 * 1.03);   // each fits the viewport
+            Assert.InRange(slices[i].Height * strip.Height * baseScale, 0, Viewport.Height * 0.92 * 1.03);
             Assert.InRange(slices[i].Y, panel.Y - 1e-9, panel.Y + panel.Height + 1e-9);
             if (i > 0)
             {
-                Assert.True(slices[i].Y > slices[i - 1].Y);                                                 // reading order: down the panel
-                Assert.True(slices[i].Y < slices[i - 1].Y + slices[i - 1].Height);                          // and they overlap
+                Assert.True(slices[i].Y > slices[i - 1].Y);
+                Assert.True(slices[i].Y < slices[i - 1].Y + slices[i - 1].Height);
             }
         }
 
-        Assert.Equal(panel.Y, slices[0].Y, 9);                                                              // first slice starts at the top, last ends at the bottom
+        Assert.Equal(panel.Y, slices[0].Y, 9);
         Assert.Equal(panel.Y + panel.Height, slices[^1].Y + slices[^1].Height, 9);
     }
 
     [Fact]
     public void SplitOversized_WidePanel_SplitsLeftToRight_OrRightToLeft()
     {
-        var wide = new PixelSize(3000, 800);                    // fit-height: 1.0 scale, 3000 px wide
+        var wide = new PixelSize(3000, 800);
         var panel = new PanelRect(0, 0, 1, 1);
 
         var ltr = PanelViewMath.SplitOversized([panel], wide, Viewport, ImageFitMode.FitHeight, false, false);
@@ -350,13 +330,11 @@ public class PanelViewMathTests
 
         var (zoom, _, panY) = PanelViewMath.ForPanel(slices[2], strip, Viewport, ImageFitMode.FitWidth);
 
-        Assert.InRange(zoom, 1.0, 1.1);                          // a slice fits at 100%: no extra zoom
+        Assert.InRange(zoom, 1.0, 1.1);
         double baseScale = ZoomPanMath.ComputeBaseScale(Viewport, strip, ImageFitMode.FitWidth);
         double displayedH = strip.Height * baseScale * zoom;
         Assert.Equal(displayedH * (0.5 - slices[2].CenterY), panY, 3);
     }
-
-    // --- The zoom glide ---
 
     [Fact]
     public void StepZoomTowards_MovesPartWayInLogSpace_AndNeverOvershoots()
@@ -370,7 +348,7 @@ public class PanelViewMathTests
             previous = zoom;
         }
 
-        Assert.Equal(2.0, zoom, 9);                              // snapped onto the goal
+        Assert.Equal(2.0, zoom, 9);
     }
 
     [Fact]
@@ -380,7 +358,7 @@ public class PanelViewMathTests
         double zoomOut = PageCanvas.StepZoomTowards(2.0, 1.0, 1.0 / 60);
 
         Assert.InRange(zoomIn, 1.05, 1.5);
-        Assert.Equal(Math.Log(zoomIn) / Math.Log(2.0), (Math.Log(2.0) - Math.Log(zoomOut)) / Math.Log(2.0), 9);   // the same share of the log distance
+        Assert.Equal(Math.Log(zoomIn) / Math.Log(2.0), (Math.Log(2.0) - Math.Log(zoomOut)) / Math.Log(2.0), 9);
     }
 
     [Fact]

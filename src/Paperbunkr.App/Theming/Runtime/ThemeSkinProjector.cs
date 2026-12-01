@@ -8,20 +8,13 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Theming.Runtime;
 
-/// <summary>
-/// Adds the phase-3 layers to a theme's apply plan (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 3): surface
-/// materials, component-role skins and typography roles. Everything here is written into the same transaction as the colour tokens, and every
-/// default equals what the control was bound to before, so a theme that styles none of it looks exactly as it did.
-/// </summary>
 public static class ThemeSkinProjector
 {
     public const string DefaultDisplayFont = "avares://Paperbunkr.App/Assets/Fonts/#Bebas Neue";
     public const string DefaultMonoFont = "Cascadia Code, Consolas, Courier New, monospace";
 
-    /// <summary>The surfaces a theme may give a material (<c>"surfaces": { "canvas": "paper" }</c>).</summary>
     private static readonly string[] SurfaceNames = { "canvas", "navigation", "recessed", "default", "raised", "overlay" };
 
-    /// <summary>Typography size role to the resource the app's text styles read.</summary>
     private static readonly (string Role, string Key)[] SizeRoles =
     {
         ("body", "PbFontSizeBody"), ("caption", "PbFontSizeCaption"), ("control", "PbFontSizeControl"),
@@ -36,8 +29,6 @@ public static class ThemeSkinProjector
         diagnostics.AddRange(materials.Diagnostics);
     }
 
-    // ===================== Materials on surfaces =====================
-
     private static void ProjectSurfaceMaterials(ResolvedTheme theme, ThemeApplyPlan plan, ThemeMaterialBuilder materials)
     {
         foreach (string surface in SurfaceNames)
@@ -49,18 +40,14 @@ public static class ThemeSkinProjector
                 continue;
             }
 
-            // The Color resource stays the plain colour (custom-drawn controls and gradients need one); only the Brush becomes the material.
             plan.Resources[$"Pb{resourceKey}Brush"] = brush;
         }
 
-        // A selected row may be a material too (design Q14: Screentone's halftone selection). The Color resource stays the plain selection colour.
         if (theme.Text("surfaces.selection") is { } selectionMaterial && materials.Build(selectionMaterial) is { } selectionBrush)
         {
             plan.Resources["PbSelectionBrush"] = selectionBrush;
         }
     }
-
-    // ===================== Component skins =====================
 
     private static void ProjectComponents(ResolvedTheme theme, ThemeApplyPlan plan, ThemeMaterialBuilder materials)
     {
@@ -81,8 +68,6 @@ public static class ThemeSkinProjector
 
                 if (property.HoverDefaultToken is not null)
                 {
-                    // The key the app's own hover rule has always read: the theme's hover value, else one derived from a styled normal
-                    // state, else exactly the token that rule used before component roles existed.
                     object? hover = Convert(property.Kind, theme.Token(ThemeTokenPaths.Component(role.Role, "hover", property.Name))?.Value, materials)
                         ?? (styled && normalColor is { } c ? new SolidColorBrush(DeriveState(theme, c, "hover")) : null)
                         ?? (theme.Color(property.HoverDefaultToken) is { } fallback ? new SolidColorBrush(fallback) : null);
@@ -101,8 +86,6 @@ public static class ThemeSkinProjector
                 {
                     object? value = Convert(property.Kind, theme.Token(ThemeTokenPaths.Component(role.Role, state, property.Name))?.Value, materials);
 
-                    // A state the theme left out is derived only when the theme styled this property at all; an untouched component keeps
-                    // the framework's own hover / pressed / disabled visuals.
                     if (value is null && styled && normalColor is { } color && property.Name == "background")
                     {
                         value = new SolidColorBrush(DeriveState(theme, color, state));
@@ -117,10 +100,8 @@ public static class ThemeSkinProjector
         }
     }
 
-    /// <summary>Hover moves away from the background (lighter on dark, darker on light), pressed moves the other way, disabled fades.</summary>
     public static Color DeriveState(ResolvedTheme theme, Color normal, string state)
     {
-        // A transparent fill (a ghost button) has nothing to lighten: tint it with the text colour instead.
         if (normal.A < 16)
         {
             var ink = theme.Color("text.primary") ?? Colors.White;
@@ -141,10 +122,6 @@ public static class ThemeSkinProjector
         };
     }
 
-    /// <summary>
-    /// One component property as the live apply would produce it (authored normal value, else its default) - for previews that draw a theme
-    /// other than the active one, such as the gallery tiles. Null when the role or property is unknown.
-    /// </summary>
     public static object? ComponentValue(ResolvedTheme theme, string role, string propertyName, ThemeMaterialBuilder? materials)
     {
         var componentRole = ThemeComponentRegistry.Roles.FirstOrDefault(r => string.Equals(r.Role, role, StringComparison.Ordinal));
@@ -158,7 +135,6 @@ public static class ThemeSkinProjector
         return Limit(property, Convert(property.Kind, authored?.Value, materials) ?? Default(theme, property));
     }
 
-    /// <summary>Caps a component's border at <see cref="ThemeComponentRegistry.MaxBorderThickness"/> per side; every other value passes through.</summary>
     private static object? Limit(ThemeComponentProperty property, object? value)
     {
         if (value is Thickness t && string.Equals(property.Name, "borderThickness", StringComparison.Ordinal))
@@ -174,7 +150,6 @@ public static class ThemeSkinProjector
     {
         if (property.Kind == ThemeComponentValueKind.Shadow)
         {
-            // Always written, so a theme without a shadow clears the one the previous theme set.
             return new BoxShadows();
         }
 
@@ -266,8 +241,6 @@ public static class ThemeSkinProjector
         }
     }
 
-    // ===================== Typography roles =====================
-
     private static void ProjectTypography(ResolvedTheme theme, ThemeApplyPlan plan, List<ThemeDiagnostic> diagnostics)
     {
         string display = Family(theme, "display", diagnostics) ?? DefaultDisplayFont;
@@ -290,7 +263,7 @@ public static class ThemeSkinProjector
             }
             else
             {
-                plan.Removals.Add(key); // back to the app's own type scale (AppTokens)
+                plan.Removals.Add(key);
             }
         }
     }
@@ -308,10 +281,6 @@ public static class ThemeSkinProjector
         return theme.Text($"typography.{role}.weight") is { } text && Enum.TryParse<FontWeight>(text, ignoreCase: true, out var weight) ? weight : FontWeight.Normal;
     }
 
-    /// <summary>
-    /// The family a role asks for, or null when it asks for none. A single named family that is not installed is reported and dropped, so the
-    /// role falls back to the app's bundled font instead of to whatever the system substitutes; a list ("A, B, serif") carries its own fallbacks.
-    /// </summary>
     private static string? Family(ResolvedTheme theme, string role, List<ThemeDiagnostic> diagnostics)
     {
         if (theme.Text($"typography.{role}.family") is not { } family || string.IsNullOrWhiteSpace(family))
@@ -319,7 +288,6 @@ public static class ThemeSkinProjector
             return null;
         }
 
-        // The two fonts that ship with the app are named like any other but live in its resources, not in the system's font list.
         if (string.Equals(family.Trim(), "Bebas Neue", StringComparison.OrdinalIgnoreCase))
         {
             return DefaultDisplayFont;
@@ -353,7 +321,7 @@ public static class ThemeSkinProjector
         }
         catch (Exception ex) when (ex is InvalidOperationException or DllNotFoundException or TypeInitializationException)
         {
-            return true; // cannot tell: do not second-guess the theme
+            return true;
         }
     }
 }

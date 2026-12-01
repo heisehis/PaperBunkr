@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>One live swatch in Appearance > Covers: a tile drawn with the hover/focus ring a glow tier produces (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md).</summary>
 public sealed partial class GlowTierSample : ObservableObject
 {
     public GlowTierSample(int tier, string label, BoxShadows shadow)
@@ -18,7 +17,6 @@ public sealed partial class GlowTierSample : ObservableObject
 
     public string Label { get; }
 
-    /// <summary>Built by <c>ThemeService.BuildGlowRing</c> from the active theme's glow colour, so the swatch matches what a card will really show.</summary>
     [ObservableProperty]
     private BoxShadows _shadow;
 
@@ -26,7 +24,6 @@ public sealed partial class GlowTierSample : ObservableObject
     private bool _isActive;
 }
 
-/// <summary>One live swatch in Appearance > Interface: three stacked mini rows spaced the way a density preset spaces real rows.</summary>
 public sealed partial class DensitySample : ObservableObject
 {
     public DensitySample(int preset, string label, Thickness rowPadding)
@@ -40,7 +37,6 @@ public sealed partial class DensitySample : ObservableObject
 
     public string Label { get; }
 
-    /// <summary>The preset's list row padding, scaled down for the miniature.</summary>
     public Thickness RowPadding { get; }
 
     [ObservableProperty]

@@ -67,14 +67,14 @@ public class BlocklistTests : CycleTestBase
     {
         using var context = NewContext();
         BlocklistService.Add(context, "Spawn 261 (1992) cbr", null, BlocklistReason.UserRejected);
-        BlocklistService.Add(context, "spawn 261 (1992) CBR", null, BlocklistReason.UserRejected);   // same name again
+        BlocklistService.Add(context, "spawn 261 (1992) CBR", null, BlocklistReason.UserRejected);
         BlocklistService.Add(context, "Some Release", FakeDownloadClient.Hash('a').ToUpperInvariant(), BlocklistReason.DownloadFailed, "boom");
-        BlocklistService.Add(context, "Renamed Re-upload", FakeDownloadClient.Hash('a'), BlocklistReason.DownloadFailed);   // same hash again
+        BlocklistService.Add(context, "Renamed Re-upload", FakeDownloadClient.Hash('a'), BlocklistReason.DownloadFailed);
 
         Assert.Equal(2, context.ReleaseBlocklist.Count());
         var snapshot = BlocklistService.Load(context);
         Assert.True(snapshot.IsBlocked("SPAWN 261 (1992) CBR", "magnet:?xt=urn:btih:" + new string('9', 40)));
-        Assert.True(snapshot.IsBlocked("Anything else entirely", FakeDownloadClient.Magnet('a')));      // blocked through its hash, despite a new name
+        Assert.True(snapshot.IsBlocked("Anything else entirely", FakeDownloadClient.Magnet('a')));
         Assert.False(snapshot.IsBlocked("Spawn 262", FakeDownloadClient.Magnet('b')));
         Assert.Equal(BlocklistReason.DownloadFailed, context.ReleaseBlocklist.Single(b => b.TorrentHash != null).Reason);
     }
@@ -130,7 +130,7 @@ public class GrabServiceTests : CycleTestBase
         Assert.Equal(FakeDownloadClient.Hash('a'), wanted.TorrentHash);
         Assert.Equal("Spawn 261 (1992) cbz", wanted.GrabbedTitle);
         Assert.Equal(0, wanted.DownloadProgress);
-        Assert.Empty(context.ReleaseCandidates);                 // the decision is made: the alternatives go
+        Assert.Empty(context.ReleaseCandidates);
         var snatched = Assert.IsType<IssueSnatchedEvent>(Drain().Single(e => e is IssueSnatchedEvent));
         Assert.False(snatched.Automatic);
         Assert.Contains("Spawn #261", snatched.Label);
@@ -159,7 +159,7 @@ public class GrabServiceTests : CycleTestBase
 
         using var check = NewContext();
         Assert.Equal(WantedIssueStatus.Wanted, check.WantedIssues.Single(w => w.Id == wantedId).Status);
-        Assert.Equal(2, check.ReleaseCandidates.Count());        // nothing was lost
+        Assert.Equal(2, check.ReleaseCandidates.Count());
         Assert.Empty(_client.Added);
     }
 
@@ -195,7 +195,7 @@ public class GrabServiceTests : CycleTestBase
         var row = Assert.Single(context.ReleaseBlocklist);
         Assert.Equal("Spawn 261 (1992) cbz", row.ReleaseName);
         Assert.Equal(BlocklistReason.UserRejected, row.Reason);
-        Grab().Reject(candidateId);                                // rejecting it again is harmless
+        Grab().Reject(candidateId);
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public class GrabServiceTests : CycleTestBase
         Assert.Null(wanted.TorrentHash);
         Assert.Null(wanted.LastSearchedAt);
 
-        Assert.False((await Grab().CancelAsync(wantedId, false, CancellationToken.None)).Success);   // nothing in flight any more
+        Assert.False((await Grab().CancelAsync(wantedId, false, CancellationToken.None)).Success);
     }
 }
 
@@ -283,9 +283,9 @@ public class DownloadTrackerTests : CycleTestBase
     public async Task OnlyTheHashesPaperbunkrRecorded_AreEverAskedAbout()
     {
         Snatched('a');
-        AddWanted((DateTime?)null);                              // a plain Wanted issue: not a download
+        AddWanted((DateTime?)null);
         _client.Statuses[FakeDownloadClient.Hash('a')] = FakeDownloadClient.Status('a', 0.1);
-        _client.Statuses[FakeDownloadClient.Hash('f')] = FakeDownloadClient.Status('f', 0.9);   // someone else's torrent
+        _client.Statuses[FakeDownloadClient.Hash('f')] = FakeDownloadClient.Status('f', 0.9);
 
         await Tracker().TickAsync(CancellationToken.None);
 
@@ -297,7 +297,6 @@ public class DownloadTrackerTests : CycleTestBase
     public async Task ATorrentThatVanished_FailsTheIssue_AndBlocklistsTheRelease()
     {
         Snatched('a', "Spawn 261 (1992) cbz");
-        // nothing in the client's list any more
 
         await Tracker().TickAsync(CancellationToken.None);
 
@@ -379,7 +378,7 @@ public class DownloadTrackerTests : CycleTestBase
     public async Task APackImport_SettlesTheOtherIssuesItCovered_WithoutReprocessingThem()
     {
         var first = Snatched('a', "Spawn v1-2", index: 0);
-        var second = Snatched('a', "Spawn v1-2", index: 1);      // both rows point at the same torrent
+        var second = Snatched('a', "Spawn v1-2", index: 1);
         _client.Statuses[FakeDownloadClient.Hash('a')] = FakeDownloadClient.Status('a', 1.0, DownloadState.Completed);
         _importer.Respond = _ =>
         {
@@ -391,7 +390,7 @@ public class DownloadTrackerTests : CycleTestBase
 
         await Tracker().TickAsync(CancellationToken.None);
 
-        Assert.Equal(new[] { first }, _importer.Calls);           // the second row was already settled: not imported twice
+        Assert.Equal(new[] { first }, _importer.Calls);
         using var check = NewContext();
         Assert.All(check.WantedIssues, w => Assert.Equal(WantedIssueStatus.Imported, w.Status));
     }
@@ -421,7 +420,7 @@ public class DownloadTrackerTests : CycleTestBase
 
         using (var context = NewContext())
         {
-            Assert.Equal(WantedIssueStatus.Snatched, context.WantedIssues.Single().Status);   // not failed: it isn't the download's fault
+            Assert.Equal(WantedIssueStatus.Snatched, context.WantedIssues.Single().Status);
         }
 
         Assert.Contains(Drain().OfType<DaemonAlertEvent>(), a => a.Key == DownloadTracker.ClientAlert);
@@ -463,10 +462,10 @@ public class DownloadTrackerTests : CycleTestBase
         };
         await tracker.TickAsync(CancellationToken.None);
 
-        Assert.Equal(0, Drain().OfType<DownloadsChangedEvent>().Single().Active);      // the host can now close its job
+        Assert.Equal(0, Drain().OfType<DownloadsChangedEvent>().Single().Active);
         Assert.False(tracker.HasPendingReport);
         await tracker.TickAsync(CancellationToken.None);
-        Assert.Empty(Drain().OfType<DownloadsChangedEvent>());                        // and stays quiet afterwards
+        Assert.Empty(Drain().OfType<DownloadsChangedEvent>());
     }
 }
 
@@ -513,14 +512,14 @@ public class AutoGrabTests : CycleTestBase
         Configure();
         SetAutoGrab(true, minScore: 60);
         AddWanted((DateTime?)null);
-        Indexer.Respond = _ => new[] { Magnet("Spawn Complete Series (1992)", 'c', 500), Magnet("Spawn 261 (1992) cbz", 'a', 10) };   // the pack scores very low; the single (10 + 25 for cbz = 35) is under 60
+        Indexer.Respond = _ => new[] { Magnet("Spawn Complete Series (1992)", 'c', 500), Magnet("Spawn 261 (1992) cbz", 'a', 10) };
 
         await Cycle().RunAsync(manual: true, CancellationToken.None);
 
         Assert.Empty(_client.Added);
         using var context = NewContext();
         Assert.Equal(WantedIssueStatus.Wanted, context.WantedIssues.Single().Status);
-        Assert.Equal(2, context.ReleaseCandidates.Count());             // left for the user to decide
+        Assert.Equal(2, context.ReleaseCandidates.Count());
         Assert.Contains(Drain(), e => e is CandidatesFoundEvent);
     }
 
@@ -563,7 +562,7 @@ public class DownloadLoopTests : CycleTestBase
         var service = new AcquisitionService(NewCycle(), NewContext, () => Now, tracker);
 
         await service.DownloadTickAsync(CancellationToken.None);
-        Assert.Empty(client.StatusQueries);                        // idle: no calls to qBittorrent at all
+        Assert.Empty(client.StatusQueries);
 
         var ids = AddWanted((DateTime?)null);
         using (var context = NewContext())

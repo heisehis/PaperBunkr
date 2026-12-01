@@ -7,13 +7,13 @@ namespace Paperbunkr.App.Tests;
 public class StarRatingTests
 {
     [Theory]
-    [InlineData(0, 0.5)]    // left half of star 1
-    [InlineData(9, 1.0)]    // right half of star 1
-    [InlineData(18, 1.5)]   // left half of star 2 (pitch 18)
+    [InlineData(0, 0.5)]
+    [InlineData(9, 1.0)]
+    [InlineData(18, 1.5)]
     [InlineData(27, 2.0)]
-    [InlineData(89, 5.0)]   // right half of the last star
-    [InlineData(500, 5.0)]  // past the end clamps
-    [InlineData(-10, 0.5)]  // before the start clamps
+    [InlineData(89, 5.0)]
+    [InlineData(500, 5.0)]
+    [InlineData(-10, 0.5)]
     public void ValueAt_PicksHalfOrWholeStarUnderThePointer(double x, double expected)
     {
         Assert.Equal(expected, StarRating.ValueAt(x, starSize: 16, spacing: 2));

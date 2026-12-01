@@ -18,13 +18,6 @@ using Paperbunkr.Plugins.Theme;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Plugin API v3 (docs/superpowers/specs/2026-08-28-plugin-api-v3-data-manager-design.md §8):
-/// <see cref="IMetadataGraph"/> read parity, the <c>GetLibraryBooks</c> include fix,
-/// <see cref="IRulesEngine"/> equivalence with the real Smart List matcher, the audited
-/// <see cref="IMetadataWriter"/> + its <c>confirmWrites</c> gate, per-plugin
-/// <c>PluginSettingState</c> scoping, and an end-to-end Data-Manager-shaped fixture plugin.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class PluginApiV3Tests : IDisposable
 {
@@ -67,8 +60,6 @@ public sealed class PluginApiV3Tests : IDisposable
         return i.Id;
     }
 
-    // --- §2 IMetadataGraph ---
-
     [Fact]
     public void MetadataGraph_MirrorsWhatTheResolversReturn_ForPhase4Fixtures()
     {
@@ -94,7 +85,7 @@ public sealed class PluginApiV3Tests : IDisposable
 
         Assert.Single(graph.GetRelations(seriesA));
         Assert.Contains(graph.GetRelatedSeries(seriesA), s => s.Id == b);
-        Assert.Empty(graph.GetRelatedCollections(seriesA)); // no Collection-sided edge yet
+        Assert.Empty(graph.GetRelatedCollections(seriesA));
 
         var continuities = graph.GetContinuities(seriesA);
         var prime = Assert.Single(continuities);
@@ -106,11 +97,8 @@ public sealed class PluginApiV3Tests : IDisposable
         Assert.Equal("The Big Event", evt.Name);
         Assert.Single(graph.GetMemberships(evt));
 
-        Assert.Equal(2, graph.GetSeriesFamily(seriesA).Count); // Alpha + Beta, connected by the relation/continuity
+        Assert.Equal(2, graph.GetSeriesFamily(seriesA).Count);
     }
-
-    // --- Collection nodes (docs/superpowers/specs/2026-08-30-media-relation-collection-nodes-
-    // design.md) - the 3 new IMetadataGraph overloads ---
 
     [Fact]
     public void MetadataGraph_GetRelatedCollections_AndCollectionRootedOverloads_MirrorTheResolver()
@@ -135,8 +123,6 @@ public sealed class PluginApiV3Tests : IDisposable
         Assert.Single(graph.GetRelations(omnibus));
         Assert.Contains(graph.GetRelatedSeries(omnibus), s => s.Id == a);
     }
-
-    // --- §3 GetLibraryBooks/GetBook includes ---
 
     [Fact]
     public void GetLibraryBooks_AndGetBook_PopulateTagsCustomValuesProposalsBookmarks()
@@ -168,8 +154,6 @@ public sealed class PluginApiV3Tests : IDisposable
         Assert.NotEmpty(fromGet.Bookmarks);
         Assert.NotEmpty(fromGet.MetadataProposals);
     }
-
-    // --- §4 IRulesEngine ---
 
     [Fact]
     public void RulesEngine_Evaluate_ReturnsTheSameIssueSetAsSmartListQueryBuilder()
@@ -230,10 +214,8 @@ public sealed class PluginApiV3Tests : IDisposable
         }
 
         Assert.Single(viaEngine);
-        Assert.Empty(new PaperbunkrRulesEngine().EvaluateSmartList(999999)); // unknown id -> empty, not a throw
+        Assert.Empty(new PaperbunkrRulesEngine().EvaluateSmartList(999999));
     }
-
-    // --- §5 IMetadataWriter ---
 
     [Fact]
     public void MetadataWriter_HappyPath_PersistsAndIsVisibleToGetBook()
@@ -274,7 +256,6 @@ public sealed class PluginApiV3Tests : IDisposable
 
         var writer = new PaperbunkrMetadataWriter();
 
-        // A confirmWrites command that never asks: writes fail closed.
         await RunInInvocation(pluginKey: "gate", confirmWrites: true, () =>
         {
             Assert.False(writer.AddTag(new Issue { Id = issueId }, "blocked"));
@@ -282,25 +263,21 @@ public sealed class PluginApiV3Tests : IDisposable
         });
         Assert.DoesNotContain(new PaperbunkrApplication(new MainViewModel()).GetBook(issueId)!.Tags, t => t.Value == "blocked");
 
-        // Same command after an affirmative AskQuestion (answer index 0): the write goes through.
         await RunInInvocation(pluginKey: "gate", confirmWrites: true, () =>
         {
             FakeConfirmingApp.Answer(0);
-            new FakeConfirmingApp().AskQuestion("Apply changes?", "Yes", "No"); // flips the gate open
+            new FakeConfirmingApp().AskQuestion("Apply changes?", "Yes", "No");
             Assert.True(writer.AddTag(new Issue { Id = issueId }, "allowed"));
             return Task.CompletedTask;
         });
         Assert.Contains(new PaperbunkrApplication(new MainViewModel()).GetBook(issueId)!.Tags, t => t.Value == "allowed");
 
-        // A command that doesn't declare confirmWrites writes freely.
         await RunInInvocation(pluginKey: "free", confirmWrites: false, () =>
         {
             Assert.True(writer.AddTag(new Issue { Id = issueId }, "free"));
             return Task.CompletedTask;
         });
     }
-
-    // --- §6 PluginSettingState ---
 
     [Fact]
     public void PluginSettings_AreScopedPerPluginKey_TwoPluginsSameKeyDontCollide()
@@ -315,14 +292,11 @@ public sealed class PluginApiV3Tests : IDisposable
         Assert.Equal("light", envB.GetSetting("theme"));
         Assert.Null(envA.GetSetting("missing"));
 
-        // Overwrite is an upsert, not a duplicate row.
         envA.SetSetting("theme", "sepia");
         Assert.Equal("sepia", envA.GetSetting("theme"));
         using var context = PaperbunkrDb.CreateContext();
         Assert.Equal(1, context.PluginSettingStates.Count(x => x.PluginKey == "plugin-a" && x.Key == "theme"));
     }
-
-    // --- §8 end-to-end fixture plugin ---
 
     [Fact]
     public async Task DataManagerShapedPlugin_Startup_ReadsGraph_LibraryCommand_EvaluatesSmartListThenTagsMatches_GatedByConfirm()
@@ -373,16 +347,14 @@ public sealed class PluginApiV3Tests : IDisposable
 
             var engine = new PluginEngine();
 
-            // 1. confirm gate blocks: AskQuestion answers "No" (index 1).
             FakeConfirmingApp.Answer(1);
             engine.Discover(pluginDir, MakeEnvironment(pluginKey: "data-manager"));
             Assert.All(engine.AllCommands, c => Assert.Null(c.CompileError));
             var blocked = await engine.InvokeAsync(PluginHooks.Library,
                 env => new BooksHookGlobals { Environment = env, Books = new List<Issue> { new() { Id = m1, SeriesId = seriesId } } });
-            Assert.Equal(0, Assert.Single(blocked).ReturnValue); // nothing tagged
+            Assert.Equal(0, Assert.Single(blocked).ReturnValue);
             Assert.DoesNotContain(new PaperbunkrApplication(new MainViewModel()).GetBook(m1)!.Tags, t => t.Value == "data-manager");
 
-            // 2. affirmative answer (index 0): both Black Library issues get tagged, the third doesn't.
             FakeConfirmingApp.Answer(0);
             var ran = await engine.InvokeAsync(PluginHooks.Library,
                 env => new BooksHookGlobals { Environment = env, Books = new List<Issue> { new() { Id = m1, SeriesId = seriesId } } });
@@ -392,7 +364,6 @@ public sealed class PluginApiV3Tests : IDisposable
             Assert.Contains(app.GetBook(m1)!.Tags, t => t.Value == "data-manager");
             Assert.Contains(app.GetBook(m2)!.Tags, t => t.Value == "data-manager");
 
-            // 3. Startup command reads the graph without error.
             var startup = await engine.InvokeAsync(PluginHooks.Startup, env => new StartupHookGlobals { Environment = env });
             Assert.True(Assert.Single(startup).Success);
         }
@@ -401,8 +372,6 @@ public sealed class PluginApiV3Tests : IDisposable
             Directory.Delete(pluginDir, recursive: true);
         }
     }
-
-    // --- helpers ---
 
     private static async Task RunInInvocation(string pluginKey, bool confirmWrites, Func<Task> body)
     {
@@ -425,7 +394,6 @@ public sealed class PluginApiV3Tests : IDisposable
         PluginKey = pluginKey,
     };
 
-    /// <summary>Stand-in for <see cref="PaperbunkrApplication"/> that returns a scripted <see cref="AskQuestion"/> answer and applies the exact same confirm-gate side effect the real adapter does.</summary>
     private sealed class FakeConfirmingApp : IApplication
     {
         [ThreadStatic] private static int _answer;

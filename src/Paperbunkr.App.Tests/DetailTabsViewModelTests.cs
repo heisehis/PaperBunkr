@@ -6,13 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// First test coverage for <see cref="DetailTabsViewModel"/> - previously had none. Exercises
-/// <c>ToggleReadingModeCommand</c> (docs/superpowers/specs/2026-08-07-reader-rtl-navigation-design.md
-/// §5), added alongside its own <c>Func&lt;PaperbunkrDbContext&gt;</c> test-injection seam. Joins
-/// <see cref="AvaloniaTestCollection"/> to match every other ViewModel test in this suite that
-/// touches series/issue cover rendering (<c>SeriesCardSample</c>/<c>CoverImageCache</c>).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DetailTabsViewModelTests : IDisposable
 {
@@ -79,7 +72,6 @@ public class DetailTabsViewModelTests : IDisposable
         }
     }
 
-    /// <summary>No-network stand-in for <see cref="AniListMetadataProvider"/> - see docs/superpowers/specs/2026-08-19-metadata-model-anilist-search-and-link-design.md.</summary>
     private sealed class FakeMetadataProvider : IMetadataProvider
     {
         public ExternalMetadataProvider ProviderKey => ExternalMetadataProvider.AniList;
@@ -126,8 +118,6 @@ public class DetailTabsViewModelTests : IDisposable
     {
         var vm = CreateViewModel();
         var series = LoadSeriesEntity();
-        // "Omnibus" is itself a SpecialFormatCatalog value (found running this test - IsSpecial()
-        // routes it into Specials, not Issues), so check both collections rather than assume Issues.
         series.Issues[0].Format = "Omnibus";
 
         vm.LoadSeries(series);
@@ -232,8 +222,6 @@ public class DetailTabsViewModelTests : IDisposable
     [Fact]
     public void LoadSeries_MergesSeriesActivityEventsWithReadingEvents_InTimeOrder()
     {
-        // ReadingEvent explicitly backdated 10 minutes; SeriesActivityLog.Record's own
-        // DateTime.UtcNow naturally lands after that with no need to override it.
         var older = DateTime.UtcNow.AddMinutes(-10);
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
@@ -291,8 +279,6 @@ public class DetailTabsViewModelTests : IDisposable
     [Fact]
     public void LoadSeries_Activity_ExcludesNovelEvents_FromBookSeriesWithSameId()
     {
-        // ReadingEvent.SeriesId holds a BookSeries id for Novel rows - a separate id space that
-        // can equal this comic Series id.
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
             var bookSeries = new BookSeries { Id = _seriesId, Name = "Colliding Book Series" };
@@ -441,7 +427,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal(ReadingMode.LeftToRight, context.Series.First(s => s.Id == _seriesId).ReadingMode);
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-16-reveal-in-explorer-and-fileless-entries-design.md §1/§2 - fixture issues have no FilePath, matching a fileless placeholder.</summary>
     [Fact]
     public void LoadSeries_PopulatesHasFile_FalseForFilelessIssues()
     {
@@ -452,7 +437,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.All(vm.Issues, issue => Assert.False(issue.HasFile));
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-30-series-detail-run-separator-design.md - collapse rule.</summary>
     [Fact]
     public void LoadSeries_NoVolumeSetAnywhere_CollapsesToOneUnheadedGroup()
     {
@@ -478,10 +462,10 @@ public class DetailTabsViewModelTests : IDisposable
             seriesId = series.Id;
 
             context.Issues.AddRange(
-                new Issue { SeriesId = seriesId, Number = "1" }, // no Volume - "no volume set" bucket
+                new Issue { SeriesId = seriesId, Number = "1" },
                 new Issue { SeriesId = seriesId, Number = "1", Volume = "2018", Writer = "Al Ewing" },
                 new Issue { SeriesId = seriesId, Number = "2", Volume = "2018", Writer = "Al Ewing" },
-                new Issue { SeriesId = seriesId, Number = "3", Volume = "2018", Writer = "Fill-In Writer" }, // one fill-in issue - main writer still wins
+                new Issue { SeriesId = seriesId, Number = "3", Volume = "2018", Writer = "Fill-In Writer" },
                 new Issue { SeriesId = seriesId, Number = "1", Volume = "2022", Writer = "Donny Cates" });
             context.SaveChanges();
         }
@@ -508,7 +492,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal(vm.Issues.Select(i => i.Id), vm.IssueGroups.SelectMany(g => g.Items).Select(i => i.Id));
     }
 
-    /// <summary>No issue in the run has a Writer set - header falls back to plain "Volume {value}".</summary>
     [Fact]
     public void LoadSeries_MultipleVolumes_NoWriterSet_HeaderFallsBackToVolumeOnly()
     {
@@ -535,7 +518,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal(new[] { "Volume 2018", "Volume 2022" }, vm.IssueGroups.Select(g => g.Header));
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-28-series-detail-specials-tab-design.md.</summary>
     [Fact]
     public void LoadSeries_NoSpecialFormatIssues_HasSpecialsFalse()
     {
@@ -614,7 +596,7 @@ public class DetailTabsViewModelTests : IDisposable
             var issue2 = context.Issues.First(i => i.Number == "2");
             var issue3 = context.Issues.First(i => i.Number == "3");
             issue1.FilePath = @"C:\Comics\SeriesA\issue1.cbz";
-            issue2.FilePath = @"C:\Comics\SeriesA\issue2.cbz"; // same folder as issue1 - should dedupe
+            issue2.FilePath = @"C:\Comics\SeriesA\issue2.cbz";
             issue3.FilePath = @"C:\Comics\SeriesB\issue3.cbz";
             context.SaveChanges();
         }
@@ -631,9 +613,6 @@ public class DetailTabsViewModelTests : IDisposable
 
         Assert.Null(exception);
     }
-
-    // --- "Scrape…" on an issue tile (the request behind this addition: no way to scrape just one
-    // comic from the Detail screen before this - only the whole-series panel existed) ---
 
     [Fact]
     public async Task ScrapeIssue_NoSelection_ScrapesOnlyTheClickedIssue()
@@ -662,7 +641,7 @@ public class DetailTabsViewModelTests : IDisposable
         vm.ToggleIssueSelection(first, isShiftHeld: false);
         vm.ToggleIssueSelection(second, isShiftHeld: false);
 
-        await vm.ScrapeIssueCommand.ExecuteAsync(third); // right-click an unselected tile - unions it in, same as EditIssueProperties/RevealIssue
+        await vm.ScrapeIssueCommand.ExecuteAsync(third);
 
         Assert.Equal(new[] { first.Id, second.Id, third.Id }, capturedIds!.OrderBy(id => id));
     }
@@ -689,8 +668,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.True(vm.CanScrapeIssues);
     }
 
-    // --- Mark as Read/Unread (docs/superpowers/specs/2026-08-23-mark-as-read-design.md) ---
-
     [Fact]
     public void MarkIssueRead_NoSelection_MarksOnlyTheClickedIssue()
     {
@@ -716,11 +693,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.False(vm.Issues.First(i => i.Title == "#1").IsUnread);
     }
 
-    /// <summary>Bug found 2026-09-04: marking an issue read/unread from a Detail tile (right-click
-    /// or the Card-view checkmark) never told the host screen, so the hero's series-wide unread
-    /// count went stale until the next full reload ("the unread doesn't update when i finish
-    /// reading a comic"). <see cref="MarkIssuesReadState"/>-backed commands must invoke the same
-    /// selection-changed callback every other read-state/selection change already routes through.</summary>
     [Fact]
     public void MarkIssueRead_InvokesOnSelectionChanged_SoTheHostCanRefreshUnreadCount()
     {
@@ -736,8 +708,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.True(changed > afterRead);
     }
 
-    /// <summary>The tile-swap after Mark as Read only ever checked <c>Issues</c> - a special tile
-    /// silently kept its stale IsRead/dim state. Found alongside the bug above.</summary>
     [Fact]
     public void MarkIssueRead_OnASpecialTile_UpdatesTheSpecialsTileToo()
     {
@@ -787,7 +757,7 @@ public class DetailTabsViewModelTests : IDisposable
         vm.ToggleIssueSelection(first, isShiftHeld: false);
         vm.ToggleIssueSelection(second, isShiftHeld: false);
 
-        vm.MarkIssueReadCommand.Execute(third); // right-click an unselected tile - unions it in, same as EditIssueProperties/RevealIssue
+        vm.MarkIssueReadCommand.Execute(third);
 
         using var verifyContext = new PaperbunkrDbContext(_dbOptions);
         Assert.Equal(19, verifyContext.Issues.First(i => i.Number == "1").LastPageRead);
@@ -853,7 +823,7 @@ public class DetailTabsViewModelTests : IDisposable
         var vm = CreateViewModel();
         vm.LoadSeries(LoadSeriesEntity());
 
-        vm.ToggleIssueSelection(vm.Issues[0], isShiftHeld: false); // ctrl-style multi-select
+        vm.ToggleIssueSelection(vm.Issues[0], isShiftHeld: false);
         vm.ToggleIssueSelection(vm.Issues[1], isShiftHeld: false);
         Assert.Equal(2, vm.SelectedIssueIds.Count);
 
@@ -945,7 +915,7 @@ public class DetailTabsViewModelTests : IDisposable
         vm.LoadSeries(LoadSeriesEntity());
 
         vm.ToggleIssueSelection(vm.Issues[0], isShiftHeld: false);
-        vm.EditIssuePropertiesCommand.Execute(vm.Issues[1]); // right-click an unselected tile - unions it in
+        vm.EditIssuePropertiesCommand.Execute(vm.Issues[1]);
 
         Assert.NotNull(capturedIds);
         Assert.Equal(2, capturedIds!.Count);
@@ -970,8 +940,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal("Right to Left", vm.ReadingModeLabel);
     }
 
-    // --- Reading mode picker (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §14) ---
-
     private void SetSeries(Action<Series> change)
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -994,7 +962,6 @@ public class DetailTabsViewModelTests : IDisposable
 
         vm.LoadSeries(LoadSeriesEntity());
 
-        // Webtoon and the RTL strip used to show as "Left to Right".
         Assert.Equal(expected, vm.ReadingModeText);
         Assert.Equal(expected, vm.ReadingModeLabel);
     }
@@ -1074,7 +1041,7 @@ public class DetailTabsViewModelTests : IDisposable
         int? queuedFor = null;
         vm.SeriesMetadataLinked = id => queuedFor = id;
 
-        vm.ReadingModeText = "Long Strip";   // left-to-right to a vertical strip: the file's flag is still "not right-to-left"
+        vm.ReadingModeText = "Long Strip";
 
         Assert.Null(queuedFor);
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -1094,9 +1061,6 @@ public class DetailTabsViewModelTests : IDisposable
 
         Assert.Null(queuedFor);
     }
-
-    // --- Related tab (docs/superpowers/specs/2026-08-17-metadata-model-phase3-media-relations-
-    // design.md) ---
 
     private int AddOtherSeries(string name = "Other Series")
     {
@@ -1137,9 +1101,9 @@ public class DetailTabsViewModelTests : IDisposable
     {
         AddOtherSeries("Justice League");
         var vm = CreateViewModel();
-        vm.LoadSeries(LoadSeriesEntity()); // "Test Series"
+        vm.LoadSeries(LoadSeriesEntity());
 
-        vm.RelationSearchQuery = "justice"; // case-insensitive substring
+        vm.RelationSearchQuery = "justice";
 
         var result = Assert.Single(vm.RelationSearchResults);
         Assert.Equal("Justice League", result.Name);
@@ -1171,12 +1135,6 @@ public class DetailTabsViewModelTests : IDisposable
     [Fact]
     public void AddRelation_NamedInversePair_ShowsInverseLabelFromSourceSeriesOwnPage()
     {
-        // Current series ("Test Series") is added as the SOURCE, RelationType=Prequel - meaning
-        // "Test Series is the Prequel of Justice League Origin." Viewed from the target's OWN page
-        // (Justice League Origin), the source's card correctly shows the stored type as-is
-        // ("Prequel" - that literally is Test Series's role). Viewed from the SOURCE's own page
-        // (Test Series, this vm), the target's card needs the inverse ("Sequel" - Justice League
-        // Origin's own role, the later work).
         int otherId = AddOtherSeries("Justice League Origin");
         var vm = CreateViewModel();
         vm.LoadSeries(LoadSeriesEntity());
@@ -1209,7 +1167,7 @@ public class DetailTabsViewModelTests : IDisposable
         var related = Assert.Single(vm.Related);
 
         vm.RemoveRelationCommand.Execute(related);
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs(); // deferred a tick: the remove button is inside the row it removes
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.Related);
         Assert.False(vm.HasRelated);
@@ -1217,12 +1175,9 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Empty(context.MediaRelations);
     }
 
-    // --- Grand Comics Database lines (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4) ---
-
     [Fact]
     public void Related_GcdBonds_ToSeriesNotOwned_ShowAsLinkedLines_AndOwnedOnesAsMarkedRelations()
     {
-        // This series is GCD 20 (Hulk 2008): it continues GCD 10 (not owned) and is rebooted as GCD 30 (owned, related already).
         int owned = AddOtherSeries("Hulk (2014)");
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
@@ -1270,9 +1225,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.False(opened);
         Assert.Empty(vm.ExternalRelationPlaceholders);
     }
-
-    // --- Collection nodes (docs/superpowers/specs/2026-08-30-media-relation-collection-nodes-
-    // design.md) ---
 
     private int AddCollection(string name)
     {
@@ -1332,9 +1284,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal(collectionId, navigatedCollectionId);
     }
 
-    // --- Continuity membership (docs/superpowers/specs/2026-08-17-metadata-model-phase4a-
-    // continuity-design.md) ---
-
     [Fact]
     public void LoadSeries_NoContinuities_HasSameContinuityFalse_NoChips()
     {
@@ -1384,7 +1333,7 @@ public class DetailTabsViewModelTests : IDisposable
         var vm = CreateViewModel();
         vm.LoadSeries(LoadSeriesEntity());
 
-        vm.ContinuitySearchQuery = "earth-616"; // case-insensitive substring, matches the exact-name check
+        vm.ContinuitySearchQuery = "earth-616";
 
         var result = Assert.Single(vm.ContinuitySearchResults);
         Assert.False(result.IsNew);
@@ -1455,9 +1404,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.False(vm.HasSameContinuity);
     }
 
-    // --- Collection membership (docs/superpowers/specs/2026-08-27-collections-design.md, step 10) -
-    // byte-for-byte the Continuity tests above. ---
-
     [Fact]
     public void LoadSeries_NoCollections_HasSameCollectionFalse_NoChips()
     {
@@ -1507,7 +1453,7 @@ public class DetailTabsViewModelTests : IDisposable
         var vm = CreateViewModel();
         vm.LoadSeries(LoadSeriesEntity());
 
-        vm.CollectionSearchQuery = "favorites"; // case-insensitive substring, matches the exact-name check
+        vm.CollectionSearchQuery = "favorites";
 
         var result = Assert.Single(vm.CollectionSearchResults);
         Assert.False(result.IsNew);
@@ -1579,9 +1525,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.False(vm.HasSameCollection);
     }
 
-    // --- Event rows, suggestions, automatic relations (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §6) ---
-
-    /// <summary>A story event over the given (series, issue number) members, in that order; returns its id.</summary>
     private int AddEvent(string name, DateTime? start, params (int SeriesId, string Number)[] members)
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -1639,7 +1582,7 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal("Dark Nights: Metal", row.Title);
         Assert.Equal("3 series · open event", row.ContextLabel);
         Assert.Equal(new[] { (main, "Main event"), (nightwing, "#29") }, row.Items.Select(i => (i.Id, i.SubLabel!)));
-        Assert.DoesNotContain(vm.Related, r => r.RelatedSeriesId == main); // tie-ins live in the row, not the Related rail
+        Assert.DoesNotContain(vm.Related, r => r.RelatedSeriesId == main);
         vm.OpenEventCommand.Execute(row.StoryEventId);
         Assert.Equal(eventId, opened);
     }
@@ -1760,7 +1703,6 @@ public class DetailTabsViewModelTests : IDisposable
 
     private static void WaitForSuggestions(DetailTabsViewModel vm) => WaitFor(vm.SuggestionsLoaded);
 
-    /// <summary>The background loads continue on the UI thread, so pump it until the task is done.</summary>
     private static void WaitFor(Task load)
     {
         var deadline = DateTime.UtcNow.AddSeconds(10);
@@ -1778,7 +1720,7 @@ public class DetailTabsViewModelTests : IDisposable
     {
         var (vm, suggestion) = LoadWithASuggestion();
         Assert.Equal("Similar title", suggestion.SubLabel);
-        Assert.Empty(vm.Related); // not counted as a relation until accepted
+        Assert.Empty(vm.Related);
 
         vm.AcceptSuggestionCommand.Execute(suggestion.Payload);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
@@ -1820,8 +1762,6 @@ public class DetailTabsViewModelTests : IDisposable
 
         Assert.DoesNotContain(vm.RelatedRail, i => i.IsSuggestion);
     }
-
-    // ===================== External Metadata (docs/superpowers/specs/2026-08-19-metadata-model-anilist-search-and-link-design.md) =====================
 
     [Fact]
     public void LoadSeries_NoExternalLinks_ShowsEmptyState()
@@ -1896,9 +1836,6 @@ public class DetailTabsViewModelTests : IDisposable
             Assert.Equal(_seriesId, activity.SeriesId);
         }
 
-        // IsSearchingMetadata's reset is deliberately deferred via Dispatcher.UIThread.Post (see
-        // LinkMetadataAsync's own comment) - pump it before asserting, same idiom as
-        // ReaderScreenViewModelTests.LoadIssue_GeneratesThumbnailsForEveryPage_NoneLeftNull.
         TestDispatcher.Drain();
 
         Assert.False(vm.IsSearchingMetadata);
@@ -1960,9 +1897,6 @@ public class DetailTabsViewModelTests : IDisposable
 
         vm.UnlinkTrackerCommand.Execute(link);
 
-        // UnlinkTracker defers TrackerLinks.Clear() via Dispatcher.UIThread.Post (see its own doc
-        // comment - the "✕" Button's Click is still routing through a chip in that same
-        // ItemsControl), which a headless test never pumps on its own.
         TestDispatcher.Drain();
 
         Assert.Empty(vm.TrackerLinks);
@@ -1977,7 +1911,6 @@ public class DetailTabsViewModelTests : IDisposable
     {
         using (var context = new PaperbunkrDbContext(_dbOptions))
         {
-            // Linked but never authorized (no CredentialStore entry) - SyncToTrackersAsync skips it.
             context.TrackingLinks.Add(new TrackingLink { SeriesId = _seriesId, Service = TrackingService.AniList, ExternalId = "30013" });
             context.SaveChanges();
         }
@@ -1991,13 +1924,6 @@ public class DetailTabsViewModelTests : IDisposable
         using var verifyContext = new PaperbunkrDbContext(_dbOptions);
         Assert.Empty(verifyContext.SeriesActivityEvents);
     }
-
-    // --- Expand-on-click per-tracker Score/Finish-date panel (docs/superpowers/specs/2026-09-18-
-    // per-tracker-score-and-finish-date-design.md) - every adapter's no-stored-credentials guard
-    // returns without a real network call (confirmed by each *TrackerAdapterTests.cs' own
-    // "_NoStoredAccessToken_ReturnsFalse/Null_WithoutSendingRequest" test), so these exercise the
-    // real ViewModel wiring offline, same "no seam to inject a fake tracker adapter" constraint this
-    // file's own SyncToTrackersAsync tests already work within (see that method's doc comment). ---
 
     [Fact]
     public async Task ToggleTrackerLinkDetailsAsync_SelectsLink_FallsBackToSeriesRatingWhenNoRemoteScore()
@@ -2017,7 +1943,7 @@ public class DetailTabsViewModelTests : IDisposable
         await vm.ToggleTrackerLinkDetailsCommand.ExecuteAsync(link);
 
         Assert.Same(link, vm.SelectedTrackerLink);
-        Assert.Equal(3.5m, link.Score); // no CredentialStore entry -> remote fetch returns null -> falls back to Series.Rating
+        Assert.Equal(3.5m, link.Score);
         Assert.False(link.IsBusy);
     }
 
@@ -2084,8 +2010,6 @@ public class DetailTabsViewModelTests : IDisposable
         using var verifyContext = new PaperbunkrDbContext(_dbOptions);
         Assert.Equal(2f, verifyContext.Series.Find(_seriesId)!.Rating);
     }
-
-    // --- Tracker behavior hooks (docs/superpowers/specs/2026-09-18-tracker-behavior-settings-design.md) ---
 
     [Fact]
     public void MarkIssueRead_NotifiesTheAutoSyncService_ButMarkUnreadDoesNot()
@@ -2172,7 +2096,7 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal(TrackingService.AniList, vm.SelectedTrackerService);
         Assert.True(PromptShown());
 
-        vm.IsLinkingTracker = false; // user closed it; a later load must not reopen it
+        vm.IsLinkingTracker = false;
         vm.LoadSeries(LoadSeriesEntity());
         Assert.False(vm.IsLinkingTracker);
     }
@@ -2190,10 +2114,10 @@ public class DetailTabsViewModelTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, true, false, true)]   // no connected account
-    [InlineData(true, false, false, true)]   // no metadata source link
-    [InlineData(true, true, true, true)]     // already linked to that service
-    [InlineData(true, true, false, false)]   // setting off
+    [InlineData(false, true, false, true)]
+    [InlineData(true, false, false, true)]
+    [InlineData(true, true, true, true)]
+    [InlineData(true, true, false, false)]
     public void AutoOpen_RequiresBothConditions_NotAlreadyLinked_AndTheSettingOn(bool connected, bool metadataLink, bool alreadyLinked, bool settingOn)
     {
         SeedAutoOpenScenario(connected, metadataLink, alreadyLinked);
@@ -2207,7 +2131,7 @@ public class DetailTabsViewModelTests : IDisposable
         vm.LoadSeries(LoadSeriesEntity());
 
         Assert.False(vm.IsLinkingTracker);
-        Assert.False(PromptShown()); // a skipped open must never burn the one-shot flag
+        Assert.False(PromptShown());
     }
 
     [Fact]
@@ -2224,7 +2148,7 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal("30013", pinned.ExternalId);
         Assert.Equal("From linked metadata", pinned.TierLabel);
         using var context = new PaperbunkrDbContext(_dbOptions);
-        Assert.Empty(context.TrackingLinks); // pinned, not linked - the two-step confirm still gates the write
+        Assert.Empty(context.TrackingLinks);
     }
 
     [Fact]
@@ -2253,8 +2177,6 @@ public class DetailTabsViewModelTests : IDisposable
         vm.ToggleLinkTrackerCommand.Execute(null);
         Assert.Empty(vm.TrackerSearchResults);
     }
-
-    // --- SuggestBox string projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md) ---
 
     [Fact]
     public void SelectedRelationTypeOptionText_RoundTripsThroughTheObjectProperty()
@@ -2306,9 +2228,6 @@ public class DetailTabsViewModelTests : IDisposable
         Assert.Equal(target.Label, vm.SelectedMetadataProvider.Label);
     }
 
-    // --- Details tab: Publisher fallback + full credits + additional fields
-    // (docs/superpowers/specs/2026-09-13-details-tab-credits-and-fields-design.md) ---
-
     [Fact]
     public void LoadSeries_PublisherBlankOnSeries_FallsBackToIssuePublisher()
     {
@@ -2342,7 +2261,7 @@ public class DetailTabsViewModelTests : IDisposable
         var series = LoadSeriesEntity();
         series.Issues[0].Writer = "Alice";
         series.Issues[1].Writer = "Bob";
-        series.Issues[2].Writer = "alice"; // dupe, different case
+        series.Issues[2].Writer = "alice";
 
         vm.LoadSeries(series);
 
@@ -2355,7 +2274,6 @@ public class DetailTabsViewModelTests : IDisposable
     {
         var vm = CreateViewModel();
         var series = LoadSeriesEntity();
-        // No issue has any credit fields set.
 
         vm.LoadSeries(series);
 

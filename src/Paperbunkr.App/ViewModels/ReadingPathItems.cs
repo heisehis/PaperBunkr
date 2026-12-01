@@ -7,7 +7,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>Where an item sits relative to "Up next" on the journey path: the spine is accent above it, muted below.</summary>
 public enum PathSpineState
 {
     Before,
@@ -15,11 +14,6 @@ public enum PathSpineState
     After,
 }
 
-/// <summary>
-/// One entry of a reading list's journey path (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §4): a chapter header, a
-/// track row, the expanded "Up next" card, or the empty-list card. The path is one flat, virtualized list; each item draws its own
-/// spine segment, so the spine needs no overlay.
-/// </summary>
 public abstract partial class PathItem : ObservableObject
 {
     public PathSpineState Spine { get; init; }
@@ -27,7 +21,6 @@ public abstract partial class PathItem : ObservableObject
     public bool SpineLit => Spine == PathSpineState.Before;
 }
 
-/// <summary>A sub-arc header (a consecutive group-label run). Click toggles collapse.</summary>
 public sealed partial class ChapterHeaderItem : PathItem
 {
     public string Label { get; init; } = string.Empty;
@@ -36,10 +29,8 @@ public sealed partial class ChapterHeaderItem : PathItem
 
     public int ReadCount { get; init; }
 
-    /// <summary>Holds the Up next issue.</summary>
     public bool IsCurrent { get; init; }
 
-    /// <summary>The <c>ReadingListItem</c> ids in this run - what a chapter rename relabels.</summary>
     public IReadOnlyList<int> ItemIds { get; init; } = Array.Empty<int>();
 
     public bool IsComplete => Count > 0 && ReadCount >= Count;
@@ -48,10 +39,8 @@ public sealed partial class ChapterHeaderItem : PathItem
     [NotifyPropertyChangedFor(nameof(Caption))]
     private bool _isCollapsed;
 
-    /// <summary>"▾ Main event · 12 · 7 read".</summary>
     public string Caption => $"{(IsCollapsed ? "▸" : "▾")} {Label} · {Count} · {(IsComplete ? "all read" : $"{ReadCount} read")}";
 
-    /// <summary>Inline rename while editing.</summary>
     [ObservableProperty]
     private bool _isRenaming;
 
@@ -59,13 +48,10 @@ public sealed partial class ChapterHeaderItem : PathItem
     private string _renameText = string.Empty;
 }
 
-/// <summary>An issue on the path, wrapping the existing row state. Reading mode uses <see cref="PathRowItem"/> (a light template: no
-/// hidden edit controls per row, which made scrolling heavy); Edit mode uses <see cref="PathEditRowItem"/>.</summary>
 public abstract class PathIssueItem : PathItem
 {
     public required ReadingListItemRowViewModel Row { get; init; }
 
-    /// <summary>Filled dot = read, hollow = unread, dashed = missing.</summary>
     public bool DotRead => Row.IsRead;
 
     public bool DotMissing => Row.IsMissing;
@@ -75,22 +61,18 @@ public abstract class PathIssueItem : PathItem
     public string YearText => Row.Item.Issue?.EffectiveYear() is int y && y > 0 ? y.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
 }
 
-/// <summary>An issue row in reading mode.</summary>
 public sealed class PathRowItem : PathIssueItem
 {
 }
 
-/// <summary>An issue row in Edit mode: handle, checkbox, role picker, suggestion, note and remove.</summary>
 public sealed class PathEditRowItem : PathIssueItem
 {
 }
 
-/// <summary>The next issue to read, expanded into a card on the path.</summary>
 public sealed class UpNextItem : PathItem
 {
     public required ReadingListItemRowViewModel Row { get; init; }
 
-    /// <summary>"Up next · 13 of 31".</summary>
     public string Caption { get; init; } = string.Empty;
 
     public string? Summary => Row.Item.Issue?.Summary;
@@ -100,19 +82,16 @@ public sealed class UpNextItem : PathItem
     public bool HasNote => !string.IsNullOrWhiteSpace(Row.Notes);
 }
 
-/// <summary>An empty list: "Add issues to get started".</summary>
 public sealed class EmptyListItem : PathItem
 {
 }
 
-/// <summary>One tile of Covers mode (uniform, virtualized wrap). The first tile of a chapter carries the chapter name.</summary>
 public sealed class CoverTileItem
 {
     public required ReadingListItemRowViewModel Row { get; init; }
 
     public string? ChapterCaption { get; init; }
 
-    /// <summary>"13 ▶ next", "11 ✓", "14 missing".</summary>
     public string Caption { get; init; } = string.Empty;
 
     public bool IsNextUp => Row.IsNextUp;
@@ -120,11 +99,6 @@ public sealed class CoverTileItem
     public double CoverOpacity => Row.IsRead ? 0.45 : 1;
 }
 
-/// <summary>
-/// Builds the path from a list's rows (pure, so it's testable). Chapters come from <see cref="ReadingListGrouping.Runs"/>; an unlabelled
-/// list has none. The Up next row is replaced by an <see cref="UpNextItem"/> (not while editing). A collapsed chapter keeps its header
-/// and drops its rows. Rule for the first open (decision Q8): fully read chapters start collapsed - see <see cref="DefaultCollapsed"/>.
-/// </summary>
 public static class ReadingPathBuilder
 {
     public static IReadOnlyList<PathItem> Build(IReadOnlyList<ReadingListItemRowViewModel> rows, IReadOnlySet<string> collapsed, bool editing)
@@ -192,14 +166,12 @@ public static class ReadingPathBuilder
         : position == nextIndex ? PathSpineState.Current
         : PathSpineState.After;
 
-    /// <summary>Labels of the chapters that start collapsed: every labelled run whose issues are all read.</summary>
     public static HashSet<string> DefaultCollapsed(IReadOnlyList<ReadingListItemRowViewModel> rows) =>
         ReadingListGrouping.Runs(rows, r => r.Item.GroupLabel)
             .Where(run => run.Label.Length > 0 && run.Items.All(r => r.IsRead))
             .Select(run => run.Label)
             .ToHashSet(StringComparer.Ordinal);
 
-    /// <summary>Covers mode: one tile per row; the first tile of each labelled run carries the chapter name.</summary>
     public static IReadOnlyList<CoverTileItem> BuildCovers(IReadOnlyList<ReadingListItemRowViewModel> rows)
     {
         var tiles = new List<CoverTileItem>();

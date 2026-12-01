@@ -5,7 +5,6 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>Covers <see cref="EventMapLayout.Compute"/> (docs/superpowers/specs/2026-09-25-event-map-design.md §1 "Layout").</summary>
 public class EventMapLayoutTests
 {
     [Fact]
@@ -77,8 +76,6 @@ public class EventMapLayoutTests
         Assert.Equal(new Point(reverse.CardRect(2).Center.X, reverse.CardRect(2).Top), up[0]);
         Assert.Equal(new Point(reverse.CardRect(3).Center.X, reverse.CardRect(3).Bottom), up[^1]);
     }
-
-    // ----- Spine mode -----
 
     [Fact]
     public void Spine_Sample_CompactColumns()
@@ -184,8 +181,6 @@ public class EventMapLayoutTests
         Assert.Equal(new[] { 0, 1, 2 }, layout.Cells.Select(c => c.Column));
     }
 
-    // ----- Relay mode -----
-
     [Fact]
     public void Relay_Sample_StrictColumns_ThreeLanes()
     {
@@ -205,11 +200,9 @@ public class EventMapLayoutTests
 
         Assert.All(layout.Edges, e => Assert.Equal(EventMapEdgeKind.Chain, e.Kind));
         Assert.Equal(Enumerable.Range(0, 11).Select(i => (i, i + 1)), layout.Edges.Select(e => (e.From, e.To)));
-        Assert.Equal(0, layout.Edges[0].ColorIndex);                          // X1 → X2 stays in lane X
-        Assert.Equal(EventMapLayout.MutedColor, layout.Edges[1].ColorIndex);  // X2 → Y1 hops
+        Assert.Equal(0, layout.Edges[0].ColorIndex);
+        Assert.Equal(EventMapLayout.MutedColor, layout.Edges[1].ColorIndex);
     }
-
-    // ----- Filters -----
 
     [Fact]
     public void Filter_SpineOnly_KeepsTrunkRowsOnly()
@@ -226,12 +219,12 @@ public class EventMapLayoutTests
     public void Filter_HideOptional_FreesColumns()
     {
         var rows = SpineSampleRows();
-        rows[4] = rows[4] with { Role = EventMembershipRole.Optional };    // A #2
+        rows[4] = rows[4] with { Role = EventMembershipRole.Optional };
 
         var layout = Layout(Source("Crisis", rows), EventMapFilter.HideOptional);
 
         Assert.Equal(9, layout.Cells.Count);
-        Assert.Equal(3, layout.Cells.Single(c => c.IsTrunk && c.Row.Number == "2").Column);  // was 4
+        Assert.Equal(3, layout.Cells.Single(c => c.IsTrunk && c.Row.Number == "2").Column);
         Assert.Equal(6, layout.ColumnCount);
     }
 
@@ -269,8 +262,6 @@ public class EventMapLayoutTests
         Assert.True(layout.Cells[2].Row.FileIsMissing);
     }
 
-    // ----- Density stops -----
-
     [Theory]
     [InlineData(EventMapDensity.Compact, 245, 51, 100, 30)]
     [InlineData(EventMapDensity.Standard, 350, 94, 150, 64)]
@@ -279,7 +270,7 @@ public class EventMapLayoutTests
     {
         var layout = Layout(Source("Crisis", SpineSampleRows()), density: density);
 
-        Assert.Equal(new Rect(x, y, w, h), layout.CardRect(2));    // A #1: column 2, track 1
+        Assert.Equal(new Rect(x, y, w, h), layout.CardRect(2));
     }
 
     [Fact]
@@ -289,8 +280,6 @@ public class EventMapLayoutTests
 
         Assert.Equal(new Size(7 * 118, 3 * 44), layout.TotalSize);
     }
-
-    // ----- Edge geometry (Standard: slot 170, track 84, card 150×64 → 10 px padding each side) -----
 
     [Fact]
     public void EdgePoints_TieIn_DownTheTrunkColumn_AlongTheGutter_IntoTheTarget()
@@ -325,8 +314,6 @@ public class EventMapLayoutTests
         Assert.Equal(new[] { new Point(160, 42), new Point(180, 42) }, layout.EdgePoints(layout.Edges[0]));
     }
 
-    // ----- Visible range (Standard, 7 columns × 3 tracks) -----
-
     [Fact]
     public void VisibleRange_AddsOneColumnOfOverscan_ClampedAtTheStart()
     {
@@ -358,6 +345,6 @@ public class EventMapLayoutTests
 
         var inRange = layout.CellsIn(new EventMapVisibleRange(4, 5, 0, 1)).OrderBy(i => i).ToList();
 
-        Assert.Equal(new[] { 5, 7 }, inRange);   // Crisis #2 (col 4, trunk) and A #3 (col 5, lane A); B #2 is on track 2
+        Assert.Equal(new[] { 5, 7 }, inRange);
     }
 }

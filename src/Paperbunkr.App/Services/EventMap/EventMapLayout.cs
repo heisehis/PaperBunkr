@@ -7,22 +7,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>
-/// The Event Map's pure layout engine (docs/superpowers/specs/2026-09-25-event-map-design.md §1 "Layout"). Positions
-/// are fully determined by the data - reading order, the chosen spine and the filter - so there is no auto-layout: a
-/// row's column and track are computed in one pass, and everything the view needs afterwards (card rectangles, edges,
-/// the visible range, keyboard navigation, inspector links, the dimming set) is answered by the returned
-/// <see cref="EventMapLayoutResult"/>.
-/// </summary>
 public static class EventMapLayout
 {
-    /// <summary>Lanes cycle through this many skin colours (spec §3 "Colors").</summary>
     public const int LaneColorCount = 6;
 
-    /// <summary><see cref="EventMapTrack.ColorIndex"/>/<see cref="EventMapEdge.ColorIndex"/> for the trunk's accent colour.</summary>
     public const int TrunkColor = -1;
 
-    /// <summary><see cref="EventMapEdge.ColorIndex"/> for a relay chain edge that hops lanes (drawn in the muted text colour).</summary>
     public const int MutedColor = -2;
 
     public static EventMapLayoutResult Compute(EventMapSource source, SpineChoice spine, EventMapFilter filter, EventMapDensity density, bool relayPacked = false,
@@ -32,7 +22,6 @@ public static class EventMapLayout
         var ordered = source.Rows.OrderBy(r => r.Position).ThenBy(r => r.MembershipId).ToList();
         int? spineId = spine.SeriesId;
 
-        // Trunk membership is decided on the unfiltered rows' roles. Core is never a signal: it is the default role.
         bool IsTrunkRow(EventMapRow r) =>
             spineId is int s && (r.SeriesId == s || r.Role is EventMembershipRole.Prologue or EventMembershipRole.Epilogue);
 
@@ -64,8 +53,6 @@ public static class EventMapLayout
     {
         int spineId = spine.SeriesId!.Value;
 
-        // Lanes: one per series with rows left after trunk promotion, ordered by that series' first position
-        // (promoted rows included - "that series' first Position", spec §1).
         var firstIndex = new Dictionary<int, int>();
         for (int i = 0; i < rows.Count; i++)
         {
@@ -87,8 +74,6 @@ public static class EventMapLayout
         }
         foreach (int id in folded) laneTrack[id] = visibleSeries.Count + 1;
 
-        // Columns: compact packing. A trunk row takes the next free column and opens a segment one column later;
-        // a lane row takes the later of the segment start and its own lane's next free column.
         var cells = new List<EventMapCell>(rows.Count);
         var segments = new List<EventMapSegment> { new(0, null, 0) };
         var laneNext = new Dictionary<int, int>();
@@ -174,7 +159,7 @@ public static class EventMapLayout
     private static EventMapLayoutResult ComputeRelay(
         List<EventMapRow> rows, SpineChoice spine, EventMapFilter filter, EventMapDensity density, EventMapDensityMetrics metrics, bool packed, bool foldShortLanes)
     {
-        var laneSeries = rows.Select(r => r.SeriesId).Distinct().ToList();     // first appearance = first Position
+        var laneSeries = rows.Select(r => r.SeriesId).Distinct().ToList();
         var colors = laneSeries.Select((id, k) => (id, color: k % LaneColorCount)).ToDictionary(x => x.id, x => x.color);
         var seriesCounts = rows.GroupBy(r => r.SeriesId).ToDictionary(g => g.Key, g => g.Count());
         var folded = foldShortLanes && laneSeries.Count >= 8
@@ -225,7 +210,7 @@ public static class EventMapLayout
 
     private static string? LaneRelationLabel(int id, IReadOnlyList<MapSeriesRelation>? relations, int? spineId = null)
     {
-        if (id < 0) return "none owned";                 // a lane made only of missing issues (M4)
+        if (id < 0) return "none owned";
         if (relations is null) return null;
         var applicable = relations.Where(r => (r.Source == id || r.Target == id)
             && (spineId is null || r.Source == spineId || r.Target == spineId)).ToList();
@@ -247,14 +232,6 @@ public static class EventMapLayout
         return labels;
     }
 
-    /// <summary>
-    /// Block-relay mode for the continuity map (docs/superpowers/specs/2026-09-27-continuity-map-design.md §3): the rows keep the order
-    /// <see cref="ContinuityMapBuilder"/> gave them, one lane per <see cref="ContinuityMapSource.Lanes"/> entry. An event block is a relay,
-    /// one card per column in reading order, and its chain follows that order across lanes. Between-events and year blocks are packed by
-    /// date: issues from the same month share a column across lanes (a lane with several that month takes several columns), so a
-    /// stretch of publication history reads as a timeline instead of one card at a time. There only consecutive issues of the same lane
-    /// are joined (publication order isn't a reading path). Nothing crosses a block boundary.
-    /// </summary>
     public static EventMapLayoutResult ComputeBlocks(ContinuityMapSource source, EventMapDensity density, bool relayPacked = false, bool foldShortLanes = false)
     {
         var metrics = EventMapDensityMetrics.For(density);
@@ -292,7 +269,6 @@ public static class EventMapLayout
             }
             else
             {
-                // Rows arrive sorted by date (ContinuityMapBuilder.SortLoose), so each month is one consecutive run.
                 int r = block.FirstRow;
                 while (r <= block.LastRow)
                 {
@@ -360,7 +336,6 @@ public static class EventMapLayout
             new List<EventMapSegment> { new(0, null, 0) }, columnLabels.Count, source.Blocks, blockColumns, columnLabels);
     }
 
-    /// <summary>"Nov 2003" for a <c>year*100+month</c> key, "2003" when the month is unknown, "Undated" for none.</summary>
     internal static string DateLabel(int? dateKey)
     {
         if (dateKey is not int key)
@@ -395,10 +370,8 @@ public static class EventMapLayout
     }
 }
 
-/// <summary>The output of <see cref="EventMapLayout.Compute"/>, plus every query the map's view and view model ask of it.</summary>
 public sealed class EventMapLayoutResult
 {
-    /// <summary>Corner radius for orthogonal edge paths.</summary>
     public const double EdgeCornerRadius = 7;
 
     private readonly List<int>[] _byTrack;
@@ -445,19 +418,13 @@ public sealed class EventMapLayoutResult
 
     public bool IsSpineMode { get; }
 
-    /// <summary>Continuity-map blocks (event, between-events, year); empty on an event map.</summary>
     public IReadOnlyList<EventMapBlock> Blocks { get; }
 
     public bool IsBlockMode => Blocks.Count > 0;
 
-    /// <summary>Column span of a block: its own columns, which differ from its rows once a between-events block is packed by date.</summary>
     public (int First, int Last) BlockColumns(EventMapBlock block) =>
         _blockColumns is { } spans && block.Index < spans.Count ? spans[block.Index] : (block.FirstRow, block.LastRow);
 
-    /// <summary>
-    /// The ruler's label for a column: the month in a packed between-events/year block (only on the first column of each month), the
-    /// position in an event block, else the plain column number.
-    /// </summary>
     public string? ColumnLabel(int column) =>
         _columnLabels is { } labels
             ? column >= 0 && column < labels.Count ? labels[column] : null
@@ -487,7 +454,6 @@ public sealed class EventMapLayoutResult
 
     public Size TotalSize => new(ColumnCount * Metrics.SlotWidth, TrackCount * Metrics.TrackHeight);
 
-    /// <summary>Cell indices on one track, in reading order.</summary>
     public IReadOnlyList<int> CellsOnTrack(int track) => track >= 0 && track < _byTrack.Length ? _byTrack[track] : Array.Empty<int>();
 
     public int? IndexOfIssue(int issueId)
@@ -503,8 +469,6 @@ public sealed class EventMapLayoutResult
         return null;
     }
 
-    // --- Geometry ---
-
     public Rect CardRect(int index)
     {
         var cell = Cells[index];
@@ -516,7 +480,6 @@ public sealed class EventMapLayoutResult
             m.CardHeight);
     }
 
-    /// <summary>Card geometry at the supplied screen-space zoom, independent of the legacy density.</summary>
     public Rect CardRect(int index, EventMapMetrics metrics)
     {
         var cell = Cells[index];
@@ -567,12 +530,6 @@ public sealed class EventMapLayoutResult
         return new EventMapVisibleRange(columns.First, columns.Last, tracks.First, tracks.Last);
     }
 
-    /// <summary>
-    /// The corner points of an edge's path, before rounding (spec §1 "Edge geometry"). Tie-in and continuity: trunk
-    /// bottom-centre, straight down the trunk's column, along the target lane's top gutter, down into the target's
-    /// top-centre. Chain hop: source right-centre, the gutter between the two columns, vertical, target left-centre.
-    /// Sequence and same-lane chain: a straight line from right-centre to left-centre.
-    /// </summary>
     public IReadOnlyList<Point> EdgePoints(EventMapEdge edge)
     {
         var a = CardRect(edge.From);
@@ -613,7 +570,6 @@ public sealed class EventMapLayoutResult
         }
     }
 
-    /// <summary>Columns and tracks meeting <paramref name="viewport"/> (surface coordinates), with one of overscan on each side, clamped to the grid.</summary>
     public EventMapVisibleRange VisibleRange(Rect viewport)
     {
         if (IsEmpty || viewport.Width <= 0 || viewport.Height <= 0)
@@ -627,13 +583,12 @@ public sealed class EventMapLayoutResult
 
         static (int First, int Last) Span(double start, double length, double size, int count)
         {
-            int first = (int)Math.Floor(start / size) - 1;              // first visible, minus one of overscan
-            int last = (int)Math.Ceiling((start + length) / size);      // last visible is Ceiling - 1; plus one of overscan
+            int first = (int)Math.Floor(start / size) - 1;
+            int last = (int)Math.Ceiling((start + length) / size);
             return (Math.Clamp(first, 0, count - 1), Math.Clamp(last, 0, count - 1));
         }
     }
 
-    /// <summary>Cell indices inside <paramref name="range"/>, in column order.</summary>
     public IEnumerable<int> CellsIn(EventMapVisibleRange range)
     {
         if (range.IsEmpty)
@@ -654,8 +609,6 @@ public sealed class EventMapLayoutResult
         }
     }
 
-    // --- Navigation (spec §1 "Navigation"; §4 keyboard) ---
-
     public int? Next(int index) => index + 1 < Cells.Count ? index + 1 : null;
 
     public int? Prev(int index) => index > 0 && index - 1 < Cells.Count ? index - 1 : null;
@@ -664,7 +617,6 @@ public sealed class EventMapLayoutResult
 
     public int? Last() => Cells.Count > 0 ? Cells.Count - 1 : null;
 
-    /// <summary>The card on the neighbouring track (<paramref name="direction"/> −1 up, +1 down) with the closest column; the earlier column wins a tie.</summary>
     public int? NearestInLane(int index, int direction)
     {
         int track = Cells[index].Track + Math.Sign(direction);
@@ -694,10 +646,6 @@ public sealed class EventMapLayoutResult
         return best;
     }
 
-    /// <summary>
-    /// Left (<paramref name="direction"/> -1) and Right (+1): the nearest card in the same lane in that direction, so the key moves along the lane. A lane with nothing further that way falls back to the nearest
-    /// column beyond it (the closest lane within that column), so the key never just stops while the map goes on.
-    /// </summary>
     public int? NearestAlongLane(int index, int direction)
     {
         var cell = Cells[index];
@@ -737,7 +685,6 @@ public sealed class EventMapLayoutResult
         return null;
     }
 
-    /// <summary>First unread (not fully read) trunk card in spine mode, or first unread card in relay mode; falls back to the first card.</summary>
     public int? FirstUnread()
     {
         foreach (var cell in Cells)
@@ -750,8 +697,6 @@ public sealed class EventMapLayoutResult
 
         return First();
     }
-
-    // --- Inspector links and the related (undimmed) set ---
 
     public EventMapLinks LinksFor(int index)
     {
@@ -780,10 +725,6 @@ public sealed class EventMapLayoutResult
         return new EventMapLinks(follows, leadsTo, tiesInto, null, segmentOrder);
     }
 
-    /// <summary>
-    /// Cards that stay undimmed while <paramref name="index"/> is selected. Spine mode: its whole lane, its segment's
-    /// trunk card, and that trunk card's trunk neighbours. Relay mode: its chain neighbours and its whole lane.
-    /// </summary>
     public HashSet<int> RelatedSet(int index)
     {
         var cell = Cells[index];

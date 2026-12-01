@@ -7,10 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library sidebar's Collections section after docs/superpowers/specs/2026-11-06-collection-identity-design.md: glyph, pin, divider, progress, and
-/// reordering that stays inside the pinned / unpinned group. Same temp-database pattern as <see cref="LibraryScreenViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CollectionSidebarTests : IDisposable
 {
@@ -140,10 +136,10 @@ public class CollectionSidebarTests : IDisposable
         AddCollection("U2");
         var vm = NewVm();
 
-        vm.MoveCollectionUpCommand.Execute(vm.Collections.Single(c => c.Name == "U1")); // would step over P
+        vm.MoveCollectionUpCommand.Execute(vm.Collections.Single(c => c.Name == "U1"));
         Assert.Equal(new[] { "P", "U1", "U2" }, vm.Collections.Select(c => c.Name));
 
-        vm.MoveCollectionDownCommand.Execute(vm.Collections.Single(c => c.Name == "P")); // would step over U1
+        vm.MoveCollectionDownCommand.Execute(vm.Collections.Single(c => c.Name == "P"));
         Assert.Equal(new[] { "P", "U1", "U2" }, vm.Collections.Select(c => c.Name));
 
         vm.MoveCollectionDownCommand.Execute(vm.Collections.Single(c => c.Name == "U1"));

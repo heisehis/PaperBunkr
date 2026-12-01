@@ -9,8 +9,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Keyboard reach for the Detail screen's issue tiles (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-detail-home-smart-design.md):
-/// focus lands on a tile with no prior click, Enter opens the issue, Space focuses it, and focus survives an issue-list reset.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DetailTabsFocusTests
 {
@@ -22,7 +20,7 @@ public class DetailTabsFocusTests
         var vm = new DetailTabsViewModel(_ => { }, _ => { }, null, () => throw new InvalidOperationException("no database in this test"), openInReader: opened.Add);
         Fill(vm, ids);
         vm.ActiveTab = "issues";
-        var tabs = new DetailTabs { DataContext = vm, Margin = new Avalonia.Thickness(28, 0, 28, 0) }; // as DetailScreen.axaml hosts it
+        var tabs = new DetailTabs { DataContext = vm, Margin = new Avalonia.Thickness(28, 0, 28, 0) };
         var sibling = new Button { Content = "Rail" };
         var panel = new StackPanel();
         panel.Children.Add(sibling);
@@ -120,8 +118,6 @@ public class DetailTabsFocusTests
             {
                 vm.IssueViewMode = mode;
                 RunLayout(window);
-                // Only the tile elements themselves - a card also holds focusable controls of its own that share its DataContext.
-                // The card view's tile is the shared `card` family since the 2026-10-19 shared-controls pass.
                 var tiles = window.GetVisualDescendants().OfType<Control>()
                     .Where(c => c.Focusable && c.IsEffectivelyVisible && (c.Classes.Contains("issueTile") || c.Classes.Contains("issueRow")
                         || (c.Classes.Contains("card") && c.DataContext is IssueCardSample)))

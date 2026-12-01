@@ -6,15 +6,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// "Where you stop" (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md §2): the share of series you stopped versus
-/// finished, by publisher, genre and content type, plus how far in stopped series stalled. Complements <see cref="DropOffResolver"/>
-/// (Today's single most common stall point) and reuses its definitions so the two never disagree: stalled = at least one issue read,
-/// issues left, no touch for <see cref="InsightsResolver.StalledDays"/>; read = the 95% rule via <see cref="SeriesProgress"/>.
-/// </summary>
 public static class DropOffBreakdownResolver
 {
-    /// <summary>A bucket needs this many decided (stopped + finished) series to get its own row; smaller ones fold into "Other".</summary>
     public const int MinDecidedPerBucket = 5;
 
     public const string UnknownLabel = "Unknown";
@@ -84,7 +77,6 @@ public static class DropOffBreakdownResolver
             stopped.Count - stoppedSeries.Count);
     }
 
-    /// <summary>True = stopped, false = finished, null = neither (in progress and recent, or never started).</summary>
     internal static bool? Classify(DropOffSeriesInput s, DateTime nowUtc)
     {
         if (s.Status == ReadingStatus.Dropped)
@@ -153,6 +145,5 @@ public sealed record DropOffRate(string Label, int Stopped, int Finished)
 {
     public int Decided => Stopped + Finished;
 
-    /// <summary>0..1 share of decided series that were stopped.</summary>
     public double StoppedRate => Decided == 0 ? 0 : (double)Stopped / Decided;
 }

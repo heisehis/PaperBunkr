@@ -19,7 +19,6 @@ public static class EventMapCardLooks
     };
 }
 
-/// <summary>Screen-space geometry for the continuous map zoom.</summary>
 public sealed record EventMapMetrics(double SlotWidth, double TrackHeight, double CardWidth, double CardHeight)
 {
     public static EventMapMetrics ForScale(double scale)

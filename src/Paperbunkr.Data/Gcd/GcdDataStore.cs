@@ -6,10 +6,6 @@ using Microsoft.Data.Sqlite;
 
 namespace Paperbunkr.Data.Gcd;
 
-/// <summary>
-/// Read-only access to the installed Grand Comics Database extract (docs/superpowers/specs/2026-09-27-gcd-data-design.md §2). Every
-/// GCD feature asks <see cref="TryOpen"/> first and quietly does nothing when the data isn't installed.
-/// </summary>
 public sealed partial class GcdDataStore : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -20,15 +16,12 @@ public sealed partial class GcdDataStore : IDisposable
         DumpDate = dumpDate;
     }
 
-    /// <summary>Where the app keeps the extract: <c>%AppData%/Paperbunkr/gcd/gcd.sqlite</c>.</summary>
     public static string DefaultPath => Path.Combine(AppDataPaths.Root, "gcd", GcdExtractor.ExtractFileName);
 
     public static bool IsInstalled(string? path = null) => File.Exists(path ?? DefaultPath);
 
-    /// <summary>"2026-09-15": the GCD dump the extract was built from.</summary>
     public string DumpDate { get; }
 
-    /// <summary>Opens the extract read-only; null when it's missing, unreadable or a schema this build doesn't know.</summary>
     public static GcdDataStore? TryOpen(string? path = null)
     {
         path ??= DefaultPath;
@@ -77,7 +70,6 @@ public sealed partial class GcdDataStore : IDisposable
         return meta;
     }
 
-    /// <summary>Series whose normalized name key (<c>TitleNormalizer.StripDown</c>, lower-cased) equals <paramref name="nameKey"/>.</summary>
     public IReadOnlyList<GcdSeries> FindSeriesByKey(string nameKey)
     {
         using var cmd = _connection.CreateCommand();
@@ -107,7 +99,6 @@ public sealed partial class GcdDataStore : IDisposable
         return ReadIssues(cmd);
     }
 
-    /// <summary>On-sale (else key) date keys for GCD issues, as <c>year*100+month</c>.</summary>
     public IReadOnlyDictionary<int, int> DateKeysFor(IEnumerable<int> issueIds)
     {
         var result = new Dictionary<int, int>();
@@ -130,7 +121,6 @@ public sealed partial class GcdDataStore : IDisposable
         return result;
     }
 
-    /// <summary>GCD issue id → the GCD series it belongs to, for the ids the extract knows.</summary>
     public IReadOnlyDictionary<int, int> SeriesOfIssues(IEnumerable<int> issueIds)
     {
         var result = new Dictionary<int, int>();
@@ -148,7 +138,6 @@ public sealed partial class GcdDataStore : IDisposable
         return result;
     }
 
-    /// <summary>Every bond with either end in <paramref name="seriesIds"/>.</summary>
     public IReadOnlyList<GcdBond> BondsFor(IEnumerable<int> seriesIds)
     {
         var bonds = new List<GcdBond>();

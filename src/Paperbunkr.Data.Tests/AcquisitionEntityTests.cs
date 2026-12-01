@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Schema and behavior of the acquisition tables (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §4).</summary>
 public class AcquisitionEntityTests : IDisposable
 {
     private readonly string _dbPath;
@@ -153,7 +152,7 @@ public class AcquisitionEntityTests : IDisposable
         Assert.Equal(1, first.Id);
         Assert.Same(first, second);
         Assert.Equal(1, _context.AcquisitionSettings.Count());
-        Assert.False(first.Enabled);                       // nothing contacts an indexer until the user opts in
+        Assert.False(first.Enabled);
         Assert.Equal("paperbunkr-comics", first.QBittorrentCategory);
         Assert.Equal(60, first.PollIntervalMinutes);
     }

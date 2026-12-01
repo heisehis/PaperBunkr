@@ -10,15 +10,9 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Live preview panel for the Library Master-Detail layout (docs/superpowers/specs/2026-09-26-library-preview-panel-v2-design.md,
-/// replacing the content of 2026-09-14-library-visual-redesign-design.md §4). State comes from <c>LibraryScreenViewModel</c>'s
-/// computed properties; this file only opens the shared flyouts for the two menu buttons and cross-fades the hero on a selection change.
-/// </summary>
 public partial class LibraryPreviewPanel : UserControl
 {
 
-    /// <summary>A second change inside this window snaps instead of animating, so the panel never lags arrow-key browsing.</summary>
     private static readonly TimeSpan RapidWindow = TimeSpan.FromMilliseconds(180);
 
     private LibraryScreenViewModel? _vm;
@@ -50,15 +44,10 @@ public partial class LibraryPreviewPanel : UserControl
             or nameof(LibraryScreenViewModel.PreviewIssue)
             or nameof(LibraryScreenViewModel.PreviewDrillIssue))
         {
-            // The strip is rebuilt (or hidden, on a drill-in) with the previewed item; a popup left open would point at a chip that is gone.
             IssueChipPopup.IsOpen = false;
             FadeHeroes();
         }
     }
-
-    // ---- Issue strip popup (docs/superpowers/specs/2026-10-04-library-redesign-design.md, Slice 3). One shared Popup moved from chip to
-    // chip, the same idea as LibraryScreen's hover tooltip, so a long series does not carry a popup per chip. It opens on hover and on
-    // keyboard focus alike. Closing it here is safe to do inline: the chip raising the event is not inside the popup. ----
 
     private void ShowIssueChipPopup(object? sender)
     {
@@ -91,11 +80,6 @@ public partial class LibraryPreviewPanel : UserControl
 
     private void OnIssueChipLostFocus(object? sender, RoutedEventArgs e) => HideIssueChipPopup(sender);
 
-    /// <summary>
-    /// ~120 ms cross-fade of the hero (backdrop + cover) when the previewed item changes. The transition is attached only for the
-    /// fade-in, so dropping the opacity to 0 is instant instead of a fade-out first; and if another change lands inside
-    /// <see cref="RapidWindow"/> (arrowing through the grid) nothing animates at all.
-    /// </summary>
     private void FadeHeroes()
     {
         var now = DateTime.UtcNow;
@@ -121,7 +105,6 @@ public partial class LibraryPreviewPanel : UserControl
         }
     }
 
-    /// <summary>"＋" button: the collection list for whatever the panel is showing, in the shared MenuFlyout.</summary>
     private void OnAddToCollectionClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Control anchor && _vm is not null)
@@ -134,7 +117,6 @@ public partial class LibraryPreviewPanel : UserControl
         }
     }
 
-    /// <summary>"⋯" button: the rarely used actions for whatever the panel is showing.</summary>
     private void OnOverflowClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Control anchor && _vm is not null)

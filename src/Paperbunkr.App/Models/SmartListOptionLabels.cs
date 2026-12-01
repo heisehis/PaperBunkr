@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>Display label for one picker option — used for both Field and Operator dropdowns.</summary>
 public readonly record struct FieldOption(SmartListField Field, string Label, string? CustomValueName = null)
 {
     public override string ToString() => Label;
@@ -15,17 +14,11 @@ public readonly record struct OperatorOption(SmartListOperator Operator, string 
     public override string ToString() => Label;
 }
 
-/// <summary>Picker option for <see cref="SmartListField.VirtualTag"/> conditions — one per enabled <c>VirtualTagDefinition</c>.</summary>
 public readonly record struct VirtualTagOption(int Id, string Name)
 {
     public override string ToString() => Name;
 }
 
-/// <summary>
-/// Secondary "search in" option for <see cref="SmartListField.AllProperties"/> conditions
-/// (docs/superpowers/specs/2026-08-28-smartlist-engine-v2-design.md §4) — matches CE's two-dropdown
-/// <c>ComicBookAllPropertiesMatcher</c> editor shape.
-/// </summary>
 public readonly record struct SearchModeOption(SearchMode Mode, string Label)
 {
     public override string ToString() => Label;
@@ -42,7 +35,6 @@ public readonly record struct SearchModeOption(SearchMode Mode, string Label)
     ];
 }
 
-/// <summary>Human-readable operator labels, grouped by the data types that offer them (spec §3).</summary>
 public static class SmartListOperatorLabels
 {
     public static readonly IReadOnlyDictionary<SmartListOperator, string> Labels = new Dictionary<SmartListOperator, string>

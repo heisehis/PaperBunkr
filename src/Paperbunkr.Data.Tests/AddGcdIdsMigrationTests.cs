@@ -4,10 +4,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddGcdIds</c> migration (docs/superpowers/specs/2026-09-27-gcd-data-design.md §3): the Grand Comics Database
-/// ids on <c>Series</c>/<c>Issue</c> start unset, round-trip, and the match source is stored by name. Forward-only.
-/// </summary>
 public class AddGcdIdsMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_gcd_ids_migration_test_{Guid.NewGuid():N}.db");
@@ -59,7 +55,6 @@ public class AddGcdIdsMigrationTests : IDisposable
         Assert.Equal("Metron", stored);
     }
 
-    /// <summary>The <c>AddSeriesRelationDismissals</c> migration that follows it: pairs are unique and go with their series.</summary>
     [Fact]
     public void SeriesRelationDismissals_AreUnique_AndCascade()
     {

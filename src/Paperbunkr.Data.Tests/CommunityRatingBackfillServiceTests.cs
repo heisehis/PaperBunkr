@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>The community-ratings backfill behind the Insights "Fetch community ratings" action (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 2). No network.</summary>
 public class CommunityRatingBackfillServiceTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_backfill_{Guid.NewGuid():N}.db");

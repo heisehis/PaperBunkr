@@ -8,7 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Opds;
 
-/// <summary>Add, edit, remove and read OPDS catalogs; the password is DPAPI-protected at rest and fails closed where DPAPI is unavailable.</summary>
 public sealed class OpdsCatalogStore
 {
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("paperbunkr.opds.catalog.v1");
@@ -24,7 +23,6 @@ public sealed class OpdsCatalogStore
         return context.OpdsCatalogs.OrderBy(c => c.SortOrder).ThenBy(c => c.Id).ToList();
     }
 
-    /// <summary>The address as the catalog needs it: absolute http or https, "https://" added when the user typed none; null when it cannot be one.</summary>
     public static string? NormalizeUrl(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
@@ -43,7 +41,6 @@ public sealed class OpdsCatalogStore
 
     public static bool IsPlainHttp(string url) => url.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Saves a new catalog (<paramref name="id"/> null) or updates one. An empty password on an update keeps the stored one.</summary>
     public OpdsCatalog Save(int? id, string name, string url, string? username, string? password)
     {
         string? normalized = NormalizeUrl(url) ?? throw new ArgumentException("That is not a web address.", nameof(url));

@@ -11,10 +11,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Cosmetics pitch #19 - ground-truth rendering of <see cref="SpineTile"/> and <see cref="ShelfBoards"/> through a real Skia-backed headless frame
-/// (a control that draws nothing passes every non-rendering test). Set PB_SPINE_PNG to a folder to also write the frames out for a look.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SpineTileRenderTests
 {
@@ -81,14 +77,13 @@ public class SpineTileRenderTests
     {
         var frame = Render(new SpineTile { DataContext = new FakeSpine() }, W, H, "spine-plain");
         Assert.True(Brightness(frame, W / 2, 120) < 200, "the spine body should be drawn, not white");
-        Assert.Equal(255, Brightness(frame, 2, 120));          // the gap beside the spine is untouched
-        Assert.Equal(255, Brightness(frame, W / 2, 4));        // nothing above the spine
+        Assert.Equal(255, Brightness(frame, 2, 120));
+        Assert.Equal(255, Brightness(frame, W / 2, 4));
     }
 
     [Fact]
     public void Spine_inside_a_default_Button_still_draws()
     {
-        // A Button centres its content vertically unless told otherwise; the tile must still get a height (the bug that drew only shelf boards).
         var button = new Button { Width = 40, Padding = new Avalonia.Thickness(0), Content = new SpineTile { DataContext = new FakeSpine() } };
         var frame = Render(button, W, H, "spine-in-button");
         Assert.True(Brightness(frame, W / 2, 120) < 200, "a spine in an unstretched Button should still be drawn");

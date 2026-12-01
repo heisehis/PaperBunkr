@@ -5,7 +5,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The "My icons" folder (docs/superpowers/specs/2026-11-06-collection-icons-and-slim-banner-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class CollectionIconImagesTests : IDisposable
 {

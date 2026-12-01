@@ -9,10 +9,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.App.Tests.Gcd;
 
-/// <summary>
-/// Installing, updating and removing the Grand Comics Database data, and the Preferences row (docs/superpowers/specs/
-/// 2026-09-27-gcd-data-design.md §2). A fake HTTP handler serves a tiny extract; nothing touches the network or %AppData%.
-/// </summary>
 public class GcdDataInstallerTests : IDisposable
 {
     private const string ManifestUrl = "https://example.test/gcd-data.json";
@@ -210,7 +206,7 @@ public class GcdDataInstallerTests : IDisposable
         Assert.True(vm.IsInstalled);
         Assert.Equal(Path.Combine(DataFolder, GcdExtractor.ExtractFileName), matchedPath);
         Assert.Contains("3 series matched", vm.StatusText);
-        Assert.Contains(ManifestUrl, http.Requests);   // the live manifest was checked first (404 here, so the bundled one was used)
+        Assert.Contains(ManifestUrl, http.Requests);
         Assert.False(vm.IsBusy);
     }
 
@@ -266,7 +262,6 @@ public class GcdDataInstallerTests : IDisposable
         Assert.False(GcdDataInstaller.IsNewer(manifest with { SchemaVersion = 1, DumpDate = "2026-10-15" }, "2026-09-15", 2));
     }
 
-    /// <summary>Reports inline (no synchronization context), so the test sees every report before InstallAsync returns.</summary>
     private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
     {
         public void Report(T value) => report(value);

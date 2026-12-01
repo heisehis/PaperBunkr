@@ -6,18 +6,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Maintains the derived <see cref="Character"/> / <see cref="CharacterAppearance"/> index over the
-/// free-text <see cref="Issue.Characters"/> ComicInfo field (docs/superpowers/specs/2026-08-27-
-/// metadata-model-phase4g-age-progression-design.md). The string field stays the editable source of
-/// truth - <see cref="SyncFromIssue"/> re-derives an issue's appearance rows after any edit, and
-/// <see cref="RebuildAll"/> backfills the whole library once.
-/// </summary>
 public static class CharacterResolver
 {
     private static readonly char[] Separators = { ',', ';' };
 
-    /// <summary>Splits a CE <c>Characters</c> string ("Batman, Robin; Nightwing") into deduplicated trimmed names.</summary>
     public static IReadOnlyList<string> ParseNames(string? charactersText) =>
         (charactersText ?? string.Empty)
             .Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -39,7 +31,6 @@ public static class CharacterResolver
         return character;
     }
 
-    /// <summary>Re-derives one issue's <see cref="CharacterAppearance"/> rows from its current <see cref="Issue.Characters"/> text, then prunes any <see cref="Character"/> left with no appearances.</summary>
     public static void SyncFromIssue(PaperbunkrDbContext context, int issueId)
     {
         var issue = context.Issues.FirstOrDefault(i => i.Id == issueId);
@@ -66,7 +57,6 @@ public static class CharacterResolver
         PruneOrphans(context);
     }
 
-    /// <summary>Backfills the whole library - idempotent, safe to re-run.</summary>
     public static void RebuildAll(PaperbunkrDbContext context, System.Threading.CancellationToken cancellationToken = default)
     {
         var issueIds = context.Issues
@@ -86,8 +76,6 @@ public static class CharacterResolver
         var orphans = context.Characters.Where(c => !c.Appearances.Any() && c.CustomImagePath == null).ToList();
         if (orphans.Count > 0)
         {
-            // Provider ids point at a row by number: left behind they would block the same character, re-created later under a new row, from ever
-            // getting its id back (an external id belongs to exactly one local row). docs/superpowers/specs/2026-10-12-continuity-sources-design.md §5.
             var orphanIds = orphans.Select(c => c.Id).ToList();
             context.ComicMetadataExternalIds.RemoveRange(
                 context.ComicMetadataExternalIds.Where(e => e.EntityKind == ComicMetadataEntityKind.Character && orphanIds.Contains(e.EntityId)));
@@ -105,13 +93,6 @@ public static class CharacterResolver
             .OrderBy(c => c.Name)
             .ToList();
 
-    /// <summary>
-    /// A series' most-recurring characters, ranked by appearance count (docs/superpowers/specs/
-    /// 2026-09-17-storyevent-continuity-autopopulate-design.md, Phase 2) - the seed for
-    /// <see cref="ContinuityWikidataMatchResolver"/>, since a series' own Wikidata item essentially
-    /// never carries a "from narrative universe" property (verified during design), while its
-    /// flagship characters often do. Ties broken by <see cref="Character.Id"/> for determinism.
-    /// </summary>
     public static IReadOnlyList<Character> GetTopCharactersForSeries(PaperbunkrDbContext context, int seriesId, int take = 5)
     {
         var rankedIds = context.CharacterAppearances
@@ -139,13 +120,6 @@ public static class CharacterResolver
             .OrderBy(s => s.Name)
             .ToList();
 
-    /// <summary>
-    /// Series ids (excluding the input set) whose issues feature at least one character that also
-    /// appears somewhere in <paramref name="seriesIds"/>. Deliberately a single one-hop expansion,
-    /// not a transitive closure - a ubiquitous character ("Spider-Man") would otherwise pull in
-    /// most of a publisher. Used by <see cref="SeriesFamilyResolver.GetFamily"/> in character-aware
-    /// mode.
-    /// </summary>
     public static IReadOnlyList<int> GetSeriesIdsSharingCharacterWith(PaperbunkrDbContext context, IReadOnlyCollection<int> seriesIds)
     {
         var characterIds = context.CharacterAppearances

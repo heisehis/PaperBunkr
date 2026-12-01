@@ -22,11 +22,6 @@ public sealed partial class DetailListOptionField : ObservableObject
     private double _width;
 }
 
-/// <summary>
-/// Editable draft of a detail layout (docs/superpowers/specs/2026-10-19-detail-layouts-v2-design.md). Comic: Poster captions and
-/// overlays, List columns, Card elements, cover fit, sort and group. Manga: chapter columns, sort and group. Every field comes from
-/// the Library's catalog, so the pickers offer what the Library's List Options offer.
-/// </summary>
 public partial class DetailListOptionsViewModel : ObservableObject
 {
     public const string NoCaption = "(none)";
@@ -196,7 +191,6 @@ public partial class DetailListOptionsViewModel : ObservableObject
     [RelayCommand]
     private void Cancel() => _close();
 
-    /// <summary>The edited layout. Internal for tests.</summary>
     internal DetailListLayoutState BuildState()
     {
         var (sortField, sortTag) = _sortByName.TryGetValue(SortBy, out var sort) ? sort : (IssueListSortField.Number, (int?)null);
@@ -238,10 +232,6 @@ public partial class DetailListOptionsViewModel : ObservableObject
 
     private ObservableCollection<DetailListOptionField> CurrentColumnList() => _isComic ? ComicColumns : ChapterColumns;
 
-    /// <summary>
-    /// What the list saves: every ticked column, plus the hidden ones the layout already had. The list offers all ~60 fields, but writing
-    /// each unticked one back would bloat the layout and make an untouched OK look like an edit.
-    /// </summary>
     private static IReadOnlyList<DetailListColumn> SavedColumns(IEnumerable<DetailListOptionField> fields, IReadOnlyList<DetailListColumn> source)
     {
         var known = source.Select(c => c.Field).ToHashSet(StringComparer.Ordinal);
@@ -273,7 +263,6 @@ public partial class DetailListOptionsViewModel : ObservableObject
         ShowCardStatus = _source.ShowCardStatus;
         CoverFit = _source.CoverFit.ToString();
 
-        // Card elements: the chosen ones in their order, then the rest unchecked. Summary is a series-tile line, never on an issue card.
         var chosen = _source.CardElements ?? Array.Empty<TileTextElement>();
         foreach (var element in chosen.Concat(Enum.GetValues<TileTextElement>().Where(e => e != TileTextElement.Summary && !chosen.Contains(e))))
         {
@@ -292,7 +281,6 @@ public partial class DetailListOptionsViewModel : ObservableObject
         SelectedElement = CardElements.FirstOrDefault();
     }
 
-    /// <summary>The saved columns in their order, then every other eligible field hidden, so the list offers all of them.</summary>
     private static void PopulateColumns(ObservableCollection<DetailListOptionField> target, IReadOnlyList<DetailListColumn> saved, bool manga)
     {
         foreach (var column in saved)

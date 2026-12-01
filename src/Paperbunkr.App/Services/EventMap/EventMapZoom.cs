@@ -3,7 +3,6 @@ using Avalonia;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>Pure zoom calculations. Offsets are in scaled content pixels.</summary>
 public static class EventMapZoom
 {
     public const double AbsoluteMinimum = 0.06;
@@ -11,7 +10,6 @@ public static class EventMapZoom
 
     public static double ClampScale(double scale, double minimum) => Math.Clamp(scale, minimum, Maximum);
 
-    /// <summary>Keep the initial Standard scale reachable even when a tiny map fits only above it.</summary>
     public static double MinimumScaleForFit(double fitScale) => Math.Min(1, fitScale);
 
     public static double FitScale(int columns, int tracks, Size viewport, double railWidth, double rulerHeight)

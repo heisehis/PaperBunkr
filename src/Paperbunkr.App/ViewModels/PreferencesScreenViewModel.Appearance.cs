@@ -12,14 +12,8 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Appearance's sub-tabs, the grouped theme gallery with its inspector, and the live glow / density samples
-/// (docs/superpowers/specs/2026-10-12-connections-appearance-redesign-design.md). The settings themselves still live in
-/// <c>PreferencesScreenViewModel.cs</c>; this file only holds what the redesign added.
-/// </summary>
 public partial class PreferencesScreenViewModel
 {
-    /// <summary>Tab keys of the Appearance section; the same strings are <see cref="PreferenceIndexEntry.SubTab"/> values.</summary>
     public static class AppearanceTabKeys
     {
         public const string Theme = "theme";
@@ -28,31 +22,22 @@ public partial class PreferencesScreenViewModel
         public const string Interface = "interface";
     }
 
-    /// <summary>The Appearance section's tabs, in display order. In memory only: reopening Preferences starts on Theme.</summary>
     public SettingsTabs AppearanceTabs { get; } = new(new SettingsTabItem[]
     {
         new(AppearanceTabKeys.Theme, "Theme"),
-        // Personalize and Customize have their own tab (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q2).
         new(AppearanceTabKeys.Personalize, "Personalize"),
         new(AppearanceTabKeys.Covers, "Covers & Detail"),
         new(AppearanceTabKeys.Interface, "Home & Interface"),
     });
 
-    /// <summary>The gallery switch's Installed key; the others are the <see cref="ThemeSummary.Group"/> names.</summary>
     public const string InstalledGallerySegment = "Installed";
 
     private static readonly string[] GallerySegmentOrder = { "Dark", "Light", "Accessibility", InstalledGallerySegment };
 
-    /// <summary>
-    /// The gallery's group switch (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q3): Dark / Light / Accessibility / Installed with counts.
-    /// Counts include installed themes; OLED variants are not counted (True black reaches them).
-    /// </summary>
     public ObservableCollection<ThemeGallerySegment> ThemeGallerySegments { get; } = new(GallerySegmentOrder.Select(k => new ThemeGallerySegment(k, k)));
 
-    /// <summary>The tiles of the selected segment: built-in themes first, then installed ones (the Installed segment shows only those).</summary>
     public ObservableCollection<ThemeSummary> VisibleThemes { get; } = new();
 
-    /// <summary>The selected segment key. Follows the active theme's group until the user picks a segment, then stays for the session.</summary>
     public string SelectedGallerySegment { get; private set; } = "Dark";
 
     private bool _gallerySegmentChosen;
@@ -93,14 +78,9 @@ public partial class PreferencesScreenViewModel
             segment.Count = shown.Count(t => InGallerySegment(t, segment.Key));
         }
 
-        // OrderBy is stable: built-ins keep the catalog order, installed themes follow.
         SyncCollection(VisibleThemes, shown.Where(t => InGallerySegment(t, SelectedGallerySegment)).OrderBy(t => t.IsInstalled).ToList());
     }
 
-    /// <summary>
-    /// Makes <paramref name="target"/> hold <paramref name="desired"/> (by reference) with the fewest removes/inserts, so items that stay keep their containers -
-    /// a tile or variant button that was just clicked is never detached while its Click is still routing.
-    /// </summary>
     internal static void SyncCollection<T>(ObservableCollection<T> target, IReadOnlyList<T> desired) where T : class
     {
         for (int i = target.Count - 1; i >= 0; i--)
@@ -139,7 +119,6 @@ public partial class PreferencesScreenViewModel
         }
     }
 
-    /// <summary>The theme the inspector describes (always the active one). Null only before the first load.</summary>
     public ThemeSummary? ActiveThemeSummary { get; private set; }
 
     [ObservableProperty]
@@ -156,18 +135,12 @@ public partial class PreferencesScreenViewModel
         if (tab is "Library" or "Reader" or "Bookshelf") ActiveThemePreviewTab = tab;
     }
 
-    /// <summary>The four glow tiers drawn as tiles (Off, Subtle, Normal, Vivid).</summary>
     public ObservableCollection<GlowTierSample> GlowTierSamples { get; } = new();
 
-    /// <summary>The three density presets drawn as mini row stacks.</summary>
     public ObservableCollection<DensitySample> DensitySamples { get; } = new();
 
     private ThemeCustomizationViewModel? _themeCustomization;
 
-    /// <summary>
-    /// Appearance > Theme > Customize: the user's own values for all themes, this theme family or this variant (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 2).
-    /// The "All themes" accent is the existing accent setting, so the two boxes stay one value.
-    /// </summary>
     public ThemeCustomizationViewModel ThemeCustomization => _themeCustomization ??= new ThemeCustomizationViewModel(
         _themeService,
         () => string.IsNullOrWhiteSpace(AccentOverrideHexText) ? null : AccentOverrideHexText,
@@ -175,10 +148,6 @@ public partial class PreferencesScreenViewModel
 
     private PersonalizeViewModel? _personalize;
 
-    /// <summary>
-    /// Appearance > Personalize (docs/superpowers/specs/2026-11-06-personalization-design.md). Its accent goes through <see cref="AccentOverrideHexText"/>, so it is
-    /// the same value Customize's "All themes" accent shows.
-    /// </summary>
     public PersonalizeViewModel Personalize => _personalize ??= new PersonalizeViewModel(
         _themeService,
         () => string.IsNullOrWhiteSpace(AccentOverrideHexText) ? null : AccentOverrideHexText,
@@ -191,7 +160,6 @@ public partial class PreferencesScreenViewModel
             tier => GlowTierText = tier,
             GlowTierOptionsList,
             GlowTierSamples,
-            // A preset writes the glow tier directly: re-read it without applying, or this screen would write the old tier back.
             () =>
             {
                 _suppressThemeOptionsApply = true;
@@ -201,14 +169,12 @@ public partial class PreferencesScreenViewModel
             ExportThemeCustomizationsCommand,
             ImportThemeCustomizationsCommand));
 
-    /// <summary>What the last install, export or import did ("Exported Daylight."), or why it could not. Empty until one is run.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasThemeFileMessage))]
     private string _themeFileMessage = string.Empty;
 
     public bool HasThemeFileMessage => !string.IsNullOrEmpty(ThemeFileMessage);
 
-    /// <summary>What the installer found in the last package that was installed: every warning, each naming the place in the file it is about.</summary>
     public ObservableCollection<string> InstallNotes { get; } = new();
 
     public bool HasInstallNotes => InstallNotes.Count > 0;
@@ -227,7 +193,6 @@ public partial class PreferencesScreenViewModel
         OnPropertyChanged(nameof(HasInstallNotes));
     }
 
-    /// <summary>Saves the active theme as a .crpck, exactly as installed - a starting point for writing another one.</summary>
     [RelayCommand]
     private async Task ExportActiveTheme()
     {
@@ -247,7 +212,6 @@ public partial class PreferencesScreenViewModel
             : error ?? "The theme could not be exported.";
     }
 
-    /// <summary>Saves everything changed under Customize as one JSON file.</summary>
     [RelayCommand]
     private async Task ExportThemeCustomizations()
     {
@@ -260,7 +224,6 @@ public partial class PreferencesScreenViewModel
         ThemeFileMessage = _themeService.ExportCustomizations(path, out string? error) ? "Exported your look." : error ?? "Your look could not be exported.";
     }
 
-    /// <summary>Replaces what is under Customize with a file written by the export above.</summary>
     [RelayCommand]
     private async Task ImportThemeCustomizations()
     {
@@ -283,10 +246,6 @@ public partial class PreferencesScreenViewModel
     }
 
 
-    /// <summary>
-    /// After an import (or anything else that set them in the service), re-read the values this screen mirrors - the accent, the body font and the glow tier - without
-    /// applying them again, then let Customize and Personalize re-read too.
-    /// </summary>
     private void ReloadLookMirrors()
     {
         _suppressThemeOptionsApply = true;
@@ -310,12 +269,10 @@ public partial class PreferencesScreenViewModel
         }
     }
 
-    /// <summary>The variants of the active theme's family (Light / Dark ...), OLED left out; empty for a single-variant theme.</summary>
     public ObservableCollection<ThemeSummary> ActiveFamilyVariants { get; } = new();
 
     public bool HasActiveFamilyVariants => ActiveFamilyVariants.Count > 1;
 
-    /// <summary>Re-syncs the gallery, the inspector's subject and the variant switch from <see cref="Themes"/>. Called by <c>RefreshThemes</c> and after a selection.</summary>
     private void RefreshThemeGallery()
     {
         ActiveThemeSummary = Themes.FirstOrDefault(t => t.IsActive);
@@ -340,10 +297,6 @@ public partial class PreferencesScreenViewModel
         RefreshAppearanceSamples();
     }
 
-    /// <summary>
-    /// Rebuilds the glow-tier swatches from the active theme's glow colour and re-marks the active tier and density. Cheap, and safe to call
-    /// before the settings have loaded (the active markers just stay off until they do).
-    /// </summary>
     private void RefreshAppearanceSamples()
     {
         var glow = ResolveGlowColor();
@@ -373,7 +326,6 @@ public partial class PreferencesScreenViewModel
         {
             for (int preset = DensityPresets.Compact; preset <= DensityPresets.Spacious; preset++)
             {
-                // The real list-row padding is 6 / 10 / 14; the miniature uses 60% of it so three stacks fit beside each other.
                 var real = DensityPresets.For(preset).ListRowPadding;
                 DensitySamples.Add(new DensitySample(preset, DensityPresets.NameOf(preset), new Thickness(0, real.Top * 0.6, 0, real.Bottom * 0.6)));
             }
@@ -386,7 +338,6 @@ public partial class PreferencesScreenViewModel
         }
     }
 
-    /// <summary>The live glow colour (written by <c>ThemeService</c> on every apply), falling back to the accent so a headless host without the app resources still gets a ring.</summary>
     private static Color ResolveGlowColor()
     {
         var resources = Application.Current?.Resources;

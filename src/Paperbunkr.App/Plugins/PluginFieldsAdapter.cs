@@ -7,12 +7,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// <see cref="IPluginFields"/> for one plugin (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md
-/// §D1). A field's value is the issue custom value <c>&lt;pluginKey&gt;.&lt;field&gt;</c>, validated and normalised against the declared
-/// type. Plugin fields are the plugin's own derived data, not the user's metadata, so they are not behind the <c>confirmWrites</c> gate.
-/// Never throws: a refusal returns false and is written to the plugin's log.
-/// </summary>
 public sealed class PluginFieldsAdapter : IPluginFields
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;

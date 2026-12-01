@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>Covers <see cref="EventMapLoader"/> (docs/superpowers/specs/2026-09-25-event-map-design.md §1 "Loading", §4) against a real temp SQLite database.</summary>
 public class EventMapLoaderTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_event_map_loader_test_{Guid.NewGuid():N}.db");
@@ -166,11 +165,11 @@ public class EventMapLoaderTests : IDisposable
         var c1 = new Issue { Number = "1" };
         var seriesA = AddSeries("Adventure", a1, a2, a3);
         var seriesB = AddSeries("Brave", b1);
-        AddSeries("Nowhere", c1);                                              // in no continuity: neither counts for nor against
+        AddSeries("Nowhere", c1);
 
-        var mostlyA = AddEvent("Mostly A", (a1, 1), (a2, 2), (a3, 3), (b1, 4));    // 3 of 4 in Earth-1, 1 of 4 in Earth-2
-        var even = AddEvent("Even Split", (a1, 1), (b1, 2));                       // 1 of 2 in each
-        var gap = AddEvent("Gap", (a1, 1), (c1, 2));                               // the other issue has no continuity at all
+        var mostlyA = AddEvent("Mostly A", (a1, 1), (a2, 2), (a3, 3), (b1, 4));
+        var even = AddEvent("Even Split", (a1, 1), (b1, 2));
+        var gap = AddEvent("Gap", (a1, 1), (c1, 2));
 
         var earth1 = new Continuity { Name = "Earth-1", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
         earth1.Memberships.Add(new ContinuityMembership { SeriesId = seriesA.Id, SortOrder = 0 });

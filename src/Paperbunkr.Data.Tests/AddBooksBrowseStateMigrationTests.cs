@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddBooksBrowseState</c> migration (docs/superpowers/specs/2026-08-27-books-
-/// screen-chrome-and-home-strip-design.md) - five plain column adds (2 on Books, 3 on AppSettings),
-/// no data fix. Same shape as <see cref="LibraryDetailsColumnsMigrationTests"/>.
-/// </summary>
 public class AddBooksBrowseStateMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260827093006_LibraryDetailsColumns";
@@ -43,8 +38,6 @@ public class AddBooksBrowseStateMigrationTests : IDisposable
     [Fact]
     public void Migration_AddsColumnsWithDefaults_PreservingExistingRows_AndIsReversible()
     {
-        // Up to HEAD, then seed via the ORM (a bare AppSettings INSERT can't satisfy every
-        // pre-existing NOT NULL column - same workaround as LibraryDetailsColumnsMigrationTests).
         using (var context = CreateContext())
         {
             context.Database.Migrate();

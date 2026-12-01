@@ -5,17 +5,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddWorkspaces</c> migration (docs/superpowers/specs/2026-09-03-library-saved-
-/// workspaces-design.md) - a new <c>Workspaces</c> table plus two nullable <c>AppSettings</c>
-/// columns. Guards against the scaffolder emitting anything unexpected and confirms a clean
-/// round-trip / reversal.
-/// </summary>
 public class AddWorkspacesMigrationTests : IDisposable
 {
-    // The migration immediately before AddWorkspaces on a clean history. (Deliberately not the
-    // literal previous file on disk in a working tree that also carries the uncommitted
-    // ReworkBookHighlightAnchor migration - stepping back this far still fully reverses AddWorkspaces.)
     private const string PriorMigration = "20260902142325_AddLastContentTypeSweepUtc";
     private readonly string _dbPath;
 

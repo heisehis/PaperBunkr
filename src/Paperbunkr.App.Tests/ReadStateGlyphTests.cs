@@ -3,7 +3,6 @@ using Paperbunkr.App.Models;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #20 - one read-state rule behind every glyph.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReadStateGlyphTests
 {
@@ -11,7 +10,7 @@ public class ReadStateGlyphTests
 
     [Theory]
     [InlineData(true, false, IssueTileGlyph.Read)]
-    [InlineData(true, true, IssueTileGlyph.Read)]        // Read beats InProgress
+    [InlineData(true, true, IssueTileGlyph.Read)]
     [InlineData(false, true, IssueTileGlyph.InProgress)]
     [InlineData(false, false, IssueTileGlyph.Unread)]
     public void Resolve_PrecedenceWithoutAddedTime(bool isRead, bool inProgress, IssueTileGlyph expected)
@@ -21,7 +20,7 @@ public class ReadStateGlyphTests
     public void Resolve_RecentlyAddedUnread_IsNew_ButOnlyWithinTheWindow()
     {
         Assert.Equal(IssueTileGlyph.New, IssueTileGlyphs.Resolve(false, false, Now.AddDays(-3), Now));
-        Assert.Equal(IssueTileGlyph.New, IssueTileGlyphs.Resolve(false, false, Now.AddDays(-7), Now)); // boundary is inclusive
+        Assert.Equal(IssueTileGlyph.New, IssueTileGlyphs.Resolve(false, false, Now.AddDays(-7), Now));
         Assert.Equal(IssueTileGlyph.Unread, IssueTileGlyphs.Resolve(false, false, Now.AddDays(-8), Now));
     }
 

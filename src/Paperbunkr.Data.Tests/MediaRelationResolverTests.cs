@@ -4,12 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="MediaRelationResolver.GetRelatedSeries"/> (docs/superpowers/specs/
-/// 2026-08-17-metadata-model-phase3-media-relations-design.md) against a real SQLite database -
-/// same rationale as <see cref="SeriesReassignmentResolverTests"/> (Phase 2b): this reads real
-/// persisted rows and FK-joined <see cref="Series"/> data, not pure in-memory objects.
-/// </summary>
 public class MediaRelationResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -66,9 +60,6 @@ public class MediaRelationResolverTests : IDisposable
     [Fact]
     public void GetRelatedSeries_TargetSide_DisplaysStoredTypeAsIs()
     {
-        // RelationType always describes the SOURCE's role. Stored as A --Prequel--> B ("A is the
-        // Prequel of B"). Viewed from B (the target), A's card correctly shows "Prequel" - that's
-        // literally A's role, no inversion needed.
         using var context = new PaperbunkrDbContext(_dbOptions);
         var (aId, bId) = SeedTwoSeries(context);
         AddRelation(context, aId, bId, RelationType.Prequel);
@@ -83,9 +74,6 @@ public class MediaRelationResolverTests : IDisposable
     [Fact]
     public void GetRelatedSeries_SourceSide_NamedInversePair_DisplaysInverseType()
     {
-        // Same stored relation (A --Prequel--> B, "A is the Prequel of B"). Viewed from A (the
-        // source), B's card must show B's OWN role - "Sequel" - not the stored "Prequel", which
-        // would incorrectly describe B as if it were the earlier work.
         using var context = new PaperbunkrDbContext(_dbOptions);
         var (aId, bId) = SeedTwoSeries(context);
         AddRelation(context, aId, bId, RelationType.Prequel);
@@ -114,11 +102,9 @@ public class MediaRelationResolverTests : IDisposable
     [Fact]
     public void GetRelatedSeries_DirectionalNoNamedInverse_DisplaysSameLabelFromEitherSide_ButOtherSeriesDiffers()
     {
-        // SpinOff has no named inverse in the vocabulary, so both sides show the same label - but
-        // the OTHER series shown still correctly differs per side (A on B's page, B on A's page).
         using var context = new PaperbunkrDbContext(_dbOptions);
         var (aId, bId) = SeedTwoSeries(context);
-        AddRelation(context, aId, bId, RelationType.SpinOff); // A is a SpinOff of B
+        AddRelation(context, aId, bId, RelationType.SpinOff);
 
         var fromA = Assert.Single(MediaRelationResolver.GetRelatedFromSeries(context, aId));
         var fromB = Assert.Single(MediaRelationResolver.GetRelatedFromSeries(context, bId));
@@ -145,8 +131,6 @@ public class MediaRelationResolverTests : IDisposable
 
         Assert.Equal(2, result.Count);
     }
-
-    // --- TryCreate / Remove ---
 
     [Fact]
     public void TryCreate_ValidPair_CreatesRelationAndUserEvidence()
@@ -238,9 +222,6 @@ public class MediaRelationResolverTests : IDisposable
         MediaRelationResolver.Remove(context, 999);
     }
 
-    // --- Collection nodes (docs/superpowers/specs/2026-08-30-media-relation-collection-nodes-
-    // design.md) ---
-
     private int AddCollection(PaperbunkrDbContext context, string name = "Omnibus")
     {
         var collection = new Collection { Name = name };
@@ -302,7 +283,6 @@ public class MediaRelationResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         var (aId, _) = SeedTwoSeries(context);
         int collectionId = AddCollection(context);
-        // Collection is the Prequel of Series A.
         MediaRelationResolver.TryCreate(context, MediaRelationEndpointKind.Collection, collectionId, MediaRelationEndpointKind.Series, aId, RelationType.Prequel);
 
         var fromCollection = Assert.Single(MediaRelationResolver.GetRelatedFromCollection(context, collectionId));
@@ -310,16 +290,10 @@ public class MediaRelationResolverTests : IDisposable
 
         Assert.Equal(MediaRelationEndpointKind.Series, fromCollection.Kind);
         Assert.Equal(aId, fromCollection.Series!.Id);
-        // Viewed from the SOURCE's (Collection's) own page, the OTHER side (Series A, the target)
-        // must show ITS OWN role - the inverse of "Prequel" ("Sequel") - not the stored type,
-        // matching GetRelatedFromSeries's own documented convention (the real bug this class's own
-        // doc comment already warns about: an early version inverted on the wrong side).
         Assert.Equal(RelationType.Sequel, fromCollection.DisplayType);
 
         Assert.Equal(MediaRelationEndpointKind.Collection, fromSeries.Kind);
         Assert.Equal(collectionId, fromSeries.Collection!.Id);
-        // Viewed from the TARGET's (Series A's) own page, the source's (Collection's) role is the
-        // stored type, as-is - it already correctly describes the source.
         Assert.Equal(RelationType.Prequel, fromSeries.DisplayType);
     }
 
@@ -363,7 +337,7 @@ public class MediaRelationResolverTests : IDisposable
 
         Assert.Empty(context.MediaRelations);
         Assert.Empty(context.RelationEvidence);
-        Assert.NotNull(context.Collections.Find(collectionId)); // deleting the relation doesn't delete the collection
+        Assert.NotNull(context.Collections.Find(collectionId));
     }
 
     [Fact]

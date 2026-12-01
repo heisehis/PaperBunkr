@@ -10,20 +10,12 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// "Check story events" - the weekly task and the Story Events sidebar button run exactly this: the Story Event resolver (ids, merges;
-/// docs/superpowers/specs/2026-09-27-story-event-resolver-design.md), then the outside reading orders (Comic Book Reading Orders and Metron's
-/// EVENT lists; docs/superpowers/specs/2026-10-12-continuity-sources-design.md §4), then the smart connector (which turns what they said into
-/// relations), in that order so two halves of a duplicate are never linked and a link is never made from stale ids.
-/// </summary>
 public static class StoryEventChecks
 {
-    /// <summary>The reading-order sources one run asks. A null source is skipped; <see cref="Live"/> builds the real ones.</summary>
     public sealed record EventOrderInputs(ICbroTimeline? Cbro, IMetronEventLists? Metron, IMetronUniverses? Universes = null)
     {
         public static EventOrderInputs None { get; } = new(null, null);
 
-        /// <summary>CBRO always (no credentials); Metron only when its login is saved.</summary>
         public static EventOrderInputs Live()
         {
             using var context = PaperbunkrDb.CreateContext();
@@ -42,8 +34,6 @@ public static class StoryEventChecks
     public static async Task<string> RunAsync(IProgress<(int Done, int Total)>? progress, CancellationToken cancellationToken) =>
         (await RunDetailedAsync(null, null, progress, cancellationToken).ConfigureAwait(false)).Text;
 
-    /// <param name="sources">Provider sources for id completion; null = the saved credentials.</param>
-    /// <param name="orderInputs">Reading-order sources; null = the live ones.</param>
     public static async Task<Result> RunDetailedAsync(
         IReadOnlyDictionary<ComicProvider, IArcIdentitySource>? sources,
         EventOrderInputs? orderInputs,
@@ -63,7 +53,6 @@ public static class StoryEventChecks
         var order = await EventOrderSweep.RunAsync(
             () => PaperbunkrDb.CreateContext(), orderInputs.Cbro, orderInputs.Metron, EventOrderSweep.DefaultMetronBatchSize, DateTime.UtcNow, cancellationToken).ConfigureAwait(false);
 
-        // Matched issues are dated by the Grand Comics Database when its data is installed (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4).
         using var gcd = Paperbunkr.Data.Gcd.GcdDataStore.TryOpen();
         var connector = await EventConnectorSweep.RunAsync(() => PaperbunkrDb.CreateContext(), cancellationToken, gcd).ConfigureAwait(false);
 

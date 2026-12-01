@@ -2,7 +2,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The reader's paper, desk and page edges (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §5.1).</summary>
 public class ReaderPaperTests
 {
     private static BookReaderCssInput Input(bool paper, string? accent = null) =>

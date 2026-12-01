@@ -74,11 +74,6 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsCustomPeriod}" Margin="0,4,0,0">
-                    <!-- CalendarDatePicker, not DatePicker: DatePicker renders three separate day/month/
-                         year spinner fields, which don't fit in a half-width column at this dialog's size
-                         (verified against the real Avalonia docs after seeing it collide/wrap on screen -
-                         not guessed). CalendarDatePicker is a single compact text field + dropdown
-                         calendar, same DateTimeOffset? SelectedDate binding, no ViewModel change needed. -->
                     <CalendarDatePicker Grid.Column="0" SelectedDate="{Binding CustomStart}" Margin="0,0,4,0"
                                         PlaceholderText="Start date" HorizontalAlignment="Stretch" />
                     <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding CustomEnd}" Margin="4,0,0,0"
@@ -90,7 +85,6 @@
                 <TextBlock Classes="fieldLabel" Text="SCOPE" />
                 <TextBlock Classes="fieldLabel" TextWrapping="Wrap" Text="{Binding ScopeSectionHint}" />
 
-                <!-- Whole library is the absence of any row: say so, rather than showing an empty gap. -->
                 <TextBlock Text="Whole library" Foreground="{DynamicResource PbTextMutedBrush}" FontSize="12"
                            IsVisible="{Binding WholeLibrary}" />
 
@@ -98,7 +92,6 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:GoalScopeRowViewModel">
                             <Grid ColumnDefinitions="128,*,Auto" ColumnSpacing="6" Margin="0,0,0,6">
-                                <!-- Read-only dropdown (IsStrict): it opens on a click, Enter, Space or Alt+Down, never on a bare focus. -->
                                 <controls:SuggestBox Grid.Column="0" IsStrict="True" Text="{Binding KindLabel}" Suggestions="{Binding KindLabels}" />
                                 <controls:SuggestBox Grid.Column="1" Text="{Binding ValueText}" Suggestions="{Binding Suggestions}"
                                                      Watermark="{Binding Watermark}" />

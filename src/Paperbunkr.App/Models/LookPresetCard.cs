@@ -5,10 +5,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>
-/// One preset card in Personalize (docs/superpowers/specs/2026-11-06-looks-and-presets-design.md): the name, a one-line description and a tiny sample drawn from the
-/// preset's own values (its corner, card shadow and ring), so a card shows its look before it is applied.
-/// </summary>
 public sealed partial class LookPresetCard : ObservableObject
 {
     public LookPresetCard(LookPreset preset)

@@ -3,23 +3,14 @@ using SkiaSharp;
 
 namespace Paperbunkr.PanelHarness.Scoring;
 
-/// <summary>
-/// Runs the panel model on a tall webtoon strip by cutting it into overlapping tiles (docs/superpowers/specs/2026-11-07-panel-model-retraining-design.md,
-/// Webtoon tiler and Scorer). Scoring only: the app still sends strips to <see cref="PanelDetector.DetectStrip"/>. Boxes cut by a tile seam, or seen
-/// twice in an overlap, are merged back into one.
-/// </summary>
 internal static class StripTiler
 {
-    /// <summary>Tile height as a multiple of the strip width.</summary>
     public const double TileAspect = 1.5;
 
-    /// <summary>How much consecutive tiles overlap, as a fraction of the tile height.</summary>
     public const double Overlap = 0.25;
 
-    /// <summary>Two boxes merge when they overlap vertically and their horizontal overlap is at least this share of the narrower one.</summary>
     public const double MergeColumnShare = 0.5;
 
-    /// <summary>The tiles (top and height in pixels) for a strip of the given size. The last tile ends at the bottom of the strip.</summary>
     public static List<(int Top, int Height)> Tiles(int width, int height)
     {
         int tileH = Math.Max(1, (int)Math.Round(width * TileAspect));
@@ -65,7 +56,6 @@ internal static class StripTiler
         return merged.Count == 0 ? PagePanels.Whole : new PagePanels(PanelOrdering.Sort(merged, rightToLeft), true);
     }
 
-    /// <summary>Repeatedly replaces any two boxes that overlap vertically and share a column with their union.</summary>
     public static List<PanelRect> Merge(IEnumerable<PanelRect> input)
     {
         var boxes = input.ToList();

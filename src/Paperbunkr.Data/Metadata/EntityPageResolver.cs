@@ -26,10 +26,8 @@ public sealed record EntityPage(
     public IReadOnlyList<int> ReadingOrder => Appearances.Select(i => i.Id).ToList();
 }
 
-/// <summary>Read-only projection for the entity page. D1 is a deliberate extension beyond CE's flat metadata browser.</summary>
 public static class EntityPageResolver
 {
-    /// <param name="role">Creator pages only: narrows every card to the issues credited in this role (the role chips keep their full counts).</param>
     public static EntityPage Build(PaperbunkrDbContext context, ComicMetadataEntityKind kind, int id, int? continuityId = null, string? role = null)
     {
         string name = kind switch
@@ -63,7 +61,6 @@ public static class EntityPageResolver
         var seriesIds = issues.Select(i => i.SeriesId).Distinct().ToList();
         var memberships = context.ContinuityMemberships.AsNoTracking().Include(m => m.Continuity)
             .Where(m => seriesIds.Contains(m.SeriesId)).ToList();
-        // Keep the full switch available after narrowing, otherwise a selection could hide its siblings.
         var continuities = memberships.GroupBy(m => m.ContinuityId)
             .Select(g => new EntityPageContinuity(g.Key, g.First().Continuity.Name,
                 issues.Count(i => g.Any(m => m.SeriesId == i.SeriesId))))
@@ -73,7 +70,6 @@ public static class EntityPageResolver
             var selectedSeries = memberships.Where(m => m.ContinuityId == selected).Select(m => m.SeriesId).ToHashSet();
             issues = issues.Where(i => selectedSeries.Contains(i.SeriesId)).ToList();
         }
-        // Role chips count distinct issues (an issue pencilled twice by one creator is one issue), over the continuity-filtered set.
         var roles = new List<EntityPageRole>();
         if (kind == ComicMetadataEntityKind.Creator)
         {

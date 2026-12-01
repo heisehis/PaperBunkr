@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises the Issue Properties Editor's decision about whether a Save should enqueue a file
-/// metadata write-back (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md).
-/// <see cref="MetadataFileWriteBackServiceTests"/> / <see cref="MetadataWriteBackQueueTests"/>
-/// cover the write + queue in isolation; this covers the snapshot-compare guard in
-/// <see cref="IssuePropertiesScreenViewModel.Save"/> via an injected fake enqueue callback.
-/// </summary>
 public class IssuePropertiesWriteBackTests : IDisposable
 {
     private readonly string _dbPath;
@@ -82,7 +75,6 @@ public class IssuePropertiesWriteBackTests : IDisposable
     {
         var vm = CreateViewModel();
         vm.Load(_issueId);
-        // Save without touching anything.
 
         vm.SaveCommand.Execute(null);
 
@@ -95,7 +87,7 @@ public class IssuePropertiesWriteBackTests : IDisposable
         var vm = CreateViewModel();
         vm.Load(_issueId);
         var row = Assert.Single(vm.GenreTagRows);
-        row.Weight = IssueTagWeight.Core; // flat Genre CSV unchanged; sidecar content changes.
+        row.Weight = IssueTagWeight.Core;
 
         vm.SaveCommand.Execute(null);
 

@@ -4,11 +4,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Calibre;
 
-/// <param name="ReadStatusColumn">The label of a Calibre bool/text custom column that says a book has been read, or null.</param>
-/// <param name="RefreshExisting">Also update books already imported (still never a field marked Manual).</param>
 public sealed record CalibreImportOptions(string? ReadStatusColumn = null, bool RefreshExisting = false);
 
-/// <summary>A Calibre book that looks like one already in the library (same ISBN, or same title and author) and needs a human decision.</summary>
 public sealed record CalibreReviewItem(int CalibreBookId, string Title, string? Author, int ExistingBookId, string ExistingTitle, string Reason);
 
 public sealed record CalibreImportResult(
@@ -22,17 +19,11 @@ public sealed record CalibreImportResult(
     public int NeedsReview => Review.Count;
 }
 
-/// <summary>
-/// Imports a Calibre library into the book library (docs/superpowers/specs/2026-10-27-books-slice4a-calibre-import-design.md §3-§4). Read-only on
-/// Calibre's side; books reference their Calibre files in place. Matching: same Calibre library + book id, then same file path, then ISBN or
-/// an unambiguous title + author (those two are offered for review, never merged automatically).
-/// </summary>
 public sealed class CalibreImporter
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
     private readonly Action<int, string>? _setCover;
 
-    /// <param name="setCover">Sets a new book's custom cover from Calibre's <c>cover.jpg</c> (book id, image path); null skips covers.</param>
     public CalibreImporter(Func<PaperbunkrDbContext> contextFactory, Action<int, string>? setCover = null)
     {
         _contextFactory = contextFactory;
@@ -177,7 +168,6 @@ public sealed class CalibreImporter
                 }
                 catch (Exception)
                 {
-                    // A cover that cannot be read only costs that book its Calibre cover; the file's own cover still shows.
                 }
             }
         }
@@ -187,7 +177,6 @@ public sealed class CalibreImporter
         return new CalibreImportResult(added, updated, skipped, missing, gone, review);
     }
 
-    /// <summary>The user chose "Link" on a review row: the existing book becomes that Calibre book and takes its values into empty fields.</summary>
     public void Link(string libraryRoot, CalibreReviewItem item, CalibreImportOptions options)
     {
         using var reader = CalibreLibraryReader.Open(libraryRoot);
@@ -228,7 +217,6 @@ public sealed class CalibreImporter
 
     private static bool ApplyMetadata(Book book, CalibreBook calibre, DateTime now, Func<string, BookSeries> resolveSeries, BookApplyMode mode)
     {
-        // Override ignores Manual protection, so a refresh passes only the fields the user has not edited.
         ISet<string>? only = mode == BookApplyMode.Override
             ? ImportedFields.Where(f => !BookMetadataApplier.IsManual(book, f)).ToHashSet()
             : null;

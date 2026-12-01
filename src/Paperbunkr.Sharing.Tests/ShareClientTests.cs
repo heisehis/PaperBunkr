@@ -3,12 +3,6 @@ using Paperbunkr.Sharing.Server;
 
 namespace Paperbunkr.Sharing.Tests;
 
-/// <summary>
-/// <see cref="ShareClient"/> against the real <see cref="ShareServer"/> over loopback HTTPS
-/// (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md §5/§6): the pinning guarantee
-/// (a different certificate can never be silently accepted), typed failures for the UI, transparent
-/// re-login, and conditional catalog pulls.
-/// </summary>
 public sealed class ShareClientTests : IAsyncLifetime
 {
     private const string Password = "s3cret-pass";
@@ -62,10 +56,8 @@ public sealed class ShareClientTests : IAsyncLifetime
     {
         await _server.StopAsync();
 
-        // 10 s like the app: Windows retries a refused connect for about 2 s before reporting it, so a shorter timeout reads as "no answer".
         var ex = await Assert.ThrowsAsync<HostUnreachableException>(() => ShareClient.ProbeAsync("127.0.0.1", _server.Port, TimeSpan.FromSeconds(10)));
 
-        // The message says why (nothing listening), not just "could not reach".
         Assert.Contains("refused the connection", ex.Message);
         Assert.Contains($"127.0.0.1:{_server.Port}", ex.Message);
     }
@@ -77,8 +69,8 @@ public sealed class ShareClientTests : IAsyncLifetime
 
         Assert.False(pull.NotModified);
         Assert.Equal("\"v1\"", pull.ETag);
-        Assert.Equal(new[] { "one", "two" }, pull.Issues.Select(i => i.Title).ToArray()); // two pages, merged
-        Assert.Single(pull.Series);                                                       // de-duplicated
+        Assert.Equal(new[] { "one", "two" }, pull.Issues.Select(i => i.Title).ToArray());
+        Assert.Single(pull.Series);
     }
 
     [Fact]
@@ -112,7 +104,7 @@ public sealed class ShareClientTests : IAsyncLifetime
     [Fact]
     public async Task ARegeneratedHostCertificate_BlocksAPreviouslyTrustedClient()
     {
-        var client = Client(); // pinned to the current certificate
+        var client = Client();
         await client.GetCatalogAsync(null);
 
         await _server.StopAsync();
@@ -150,7 +142,7 @@ public sealed class ShareClientTests : IAsyncLifetime
         var client = Client();
         await client.GetCatalogAsync(null);
 
-        _server.Sessions.Clear(); // what a host restart does to every session
+        _server.Sessions.Clear();
 
         var pull = await client.GetCatalogAsync(null);
         Assert.False(pull.NotModified);

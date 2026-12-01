@@ -11,9 +11,6 @@
              x:Class="Paperbunkr.App.Views.Preferences.AcquisitionSection"
              x:DataType="vm:AcquisitionSettingsViewModel">
 
-    <!-- Preferences -> Acquisition (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md 7). Same section
-         shell as Automation: one ScrollViewer, SettingsRow rows, Pb* tokens only (no hardcoded colors). Groups: Prowlarr, ComicVine,
-         Searching, qBittorrent, Import, Automatic downloads. One view model, one Save; the status line repeats beside each action. -->
     <ScrollViewer>
         <StackPanel Margin="24,20,24,40" Spacing="20">
             <TextBlock Classes="pbTextHeading" Text="Acquisition" />
@@ -92,8 +89,6 @@
 
             </StackPanel>
 
-            <!-- QBITTORRENT (slice 2) -->
-            <!-- IMPORT (slice 3) -->
             <StackPanel Tag="acquisition.import" Spacing="10">
                 <TextBlock Classes="settingsGroupCaption" Text="IMPORT" />
                 <TextBlock Text="Finished downloads are copied (your seeding copy is never touched), repacked to .cbz if needed, tagged, named from the template and added to your library."
@@ -141,7 +136,6 @@
                 </pref:SettingsRow>
             </StackPanel>
 
-            <!-- AUTO-GRAB (slice 4) -->
             <StackPanel Tag="acquisition.autograb">
                 <TextBlock Classes="settingsGroupCaption" Text="AUTOMATIC DOWNLOADS" />
                 <pref:SettingsRow Icon="Play" Title="Download the best match automatically"

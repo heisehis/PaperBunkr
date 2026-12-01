@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Cover styles for Home collection cards (docs/superpowers/specs/2026-11-06-collection-identity-design.md): each style and each fallback.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomeCollectionCardStyleTests
 {
@@ -102,6 +101,6 @@ public class HomeCollectionCardStyleTests
         Assert.Single(FanCoverStack.Layout(1));
         Assert.Equal(2, FanCoverStack.Layout(2).Count);
         Assert.Equal(3, FanCoverStack.Layout(3).Count);
-        Assert.Equal(0.0, FanCoverStack.Layout(3)[^1].Angle); // the front card is upright
+        Assert.Equal(0.0, FanCoverStack.Layout(3)[^1].Angle);
     }
 }

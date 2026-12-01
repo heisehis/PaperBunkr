@@ -8,7 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>One series in Library Health's "Chapter alignment" section.</summary>
 public sealed record AlignmentRow(
     int SeriesId,
     string SeriesName,
@@ -19,14 +18,8 @@ public sealed record AlignmentRow(
     string Summary,
     string DismissalKey);
 
-/// <summary>
-/// Library-wide chapter alignment for Library Health (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 1).
-/// <see cref="ReadCached"/> costs no network (it reads the cached aggregates), so opening the section is free; <see cref="RefreshAsync"/> is
-/// the explicit "Check now" that fetches the missing or stale ones, one MangaDex request at a time.
-/// </summary>
 public static class ChapterAlignmentScanner
 {
-    /// <summary>A series is listed when it is missing chapters MangaDex has, or has numbers MangaDex lacks. A volume disagreement alone is advisory (MangaDex's volume numbers come from uploaders) and only adds to the summary.</summary>
     public static IReadOnlyList<AlignmentRow> ReadCached(PaperbunkrDbContext context)
     {
         var snapshots = context.ExternalMetadataSnapshots
@@ -55,7 +48,6 @@ public static class ChapterAlignmentScanner
         var rows = new List<AlignmentRow>();
         foreach (var snapshot in snapshots)
         {
-            // A snapshot whose link was since changed belongs to the old target; ignore it until a refresh replaces it.
             if (!names.TryGetValue(snapshot.SeriesId, out string? name)
                 || !linked.TryGetValue(snapshot.SeriesId, out string? mangaId) || mangaId != snapshot.ExternalId
                 || MangaDexAggregateClient.Parse(snapshot.Payload) is not { } aggregate)
@@ -105,11 +97,9 @@ public static class ChapterAlignmentScanner
             DismissalKeyFor(seriesId, report));
     }
 
-    /// <summary>Series id + the missing and extra numbers, so a newly missing chapter brings a dismissed series back.</summary>
     public static string DismissalKeyFor(int seriesId, AlignmentReport report) =>
         $"{seriesId}:{string.Join(",", report.Missing.Select(m => m.Number))}|{string.Join(",", report.ExtraLocally)}";
 
-    /// <summary>Series linked to MangaDex whose cached aggregate is missing, stale, or was fetched for a different link.</summary>
     public static IReadOnlyList<(int SeriesId, string MangaId)> NeedingRefresh(PaperbunkrDbContext context, DateTime nowUtc)
     {
         var links = context.ExternalMediaIds
@@ -132,10 +122,6 @@ public static class ChapterAlignmentScanner
             .ToList();
     }
 
-    /// <summary>
-    /// Fetches the aggregate of every series <see cref="NeedingRefresh"/> lists, oldest link first, reporting progress. Stops early when MangaDex
-    /// rate-limits or is unreachable (what was fetched is kept) and says so through the result. Returns the number of series fetched.
-    /// </summary>
     public static async Task<AlignmentRefreshResult> RefreshAsync(
         Func<PaperbunkrDbContext> contextFactory,
         MangaDexAggregateClient client,
@@ -172,5 +158,4 @@ public static class ChapterAlignmentScanner
     }
 }
 
-/// <summary>What a <see cref="ChapterAlignmentScanner.RefreshAsync"/> pass did.</summary>
 public sealed record AlignmentRefreshResult(int Fetched, int Total, bool StoppedEarly);

@@ -4,13 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddBehaviorSettingsBatch2</c> migration (docs/superpowers/specs/2026-09-04-
-/// behavior-settings-batch2-design.md) - four bool columns on the <c>AppSettings</c> singleton.
-/// The two behaviors Paperbunkr already does unconditionally (<c>RestoreSessionOnStartup</c>,
-/// <c>EnableDragDropImport</c>) default <c>true</c> so an existing row keeps working the same; the
-/// two new opt-in behaviors default <c>false</c>. <c>Down</c> is a deliberate no-op.
-/// </summary>
 public class AddBehaviorSettingsBatch2MigrationTests : IDisposable
 {
     private const string PriorMigration = "20260903215515_AddActivityRuns";
@@ -53,9 +46,6 @@ public class AddBehaviorSettingsBatch2MigrationTests : IDisposable
             Assert.True(settings.EnableDragDropImport);
             Assert.False(settings.PromptReviewOnFinish);
 
-            // ScanFoldersOnStartup was retired by AddScheduledTaskState (the folder-scan tasks
-            // replace it), so this "migrate to HEAD" run no longer sees that column.
-
             settings.RestoreSessionOnStartup = false;
             settings.PromptReviewOnFinish = true;
             settings.EnableDragDropImport = false;
@@ -77,16 +67,13 @@ public class AddBehaviorSettingsBatch2MigrationTests : IDisposable
         using (var context = CreateContext())
         {
             context.Database.Migrate();
-            context.GetOrCreateAppSettings(); // the singleton row must survive down-migration
+            context.GetOrCreateAppSettings();
         }
 
         using (var context = CreateContext())
         {
             context.GetService<IMigrator>().Migrate(PriorMigration);
 
-            // Down() is deliberately empty (see the migration's comment), so its own columns stay
-            // put. ScanFoldersOnStartup is absent here because a *later* migration
-            // (AddScheduledTaskState) dropped it and - by the orphan-column rule - never re-adds it.
             var columns = context.Database
                 .SqlQueryRaw<string>(
                     "SELECT name FROM pragma_table_info('AppSettings') WHERE name IN " +

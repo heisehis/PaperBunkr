@@ -6,15 +6,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Transparent click-drag selection-rectangle overlay for the PDF reader's "Capture Region" tool
-/// (docs/superpowers/specs/2026-09-01-books-reader-ergonomics-and-annotations-design.md §"PDF area
-/// capture"). Deliberately simple - this is plain rectangle drawing over a
-/// <see cref="Media.Imaging.Bitmap"/>, not text layout, so it needs no text-measurement/hit-testing
-/// machinery of its own. Stacked directly on top of <c>PageCanvas</c> at the same size/position in
-/// <c>PdfPageReaderScreen.axaml</c>, so <see cref="RegionCaptured"/>'s rect is already in the same
-/// coordinate space <c>PageCanvas.GetCurrentImageBounds()</c> returns.
-/// </summary>
 public sealed class CaptureOverlay : Control
 {
     public static readonly StyledProperty<bool> IsCaptureModeProperty =
@@ -31,7 +22,6 @@ public sealed class CaptureOverlay : Control
         set => SetValue(IsCaptureModeProperty, value);
     }
 
-    /// <summary>Fires once per completed drag, with the selected rect in this control's own coordinate space.</summary>
     public event EventHandler<Rect>? RegionCaptured;
 
     private static readonly IBrush FillBrush = new SolidColorBrush(Color.Parse("#3364B5F6"));
@@ -96,7 +86,6 @@ public sealed class CaptureOverlay : Control
 
     public override void Render(DrawingContext context)
     {
-        // A bare Control is only hit-testable where it draws something: a transparent fill over the whole overlay lets it receive the press that starts a drag while capture mode is on.
         if (IsCaptureMode)
         {
             context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));

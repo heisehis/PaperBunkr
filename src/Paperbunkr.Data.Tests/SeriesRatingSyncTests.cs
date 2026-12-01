@@ -4,11 +4,6 @@ using Paperbunkr.Data.Migrations;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="Series.Rating"/> follows its issues' ratings on every save (<c>PaperbunkrDbContext.QueueSeriesRatingRecompute</c>), and the
-/// one-time <see cref="SeriesRatingBackfill"/> fills series rated before that existed. Without these, Insights' "You vs Community" saw only
-/// series whose score had been pulled from a tracker.
-/// </summary>
 public class SeriesRatingSyncTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_series_rating_{Guid.NewGuid():N}.db");
@@ -147,7 +142,7 @@ public class SeriesRatingSyncTests : IDisposable
         var (seriesId, issues) = AddSeries("30 Years Since the Prologue", 4f);
         using (var context = Open())
         {
-            context.Series.Single(s => s.Id == seriesId).Rating = 4.6f; // "Use this score"
+            context.Series.Single(s => s.Id == seriesId).Rating = 4.6f;
             context.SaveChanges();
         }
 
@@ -168,7 +163,6 @@ public class SeriesRatingSyncTests : IDisposable
         var (none, _) = AddSeries("None", null, 0f);
         using (var context = Open())
         {
-            // Simulate the state before the save-time sync existed.
             context.Database.ExecuteSqlRaw("""UPDATE "Series" SET "Rating" = NULL WHERE "Id" IN ({0}, {1})""", filled, none);
             context.Database.ExecuteSqlRaw("""UPDATE "Series" SET "Rating" = 4.6 WHERE "Id" = {0}""", kept);
             foreach (var sql in SeriesRatingBackfill.Statements)

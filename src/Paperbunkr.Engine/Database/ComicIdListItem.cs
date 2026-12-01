@@ -232,26 +232,5 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			}
 			return comicIdListItem;
 		}
-
-		//Decompile Error
-		//void IComicBookListProvider.add_NameChanged(EventHandler value)
-		//{
-		//	base.NameChanged += value;
-		//}
-
-		//void IComicBookListProvider.remove_NameChanged(EventHandler value)
-		//{
-		//	base.NameChanged -= value;
-		//}
-
-		//Guid IIdentity.get_Id()
-		//{
-		//	return base.Id;
-		//}
-
-		//string IComicBookList.get_Name()
-		//{
-		//	return base.Name;
-		//}
 	}
 }

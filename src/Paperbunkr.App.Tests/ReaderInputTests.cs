@@ -7,10 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Reading-order page commands, their extra default bindings and reader-state contexts, and the tap zone overlay geometry (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md,
-/// docs/superpowers/specs/2026-10-03-input-service-design.md). Originally written against the keyboard command registry and its database table; the bindings now live in the input service.
-/// </summary>
 public class ReaderInputTests
 {
     private static InputService CreateService() => new(InputActionCatalog.CreateWithCoreActions(), new MemoryKeymapStore());
@@ -85,8 +81,6 @@ public class ReaderInputTests
             }
         }
     }
-
-    // --- Overlay geometry (sampled from the resolver, so it shows exactly what a tap does) ---
 
     [Fact]
     public void Overlay_DisabledLayout_HasNoRegions() =>

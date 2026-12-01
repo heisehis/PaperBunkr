@@ -6,10 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="GoalEditorViewModel"/>'s goal kinds and scope rows (docs/superpowers/specs/2026-10-04-insights-goal-scopes-design.md):
-/// what a Finish goal requires, what Create writes, the quick-create and Renew pre-fills. Progress arithmetic is <c>GoalScopeResolverTests</c> (Data.Tests).
-/// </summary>
 public class GoalEditorViewModelTests : IDisposable
 {
     private readonly string? _originalOverride;
@@ -67,14 +63,14 @@ public class GoalEditorViewModelTests : IDisposable
         var editor = NewEditor();
         editor.TargetText = "50";
         editor.AddScopeCommand.Execute(null);
-        Assert.False(editor.CanCreate); // a blank row would silently mean "whole library"
+        Assert.False(editor.CanCreate);
 
         var row = editor.ScopeRows.Single();
         row.KindLabel = "Reading list";
         row.ValueText = "No such list";
         Assert.False(editor.CanCreate);
 
-        row.ValueText = "civil war"; // case-insensitive
+        row.ValueText = "civil war";
         Assert.True(editor.CanCreate);
     }
 
@@ -88,7 +84,7 @@ public class GoalEditorViewModelTests : IDisposable
         Assert.True(editor.IsFinishGoal);
         Assert.Equal(GoalPeriodKind.NoDeadline, editor.PeriodKind);
         Assert.Contains(editor.PeriodOptions, o => o.Value == GoalPeriodKind.NoDeadline);
-        Assert.False(editor.CanCreate); // one blank membership row is waiting to be filled
+        Assert.False(editor.CanCreate);
 
         editor.ScopeRows.Single().ValueText = "Civil War";
         Assert.True(editor.CanCreate);
@@ -147,7 +143,7 @@ public class GoalEditorViewModelTests : IDisposable
         Assert.Equal(GoalKind.Count, goal.Kind);
         Assert.Equal(20, goal.Target);
         Assert.True(goal.DistinctOnly);
-        Assert.Equal(GoalScopeKind.Library, goal.ScopeKind); // the legacy pair stays unused
+        Assert.Equal(GoalScopeKind.Library, goal.ScopeKind);
         Assert.Equal(2, goal.Scopes.Count);
         var list = goal.Scopes.Single(s => s.Kind == GoalScopeKind.ReadingList);
         Assert.Equal(_civilWarId.ToString(), list.Value);
@@ -195,7 +191,7 @@ public class GoalEditorViewModelTests : IDisposable
     {
         var editor = NewEditor();
         Assert.False(editor.StartFinishGoal(GoalScopeKind.Publisher, 1));
-        Assert.False(editor.StartFinishGoal(GoalScopeKind.ReadingList, 9999)); // no such list
+        Assert.False(editor.StartFinishGoal(GoalScopeKind.ReadingList, 9999));
     }
 
     [Fact]

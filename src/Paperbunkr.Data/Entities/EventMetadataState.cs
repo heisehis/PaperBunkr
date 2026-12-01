@@ -2,7 +2,6 @@ namespace Paperbunkr.Data.Entities;
 
 public enum EventMetadataField { Name, Description, Cover, StartDate, EndDate, Types, Tags }
 
-/// <summary>Persisted clearing intent and revision; a partial date is never an empty field.</summary>
 public sealed class EventMetadataState
 {
     public int StoryEventId { get; set; }

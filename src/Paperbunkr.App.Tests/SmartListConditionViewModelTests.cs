@@ -7,12 +7,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Pure-logic coverage for <see cref="SmartListConditionViewModel"/>'s <c>SuggestBox</c> string
-/// projections (docs/superpowers/specs/2026-09-10-suggestbox-migration-plan.md). The rule-builder
-/// pickers moved off <c>ComboBox</c>; each <c>SelectedXxxText</c> routes through the object
-/// property so the existing field/operator cascade still fires.
-/// </summary>
 public class SmartListConditionViewModelTests
 {
     private static SmartListConditionViewModel Create(out SmartListCondition condition)

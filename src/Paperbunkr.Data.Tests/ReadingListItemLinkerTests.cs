@@ -4,11 +4,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="ReadingListItemLinker"/> (docs/superpowers/specs/2026-08-23-cbl-manager-
-/// manual-editing-and-list-aware-reading-design.md §1), same DbContext-per-test setup as
-/// <see cref="ArcReadingListBuilderTests"/>.
-/// </summary>
 public class ReadingListItemLinkerTests : IDisposable
 {
     private readonly string _dbPath;

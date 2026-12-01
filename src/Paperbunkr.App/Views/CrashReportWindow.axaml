@@ -10,12 +10,6 @@
         Topmost="True"
         Background="{DynamicResource PbSurface3Brush}">
 
-    <!--
-        Deliberately plain code-behind, no ViewModel/bindings for the report content or button
-        outcomes - this dialog exists specifically to survive whatever just went wrong elsewhere in
-        the app, so it keeps its own moving parts to a minimum. See docs/superpowers/specs/
-        2026-08-23-app-chrome-crash-reporter-and-tray-design.md §2.
-    -->
     <Grid RowDefinitions="Auto,*,Auto" Margin="20">
         <TextBlock Grid.Row="0" Text="Paperbunkr ran into an unexpected error."
                    FontWeight="Bold" FontSize="15" Foreground="{DynamicResource PbTextBrush}"
@@ -36,8 +30,6 @@
             <Button Classes="secondary" Grid.Column="3" x:Name="ContinueButton" Content="Continue" Click="OnContinueClick"
                     IsVisible="False" Margin="0,0,8,0" />
             <Button Classes="secondary" Grid.Column="4" x:Name="ExitButton" Content="Exit" Click="OnExitClick" Margin="0,0,8,0" />
-            <!-- Now uses the shared Button.primary primitive (Styles/Primitives.axaml) - see
-                 docs/superpowers/specs/2026-08-24-design-language-foundation-design.md. -->
             <Button Classes="primary" Grid.Column="5" x:Name="RestartButton" Content="Restart" Click="OnRestartClick" />
         </Grid>
     </Grid>

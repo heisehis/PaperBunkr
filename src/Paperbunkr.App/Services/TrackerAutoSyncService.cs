@@ -13,19 +13,8 @@ using Paperbunkr.Data.Tracking;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Orchestrates the automatic tracker push/pull paths (docs/superpowers/specs/2026-09-18-tracker-
-/// behavior-settings-design.md §3.2-3.7, §4). Every automatic request runs through one serial
-/// executor with per-service minimum spacing (in-memory pacing only - the persisted retry queue is
-/// deferred to the roadmap backlog), every batch is one Activity Center <c>TrackerFetch</c> job
-/// (status-bar indicator + history), and results surface as toasts and deduped per-series/service
-/// alerts. Jobs start with <see cref="ActivityToastPolicy.Never"/> because whether anything is worth
-/// a toast ("nothing to do" is silent) is only known afterwards, so this service raises its own.
-/// Auto-push never sets <c>UpdateScore</c>/<c>UpdateFinishDate</c> - it can't clobber a rating or date.
-/// </summary>
 public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
 {
-    /// <summary>Per-link pull throttle, persisted in <see cref="TrackingLink.LastSyncedAt"/>.</summary>
     public static readonly TimeSpan PullThrottle = TimeSpan.FromMinutes(10);
 
     private readonly IActivityService _activity;
@@ -36,7 +25,6 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
     private readonly Func<DateTime> _utcNow;
     private readonly Func<TimeSpan, Task> _delay;
 
-    // Serial executor: one automatic request stream at a time, across all batches.
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<TrackingService, DateTime> _lastRequestUtc = new();
     private readonly object _lock = new();
@@ -66,8 +54,6 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
         _delay = delay ?? Task.Delay;
     }
 
-    /// <summary>Minimum gap between two requests to the same service. AniList's documented limit is
-    /// 90 requests/minute, so ~700 ms; a conservative 1 s for the rest.</summary>
     public static TimeSpan MinSpacing(TrackingService service) =>
         service == TrackingService.AniList ? TimeSpan.FromMilliseconds(700) : TimeSpan.FromSeconds(1);
 
@@ -232,8 +218,6 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
         RetryQueueChanged?.Invoke();
     }
 
-    // ---- Hooks ----
-
     public async Task OnIssueFinishedInReaderAsync(int seriesId)
     {
         try
@@ -278,8 +262,6 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
         }
     }
 
-    // ---- Ask prompt ----
-
     private void ShowAskPrompt(IReadOnlyCollection<int> seriesIds)
     {
         using var context = _contextFactory();
@@ -315,10 +297,6 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
         _toasts.Show(prompt);
     }
 
-    // ---- Push ----
-
-    /// <summary>Pushes the given series to every connected linked tracker (forward-only). Same-series
-    /// requests are coalesced: one already in flight marks it dirty and re-runs once afterwards.</summary>
     public async Task PushAsync(IReadOnlyCollection<int> seriesIds)
     {
         var batch = new List<int>();
@@ -387,7 +365,7 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
         using var probe = _contextFactory();
         if (LoadPushCandidates(probe, seriesIds).Count == 0)
         {
-            return; // nothing linked+connected: no job, no history noise
+            return;
         }
 
         using var job = _activity.StartJob(ActivityJobKind.TrackerFetch, "Updating trackers", cancellable: false, toastPolicy: ActivityToastPolicy.Never);
@@ -434,11 +412,11 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
                     }
                     if (TrackerSyncResolver.RemoteWins(chapter, series.ReadingStatus, remote))
                     {
-                        continue; // remote already ahead: forward-only, and pulling is a separate setting
+                        continue;
                     }
 
                     await PaceAsync(link.Service).ConfigureAwait(false);
-                    var payload = new TrackerPushPayload(series.ReadingStatus, chapter);
+                    var payload = new TrackerPushPayload(series.ReadingStatus, chapter, VolumeProgress: TrackerProgressCalculator.ComputeVolumeProgress(series.Issues));
                     var push = await TrackerAdapterFactory.PushClassifiedAsync(adapter, context, link, payload, CancellationToken.None).ConfigureAwait(false);
                     if (push.Succeeded)
                     {
@@ -519,8 +497,6 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
         }
     }
 
-    // ---- Pull ----
-
     public async Task<TrackerPullResult> PullSeriesAsync(int seriesId)
     {
         try
@@ -582,7 +558,7 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
                 var remote = await adapter.GetEntryAsync(context, link, CancellationToken.None).ConfigureAwait(false);
                 if (remote is null)
                 {
-                    continue; // "no entry" and "couldn't check" are collapsed by ITrackerAdapter.GetEntryAsync
+                    continue;
                 }
 
                 link.LastSyncedAt = _utcNow();
@@ -618,8 +594,6 @@ public sealed class TrackerAutoSyncService : ITrackerAutoSyncService
 
         return new TrackerPullResult(newlyRead);
     }
-
-    // ---- Shared ----
 
     private async Task PaceAsync(TrackingService service)
     {

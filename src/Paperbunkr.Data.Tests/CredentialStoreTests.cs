@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Exercises <see cref="CredentialStore"/> (docs/superpowers/specs/2026-08-22-cbl-manager-arc-lookup-design.md §2).</summary>
 public class CredentialStoreTests : IDisposable
 {
     private readonly string _dbPath;
@@ -119,7 +118,6 @@ public class CredentialStoreTests : IDisposable
     [Fact]
     public void Get_OnUndecryptableValue_ReturnsNull_InsteadOfThrowing()
     {
-        // Simulates a DB copied from another Windows account/machine: prefixed, but not ours.
         _context.ProviderCredentials.Add(new ProviderCredential
         {
             Provider = "Metron",

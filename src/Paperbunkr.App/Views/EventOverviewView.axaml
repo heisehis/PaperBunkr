@@ -13,9 +13,6 @@
              x:Class="Paperbunkr.App.Views.EventOverviewView"
              x:DataType="vm:EventPageViewModel">
 
-    <!-- An event's Overview (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Event page"): Add issues (when
-         open), Follows ← This event → Followed by, Needs attention, the reading list with its filter chips, Related events and
-         Issue suggestions. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
     </UserControl.Styles>
@@ -46,7 +43,6 @@
 
     <StackPanel Margin="24,16,24,0" Spacing="16">
 
-        <!-- Add issues -->
         <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12"
                 IsVisible="{Binding IsAddingIssues}">
             <StackPanel Spacing="8">
@@ -94,7 +90,6 @@
             </StackPanel>
         </Border>
 
-        <!-- Follows ← This event → Followed by -->
         <Grid ColumnDefinitions="*,Auto,Auto,Auto,*" IsVisible="{Binding HasNeighbours}">
             <StackPanel Grid.Column="0" Spacing="4" HorizontalAlignment="Right">
                 <TextBlock Text="Follows" Classes="csFaint" HorizontalAlignment="Right" IsVisible="{Binding HasFollows}" />
@@ -122,7 +117,6 @@
             </StackPanel>
         </Grid>
 
-        <!-- Needs attention -->
         <Border Classes="attention" IsVisible="{Binding HasAttention}">
             <WrapPanel>
                 <TextBlock Text="Needs attention" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}"
@@ -140,7 +134,6 @@
             </WrapPanel>
         </Border>
 
-        <!-- Reading list -->
         <StackPanel Spacing="8">
             <WrapPanel IsVisible="{Binding !HasNoMembers}">
                 <Button Classes="filterChip" Classes.on="{Binding IsAllFilter}" Content="{Binding AllFilterLabel}" Margin="0,0,6,4"
@@ -175,7 +168,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Virtualized: a big event runs to hundreds of issues (review checklist: virtualize lists of 100+) -->
             <ItemsControl ItemsSource="{Binding VisibleMembers}">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -194,7 +186,6 @@
                                     <Border CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
                                         <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
                                     </Border>
-                                    <!-- read tick, or a progress ring while part-read -->
                                     <Border Width="16" Height="16" CornerRadius="{DynamicResource PbRadius}" Background="{DynamicResource PbSuccessBrush}"
                                             HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4"
                                             IsVisible="{Binding IsRead}" ToolTip.Tip="Read">
@@ -251,7 +242,6 @@
             </ItemsControl>
         </StackPanel>
 
-        <!-- Related events: crossovers and other non-directional links (before/after live in the strip above) -->
         <StackPanel x:Name="RelatedPanel" IsVisible="{Binding !HasNoMembers}">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" />
             <Button Classes="panelHead" Command="{Binding ToggleRelatedEventsCommand}">
@@ -357,7 +347,6 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- Issue suggestions -->
         <StackPanel x:Name="IssuesPanel" IsVisible="{Binding !HasNoSuggestions}">
             <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" />
             <Button Classes="panelHead" Command="{Binding ToggleIssueSuggestionsCommand}">

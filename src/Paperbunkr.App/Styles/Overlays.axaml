@@ -2,22 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Paperbunkr.App.Controls"
         xmlns:fi="using:FluentIcons.Avalonia">
-    <!--
-        OverlayShell (docs/superpowers/specs/2026-09-06-feedback-notification-system-design.md §2) -
-        the one control every borderless overlay popup uses. Code-only TemplatedControl
-        (Controls/OverlayShell.cs); this implicit ControlTheme is its template, same pattern as
-        BrandMark in Styles/Marks.axaml. Scrim + centered content + corner close button, matching
-        the chrome every overlay block in MainWindow.axaml used to hand-copy.
-    -->
-    <!--
-        Close button - flat icon, no circle glyph/chrome at rest, danger-red on hover only
-        (feedback from the About redesign's legal-doc viewer, 2026-09-08: the old DismissCircle
-        glyph plus a bordered background square read as a heavier "circle" than intended). A plain
-        Style (not scoped inside the ControlTheme above) so it's reusable by any button carrying
-        this class, not just OverlayShell's own template - LegalDocumentViewerOverlay's own
-        close button (positioned locally rather than via OverlayShell's, see its own doc comment)
-        shares this exact look via the same class.
-    -->
     <Style Selector="Button.overlayCloseButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -44,8 +28,6 @@
                               VerticalAlignment="{TemplateBinding ContentVerticalAlignment}">
                             <ContentPresenter Content="{TemplateBinding Content}"
                                                ContentTemplate="{TemplateBinding ContentTemplate}" />
-                            <!-- Inside the card's top-right corner (2026-10-19 UI polish foundation §6). It used to straddle the corner at
-                                 Margin 0,-14,-14,0, which read as falling off the card and got clipped by the window on tall dialogs. -->
                             <Button Classes="overlayCloseButton" Width="28" Height="28"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
                                     Command="{TemplateBinding CloseCommand}" ToolTip.Tip="Close" AutomationProperties.Name="Close"
@@ -58,11 +40,6 @@
                 </ControlTemplate>
             </Setter>
 
-            <!-- Reveal motion (docs/superpowers/specs/2026-10-20-motion-system-v2-foundation-overlays-design.md §5.1). The scrim carries the
-                 card, so its opacity fades both; the card settles from 0.98 on the Reveal move token, which Reduced zeroes (the scale then
-                 snaps while the surface is still transparent, so Reduced reads as a plain fade). Closing (.closing, set by OverlayShell)
-                 swaps in the faster exit and the accelerating curve; only the top shell of a stack animates - its own scrim does the
-                 dimming of the one below. -->
             <Style Selector="^ /template/ Border#PART_Scrim">
                 <Setter Property="Opacity" Value="0" />
                 <Setter Property="Transitions">
@@ -101,8 +78,6 @@
             </Style>
         </ControlTheme>
 
-        <!-- DialogCard (Controls/DialogCard.cs; docs/superpowers/specs/2026-10-19-ui-polish-dialogs-design.md): header (title, subtitle, ✕),
-             scrolling body, footer with a divider. -->
         <ControlTheme x:Key="{x:Type controls:DialogCard}" TargetType="controls:DialogCard">
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -141,10 +116,6 @@
         </ControlTheme>
     </Styles.Resources>
 
-    <!-- ===================== 2026-10-19 UI polish foundation (docs/superpowers/specs/2026-10-19-ui-polish-foundation-design.md) ===================== -->
-
-    <!-- §5 Popups: every <Flyout> gets the floating-panel look (it was FluentAvalonia's neutral grey, which read as a foreign surface inside
-         tinted themes such as Vibrant & Pop). MenuFlyoutPresenter keeps Menu.axaml's own style. -->
     <Style Selector="FlyoutPresenter">
         <Setter Property="Background" Value="{DynamicResource PbPanelFloatingBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbPanelFloatingBorder}" />
@@ -154,7 +125,6 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
-    <!-- §5 Tooltips: a small version of the same panel. -->
     <Style Selector="ToolTip">
         <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -169,8 +139,6 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <!-- §6 Dialog anatomy: the DialogCard template's frame. No Width here: DialogCard sizes itself (its size, or narrower in a narrow host), and a
-         Width on the frame overflowed the card (a long confirm message ran past a 420 card, 2026-10-20). -->
     <Style Selector="Border.dialogCard">
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -199,7 +167,6 @@
         <Setter Property="Padding" Value="20,12,20,16" />
     </Style>
 
-    <!-- §6 Error message (Q14): danger colour, an icon, a plain sentence; raw detail goes in an Expander.errorDetails underneath. -->
     <Style Selector="Border.inlineError">
         <Setter Property="Background" Value="{DynamicResource PbDangerSoftBrush}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />

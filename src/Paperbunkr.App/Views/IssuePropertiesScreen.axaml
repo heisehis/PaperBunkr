@@ -14,10 +14,6 @@
              x:Class="Paperbunkr.App.Views.IssuePropertiesScreen"
              x:DataType="vm:IssuePropertiesScreenViewModel">
 
-    <!-- Copy/Paste/Cancel/Save now use the shared Button.ghost/Button.primary primitives
-         (Styles/Primitives.axaml) in place of this file's former local "headerAction" styles - see
-         docs/superpowers/specs/2026-08-24-design-language-foundation-design.md Component Primitives
-         section. -->
     <UserControl.Styles>
 
         <Style Selector="TextBlock.cardCaption">
@@ -27,11 +23,6 @@
             <Setter Property="LetterSpacing" Value="0.5" />
         </Style>
 
-        <!-- Weight segmented control (docs/superpowers/specs/2026-09-14-metadata-editors-redesign-
-             design.md §6) - same shape/class names as DetailTabs.axaml's Poster/List/Card view-mode
-             toggle (Avalonia styles don't share across files, so this mirrors rather than references it). -->
-
-        <!-- Read-only tag-value chip (Genre/Tags Details rows, §6) -->
         <Style Selector="Border.pbChip TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
             <Setter Property="FontSize" Value="12" />
@@ -58,18 +49,11 @@
             <Setter Property="IconVariant" Value="Filled" />
         </Style>
 
-        <!-- Token-insert flyout button (docs/ce-feature-inventory.md §A "Templated/token text field
-             editor") - same toolbarPill/modeOption shape as BulkIssuePropertiesScreen.axaml's enum
-             picker (Avalonia styles don't share across files, so this mirrors rather than references it). -->
         <Style Selector="Button.menuRow">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
     </UserControl.Styles>
 
-    <!-- Borderless floating panel over the caller's dimmed backdrop (docs/superpowers/specs/2026-08-23-
-         issue-editor-borderless-overlay-design.md) - same CornerRadius/no-title-bar treatment as
-         MigrationOverlay/ReadingListPropertiesOverlay. Header + tab strip stay pinned via DockPanel.Dock
-         so only the tab content underneath scrolls when the panel's bounded height overflows. -->
     <Border Width="920" MaxHeight="820" Classes="floatingPanel">
         <DockPanel LastChildFill="True">
 
@@ -79,15 +63,6 @@
                     <TextBlock Text="{Binding HeaderLabel}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
-                    <!-- Copy/paste metadata fields between books (docs/ce-feature-inventory.md §A) -
-                         Copy snapshots every editable field on this screen; Paste (disabled until
-                         something's been copied) overwrites this screen's own fields from that
-                         snapshot, letting the user copy from one book's editor, Cancel/Save out,
-                         open a different book, and paste the same values in. -->
-                    <!-- Plugin API v2 Editor hook (docs/superpowers/specs/2026-09-05-plugin-api-v2-
-                         remaining-hooks-plan.md §3) - one menu entry per enabled command, hidden
-                         entirely when none are registered (same "no anchor if nothing's registered"
-                         rule as Library's own plugin entry). -->
                     <Button x:Name="EditorPluginsButton" Classes="ghost"
                             Command="{Binding ToggleEditorPluginMenuCommand}"
                             IsVisible="{Binding HasEditorPluginCommands}" ToolTip.Tip="Plugin commands">
@@ -121,11 +96,6 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Plugin API v2 Editor hook menu (docs/superpowers/specs/2026-09-05-plugin-api-v2-
-                 remaining-hooks-plan.md §3) - same Popup+dropdown-Border mechanism LibraryToolbar
-                 already uses for its own dropdowns (MenuFlyout/ContextMenu popups don't render in
-                 this Avalonia build). DockPanel.Dock="Top" keeps it out of the tab content's
-                 LastChildFill slot; a closed Popup reports zero layout size regardless. -->
             <Popup DockPanel.Dock="Top" PlacementTarget="{Binding #EditorPluginsButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
                    IsOpen="{Binding IsEditorPluginMenuOpen}" IsLightDismissEnabled="True" pbc:PopupFit.ToWindow="True">
                 <Border Classes="dropdown" MinWidth="200"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -142,8 +112,6 @@
                 </Border>
             </Popup>
 
-            <!-- Manga chapter of a confirmed series: says which fields come from the series, and lists the ones this chapter holds its own value for
-                 (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md D13). -->
             <Border DockPanel.Dock="Top" IsVisible="{Binding IsInheritingFromSeries}" Margin="24,0,24,12" Padding="14,10"
                     Background="{DynamicResource PbAccentSoftBrush}" CornerRadius="{DynamicResource PbRadius}">
                 <StackPanel Spacing="8">
@@ -166,7 +134,6 @@
 
             <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" />
 
-            <!-- Tab strip -->
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,0,24,0" Spacing="20">
                 <Button Classes="tab" Classes.active="{Binding IsSummaryTab}"
                         Command="{Binding GoSummaryCommand}" Content="Summary" />
@@ -180,7 +147,6 @@
             <ScrollViewer>
                 <StackPanel>
 
-                    <!-- ===================== Summary tab ===================== -->
                     <StackPanel IsVisible="{Binding IsSummaryTab}" Margin="24,0,24,40" Spacing="20">
 
                         <Border Classes="card">
@@ -238,9 +204,6 @@
 
                     </StackPanel>
 
-                    <!-- ===================== Details tab (docs/superpowers/specs/2026-09-14-
-                         metadata-editors-redesign-design.md §2) - split into Core Details / Credits,
-                         icon per field label (§3). ===================== -->
                     <StackPanel IsVisible="{Binding IsDetailsTab}" Margin="24,0,24,40" Spacing="20">
                         <Border Classes="card">
                             <StackPanel>
@@ -301,8 +264,6 @@
                                         <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="BookOpen" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="STORY ARC" Margin="0" /></StackPanel>
                                         <Grid ColumnDefinitions="*,Auto,Auto">
                                             <pbc:SuggestBox Grid.Column="0" Text="{Binding StoryArc}" Suggestions="{Binding StoryArcVocab}" />
-                                            <!-- docs/superpowers/specs/2026-09-17-storyevent-continuity-autopopulate-design.md -
-                                                 per-issue manual trigger; operates on the saved value, not this unsaved buffer. -->
                                             <Button AutomationProperties.Name="Group this issue's saved Story Arc with the rest of your library and link/create a story event" Grid.Column="1" Classes="secondary" Margin="4,0,0,0" ToolTip.Tip="Group this issue's saved Story Arc with the rest of your library and link/create a story event"
                                                     Command="{Binding LookUpStoryArcCommand}">
                                                 <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" />
@@ -418,12 +379,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Category/Weight editor rows (docs/superpowers/specs/2026-08-23-weighted-
-                             categorized-tags-design.md, restyled per 2026-09-14-metadata-editors-
-                             redesign-design.md §6) - adding/removing values stays on the GENRE/TAGS
-                             text boxes above; this only edits Category/Weight for values that already
-                             exist. Hidden entirely when there's nothing to show (a brand-new issue with no
-                             tags yet). -->
                         <Border Classes="card" IsVisible="{Binding HasGenreTagRows}">
                             <StackPanel>
                                 <TextBlock Classes="cardCaption" Text="GENRE DETAILS" />
@@ -483,7 +438,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- ===================== Plot & Notes tab ===================== -->
                     <StackPanel IsVisible="{Binding IsPlotNotesTab}" Margin="24,0,24,40" Spacing="20">
                         <Border Classes="card">
                             <StackPanel>

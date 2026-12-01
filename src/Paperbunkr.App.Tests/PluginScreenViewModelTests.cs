@@ -17,20 +17,6 @@ using Paperbunkr.Plugins.Theme;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Plugin screen master-detail (docs/superpowers/specs/2026-09-12-plugin-management-screen-redesign-
-/// design.md): a sidebar of installed packages plus a detail pane per selection, replacing the
-/// previous flat Packages-panel-plus-hook-grouped-commands layout (docs/superpowers/specs/2026-08-24-
-/// plugin-api-v2-design.md §6). Every test that constructs a <see cref="PluginScreenViewModel"/>
-/// uses its internal test-seam constructor with a <see cref="PluginPackageService"/> pointed at an
-/// isolated temp folder pair - the default (public) constructor's <see cref="PluginPackageService"/>
-/// targets the real <c>%AppData%\Paperbunkr\plugins</c> location, which must never be touched by a
-/// test. Needs <see cref="AvaloniaTestCollection"/> since <see cref="PluginPackageDetailViewModel.DeleteConfirm"/>
-/// constructs a <c>DispatcherTimer</c> (same requirement as <see cref="TwoStepConfirmTests"/>), and a
-/// temp-file <see cref="PaperbunkrDbContext.DatabasePathOverride"/> (same seam as
-/// <see cref="PluginHostServiceTests"/>) since <see cref="PluginHostService.RediscoverPlugins"/>
-/// reads <c>PluginCommandStates</c> from the real database otherwise.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class PluginScreenViewModelTests : IDisposable
 {
@@ -84,8 +70,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
             host.Engine.Discover(root, MakeEnvironment());
             Assert.All(host.Engine.AllCommands, c => Assert.False(c.IsBroken));
 
-            // The sidebar's Packages come from PluginPackageService reading real folders - point it
-            // at the same root the engine just discovered from, not an unrelated isolated one.
             var vm = new PluginScreenViewModel(new NoOpFilePicker(), new FakeDialogService(), new PluginPackageService(root, MakeTempDir()));
             vm.AttachHost(host);
 
@@ -107,7 +91,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>Writes one script plugin under <paramref name="root"/> and returns a screen VM attached to a host that has discovered it.</summary>
     private static PluginScreenViewModel ScreenFor(string root, string key, string? requiresApi)
     {
         string dir = Path.Combine(root, key);
@@ -137,8 +120,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
             PluginScreenViewModel vm = ScreenFor(root, "future", "5.0");
 
             var row = Assert.Single(vm.Packages);
-            // It registers zero commands, which the existing rule never flags broken - so this only
-            // passes because IsPackageBroken checks the engine's blocked reason.
             Assert.True(row.IsBroken);
 
             row.SelectCommand.Execute(null);
@@ -215,7 +196,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
             host.Engine.Discover(root, MakeEnvironment());
             var command = host.Engine.AllCommands.Single();
 
-            // Before any run there is nothing to show.
             var before = new PluginCommandRowViewModel(command, host);
             Assert.False(before.HasPerformance);
             Assert.Null(before.PerformanceText);
@@ -223,7 +203,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
             await command.InvokeAsync(new Paperbunkr.Plugins.Hooks.StartupHookGlobals { Environment = command.Environment! });
             await command.InvokeAsync(new Paperbunkr.Plugins.Hooks.StartupHookGlobals { Environment = command.Environment! });
 
-            // The row is a snapshot taken when the pane is built - a rebuilt row sees the runs.
             var after = new PluginCommandRowViewModel(command, host);
             Assert.True(after.HasPerformance);
             Assert.StartsWith("2 runs · avg ", after.PerformanceText);
@@ -268,7 +247,7 @@ public sealed class PluginScreenViewModelTests : IDisposable
             vm.FilterText = "widget";
             Assert.Single(vm.FilteredPackages, p => p.Name == "Widget Pack");
 
-            vm.FilterText = "PACK"; // case-insensitive, matches both
+            vm.FilterText = "PACK";
             Assert.Equal(2, vm.FilteredPackages.Count);
 
             vm.FilterText = "nothing-matches-this";
@@ -300,14 +279,11 @@ public sealed class PluginScreenViewModelTests : IDisposable
             });
 
             var host = new PluginHostService();
-            host.InitializeForTests(MakeEnvironment()); // empty root so far - PluginPaths.RootDirectory isn't touched by this
+            host.InitializeForTests(MakeEnvironment());
             var vm = new PluginScreenViewModel(new FakeFilePicker(zipPath), new FakeDialogService(), new PluginPackageService(root, staging));
             vm.AttachHost(host);
             Assert.Empty(vm.Packages);
 
-            // Redirect the shared PluginPaths.RootDirectory (what PluginHostService.RediscoverPlugins
-            // actually rescans) to the same temp root the package service installs into - the
-            // documented seam (PluginPaths.RootDirectory's own doc comment) for exactly this.
             string originalRoot = PluginPaths.RootDirectory;
             PluginPaths.RootDirectory = root;
             try
@@ -320,13 +296,9 @@ public sealed class PluginScreenViewModelTests : IDisposable
             }
 
             var package = Assert.Single(vm.Packages);
-            // plugin.xml's own name attribute is now authoritative over package.ini's (docs
-            // §4.1) - this fixture's manifest says name="Zippy", not "Zippy Pack".
             Assert.Equal("Zippy", package.Name);
             Assert.True(File.Exists(Path.Combine(root, "Zippy", "plugin.xml")));
 
-            // No restart needed (docs on PluginPackageService) - the newly installed command is
-            // already visible once selected.
             package.SelectCommand.Execute(null);
             Assert.Single(vm.SelectedPackageDetail!.Commands, c => c.Name == "Zippy Startup");
         }
@@ -341,10 +313,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
     [Fact]
     public async Task InstallPackage_WithANativeTierZip_ShowsTrustNoticeAndStaysPendingUntilRestart()
     {
-        // Implementation plan Phase 2 Step 2.3 - the Packages panel row must actually surface
-        // IsNativeTier/IsPending through the real InstallPackage command, not just at the
-        // PackageManager/PluginPackageService layer already covered by
-        // PluginPackageServiceNativeTierTests.
         string root = MakeTempDir();
         string staging = MakeTempDir();
         string zipPath = Path.Combine(Path.GetTempPath(), $"native-pack-{Guid.NewGuid():N}.zip");
@@ -367,14 +335,10 @@ public sealed class PluginScreenViewModelTests : IDisposable
             await vm.InstallPackageCommand.ExecuteAsync(null);
 
             var package = Assert.Single(vm.Packages);
-            // plugin.xml's own name attribute is now authoritative (docs/superpowers/specs/2026-09-
-            // 12-plugin-management-screen-redesign-design.md §4.1) - no package.ini needed here.
             Assert.Equal("Native Fixture", package.Name);
             Assert.True(package.IsNativeTier);
             Assert.True(package.IsPending);
 
-            // Not yet copied into the final root - still sitting in the staging folder until a
-            // restart applies it (v4 §4).
             Assert.False(Directory.Exists(Path.Combine(root, "Native Fixture")));
         }
         finally
@@ -433,16 +397,12 @@ public sealed class PluginScreenViewModelTests : IDisposable
             row.SelectCommand.Execute(null);
             var detail = vm.SelectedPackageDetail!;
 
-            detail.DeleteConfirm.TriggerCommand.Execute(null); // first click just arms
+            detail.DeleteConfirm.TriggerCommand.Execute(null);
             Assert.True(detail.DeleteConfirm.IsArmed);
-            Assert.Single(vm.Packages); // not removed yet
+            Assert.Single(vm.Packages);
 
-            detail.DeleteConfirm.TriggerCommand.Execute(null); // second click confirms
+            detail.DeleteConfirm.TriggerCommand.Execute(null);
 
-            // RemovePackage defers Refresh() via Dispatcher.UIThread.Post (see its own doc comment -
-            // avoids detaching this same button mid-route). Headless tests have no running dispatcher
-            // loop, so the queued job needs an explicit pump (same idiom already used elsewhere in
-            // this test project, e.g. ReaderScreenViewModelTests).
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
             Assert.Empty(vm.Packages);
@@ -456,13 +416,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
         }
     }
 
-    // ---- PluginPackageDetailViewModel: tri-state master toggle, Configure/LoadError/Reload -----
-
-    /// <summary>
-    /// <see cref="PluginHostService.InitializeForTests"/> discovers from the static
-    /// <see cref="PluginPaths.RootDirectory"/>, not a parameter - matches the existing convention in
-    /// this file's own install tests (temporarily redirect, discover, restore).
-    /// </summary>
     private (PluginHostService host, PackageManager.Package package, List<Command> commands) MakeHostWithScriptCommands(string root, int commandCount)
     {
         string dir = Path.Combine(root, "widget");
@@ -547,10 +500,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>External review round 2's specific case: Avalonia's own three-state click cycle is
-    /// true → null → false → true, so clicking from a mixed/indeterminate state must never rely on
-    /// that cycle - this asserts the command-driven path actually enables everything, not disables
-    /// it (docs/superpowers/specs/2026-09-12-plugin-management-screen-redesign-design.md §4.4).</summary>
     [Fact]
     public void MasterEnabledClick_from_a_mixed_state_enables_every_command()
     {
@@ -704,9 +653,6 @@ public sealed class PluginScreenViewModelTests : IDisposable
         public Task SetClipboardTextAsync(string text) => Task.CompletedTask;
     }
 
-    /// <summary>Always confirms - none of these tests install into a folder that already has a
-    /// same-named package, so the overwrite-prompt branch never actually executes; this just needs
-    /// to satisfy the constructor and not throw if it ever does.</summary>
     private sealed class FakeDialogService : IDialogService
     {
         public Task<int> ShowAsync(ConfirmDialogRequest request) => Task.FromResult(0);

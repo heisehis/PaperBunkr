@@ -1,16 +1,9 @@
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>What a folder import did.</summary>
 public sealed record ReadingListFolderImportResult(int ListsImported, int FoldersCreated, IReadOnlyList<string> Failures);
 
-/// <summary>
-/// A reading-list folder as a directory of <c>.cbl</c> files and back (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-
-/// design.md §4). Export matches ComicRack CE's Export Folder (<c>ComicListLibraryBrowser</c>): one <c>.cbl</c> per list, a sub-directory
-/// per sub-folder. Import is the reverse (decision Q9), taking <c>.csv</c> lists too.
-/// </summary>
 public static class ReadingListFolderIO
 {
-    /// <summary>Writes the folder into <paramref name="directory"/> (created if needed). Returns how many lists were written; stops at the first failure.</summary>
     public static int Export(PaperbunkrDbContext context, int folderId, string directory)
     {
         Directory.CreateDirectory(directory);
@@ -33,10 +26,6 @@ public static class ReadingListFolderIO
         return written;
     }
 
-    /// <summary>
-    /// Imports <paramref name="directory"/> as a folder under <paramref name="parentFolderId"/>: a folder per directory (skipping any with
-    /// no .cbl/.csv anywhere below), each file imported into its folder. A file that fails is reported and the rest continue.
-    /// </summary>
     public static ReadingListFolderImportResult Import(PaperbunkrDbContext context, string directory, int? parentFolderId)
     {
         var failures = new List<string>();
@@ -82,7 +71,6 @@ public static class ReadingListFolderIO
         return new ReadingListFolderImportResult(lists, folders, failures);
     }
 
-    /// <summary>A list or folder name made safe as a file or directory name.</summary>
     public static string SafeName(string name)
     {
         var invalid = Path.GetInvalidFileNameChars();

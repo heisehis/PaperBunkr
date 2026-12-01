@@ -5,7 +5,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Resolution, scopes, suppression, wheel/mouse/gamepad entry points and persistence of <see cref="InputService"/> (docs/superpowers/specs/2026-10-03-input-service-design.md §5.5).</summary>
 public class InputServiceTests
 {
     private sealed class StubProbe : IInputSuppressionProbe
@@ -26,7 +25,6 @@ public class InputServiceTests
         return new InputService(catalog, store ?? new MemoryKeymapStore(), probe ?? new StubProbe());
     }
 
-    /// <summary>Registers a handler that records every action it is offered and claims those in <paramref name="claim"/> (all of them when null).</summary>
     private static IDisposable Record(InputService service, InputScope scope, List<string> seen, Func<InputContext>? context = null, params string[] claim) =>
         service.Register(
             scope,
@@ -41,8 +39,6 @@ public class InputServiceTests
             context);
 
     private static Func<InputContext> Ctx(InputContext context) => () => context;
-
-    // ----- Claiming and the Handled contract -----
 
     [Fact]
     public void AnUnclaimedKey_ReturnsFalse_AndLeavesTheEventUnhandled()
@@ -94,8 +90,6 @@ public class InputServiceTests
         Assert.Equal(["second", "first"], order);
     }
 
-    // ----- Scopes -----
-
     [Fact]
     public void AScopeIsActiveOnlyWhileItHasARegistration()
     {
@@ -131,7 +125,6 @@ public class InputServiceTests
         regA.Dispose();
         Assert.False(service.ProcessKey(Key.Right, KeyModifiers.None, null));
 
-        // The Library scope is untouched by the Reader registrations coming and going.
         Assert.True(service.ProcessKey(Key.F5, KeyModifiers.None, null));
         Assert.Single(c);
 
@@ -196,7 +189,6 @@ public class InputServiceTests
         var library = new List<string>();
         using var reg = Record(service, InputScope.Library, library);
 
-        // PageTurnRight belongs to the Reader scope, which is not active.
         Assert.False(service.ProcessKey(Key.Right, KeyModifiers.None, null));
         Assert.Empty(library);
     }
@@ -254,8 +246,6 @@ public class InputServiceTests
         Assert.True(service.ProcessKey(Key.Escape, KeyModifiers.None, null));
         Assert.Equal([InputActionIds.CloseCurrentView], overlay);
     }
-
-    // ----- Contexts -----
 
     [Theory]
     [InlineData(InputContext.PagedUnzoomed, InputActionIds.PageTurnRight)]
@@ -316,8 +306,6 @@ public class InputServiceTests
         Assert.Equal([InputActionIds.RotateClockwise], seen);
     }
 
-    // ----- Suppression -----
-
     [Fact]
     public void WhileTyping_OnlyFiresInTextInputActionsFire()
     {
@@ -374,8 +362,6 @@ public class InputServiceTests
         Assert.True(service.ProcessMouseButton(MouseButton.XButton1, KeyModifiers.None, 1, null));
         Assert.True(service.ProcessGamepad(new GamepadState(GamepadButtons.Y, 0, 0, 0, 0, 0, 0), TimeSpan.FromMilliseconds(16)));
     }
-
-    // ----- Wheel -----
 
     [Fact]
     public void CtrlWheelUpAndDown_ZoomInAndOut_WithTheDeltaAndAPosition()
@@ -491,8 +477,6 @@ public class InputServiceTests
         Assert.Equal([InputActionIds.ZoomIn], seen);
     }
 
-    // ----- Mouse buttons -----
-
     [Fact]
     public void TheThumbButtons_TurnPagesInTheReader_WhenTheReaderClaimsThem()
     {
@@ -558,8 +542,6 @@ public class InputServiceTests
         Assert.True(service.ProcessMouseButton(MouseButton.Left, KeyModifiers.None, 2, null));
         Assert.Equal([InputActionIds.ToggleChrome], seen);
     }
-
-    // ----- Programmatic dispatch and observers -----
 
     [Fact]
     public void Dispatch_RunsTheSameScopesAndHandlers_WithTheGivenPayload()
@@ -644,8 +626,6 @@ public class InputServiceTests
         Assert.Null(captured!.GetPosition(new Border()));
     }
 
-    // ----- Gamepad -----
-
     private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(16);
 
     [Fact]
@@ -709,8 +689,6 @@ public class InputServiceTests
 
         Assert.Equal(2, presses);
     }
-
-    // ----- Binding management -----
 
     [Fact]
     public void SetBindings_TakesEffectImmediately_Persists_AndRaisesBindingsChanged()
@@ -787,8 +765,6 @@ public class InputServiceTests
 
         public void Save(KeymapConfig config) => throw new IOException("disk full");
     }
-
-    // ----- Plugin-style dynamic actions -----
 
     [Fact]
     public void AnActionRegisteredAfterStartup_ResolvesAndRemapsLikeACoreOne()

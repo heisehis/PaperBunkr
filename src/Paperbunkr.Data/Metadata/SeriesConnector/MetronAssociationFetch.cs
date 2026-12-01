@@ -10,20 +10,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.SeriesConnector;
 
-/// <summary>What one <see cref="MetronAssociationFetch.RunAsync"/> did.</summary>
 public sealed record MetronAssociationFetchResult(int Resolved, int Checked, int IdsFilled, int Failed);
 
-/// <summary>
-/// The series connector's network half (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.1, §5.1), three passes:
-/// <list type="number">
-/// <item>Give series with no Metron id one, found by their ComicVine id, then by their Grand Comics Database id (exactly one hit only).</item>
-/// <item>Fetch Metron's associated series for every series with a Metron id that's due a check (never, or over 30 days ago).</item>
-/// <item>For associations that don't name a series you have by Metron id, read that series' ComicVine and GCD ids off its Metron record,
-/// so <see cref="MetronAssociationMapping"/> can match it another way.</item>
-/// </list>
-/// Each lookup is remembered for 30 days (a miss too), so the first run is the long one and later runs ask about little.
-/// A failed call leaves its stamp unset and is retried next run. Cancellation stops between series.
-/// </summary>
 public static class MetronAssociationFetch
 {
     public static readonly TimeSpan RecheckAfter = TimeSpan.FromDays(30);
@@ -38,7 +26,6 @@ public static class MetronAssociationFetch
         int resolved = 0, @checked = 0, filled = 0, failed = 0;
         DateTime due = nowUtc - RecheckAfter;
 
-        // Pass 1: Metron ids for series that only have a ComicVine or GCD id.
         List<(int SeriesId, int? ComicVine, int? Gcd)> unresolved;
         using (var context = contextFactory())
         {
@@ -57,7 +44,6 @@ public static class MetronAssociationFetch
                 .ToList();
         }
 
-        // Pass 2's list is only known after pass 1, so progress counts pass 1 + the series already holding a Metron id.
         int total = unresolved.Count;
         int done = 0;
         foreach (var (seriesId, comicVine, gcd) in unresolved)
@@ -88,7 +74,6 @@ public static class MetronAssociationFetch
                 }
                 else if (context.Series.Find(seriesId) is { } series)
                 {
-                    // Nothing found (or the Metron id already belongs to another series): don't ask again for 30 days.
                     series.MetronAssociationsCheckedUtc = nowUtc;
                 }
 
@@ -102,7 +87,6 @@ public static class MetronAssociationFetch
             progress?.Report((++done, total));
         }
 
-        // Pass 2: associated series for every series with a Metron id that's due.
         List<(int SeriesId, int MetronId)> dueSeries;
         using (var context = contextFactory())
         {
@@ -140,7 +124,6 @@ public static class MetronAssociationFetch
             progress?.Report((++done, total));
         }
 
-        // Pass 3: ComicVine/GCD ids for associations that name a Metron series you don't have under that id.
         List<int> toFill;
         using (var context = contextFactory())
         {
@@ -154,7 +137,6 @@ public static class MetronAssociationFetch
                 .ToList();
         }
 
-        // One Metron call per associated series, even when several of yours name it.
         var infoCache = new Dictionary<int, PullListSeriesInfo?>();
         foreach (int associationId in toFill)
         {

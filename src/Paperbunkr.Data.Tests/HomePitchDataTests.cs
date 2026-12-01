@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Data side of the 2026-09-28 Home pitch (docs/superpowers/specs/2026-09-28-home-improvements-design.md): the merged Continue
-/// Reading row (I2), the Needs Attention pick (I3), spotlight relevance (I4) and "Not interested" dismissals (I5). Real SQLite,
-/// same rationale as <see cref="HomeFeedResolverTests"/>.
-/// </summary>
 public class HomePitchDataTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 9, 28, 12, 0, 0, DateTimeKind.Utc);
@@ -46,7 +41,6 @@ public class HomePitchDataTests : IDisposable
         return series.Id;
     }
 
-    /// <param name="read">null unread, 100 finished, anything between in progress (page count is 100).</param>
     private static int Issue(PaperbunkrDbContext context, int seriesId, string? number = null, int? read = null,
         DateTime? added = null, DateTime? opened = null, string? genre = null)
     {
@@ -76,8 +70,6 @@ public class HomePitchDataTests : IDisposable
         context.SaveChanges();
     }
 
-    // --- I2: merged Continue Reading ---
-
     [Fact]
     public void ContinueReadingMixed_InterleavesComicsAndBooks_ByLastTouch()
     {
@@ -105,10 +97,8 @@ public class HomePitchDataTests : IDisposable
         var row = HomeFeedResolver.GetContinueReadingMixed(context, limit: 5);
 
         Assert.Equal(5, row.Count);
-        Assert.Equal(4, row.Count(c => !c.IsBook)); // the four comics are all newer than every book
+        Assert.Equal(4, row.Count(c => !c.IsBook));
     }
-
-    // --- I3: Needs Attention ---
 
     [Fact]
     public void TopAttention_PrefersAlmostDone()
@@ -188,8 +178,6 @@ public class HomePitchDataTests : IDisposable
         Assert.False(snapshot.Continue.Single(c => c.SeriesName == "Recent").IsStalled);
     }
 
-    // --- I4: spotlight relevance ---
-
     [Fact]
     public void Spotlight_TakesAtMostOneIssuePerSeries()
     {
@@ -218,7 +206,7 @@ public class HomePitchDataTests : IDisposable
         Assert.Equal(4, picks.Count);
         Assert.Contains(newest, picks);
         Assert.Contains(second, picks);
-        Assert.Equal(second, picks[3]); // interleaved: weighted, new, weighted, new
+        Assert.Equal(second, picks[3]);
         Assert.Equal(newest, picks[1]);
         Assert.Equal(2, picks.Count(id => id is var x && (x == oldA || x == oldB || x == oldC || x == third)));
     }
@@ -234,8 +222,6 @@ public class HomePitchDataTests : IDisposable
         Assert.Equal(3, picks.Count);
         Assert.Equal(3, picks.Select(p => p.SeriesId).Distinct().Count());
     }
-
-    // --- I5: "Not interested" ---
 
     [Fact]
     public void Dismiss_IsIdempotent_AndRestoreRemovesIt()
@@ -253,7 +239,7 @@ public class HomePitchDataTests : IDisposable
 
         DismissedRecommendations.Restore(context, seriesId);
         Assert.Empty(DismissedRecommendations.GetIds(context));
-        DismissedRecommendations.Restore(context, seriesId); // no-op, no throw
+        DismissedRecommendations.Restore(context, seriesId);
     }
 
     [Fact]

@@ -5,16 +5,8 @@ using System.Text.Json.Nodes;
 
 namespace Paperbunkr.Daemon.Indexers;
 
-/// <summary>
-/// Searches through a user-supplied Prowlarr instance using Prowlarr's native <c>GET /api/v1/search</c>.
-/// Prowlarr has no combined Torznab feed - its per-indexer Torznab endpoints (<c>/{id}/api</c>) each hit a
-/// single tracker - so the native JSON search is the way to query every configured indexer in one call
-/// (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §2). Response field names follow
-/// Prowlarr's <c>ReleaseResource</c>. Only torrent results are returned (qBittorrent is the download client).
-/// </summary>
 public sealed class ProwlarrSearchClient : IIndexerClient
 {
-    /// <summary>Newznab/Torznab category "Books/Comics".</summary>
     public const int ComicsCategory = 7030;
 
     private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(90) };
@@ -134,7 +126,6 @@ public sealed class ProwlarrSearchClient : IIndexerClient
         };
     }
 
-    /// <summary>Prowlarr serializes <c>DownloadProtocol</c> as "torrent"/"usenet" (older builds: 2/1).</summary>
     private static bool IsTorrent(JsonNode? protocol)
     {
         if (protocol is null)

@@ -6,16 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.CeMigration;
 
-/// <summary>
-/// The provider ids <see cref="IssueToMetronInfoMapper"/> writes into a <c>MetronInfo.xml</c>
-/// (docs/superpowers/specs/2026-10-05-metroninfo-write-back-design.md, D4/D5). Built from the database
-/// by the write-back service so the mapper itself stays a pure function of its arguments.
-///
-/// <see cref="IssueIds"/> feeds <c>&lt;IDS&gt;</c>, one entry per provider we hold an id for. Everything
-/// else is an <c>id=</c> attribute, which the schema defines as "the identification number from the
-/// source of information" - so those are already narrowed to <see cref="Primary"/>'s provider, and
-/// are all empty when there is no primary. Ids from two providers never share a document.
-/// </summary>
 public sealed record MetronIdContext
 {
     private static readonly IReadOnlyDictionary<string, string> NoNames =
@@ -23,7 +13,6 @@ public sealed record MetronIdContext
 
     public static MetronIdContext Empty { get; } = new();
 
-    /// <summary>The issue's <see cref="Issue.MetadataSource"/>, but only when its id is in <see cref="IssueIds"/>.</summary>
     public ComicProvider? Primary { get; init; }
 
     public IReadOnlyDictionary<ComicProvider, string> IssueIds { get; init; } = new Dictionary<ComicProvider, string>();
@@ -32,7 +21,6 @@ public sealed record MetronIdContext
 
     public string? PublisherId { get; init; }
 
-    /// <summary>Name (case-insensitive) to the primary provider's id.</summary>
     public IReadOnlyDictionary<string, string> CreatorIds { get; init; } = NoNames;
 
     public IReadOnlyDictionary<string, string> CharacterIds { get; init; } = NoNames;
@@ -49,8 +37,6 @@ public sealed record MetronIdContext
             .GroupBy(e => e.Provider)
             .ToDictionary(g => g.Key, g => g.First().ExternalId);
 
-        // A source we were scraped from but hold no id for can't be named as primary: the ID element
-        // is where the primary flag lives.
         if (issue.MetadataSource is not ComicProvider primary || !issueIds.ContainsKey(primary))
         {
             return new MetronIdContext { IssueIds = issueIds };

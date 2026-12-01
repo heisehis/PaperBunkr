@@ -8,7 +8,6 @@ using static Paperbunkr.App.Tests.Theming.FoundationStyleTests;
 
 namespace Paperbunkr.App.Tests.Controls;
 
-/// <summary>Motion v2 on-page pieces (docs/superpowers/specs/2026-10-20-motion-system-v2-on-page-design.md).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class OnPageMotionTests
 {
@@ -17,7 +16,7 @@ public class OnPageMotionTests
     [InlineData(1, 20)]
     [InlineData(4, 80)]
     [InlineData(5, 100)]
-    [InlineData(40, 100)]                                                          // the tail shares the last group: never a growing stagger
+    [InlineData(40, 100)]
     public void TheEntranceStagger_IsCappedAtSixGroups(int index, int expectedMs) =>
         Assert.Equal(expectedMs, EntranceAnimation.ComputeDelayMs(index, reducedMotion: false));
 
@@ -53,7 +52,6 @@ public class OnPageMotionTests
             first.Classes.Remove("active");
             second.Classes.Add("active");
             RunLayout(window);
-            // Mid-slide the animated value is an interpolated matrix (the switch animates); the target is the base value.
             var target = (TransformOperations)bar.GetBaseValue(Avalonia.Visual.RenderTransformProperty).Value!;
             Assert.Equal(TransformOperations.Parse("translate(80px,0px) scale(70,1)").Value, target.Value);
             Assert.NotNull(bar.Transitions);
@@ -73,9 +71,9 @@ public class OnPageMotionTests
                 var panel = new Border { Width = 40, Height = 40 };
                 var window = Host(panel);
 
-                Replace.SetOn(panel, false);                                          // first value: the screen arriving
+                Replace.SetOn(panel, false);
                 Assert.Equal(1, panel.Opacity);
-                Replace.SetOn(panel, true);                                           // its tab becomes the shown one
+                Replace.SetOn(panel, true);
                 TestDispatcher.Drain();
                 Assert.True(panel.Opacity < 1, "a newly shown panel starts its fade from transparent");
                 window.Close();

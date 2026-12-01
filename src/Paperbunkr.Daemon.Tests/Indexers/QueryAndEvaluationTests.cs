@@ -94,8 +94,8 @@ public class PackDetectorTests
 
     [Theory]
     [InlineData("Spawn 263 (2016) (digital)")]
-    [InlineData("X-Men 005 (1985-2026)")]           // a year range is not an issue range
-    [InlineData("Batman 145 (2026-09-16)")]         // neither is a date
+    [InlineData("X-Men 005 (1985-2026)")]
+    [InlineData("Batman 145 (2026-09-16)")]
     [InlineData("Spider-Man 2099 #5")]
     public void DoesNotMistakeSingleIssuesForPacks(string title)
     {
@@ -134,11 +134,11 @@ public class ReleaseEvaluatorTests
     }
 
     [Theory]
-    [InlineData("Spawn 264 (2016)", "263")]          // wrong issue
-    [InlineData("Spawn 1263 (2016)", "263")]         // number is inside a longer number
+    [InlineData("Spawn 264 (2016)", "263")]
+    [InlineData("Spawn 1263 (2016)", "263")]
     [InlineData("Spawn 15 (1992)", "5")]
-    [InlineData("Spawn Origins 5 (2009)", "5")]      // different series that merely starts the same
-    [InlineData("Batman 263 (2016)", "263")]         // wrong series
+    [InlineData("Spawn Origins 5 (2009)", "5")]
+    [InlineData("Batman 263 (2016)", "263")]
     public void Rejects_WrongIssueOrWrongSeries(string title, string wanted)
     {
         Assert.Null(ReleaseEvaluator.Evaluate(Release(title), new IndexerQuery("Spawn", wanted), Defaults));
@@ -213,8 +213,8 @@ public class ReleaseEvaluatorTests
         Assert.True(moreSeeders > plain);
         Assert.True(cbz > plain && plain > cbr);
         Assert.True(group > plain);
-        Assert.NotNull(wrongYear);                 // not rejected...
-        Assert.True(wrongYear!.Score < plain);     // ...just ranked lower
+        Assert.NotNull(wrongYear);
+        Assert.True(wrongYear!.Score < plain);
     }
 
     [Fact]

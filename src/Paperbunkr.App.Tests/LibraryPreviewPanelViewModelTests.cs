@@ -6,12 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// View-model behaviour behind the Library preview panel v2 (docs/superpowers/specs/2026-09-26-library-preview-panel-v2-design.md):
-/// state gating with the rail drill-in, exact-id mark-read actions, the multi-select strip, and the persisted collapsed sections.
-/// The item controls themselves cannot be rendered here (the headless app loads no theme), so the visual result is checked on screen.
-/// Same temp-database pattern as <see cref="LibraryScreenViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryPreviewPanelViewModelTests : IDisposable
 {
@@ -49,7 +43,6 @@ public class LibraryPreviewPanelViewModelTests : IDisposable
         context.SaveChanges();
         for (int i = 1; i <= issueCount; i++)
         {
-            // PageCount matters: marking an issue read is a no-op until its page count is known (IssueReadStateResolver.MarkAsRead).
             context.Issues.Add(new Issue { SeriesId = series.Id, Number = i.ToString(), PageCount = 20 });
         }
 
@@ -144,12 +137,12 @@ public class LibraryPreviewPanelViewModelTests : IDisposable
         vm.MarkPreviewIssueReadCommand.Execute(vm.IssueList.Rows.First(r => r.Number == "1").Id);
 
         vm.FilterUnreadOnly = true;
-        Assert.Equal(2, vm.IssueList.Rows.Count); // the filter hides the read issue from the grid's rows
+        Assert.Equal(2, vm.IssueList.Rows.Count);
 
         vm.Granularity = LibraryContentGranularity.Series;
         vm.PreviewSeries = vm.Covers.Single();
 
-        Assert.Equal(3, vm.PreviewSeriesIssueRail.Count); // ...but the panel still shows the whole series
+        Assert.Equal(3, vm.PreviewSeriesIssueRail.Count);
         Assert.Contains(vm.PreviewSeriesIssueRail, i => i.IsRead);
     }
 
@@ -309,7 +302,6 @@ public class LibraryPreviewPanelViewModelTests : IDisposable
         vm.ShowTileTitles = true;
         vm.GridDensity = 1.0;
 
-        // Cover + Border.posterCover's Margin (10 top + 5 bottom) + title row (8 px margin + pinned StackPanel height).
         Assert.Equal(vm.PosterCoverHeight + 15 + 8 + vm.PosterTitleTextHeight, vm.PosterCardHeight);
 
         vm.ShowTileTitles = false;

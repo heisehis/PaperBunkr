@@ -9,12 +9,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The equivalence oracle for the theme-system v2 work (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 0):
-/// for each built-in theme, apply it and compare every <c>Pb*</c> resource it writes with a checked-in snapshot taken before the v2 refactor.
-/// A later phase may ADD keys (new semantic roles); it may not change the value of a key that is in the snapshot. Regenerate deliberately with
-/// <c>PB_UPDATE_GOLDENS=1</c> and review the diff.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeGoldenResourceTests : IDisposable
 {
@@ -39,10 +33,8 @@ public class ThemeGoldenResourceTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         context.Database.EnsureCreated();
 
-        // The user-override file lives beside the database, so this keeps a developer's real overrides out of the snapshot.
         PaperbunkrDbContext.DatabasePathOverride = _dbPath;
 
-        // The glow tier is process-wide state in ThemeService; an earlier test in this collection may have left it on another tier.
         new ThemeService(() => new PaperbunkrDbContext(_dbOptions)).ApplyGlowTier(ThemeService.GlowTierNormal);
     }
 
@@ -77,10 +69,6 @@ public class ThemeGoldenResourceTests : IDisposable
         AssertMatchesGolden(key, snapshot);
     }
 
-    /// <summary>
-    /// The v2 families as they were before the 2026-11-09 roster work (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md "Testing"): captured
-    /// before any of their files changed, so adding a light/dark half or a component property cannot quietly alter an existing look.
-    /// </summary>
     public static TheoryData<string> V2Keys => new()
     {
         "nordic_frost:dark", "nordic_frost:light", "tokyo_midnight:dark", "tokyo_midnight:oled", "reading_room:paper", "reading_room:lamplight",
@@ -88,7 +76,6 @@ public class ThemeGoldenResourceTests : IDisposable
         "newsprint", "arcade", "graphite:dark", "graphite:oled",
     };
 
-    /// <summary>The halves and families added by the 2026-11-09 roster, pinned from the day they shipped.</summary>
     public static TheoryData<string> RosterKeys => new()
     {
         "abyss:shallows", "tokyo_midnight:daybreak", "arcade:pastel", "crimson_ink:paper", "matrix:printout", "newsprint:night", "windows_11:dark",
@@ -150,11 +137,6 @@ public class ThemeGoldenResourceTests : IDisposable
         AssertMatchesGolden($"{key}.accent", snapshot);
     }
 
-    /// <summary>
-    /// Runs <paramref name="act"/> against a resource dictionary with every <c>Pb*</c> key removed first, so a value left behind by an earlier test
-    /// (a theme that set scrollbar tokens, say) cannot leak into the snapshot. Keys the action did not write are put back afterwards, so the
-    /// tests that run later in this collection still see the motion and density tokens they expect.
-    /// </summary>
     private static SortedDictionary<string, string> SnapshotAfter(Action act)
     {
         var resources = Application.Current!.Resources;

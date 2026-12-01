@@ -18,8 +18,6 @@ namespace cYo.Common.Win32.FileOperations
 		{
 			VerifyFile(file);
 
-			//ref: https://learn.microsoft.com/en-us/windows/win32/api/shldisp/ne-shldisp-shellspecialfolderconstants
-			//ref: https://learn.microsoft.com/en-us/windows/win32/shell/folder-movehere
 			const int ssfBITBUCKET = 0xa;
 			dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
 			var recycleBin = shell.Namespace(ssfBITBUCKET);

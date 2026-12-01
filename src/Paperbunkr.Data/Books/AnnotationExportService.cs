@@ -11,15 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Books;
 
-/// <summary>
-/// Per-book annotation export (docs/superpowers/specs/2026-09-01-books-reader-ergonomics-and-
-/// annotations-design.md §"Export") - one method per format, same static-class/
-/// <c>(context, id, filePath)</c> shape as <see cref="ReadingLists.CblReadingListIO"/>. Bookmarks/
-/// highlights are chapter-addressed (EPUB only - the PDF reader has neither); annotation images are
-/// page-addressed (PDF only). <c>Paperbunkr.Data</c> already references <c>Paperbunkr.Engine</c> (see
-/// <see cref="ReadingLists.CblReadingListIO"/>'s own use of it), so real chapter titles are resolved
-/// by opening the book's own <see cref="IBookTextSource"/> rather than a synthetic "Chapter N" label.
-/// </summary>
 public static class AnnotationExportService
 {
     public static void ExportMarkdown(PaperbunkrDbContext context, int bookId, string filePath)
@@ -144,7 +135,6 @@ public static class AnnotationExportService
             .Include(b => b.AnnotationImages)
             .Single(b => b.Id == bookId);
 
-    /// <summary>Opens the book's own <see cref="IBookTextSource"/> just long enough to read chapter titles - reflowable formats (EPUB/FB2/MOBI) only meaningfully have them; a PDF-format book has no chapters to resolve, so an empty map is returned for those (Bookmarks/Highlights never target PDF books anyway - see this file's own class doc comment).</summary>
     private static Dictionary<int, string> ResolveChapterTitles(Book book)
     {
         var titles = new Dictionary<int, string>();
@@ -163,14 +153,11 @@ public static class AnnotationExportService
         }
         catch
         {
-            // Source file moved/changed since the highlight was made - fall back to synthetic
-            // "Chapter N" labels (the caller's own TryGetValue already handles a missing entry).
         }
 
         return titles;
     }
 
-    /// <summary>Copies each annotation image alongside <paramref name="outputFilePath"/> into a "{name}_images" sibling folder, so Markdown/JSON image links resolve without embedding - per the design's explicit decision not to embed images in the export file itself.</summary>
     private static string PrepareImagesFolder(string outputFilePath, IReadOnlyCollection<BookAnnotationImage> images, out Dictionary<int, string> relativePathsById)
     {
         relativePathsById = new Dictionary<int, string>();

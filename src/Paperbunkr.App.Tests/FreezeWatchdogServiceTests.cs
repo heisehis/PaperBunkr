@@ -6,12 +6,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Drives <see cref="FreezeWatchdogService.Tick"/> directly with a fake clock, ping, dialog and sinks
-/// (docs/superpowers/specs/2026-10-21-freeze-watchdog-redesign-design.md, "Testing"). The real background
-/// thread, the dispatcher ping and the native TaskDialog are not exercised here - same "thin native
-/// wrapper" precedent as NativeMessageBox; the dialog is checked on screen with PAPERBUNKR_SIMULATE_FREEZE.
-/// </summary>
 public class FreezeWatchdogServiceTests
 {
     private sealed class FakeDialog : IFreezeDialog
@@ -77,7 +71,6 @@ public class FreezeWatchdogServiceTests
             return h;
         }
 
-        /// <summary>Advance the clock one second per tick, the real poll rhythm.</summary>
         public void Ticks(int count)
         {
             for (int i = 0; i < count; i++)
@@ -207,7 +200,6 @@ public class FreezeWatchdogServiceTests
         h.Ticks(31);
         Assert.Equal(1, h.Dialog.ShowCount);
 
-        // The dialog sat open well past the threshold before the click - must not re-fire straight away.
         h.Ticks(60);
         h.Dialog.Click(FreezeDialogResult.KeepWaiting);
 
@@ -265,7 +257,6 @@ public class FreezeWatchdogServiceTests
         var h = Harness.Create();
         h.Ticks(1);
 
-        // The watcher itself didn't run for an hour (sleep); the first tick back may miss a ping.
         h.Now = h.Now.AddHours(1);
         h.Watchdog.Tick();
         h.Ticks(5);

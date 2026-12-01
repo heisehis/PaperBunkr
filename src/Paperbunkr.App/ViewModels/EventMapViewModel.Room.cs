@@ -184,7 +184,7 @@ public sealed partial class EventMapViewModel
                 if (_railChangedBeforeLoad || _dockChangedBeforeLoad || _packedChangedBeforeLoad || _progressLineChangedBeforeLoad || _showMissingChangedBeforeLoad) _ = SaveRoomSettingsAsync();
             });
         }
-        catch { /* Settings are optional; the map remains usable if the database is unavailable. */ }
+        catch {  }
     }
 
     private async Task SaveRoomSettingsAsync()
@@ -205,7 +205,7 @@ public sealed partial class EventMapViewModel
                 context.SaveChanges();
             });
         }
-        catch { /* Preserve the in-session setting if persistence is unavailable. */ }
+        catch {  }
         finally { _roomSettingsWrite.Release(); }
     }
 }

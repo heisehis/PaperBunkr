@@ -16,7 +16,6 @@ using Paperbunkr.Data.Library;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One leftover copy whose comic is missing or damaged: shown so the user can put it back or delete it.</summary>
 public sealed class LeftoverFileRow
 {
     public LeftoverFileRow(SwapRestoreCandidate candidate)
@@ -40,11 +39,6 @@ public sealed class LeftoverFileRow
     private static string FormatSize(long bytes) => bytes >= 1024 * 1024 ? $"{bytes / (1024.0 * 1024.0):0.0} MB" : $"{Math.Max(1, bytes / 1024)} KB";
 }
 
-/// <summary>
-/// Library Health &gt; Files &gt; "Leftover files" (docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md Part 2):
-/// sweeps the library folders for swap copies a metadata write or an organize left behind (<c>.crswap</c>, <c>.pbwrite-*.tmp</c>,
-/// <c>~RF*.TMP</c>), deletes the ones beside an intact comic, and lists the ones that may be the only good copy.
-/// </summary>
 public partial class LeftoverFilesViewModel : ObservableObject
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -56,7 +50,6 @@ public partial class LeftoverFilesViewModel : ObservableObject
         _activity = activity;
     }
 
-    /// <summary>Test seam: the sweep itself (runs off the UI thread).</summary>
     internal Func<IReadOnlyList<string>, CancellationToken, SwapSweepResult> Sweep { get; set; } = (roots, ct) => SwapFileSweeper.Sweep(roots, ct);
 
     public ObservableCollection<LeftoverFileRow> RestoreCandidates { get; } = new();
@@ -73,7 +66,6 @@ public partial class LeftoverFilesViewModel : ObservableObject
 
     public bool HasRestoreCandidates => RestoreCandidates.Count > 0;
 
-    /// <summary>The library's own folders: the only places swept.</summary>
     public IReadOnlyList<string> LibraryRoots()
     {
         using var context = _contextFactory();
@@ -104,7 +96,6 @@ public partial class LeftoverFilesViewModel : ObservableObject
 
     private bool CanCleanUp() => !IsBusy;
 
-    /// <summary>Shows a sweep's restore candidates (also used by the startup sweep).</summary>
     public void Apply(SwapSweepResult result)
     {
         RestoreCandidates.Clear();
@@ -156,7 +147,6 @@ public partial class LeftoverFilesViewModel : ObservableObject
         }
     }
 
-    // The clicked button lives in the row: removing it while its Click is still routing breaks Avalonia's child list (CLAUDE.md).
     private void RemoveRowDeferred(LeftoverFileRow row) => Dispatcher.UIThread.Post(() =>
     {
         RestoreCandidates.Remove(row);
@@ -180,9 +170,6 @@ public partial class LeftoverFilesViewModel : ObservableObject
         return string.Join(" ", parts);
     }
 
-    /// <summary>
-    /// The quiet sweep at startup: says something in the Activity Center only when it removed files or needs the user.
-    /// </summary>
     public async Task SweepInBackgroundAsync(CancellationToken cancellationToken = default)
     {
         var roots = LibraryRoots();

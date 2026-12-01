@@ -6,13 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Maintains the derived <see cref="Location"/> / <see cref="LocationAppearance"/> index over the
-/// free-text <see cref="Issue.Locations"/> ComicInfo field (docs/superpowers/specs/2026-09-23-metron-
-/// api-utilization-design.md) - exact mirror of <see cref="CharacterResolver"/>. Metron has no
-/// location data at all (confirmed - no such REST resource), so any <see cref="ComicMetadataExternalId"/>
-/// rows attached to entities this resolver creates will only ever come from ComicVine.
-/// </summary>
 public static class LocationResolver
 {
     public static IReadOnlyList<string> ParseNames(string? locationsText) => CharacterResolver.ParseNames(locationsText);
@@ -32,7 +25,6 @@ public static class LocationResolver
         return location;
     }
 
-    /// <summary>Re-derives one issue's <see cref="LocationAppearance"/> rows from its current <see cref="Issue.Locations"/> text, then prunes any <see cref="Location"/> left with no appearances.</summary>
     public static void SyncFromIssue(PaperbunkrDbContext context, int issueId)
     {
         var issue = context.Issues.FirstOrDefault(i => i.Id == issueId);
@@ -59,7 +51,6 @@ public static class LocationResolver
         PruneOrphans(context);
     }
 
-    /// <summary>Backfills the whole library - idempotent, safe to re-run.</summary>
     public static void RebuildAll(PaperbunkrDbContext context, System.Threading.CancellationToken cancellationToken = default)
     {
         var issueIds = context.Issues

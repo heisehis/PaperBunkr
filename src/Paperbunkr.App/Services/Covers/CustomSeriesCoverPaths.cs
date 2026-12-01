@@ -4,7 +4,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Services.Covers;
 
-/// <summary>Durable image files chosen as series artwork, independent from issue cover files.</summary>
 public static class CustomSeriesCoverPaths
 {
     public static string Directory { get; set; } = AppDataPaths.Combine("custom-series-covers");

@@ -6,8 +6,6 @@ namespace Paperbunkr.Sharing.Tests;
 
 public class CatalogDtoTests
 {
-    // Host-personal state that must never cross the wire (spec §5 "Never sent"). Matched by property
-    // name across every catalog DTO, so adding one - even under a different DTO - fails this test.
     private static readonly string[] Forbidden =
     {
         "FilePath", "FileSize", "FileModifiedTime", "FileCreationTime", "FileIsMissing",

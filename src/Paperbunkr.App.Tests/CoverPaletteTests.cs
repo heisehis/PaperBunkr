@@ -7,7 +7,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #9 - dominant-colour extraction and the scoped Detail accent.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class CoverPaletteTests
 {
@@ -46,10 +45,10 @@ public class CoverPaletteTests
     [Fact]
     public void TwoDistinctColours_BothAppear_MostDominantFirst_AndNeverMoreThanThree()
     {
-        var pixels = Fill(Argb(220, 40, 40), 300)                 // red, dominant
-            .Concat(Fill(Argb(40, 60, 220), 200))                // blue
-            .Concat(Fill(Argb(40, 200, 60), 120))                // green
-            .Concat(Fill(Argb(230, 200, 30), 60))                // yellow (4th - must be dropped)
+        var pixels = Fill(Argb(220, 40, 40), 300)
+            .Concat(Fill(Argb(40, 60, 220), 200))
+            .Concat(Fill(Argb(40, 200, 60), 120))
+            .Concat(Fill(Argb(230, 200, 30), 60))
             .ToArray();
 
         var palette = CoverPalette.FromPixels(pixels);
@@ -77,7 +76,7 @@ public class CoverPaletteTests
         using (var fb = bmp.Lock())
         {
             var row = new uint[48];
-            System.Array.Fill(row, Argb(30, 160, 60)); // green
+            System.Array.Fill(row, Argb(30, 160, 60));
             for (int y = 0; y < 48; y++)
             {
                 System.Runtime.InteropServices.Marshal.Copy((int[])(object)row, 0, fb.Address + (y * fb.RowBytes), 48);
@@ -112,7 +111,7 @@ public class CoverPaletteTests
         var screen = new UserControl();
         screen.Resources["PbBgColor"] = Colors.Black;
 
-        DetailAccentScope.Apply(screen, new List<Color> { Color.FromRgb(20, 20, 90) }); // a very dark blue accent
+        DetailAccentScope.Apply(screen, new List<Color> { Color.FromRgb(20, 20, 90) });
 
         var text = (Color)screen.Resources["PbAccentTextColor"]!;
         Assert.True(Luminance(text) > Luminance(Color.FromRgb(20, 20, 90)), "the text variant is lightened to stay readable on black");

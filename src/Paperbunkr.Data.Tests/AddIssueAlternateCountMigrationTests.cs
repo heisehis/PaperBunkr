@@ -5,16 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddIssueAlternateCount</c> migration (docs/superpowers/specs/
-/// 2026-09-12-issue-alternate-count-design.md) - a plain nullable <c>Issue</c> column, no data fix,
-/// real <c>DropColumn</c> on <c>Down()</c> (a brand-new column has no unmapped-orphan collateral-
-/// damage risk, unlike the no-op-<c>Down()</c> migrations elsewhere in this schema). Rolls back only
-/// one step (to the immediately-preceding migration), not the whole history - a broader multi-step
-/// rollback currently hits an unrelated pre-existing bug in
-/// <c>LibrarySortGroupAxesAndFinalIssueTriState</c> (see the design doc's finding), which this test
-/// deliberately does not exercise.
-/// </summary>
 public class AddIssueAlternateCountMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260912051746_LibrarySortGroupAxesAndFinalIssueTriState";

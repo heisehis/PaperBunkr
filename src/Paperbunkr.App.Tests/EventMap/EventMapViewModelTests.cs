@@ -8,11 +8,6 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>
-/// Headless tests for <see cref="EventMapViewModel"/> (docs/superpowers/specs/2026-09-25-event-map-design.md §4 and its
-/// "View models" test list). The loader, spine writer and read-state writer are injected, so no database is involved.
-/// Joins <see cref="AvaloniaTestCollection"/> for the pinned dispatcher thread that <see cref="TestDispatcher.Drain"/> pumps.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class EventMapViewModelTests
 {
@@ -95,13 +90,13 @@ public class EventMapViewModelTests
             setRead: (issueId, read) => read ? EventMapReadState.Read : EventMapReadState.Unread,
             openReader: (issueId, eventId) => OpenedReader.Add((issueId, eventId)),
             activity: Activity,
-            runInBackground: work => Task.FromResult(work()));     // stay on the pinned test thread
+            runInBackground: work => Task.FromResult(work()));
     }
 
     private static Harness SpineHarness()
     {
         var rows = SpineSampleRows();
-        rows[1] = rows[1] with { ReadState = EventMapReadState.Read };     // Crisis #1 read → first unread trunk is Crisis #2 (index 5)
+        rows[1] = rows[1] with { ReadState = EventMapReadState.Read };
         return new Harness(Source("Crisis", rows));
     }
 
@@ -117,8 +112,8 @@ public class EventMapViewModelTests
         Assert.Equal(5, vm.SelectedIndex);
         Assert.False(vm.IsInspectorOpen);
         Assert.True(vm.Cards[5].IsSelected);
-        Assert.True(vm.Cards[3].IsDimmed);          // B #1 is outside Crisis #2's related set
-        Assert.False(vm.Cards[1].IsDimmed);         // the previous trunk card is related
+        Assert.True(vm.Cards[3].IsDimmed);
+        Assert.False(vm.Cards[1].IsDimmed);
         Assert.Equal("Spine: Crisis", vm.CornerLabel);
         Assert.StartsWith("10 issues · 3 series · spine: Crisis (auto)", vm.StatusText);
     }
@@ -176,7 +171,7 @@ public class EventMapViewModelTests
 
         vm.SpineText = "Crisis (auto)";
 
-        Assert.Equal((EventId, (int?)null), harness.SavedSpines.Last());     // back to automatic
+        Assert.Equal((EventId, (int?)null), harness.SavedSpines.Last());
         Assert.True(vm.IsSpineMode);
     }
 
@@ -215,7 +210,7 @@ public class EventMapViewModelTests
 
         vm.StepDensity(-1);
         vm.StepDensity(-1);
-        vm.StepDensity(-1);                         // clamped at Compact
+        vm.StepDensity(-1);
 
         Assert.Equal(EventMapDensity.Compact, vm.Layout.Density);
         Assert.Equal(issue, vm.SelectedCard!.IssueId);
@@ -226,13 +221,13 @@ public class EventMapViewModelTests
     {
         var vm = SpineHarness().Create();
         await vm.LoadAsync(EventId);
-        vm.ActivateCard(7);                         // A #3
+        vm.ActivateCard(7);
         Assert.True(vm.IsInspectorOpen);
         var tiesInto = vm.Connections.Single(l => l.Relation == "Ties into");
 
         vm.SelectLinkCommand.Execute(tiesInto);
 
-        Assert.Equal(7, vm.SelectedIndex);          // deferred: the link's own list is rebuilt by the selection change
+        Assert.Equal(7, vm.SelectedIndex);
         TestDispatcher.Drain();
         Assert.Equal(5, vm.SelectedIndex);
     }
@@ -266,7 +261,7 @@ public class EventMapViewModelTests
         Assert.Equal(EventMapReadState.Read, card.ReadState);
         Assert.Equal("Mark unread", card.MarkReadLabel);
 
-        vm.SetFilterCommand.Execute(EventMapFilter.HideOptional);   // a relayout keeps the new read state
+        vm.SetFilterCommand.Execute(EventMapFilter.HideOptional);
 
         Assert.Equal(EventMapReadState.Read, vm.Cards[7].ReadState);
     }
@@ -305,17 +300,17 @@ public class EventMapViewModelTests
     }
 
     [Theory]
-    [InlineData(Key.Right, 7)]      // along lane A (A #2 -> A #3), not down the next column in reading order
-    [InlineData(Key.Left, 2)]       // along lane A (A #2 -> A #1)
-    [InlineData(Key.Up, 5)]         // lane A #2 (col 3) up → trunk: Crisis #1 (col 1) and Crisis #2 (col 4) → col 4 is closer
-    [InlineData(Key.Down, 3)]       // A #2 (col 3) down → B #1 (col 2) vs B #2 (col 5) → col 2
+    [InlineData(Key.Right, 7)]
+    [InlineData(Key.Left, 2)]
+    [InlineData(Key.Up, 5)]
+    [InlineData(Key.Down, 3)]
     [InlineData(Key.Home, 0)]
     [InlineData(Key.End, 9)]
     public async Task Keyboard_MovesTheSelection(Key key, int expected)
     {
         var vm = SpineHarness().Create();
         await vm.LoadAsync(EventId);
-        vm.Select(4);                                               // A #2: column 3, track 1
+        vm.Select(4);
 
         Assert.True(EventMapView.HandleKey(vm, key, KeyModifiers.None));
 
@@ -343,7 +338,7 @@ public class EventMapViewModelTests
         Assert.Null(vm.SelectedIndex);
         Assert.All(vm.Cards, c => Assert.False(c.IsDimmed));
 
-        Assert.False(EventMapView.HandleKey(vm, Key.Escape, KeyModifiers.None));   // nothing left: let Esc bubble
+        Assert.False(EventMapView.HandleKey(vm, Key.Escape, KeyModifiers.None));
     }
 
     [Fact]

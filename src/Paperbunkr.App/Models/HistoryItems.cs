@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Models;
 
-/// <summary>Which type chip is active on the Insights History tab.</summary>
 public enum HistoryTypeFilter
 {
     All,
@@ -15,11 +14,8 @@ public enum HistoryTypeFilter
     Books,
 }
 
-/// <summary>A day header in the History list (TODAY / YESTERDAY / TUESDAY / SEP 14) - a flat list item, since
-/// Avalonia's virtualizing lists have no native grouped/sticky headers (design §3).</summary>
 public sealed record HistoryDayHeader(string Label);
 
-/// <summary>The tint of a History row's tag chip.</summary>
 public enum HistoryTagKind
 {
     None,
@@ -27,11 +23,6 @@ public enum HistoryTagKind
     Warning,
 }
 
-/// <summary>
-/// One History row as the view shows it (docs/superpowers/specs/2026-09-29-insights-reading-history-design.md §4):
-/// a <see cref="ReadingHistoryRow"/> plus its display strings. Pure presentation - the commands live on
-/// <c>HistoryTabViewModel</c> and take this as their parameter.
-/// </summary>
 public sealed class HistoryRowItem
 {
     public HistoryRowItem(ReadingHistoryRow row, TimeZoneInfo timeZone)
@@ -78,12 +69,10 @@ public sealed class HistoryRowItem
 
     public ReadingHistoryRow Row { get; }
 
-    /// <summary>Local calendar day of <see cref="ReadingHistoryRow.LastReadUtc"/> - the day-header grouping key.</summary>
     public DateTime LocalDate { get; }
 
     public string Title => Row.Title;
 
-    /// <summary><c>#4 · page 6 of 17 · 4:52 PM</c> (plus <c>· PDF</c> for PDFs).</summary>
     public string Subtitle { get; }
 
     public string? TagText { get; }
@@ -98,13 +87,10 @@ public sealed class HistoryRowItem
 
     public string? CoverKey => Row.CoverKey;
 
-    /// <summary>A live comic/manga row - cover through <c>CoverThumb</c>'s issue-thumbnail pipeline.</summary>
     public bool ShowIssueCover => Row.IsInLibrary && Row.ContentKind != ReadingHistoryContentKind.Book;
 
-    /// <summary>A live book row - cover through the separate book-cover cache.</summary>
     public bool ShowBookCover => Row.IsInLibrary && Row.ContentKind == ReadingHistoryContentKind.Book;
 
-    /// <summary>Greyed "no longer in library" row: hatched placeholder, no actions.</summary>
     public bool IsGone => !Row.IsInLibrary;
 
     public bool ShowPlay => Row.Action is ReadingHistoryAction.Resume or ReadingHistoryAction.ReadNext;

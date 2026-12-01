@@ -10,10 +10,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="WorkspaceService"/> CRUD, ordering, built-in guards, and idempotent seeding
-/// (docs/superpowers/specs/2026-09-03-library-saved-workspaces-design.md).
-/// </summary>
 public class WorkspaceServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -47,7 +43,6 @@ public class WorkspaceServiceTests : IDisposable
     [Fact]
     public void EnsureBuiltInsSeeded_RewritesAChangedLibraryStarter_AndLeavesUserWorkspacesAlone()
     {
-        // What an install seeded before lenses existed: "Currently reading" as "unread only, by last opened".
         string oldStarter = WorkspaceStateJson.Serialize(new LibraryWorkspaceState(
             IssueListSortField: IssueListSortField.Opened, IssueListSortDirection: SortDirection.Descending, FilterUnreadOnly: true));
         string userState = WorkspaceStateJson.Serialize(new LibraryWorkspaceState(FilterUnreadOnly: true));
@@ -94,7 +89,6 @@ public class WorkspaceServiceTests : IDisposable
         var library = _service.List(WorkspaceScreen.Library);
         Assert.Equal(3, library.Count(w => w.IsBuiltIn));
         Assert.Single(library, w => !w.IsBuiltIn && w.Id == userRow.Id);
-        // A user's identically-named "Manga" neither blocks the built-in nor is touched.
         Assert.Equal(2, library.Count(w => w.Name == "Manga"));
     }
 
@@ -149,7 +143,6 @@ public class WorkspaceServiceTests : IDisposable
         var booksRow = _service.Create(WorkspaceScreen.Books, "BooksOne", "{}");
         var one = _service.Create(WorkspaceScreen.Library, "One", "{}");
 
-        // Built-in id + a Books id mixed in must not throw or mis-order the one real Library user row.
         _service.Reorder(WorkspaceScreen.Library, new[] { manga.Id, booksRow.Id, one.Id });
 
         Assert.Equal("One", _service.List(WorkspaceScreen.Library).Last().Name);

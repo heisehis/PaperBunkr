@@ -7,7 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Auto-levels, auto-crop and sharpen (docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md #2 and #3) on synthetic pages, and the pipeline applying them.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PageImageProcessingTests : IDisposable
 {
@@ -21,7 +20,6 @@ public class PageImageProcessingTests : IDisposable
         try { if (File.Exists(_cbzPath)) File.Delete(_cbzPath); } catch (IOException) { }
     }
 
-    /// <summary>A grid filled with <paramref name="background"/> and textured "art" rectangles (a checker of two mid tones so they are never border-like).</summary>
     private static PageLumaGrid Grid(byte background, params (int X, int Y, int W, int H)[] art)
     {
         var luma = new byte[W * H];
@@ -40,22 +38,20 @@ public class PageImageProcessingTests : IDisposable
         return new PageLumaGrid(luma, W, H);
     }
 
-    // ===== Auto-levels =====
-
     [Fact]
     public void Levels_WashedOutPage_GetsAStretch_WithCEsClamps()
     {
         var luma = new byte[W * H];
         for (int i = 0; i < luma.Length; i++)
         {
-            luma[i] = (byte)(96 + (i % 64));         // greys 96..159: washed out, nothing near black or white
+            luma[i] = (byte)(96 + (i % 64));
         }
 
         var levels = PageLevelsAnalyzer.Analyze(new PageLumaGrid(luma, W, H));
 
         Assert.NotNull(levels);
-        Assert.Equal(0.25f, levels!.Value.BlackPoint, 3);   // capped: CE never treats more than the lowest quarter as black
-        Assert.Equal(0.75f, levels.Value.WhitePoint, 3);    // floored: nor less than the top quarter as white
+        Assert.Equal(0.25f, levels!.Value.BlackPoint, 3);
+        Assert.Equal(0.75f, levels.Value.WhitePoint, 3);
     }
 
     [Fact]
@@ -73,7 +69,6 @@ public class PageImageProcessingTests : IDisposable
     [Fact]
     public void Levels_OnlyTheRequestedRegionCounts()
     {
-        // A white border round a washed-out middle: over the whole page the white border keeps the white point at the top of the range; over the middle alone it is the middle's own.
         var grid = Grid(255, (100, 150, 200, 300));
 
         Assert.True(PageLevelsAnalyzer.Analyze(grid)!.Value.WhitePoint > 0.95f);
@@ -85,11 +80,10 @@ public class PageImageProcessingTests : IDisposable
     {
         var m = ImageAdjustmentMath.CreateLevelsMatrix(0.25f, 0.75f);
 
-        // Skia matrix: out = row . (r, g, b, a) + translation (the last column), all normalized 0-1.
         Assert.Equal(0f, (m[0] * 0.25f) + m[4], 4);
         Assert.Equal(1f, (m[0] * 0.75f) + m[4], 4);
         Assert.Equal(0.5f, (m[6] * 0.5f) + m[9], 4);
-        Assert.Equal(1f, m[18]);                                  // alpha untouched
+        Assert.Equal(1f, m[18]);
     }
 
     [Theory]
@@ -99,8 +93,6 @@ public class PageImageProcessingTests : IDisposable
     [InlineData(0.0f, 0.9f, true)]
     public void NeedsLevels_FollowsCEsWashedOutRule(float black, float white, bool expected) =>
         Assert.Equal(expected, ImageAdjustmentMath.NeedsLevels(black, white));
-
-    // ===== Sharpen =====
 
     [Theory]
     [InlineData(1, 15f, 11f)]
@@ -117,7 +109,7 @@ public class PageImageProcessingTests : IDisposable
         Assert.Equal(-1 / divisor, kernel[5], 5);
         Assert.Equal(-1 / divisor, kernel[7], 5);
         Assert.Equal(0f, kernel[0]);
-        Assert.Equal(1f, kernel.Sum(), 5);                        // brightness of a flat area is unchanged
+        Assert.Equal(1f, kernel.Sum(), 5);
     }
 
     [Fact]
@@ -127,18 +119,16 @@ public class PageImageProcessingTests : IDisposable
         Assert.False(ImageAdjustmentMath.IsIdentity(0, 0, 0, 0, 0, 1));
     }
 
-    // ===== Auto-crop detection =====
-
     [Fact]
-    public void Crop_WhiteBorder_IsTrimmedToTheArt_KeepingASmallMargin() // KeepMargin, 2% of the page
+    public void Crop_WhiteBorder_IsTrimmedToTheArt_KeepingASmallMargin()
     {
         var crop = PageCropDetector.Detect(Grid(250, (60, 90, 280, 420)));
 
         Assert.NotNull(crop);
-        Assert.InRange(crop!.Value.Left, 0.12, 0.14);             // 60/400 = 0.15 minus the 2% kept
-        Assert.InRange(crop.Value.Right, 0.12, 0.14);             // 60/400 on the right too
-        Assert.InRange(crop.Value.Top, 0.12, 0.14);               // 90/600 = 0.15 minus 2%
-        Assert.InRange(crop.Value.Bottom, 0.12, 0.14);            // the art ends at 510: 90/600 left
+        Assert.InRange(crop!.Value.Left, 0.12, 0.14);
+        Assert.InRange(crop.Value.Right, 0.12, 0.14);
+        Assert.InRange(crop.Value.Top, 0.12, 0.14);
+        Assert.InRange(crop.Value.Bottom, 0.12, 0.14);
     }
 
     [Fact]
@@ -153,18 +143,18 @@ public class PageImageProcessingTests : IDisposable
     [Fact]
     public void Crop_UnevenBorders_TrimEachSideByItsOwnAmount()
     {
-        var crop = PageCropDetector.Detect(Grid(250, (20, 60, 340, 480)));   // left 20, right 40, top 60, bottom 60
+        var crop = PageCropDetector.Detect(Grid(250, (20, 60, 340, 480)));
 
         Assert.NotNull(crop);
-        Assert.InRange(crop!.Value.Left, 0.0, 0.04);              // 5% of the width minus the margin, or nothing if it is too small to bother with
-        Assert.InRange(crop.Value.Right, 0.07, 0.09);             // 10% minus 2%
+        Assert.InRange(crop!.Value.Left, 0.0, 0.04);
+        Assert.InRange(crop.Value.Right, 0.07, 0.09);
         Assert.InRange(crop.Value.Top, 0.07, 0.09);
     }
 
     [Fact]
     public void Crop_IsCappedAtFifteenPercentPerSide()
     {
-        var crop = PageCropDetector.Detect(Grid(250, (100, 150, 200, 300)));   // art in the middle: 25% margins would be trimmed, but no more than 15%
+        var crop = PageCropDetector.Detect(Grid(250, (100, 150, 200, 300)));
 
         Assert.NotNull(crop);
         Assert.Equal(PageCropDetector.MaxSideFraction, crop!.Value.Left, 6);
@@ -174,7 +164,7 @@ public class PageImageProcessingTests : IDisposable
     [Fact]
     public void Crop_NothingToTrim_ReturnsNull()
     {
-        var grid = Grid(250, (0, 0, W, H));                       // art to the very edge
+        var grid = Grid(250, (0, 0, W, H));
 
         Assert.Null(PageCropDetector.Detect(grid));
     }
@@ -182,12 +172,12 @@ public class PageImageProcessingTests : IDisposable
     [Fact]
     public void Crop_MidGreyOrNonUniformBorder_IsLeftAlone()
     {
-        Assert.Null(PageCropDetector.Detect(Grid(128, (60, 90, 280, 420))));   // a grey page is not a scan border
+        Assert.Null(PageCropDetector.Detect(Grid(128, (60, 90, 280, 420))));
 
         var noisy = Grid(250, (60, 90, 280, 420));
         for (int i = 0; i < noisy.Luma.Length; i += 3)
         {
-            noisy.Luma[i] = (byte)(i % 2 == 0 ? 30 : 250);        // a photo-like outer ring: no agreement on a border colour
+            noisy.Luma[i] = (byte)(i % 2 == 0 ? 30 : 250);
         }
 
         Assert.Null(PageCropDetector.Detect(noisy));
@@ -198,13 +188,13 @@ public class PageImageProcessingTests : IDisposable
 
     [Fact]
     public void Crop_MostlyBlankPage_IsNotApplied() =>
-        Assert.Null(PageCropDetector.Detect(Grid(250, (170, 250, 60, 100))));   // one tiny panel in a big blank page
+        Assert.Null(PageCropDetector.Detect(Grid(250, (170, 250, 60, 100))));
 
     [Fact]
     public void Crop_ASpeckOfDust_DoesNotStopTheWalk()
     {
         var grid = Grid(250, (60, 90, 280, 420));
-        grid.Luma[(30 * W) + 200] = 0;                            // one dark pixel in the top border
+        grid.Luma[(30 * W) + 200] = 0;
 
         var crop = PageCropDetector.Detect(grid);
 
@@ -223,9 +213,6 @@ public class PageImageProcessingTests : IDisposable
         Assert.Equal(1900, rect.Bottom);
     }
 
-    // ===== The pipeline =====
-
-    /// <summary>A .cbz whose pages are white with a textured dark block in the middle (a scan with a border).</summary>
     private void CreateBorderedCbz(int pageCount = 3)
     {
         using var zip = ZipFile.Open(_cbzPath, ZipArchiveMode.Create);
@@ -265,10 +252,10 @@ public class PageImageProcessingTests : IDisposable
 
         Assert.True(cropped.Width < W - 40, $"width {cropped.Width}");
         Assert.True(cropped.Height < H - 60, $"height {cropped.Height}");
-        Assert.True(cropped.Width > 250, $"width {cropped.Width}");           // and the art is still there
+        Assert.True(cropped.Width > 250, $"width {cropped.Width}");
 
         pipeline.SetProcessing(PageProcessingOptions.None, null);
-        Assert.Equal(new Avalonia.PixelSize(W, H), pipeline.GetPage(0).PixelSize);    // switching back decodes the page whole again
+        Assert.Equal(new Avalonia.PixelSize(W, H), pipeline.GetPage(0).PixelSize);
     }
 
     [Fact]
@@ -278,12 +265,12 @@ public class PageImageProcessingTests : IDisposable
         using var pipeline = ReaderImagePipeline.TryOpen(_cbzPath)!;
 
         pipeline.SetProcessing(new PageProcessingOptions(false, true), new Dictionary<int, PageCropMode> { [1] = PageCropMode.Never });
-        Assert.True(pipeline.GetPage(0).PixelSize.Width < W - 40);                    // follows the setting
-        Assert.Equal(new Avalonia.PixelSize(W, H), pipeline.GetPage(1).PixelSize);    // "never" leaves it whole
+        Assert.True(pipeline.GetPage(0).PixelSize.Width < W - 40);
+        Assert.Equal(new Avalonia.PixelSize(W, H), pipeline.GetPage(1).PixelSize);
 
         pipeline.SetProcessing(PageProcessingOptions.None, new Dictionary<int, PageCropMode> { [2] = PageCropMode.Always });
-        Assert.Equal(new Avalonia.PixelSize(W, H), pipeline.GetPage(0).PixelSize);    // setting off: whole
-        Assert.True(pipeline.GetPage(2).PixelSize.Width < W - 40);                    // "always" crops even so
+        Assert.Equal(new Avalonia.PixelSize(W, H), pipeline.GetPage(0).PixelSize);
+        Assert.True(pipeline.GetPage(2).PixelSize.Width < W - 40);
     }
 
     [Fact]
@@ -296,9 +283,9 @@ public class PageImageProcessingTests : IDisposable
 
         var display = pipeline.GetPage(0);
 
-        Assert.Equal(100, display.PixelSize.Width);                                    // downscaled (the processed bitmap is a normal, resizable one)
-        Assert.True(display.PixelSize.Height < 100 * H / W, $"height {display.PixelSize.Height}");   // and cropped: shorter than the whole page's aspect would give
-        Assert.Same(display, pipeline.GetPage(0));                                     // cached under its processing variant
+        Assert.Equal(100, display.PixelSize.Width);
+        Assert.True(display.PixelSize.Height < 100 * H / W, $"height {display.PixelSize.Height}");
+        Assert.Same(display, pipeline.GetPage(0));
     }
 
     [Fact]
@@ -314,7 +301,6 @@ public class PageImageProcessingTests : IDisposable
         pipeline.ReleaseDetail();
         Assert.Equal(display.PixelSize.Width * 2, detail.PixelSize.Width);
 
-        // The detail bitmap shows the same part of the page: its content matches the display bitmap's (mean tone of the middle is the same to within resampling).
         Assert.Equal(displayAspect, detail.PixelSize.Width / (double)detail.PixelSize.Height, 2);
 
         var thumb = pipeline.GetThumbnail(0);
@@ -371,11 +357,10 @@ public class PageImageProcessingTests : IDisposable
             return (min, max);
         }
 
-        // Entries sort by name: normal.png is page 0, washed.png page 1.
         var normal = Range(pipeline.GetPage(0));
         var washed = Range(pipeline.GetPage(1));
 
         Assert.True(normal.Min <= 2 && normal.Max >= 253, $"normal {normal}");
-        Assert.True(washed.Min < 80 && washed.Max > 180, $"washed {washed}");           // 96..159 stretched over CE's 0.25..0.75 window: about 64..190
+        Assert.True(washed.Min < 80 && washed.Max > 180, $"washed {washed}");
     }
 }

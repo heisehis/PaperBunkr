@@ -2,11 +2,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider.Books;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Verifies <c>BlockIdInjector</c> (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-
-/// redesign-design.md) - the shared block-anchor mechanism highlights and reading-position locators
-/// both build on.
-/// </summary>
 public class BlockIdInjectorTests
 {
     [Fact]
@@ -61,5 +56,15 @@ public class BlockIdInjectorTests
         Assert.DoesNotContain("<strong id=", result);
         Assert.DoesNotContain("<img id=", result);
         Assert.Contains("<p id=\"pb-p1\">", result);
+    }
+
+    [Fact]
+    public void Blocks_ListsEachBlockIdWithItsPlainText()
+    {
+        string html = BlockIdInjector.Inject("<h1>Title</h1><p>Fish &amp;  <em>chips</em>\n now.</p><p id=\"own\">Kept</p>");
+
+        var blocks = BlockIdInjector.Blocks(html);
+
+        Assert.Equal(new[] { ("pb-p1", "Title"), ("pb-p2", "Fish & chips now."), ("own", "Kept") }, blocks);
     }
 }

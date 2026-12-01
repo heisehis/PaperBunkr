@@ -97,7 +97,6 @@ public class EventMapCanvasTests
         var children = peer.GetChildren();
         Assert.NotEmpty(children);
         Assert.True(children.Count < cards.Count);
-        // The first card is also the next issue to read, which the name says (M6b §1).
         Assert.Equal(cards[0].AutomationName + ", next to read", children[0].GetName());
         Assert.Equal(cards[1].AutomationName, children[1].GetName());
         int selected = -1;

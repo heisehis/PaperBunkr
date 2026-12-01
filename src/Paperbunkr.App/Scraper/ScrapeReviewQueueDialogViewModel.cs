@@ -11,7 +11,6 @@ using Paperbunkr.Data.ComicVine.Scraping;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>One library series' comics waiting for review.</summary>
 public sealed class ScrapeReviewSeriesGroup(string seriesName, IReadOnlyList<ScrapeReviewItem> items)
 {
     public string SeriesName { get; } = seriesName;
@@ -22,18 +21,12 @@ public sealed class ScrapeReviewSeriesGroup(string seriesName, IReadOnlyList<Scr
 
     public string CountText => Items.Count == 1 ? "1 comic" : $"{Items.Count} comics";
 
-    /// <summary>The first few labels, so the row says which comics without listing fifty.</summary>
     public string Preview =>
         string.Join(", ", Items.Take(3).Select(i => i.BookLabel)) + (Items.Count > 3 ? $" and {Items.Count - 3} more" : string.Empty);
 
     public string? Reason => Items.Select(i => i.Reason).FirstOrDefault(r => !string.IsNullOrEmpty(r));
 }
 
-/// <summary>
-/// The review list (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 2): what unattended scrapes could
-/// not confirm, a library series per row. "Review" closes this dialog and runs an interactive scrape of that series (series-first, so its
-/// match is asked once); "Skip" takes it off the list; "Never" marks its comics never to be scraped again (CE's skip-forever).
-/// </summary>
 public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
 {
     private readonly ScrapeReviewQueue _queue;
@@ -50,7 +43,6 @@ public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
 
     public ObservableCollection<ScrapeReviewSeriesGroup> Groups { get; } = new();
 
-    /// <summary>The focused series (Enter reviews it, Delete skips it).</summary>
     [ObservableProperty]
     private ScrapeReviewSeriesGroup? _selectedGroup;
 
@@ -72,7 +64,6 @@ public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
                 .ToDictionary(x => x.Id, x => x.Name);
         }
 
-        // A comic no longer in the library has nothing left to review.
         var gone = ids.Where(id => !seriesOf.ContainsKey(id)).ToList();
         if (gone.Count > 0)
         {
@@ -142,14 +133,13 @@ public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
     [RelayCommand]
     private void Close() => _resolve(null);
 
-    // The clicked button is inside the row being removed: wait for its Click to finish routing (CLAUDE.md, routed-event detach).
     private void RemoveDeferred(ScrapeReviewSeriesGroup group) => Dispatcher.UIThread.Post(() =>
     {
         int index = Groups.IndexOf(group);
         Groups.Remove(group);
         if (SelectedGroup is null || SelectedGroup == group)
         {
-            SelectedGroup = Groups.Count == 0 ? null : Groups[System.Math.Clamp(index, 0, Groups.Count - 1)]; // keep the keyboard on the next series
+            SelectedGroup = Groups.Count == 0 ? null : Groups[System.Math.Clamp(index, 0, Groups.Count - 1)];
         }
 
         OnPropertyChanged(nameof(IsEmpty));

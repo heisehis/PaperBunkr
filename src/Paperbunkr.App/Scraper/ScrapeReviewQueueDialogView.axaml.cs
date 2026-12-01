@@ -10,8 +10,6 @@ public partial class ScrapeReviewQueueDialogView : UserControl
     {
         InitializeComponent();
 
-        // Enter and Delete act on the focused series - the list's own keys on its focused item (CLAUDE.md "What stays a control's own key
-        // handler"); tunnelled because the ListBox handles keys itself first. The row buttons stay mouse-only so the arrows move by series.
         SeriesList.AddHandler(KeyDownEvent, OnListKeyDown, RoutingStrategies.Tunnel);
         AttachedToVisualTree += (_, _) => SeriesList.Focus(NavigationMethod.Tab);
     }

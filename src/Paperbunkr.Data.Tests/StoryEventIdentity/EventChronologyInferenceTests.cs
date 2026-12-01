@@ -3,7 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>Covers <see cref="EventChronologyInference"/> (docs/superpowers/specs/2026-09-27-continuity-map-design.md §2, Q12).</summary>
 public class EventChronologyInferenceTests : IdentityTestDb
 {
     private IReadOnlyList<InferredEventRelation> Infer(int? focus = null)
@@ -74,9 +73,6 @@ public class EventChronologyInferenceTests : IdentityTestDb
 
         Assert.DoesNotContain(Infer(), r => r.IsStrong);
     }
-
-    // The three weak guesses (same name years apart, overlapping-date Crossover, date order plus a shared word) were dropped on 2026-10-12:
-    // date order alone is placement, not a link (docs/superpowers/specs/2026-10-12-continuity-sources-design.md §4.2).
 
     [Fact]
     public void SameBaseNameYearsApart_IsNotLinked()

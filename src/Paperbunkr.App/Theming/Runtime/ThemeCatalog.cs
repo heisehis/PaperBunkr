@@ -8,31 +8,21 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Theming.Runtime;
 
-/// <summary>
-/// Finds and loads theme families: the built-in ones (embedded <c>Assets/Skins/&lt;key&gt;/theme.json</c>) and the installed ones
-/// (<c>ThemePaths.ExtractedDirectory/&lt;key&gt;</c>). The one place that knows where a theme's files are, so the resolver and the installer do not.
-/// A built-in key always wins over an installed package of the same name.
-/// </summary>
 public sealed class ThemeCatalog
 {
     public const string DefaultThemeKey = "default";
 
     public static readonly IReadOnlyList<string> BuiltInKeys = new[]
     {
-        // Cool & Technical, Vibrant & Pop, Vintage Paperback and Overcast were retired 2026-11-09 (Personalize reproduces them); ThemeKeyMigration
-        // moves anyone who used them (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md).
         DefaultThemeKey, "windows_11", "daylight", "maximum_contrast", "colorblind_safe", "matrix",
 
-        // The v2 families (2026-10-13): variants, materials, component skins, and for two of them a Home layout.
         "nordic_frost", "tokyo_midnight", "reading_room", "canopy", "crimson_ink",
         "abyss", "sunset_boulevard", "newsprint", "arcade", "graphite",
 
-        // The 2026-11-09 families (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md): light + dark pairs, and Kraft (light only).
         "golden_age", "screentone", "risograph", "blueprint", "dune", "kraft",
     };
 
 
-    // Built-in documents never change while the app runs; installed ones are re-read when their theme.json changes on disk.
     private static readonly ConcurrentDictionary<string, ThemeDocument?> BuiltInCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (DateTime Stamp, ThemeDocument? Document)> _installedCache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -40,7 +30,6 @@ public sealed class ThemeCatalog
 
     private static string BuiltInRoot(string key) => $"avares://Paperbunkr.App/Assets/Skins/{key}/";
 
-    /// <summary>The family with this key, or null when it does not exist or its <c>theme.json</c> cannot be used. Never throws.</summary>
     public ThemeDocument? Load(string familyKey, List<ThemeDiagnostic>? diagnostics = null)
     {
         if (string.IsNullOrWhiteSpace(familyKey) || familyKey.Contains("..") || familyKey.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
@@ -57,8 +46,6 @@ public sealed class ThemeCatalog
 
             var document = Parse(familyKey, ReadBuiltInText(familyKey, "theme.json"), diagnostics, path => ReadBuiltInText(familyKey, path));
 
-            // Never cache a failed read: before the asset loader exists (test discovery, early startup) every built-in reads as missing, and
-            // caching that would hide every built-in theme for the rest of the process.
             if (document is not null)
             {
                 BuiltInCache[familyKey] = document;
@@ -91,7 +78,6 @@ public sealed class ThemeCatalog
         }
     }
 
-    /// <summary>Every usable family: the built-ins in their fixed order, then the installed ones by name.</summary>
     public IReadOnlyList<ThemeDocument> LoadAll()
     {
         var result = new List<ThemeDocument>();
@@ -135,7 +121,6 @@ public sealed class ThemeCatalog
         }
     }
 
-    /// <summary>Resolves a persisted theme key ("default", "paper:dark") to its family and variant. An unknown variant falls back to the family's first.</summary>
     public bool TryFind(string? themeKey, out ThemeDocument document, out ThemeVariantDefinition variant)
     {
         document = null!;
@@ -156,7 +141,6 @@ public sealed class ThemeCatalog
         return true;
     }
 
-    /// <summary>Opens a file inside a theme's own package, or null. The path must already be normalized (<see cref="ThemePackagePaths.TryNormalize"/>).</summary>
     public Stream? OpenAsset(string familyKey, string relativePath)
     {
         if (!ThemePackagePaths.TryNormalize(relativePath, out string normalized))
@@ -181,7 +165,6 @@ public sealed class ThemeCatalog
         }
     }
 
-    /// <summary>The raw <c>theme.json</c> of a family (used by export), or null.</summary>
     public string? ReadThemeJson(string familyKey)
     {
         using var stream = OpenAsset(familyKey, "theme.json");
@@ -194,7 +177,6 @@ public sealed class ThemeCatalog
         return reader.ReadToEnd();
     }
 
-    /// <summary>Every file in a theme's package as a package-relative path ("theme.json", "icons/app.png"), for export. Empty when the family does not exist.</summary>
     public IReadOnlyList<string> ListFiles(string familyKey)
     {
         try
@@ -226,7 +208,6 @@ public sealed class ThemeCatalog
         }
     }
 
-    /// <summary>The folder an installed family lives in, or null for a built-in.</summary>
     public string? InstalledFolder(string familyKey) => IsBuiltIn(familyKey) ? null : Path.Combine(ThemePaths.ExtractedDirectory, familyKey);
 
     public void Invalidate() => _installedCache.Clear();

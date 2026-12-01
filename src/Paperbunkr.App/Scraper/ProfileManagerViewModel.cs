@@ -18,26 +18,12 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Scraper;
 
-/// <summary>One insertable-token button pair, carrying the actual command references so the XAML
-/// DataTemplate never needs to reach back up to the owning <see cref="ProfileManagerViewModel"/>
-/// across a DataContext boundary - both commands are the same shared instances for every row, only
-/// <see cref="Token"/> (used as each button's own <c>CommandParameter</c>) differs per row.</summary>
 public sealed record InsertableToken(string Token, IRelayCommand<string> InsertIntoFolder, IRelayCommand<string> InsertIntoFile);
 
-/// <summary>One exclude condition (design doc §5 - "reuse Paperbunkr's own `IRulesEngine`" - the
-/// engine already existed and <see cref="OrganizerProfile.ExcludeRuleJson"/> already consumed it, but
-/// no UI ever let a user build one). ANDed together with every other row on the same profile via
-/// <see cref="PluginConditionGroup.And"/> - a flat AND list, not the full nested AND/OR tree the
-/// engine itself supports, since that's the common case and keeps this editor simple.</summary>
 public sealed partial class ExcludeConditionRowViewModel : ObservableObject
 {
     private readonly Action<ExcludeConditionRowViewModel> _onRemove;
 
-    /// <summary>Bound via <c>{x:Static}</c> from the DataTemplate - every field/operator the shared
-    /// Smart List engine understands (design doc §5). Not filtered by data type here - the engine
-    /// itself tolerates an operator/field mismatch the same way a hand-built <c>PluginCondition</c> in
-    /// a `.csx` plugin would (see <c>FranchiseTools/rated-not-checked.csx</c>), so this stays a plain
-    /// flat list rather than a smarter per-field operator subset.</summary>
     public static IReadOnlyList<SmartListField> AllFields { get; } = Enum.GetValues<SmartListField>();
 
     public static IReadOnlyList<SmartListOperator> AllOperators { get; } = Enum.GetValues<SmartListOperator>();
@@ -54,7 +40,6 @@ public sealed partial class ExcludeConditionRowViewModel : ObservableObject
 
     public static IReadOnlyList<string> OperatorNames { get; } = Enum.GetNames<SmartListOperator>();
 
-    /// <summary>The field as text for the suggest box (the app has no ComboBox; see <c>SuggestBox</c>). An unknown name leaves the field unchanged.</summary>
     public string FieldText
     {
         get => Field.ToString();
@@ -100,11 +85,38 @@ public sealed partial class ExcludeConditionRowViewModel : ObservableObject
     private void Remove() => _onRemove(this);
 }
 
-/// <summary>One <see cref="OrganizerProfile"/> being edited - a live-editable copy, saved back
-/// explicitly via <see cref="ProfileManagerViewModel.SaveSelectedCommand"/>, not on every keystroke.</summary>
+public sealed partial class MonthNameRowViewModel : ObservableObject
+{
+    public MonthNameRowViewModel(int number, string name)
+    {
+        Number = number;
+        _name = name;
+    }
+
+    public int Number { get; }
+
+    public string Label => Number <= 12 ? Number.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"Season {Number - 12}";
+
+    public string DefaultName => FieldResolvers.DefaultMonthNames[Number];
+
+    [ObservableProperty]
+    private string _name;
+}
+
 public sealed partial class OrganizerProfileRowViewModel : ObservableObject
 {
     public int Id { get; }
+
+    public IReadOnlyList<MonthNameRowViewModel> MonthNames { get; }
+
+    [RelayCommand]
+    private void ResetMonthNames()
+    {
+        foreach (var row in MonthNames)
+        {
+            row.Name = row.DefaultName;
+        }
+    }
 
     [ObservableProperty]
     private string _name;
@@ -169,28 +181,22 @@ public sealed partial class OrganizerProfileRowViewModel : ObservableObject
     [ObservableProperty]
     private string _emptyFolder;
 
-    /// <summary>One <c>token=text</c> per line: what a token that comes out empty is replaced with (the plugin's "empty data").</summary>
     [ObservableProperty]
     private string _emptyDataText;
 
     [ObservableProperty]
     private bool _failEmptyValues;
 
-    /// <summary>The tokens that must not be empty, separated by commas (<c>series, number</c>); only used while <see cref="FailEmptyValues"/> is on.</summary>
     [ObservableProperty]
     private string _failedFieldsText;
 
-    /// <summary>One folder per line; a book whose path contains any of them is left alone.</summary>
     [ObservableProperty]
     private string _excludeFoldersText;
 
-    /// <summary>The exclude rule: a group of conditions and child groups, any depth. Empty means nothing is excluded.</summary>
     public ExcludeGroupViewModel RootGroup { get; }
 
-    /// <summary>The top-level group's own conditions (the flat view of <see cref="RootGroup"/>).</summary>
     public ObservableCollection<ExcludeConditionRowViewModel> ExcludeConditions => RootGroup.Conditions;
 
-    /// <summary>True: a book matching ANY entry of the top-level group is excluded (the plugin's default); false: it must match ALL of them.</summary>
     public bool ExcludeMatchAny
     {
         get => RootGroup.MatchAny;
@@ -225,12 +231,21 @@ public sealed partial class OrganizerProfileRowViewModel : ObservableObject
             }
             catch (JsonException)
             {
-                // A hand-edited or corrupted rule blob - treat it as "no rule" rather than throwing
-                // out of a settings-screen constructor; saving this profile again will simply drop it.
             }
         }
 
         RootGroup = rule is null ? new ExcludeGroupViewModel(matchAny: true) : ExcludeGroupViewModel.From(rule);
+
+        var saved = profile.MonthNames;
+        MonthNames = FieldResolvers.DefaultMonthNames.OrderBy(m => m.Key)
+            .Select(m => new MonthNameRowViewModel(m.Key, saved.TryGetValue(m.Key, out string? name) && !string.IsNullOrWhiteSpace(name) ? name : m.Value))
+            .ToList();
+    }
+
+    private Dictionary<int, string> MonthNamesForSave()
+    {
+        var names = MonthNames.ToDictionary(m => m.Number, m => string.IsNullOrWhiteSpace(m.Name) ? m.DefaultName : m.Name.Trim());
+        return names.All(n => n.Value == FieldResolvers.DefaultMonthNames[n.Key]) ? new Dictionary<int, string>() : names;
     }
 
     public void AddExcludeCondition() => RootGroup.AddConditionCommand.Execute(null);
@@ -254,6 +269,7 @@ public sealed partial class OrganizerProfileRowViewModel : ObservableObject
         FailedFields = SplitList(FailedFieldsText, ',').ToList(),
         ExcludeFolders = SplitList(ExcludeFoldersText, '\n', '\r').ToList(),
         ExcludeRuleJson = RootGroup.IsEmpty ? null : JsonSerializer.Serialize(RootGroup.ToGroup()),
+        MonthNames = MonthNamesForSave(),
     };
 
     private static IEnumerable<string> SplitList(string? text, params char[] separators) =>
@@ -275,13 +291,6 @@ public sealed partial class OrganizerProfileRowViewModel : ObservableObject
     }
 }
 
-/// <summary>
-/// CRUD for named organizer profiles (design doc §7, grilling Q16=B) - its own view within the
-/// plugin's compiled settings UI, not a declarative schema the host renders. Includes the "insert
-/// template token" affordance from the original ask, operating on whichever template field
-/// (<see cref="InsertFolderTokenCommand"/> vs. <see cref="InsertFileTokenCommand"/>) the user is
-/// currently editing.
-/// </summary>
 public sealed partial class ProfileManagerViewModel : ObservableObject
 {
     private readonly OrganizerProfileStore _store;
@@ -302,23 +311,15 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
     [ObservableProperty]
     private string? _undoStatusMessage;
 
-    /// <summary>Why the last Save was refused (a template problem), or null.</summary>
     [ObservableProperty]
     private string? _saveStatusMessage;
 
-    /// <summary>A representative, common subset of the full token grammar (design doc §5) - not
-    /// every one of the ~50 supported tokens, since most authors reach for the same handful. The
-    /// text box itself accepts any valid token typed by hand; this is just a convenience picker.</summary>
     public IReadOnlyList<OrganizerMode> AvailableModes { get; } = Enum.GetValues<OrganizerMode>();
 
     public IReadOnlyList<AutomationCollisionPolicy> AvailableCollisionPolicies { get; } = Enum.GetValues<AutomationCollisionPolicy>();
 
     public IReadOnlyList<InsertableToken> InsertableTokens { get; }
 
-    /// <summary><see cref="organizerService"/>/<paramref name="createDbContext"/> are optional purely
-    /// for the existing test constructions of this view model that predate the Undo action and don't
-    /// exercise it - the real <c>OrganizerScraperPlugin.CreateSettingsView</c> call site always
-    /// supplies both.</summary>
     public ProfileManagerViewModel(
         OrganizerProfileStore store,
         Action? onProfilesChanged = null,
@@ -344,18 +345,17 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>Re-reads the profiles from storage (the section calls this each time it is shown).</summary>
     public void Reload()
     {
         Refresh();
-        _previewSample = null;          // the library may have changed since the last time the editor was open
+        _previewSample = null;
         SchedulePreview();
     }
 
     private void Refresh()
     {
         int? previouslySelectedId = Selected?.Id;
-        _suspendPreview = true;         // rebuilding the list re-selects a profile; that is not an edit worth a preview run
+        _suspendPreview = true;
         try
         {
             Profiles.Clear();
@@ -374,19 +374,14 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         _onProfilesChanged?.Invoke();
     }
 
-    // -- Live preview ---------------------------------------------------------------------------------------------------
-
-    /// <summary>What the templates do to a few real comics, redrawn as the profile is edited. Nothing is moved.</summary>
     public ObservableCollection<PreviewRowViewModel> PreviewRows { get; } = new();
 
-    /// <summary>Why there are no preview rows (no base folder yet, a template problem, an empty library), or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPreviewMessage))]
     private string? _previewMessage;
 
     public bool HasPreviewMessage => !string.IsNullOrEmpty(PreviewMessage);
 
-    /// <summary>How long after the last keystroke the preview is recomputed.</summary>
     internal TimeSpan PreviewDelay { get; set; } = TimeSpan.FromMilliseconds(350);
 
     private static readonly HashSet<string> PreviewInputs = new(StringComparer.Ordinal)
@@ -398,7 +393,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         nameof(OrganizerProfileRowViewModel.FailedFieldsText), nameof(OrganizerProfileRowViewModel.ExcludeFoldersText),
     };
 
-    /// <summary>The most recently scheduled preview run (test seam: lets a test wait for it).</summary>
     internal Task? PreviewTask { get; private set; }
 
     private bool _suspendPreview;
@@ -431,8 +425,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         }
     }
 
-    /// <summary>Recomputes the preview shortly after the last edit. The profile is snapshotted here, on the calling (UI) thread, so the
-    /// background work never touches the editor's collections.</summary>
     private void SchedulePreview()
     {
         if (_organizerService is null || _createDbContext is null || Selected is null)
@@ -457,7 +449,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
             }
             catch (OperationCanceledException)
             {
-                // superseded by a newer edit
             }
             catch (Exception ex)
             {
@@ -466,7 +457,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         });
     }
 
-    /// <summary>The "Refresh" button, and the awaitable entry point for tests.</summary>
     [RelayCommand]
     private async Task RefreshPreview()
     {
@@ -545,7 +535,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         return new PreviewRowViewModel(label, "→ " + (relative.StartsWith("..", StringComparison.Ordinal) ? move.DestinationPath : relative), isProblem: false);
     }
 
-    /// <summary>Publishes preview rows on the UI thread (the computation may finish on a worker).</summary>
     private void ShowPreview(IReadOnlyList<PreviewRowViewModel> rows, string? message)
     {
         void Apply()
@@ -569,7 +558,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         }
     }
 
-    /// <summary>The same template checks Save makes, on a profile snapshot (null when the templates are usable).</summary>
     private static string? TemplateProblem(OrganizerProfile profile)
     {
         string? problem = profile.UseFolder && TemplateValidator.Validate(profile.FolderTemplate, allowEmpty: true) is { } folderProblem ? $"Folder template: {folderProblem}" : null;
@@ -584,16 +572,11 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         Selected = Profiles.FirstOrDefault(p => p.Id == saved.Id);
     }
 
-    // -- Import from Library Organizer (docs/superpowers/specs/2026-10-04-lop-profile-import-design.md) -----------------------------------
-
-    /// <summary>The Import button needs a file picker; a view model built without one (older tests) hides it.</summary>
     public bool CanImport => _filePicker is not null;
 
-    /// <summary>One line on the last import ("Imported 3 profiles; 1 was not imported"), or null.</summary>
     [ObservableProperty]
     private string? _importStatusMessage;
 
-    /// <summary>What the last import could not carry over, one line each, named by profile. Shown until dismissed or replaced by the next import.</summary>
     public ObservableCollection<string> ImportNotes { get; } = new();
 
     public bool HasImportNotes => ImportNotes.Count > 0;
@@ -605,7 +588,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         OnPropertyChanged(nameof(HasImportNotes));
     }
 
-    /// <summary>Picks a Library Organizer profile file (<c>.lop</c>), saves the profiles it can use, selects the first one and lists what needs a look.</summary>
     [RelayCommand]
     private async Task ImportProfiles()
     {
@@ -653,7 +635,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
             return;
         }
 
-        // A template problem is shown now, not discovered as a failed book on the next run.
         string? problem = TemplateProblem(Selected.ToProfile());
         SaveStatusMessage = problem;
         if (problem is not null)
@@ -698,9 +679,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         }
     }
 
-    /// <summary>Design doc §8's "Undo last organize" action, finally wired to a real button - see
-    /// <see cref="LibraryOrganizerService.UndoLastOrganizeAsync"/>'s own doc comment for why this
-    /// existed only as an unreachable data structure before.</summary>
     [RelayCommand]
     private async Task UndoLastOrganize()
     {

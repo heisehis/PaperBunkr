@@ -32,9 +32,6 @@
             <Setter Property="BorderThickness" Value="2" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
         </Style>
-        <!-- Keyboard focus is the app-wide glow ring (Primitives.axaml). A second 2px border on :focus-visible used to be drawn here as well, which doubled the ring. Selection keeps its border above. -->
-        <!-- A selected tile that also has keyboard focus (plain click and the arrow keys select the tile they land on) shows the glow ring alone: its accent border as well read as two rings.
-             The border keeps its 2px so the tile does not shift, it just stops being drawn. -->
         <Style Selector="Border.issueTile.selected:focus-visible">
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
@@ -44,8 +41,6 @@
         <Style Selector="StackPanel.posterItem.read">
             <Setter Property="Opacity" Value="0.45" />
         </Style>
-        <!-- Run separator bar (docs/superpowers/specs/2026-08-30-series-detail-run-separator-design.md) -
-             same treatment as IssueListScreen.axaml's TextBlock.groupHeader. -->
         <Style Selector="TextBlock.runHeader">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Bold" />
@@ -66,9 +61,6 @@
             <Setter Property="Opacity" Value="0.5" />
         </Style>
 
-        <!-- View-mode segmented control -->
-        <!-- The pill around the segments clips (so the active fill follows its rounded corners), so an outside ring can't show: the
-             focus ring is drawn inside the segment instead. -->
         <Style Selector="Button.segItem">
             <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
@@ -82,9 +74,6 @@
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
         </Style>
 
-        <!-- Per-tracker chip (docs/superpowers/specs/2026-09-18-per-tracker-score-and-finish-date-
-             design.md) - a Button now, not a plain Border, so the whole chip is clickable to expand
-             the Score/Finish-date panel; same look the old non-clickable Border chip had. -->
         <Style Selector="Button.trackerChip">
             <Setter Property="Background" Value="{DynamicResource PbSurfaceAltBrush}" />
             <Setter Property="BorderThickness" Value="0" />
@@ -93,7 +82,6 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
         </Style>
-        <!-- Poster caption lines (detail layouts v2): the first line keeps the bold issue-number look, the rest the faint arc look. -->
         <Style Selector="TextBlock.posterCaption">
             <Setter Property="FontSize" Value="10" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
@@ -106,9 +94,6 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <!-- Shared IssueCardSample tile templates (docs/superpowers/specs/2026-08-28-series-detail-
-             specials-tab-design.md) - the Issues tab's run groups and the flat Specials tab both
-             render the same tiles, just from different source collections. -->
         <DataTemplate x:Key="IssuePosterTileTemplate" x:DataType="models:IssueCardSample">
             <StackPanel Classes="posterItem" Classes.read="{Binding IsRead}" Width="{Binding PosterCoverWidth}" Margin="0,0,12,14" Spacing="4">
                 <Border Classes="issueTile" Classes.selected="{Binding IsSelected}" Height="{Binding PosterCoverHeight}"
@@ -128,9 +113,6 @@
                         <pbc:StatusBadge Variant="Read" IconSize="{StaticResource PbIconSizeSm}"
                                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                                          IsVisible="{Binding ShowPosterReadStatus}" />
-                        <!-- Format badge (docs/superpowers/specs/2026-09-13-detail-screens-redesign-
-                             design.md §2) - "add more stuff to the cards like omnibus". Only shown for
-                             a non-blank Issue.Format, so a plain numbered issue's tile stays quiet. -->
                         <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4"
                                 Background="#CC000000" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="1"
                                 CornerRadius="{DynamicResource PbRadiusSm}" Padding="4,1" IsVisible="{Binding ShowPosterEditionRibbon}">
@@ -139,7 +121,6 @@
                         </Border>
                     </Grid>
                 </Border>
-                <!-- Caption lines from the detail layout (any issue field, up to three); the first reads as the tile's title. -->
                 <ItemsControl ItemsSource="{Binding CaptionLines}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="x:String">
@@ -268,9 +249,6 @@
                         <TextBlock Text="Activity" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <!-- Plugin API v2 ComicInfoHtml/ComicInfoUI hooks (docs/superpowers/specs/2026-09-05-
-                     plugin-api-v2-remaining-hooks-plan.md §10) - hidden entirely when nothing's
-                     registered, same rule every other plugin anchor in this session follows. -->
                 <Button Classes="tab" Classes.active="{Binding IsPluginsTab}" Command="{Binding GoPluginsCommand}" IsVisible="{Binding HasComicInfoPluginCommands}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <fi:SymbolIcon Symbol="Apps" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
@@ -280,9 +258,7 @@
             </StackPanel>
         </Border>
 
-        <!-- ================= ISSUES TAB ================= -->
         <StackPanel IsVisible="{Binding IsIssuesTab}" controls:Replace.On="{Binding IsIssuesTab}" Margin="0,16,0,0">
-            <!-- chrome: view-mode segment -->
             <DockPanel Margin="0,0,0,14">
                 <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
                         CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Height="24">
@@ -315,7 +291,6 @@
                 <TextBlock Text="{Binding Issues.Count, StringFormat='{}{0} issues'}" Classes="pbTextCaption" VerticalAlignment="Center" />
             </DockPanel>
 
-            <!-- POSTER -->
             <ItemsControl x:Name="IssuesList" IsVisible="{Binding IsPosterView}" ItemsSource="{Binding IssueGroups}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:IssueRunGroup">
@@ -331,7 +306,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- LIST: a draggable header (resize / reorder columns), then the rows -->
             <views:DetailListHeader x:Name="IssueListHeader" IsVisible="{Binding IsListView}" Cells="{Binding IssueHeaderCells}"
                                     LeadingInset="34,0,0,0" Margin="0,0,0,4" />
             <ItemsControl IsVisible="{Binding IsListView}" ItemsSource="{Binding IssueGroups}">
@@ -345,7 +319,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- CARD -->
             <ItemsControl IsVisible="{Binding IsCardView}" ItemsSource="{Binding IssueGroups}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:IssueRunGroup">
@@ -361,15 +334,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- Missing Issues (n): the ComicVine list minus what you own, with Request buttons -->
             <views:SeriesMissingIssuesView DataContext="{Binding Missing}" />
         </StackPanel>
 
-        <!-- ================= SPECIALS TAB ================= -->
-        <!-- One-shots/annuals/omnibuses etc. (docs/superpowers/specs/2026-08-28-series-detail-
-             specials-tab-design.md) - flat, no run grouping (a handful of specials doesn't need a
-             separator), sharing the Issues tab's own view-mode toggle rather than growing a second
-             one. Same tile templates as the Issues tab, bound to Specials instead of IssueGroups. -->
         <StackPanel IsVisible="{Binding IsSpecialsTab}" Margin="0,16,0,0">
             <DockPanel Margin="0,0,0,14">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
@@ -402,12 +369,8 @@
             </ItemsControl>
         </StackPanel>
 
-        <!-- ================= RELATED TAB (docs/superpowers/specs/2026-09-13-detail-screens-
-             redesign-design.md §4) - every group card-wrapped, "Add" expanders and the empty-state
-             fallback stay outside cards (transient UI, not a persistent section). ================= -->
         <StackPanel IsVisible="{Binding IsRelatedTab}" Margin="0,20,0,0" Spacing="14">
 
-            <!-- Continuity membership -->
             <Border Classes="card">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
@@ -419,8 +382,6 @@
                                 <TextBlock Text="Add to Continuity" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <!-- docs/superpowers/specs/2026-09-17-storyevent-continuity-autopopulate-design.md -
-                             per-series manual trigger, now Metron (needs the Metron login); hidden on the manga screen. -->
                         <Button Classes="railAdd" Command="{Binding LookUpContinuityCommand}" IsVisible="{Binding !IsMangaDetailHost}" ToolTip.Tip="Read this series' universes from Metron and add it to them">
                             <StackPanel Orientation="Horizontal" Spacing="5">
                                 <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
@@ -470,8 +431,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Collection membership (docs/superpowers/specs/2026-08-27-collections-design.md,
-                 step 10) - byte-for-byte the Continuity card above. -->
             <Border Classes="card">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
@@ -524,7 +483,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Add-related-series expander - transient UI, stays outside any card. -->
             <Border IsVisible="{Binding IsAddingRelation}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
                     CornerRadius="{DynamicResource PbRadiusSm}" Padding="12">
                 <StackPanel Spacing="8">
@@ -556,7 +514,6 @@
             <TextBlock IsVisible="{Binding !HasAnyRelatedRail}" Text="No related series yet." FontSize="13"
                        Foreground="{DynamicResource PbTextMutedBrush}" />
 
-            <!-- Runs the series connector now (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §5.2). -->
             <Button Classes="ghost sm" HorizontalAlignment="Right" Content="Find relations"
                     Command="{Binding FindRelationsCommand}" ToolTip.Tip="Link volumes, annuals, team-ups and event tie-ins, and ask Metron" />
 
@@ -569,9 +526,6 @@
                                   ClickCommand="{Binding OpenRelatedSeriesCommand}" />
             </Border>
 
-            <!-- Provider-sourced relations not yet in the library (docs/superpowers/specs/2026-09-18-
-                 external-metadata-full-extraction-design.md §5) - merged into this same Related tab,
-                 dimmed/badged, no click-through since there's no local series to open yet. -->
             <StackPanel Spacing="6" IsVisible="{Binding HasExternalRelationPlaceholders}">
                 <TextBlock Text="Not in your library" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextMutedBrush}" />
                 <ItemsControl ItemsSource="{Binding ExternalRelationPlaceholders}">
@@ -585,8 +539,6 @@
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock Text="{Binding RelationTypeLabel}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding TargetTitle}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                    <!-- Grand Comics Database bonds (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4): the source mark and a
-                                         link to the series' page, which is also the credit CC BY-SA asks for. -->
                                     <Border IsVisible="{Binding HasSourceLabel}" Background="{DynamicResource PbAccentSoftBrush}"
                                             CornerRadius="{StaticResource PbRadiusChip}" Padding="4,1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding SourceLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbAccentBrush}" />
@@ -613,8 +565,6 @@
                                   ClickCommand="{Binding OpenRelatedSeriesCommand}" />
             </Border>
 
-            <!-- One row per story event with a main series: the main series, then its tie-ins with their issue ranges
-                 (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §6.2). Replaces the flat Same Event rail. -->
             <ItemsControl ItemsSource="{Binding VisibleEventRows}" IsVisible="{Binding HasEventRows}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
@@ -645,16 +595,12 @@
             </Border>
         </StackPanel>
 
-        <!-- ================= DETAILS TAB (docs/superpowers/specs/2026-09-13-detail-screens-
-             redesign-design.md §3) - split into Info/Linking inner sub-tabs, each section wrapped
-             in a Border.card. ================= -->
         <StackPanel IsVisible="{Binding IsDetailsTab}" controls:Replace.On="{Binding IsDetailsTab}" Margin="0,20,0,0">
             <StackPanel Orientation="Horizontal" Spacing="20" Margin="0,0,0,16">
                 <Button Classes="tab" Classes.active="{Binding IsInfoSubTab}" Command="{Binding GoInfoSubTabCommand}" Content="Info" />
                 <Button Classes="tab" Classes.active="{Binding IsLinkingSubTab}" Command="{Binding GoLinkingSubTabCommand}" Content="Linking" />
             </StackPanel>
 
-            <!-- Info -->
             <StackPanel IsVisible="{Binding IsInfoSubTab}" Spacing="14">
                 <Border Classes="card">
                     <Grid ColumnDefinitions="*,*">
@@ -671,7 +617,6 @@
                                 <fi:SymbolIcon Symbol="BookArrowClockwise" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
                                 <TextBlock Text="READING MODE" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             </StackPanel>
-                            <!-- All seven reading modes, by the reader's own names (ReadingModeCatalog): a strict picker like the content-type one. -->
                             <pbc:SuggestBox Text="{Binding ReadingModeText}" Suggestions="{Binding ReadingModeOptions}" IsStrict="True"
                                             HorizontalAlignment="Left" MinWidth="200" FontSize="13"
                                             AutomationProperties.Name="Reading mode" ToolTip.Tip="{Binding ReadingModeDescription}" />
@@ -681,8 +626,6 @@
                     </Grid>
                 </Border>
 
-                <!-- SERIES READER DEFAULTS (docs/superpowers/specs/2026-09-21-comic-reader-flow-and-defaults-
-                     design.md §2) - set from the Reader's "Apply to series", cleared here. -->
                 <Border Classes="card">
                     <Grid ColumnDefinitions="*,*,*">
                         <StackPanel Grid.Column="0" Margin="0,0,28,0">
@@ -724,9 +667,6 @@
                     </Grid>
                 </Border>
 
-                <!-- CREDITS (docs/superpowers/specs/2026-09-13-details-tab-credits-and-fields-
-                     design.md) - fixes the hero band's "full credits ›" link, which previously
-                     navigated here to nothing. -->
                 <Border Classes="card" IsVisible="{Binding ShowCreditRoles}">
                     <StackPanel Spacing="12">
                         <StackPanel Orientation="Horizontal" Spacing="5">
@@ -759,7 +699,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ADDITIONAL DETAILS -->
                 <Border Classes="card" IsVisible="{Binding ShowAdditionalDetails}">
                     <StackPanel Spacing="10">
                         <StackPanel Orientation="Horizontal" Spacing="5">
@@ -784,13 +723,7 @@
                 </Border>
             </StackPanel>
 
-            <!-- Linking -->
             <StackPanel IsVisible="{Binding IsLinkingSubTab}" Spacing="14">
-                <!-- A native plugin's own view standing in for the External Metadata block below
-                     (design note: e.g. Cluster Library Manager's ComicVine panel for a Comic-typed
-                     series - AniList/MangaBaka/MangaDex have little to no real comic coverage).
-                     Absent whenever no such plugin is installed or it declined this series, in
-                     which case the default block below shows as it always has. -->
                 <Border Classes="card" IsVisible="{Binding ShowComicScraperDetailUi}">
                     <ContentControl Content="{Binding ComicScraperDetailView}" />
                 </Border>
@@ -813,11 +746,6 @@
                                 CornerRadius="{DynamicResource PbRadiusSm}" Padding="12">
                             <StackPanel Spacing="8">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <!-- Plugin API v2 NetSearch hook (docs/superpowers/specs/2026-09-05-plugin-
-                                         api-v2-remaining-hooks-plan.md §8) - MetadataProviderOptions is now an
-                                         instance property (was static) since it includes live plugin commands;
-                                         the item template branches on IsPlugin since a plugin entry has no
-                                         bundled BrandMark asset. -->
                                     <pbc:SuggestBox IsStrict="True" Suggestions="{Binding MetadataProviderNames}"
                                                     Text="{Binding SelectedMetadataProviderText}" Width="150" FontSize="12" />
                                     <TextBox Text="{Binding MetadataSearchQuery}" PlaceholderText="Search…" FontSize="12" Width="220" />
@@ -956,7 +884,6 @@
                         <TextBlock IsVisible="{Binding TrackerSyncStatus, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
                                    Classes="pbTextMeta" Classes.errorText="{Binding HasTrackerSyncError}" TextWrapping="Wrap"
                                    Text="{Binding TrackerSyncStatus}" />
-                        <!-- The tracker's own reply (often raw JSON) stays out of the sentence, behind Details. -->
                         <Expander Classes="errorDetails" Header="Details" IsVisible="{Binding HasTrackerSyncError}">
                             <SelectableTextBlock Text="{Binding TrackerSyncErrorDetail}" />
                         </Expander>
@@ -968,12 +895,6 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:TrackerLinkSample">
-                                    <!-- Layout C (visual-companion pass, docs/superpowers/specs/2026-09-18-per-tracker-
-                                         score-and-finish-date-design.md) - click the chip to expand a details panel
-                                         beneath the whole chip row, rather than a full card per tracker or a table.
-                                         The outer chip is now a Button (was a plain Border) so it's clickable; the
-                                         nested "✕" Button still works isolated inside it (Avalonia routes Click to the
-                                         innermost handler first, which marks the event Handled). -->
                                     <Button Classes="trackerChip" Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).ToggleTrackerLinkDetailsCommand}"
                                             CommandParameter="{Binding}" Margin="0,0,6,6">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -990,9 +911,6 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!-- Expand-on-click Score/Finish-date panel for whichever chip above is selected. Status is
-                             shown read-only here (the whole-series ReadingStatusPicker already owns editing it) -
-                             only Progress/Score/FinishDate are per-tracker editable, per the design's scope. -->
                         <Border IsVisible="{Binding SelectedTrackerLink, Converter={x:Static conv:ObjectConverters.IsNotNull}}"
                                 BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12" Margin="0,4,0,0">
                             <StackPanel Spacing="8" DataContext="{Binding SelectedTrackerLink}" x:DataType="models:TrackerLinkSample">
@@ -1048,7 +966,6 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- ================= ACTIVITY TAB ================= -->
         <StackPanel IsVisible="{Binding IsActivityTab}" controls:Replace.On="{Binding IsActivityTab}" Margin="0,20,0,0" Spacing="4">
             <TextBlock IsVisible="{Binding !HasActivity}" Text="No recent activity." FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" />
             <ItemsControl ItemsSource="{Binding Activity}">
@@ -1067,10 +984,6 @@
             </ItemsControl>
         </StackPanel>
 
-        <!-- ================= PLUGINS TAB ================= (docs/superpowers/specs/2026-09-05-
-             plugin-api-v2-remaining-hooks-plan.md §10) - CE anchors ComicInfoHtml/UI as a per-comic
-             sidebar info panel on its Library explorer; this is the adapted Paperbunkr anchor,
-             scoped to whichever single issue is currently focused. -->
         <StackPanel IsVisible="{Binding IsPluginsTab}" Margin="0,20,0,0" Spacing="12">
             <TextBlock Text="Select a single issue to see plugin info for it." FontSize="13"
                        Foreground="{DynamicResource PbTextMutedBrush}"
@@ -1090,7 +1003,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- Native plugins' issue panels (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §E). -->
             <ItemsControl ItemsSource="{Binding IssuePluginViews}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="plugins:PluginView">

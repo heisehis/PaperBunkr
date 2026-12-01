@@ -4,7 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Home's "Next in your book series" and "New books" rows (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §9).</summary>
 public class HomeBookRowsTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 10, 27, 12, 0, 0, DateTimeKind.Utc);
@@ -71,8 +70,7 @@ public class HomeBookRowsTests : IDisposable
         AddBook("S1", s, 1, BookReadingStatus.Finished, opened: Now.AddDays(-1));
         AddBook("S2", s, 2, BookReadingStatus.Abandoned);
         AddBook("S3", s, 3, BookReadingStatus.Reading);
-        AddBook("S0", s, 0); // below the finished one: not "next"
-        // S0 sorts first as a number but is not above the highest finished (1), so S3 wins over S2 (abandoned).
+        AddBook("S0", s, 0);
         Assert.Equal(new[] { "S3" }, UpNext());
     }
 

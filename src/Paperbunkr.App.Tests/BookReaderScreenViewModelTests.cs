@@ -9,13 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BookReaderScreenViewModel"/> (docs/superpowers/specs/
-/// 2026-08-09-novels-epub-pdf-support-design.md §5, Phase 2). Real regression coverage for a bug
-/// found via manual testing against a real e-book library: a chapter with zero paragraphs (a real
-/// EPUB's cover/title-page spine item, confirmed against an actual file's own &lt;guide&gt;
-/// metadata) left the reader permanently blank instead of skipping to readable content.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookReaderScreenViewModelTests : IDisposable
 {
@@ -84,18 +77,10 @@ public class BookReaderScreenViewModelTests : IDisposable
 
         var vm = CreateViewModel(bookId);
 
-        // Chapter 1 (index 0, the empty cover page) is skipped in favor of chapter 2
-        // (index 1, "The End" - EpubFixture's second chapter), which has real content.
         Assert.False(string.IsNullOrWhiteSpace(vm.CurrentChapterHtml));
         Assert.Equal("The End", vm.ChapterTitle);
     }
 
-    /// <summary>
-    /// Real regression found 2026-09-02: a cover chapter whose only content is a genuinely
-    /// resolved image (not the unresolved-reference case above) must NOT be skipped - the skip
-    /// check used to look only at Paragraphs, so a real cover image the user should actually see
-    /// was being bounced past on every single navigation, including an explicit TOC click on it.
-    /// </summary>
     [Fact]
     public void LoadBook_CoverChapterHasResolvedImage_DoesNotSkipIt()
     {
@@ -103,17 +88,10 @@ public class BookReaderScreenViewModelTests : IDisposable
 
         var vm = CreateViewModel(bookId);
 
-        // Title comes from EpubFixture's nav.xhtml entry for chap1.xhtml ("The Beginning"), not the
-        // chapter document's own internal <title> - EpubBookSource always prefers navigation titles.
         Assert.Equal("The Beginning", vm.ChapterTitle);
         Assert.Contains("data:image", vm.CurrentChapterHtml);
     }
 
-    /// <summary>
-    /// docs/superpowers/specs/2026-09-01-books-reader-screen-reader-accessibility-design.md -
-    /// <see cref="BookReaderScreenViewModel.ReadingPositionAnnouncement"/> is the live-region string
-    /// BookReaderScreen.axaml's hidden LiveSetting="Polite" TextBlock renders.
-    /// </summary>
     [Fact]
     public void RecomputeCurrentPage_OnLoad_SetsReadingPositionAnnouncementToChapterTitle()
     {
@@ -178,7 +156,7 @@ public class BookReaderScreenViewModelTests : IDisposable
         vm.LoadBook(bookId, new Paperbunkr.App.Models.BookPosition(99));
         vm.UpdateViewportSize(new Size(700, 800));
 
-        Assert.Equal("The End", vm.ChapterTitle); // clamped to the last chapter (index 1)
+        Assert.Equal("The End", vm.ChapterTitle);
     }
 
     [Fact]
@@ -218,8 +196,6 @@ public class BookReaderScreenViewModelTests : IDisposable
 
         vm.GoToChapterCommand.Execute(vm.TableOfContents[1]);
 
-        // A fresh view model (as if the book was closed and reopened) should land back on
-        // "The End" instead of the book's actual first chapter - design spec §6.
         var reopened = CreateViewModel(bookId);
         Assert.Equal("The End", reopened.ChapterTitle);
     }
@@ -249,10 +225,6 @@ public class BookReaderScreenViewModelTests : IDisposable
 
         vm.ToggleBookmarkCommand.Execute(null);
 
-        // Second toggle takes the DeleteBookmark path, which defers Bookmarks.Remove via
-        // Dispatcher.UIThread.Post (see its own doc comment - a Button.Click still routing through
-        // the Bookmarks ItemsControl can't remove its own row synchronously). Pump the dispatcher
-        // before asserting, same pattern as PreferencesScreenViewModelTests' own missing-file tests.
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.False(vm.IsCurrentPositionBookmarked);
@@ -276,15 +248,13 @@ public class BookReaderScreenViewModelTests : IDisposable
     {
         int bookId = AddBook(firstChapterEmpty: false);
         var vm = CreateViewModel(bookId);
-        vm.GoToChapterCommand.Execute(vm.TableOfContents[1]); // move off chapter 0 first
-        vm.ToggleBookmarkCommand.Execute(null); // bookmark "The End"
-        vm.GoToChapterCommand.Execute(vm.TableOfContents[0]); // move away again
+        vm.GoToChapterCommand.Execute(vm.TableOfContents[1]);
+        vm.ToggleBookmarkCommand.Execute(null);
+        vm.GoToChapterCommand.Execute(vm.TableOfContents[0]);
         vm.OpenBookmarksCommand.Execute(null);
 
         vm.GoToBookmarkCommand.Execute(vm.Bookmarks[0]);
 
-        // GoToBookmark defers IsBookmarksOpen = false via Dispatcher.UIThread.Post (see its own doc
-        // comment - a row Button.Click still routing through the Bookmarks drawer's Popup content).
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Equal("The End", vm.ChapterTitle);
@@ -301,8 +271,6 @@ public class BookReaderScreenViewModelTests : IDisposable
 
         vm.DeleteBookmarkCommand.Execute(bookmark);
 
-        // DeleteBookmark defers Bookmarks.Remove via Dispatcher.UIThread.Post (see its own doc
-        // comment - a row Button.Click still routing through the Bookmarks ItemsControl).
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.Bookmarks);
@@ -321,10 +289,31 @@ public class BookReaderScreenViewModelTests : IDisposable
         Assert.Equal("The End", vm.SearchResults[0].ChapterTitle);
         Assert.False(vm.HasNoSearchResults);
 
+        string? expectedBlock = vm.SearchResults[0].BlockId;
+        Assert.NotNull(expectedBlock);
+        string? restored = null;
+        vm.PositionRestoreRequested += id => restored = id;
+
         vm.GoToSearchResultCommand.Execute(vm.SearchResults[0]);
 
         Assert.Equal("The End", vm.ChapterTitle);
         Assert.False(vm.IsSearchOpen);
+        Assert.Equal(expectedBlock, restored);
+    }
+
+    [Fact]
+    public void FindSearchBlock_PicksTheBlockHoldingTheMatch_InDocumentOrder()
+    {
+        var blocks = new List<(string Id, string Text)>
+        {
+            ("pb-p1", "Chapter One"),
+            ("pb-p2", "The cat sat on the mat."),
+            ("pb-p3", "Later, the cat sat on the mat again."),
+        };
+
+        Assert.Equal(1, BookReaderScreenViewModel.FindSearchBlock(blocks, "The cat sat on the mat.", 4, 3, -1));
+        Assert.Equal(2, BookReaderScreenViewModel.FindSearchBlock(blocks, "Later, the cat sat on the mat again.", 11, 3, 1));
+        Assert.Equal(-1, BookReaderScreenViewModel.FindSearchBlock(blocks, "A dog barked.", 2, 3, -1));
     }
 
     [Fact]
@@ -351,9 +340,6 @@ public class BookReaderScreenViewModelTests : IDisposable
         Assert.False(vm.HasNoSearchResults);
     }
 
-    // --- Finished / ChapterCount (docs/superpowers/specs/2026-08-27-books-screen-chrome-and-home-
-    // strip-design.md) ---
-
     private Book ReadBook(int id)
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
@@ -366,7 +352,6 @@ public class BookReaderScreenViewModelTests : IDisposable
         int bookId = AddBook(firstChapterEmpty: false);
         CreateViewModel(bookId);
 
-        // The fixture EPUB has two chapters.
         Assert.Equal(2, ReadBook(bookId).ChapterCount);
     }
 
@@ -391,7 +376,6 @@ public class BookReaderScreenViewModelTests : IDisposable
         int bookId = AddBook(firstChapterEmpty: false);
         var vm = CreateViewModel(bookId);
 
-        // Page well past the end - the terminal branch is a safe no-op once there.
         for (int i = 0; i < 12; i++)
         {
             vm.NextPageCommand.Execute(null);
@@ -399,9 +383,6 @@ public class BookReaderScreenViewModelTests : IDisposable
 
         Assert.True(ReadBook(bookId).Finished);
     }
-
-    // --- Reader ergonomics settings persistence (docs/superpowers/specs/2026-09-01-books-reader-
-    // ergonomics-and-annotations-design.md) ---
 
     [Fact]
     public void LoadBook_WithNoOverride_SeedsSettingsFromGlobalAppSettingsDefaults()
@@ -478,8 +459,6 @@ public class BookReaderScreenViewModelTests : IDisposable
         {
             vm.LoadBook(secondBookId);
 
-            // Second book has no override of its own - should resolve to the (unchanged) global
-            // default, not the 26 the first book's override picked up.
             Assert.NotEqual(26, vm.Settings.FontSize);
             Assert.Null(ReadBook(secondBookId).FontSizeOverride);
             Assert.Equal(26, ReadBook(firstBookId).FontSizeOverride);
@@ -490,22 +469,6 @@ public class BookReaderScreenViewModelTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// Real bug found via manual testing 2026-09-02 (books-reader-ergonomics-and-annotations): the
-    /// reflow reader rendered a permanently blank text area, with the toolbar/chrome still showing
-    /// correct data, on any book load after the first one in a given reader-screen instance. Root
-    /// cause - LoadBook's Settings-resolution block (8 property assignments) fired the constructor's
-    /// Settings.PropertyChanged -&gt; RecomputeCurrentPage subscription, and _source?.Dispose() never
-    /// nulled the field, so on a second LoadBook call RecomputeCurrentPage's own "_source is null"
-    /// guard didn't actually stop it from running against a disposed source while _viewportSize was
-    /// already valid (this app's screens attach eagerly at startup). Fixed via _isSeedingSettings
-    /// (suppresses the recompute during that block) and explicitly nulling _source after Dispose.
-    /// This test exercises the exact reused-VM, viewport-already-set, switch-books shape that
-    /// triggered it, and asserts on the actually-visible symptom (CurrentChapterHtml content, the
-    /// real signal the WebView renders from since the books-reflow-reader-webview-redesign - this
-    /// test used to check CurrentPageParagraphs, removed in that redesign's Step 10 cleanup), not
-    /// just the override-resolution behavior the older sibling test above already covers.
-    /// </summary>
     [Fact]
     public void SwitchingBooksInTheSameReader_PopulatesTheSecondBooksHtml_NotStaleOrEmpty()
     {
@@ -527,7 +490,7 @@ public class BookReaderScreenViewModelTests : IDisposable
         {
             vm.LoadBook(secondBookId);
 
-            Assert.Equal("The Beginning", vm.ChapterTitle); // EpubFixture's default first-chapter title - proves this is book 2's real content, not book 1's stale state
+            Assert.Equal("The Beginning", vm.ChapterTitle);
             Assert.False(string.IsNullOrWhiteSpace(vm.CurrentChapterHtml));
         }
         finally
@@ -548,9 +511,6 @@ public class BookReaderScreenViewModelTests : IDisposable
         Assert.False(context.GetOrCreateAppSettings().BookReaderAutoHideChrome);
     }
 
-    // --- Highlights (docs/superpowers/specs/2026-09-01-books-reader-ergonomics-and-annotations-
-    // design.md §"Highlight selection UX") ---
-
     [Fact]
     public void PickHighlightColor_AfterASelection_CreatesAPersistedHighlight()
     {
@@ -560,9 +520,6 @@ public class BookReaderScreenViewModelTests : IDisposable
         vm.OnWebViewSelectionCompleted("pb-p1", 0, 5, "Hello", new Avalonia.Rect(0, 0, 40, 20));
         vm.PickHighlightColorCommand.Execute(BookHighlightColor.Green);
 
-        // PickHighlightColor defers IsHighlightPopupOpen = false via Dispatcher.UIThread.Post (see
-        // its own doc comment - a swatch Button.Click still routing through the highlight-color
-        // Popup's own content). The Highlights insert itself is synchronous, unaffected.
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Single(vm.Highlights);
@@ -588,8 +545,6 @@ public class BookReaderScreenViewModelTests : IDisposable
 
         vm.DeleteHighlightCommand.Execute(highlight);
 
-        // DeleteHighlight defers Highlights.Remove via Dispatcher.UIThread.Post (see its own doc
-        // comment - a row Button.Click still routing through the Highlights ItemsControl).
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         Assert.Empty(vm.Highlights);
@@ -633,12 +588,10 @@ public class BookReaderScreenViewModelTests : IDisposable
         Assert.Equal(BookHighlightColor.Pink, highlight.Color);
     }
 
-    // --- TOC grouping (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md) ---
-
     [Fact]
     public void TocGroups_NoPartTitles_EachChapterIsItsOwnUngroupedEntry()
     {
-        int bookId = AddBook(firstChapterEmpty: false); // flat nav, no parts
+        int bookId = AddBook(firstChapterEmpty: false);
         var vm = CreateViewModel(bookId);
 
         Assert.Equal(vm.TableOfContents.Count, vm.TocGroups.Count);
@@ -652,7 +605,7 @@ public class BookReaderScreenViewModelTests : IDisposable
     [Fact]
     public void TocGroups_ChaptersUnderAPart_AreGroupedTogether()
     {
-        int bookId = AddBook(firstChapterEmpty: false, withParts: true); // chap1 standalone, chap2+chap3 under "Part One"
+        int bookId = AddBook(firstChapterEmpty: false, withParts: true);
         var vm = CreateViewModel(bookId);
 
         Assert.Equal(2, vm.TocGroups.Count);
@@ -672,9 +625,6 @@ public class BookReaderScreenViewModelTests : IDisposable
         partGroup.ToggleExpandedCommand.Execute(null);
         Assert.False(partGroup.IsExpanded);
 
-        // Any navigation rebuilds TableOfContents (to refresh IsActive) and therefore TocGroups too -
-        // this is the real regression risk RebuildTocGroups' "reuse existing IsExpanded" logic guards
-        // against (a naive rebuild would silently re-expand every group on every page turn).
         vm.GoToChapterCommand.Execute(vm.TableOfContents[0]);
 
         var rebuiltPartGroup = vm.TocGroups.Single(g => g.PartTitle == "Part One");

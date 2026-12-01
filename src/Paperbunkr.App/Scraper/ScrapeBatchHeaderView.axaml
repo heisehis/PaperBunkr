@@ -7,12 +7,7 @@
              x:Class="Paperbunkr.App.Scraper.ScrapeBatchHeaderView"
              x:DataType="vm:ScrapeBatchHeaderViewModel">
 
-    <!-- docs/superpowers/specs/2026-09-13-cluster-scraper-ui-redesign-design.md §4: persists across
-         the whole scrape run via NativePluginModalHostViewModel.HeaderContent, independent of
-         whatever per-book dialog is currently swapped in below it. -->
     <UserControl.Styles>
-        <!-- Same unified button language as ComicVineMatchReviewDialogView.axaml - see that file's
-             own comment for why this is duplicated rather than shared. -->
     </UserControl.Styles>
 
     <Border Padding="0,0,0,14" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,4">

@@ -7,15 +7,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Builds the flat searchable index the Quick Open palette ranks over (docs/superpowers/specs/
-/// 2026-09-03-quick-open-command-palette-design.md). Same no-DI, own-context-per-call,
-/// <see cref="Func{PaperbunkrDbContext}"/> test-seam shape as <c>WorkspaceService</c>.
-///
-/// <see cref="BuildIndex"/> runs one projected <c>AsNoTracking</c> query per entity type - never
-/// materializes an entity, never touches a cover - so it stays single-digit-milliseconds even on a
-/// multi-thousand-issue library. Called once per palette open; not cached.
-/// </summary>
 public class QuickOpenService
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -25,13 +16,11 @@ public class QuickOpenService
     {
     }
 
-    /// <summary>Test-only seam - production always uses the default ctor (the real per-user database).</summary>
     internal QuickOpenService(Func<PaperbunkrDbContext> contextFactory)
     {
         _contextFactory = contextFactory;
     }
 
-    /// <summary>The 7 lateral shell screens, in rail order. <c>Key</c> matches <c>MainViewModel.CurrentScreen</c>.</summary>
     public static readonly IReadOnlyList<(string Key, string Label)> Screens = new[]
     {
         ("home", "Home"),
@@ -44,9 +33,6 @@ public class QuickOpenService
         ("preferences", "Preferences"),
     };
 
-    /// <summary>v1 action verbs. Each <c>Key</c> is dispatched by <c>MainViewModel.ActivateQuickOpenEntry</c>.
-    /// Scan / Backup / Check-for-updates are deliberately absent - they live on
-    /// <c>PreferencesScreenViewModel</c>, not <c>MainViewModel</c>, so they can't be invoked from here yet.</summary>
     public static readonly IReadOnlyList<(string Key, string Label, string Icon)> Actions = new[]
     {
         ("addFolder", "Add folder…", "FolderOpen"),
@@ -63,8 +49,6 @@ public class QuickOpenService
             .Select(s => new { s.Id, s.Name })
             .ToList();
 
-        // Alt / localized titles, folded into the owning series' Primary so the matcher (which only
-        // scores Primary) can find a series by any of its names in one row.
         var altTitles = context.SeriesTitles.AsNoTracking()
             .Select(t => new { t.SeriesId, t.Value })
             .ToList()

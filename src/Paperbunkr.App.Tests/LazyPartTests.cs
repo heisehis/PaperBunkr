@@ -4,11 +4,6 @@ using Paperbunkr.App.Controls;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="LazyPart"/> builds its content only while active (docs/superpowers/specs/
-/// 2026-09-19-library-scroll-smoothness-design.md §4). Under the Avalonia collection because
-/// <see cref="Border"/>/<see cref="Decorator"/> construction needs the platform bootstrap.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LazyPartTests
 {
@@ -55,7 +50,7 @@ public class LazyPartTests
         Assert.NotNull(first);
         Assert.Equal(before + 1, s_built);
 
-        part.IsActive = true; // no change: no rebuild
+        part.IsActive = true;
         Assert.Same(first, part.Child);
         Assert.Equal(before + 1, s_built);
 
@@ -98,7 +93,6 @@ public class LazyPartTests
 
         part.IsActive = true;
 
-        // Content is a Decorator child, so it sees the item through the inherited DataContext (no ContentPresenter involved).
         var child = Assert.IsType<Border>(part.Child);
         var host = new StackPanel();
         host.Children.Add(part);

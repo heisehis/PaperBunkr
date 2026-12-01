@@ -5,13 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddScheduledTaskState</c> migration (docs/superpowers/specs/2026-09-06-
-/// scheduled-tasks-and-cover-durability-design.md, Part 1): the per-task state table + the
-/// notification-level setting are created, <c>ScanFoldersOnStartup</c> is retired with its value
-/// carried into the two folder-scan task rows, and <c>Down</c> is partial (never re-adds the
-/// dropped column).
-/// </summary>
 public class AddScheduledTaskStateMigrationTests : IDisposable
 {
     private const string PriorMigration = "20260905202117_AddReadingEventLog";
@@ -57,8 +50,6 @@ public class AddScheduledTaskStateMigrationTests : IDisposable
         Assert.Equal(ScheduledRunStatus.Succeeded, reloaded.LastRunStatus);
     }
 
-    // The migration's seed statements, verbatim - re-run here against a row that has the (dormant)
-    // ScanFoldersOnStartup flag set, since a fresh migrate has no AppSettings row to read.
     private const string SeedLibraryScan =
         @"INSERT INTO ScheduledTaskStates (TaskId, Enabled, Mode, IntervalHours, DailyAtMinutes)
           SELECT 'library-scan', COALESCE((SELECT ScanFoldersOnStartup FROM AppSettings WHERE Id = 1), 0), 'Interval', 6, 0
@@ -69,7 +60,7 @@ public class AddScheduledTaskStateMigrationTests : IDisposable
     {
         using var context = CreateContext();
         context.Database.Migrate();
-        context.GetOrCreateAppSettings(); // ensure the singleton row exists
+        context.GetOrCreateAppSettings();
         context.Database.ExecuteSqlRaw("UPDATE AppSettings SET ScanFoldersOnStartup = 1 WHERE Id = 1;");
         context.Database.ExecuteSqlRaw("DELETE FROM ScheduledTaskStates WHERE TaskId = 'library-scan';");
 
@@ -87,7 +78,7 @@ public class AddScheduledTaskStateMigrationTests : IDisposable
         using var context = CreateContext();
         context.Database.Migrate();
 
-        context.Database.ExecuteSqlRaw(SeedLibraryScan); // second time - row already exists
+        context.Database.ExecuteSqlRaw(SeedLibraryScan);
 
         Assert.Single(context.ScheduledTaskStates.AsNoTracking().Where(s => s.TaskId == "library-scan"));
     }
@@ -97,7 +88,7 @@ public class AddScheduledTaskStateMigrationTests : IDisposable
     {
         using (var context = CreateContext())
         {
-            context.GetService<IMigrator>().Migrate(PriorMigration); // default is 0
+            context.GetService<IMigrator>().Migrate(PriorMigration);
         }
 
         using var final = CreateContext();
@@ -122,12 +113,12 @@ public class AddScheduledTaskStateMigrationTests : IDisposable
             var tables = context.Database
                 .SqlQueryRaw<string>("SELECT name FROM sqlite_master WHERE type='table' AND name='ScheduledTaskStates';")
                 .ToList();
-            Assert.Empty(tables); // the only thing Down() removes
+            Assert.Empty(tables);
 
             var rowCount = context.Database
                 .SqlQueryRaw<long>("SELECT COUNT(*) AS Value FROM AppSettings WHERE Id = 1")
                 .Single();
-            Assert.Equal(1, rowCount); // the singleton survives the rollback
+            Assert.Equal(1, rowCount);
         }
     }
 }

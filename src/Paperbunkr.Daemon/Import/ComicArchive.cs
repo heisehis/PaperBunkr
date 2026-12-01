@@ -9,24 +9,17 @@ using SharpCompress.Archives;
 
 namespace Paperbunkr.Daemon.Import;
 
-/// <summary>The archive can't be imported; <see cref="Reason"/> says how to blocklist the release.</summary>
 public sealed class ImportFailureException(BlocklistReason reason, string message) : Exception(message)
 {
     public BlocklistReason Reason { get; } = reason;
 }
 
-/// <summary>The fields written into an imported archive's <c>ComicInfo.xml</c>. Element names are CE's <c>ComicInfo</c> property names.</summary>
 public sealed record ComicInfoFields(string Series, string Number, string? Title, int? Year, int? Month, int? Day, string? Publisher);
 
-/// <summary>
-/// Reads, repacks and tags comic archives for import (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §6). Everything here works
-/// on a private copy in a temp folder - the downloaded file is never touched.
-/// </summary>
 public static class ComicArchive
 {
     public const string ComicInfoName = "ComicInfo.xml";
 
-    /// <summary>Archive types a comic can arrive in. PDFs and everything else (nfo, images, samples) are not comics to import here.</summary>
     public static readonly HashSet<string> ArchiveExtensions = new(StringComparer.OrdinalIgnoreCase) { ".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".cbt", ".tar" };
 
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -36,11 +29,6 @@ public static class ComicArchive
 
     public static bool IsArchive(string path) => ArchiveExtensions.Contains(Path.GetExtension(path));
 
-    /// <summary>
-    /// Produces a <c>.cbz</c> in <paramref name="tempDirectory"/> from <paramref name="sourcePath"/>: a .cbz/.zip is copied, anything else is repacked;
-    /// <paramref name="info"/> is added when the archive has no usable <c>ComicInfo.xml</c> of its own. Returns the path and the page count.
-    /// </summary>
-    /// <exception cref="ImportFailureException">The archive is corrupt, password protected, or holds no pages.</exception>
     public static (string CbzPath, int Pages) PrepareCbz(string sourcePath, string tempDirectory, ComicInfoFields? info)
     {
         Directory.CreateDirectory(tempDirectory);
@@ -75,7 +63,6 @@ public static class ComicArchive
 
             using (var zip = ZipFile.Open(output, ZipArchiveMode.Create))
             {
-                // Sequential names in natural order: pages from different folders of the source can't collide, and reading order is preserved.
                 int pageNumber = 0;
                 foreach (var page in pages.OrderBy(p => NaturalKey(p.Key!), StringComparer.Ordinal))
                 {
@@ -119,7 +106,6 @@ public static class ComicArchive
         }
     }
 
-    /// <summary>The Series and Number of an archive's own <c>ComicInfo.xml</c>, when it has one (used to match files inside a pack).</summary>
     public static (string Series, string Number)? TryReadIdentity(string archivePath)
     {
         try
@@ -144,7 +130,6 @@ public static class ComicArchive
         }
     }
 
-    /// <summary>The <c>ComicInfo.xml</c> document for the given fields, in ComicRack's element names. Only known fields are written.</summary>
     public static string BuildComicInfoXml(ComicInfoFields info)
     {
         var root = new XElement("ComicInfo");
@@ -171,7 +156,6 @@ public static class ComicArchive
         writer.Write(BuildComicInfoXml(info));
     }
 
-    /// <summary>An existing ComicInfo.xml is kept only when it already identifies the issue (has both Series and Number).</summary>
     private static bool HasUsableIdentity(string? xml)
     {
         if (string.IsNullOrWhiteSpace(xml))
@@ -190,7 +174,6 @@ public static class ComicArchive
         }
     }
 
-    /// <summary>Sort key giving natural page order: "page2" before "page10".</summary>
     private static string NaturalKey(string name) =>
         Regex.Replace(name.ToLowerInvariant(), @"\d+", m => m.Value.PadLeft(12, '0'));
 }

@@ -409,11 +409,11 @@ namespace cYo.Projects.ComicRack.Engine
 			string outPath = default(string);
 			ExportComicsQueue.AddItem(kcb, (IAsyncResult ar) =>
 			{
-				bool clearDirtyInfoFlag = setting.EmbedComicInfo && kcb.ComicInfoIsDirty; // clear the dirty flag after export if we embedded the comic info
-				bool clearDirtyBookFlag = setting.EmbedComicBook && kcb.ComicBookIsDirty; // clear the dirty flag after export if we embedded the library info
+				bool clearDirtyInfoFlag = setting.EmbedComicInfo && kcb.ComicInfoIsDirty;
+				bool clearDirtyBookFlag = setting.EmbedComicBook && kcb.ComicBookIsDirty;
                 EventHandler<BookChangedEventArgs> keepDirtyOnInfoUpdate = (s, e) =>
 				{
-					if (e.IsComicInfo) // only clear the dirty flag when info that can be dirty have changed
+					if (e.IsComicInfo)
 						clearDirtyInfoFlag = false;
 					else if (e.IsComicBook)
 						clearDirtyBookFlag = false;
@@ -445,38 +445,33 @@ namespace cYo.Projects.ComicRack.Engine
 												  select cb.FilePath).ToArray();
 
 
-					//Callback function to check if the file is already in the database, will be checked when calling Export
 					comicExporter.FileIsInDatabase = (string targetPath, string sourceFile) =>
 					{
 						if (string.IsNullOrEmpty(targetPath))
 							return false;
 
-						// If the target path is the same as the source file, we assume it's not a duplicate
 						return !targetPath.Equals(sourceFile, StringComparison.OrdinalIgnoreCase) && DatabaseManager.Database.Books.FindItemByFile(targetPath) != null;
 					};
 
-					// if the book data changes (manually) during export, we want to keep the dirty flag
-					// But only for cases when not using replaceSource, since that path will revert any changes made during export anyway. 
 					if (!isLocalAndReplaceSource)
 						kcb.BookChanged += keepDirtyOnInfoUpdate;
 
 					outPath = comicExporter.Export(CacheManager.ImagePool);
 					if (outPath != null)
 					{
-						kcb.BookChanged -= keepDirtyOnInfoUpdate; // Unsubscribe from the event before changing values to avoid clearing the clearDirtyFlag when we change the book after export
-						source = source.Where((string p) => !string.Equals(p, outPath, StringComparison.OrdinalIgnoreCase)); // source file names that differ from the new outPath
-						bool wasReplaced = isLocalAndReplaceSource || kcb.FilePath.Equals(outPath, StringComparison.OrdinalIgnoreCase); // files can be replaced by simply exporting to the same location and overwriting
+						kcb.BookChanged -= keepDirtyOnInfoUpdate;
+						source = source.Where((string p) => !string.Equals(p, outPath, StringComparison.OrdinalIgnoreCase));
+						bool wasReplaced = isLocalAndReplaceSource || kcb.FilePath.Equals(outPath, StringComparison.OrdinalIgnoreCase);
 						if (isLocalAndReplaceSource)
 						{
 							kcb.FilePath = outPath;
 							kcb.RefreshFileProperties();
-							kcb.SetInfo(comicExporter.ComicInfo, onlyUpdateEmpty: false); // info from the export is set back on the original book, discarding any (manual) changes we could have made during export.
+							kcb.SetInfo(comicExporter.ComicInfo, onlyUpdateEmpty: false);
 							kcb.LastPageRead = kcb.LastPageRead.Clamp(0, kcb.PageCount - 1);
 							kcb.CurrentPage = kcb.CurrentPage.Clamp(0, kcb.PageCount - 1);
 							if (setting.ImageProcessingSource == ExportImageProcessingSource.FromComic)
 								kcb.ColorAdjustment = default(BitmapAdjustment);
 
-							// Delete source files that are different from the new outPath, usually when combining multiple books we delete the rest of the old ones
 							foreach (string item in source)
 							{
 								ShellFile.DeleteFile(item);
@@ -499,15 +494,14 @@ namespace cYo.Projects.ComicRack.Engine
 							}
 						}
 
-						// We only want to clear the dirty flag if we replaced a file, otherwise it's a new file so clearing the flag would remove it from the original anyway
 						if (clearDirtyInfoFlag && wasReplaced)
-							kcb.ComicInfoIsDirty = false; // clear the dirty info flag since it was embeded during export
+							kcb.ComicInfoIsDirty = false;
 
                         if (clearDirtyBookFlag && wasReplaced)
-                            kcb.ComicBookIsDirty = false; // clear the dirty book flag since it was embeded during export
+                            kcb.ComicBookIsDirty = false;
                     }
 				}
-				catch (OperationCanceledException) { } //Since we cancelled don't add it as an error, just ignore it.
+				catch (OperationCanceledException) { }
 				catch
 				{
 					ExportErrors.Add(comicExporter);
@@ -533,23 +527,19 @@ namespace cYo.Projects.ComicRack.Engine
 			});
 		}
 
-		//Used to track Timers used by AddBookToFileUpdate. Makes it so it only updates in batches. Otherwise when AutoUpdateComicsFiles is true it updates as soon as a property is updated changing ComicInfoIsDirty to false and making it so that each following property will not update and the resulting file is incomplete.
 		private readonly ConcurrentDictionary<ComicBook, Timer> debounceTimers = new();
 		public void AddBookToFileUpdate(ComicBook cb, bool alwaysWrite)
 		{
 			if (cb == null || !cb.IsLinked || !cb.FileInfoRetrieved || !Settings.UpdateComicFiles || !(Settings.AutoUpdateComicsFiles || alwaysWrite))
 				return;
 
-            // Only continue when cb.ComicInfoIsDirty is true OR cb.ComicBookIsDirty and UpdateComicBookFiles are both true
             if (cb.ComicInfoIsDirty || (Settings.UpdateComicBookFiles && cb.ComicBookIsDirty))
 			{
-				// Cancel existing timer if one is running
 				if (debounceTimers.TryRemove(cb, out var t))
 					t?.Dispose();
 
 				debounceTimers[cb] = new Timer(_ =>
 				{
-					// Removes timer since it just executed
 					if (debounceTimers.TryRemove(cb, out var t))
 						t?.Dispose();
 
@@ -578,7 +568,7 @@ namespace cYo.Projects.ComicRack.Engine
 				}
 				long oldSize = cb.FileSize;
 				DateTime oldWrite = cb.FileModifiedTime;
-				cb.WriteError += writeErrorHandler; // Write error to the list of update errors to be shown in the UI.
+				cb.WriteError += writeErrorHandler;
 				if (cb.WriteInfoToFile(Settings, withRefreshFileProperties: false))
 				{
 					CacheManager.ImagePool.Pages.UpdateKeys((ImageKey key) => key.IsSameFile(cb.FilePath, oldSize, oldWrite), (ImageKey key) => key.UpdateFileInfo());
@@ -587,7 +577,7 @@ namespace cYo.Projects.ComicRack.Engine
 					cb.RefreshFileProperties();
 					cb.ComicInfoIsDirty = false;
 
-					if (Settings.UpdateComicBookFiles) // This might be ran even when only the info is dirty, so we don't want 
+					if (Settings.UpdateComicBookFiles)
 						cb.ComicBookIsDirty = false;
 				}
 			}
@@ -596,7 +586,7 @@ namespace cYo.Projects.ComicRack.Engine
 			}
 			finally
 			{
-				cb.WriteError -= writeErrorHandler; // Remove the error handler since we only want to track errors for this specific update.
+				cb.WriteError -= writeErrorHandler;
 			}
         }
 

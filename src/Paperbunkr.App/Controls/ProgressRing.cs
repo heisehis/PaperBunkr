@@ -5,11 +5,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// A small determinate progress ring (docs/superpowers/specs/2026-09-28-reading-lists-redesign-design.md §3): a full track circle and an
-/// arc from 12 o'clock clockwise for <see cref="Value"/> (0..1). Drawn, not templated - the reading-list cover rail shows one per list.
-/// Brushes come from the caller (skin resources), never literals.
-/// </summary>
 public sealed class ProgressRing : Control
 {
     public static readonly StyledProperty<double> ValueProperty =
@@ -32,7 +27,6 @@ public sealed class ProgressRing : Control
         AffectsRender<ProgressRing>(ValueProperty, StrokeThicknessProperty, ForegroundProperty, TrackBrushProperty, FillProperty);
     }
 
-    /// <summary>0..1.</summary>
     public double Value
     {
         get => GetValue(ValueProperty);
@@ -57,7 +51,6 @@ public sealed class ProgressRing : Control
         set => SetValue(TrackBrushProperty, value);
     }
 
-    /// <summary>Optional disc behind the ring (so it reads on top of a cover).</summary>
     public IBrush? Fill
     {
         get => GetValue(FillProperty);

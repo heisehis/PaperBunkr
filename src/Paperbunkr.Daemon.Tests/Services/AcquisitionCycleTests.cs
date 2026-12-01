@@ -48,7 +48,6 @@ public abstract class CycleTestBase : IDisposable
         if (comicVineKey) CredentialStore.Set(context, "ComicVine", CredentialKind.ApiKey, "CVKEY");
     }
 
-    /// <summary>A watched "Spawn" volume with wanted issues at the given store dates (null = unknown date, due now).</summary>
     protected int[] AddWanted(params DateTime?[] storeDates)
     {
         using var context = NewContext();
@@ -80,7 +79,6 @@ public abstract class CycleTestBase : IDisposable
     protected sealed class FakeIndexer : IIndexerClient
     {
         public Func<string, IReadOnlyList<IndexerRelease>> Respond { get; set; } = _ => Array.Empty<IndexerRelease>();
-        /// <summary>When set, used instead of <see cref="Respond"/> - lets a test hold a search open.</summary>
         public Func<string, Task<IReadOnlyList<IndexerRelease>>>? RespondAsync { get; set; }
         public Exception? Throw { get; set; }
         public List<string> Queries { get; } = new();
@@ -158,7 +156,7 @@ public class AcquisitionCycleTests : CycleTestBase
         Assert.Contains("cbz", candidates[0].Title);
         Assert.Equal("IdxA", candidates[0].Indexer);
         Assert.NotNull(context.WantedIssues.Single().LastSearchedAt);
-        Assert.Equal(WantedIssueStatus.Wanted, context.WantedIssues.Single().Status);   // still awaiting the user's approval
+        Assert.Equal(WantedIssueStatus.Wanted, context.WantedIssues.Single().Status);
 
         var events = Drain();
         Assert.Contains(events, e => e is CycleStartedEvent);
@@ -191,10 +189,10 @@ public class AcquisitionCycleTests : CycleTestBase
         Indexer.Queries.Clear();
 
         await NewCycle().RunAsync(manual: false, CancellationToken.None);
-        Assert.Empty(Indexer.Queries);                                   // searched moments ago
+        Assert.Empty(Indexer.Queries);
 
         await NewCycle().RunAsync(manual: true, CancellationToken.None);
-        Assert.NotEmpty(Indexer.Queries);                                // "Search now" always searches what is due
+        Assert.NotEmpty(Indexer.Queries);
     }
 
     [Fact]
@@ -228,7 +226,6 @@ public class AcquisitionCycleTests : CycleTestBase
         Assert.DoesNotContain(events, e => e is CycleCompletedEvent);
         Assert.Equal(1, cycle.ConsecutiveIndexerFailures);
 
-        // Recovery clears the alert and resets the counter.
         Indexer.Throw = null;
         await cycle.RunAsync(manual: true, CancellationToken.None);
         Assert.Equal(0, cycle.ConsecutiveIndexerFailures);
@@ -242,7 +239,7 @@ public class AcquisitionCycleTests : CycleTestBase
         AddWanted((DateTime?)null);
         Indexer.Throw = new InvalidOperationException("boom");
 
-        await NewCycle().RunAsync(manual: false, CancellationToken.None);   // must not throw
+        await NewCycle().RunAsync(manual: false, CancellationToken.None);
 
         Assert.Contains(Drain().OfType<CycleFailedEvent>(), f => f.Message.Contains("boom"));
     }
@@ -272,9 +269,9 @@ public class AcquisitionCycleTests : CycleTestBase
 
         ComicVine.IssuesByVolume[100] = new List<ComicVineIssue>
         {
-            new(1, "1", null, Now.AddDays(-400), null, null, 100),   // old gap: never auto-requested
-            new(2, "300", null, Now.Date, null, null, 100),          // due today: requested and searched
-            new(3, "301", null, Now.AddDays(21), null, null, 100),   // upcoming: requested, not yet searched
+            new(1, "1", null, Now.AddDays(-400), null, null, 100),
+            new(2, "300", null, Now.Date, null, null, 100),
+            new(3, "301", null, Now.AddDays(21), null, null, 100),
         };
         Indexer.Respond = q => q == "Spawn 300" ? new[] { Release("Spawn 300 (2026)") } : Array.Empty<IndexerRelease>();
 
@@ -323,7 +320,7 @@ public class AcquisitionCycleTests : CycleTestBase
 
         var events = Drain();
         Assert.Contains(events.OfType<DaemonAlertEvent>(), a => a.Key == AcquisitionCycle.ComicVineAlert);
-        Assert.Contains(events, e => e is CycleCompletedEvent);          // the cycle still completed
+        Assert.Contains(events, e => e is CycleCompletedEvent);
         using var check = NewContext();
         Assert.NotEmpty(check.ReleaseCandidates);
 
@@ -369,12 +366,12 @@ public class AcquisitionServiceTickTests : CycleTestBase
 
         _clock = _clock.AddMinutes(10);
         await service.TickAsync(CancellationToken.None);
-        Assert.Equal(afterFirst, Indexer.Queries.Count);            // poll interval (60 min) hasn't elapsed
+        Assert.Equal(afterFirst, Indexer.Queries.Count);
 
         _clock = _clock.AddMinutes(60);
         AddNewWantedForSecondRound();
         await service.TickAsync(CancellationToken.None);
-        Assert.True(Indexer.Queries.Count > afterFirst);            // interval elapsed, and the earlier issue is due for a re-check
+        Assert.True(Indexer.Queries.Count > afterFirst);
     }
 
     private void AddNewWantedForSecondRound()
@@ -420,15 +417,15 @@ public class AcquisitionServiceTickTests : CycleTestBase
         Indexer.Throw = new IndexerException("down");
         var service = NewService(out var cycle);
 
-        await service.TickAsync(CancellationToken.None);          // fails: 1 failure -> next wait is 2x the interval
+        await service.TickAsync(CancellationToken.None);
         Assert.Equal(1, cycle.ConsecutiveIndexerFailures);
         Indexer.Queries.Clear();
 
-        _clock = _clock.AddMinutes(70);                            // past 1x (60) but not 2x (120)
+        _clock = _clock.AddMinutes(70);
         await service.TickAsync(CancellationToken.None);
         Assert.Empty(Indexer.Queries);
 
-        _clock = _clock.AddMinutes(60);                            // now past 2x
+        _clock = _clock.AddMinutes(60);
         await service.TickAsync(CancellationToken.None);
         Assert.NotEmpty(Indexer.Queries);
     }
@@ -440,10 +437,10 @@ public class AcquisitionServiceTickTests : CycleTestBase
         Configure();
         AddWanted((DateTime?)null);
         var service = NewService(out _);
-        await service.TickAsync(CancellationToken.None);   // first scheduled run
+        await service.TickAsync(CancellationToken.None);
         Indexer.Queries.Clear();
 
-        await service.RunNowAsync(CancellationToken.None); // same instant: interval has not elapsed
+        await service.RunNowAsync(CancellationToken.None);
 
         Assert.NotEmpty(Indexer.Queries);
     }
@@ -468,10 +465,10 @@ public class AcquisitionServiceTickTests : CycleTestBase
         var service = NewService(out _);
 
         var first = service.RunNowAsync(CancellationToken.None);
-        await started.Task;                                       // the first cycle is now inside the indexer call
+        await started.Task;
 
-        await service.TickAsync(CancellationToken.None);          // must return promptly without starting a second cycle
-        var second = service.RunNowAsync(CancellationToken.None); // must wait for the first
+        await service.TickAsync(CancellationToken.None);
+        var second = service.RunNowAsync(CancellationToken.None);
         release.SetResult();
         await Task.WhenAll(first, second);
 

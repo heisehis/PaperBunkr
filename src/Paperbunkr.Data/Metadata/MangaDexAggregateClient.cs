@@ -9,18 +9,12 @@ using System.Threading.Tasks;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>One chapter MangaDex lists for a series. <see cref="Volume"/> is null for MangaDex's "none" bucket.</summary>
 public sealed record MangaDexAggregateChapter(string? Volume, string Chapter);
 
-/// <summary>
-/// The result of <c>GET /manga/{id}/aggregate</c> (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md
-/// Part 1). Shape verified live 2026-10-26: <c>{result, volumes:{&lt;vol|"none"&gt;:{volume, count, chapters:{&lt;ch&gt;:{chapter, id, isUnavailable, others[], count}}}}}</c>.
-/// </summary>
 public sealed record MangaDexAggregate(IReadOnlyList<MangaDexAggregateChapter> Chapters)
 {
     public int ChapterCount => Chapters.Count;
 
-    /// <summary>Distinct volume numbers MangaDex knows (the "none" bucket excluded).</summary>
     public IReadOnlyList<string> Volumes { get; } = Distinct(Chapters);
 
     private static IReadOnlyList<string> Distinct(IReadOnlyList<MangaDexAggregateChapter> chapters)
@@ -39,16 +33,10 @@ public sealed record MangaDexAggregate(IReadOnlyList<MangaDexAggregateChapter> C
     }
 }
 
-/// <summary>
-/// Fetches and parses MangaDex's per-series chapter list. Read-only and metadata-only, like <see cref="MangaDexMetadataProvider"/>:
-/// it shares that provider's shared HttpClient (the User-Agent MangaDex insists on) and its conservative request spacing.
-/// Throws <see cref="MetadataProviderUnavailableException"/> on a failed call, same contract as the provider.
-/// </summary>
 public sealed class MangaDexAggregateClient
 {
     private const string BaseUrl = "https://api.mangadex.org/";
 
-    /// <summary>Same ~400 ms spacing as <see cref="MangaDexMetadataProvider"/> (MangaDex allows ~5 req/s/IP); static so every call site shares one limiter.</summary>
     private static readonly TimeSpan MinRequestInterval = TimeSpan.FromMilliseconds(400);
 
     private static readonly object RateLimitLock = new();
@@ -63,7 +51,6 @@ public sealed class MangaDexAggregateClient
 
     public static readonly MangaDexAggregateClient Shared = new(MangaDexHttpClient.Shared);
 
-    /// <param name="language">An ISO 639-1 code to filter by (MangaDex's <c>translatedLanguage[]</c>); null asks for every language.</param>
     public async Task<MangaDexAggregate> FetchAsync(string mangaId, string? language, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(mangaId))
@@ -111,7 +98,6 @@ public sealed class MangaDexAggregateClient
         }
     }
 
-    /// <summary>Parses the aggregate JSON; null when it isn't an <c>ok</c> response of the expected shape. Public so a cached payload can be re-read without a call.</summary>
     public static MangaDexAggregate? Parse(string json)
     {
         try
@@ -125,7 +111,6 @@ public sealed class MangaDexAggregateClient
             }
 
             var chapters = new List<MangaDexAggregateChapter>();
-            // MangaDex sends an empty array rather than an empty object when a series has no chapters.
             if (volumes.ValueKind == JsonValueKind.Object)
             {
                 foreach (var volume in volumes.EnumerateObject())
@@ -147,7 +132,6 @@ public sealed class MangaDexAggregateClient
                         string number = chapter.Value.TryGetProperty("chapter", out var named) && named.ValueKind == JsonValueKind.String
                             ? named.GetString() ?? chapter.Name
                             : chapter.Name;
-                        // MangaDex files an unnumbered oneshot under chapter "none"; there is no number to compare against.
                         if (string.Equals(number, "none", StringComparison.OrdinalIgnoreCase))
                         {
                             continue;
@@ -166,7 +150,6 @@ public sealed class MangaDexAggregateClient
         }
     }
 
-    /// <summary>Parses a chapter or volume label into a number the way the rest of the app compares them (invariant, so "10.5" is ten and a half).</summary>
     public static bool TryParseNumber(string? text, out float number) =>
         float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
 

@@ -16,13 +16,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Insights screen's History tab (docs/superpowers/specs/2026-09-29-insights-reading-history-design.md §3):
-/// a Mihon-style list of what you've been reading - one row per series at its latest read, under day headers,
-/// with resume / open / remove. Owned by <see cref="InsightsScreenViewModel"/> as <c>History</c>, same pattern
-/// as its Stats / Recap / Goals children. All row computation is <see cref="ReadingHistoryResolver"/>; search and
-/// the type chips filter the cached result in memory, so typing never re-queries.
-/// </summary>
 public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
 {
     private readonly Action<int> _goReaderForIssue;
@@ -42,10 +35,6 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
     private bool _stale = true;
     private int _loadGeneration;
 
-    /// <param name="runInBackground">Runs the resolver off the UI thread. Tests pass a synchronous runner - the
-    /// pinned-thread headless framework can't survive a real <c>Task.Run</c> await (Event Map memory).</param>
-    /// <param name="post">Defers work one UI-dispatcher tick - reloads triggered from a row's own Remove click
-    /// must not rebuild <see cref="Items"/> while that click is still routing (CLAUDE.md routed-event rule).</param>
     public HistoryTabViewModel(
         Action<int> goReaderForIssue,
         Action<int> goDetailForSeries,
@@ -74,8 +63,6 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
         _usesDefaultRunner = runInBackground is null;
         _post = post ?? (action => Dispatcher.UIThread.Post(action));
 
-        // Handlers may fire on a background thread, and - for Remove / Clear all - synchronously inside the
-        // clicked row's routed event. Posting covers both.
         _recorder.ReadingEventRecorded += () => _post(() =>
         {
             _stale = true;
@@ -86,10 +73,8 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
         });
     }
 
-    /// <summary>Set while the History tab is the selected Insights tab (by <see cref="InsightsScreenViewModel"/>).</summary>
     public bool IsActive { get; set; }
 
-    /// <summary>Day headers (<see cref="HistoryDayHeader"/>) interleaved with rows (<see cref="HistoryRowItem"/>).</summary>
     public ObservableCollection<object> Items { get; } = new();
 
     [ObservableProperty]
@@ -120,15 +105,12 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
 
     public bool IsBooksFilter => TypeFilter == HistoryTypeFilter.Books;
 
-    /// <summary>Nothing in History at all (before any search/filter) - "Nothing read yet".</summary>
     public bool IsEmpty => IsLoaded && _rows.Count == 0;
 
-    /// <summary>History has rows but the search/chips hide them all - "No history matches".</summary>
     public bool IsFilteredEmpty => IsLoaded && _rows.Count > 0 && Items.Count == 0;
 
     public bool HasRows => _rows.Count > 0;
 
-    /// <summary>Reloads from the database if anything was recorded since the last load (or on first show).</summary>
     public void Refresh()
     {
         if (_stale)
@@ -161,7 +143,7 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
 
         if (generation != _loadGeneration)
         {
-            return; // a newer load started while this one ran
+            return;
         }
 
         _rows = rows;
@@ -217,7 +199,6 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void SetTypeFilter(HistoryTypeFilter filter) => TypeFilter = filter;
 
-    /// <summary>Row click: series or book detail. A greyed row has nowhere to go.</summary>
     [RelayCommand]
     private void OpenRow(HistoryRowItem? item)
     {
@@ -236,7 +217,6 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
         }
     }
 
-    /// <summary>▶ / Open: resume, read next, or open a PDF - same reader entry points as Home's Continue Reading.</summary>
     [RelayCommand]
     private void PlayRow(HistoryRowItem? item)
     {
@@ -255,8 +235,6 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
         }
     }
 
-    /// <summary>Hides the row's whole series from History (never from stats). The list reloads via the
-    /// recorder's event, which the constructor posts past this click's routing.</summary>
     [RelayCommand]
     private void RemoveRow(HistoryRowItem? item)
     {

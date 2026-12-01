@@ -10,11 +10,8 @@
              x:DataType="vm:PreferencesScreenViewModel">
 
     <UserControl.Styles>
-        <!-- The segmented control (All | Keyboard & mouse | Controller) reuses the Continuity screen's segToggle buttons. -->
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
 
-        <!-- docs/superpowers/specs/2026-10-04-keyboard-shortcuts-master-detail-design.md. Conflicts are shown with a small warning icon and a note in the editor pane,
-             never by colouring a row, so there is no red style here. -->
         <Style Selector="Border.ksSearch">
             <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -31,7 +28,6 @@
         </Style>
 
 
-        <!-- A list row is a Button so Enter/Space and a controller's A select it; its own hover and selection backgrounds sit on the template's presenter. -->
         <Style Selector="Button.ksRow">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -48,7 +44,6 @@
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         </Style>
 
-        <!-- Controller inputs take the badge tint, with a gamepad icon in front. -->
         <Style Selector="Border.ksNote">
             <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
@@ -56,7 +51,6 @@
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="Padding" Value="10,8" />
         </Style>
-        <!-- The "press your combination" box (docs/superpowers/specs/2026-10-03-input-service-design.md §9). -->
         <Style Selector="controls|BindingCaptureBox">
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
@@ -68,7 +62,6 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <!-- One list row: a dot when customised, the label, the first binding (+N for the rest) and a quiet warning icon when it shares a binding. -->
         <DataTemplate x:Key="ShortcutListRowTemplate" x:DataType="vm:ShortcutRowViewModel">
             <Button Classes="ksRow" Classes.sel="{Binding IsSelected}" Command="{Binding SelectCommand}"
                     AutomationProperties.Name="{Binding Label}">
@@ -90,7 +83,6 @@
             </Button>
         </DataTemplate>
 
-        <!-- A group's header (it carries the Preferences search anchor) and its rows. -->
         <DataTemplate x:Key="ShortcutListGroupTemplate" x:DataType="vm:ShortcutFilteredGroup">
             <StackPanel Spacing="2" Margin="0,0,0,12">
                 <Grid ColumnDefinitions="*,Auto" Tag="{Binding Tag}" Margin="10,6,10,4">
@@ -101,7 +93,6 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- An editable chip in the editor pane: the input, a gamepad / lock / warning icon where it applies, and a remove button (not on a fixed stick or trigger). -->
         <DataTemplate x:Key="ShortcutEditChipTemplate" x:DataType="vm:ShortcutChip">
             <Border Classes="pbChip" Classes.pad="{Binding IsPad}" Margin="0,0,6,6">
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -139,7 +130,6 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- The editor for the selected action. -->
         <DataTemplate x:Key="ShortcutEditorTemplate" x:DataType="vm:ShortcutRowViewModel">
             <StackPanel Spacing="16">
                 <StackPanel Spacing="2">
@@ -234,7 +224,6 @@
                        FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
         </StackPanel>
 
-        <!-- Wide: list and editor side by side, each scrolling on its own. Narrow (see the code-behind): the page scrolls and the editor sits under a list of fixed height. -->
         <ScrollViewer Grid.Row="1" x:Name="PageScroll" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
             <Grid x:Name="Body" ColumnDefinitions="*,16,1.3*">
                 <Border x:Name="ListPanel" Grid.Column="0" Classes="card" Padding="0">

@@ -3,12 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Maps each provider's own relation-type vocabulary onto this codebase's <see cref="RelationType"/>
-/// enum (docs/superpowers/specs/2026-09-18-external-metadata-full-extraction-design.md §5) - a
-/// best-effort lookup, not a claimed 1:1 semantic match; anything with no clean equivalent falls
-/// back to <see cref="RelationType.Other"/> rather than guessing at a closer-sounding value.
-/// </summary>
 internal static class ProviderRelationTypeMapper
 {
     private static readonly Dictionary<string, RelationType> AniList = new(System.StringComparer.OrdinalIgnoreCase)

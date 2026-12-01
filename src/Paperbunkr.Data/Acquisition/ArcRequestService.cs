@@ -4,33 +4,14 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Acquisition;
 
-/// <summary>An arc/list entry that couldn't be turned into a request, with why (shown to the user, never silently dropped).</summary>
 public sealed record UnresolvedRequest(string Series, string Number, string Reason);
 
 public sealed record ArcRequestResult(int Requested, int AlreadyTracked, IReadOnlyList<UnresolvedRequest> Unresolved);
 
-/// <summary>
-/// "Request missing" for reading lists (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §8). A list's
-/// placeholder <see cref="Issue"/>s are its missing entries. Arc sources hand back only a series name, number and year - no
-/// ComicVine ids - so each series is matched to a ComicVine volume here, and each placeholder to that volume's issue by number.
-/// The match is deliberately conservative: an ambiguous volume is reported as unresolved rather than guessed, because a wrong
-/// guess would download the wrong series.
-/// <para>
-/// A series that is already tracked keeps its own source: one tracked on Metron is read through Metron (the arc lists themselves never name a source), and a series
-/// that is not tracked yet is matched on ComicVine, as before.
-/// </para>
-/// <para>
-/// A placeholder always already has a local <see cref="Series"/> (the reading-list matcher creates one), so no series is created
-/// here. A <see cref="WatchedSeries"/> is created with <c>WatchFutureReleases = false</c>: requesting one crossover issue must never
-/// silently subscribe the user to the whole series.
-/// </para>
-/// </summary>
 public static class ArcRequestService
 {
-    /// <summary>How old a cached catalog may be before a number that isn't in it triggers one refresh (new issues appear over time).</summary>
     private static readonly TimeSpan StaleCatalog = TimeSpan.FromHours(6);
 
-    /// <summary>Bulk action for an arc-linked list (<c>Source</c> + <c>ArcId</c> set).</summary>
     public static async Task<ArcRequestResult> RequestMissingAsync(PaperbunkrDbContext context, int readingListId, IComicVineClient? comicVine, CancellationToken cancellationToken,
         Func<ComicProvider, IComicVineClient?>? clientFor = null)
     {
@@ -47,7 +28,6 @@ public static class ArcRequestService
         return await RequestPlaceholdersAsync(context, placeholders, comicVine, cancellationToken, clientFor).ConfigureAwait(false);
     }
 
-    /// <summary>Requests the given placeholder issues (one, for a per-item Request on any list; many, for a bulk one).</summary>
     public static async Task<ArcRequestResult> RequestPlaceholdersAsync(PaperbunkrDbContext context, IReadOnlyList<Issue> placeholders, IComicVineClient? comicVine, CancellationToken cancellationToken,
         Func<ComicProvider, IComicVineClient?>? clientFor = null)
     {
@@ -68,17 +48,16 @@ public static class ArcRequestService
             }
             catch (ComicVineException ex) when (ex.ApiStatusCode is not (100 or 107))
             {
-                // A per-series lookup failure (network blip, ComicVine 5xx) affects only that series.
                 unresolved.AddRange(items.Select(i => new UnresolvedRequest(series.Name, i.Number ?? "?", ex.Message)));
                 continue;
             }
 
             if (watched is null)
             {
-                continue; // ResolveWatchedSeriesAsync already recorded why
+                continue;
             }
 
-            var client = ClientFor(watched.Provider)!;      // ResolveWatchedSeriesAsync only returns a series whose source can be reached
+            var client = ClientFor(watched.Provider)!;
             var catalog = await EnsureCatalogAsync(context, watched, client, cancellationToken).ConfigureAwait(false);
             bool refreshedForMissing = false;
 
@@ -117,7 +96,6 @@ public static class ArcRequestService
     private static async Task<WatchedSeries?> ResolveWatchedSeriesAsync(PaperbunkrDbContext context, Series series, IReadOnlyList<Issue> items,
         Func<ComicProvider, IComicVineClient?> clientFor, List<UnresolvedRequest> unresolved, CancellationToken cancellationToken)
     {
-        // Already tracked: it keeps the source it was tracked with (ComicVine first when a series is somehow on both).
         var existing = context.WatchedSeries.Where(w => w.SeriesId == series.Id).OrderBy(w => w.Provider).FirstOrDefault();
         if (existing is not null)
         {
@@ -147,14 +125,9 @@ public static class ArcRequestService
             return null;
         }
 
-        // A volume already tracked under another local series is reused as-is (its link is kept).
         return WantedService.TrackVolume(context, chosen, series.Id, watchFutureReleases: false, ComicProvider.ComicVine);
     }
 
-    /// <summary>
-    /// Exact (punctuation/"the"-insensitive) name match only. Several volumes with the same name are told apart by the arc's year -
-    /// the newest volume that had already started by then; with no year, only a unique biggest run is accepted.
-    /// </summary>
     internal static ComicVineVolume? ChooseVolume(IReadOnlyList<ComicVineVolume> volumes, string seriesName, int? year, out string reason)
     {
         var exact = volumes.Where(v => SeriesNames.Same(v.Name, seriesName)).ToList();

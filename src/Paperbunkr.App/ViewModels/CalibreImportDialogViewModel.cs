@@ -12,7 +12,6 @@ using Paperbunkr.Data.Calibre;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One "looks like a book you already have" row of the Calibre import result.</summary>
 public sealed partial class CalibreReviewRow : ObservableObject
 {
     public CalibreReviewRow(CalibreReviewItem item) => Item = item;
@@ -30,10 +29,6 @@ public sealed partial class CalibreReviewRow : ObservableObject
     private string _resolution = string.Empty;
 }
 
-/// <summary>
-/// "Import from Calibre…" (docs/superpowers/specs/2026-10-27-books-slice4a-calibre-import-design.md §5): pick a Calibre library folder, optionally a
-/// read-status column, import, then settle the books that look like ones already in the library.
-/// </summary>
 public sealed partial class CalibreImportDialogViewModel : ViewModelBase
 {
     private const string NoColumn = "None";
@@ -91,7 +86,6 @@ public sealed partial class CalibreImportDialogViewModel : ViewModelBase
 
     public bool CanImport => !IsImporting && CalibreLibraryReader.IsCalibreLibrary(LibraryFolder);
 
-    /// <summary>Pre-fills the folder with Calibre's default location when it exists.</summary>
     public void Prepare()
     {
         HasResult = false;

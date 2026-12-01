@@ -2,8 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Paperbunkr.ShellThumbnails.Interop;
 
-/// <summary>BGRA pixels → a top-down 32bpp DIB section, the <c>HBITMAP</c> <c>IThumbnailProvider</c> returns
-/// (Windows takes ownership).</summary>
 internal static unsafe partial class Gdi
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -28,10 +26,10 @@ internal static unsafe partial class Gdi
         {
             Size = (uint)sizeof(BitmapInfoHeader),
             Width = image.Width,
-            Height = -image.Height, // negative = top-down rows, matching BgraImage
+            Height = -image.Height,
             Planes = 1,
             BitCount = 32,
-            Compression = 0, // BI_RGB
+            Compression = 0,
         };
 
         void* bits;

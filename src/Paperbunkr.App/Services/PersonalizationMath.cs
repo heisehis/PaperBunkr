@@ -2,16 +2,10 @@ using System;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// The pure maths behind the Personalize controls (docs/superpowers/specs/2026-11-06-personalization-design.md): the Corners slider curve, the text scale and the
-/// focus-ring stroke. No resources, no brushes, so it is unit-tested directly.
-/// </summary>
 public static class PersonalizationMath
 {
-    /// <summary>The theme defaults the slider's middle (50) reproduces.</summary>
     public const double DefaultRadius = 7, DefaultRadiusSm = 5, DefaultRadiusLg = 14;
 
-    /// <summary>The rounded end (100): double the defaults.</summary>
     private const double MaxRadius = 14, MaxRadiusSm = 10, MaxRadiusLg = 28;
 
     public const int DefaultCorners = 50;
@@ -22,7 +16,6 @@ public static class PersonalizationMath
 
     public static int NormalizeCorners(int slider) => Math.Clamp(slider, 0, 100);
 
-    /// <summary>Slider 0 = square, 50 = the theme's own radii, 100 = twice them; linear on each side of the middle.</summary>
     public static (double Radius, double RadiusSm, double RadiusLg) CornersToRadii(int slider)
     {
         slider = NormalizeCorners(slider);
@@ -32,12 +25,8 @@ public static class PersonalizationMath
             : (Round(Lerp(DefaultRadius, MaxRadius, t)), Round(Lerp(DefaultRadiusSm, MaxRadiusSm, t)), Round(Lerp(DefaultRadiusLg, MaxRadiusLg, t)));
     }
 
-    /// <summary>
-    /// The slider value that produces these three radii (within half a unit each), or null when they are not on the curve - the slider then shows "Custom".
-    /// </summary>
     public static int? RadiiToCorners(double radius, double radiusSm, double radiusLg)
     {
-        // The closest slider value on the curve, not the first within tolerance (several neighbours are within half a unit).
         int? best = null;
         double bestError = double.MaxValue;
         for (int slider = 0; slider <= 100; slider++)
@@ -54,13 +43,11 @@ public static class PersonalizationMath
         return best;
     }
 
-    /// <summary>A type-scale size at the given percent, to the nearest half point and never below 8.</summary>
     public static double ScaleFontSize(double size, int percent) =>
         Math.Max(8, Math.Round(size * NormalizeFontScale(percent) / 100.0 * 2, MidpointRounding.AwayFromZero) / 2);
 
     public static int NormalizeFocusThickness(int thickness) => Math.Clamp(thickness, 0, 2);
 
-    /// <summary>Stroke in pixels for Thin / Normal / Thick.</summary>
     public static double FocusRingStroke(int thickness) => NormalizeFocusThickness(thickness) switch
     {
         0 => 1.5,

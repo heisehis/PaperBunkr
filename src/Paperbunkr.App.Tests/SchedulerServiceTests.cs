@@ -12,12 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="SchedulerService"/> queue + concurrency + failure behaviour
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 1).
-/// Uses a real (synchronous) <see cref="ActivityService"/> and a throwaway SQLite context; the job
-/// bodies are stubs so nothing touches the real library.
-/// </summary>
 public class SchedulerServiceTests : IDisposable
 {
     private readonly string _dbPath;
@@ -81,8 +75,6 @@ public class SchedulerServiceTests : IDisposable
     [Fact]
     public void Every_finished_run_is_announced_for_the_ScheduledTaskRan_hook()
     {
-        // Plugin API 4.5 (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §B): success, failure and
-        // cancellation each announce once, with the task's own summary or error.
         var catalog = new[]
         {
             Task("good", 1, SchedulerResourceClass.Db, () => System.Threading.Tasks.Task.FromResult("3 covers rebuilt")),
@@ -120,9 +112,6 @@ public class SchedulerServiceTests : IDisposable
             return "ok";
         };
 
-        // Synchronous launch means bodies actually run serially in this test harness, so instead
-        // assert the *pump decision*: with two Db tasks + one DiskCpu, the queue starts the DiskCpu
-        // one alongside a Db one, never a second Db one.
         var catalog = new[]
         {
             Task("db1", 1, SchedulerResourceClass.Db, body("db1")),
@@ -162,7 +151,7 @@ public class SchedulerServiceTests : IDisposable
 
         scheduler.RunStartupPassForTest();
         _ran.Clear();
-        _now = _now.AddMinutes(30); // still within the 1h interval
+        _now = _now.AddMinutes(30);
         scheduler.RunDueCheckForTest();
 
         Assert.Empty(_ran);
@@ -174,7 +163,7 @@ public class SchedulerServiceTests : IDisposable
         var catalog = new[] { Task("scan", 1, SchedulerResourceClass.Db) };
         var (scheduler, activity) = Build(catalog);
 
-        using var manual = activity.StartJob(ActivityJobKind.Other, "manual scan"); // same kind, still running
+        using var manual = activity.StartJob(ActivityJobKind.Other, "manual scan");
         scheduler.RunStartupPassForTest();
 
         Assert.Empty(_ran);
@@ -193,7 +182,7 @@ public class SchedulerServiceTests : IDisposable
         };
         var (scheduler, _) = Build(catalog);
         scheduler.RunStartupPassForTest();
-        Assert.Empty(_ran); // disabled -> not run by the cycle
+        Assert.Empty(_ran);
 
         await scheduler.RunNowAsync("off");
 
@@ -223,7 +212,6 @@ public class SchedulerServiceTests : IDisposable
         var (scheduler, activity) = Build(okCatalog);
         activity.CompletionToastRequested += request => toasts.Add(request.Title);
 
-        // default AppSettings.ScheduledTaskNotificationLevel is OnlyFailures
         scheduler.RunStartupPassForTest();
         Assert.Empty(toasts);
 

@@ -4,18 +4,12 @@ using System.Text;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Builds a minimal, hand-authored valid EPUB3 file (two chapters, real nav/TOC, optional
-/// calibre:series metadata) for testing <c>EpubBookSource</c> against a real archive rather than a
-/// mock - same "generate via the real code path" precedent as <see cref="CbzFixture"/>.
-/// </summary>
 internal static class EpubFixture
 {
     public static string Create(string path, string title = "Test Novel", string author = "Ada Author", string? seriesName = null, bool firstChapterEmpty = false, bool firstChapterCoverImageOnly = false, bool withParts = false, string? extraMetadataXml = null, bool packedChapter2 = false, string? printPageList = null)
     {
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
 
-        // mimetype must be the first entry, stored (uncompressed), per the EPUB spec.
         var mimetype = zip.CreateEntry("mimetype", CompressionLevel.NoCompression);
         using (var s = mimetype.Open())
         using (var w = new StreamWriter(s, new UTF8Encoding(false)))
@@ -41,10 +35,6 @@ internal static class EpubFixture
             ? "    <item id=\"cover\" href=\"cover.jpg\" media-type=\"image/jpeg\"/>\n"
             : string.Empty;
 
-        // withParts: a 3rd chapter + a nested nav <ol> (chap1 standalone, chap2/chap3 grouped under
-        // "Part One") - real EPUB3 nav structure, exercising EpubBookSource.FlattenNavigationParts
-        // (docs/superpowers/specs/2026-09-03-books-reader-hud-redesign-design.md, TOC grouping)
-        // against an actual archive rather than a synthetic EpubNavigationItem tree.
         string chap3ManifestItem = withParts ? "    <item id=\"chap3\" href=\"chap3.xhtml\" media-type=\"application/xhtml+xml\"/>\n" : string.Empty;
         string chap3SpineItem = withParts ? "    <itemref idref=\"chap3\"/>\n" : string.Empty;
 
@@ -110,9 +100,6 @@ internal static class EpubFixture
             </html>
             """);
 
-        // Real EPUBs commonly lead with a cover/title-page spine item with no <p>/<h1>/etc at all
-        // (image-only) - firstChapterEmpty simulates that for testing the reader's chapter-skip
-        // behavior, since HtmlProseExtractor correctly yields zero paragraphs for markup like this.
         WriteEntry(zip, "OEBPS/chap1.xhtml", firstChapterEmpty || firstChapterCoverImageOnly
             ? """
             <?xml version="1.0" encoding="UTF-8"?>
@@ -158,8 +145,6 @@ internal static class EpubFixture
             </html>
             """);
 
-        // A printed edition's page list (docs/superpowers/specs/2026-10-27-books-reader-paged-scroll-modes-design.md §6.2): "nav" puts it in
-        // the EPUB 3 nav document, "ncx" in an EPUB 2 toc.ncx only.
         if (printPageList == "ncx")
         {
             WriteEntry(zip, "OEBPS/toc.ncx", """
@@ -188,14 +173,6 @@ internal static class EpubFixture
                 """);
         }
 
-        // Unlike firstChapterEmpty's cover.jpg (a deliberately *unresolved* reference - no matching
-        // manifest item or binary entry - EpubBookSource.InlineImages correctly leaves an unresolved
-        // src untouched, never inventing a broken data URI), this one is real: a manifest item plus an
-        // actual embedded binary, so the resulting chapter Html genuinely contains a "data:image" URI.
-        // Tests BookReaderScreenViewModel's chapter-skip logic distinguishing "no text and nothing to
-        // show" (still skipped) from "no text but a real image" (must NOT be skipped) - a real
-        // regression: a cover page whose only content was its now-working image still got skipped
-        // because the skip check only ever looked at Paragraphs.
         if (firstChapterCoverImageOnly)
         {
             byte[] jpegBytes = { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46 };

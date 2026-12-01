@@ -10,21 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.UiTests;
 
-/// <summary>
-/// Step 9 of docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-redesign-plan.md - "a
-/// real Narrator session against the NativeWebView-based reader... the single biggest unresolved
-/// risk the design calls out." A literal Narrator audio session isn't something this environment
-/// can drive (no computer-use access), and the plan itself says "Verify: Manual only, explicitly -
-/// this is exactly the kind of claim the earlier accessibility spec insisted can't be satisfied by
-/// code review." This doesn't try to satisfy that by code review either - it answers the same
-/// underlying question a different way, with a real launched app and real UIA queries (FlaUI/UIA3,
-/// same tooling every other screen's on-screen verification in this project already uses): does
-/// Chromium's own accessibility tree (which is what Narrator actually reads from) get exposed
-/// through Avalonia's NativeWebView hosting into the Windows UI Automation tree at all? If the
-/// chapter's real prose text shows up as a descendant AutomationElement's Name, screen readers have
-/// something to read; if the WebView is an opaque leaf with no queryable children, that's the
-/// negative result the design's own fallback (a custom AutomationPeer) exists for.
-/// </summary>
 public class BookReaderAccessibilityTests : IDisposable
 {
     private readonly AppFixture _fixture = new();
@@ -56,12 +41,6 @@ public class BookReaderAccessibilityTests : IDisposable
         context.SaveChanges();
     }
 
-    /// <summary>
-    /// A minimal, hand-authored valid EPUB3 (mirrors Paperbunkr.App.Tests/EpubFixture.cs's
-    /// structure, not shared with it directly - that class is internal to its own test project and
-    /// UiTests doesn't reference it, same isolation every other UiTests fixture in this project
-    /// already keeps). One real chapter with distinctive prose text is all Step 9's UIA probe needs.
-    /// </summary>
     private static void CreateMinimalEpub(string path)
     {
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -133,9 +112,6 @@ public class BookReaderAccessibilityTests : IDisposable
         writer.Write(content);
     }
 
-    /// <summary>Diagnostic-only: dumps ControlType/AutomationId/Name for the visible tree so a test
-    /// failure explains *what screen was actually showing*, instead of just "expected element not
-    /// found" - much cheaper than guessing at the cause blind.</summary>
     private static string DumpTree(FlaUI.Core.AutomationElements.AutomationElement element, int maxDepth, int depth = 0)
     {
         var sb = new StringBuilder();
@@ -159,15 +135,6 @@ public class BookReaderAccessibilityTests : IDisposable
         return sb.ToString();
     }
 
-    /// <summary>
-    /// A raw, unfiltered <c>FindAllChildren()</c>-based walk, deliberately NOT FlaUI's own
-    /// <c>FindFirstDescendant</c>/<c>FindAllDescendants</c> (which scope to UIA's "control view" by
-    /// default). Real finding while writing this test: <c>ReadingPositionLiveRegion</c> - a plain,
-    /// definitely-present TextBlock confirmed via <see cref="DumpTree"/> - was completely invisible
-    /// to <c>FindFirstDescendant</c> every time, control-view filtering excluding it. Since that's
-    /// exactly the kind of AT-visibility gap Step 9 is trying to catch, the actual probe below uses
-    /// this raw walk throughout rather than risk the same false negative for WebView content.
-    /// </summary>
     private static IEnumerable<FlaUI.Core.AutomationElements.AutomationElement> WalkAllRaw(FlaUI.Core.AutomationElements.AutomationElement root)
     {
         foreach (var child in root.FindAllChildren())
@@ -186,9 +153,6 @@ public class BookReaderAccessibilityTests : IDisposable
         SeedBook();
         var window = _fixture.Window;
 
-        // A truly fresh DB auto-opens the first-run Welcome overlay (same condition/fix as
-        // KeyboardShortcutDiagnosticTests.cs - this machine has real ComicRack CE installed).
-        // AppFixture only dismisses the *migration* overlay itself, not this one.
         var welcomeSkip = Retry.WhileNull(
             () => window.FindFirstDescendant(cf => cf.ByAutomationId("WelcomeSkip")),
             TimeSpan.FromSeconds(15), throwOnTimeout: false).Result;
@@ -201,8 +165,6 @@ public class BookReaderAccessibilityTests : IDisposable
             Thread.Sleep(500);
         }
 
-        // Books -> the seeded card -> "Start reading" (BookDetailScreenViewModel.ContinueLabel for
-        // a never-opened book) -> lands in BookReaderScreen on chapter 1.
         window.FindFirstDescendant(cf => cf.ByAutomationId("BooksRailButton"))!.AsButton().Invoke();
         var card = Retry.WhileNull(
             () => window.FindFirstDescendant(cf => cf.ByAutomationId("BookCard")),
@@ -217,13 +179,6 @@ public class BookReaderAccessibilityTests : IDisposable
         startReading.AsButton().Invoke();
         Thread.Sleep(2000);
 
-        // EpubFixture's chap1.xhtml real prose text - distinctive enough that a match can only come
-        // from the actual rendered chapter content, not chrome. Polls (rather than asserting once)
-        // because WebView2's real navigation + Chromium's own accessibility-tree construction are
-        // both async with no UIA-visible "ready" signal here - a single too-early query finding
-        // nothing would be a false negative, not evidence the bridge doesn't work. Uses the raw walk
-        // throughout (see WalkAllRaw's own doc comment) after confirming FlaUI's control-view-scoped
-        // FindFirstDescendant misses even a definitely-present plain TextBlock in this app.
         const string expectedProse = "dark";
         (bool Success, FlaUI.Core.AutomationElements.AutomationElement? Match) result = (false, null);
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(25);

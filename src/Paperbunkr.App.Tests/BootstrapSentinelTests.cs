@@ -4,11 +4,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BootstrapSentinel"/> (docs/superpowers/specs/2026-09-10-bootstrap-crash-
-/// sentinel-safe-mode-design.md §10) - pure state-file read/write/clear, no Avalonia bootstrap.
-/// Redirects the state path to a temp file so nothing touches the real <c>%AppData%</c>.
-/// </summary>
 public class BootstrapSentinelTests : IDisposable
 {
     private static readonly Version V031 = new(0, 3, 1, 0);
@@ -78,8 +73,6 @@ public class BootstrapSentinelTests : IDisposable
     {
         BootstrapSentinel.Record(V031);
 
-        // The first Record is a Normal-path attempt: attempts=1, so the next Evaluate (if the
-        // process crashed before Clear) is SafeMode, not GiveUp.
         Assert.Equal(BootstrapDecision.SafeMode, BootstrapSentinel.Evaluate(V031));
     }
 
@@ -111,7 +104,7 @@ public class BootstrapSentinelTests : IDisposable
         Assert.False(File.Exists(_statePath));
         Assert.Equal(BootstrapDecision.Normal, BootstrapSentinel.Evaluate(V031));
 
-        BootstrapSentinel.Clear(); // no throw on a missing file
+        BootstrapSentinel.Clear();
     }
 
     [Fact]
@@ -128,16 +121,14 @@ public class BootstrapSentinelTests : IDisposable
     [Fact]
     public void Record_UnwritablePath_DoesNotThrow()
     {
-        // A path whose parent is a file, not a directory - Directory.CreateDirectory / WriteAllText
-        // both fail. Record must swallow it.
         string parentFile = Path.Combine(Path.GetTempPath(), $"paperbunkr_bootstrap_block_{Guid.NewGuid():N}");
         File.WriteAllText(parentFile, "x");
         try
         {
             BootstrapSentinel.StatePathOverride = Path.Combine(parentFile, "bootstrap.state");
 
-            BootstrapSentinel.Record(V031);   // no throw
-            BootstrapSentinel.Clear();        // no throw
+            BootstrapSentinel.Record(V031);
+            BootstrapSentinel.Clear();
             Assert.Equal(BootstrapDecision.Normal, BootstrapSentinel.Evaluate(V031));
         }
         finally

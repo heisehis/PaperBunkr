@@ -8,11 +8,6 @@ using Avalonia.Input;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>
-/// The application-wide input service (docs/superpowers/specs/2026-10-03-input-service-design.md §5.5). Physical input arrives through the <c>Process*</c> entry points,
-/// is turned into an <see cref="InputBinding"/>, looked up in the <see cref="InputKeymap"/>, filtered by the active scopes, their <see cref="InputContext"/> and the
-/// focus-suppression rule, and delivered to registered handlers until one claims it. UI thread only.
-/// </summary>
 public sealed class InputService : IInputService
 {
     private sealed class Registration(InputScope scope, Action<InputActionEventArgs> handler, Func<InputContext>? context, long sequence)
@@ -30,17 +25,10 @@ public sealed class InputService : IInputService
     {
         public InputScope Scope { get; } = scope;
 
-        /// <summary>Live (non-dormant) registrations, newest first, each with the context it reported for this resolution (null when it has no context provider).</summary>
         public List<(Registration Registration, InputContext? Context)> Entries { get; } = registrations;
 
-        /// <summary>The handlers, newest first.</summary>
         public IEnumerable<Registration> Registrations => Entries.Select(e => e.Registration);
 
-        /// <summary>
-        /// The scope's current state: the intersection of what every live registration with a context provider reported (so a screen-level registration reporting
-        /// <see cref="InputContext.Always"/> and a canvas reporting <see cref="InputContext.PagedZoomed"/> together mean PagedZoomed), or <see cref="InputContext.Always"/>
-        /// when none has one.
-        /// </summary>
         public InputContext Context
         {
             get
@@ -66,7 +54,6 @@ public sealed class InputService : IInputService
         public void Dispose() => System.Threading.Interlocked.Exchange(ref _dispose, null)?.Invoke();
     }
 
-    /// <summary>Wraps the catalog so a registration after startup (a plugin) refreshes the keymap index.</summary>
     private sealed class ObservedCatalog(IInputActionCatalog inner, Action registered) : IInputActionCatalog
     {
         public IReadOnlyList<InputActionInfo> All => inner.All;
@@ -101,10 +88,6 @@ public sealed class InputService : IInputService
     private readonly ObservedCatalog _observedCatalog;
     private long _sequence;
 
-    /// <param name="catalog">The actions; usually <see cref="InputActionCatalog.CreateWithCoreActions"/>.</param>
-    /// <param name="store">Where the user's overrides live.</param>
-    /// <param name="probe">Decides whether the focused control suppresses hotkeys; defaults to never.</param>
-    /// <param name="log">Receives one-line warnings (a keymap that could not be saved).</param>
     public InputService(IInputActionCatalog catalog, IKeymapStore store, IInputSuppressionProbe? probe = null, Action<string>? log = null)
     {
         _catalog = catalog;
@@ -147,13 +130,9 @@ public sealed class InputService : IInputService
 
     public IInputActionCatalog Actions => _observedCatalog;
 
-    /// <summary>The thresholds and timings in force.</summary>
     public InputTuning Tuning => _keymap.Config.Tuning;
 
-    /// <summary>The live config, for the importer and Preferences; save through <see cref="SaveConfig"/> after changing it directly.</summary>
     internal KeymapConfig Config => _keymap.Config;
-
-    // ----- Avalonia entry points -----
 
     public bool ProcessKeyDown(KeyEventArgs e)
     {
@@ -217,14 +196,8 @@ public sealed class InputService : IInputService
         return claimed;
     }
 
-    /// <summary>
-    /// True when the focused control wants raw input of every kind (<see cref="InputSuppression.All"/>: a "press your combination" capture box), so a wheel turn or a thumb-button press
-    /// reaches it instead of firing an action. Ordinary text entry never suppresses the pointer.
-    /// </summary>
     private bool SuppressesPointer(object? source) =>
         _probe.GetActive(source is Visual visual ? TopLevel.GetTopLevel(visual) : null) == InputSuppression.All;
-
-    // ----- The same entry points without Avalonia event objects (what the adapters above call, and what tests drive directly) -----
 
     public bool ProcessKey(Key key, KeyModifiers modifiers) => ProcessKey(key, modifiers, null);
 
@@ -235,8 +208,6 @@ public sealed class InputService : IInputService
             return true;
         }
 
-        // Nothing took the key. If it is the plain key an "every screen" action works through (Enter, an arrow, Delete, ...) and the user has taken it off that action, it does nothing:
-        // that is what unbinding means. A key the service itself is sending on to a control (UiNavigation) is never swallowed, or an action moved to another key could not reach its control.
         return modifiers == KeyModifiers.None && suppression != InputSuppression.All && !UiNavigation.IsSending && IsUnboundCanonicalKey(key, suppression);
     }
 
@@ -260,7 +231,6 @@ public sealed class InputService : IInputService
 
     internal bool ProcessWheel(Vector delta, KeyModifiers modifiers, Func<Visual, Point>? position)
     {
-        // A horizontal swipe has to be one big delta (not accumulated sub-detent scrolling) to count as a left/right binding; an ordinary vertical wheel reports X == 0.
         if (Math.Abs(delta.X) >= Tuning.SwipeThreshold)
         {
             var direction = delta.X < 0 ? WheelDirection.Left : WheelDirection.Right;
@@ -329,8 +299,6 @@ public sealed class InputService : IInputService
     public bool Dispatch(InputAction action, InputPayload payload = default) =>
         Deliver([action], default, InputDevice.Programmatic, null, payload.Value ?? 1, payload.WheelDelta, payload.Modifiers, payload.PositionResolver, default);
 
-    // ----- Registration -----
-
     public IDisposable Register(InputScope scope, Action<InputActionEventArgs> handler, Func<InputContext>? context = null)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -338,8 +306,6 @@ public sealed class InputService : IInputService
         _registrations.Add(registration);
         return new Token(() => _registrations.Remove(registration));
     }
-
-    // ----- Binding management -----
 
     public IReadOnlyList<InputBinding> GetBindings(InputAction action) => _keymap.GetBindings(action);
 
@@ -363,18 +329,14 @@ public sealed class InputService : IInputService
 
     public IReadOnlyList<InputConflict> FindConflicts(InputAction action, InputBinding binding) => _keymap.FindConflicts(action, binding);
 
-    /// <summary>True when the user has replaced this action's default bindings.</summary>
     public bool IsCustomised(InputAction action) => _keymap.IsCustomised(action);
 
-    /// <summary>Rebuilds the index and saves, after the config was changed directly (the legacy importer).</summary>
     internal void SaveConfig()
     {
         _keymap.Rebuild();
         Save();
         BindingsChanged?.Invoke(this, EventArgs.Empty);
     }
-
-    // ----- Resolution -----
 
     private void OnCatalogRegistered()
     {
@@ -394,16 +356,12 @@ public sealed class InputService : IInputService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // A keymap that cannot be saved still works for this session; losing the write must not take the UI down.
             _log?.Invoke($"keymap.json could not be saved: {ex.Message}");
         }
     }
 
-    /// <summary>The scopes currently consulted, highest priority first, <see cref="InputScope.Global"/> last. An active modal scope hides every other non-global one.</summary>
     private List<ActiveScope> GetActiveScopes()
     {
-        // Each registration's context provider is read once here. One that reports InputContext.None is dormant (a hidden screen): it neither activates its scope
-        // nor receives anything, so a screen that is merely hidden, not destroyed, can stay registered without ever being asked.
         var active = _registrations
             .Select(r => (Registration: r, Context: r.Context?.Invoke()))
             .Where(e => e.Context != InputContext.None)
@@ -422,7 +380,6 @@ public sealed class InputService : IInputService
             active.RemoveAll(s => !s.Scope.IsGlobal && s != topModal);
         }
 
-        // Highest priority first; among equal priorities the scope registered most recently first (the screen the user has just opened).
         active.Sort((a, b) =>
         {
             int byPriority = b.Scope.Priority.CompareTo(a.Scope.Priority);
@@ -433,10 +390,6 @@ public sealed class InputService : IInputService
         static long NewestSequence(ActiveScope scope) => scope.Entries.Count > 0 ? scope.Entries[0].Registration.Sequence : -1;
     }
 
-    /// <summary>
-    /// Offers each candidate action to its handlers, highest-priority scope first, until one sets <see cref="InputActionEventArgs.Handled"/>. An action in a screen scope goes
-    /// to that scope's handlers; a Global action goes to the handlers of every active scope (highest priority first), so the active screen can refine it (Refresh, FocusSearch).
-    /// </summary>
     private bool DeliverBinding(
         InputBinding binding,
         InputDevice device,
@@ -478,7 +431,6 @@ public sealed class InputService : IInputService
                 continue;
             }
 
-            // The plain key an "every screen" action stands for already works on the focused control, so while it is bound to the action the key goes through untouched.
             if (device == InputDevice.Keyboard && info.CanonicalKey is { } canonical && binding.Kind == InputBindingKind.Key && binding.Key == canonical && binding.Modifiers == KeyModifiers.None)
             {
                 continue;
@@ -498,7 +450,6 @@ public sealed class InputService : IInputService
             return false;
         }
 
-        // Highest-priority scope first; the sort is stable, so actions in one scope keep catalog order.
         eligible = eligible.OrderByDescending(e => e.Scope.Scope.Priority).ToList();
 
         InputActionEventArgs? first = null;
@@ -528,12 +479,10 @@ public sealed class InputService : IInputService
             }
             finally
             {
-                // Dropped after observers ran: a late GetPosition call must not read a stale pointer.
                 args.Complete();
             }
         }
 
-        // Nobody took it: tell observers once, about the most specific candidate, and leave the physical event alone.
         ActionTriggered?.Invoke(this, first!);
         return false;
     }

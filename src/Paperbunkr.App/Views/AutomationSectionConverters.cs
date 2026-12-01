@@ -5,7 +5,6 @@ using FluentIcons.Common;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>IsSchedulerPaused -> the bulk-action button's icon (docs/superpowers/specs/2026-09-08-automation-tasks-redesign-design.md).</summary>
 public sealed class PauseResumeIconConverter : IValueConverter
 {
     public static readonly PauseResumeIconConverter Instance = new();
@@ -16,7 +15,6 @@ public sealed class PauseResumeIconConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>IsSchedulerPaused -> the bulk-action button's label.</summary>
 public sealed class PauseResumeLabelConverter : IValueConverter
 {
     public static readonly PauseResumeLabelConverter Instance = new();

@@ -3,16 +3,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.SmartLists;
 
-/// <summary>
-/// ComicRack's "Same X and different Y" script as a smart-list condition (docs/superpowers/specs/2026-10-11-series-checks-and-bulk-fixes-design.md §1): group the books by the
-/// values of the X attributes, drop groups of one, and keep every book of the groups where some Y attribute differs between two books (every book of every group when Y is empty,
-/// which makes "same X" a duplicate finder). Attributes are <c>|</c>-separated names; a name is a smart-list field (by enum name or label, ignoring case) and otherwise a custom value.
-/// </summary>
 internal static class SameXDifferentY
 {
     private static readonly Dictionary<string, SmartListField> FieldsByName = BuildFieldIndex();
 
-    /// <summary>The ids of the books in <paramref name="library"/> that sit in a flagged group. Needs <see cref="Issue.CustomValues"/> loaded for custom-value attributes.</summary>
     public static HashSet<int> Compute(IReadOnlyList<Issue> library, string? x, string? y)
     {
         var flagged = new HashSet<int>();
@@ -42,7 +36,6 @@ internal static class SameXDifferentY
 
         foreach (List<Issue> members in groups.Values.Where(g => g.Count >= 2))
         {
-            // With no Y every book of a group of two or more is returned; otherwise only a group where some attribute takes two different values.
             if (ys.Length == 0 || ys.Any(name => members.Select(m => Resolve(name, m) ?? "None").Distinct(StringComparer.Ordinal).Skip(1).Any()))
             {
                 flagged.UnionWith(members.Select(m => m.Id));
@@ -52,7 +45,6 @@ internal static class SameXDifferentY
         return flagged;
     }
 
-    /// <summary>The attribute's value as text, or null when the book has no such attribute (not a field, and no custom value of that name).</summary>
     private static string? Resolve(string name, Issue issue)
     {
         if (FieldsByName.TryGetValue(name, out SmartListField field))
@@ -75,7 +67,6 @@ internal static class SameXDifferentY
     private static string[] Split(string? list) =>
         (list ?? string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    /// <summary>Name and label of every field that has a flat selector (the four series figures and the like are computed elsewhere and left out).</summary>
     private static Dictionary<string, SmartListField> BuildFieldIndex()
     {
         var index = new Dictionary<string, SmartListField>(StringComparer.OrdinalIgnoreCase);

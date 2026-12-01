@@ -4,21 +4,13 @@ using Avalonia.Media.Imaging;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Least-recently-used cache of decoded bitmaps bounded by <b>bytes</b>, for the caches that hand one shared full-thumbnail
-/// <see cref="Bitmap"/> to several long-lived view models (<see cref="CoverImageCache"/>, <see cref="BookCoverImageCache"/>).
-/// Replaces their 5,000-entry <see cref="LruCache{TKey,TValue}"/> (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md
-/// §4.2): a count bound let the whole library's covers stay decoded at once. Like that cache, eviction only drops this cache's
-/// reference and <b>never disposes</b> (a still-displayed <c>Image</c> may hold the bitmap); <see cref="NativeBitmapPressure"/>
-/// makes the collector reclaim dropped ones promptly. The newest entry is always kept. Thread-safe.
-/// </summary>
 public sealed class BitmapByteCache<TKey> where TKey : notnull
 {
     private sealed record Entry(TKey Key, Bitmap Bitmap, long Bytes);
 
     private readonly object _gate = new();
     private readonly long _budgetBytes;
-    private readonly LinkedList<Entry> _lru = new(); // front = most recently used
+    private readonly LinkedList<Entry> _lru = new();
     private readonly Dictionary<TKey, LinkedListNode<Entry>> _map = new();
     private long _bytes;
 
@@ -59,10 +51,8 @@ public sealed class BitmapByteCache<TKey> where TKey : notnull
         return false;
     }
 
-    /// <summary>Adds or replaces <paramref name="key"/>'s bitmap and marks it most recently used.</summary>
     public void Add(TKey key, Bitmap bitmap) => Add(key, bitmap, GridCoverCache.EstimateBytes(bitmap));
 
-    /// <summary>Same as <see cref="Add(TKey,Bitmap)"/> with an explicit size, for tests that use tiny stand-in bitmaps.</summary>
     public void Add(TKey key, Bitmap bitmap, long bytes)
     {
         NativeBitmapPressure.Track(bitmap);
@@ -78,7 +68,6 @@ public sealed class BitmapByteCache<TKey> where TKey : notnull
             _map[key] = _lru.AddFirst(new Entry(key, bitmap, bytes));
             _bytes += bytes;
 
-            // Always keep the entry just added, even if it alone exceeds the budget.
             while (_bytes > _budgetBytes && _lru.Count > 1)
             {
                 DropLastLocked();
@@ -102,7 +91,6 @@ public sealed class BitmapByteCache<TKey> where TKey : notnull
         }
     }
 
-    /// <summary>Drops least-recently-used entries until at most <paramref name="targetBytes"/> remain (memory-pressure trim). Never disposes.</summary>
     public void Trim(long targetBytes)
     {
         lock (_gate)

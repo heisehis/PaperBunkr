@@ -3,21 +3,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// End-to-end fixture test against the real "Hook Coverage" sample plugin - closes the "no live
-/// sample plugin exercises this hook" gap docs/superpowers/specs/2026-09-05-plugin-api-v2-remaining-
-/// hooks-plan.md flagged for BookOpened/ReaderResized/Editor/Books/NewBooks/ParseComicPath/
-/// NetSearch/ConfigScript/ComicInfoHtml/ComicInfoUI/QuickOpenHtml/QuickOpenUI/DrawThumbnailOverlay -
-/// every one of the 8 remaining wired hooks plus the 3 net-new UI-surface hooks. Discovers and
-/// compiles it for real via <see cref="PluginEngine"/>, then invokes each hook against fixture data
-/// to prove its typed payload actually arrives (not just that the script compiles), same convention
-/// as <see cref="DuplicateFinderPluginTests"/>.
-///
-/// <see cref="PluginsRoot"/> is scoped to this plugin's own subfolder for the same reason
-/// <see cref="DuplicateFinderPluginTests"/> already documents on its own copy of this property - a
-/// sibling sample plugin's commands must never get counted alongside this one's fixed "13 entries"
-/// assertion.
-/// </summary>
 public sealed class HookCoveragePluginTests
 {
     private static string PluginsRoot => Path.Combine(AppContext.BaseDirectory, "SamplePlugins", "HookCoverage");
@@ -34,8 +19,6 @@ public sealed class HookCoveragePluginTests
     {
         var engine = DiscoverEngine();
 
-        // 14 manifest entries minus the ConfigScript one, which is diverted into the Editor
-        // Probe command's own Configure property (PluginEngine.Discover), not added to AllCommands.
         Assert.Equal(13, engine.AllCommands.Count);
         Assert.All(engine.AllCommands, c => Assert.False(c.IsBroken));
 

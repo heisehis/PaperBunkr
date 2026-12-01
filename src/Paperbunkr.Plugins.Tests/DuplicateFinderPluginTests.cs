@@ -3,23 +3,8 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// End-to-end fixture test against the real "Duplicate Finder" sample plugin (docs/superpowers/
-/// specs/2026-08-24-plugin-api-v2-design.md §7/§9) - the "one real test plugin" the Beta bar asks
-/// for. Discovers and compiles it for real via <see cref="PluginEngine"/>, then exercises all
-/// three of its hooks (Startup/Library/CreateBookList) against fixture data.
-///
-/// <see cref="PluginsRoot"/> is scoped to this plugin's own subfolder, not the shared
-/// <c>SamplePlugins</c> root - real bug found + fixed when <c>PythonHelloPluginTests</c>
-/// (docs/superpowers/specs/2026-08-30-python-plugin-scripting-design.md) was added alongside it
-/// under that shared root: this class's own hardcoded command count and its
-/// <c>Assert.Single(results)</c> against the shared <c>Startup</c> hook both started failing the
-/// moment a second sample plugin's Startup command existed anywhere under it.
-/// </summary>
 public sealed class DuplicateFinderPluginTests
 {
-    // Scoped to this plugin's own subfolder (not the shared SamplePlugins root) so a sibling sample
-    // plugin's commands never get counted alongside this one's fixed "3 commands" assertions.
     private static string PluginsRoot => Path.Combine(AppContext.BaseDirectory, "SamplePlugins", "DuplicateFinder");
 
     private static PluginEngine DiscoverEngine(FakePluginEnvironment.FakeApplication? app = null)
@@ -53,16 +38,13 @@ public sealed class DuplicateFinderPluginTests
     [Fact]
     public async Task Library_hook_flags_a_selected_issue_that_has_a_duplicate_elsewhere_in_the_library()
     {
-        // Matches real usage (docs/superpowers/specs/2026-08-24-plugin-api-v2-design.md §5):
-        // Paperbunkr's Library grid has no multi-select, so Books is always the single
-        // right-clicked issue - the script compares it against the whole library, not Books itself.
         var app = new FakePluginEnvironment.FakeApplication
         {
             Library = new List<Issue>
             {
                 new() { Id = 1, SeriesId = 10, Number = "1" },
-                new() { Id = 2, SeriesId = 10, Number = "1" }, // duplicate of #1
-                new() { Id = 3, SeriesId = 10, Number = "2" }, // unique
+                new() { Id = 2, SeriesId = 10, Number = "1" },
+                new() { Id = 3, SeriesId = 10, Number = "2" },
             },
         };
         var engine = DiscoverEngine(app);
@@ -80,23 +62,20 @@ public sealed class DuplicateFinderPluginTests
     [Fact]
     public async Task Library_hook_checks_every_book_in_a_multi_issue_selection()
     {
-        // Now that Library has a real multi-selection model (docs/superpowers/specs/
-        // 2026-08-24-library-multiselect-slice1-design.md), Books can carry more than one issue -
-        // confirms each one is checked against the library independently, not just the first.
         var app = new FakePluginEnvironment.FakeApplication
         {
             Library = new List<Issue>
             {
                 new() { Id = 1, SeriesId = 10, Number = "1" },
-                new() { Id = 2, SeriesId = 10, Number = "1" }, // duplicate of #1
+                new() { Id = 2, SeriesId = 10, Number = "1" },
                 new() { Id = 3, SeriesId = 20, Number = "5" },
-                new() { Id = 4, SeriesId = 20, Number = "5" }, // duplicate of #3
-                new() { Id = 5, SeriesId = 30, Number = "9" }, // unique, not selected
+                new() { Id = 4, SeriesId = 20, Number = "5" },
+                new() { Id = 5, SeriesId = 30, Number = "9" },
             },
         };
         var engine = DiscoverEngine(app);
 
-        var selection = new List<Issue> { app.Library[0], app.Library[2] }; // issues #1 and #3, both have duplicates
+        var selection = new List<Issue> { app.Library[0], app.Library[2] };
         var results = await engine.InvokeAsync(PluginHooks.Library, env => new BooksHookGlobals { Environment = env, Books = selection });
 
         var result = Assert.Single(results);
@@ -128,9 +107,6 @@ public sealed class DuplicateFinderPluginTests
     [Fact]
     public async Task CreateBookList_hook_returns_one_group_per_series_and_number_that_repeats()
     {
-        // Upgraded to the grouped shape (docs/superpowers/specs/2026-09-05-plugin-grouped-review-
-        // and-scan-alerts-design.md §5) - #1/#2 form the one real duplicate group, #3 is unique
-        // (never grouped, since GroupBy only keeps groups with more than one book).
         var app = new FakePluginEnvironment.FakeApplication
         {
             Library = new List<Issue>

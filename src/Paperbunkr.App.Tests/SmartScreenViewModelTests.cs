@@ -9,15 +9,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises the Smart Lists results grid (docs/superpowers/specs/
-/// 2026-08-09-smart-lists-results-view-design.md) - previously untested, since
-/// <see cref="SmartScreenViewModel"/> only ever surfaced <c>MatchCountLabel</c>. Redirects
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite file, matching
-/// <see cref="ReaderScreenViewModelTests"/>'s pattern - <see cref="SmartScreenViewModel"/> has no
-/// injected context-factory seam. Runs under <see cref="AvaloniaTestCollection"/> since cover
-/// brushes/images need a real Skia platform.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SmartScreenViewModelTests : IDisposable
 {
@@ -82,7 +73,7 @@ public class SmartScreenViewModelTests : IDisposable
     {
         CreateSeriesWithIssues("Series One", "1", "2");
         CreateSeriesWithIssues("Series Two", "1");
-        int listId = CreateSmartList("Everything"); // zero conditions -> matches every issue
+        int listId = CreateSmartList("Everything");
 
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         vm.LoadSmartList(listId);
@@ -97,7 +88,7 @@ public class SmartScreenViewModelTests : IDisposable
     {
         CreateSeriesWithIssues("Series One", "1", "2");
         CreateSeriesWithIssues("Series Two", "1");
-        int listId = CreateSmartList("Everything"); // zero conditions -> matches every issue
+        int listId = CreateSmartList("Everything");
 
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         await vm.EnsureListLoadedAsync();
@@ -161,7 +152,7 @@ public class SmartScreenViewModelTests : IDisposable
 
         var expectedColorA = FirstStopColor(SeriesCardSample.CoverBrushFor("Series A"));
         var expectedColorB = FirstStopColor(SeriesCardSample.CoverBrushFor("Series B"));
-        Assert.NotEqual(expectedColorA, expectedColorB); // sanity: the two series really do differ
+        Assert.NotEqual(expectedColorA, expectedColorB);
 
         foreach (var result in vm.Results)
         {
@@ -187,10 +178,6 @@ public class SmartScreenViewModelTests : IDisposable
         Assert.Equal(seriesId, navigatedSeriesId);
     }
 
-    /// <summary>
-    /// P6 follow-up (docs/paperbunkr-todo.md): the sidebar "▾ Maintenance" caret in MainWindow.axaml
-    /// used to be a plain unbound TextBlock that looked like a collapse toggle but did nothing.
-    /// </summary>
     [Fact]
     public void ToggleMaintenance_FlipsIsMaintenanceExpanded()
     {
@@ -204,12 +191,7 @@ public class SmartScreenViewModelTests : IDisposable
         Assert.True(vm.IsMaintenanceExpanded);
     }
 
-    // SeriesCardSample.CoverBrushFor hands out shared *Immutable* gradient brushes on purpose (perf
-    // PR #90; a mutable brush built off the UI thread crashes the compositor), so match the
-    // IGradientBrush contract that both LinearGradientBrush and ImmutableLinearGradientBrush satisfy.
     private static Color FirstStopColor(IBrush brush) => Assert.IsAssignableFrom<IGradientBrush>(brush).GradientStops[0].Color;
-
-    // --- SmartList Engine v2 (docs/superpowers/specs/2026-08-28-smartlist-engine-v2-design.md) ---
 
     [Fact]
     public void RootGroup_AddConditionAndAddGroup_MutateTheTree_AndAGroupCanBeRemoved()
@@ -254,7 +236,7 @@ public class SmartScreenViewModelTests : IDisposable
         vm.RootGroup!.AddConditionCommand.Execute(null);
 
         var row = vm.RootGroup.Conditions[0];
-        Assert.False(row.IsAllPropertiesField); // starts on SeriesName
+        Assert.False(row.IsAllPropertiesField);
 
         row.SelectedField = row.FieldOptions.Single(f => f.Field == Paperbunkr.Data.Entities.SmartListField.AllProperties);
 
@@ -274,7 +256,6 @@ public class SmartScreenViewModelTests : IDisposable
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         vm.CreateNewCommand.Execute(null);
 
-        // Root AND: SeriesName contains "Zenith"  AND  child OR( SeriesName is "Zenith A" , SeriesName is "Zenith B" )
         var root = vm.RootGroup!;
         root.AddConditionCommand.Execute(null);
         root.Conditions[0].SelectedField = root.Conditions[0].FieldOptions.Single(f => f.Field == Paperbunkr.Data.Entities.SmartListField.SeriesName);
@@ -283,7 +264,7 @@ public class SmartScreenViewModelTests : IDisposable
 
         root.AddGroupCommand.Execute(null);
         var child = root.ChildGroups[0];
-        Assert.True(child.IsOr); // "Add group" seeds an OR group
+        Assert.True(child.IsOr);
         child.AddConditionCommand.Execute(null);
         child.AddConditionCommand.Execute(null);
         child.Conditions[0].Value = "Zenith A";
@@ -291,7 +272,6 @@ public class SmartScreenViewModelTests : IDisposable
 
         vm.SaveCommand.Execute(null);
 
-        // Reload fresh and confirm the tree + evaluation survived.
         var reloaded = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         reloaded.LoadSmartList(vm.CustomLists.Single().Id);
         Assert.Single(reloaded.RootGroup!.ChildGroups);
@@ -302,9 +282,6 @@ public class SmartScreenViewModelTests : IDisposable
         Assert.Equal(new[] { zenithA, zenithB }.OrderBy(x => x), matchedSeries);
     }
 
-    // --- Delete a custom list (docs/superpowers/specs/2026-08-22-delete-functionality-design.md) ---
-
-    /// <summary>This test fixture's DB only calls <c>context.Database.EnsureCreated()</c> (bare EF Core schema creation), not the app's own <c>PaperbunkrDb.EnsureCreated</c> which additionally seeds the real system smart lists - so a test needing one present has to seed it directly.</summary>
     private static int SeedSystemList(string name)
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -328,17 +305,17 @@ public class SmartScreenViewModelTests : IDisposable
     [Fact]
     public void DeleteConfirm_Trigger_RequiresTwoClicks_ThenRemovesTheCustomList()
     {
-        SeedSystemList("All Series"); // something to fall back to once the active custom list is gone
+        SeedSystemList("All Series");
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         vm.CreateNewCommand.Execute(null);
         var summary = vm.CustomLists.Single();
         Assert.NotNull(summary.DeleteConfirm);
 
         summary.DeleteConfirm!.TriggerCommand.Execute(null);
-        Assert.Single(vm.CustomLists); // still armed, not yet deleted
+        Assert.Single(vm.CustomLists);
 
         summary.DeleteConfirm.TriggerCommand.Execute(null);
-        TestDispatcher.Drain(); // the sidebar refresh is deferred one dispatcher tick, see SmartScreenViewModel
+        TestDispatcher.Drain();
         Assert.Empty(vm.CustomLists);
 
         using var context = PaperbunkrDb.CreateContext();
@@ -350,15 +327,15 @@ public class SmartScreenViewModelTests : IDisposable
     {
         SeedSystemList("All Series");
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
-        vm.CreateNewCommand.Execute(null); // becomes active
+        vm.CreateNewCommand.Execute(null);
         var summary = vm.CustomLists.Single();
 
         summary.DeleteConfirm!.TriggerCommand.Execute(null);
         summary.DeleteConfirm.TriggerCommand.Execute(null);
-        TestDispatcher.Drain(); // the sidebar refresh is deferred one dispatcher tick, see SmartScreenViewModel
+        TestDispatcher.Drain();
 
         Assert.Empty(vm.CustomLists);
-        Assert.Equal("All Series", vm.ListName); // fell back to the built-in list, not a blank screen
+        Assert.Equal("All Series", vm.ListName);
     }
 
     [Fact]
@@ -369,17 +346,14 @@ public class SmartScreenViewModelTests : IDisposable
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         var summary = vm.BuiltInLists.Concat(vm.MaintenanceLists).First(l => l.Id == systemListId);
 
-        Assert.Null(summary.DeleteConfirm); // no delete affordance exists for a system list at all
+        Assert.Null(summary.DeleteConfirm);
         using var verifyContext = PaperbunkrDb.CreateContext();
         Assert.True(verifyContext.SmartLists.Any(l => l.Id == systemListId));
     }
 
-    // --- Grouped Review overlay (docs/superpowers/specs/2026-09-05-plugin-grouped-review-and-scan-alerts-design.md §3) ---
-
     private string? _originalPluginRoot;
     private string? _pluginRoot;
 
-    /// <summary>Redirects plugin discovery to a temp folder (same seam <c>PluginScanAlertServiceTests</c> uses) and writes one CreateBookList command grouping <paramref name="groupSeriesIds"/>'s issues by series - one group per distinct series id passed in.</summary>
     private PluginHostService AttachGroupedPlugin(SmartScreenViewModel vm, out TestPluginApplication app)
     {
         _originalPluginRoot = PluginPaths.RootDirectory;
@@ -440,7 +414,7 @@ public class SmartScreenViewModelTests : IDisposable
             Assert.Empty(vm.Results);
             var row = Assert.Single(vm.GroupedReviewRows);
             Assert.Equal(2, row.Books.Count);
-            Assert.Equal(issueIds[0], row.SelectedKeepIssueId); // g.First().Id per the fixture script above
+            Assert.Equal(issueIds[0], row.SelectedKeepIssueId);
         }
         finally
         {
@@ -466,7 +440,7 @@ public class SmartScreenViewModelTests : IDisposable
             await vm.SelectListCommand.ExecuteAsync(Assert.Single(vm.PluginLists));
             var row = Assert.Single(vm.GroupedReviewRows);
 
-            Assert.Equal(1, vm.GroupedReviewDeleteCount); // 2 books, 1 kept -> 1 to delete
+            Assert.Equal(1, vm.GroupedReviewDeleteCount);
             Assert.True(vm.HasGroupedReviewDeletions);
 
             row.IsSkipped = true;
@@ -474,7 +448,7 @@ public class SmartScreenViewModelTests : IDisposable
             Assert.False(vm.HasGroupedReviewDeletions);
 
             row.IsSkipped = false;
-            row.SelectKeepCommand.Execute(row.Books[1]); // switch the kept book - count unchanged, still 1
+            row.SelectKeepCommand.Execute(row.Books[1]);
             Assert.Equal(1, vm.GroupedReviewDeleteCount);
             Assert.Equal(row.Books[1].Id, row.SelectedKeepIssueId);
         }
@@ -508,20 +482,15 @@ public class SmartScreenViewModelTests : IDisposable
             var skipRow = vm.GroupedReviewRows.Single(r => r.Books.Any(b => b.Id == skipIds[0]));
             skipRow.IsSkipped = true;
 
-            await vm.ResolveAllCommand.ExecuteAsync(null); // arm
+            await vm.ResolveAllCommand.ExecuteAsync(null);
             Assert.True(vm.IsResolveArmed);
-            await vm.ResolveAllCommand.ExecuteAsync(null); // confirm
+            await vm.ResolveAllCommand.ExecuteAsync(null);
 
             using var verifyContext = PaperbunkrDb.CreateContext();
-            Assert.False(verifyContext.Issues.Any(i => i.Id == resolveIds[1])); // the non-kept copy in the resolved group is gone
-            Assert.True(verifyContext.Issues.Any(i => i.Id == resolveIds[0])); // the kept copy survives
-            Assert.True(verifyContext.Issues.Any(i => i.Id == skipIds[0])); // skipped group untouched
+            Assert.False(verifyContext.Issues.Any(i => i.Id == resolveIds[1]));
+            Assert.True(verifyContext.Issues.Any(i => i.Id == resolveIds[0]));
+            Assert.True(verifyContext.Issues.Any(i => i.Id == skipIds[0]));
             Assert.True(verifyContext.Issues.Any(i => i.Id == skipIds[1]));
-            // Not asserting on IsGroupedReviewOpen's final state here: production code re-runs the
-            // command against the real (now-updated) library after resolving, but this test's fake
-            // IApplication.Library is a static snapshot that doesn't reflect the delete, so the
-            // re-run artifact-groups the still-present-in-the-fake books again - a limitation of
-            // keeping TestPluginApplication a plain in-memory list, not a real bug.
         }
         finally
         {

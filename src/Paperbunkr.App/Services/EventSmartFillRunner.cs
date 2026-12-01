@@ -35,11 +35,6 @@ public sealed class EventSmartFillRunner
         }, ct);
     }
 
-    /// <summary>
-    /// Keeps the provider issue lists this run fetched under the event's own verified arc ids (continuity map M4 §1), so the map can show
-    /// missing issues without fetching again. Disputed identities (an <c>IdentityConflict</c>) aren't saved for ComicVine. Best effort:
-    /// a failure here never fails Smart fill.
-    /// </summary>
     private static void SaveArcLists(PaperbunkrDbContext db, int eventId, EventEvidenceCache cache)
     {
         try
@@ -74,7 +69,6 @@ public sealed class EventSmartFillRunner
         var result = await Task.Run(() =>
         {
             using var db = ContextFactory();
-            // Passing an explicit selection is safe only after deciding automatic eligibility in this proposal.
             return EventEnrichmentService.Apply(db, proposal, chosen, operation, ct);
         }, ct).ConfigureAwait(false);
         return result with { Skipped = result.Skipped.Concat(skipped).ToArray() };

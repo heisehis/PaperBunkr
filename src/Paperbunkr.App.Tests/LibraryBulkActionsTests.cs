@@ -16,10 +16,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Library bulk actions (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md): the action catalog, selection pruning/invert,
-/// and each new command. Same temp-SQLite harness as <see cref="LibraryContextMenuBuilderTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryBulkActionsTests : IDisposable
 {
@@ -53,8 +49,6 @@ public class LibraryBulkActionsTests : IDisposable
         {
         }
     }
-
-    // ===================== Harness =====================
 
     private static int SeedSeries(string name, ContentType contentType = ContentType.Comic, params (string Number, string? Format)[] issues)
     {
@@ -128,14 +122,11 @@ public class LibraryBulkActionsTests : IDisposable
         }
     }
 
-    // ===================== Catalog =====================
-
     [Fact]
     public void KeyActions_AreAllRegisteredLibraryActions_WithUniqueDefaultBindings()
     {
         var catalog = InputActionCatalog.CreateWithCoreActions();
 
-        // Every selection action the Library catalog can run has an input-service action, with a keyboard default and a Library scope.
         foreach (var (inputActionId, _) in LibraryActionCatalog.KeyActions)
         {
             var info = catalog.Find(inputActionId);
@@ -144,11 +135,9 @@ public class LibraryBulkActionsTests : IDisposable
             Assert.NotEmpty(info.Defaults);
         }
 
-        // No two Library actions share a default (the bindings themselves are checked for conflicts across the whole keymap elsewhere).
         var defaults = catalog.All.Where(i => i.Scope.Name == InputScope.Library.Name).SelectMany(i => i.Defaults).ToList();
         Assert.Equal(defaults.Count, defaults.Distinct().Count());
 
-        // The star shortcuts are Alt+Shift+digit - Avalonia's own gesture parser reads a bare "3" as Key.Tab, so the digit keys must be spelled D0-D5.
         Assert.Equal(InputBinding.ForKey(Key.D3, KeyModifiers.Alt | KeyModifiers.Shift), Assert.Single(catalog.Find(InputActionIds.LibraryRate3)!.Defaults));
         Assert.DoesNotContain(defaults, d => d.Kind == InputBindingKind.Key && d.Key == Key.Tab);
     }
@@ -248,8 +237,6 @@ public class LibraryBulkActionsTests : IDisposable
         Assert.False(new LibraryActionCatalog(vm).TryGetKeyCommand(InputActionIds.LibraryReveal, out _, out _));
     }
 
-    // ===================== Selection =====================
-
     [Fact]
     public void Search_PrunesSelectedItemsItHides()
     {
@@ -294,8 +281,6 @@ public class LibraryBulkActionsTests : IDisposable
         Assert.False(first.IsSelected);
     }
 
-    // ===================== Rating =====================
-
     [Fact]
     public void MyRating_SetsEveryBook_OneUndoRestoresAll_AndQueuesWriteBack()
     {
@@ -310,15 +295,12 @@ public class LibraryBulkActionsTests : IDisposable
         Assert.All(ids, id => Assert.Equal(4f, IssueOf(id).Rating));
         Assert.Equal(ids.OrderBy(i => i), _writeBacks.OrderBy(i => i));
 
-        // The ✓ appears only once every targeted book shares the value.
         rating = Flatten(Menu(vm, vm.IssueList.Rows.First())).Single(e => e.Header == "Rate 2");
         Assert.True(rating.Children!.Single(c => c.Header == "4 Stars").IsChecked);
 
         Assert.NotNull(vm.History.Undo(PaperbunkrDb.CreateContext));
         Assert.All(ids, id => Assert.Null(IssueOf(id).Rating));
     }
-
-    // ===================== Mark read up to here =====================
 
     [Fact]
     public void ReadUpToHere_MarksEarlierIssuesInRunOrder_NotSpecialsOrLater()
@@ -339,8 +321,6 @@ public class LibraryBulkActionsTests : IDisposable
         Assert.False(IsRead("1", "Annual"));
     }
 
-    // ===================== Series setters =====================
-
     [Fact]
     public void SeriesSetters_ApplyToEverySelectedSeries()
     {
@@ -357,8 +337,6 @@ public class LibraryBulkActionsTests : IDisposable
         Assert.Equal(ContentType.Manga, context.Series.Find(a)!.ContentType);
         Assert.Equal(ContentType.Manga, context.Series.Find(b)!.ContentType);
     }
-
-    // ===================== Files =====================
 
     [Fact]
     public void CopyFilePaths_OnePerLine_InDisplayOrder_SkippingFileless()
@@ -389,8 +367,6 @@ public class LibraryBulkActionsTests : IDisposable
         var expected = vm.IssueList.Rows.Where(r => r.Number != "2").Select(r => $@"C:\comics\alpha{r.Number}.cbz");
         Assert.Equal(string.Join(Environment.NewLine, expected), copied);
     }
-
-    // ===================== Copy / Paste / Clear Data =====================
 
     [Fact]
     public void PasteData_TickedFieldsOnly_EmptyClears_ListsReplaced_OneUndo()
@@ -524,8 +500,6 @@ public class LibraryBulkActionsTests : IDisposable
         Assert.DoesNotContain(again.Groups.SelectMany(g => g.Fields), f => f.Label is "Content Type" or "Status" or "Reading Status");
     }
 
-    // ===================== Merge series =====================
-
     [Fact]
     public void MergeDialog_DefaultsToMostIssues_AndCountsDuplicates()
     {
@@ -589,7 +563,7 @@ public class LibraryBulkActionsTests : IDisposable
 
         using var verifyContext = PaperbunkrDb.CreateContext();
         Assert.Null(verifyContext.Series.Find(source));
-        Assert.Equal(8, verifyContext.Issues.Count()); // 4 target rows + 4 source rows moved; only numbered #1 was removed.
+        Assert.Equal(8, verifyContext.Issues.Count());
         Assert.Equal(8, verifyContext.Issues.Count(i => i.SeriesId == target));
         Assert.Equal(1, verifyContext.Issues.Count(i => i.SeriesId == target && i.Number == "1"));
     }
@@ -643,8 +617,6 @@ public class LibraryBulkActionsTests : IDisposable
         Assert.Equal(new[] { targetPath, sourcePath }.OrderBy(p => p), verify.Issues.Select(i => i.FilePath!).OrderBy(p => p));
     }
 
-    // ===================== Show in List =====================
-
     [Fact]
     public void ShowInList_ListsReadingListsAndCollectionsHoldingTheBookOrItsSeries()
     {
@@ -677,8 +649,6 @@ public class LibraryBulkActionsTests : IDisposable
         var child = Assert.Single(Menu(vm, vm.IssueList.Rows.Single()).Single(e => e.Header == "Show in List").Children!);
         Assert.False(child.IsEnabled);
     }
-
-    // ===================== Re-read from file =====================
 
     [Fact]
     public void Rescan_OverwritesFromEmbeddedComicInfo()

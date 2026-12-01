@@ -2,13 +2,6 @@ using System.Threading;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Cheap process-wide counters for the Library scroll/cover pipeline (docs/superpowers/specs/
-/// 2026-09-19-library-scroll-smoothness-design.md, "Goals and how they are measured"). Plain
-/// <see cref="Interlocked"/> increments, always on: one uncontended atomic add per event is far
-/// below anything measurable next to a decode or a layout pass. Read by the dev-only
-/// <c>Paperbunkr.ScrollHarness</c> and by tests; nothing in the app's behavior depends on them.
-/// </summary>
 internal static class CoverPipelineStats
 {
     private static long s_cacheHits;
@@ -26,50 +19,36 @@ internal static class CoverPipelineStats
     private static long s_panelMeasurePasses;
     private static long s_panelRealizeChanges;
 
-    /// <summary>Harness-only: artificial per-decode delay in milliseconds (a slow disk or a cold cache), applied by both the legacy and the grid decoder. 0 in the app.</summary>
     public static int SimulatedDecodeDelayMs { get; set; }
 
-    /// <summary>Harness-only: send every cover through the original full-size shared-cache path, to measure it against the grid pipeline. False in the app.</summary>
     public static bool ForceLegacyCoverPath { get; set; }
 
     public static long CacheHits => Interlocked.Read(ref s_cacheHits);
 
-    /// <summary>Requests that found nothing in memory and had to go to the decode path.</summary>
     public static long CacheMisses => Interlocked.Read(ref s_cacheMisses);
 
-    /// <summary>Decodes that actually began (deduplicated per cover).</summary>
     public static long DecodesStarted => Interlocked.Read(ref s_decodesStarted);
 
-    /// <summary>Finished decodes painted onto a live <c>Image</c>.</summary>
     public static long DecodesApplied => Interlocked.Read(ref s_decodesApplied);
 
-    /// <summary>Finished decodes whose container had already been recycled (or that came back empty) - work nobody saw.</summary>
     public static long DecodesWasted => Interlocked.Read(ref s_decodesWasted);
 
-    /// <summary>Of <see cref="DecodesWasted"/>: the container had been recycled to another cover (generation mismatch).</summary>
     public static long WastedStale => Interlocked.Read(ref s_wastedStale);
 
-    /// <summary>Of <see cref="DecodesWasted"/>: the decode came back empty (missing file, dropped from the queue).</summary>
     public static long WastedEmpty => Interlocked.Read(ref s_wastedEmpty);
 
-    /// <summary>Requests handed to the grid decode queue.</summary>
     public static long GridRequests => Interlocked.Read(ref s_gridRequests);
 
-    /// <summary>Total decode time, in microseconds, over <see cref="TimedDecodes"/> decodes.</summary>
     public static long DecodeMicros => Interlocked.Read(ref s_decodeMicros);
 
-    /// <summary>Total time requests waited in the queue before a worker picked them up, in microseconds.</summary>
     public static long QueueWaitMicros => Interlocked.Read(ref s_queueWaitMicros);
 
     public static long TimedDecodes => Interlocked.Read(ref s_timedDecodes);
 
-    /// <summary>Entrance-animation <c>DispatcherTimer</c>s started (scroll recycling should not arm any).</summary>
     public static long EntranceTimersArmed => Interlocked.Read(ref s_entranceTimersArmed);
 
-    /// <summary>Times the wrap panel ran <c>MeasureOverride</c>.</summary>
     public static long PanelMeasurePasses => Interlocked.Read(ref s_panelMeasurePasses);
 
-    /// <summary>Times the wrap panel's realized row range actually changed (containers realized or recycled).</summary>
     public static long PanelRealizeChanges => Interlocked.Read(ref s_panelRealizeChanges);
 
     public static void CacheHit() => Interlocked.Increment(ref s_cacheHits);
@@ -101,7 +80,6 @@ internal static class CoverPipelineStats
 
     public static void PanelRealizeChanged() => Interlocked.Increment(ref s_panelRealizeChanges);
 
-    /// <summary>Zeroes every counter (harness/tests, between scenarios).</summary>
     public static void Reset()
     {
         Interlocked.Exchange(ref s_cacheHits, 0);

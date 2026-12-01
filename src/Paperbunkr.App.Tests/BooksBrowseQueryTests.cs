@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The Books screen's filter / sort / group as pure functions (docs/superpowers/specs/2026-10-27-books-slice2a-browse-shelves-design.md §2-3).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksBrowseQueryTests
 {
@@ -23,8 +22,6 @@ public class BooksBrowseQueryTests
         };
 
     private static string[] Titles(IEnumerable<BookCardSample> cards) => cards.Select(c => c.Title).ToArray();
-
-    // ---- tabs ----
 
     [Fact]
     public void TabCounts_CountEachStatus_AndIgnoreGhosts()
@@ -61,8 +58,6 @@ public class BooksBrowseQueryTests
         Assert.Equal(new[] { "Dune Messiah" }, Titles(BooksBrowseQuery.Filter(all, new BooksBrowseOptions(Search: "Herbert", Tab: BooksStatusTab.Finished))));
     }
 
-    // ---- original axes behave as before ----
-
     [Fact]
     public void Sort_OriginalAxes_KeepTheirBehaviour()
     {
@@ -73,12 +68,10 @@ public class BooksBrowseQueryTests
 
         Assert.Equal(new[] { "Alpha", "Beta", "Gamma" }, Titles(BooksBrowseQuery.Sort(all, BooksSortField.Title, SortDirection.Ascending)));
         Assert.Equal(new[] { "Gamma", "Beta", "Alpha" }, Titles(BooksBrowseQuery.Sort(all, BooksSortField.Title, SortDirection.Descending)));
-        Assert.Equal(new[] { "Alpha", "Gamma", "Beta" }, Titles(BooksBrowseQuery.Sort(all, BooksSortField.Author, SortDirection.Ascending))); // blank author first, as before
+        Assert.Equal(new[] { "Alpha", "Gamma", "Beta" }, Titles(BooksBrowseQuery.Sort(all, BooksSortField.Author, SortDirection.Ascending)));
         Assert.Equal(new[] { "Alpha", "Gamma", "Beta" }, Titles(BooksBrowseQuery.Sort(all, BooksSortField.RecentlyAdded, SortDirection.Ascending)));
         Assert.Equal(new[] { "Alpha", "Beta", "Gamma" }, Titles(BooksBrowseQuery.Sort(all, BooksSortField.LastOpened, SortDirection.Ascending)));
     }
-
-    // ---- new axes: missing values last in both directions ----
 
     [Theory]
     [InlineData(SortDirection.Ascending, new[] { "Low", "High", "None1", "None2" })]
@@ -118,8 +111,6 @@ public class BooksBrowseQueryTests
         Assert.Equal(new[] { "A1", "A3", "Z1", "Z2", "Loose" }, Titles(BooksBrowseQuery.Sort(series, BooksSortField.SeriesOrder, SortDirection.Ascending)));
         Assert.Equal(new[] { "A3", "A1", "Z2", "Z1", "Loose" }, Titles(BooksBrowseQuery.Sort(series, BooksSortField.SeriesOrder, SortDirection.Descending)));
     }
-
-    // ---- grouping ----
 
     [Fact]
     public void Group_SeriesAndAuthor_KeepFallbackBucketsLast_AndOnlySeriesCarriesAnId()
@@ -183,8 +174,6 @@ public class BooksBrowseQueryTests
         Assert.Equal(new[] { "New", "Old", "Unknown author" }, groups.Select(g => g.Header));
     }
 
-    // ---- series gaps ----
-
     [Fact]
     public void AddGhosts_FillsTheHoles_InSlotUnderSeriesOrder_AndAtTheEndOtherwise()
     {
@@ -216,7 +205,6 @@ public class BooksBrowseQueryTests
         var unnumbered = Card("B?", series: "T", seriesId: 2);
         var all = new[] { one, three, loose, unnumbered };
 
-        // Only the Finished book is visible here, but #2 is still the hole between 1 and 3 among what is owned.
         var groups = BooksBrowseQuery.Group(new[] { one }, BooksGroupField.Series, BooksSortField.Title);
         BooksBrowseQuery.AddGhosts(groups, all, BooksSortField.Title, SortDirection.Ascending);
         Assert.Contains(groups[0].Items, c => c.IsGhost && c.GhostLabel == "#2");
@@ -236,18 +224,16 @@ public class BooksBrowseQueryTests
         Assert.Equal("#3 missing", ghost.Title);
     }
 
-    // ---- A-Z rail ----
-
     [Fact]
     public void Alphabet_FilesByTitleOrAuthor_SkipsArticles_AndFindsTheFirstItem()
     {
         var cards = new[] { Card("The Hobbit", "Tolkien"), Card("Emma", "Austen"), Card("1984", "Orwell") };
-        var sortedByTitle = BooksBrowseQuery.Sort(cards, BooksSortField.Title, SortDirection.Ascending); // 1984, Emma, The Hobbit
+        var sortedByTitle = BooksBrowseQuery.Sort(cards, BooksSortField.Title, SortDirection.Ascending);
 
         var index = BooksAlphabet.Build(sortedByTitle, Array.Empty<BookCardGroup>(), grouped: false, BooksSortField.Title).ToDictionary(e => e.Letter, e => e.HasItems);
-        Assert.True(index["H"]);   // "The Hobbit" files under H
+        Assert.True(index["H"]);
         Assert.True(index["E"]);
-        Assert.True(index["#"]);   // 1984
+        Assert.True(index["#"]);
         Assert.False(index["T"]);
         Assert.Equal(27, index.Count);
 
@@ -255,7 +241,7 @@ public class BooksBrowseQueryTests
         Assert.Equal(0, BooksAlphabet.FirstBookIndex(sortedByTitle, BooksSortField.Title, "#"));
         Assert.Equal(-1, BooksAlphabet.FirstBookIndex(sortedByTitle, BooksSortField.Title, "Z"));
 
-        var byAuthor = BooksBrowseQuery.Sort(cards, BooksSortField.Author, SortDirection.Ascending); // Austen, Orwell, Tolkien
+        var byAuthor = BooksBrowseQuery.Sort(cards, BooksSortField.Author, SortDirection.Ascending);
         Assert.Equal(2, BooksAlphabet.FirstBookIndex(byAuthor, BooksSortField.Author, "T"));
     }
 
@@ -273,10 +259,8 @@ public class BooksBrowseQueryTests
         Assert.True(BooksAlphabet.Applies(false, BooksGroupField.None, BooksSortField.Author));
         Assert.False(BooksAlphabet.Applies(false, BooksGroupField.None, BooksSortField.Rating));
         Assert.True(BooksAlphabet.Applies(true, BooksGroupField.Series, BooksSortField.Rating));
-        Assert.False(BooksAlphabet.Applies(true, BooksGroupField.Status, BooksSortField.Title)); // Status headers are not alphabetical
+        Assert.False(BooksAlphabet.Applies(true, BooksGroupField.Status, BooksSortField.Title));
     }
-
-    // ---- progress ----
 
     [Fact]
     public void BookProgress_CombinesChapterAndFraction_AndFinishedIsOne()

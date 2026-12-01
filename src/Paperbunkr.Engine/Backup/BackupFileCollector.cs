@@ -5,9 +5,6 @@ using cYo.Common.IO;
 
 namespace cYo.Projects.ComicRack.Engine.Backup
 {
-	/// <summary>
-	/// Collects backup files from multiple locations.
-	/// </summary>
 	internal class BackupFileCollector
 	{
 		public IEnumerable<BackupFileEntry> CollectFiles(IEnumerable<BackupLocation> locations)

@@ -7,13 +7,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Step 1 of the reader-pipeline plan (docs/superpowers/specs/2026-09-08-reader-decode-cache-
-/// prefetch-pipeline-plan.md): the keep-open <see cref="IComicAccessorSession"/> off the default
-/// 7z.dll engine. Verifies the session reads the same bytes the stateless
-/// <see cref="cYo.Projects.ComicRack.Engine.IO.Provider.ImageProvider.GetByteImage"/> path
-/// returns, in and out of order, from a single held-open handle.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SevenZipAccessorSessionTests : IDisposable
 {
@@ -86,8 +79,6 @@ public class SevenZipAccessorSessionTests : IDisposable
         Assert.Null(session.ReadEntryBytes("nope_not_here.png"));
     }
 
-    // --- rev-3 addendum: 7z COM thread affinity (design §15 #1) --------------------------------
-
     [Fact]
     public void Session_EveryComCall_RunsOnOneThread_DistinctFromCaller()
     {
@@ -96,9 +87,8 @@ public class SevenZipAccessorSessionTests : IDisposable
 
         CbzFixture.Create(_cbzPath, pageCount: 8);
         using var provider = OpenProvider();
-        using var session = provider.TryOpenReaderSession()!; // open() marshals to the COM thread
+        using var session = provider.TryOpenReaderSession()!;
 
-        // Reads from several different calling threads must all land on the same COM thread.
         var callerThreads = new ConcurrentDictionary<int, byte>();
         Parallel.ForEach(new[] { 0, 5, 2, 7, 1, 4 }, i =>
         {

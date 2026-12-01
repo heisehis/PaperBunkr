@@ -10,13 +10,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// A continuity's Overview. The code-behind only handles dragging posters in the Custom wall (docs/superpowers/specs/2026-09-28-continuity-
-/// screen-redesign-design.md, F2): a press on a poster that moves a few pixels starts a drag, and dropping on another poster puts the
-/// dragged series in that poster's place. The pointer handlers tunnel so the poster's own Button can't swallow the press; the reorder
-/// itself (and its deferred reload) is <see cref="ContinuityPageViewModel.MoveSeriesTo"/>. Ctrl+←/→ on a focused poster is the keyboard
-/// equivalent, bound in the XAML.
-/// </summary>
 public partial class ContinuityOverviewView : UserControl
 {
     private static readonly DataFormat<SeriesCardSample> DragFormat = DataFormat.CreateInProcessFormat<SeriesCardSample>("paperbunkr-continuity-series");
@@ -71,9 +64,9 @@ public partial class ContinuityOverviewView : UserControl
         _dragging = true;
         try
         {
-            var data = new DataTransfer();          // disposed by Avalonia when the drag completes
+            var data = new DataTransfer();
             data.Add(DataTransferItem.Create(DragFormat, card));
-            await DragDrop.DoDragDropAsync(pressed, data, DragDropEffects.Move);     // the drag has to start from the press
+            await DragDrop.DoDragDropAsync(pressed, data, DragDropEffects.Move);
         }
         finally
         {

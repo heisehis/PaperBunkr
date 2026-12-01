@@ -16,7 +16,6 @@ public class IssueReadStateResolverTests
         Assert.True(issue.HasBeenRead());
     }
 
-    /// <summary>Ports CE's own documented `// HACK` (ComicBook.MarkAsRead) - index 0 over a 1-page count would be 0%, not "read".</summary>
     [Fact]
     public void MarkAsRead_SinglePageIssue_UsesOutOfBoundsHackValue_AndStillReadsAsRead()
     {

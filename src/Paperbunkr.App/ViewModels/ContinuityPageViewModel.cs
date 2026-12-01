@@ -22,16 +22,8 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One continuity's page (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Continuity page"): the hero (stats,
-/// GCD chip, Continue, Add series, Manage), Needs attention, Series as runs or a custom-ordered wall, Events in order, and Compare &amp;
-/// merge. The member list loads synchronously so every edit shows at once (ported from the old screen's Continuities part, behaviour
-/// unchanged); the overview - runs, stats, events, attention, Continue - is worked out off the UI thread and applied when it arrives.
-/// Writes go through <see cref="ContinuityResolver"/>, the same calls the Related tab uses.
-/// </summary>
 public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.ContextMenus.IContextMenuProvider
 {
-    /// <summary>Automatic / Custom per continuity, for the session (the design's F2; nothing is stored). Per page, and the app has one.</summary>
     private readonly Dictionary<int, bool> _customOrder = new();
 
     private readonly ContinuityScreenNavigation _nav;
@@ -53,7 +45,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
     [NotifyPropertyChangedFor(nameof(HasPublisher))]
     private string _publisher = string.Empty;
 
-    /// <summary>The universe's own designation ("Earth-616") when Metron knows it; shown as a chip beside the stats.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDesignation))]
     private string _designation = string.Empty;
@@ -81,21 +72,17 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
 
     public bool HasPublisher => !string.IsNullOrWhiteSpace(Publisher);
 
-    /// <summary>More/less on the hero's description (clamped to 3 lines).</summary>
     [ObservableProperty]
     private bool _isDescriptionExpanded;
 
     [RelayCommand]
     private void ToggleDescription() => IsDescriptionExpanded = !IsDescriptionExpanded;
 
-    /// <summary>The member series in their stored order (<c>ContinuityMembership.SortOrder</c>), each card carrying its note.</summary>
     public ObservableCollection<SeriesCardSample> Members { get; } = new();
 
     public bool HasNoMembers => ContinuityId is not null && Members.Count == 0;
 
     public string SeriesHeader => $"Series · {Members.Count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)}";
-
-    // --- Load ---
 
     public void Load(int continuityId)
     {
@@ -130,7 +117,7 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
             MetronUniverseLabel = null;
             MetronUniverseSeries.Clear();
             IsCustomOrder = _customOrder.GetValueOrDefault(continuityId);
-            _deleteConfirm?.Cancel();          // an armed delete never carries over to another continuity
+            _deleteConfirm?.Cancel();
             ClearOverview();
         }
 
@@ -140,8 +127,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
 
     private void RefreshMembers(PaperbunkrDbContext context, int continuityId)
     {
-        // Membership in SortOrder order, then the series re-queried with their issues so the posters show real counts, covers and
-        // progress rings. Each card carries its membership note.
         var memberships = ContinuityResolver.GetMemberships(context, continuityId);
         var seriesIds = memberships.Select(m => m.SeriesId).ToList();
         var withIssues = context.Series.Include(s => s.Issues).Where(s => seriesIds.Contains(s.Id)).ToDictionary(s => s.Id);
@@ -162,7 +147,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         RebuildPosters();
     }
 
-    /// <summary>Reloads after an edit here: the page, its overview, and the sidebar's counts.</summary>
     private void Reload()
     {
         if (ContinuityId is int id)
@@ -171,8 +155,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
             _nav.SidebarChanged();
         }
     }
-
-    // --- Overview (off the UI thread) ---
 
     [ObservableProperty]
     private string _statsLine = string.Empty;
@@ -215,13 +197,11 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         if (entity is not null) _nav.OpenEntity(entity.Kind, entity.Id, ContinuityId);
     }
 
-    /// <summary>Key characters / teams: open this continuity's map featuring them (M5 §5).</summary>
     [RelayCommand] private void OpenEntityOnMap(OverviewEntity? entity)
     {
         if (entity is not null) _nav.OpenMapFeaturing(entity.Kind, entity.Id);
     }
 
-    /// <summary>Right-click / Menu key on a Key characters / Key teams tile: Open, Open on the map, Show in Library.</summary>
     public IReadOnlyList<Paperbunkr.App.ContextMenus.ContextMenuEntry>? BuildContextMenu(object? target)
     {
         if (target is not ViewModels.EntityPages.EntityTileItem tile) return null;
@@ -268,7 +248,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
 
     private ContinuityOverview? _overview;
 
-    /// <summary>The most recent overview load - tests await it.</summary>
     internal Task OverviewTask { get; private set; } = Task.CompletedTask;
 
     private Task LoadOverviewAsync()
@@ -357,7 +336,7 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
             if (changed && generation == _overviewGeneration && ContinuityId == continuityId)
                 await LoadOverviewAsync();
         }
-        catch { /* Provider enrichment is best-effort and must never prevent the local overview. */ }
+        catch {  }
     }
 
     [RelayCommand]
@@ -419,7 +398,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         RebuildPosters();
     }
 
-    /// <summary>Runs and Standalone from the overview (until it arrives, every member is Standalone), and the Custom wall.</summary>
     private void RebuildPosters()
     {
         var cards = Members.ToDictionary(c => c.SeriesId);
@@ -473,8 +451,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         OnPropertyChanged(nameof(HasStandalone));
     }
 
-    // --- Hero actions ---
-
     [RelayCommand]
     private void ContinueReading()
     {
@@ -502,17 +478,11 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         }
     }
 
-    /// <summary>Manage → Delete continuity: the same two-click confirm as the sidebar row (the menu item's label arms, then confirms).</summary>
     public TwoStepConfirm DeleteConfirm => _deleteConfirm ??= new TwoStepConfirm(() => DeleteContinuityCommand.Execute(null),
         idleLabel: "Delete continuity", armedLabel: "Confirm delete continuity?");
 
     private TwoStepConfirm? _deleteConfirm;
 
-    /// <summary>
-    /// "Create reading list ▸" (docs/superpowers/specs/2026-09-28-reading-lists-build-from-events-design.md §2): <c>"story"</c> reads the
-    /// continuity map left to right (events in chronology order, issues between them by date); <c>"publication"</c> is every member-series
-    /// issue by release date. Either way the list stays linked to this continuity so it can be rebuilt.
-    /// </summary>
     [RelayCommand]
     private void CreateReadingList(string? order)
     {
@@ -544,12 +514,9 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         _nav.GoToReadingList(listId);
     }
 
-    // --- Needs attention ---
-
     [RelayCommand]
     private void OpenDuplicates() => _nav.OpenSuggestions(null);
 
-    /// <summary>Accept a connection from the flyout: creates exactly the suggested relation. Deferred - the row is in the list this rebuilds.</summary>
     [RelayCommand]
     private void AcceptConnection(OverviewConnection? connection)
     {
@@ -569,7 +536,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         });
     }
 
-    /// <summary>"Not connected": never suggested or inferred again. Deferred like <see cref="AcceptConnection"/>.</summary>
     [RelayCommand]
     private void DismissConnection(OverviewConnection? connection)
     {
@@ -589,7 +555,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         });
     }
 
-    /// <summary>Adds a series the continuity's events pull in. Deferred - the row is in the flyout list this rebuilds.</summary>
     [RelayCommand]
     private void AddOutsideSeries(OutsideSeriesRowViewModel? series)
     {
@@ -632,7 +597,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         var ids = OutsideSeries.Where(row => row.IsSelected).Select(row => row.SeriesId).Distinct().ToList();
         if (ids.Count == 0) return;
 
-        // Yield once so the Flyout button's routed click completes before its content is rebuilt.
         await Task.Yield();
         try
         {
@@ -825,9 +789,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         catch (Exception ex) { _nav.Notify("Couldn't add Metron series", ex.Message); }
     }
 
-    // --- Events in order ---
-
-    /// <summary>A row opens its event. Deferred: opening swaps the whole page the row lives in.</summary>
     [RelayCommand]
     private void OpenEvent(OverviewEventRow? row)
     {
@@ -851,7 +812,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         });
     }
 
-    /// <summary>The row's Map button: the event on its Map tab. Deferred like <see cref="OpenEvent"/>.</summary>
     [RelayCommand]
     private void OpenEventMap(OverviewEventRow? row)
     {
@@ -867,8 +827,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
     {
         if (related is not null) { int id = related.EventId; Dispatcher.UIThread.Post(() => _nav.OpenEvent(id)); }
     }
-
-    // --- Series order: Automatic (runs) or Custom (the stored order, dragged) ---
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAutomaticOrder), nameof(OrderLabel))]
@@ -892,7 +850,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
     [RelayCommand]
     private void UseCustomOrder() => IsCustomOrder = true;
 
-    /// <summary>Drag-and-drop in the Custom wall: puts <paramref name="card"/> at <paramref name="targetIndex"/> and saves the order.</summary>
     public void MoveSeriesTo(SeriesCardSample card, int targetIndex)
     {
         if (ContinuityId is not int continuityId)
@@ -920,10 +877,9 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
             ContinuityResolver.SetMembershipOrder(context, continuityId, ordered);
         }
 
-        Dispatcher.UIThread.Post(Reload);        // the drop target / focused poster is in the wall this rebuilds
+        Dispatcher.UIThread.Post(Reload);
     }
 
-    /// <summary>Keyboard equivalent of dragging one slot earlier (Ctrl+←).</summary>
     [RelayCommand]
     private void MoveSeriesEarlier(SeriesCardSample? card)
     {
@@ -933,7 +889,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         }
     }
 
-    /// <summary>Keyboard equivalent of dragging one slot later (Ctrl+→).</summary>
     [RelayCommand]
     private void MoveSeriesLater(SeriesCardSample? card)
     {
@@ -942,8 +897,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
             MoveSeriesTo(card, Members.IndexOf(card) + 1);
         }
     }
-
-    // --- Posters: open, note, remove ---
 
     [RelayCommand]
     private void OpenSeries(SeriesCardSample? card)
@@ -968,7 +921,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         }
     }
 
-    /// <summary>Persists the edited note (blank clears it) and closes the editor.</summary>
     [RelayCommand]
     private void SetNote(SeriesCardSample? card)
     {
@@ -986,7 +938,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         card.IsEditingNote = false;
     }
 
-    /// <summary>Remove one series. Deferred - the clicked button is on the poster being removed.</summary>
     [RelayCommand]
     private void RemoveSeries(SeriesCardSample? card)
     {
@@ -1002,8 +953,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
 
         Dispatcher.UIThread.Post(Reload);
     }
-
-    // --- Add series (search and multi-select, a panel under the hero) ---
 
     public ObservableCollection<SeriesSearchResult> SeriesSearchResults { get; } = new();
 
@@ -1040,7 +989,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
             .Take(20)
             .ToList();
 
-        // A nudge, not a block: a series already in other continuities says so under its name (smart features §7.1).
         var alsoIn = ContinuityMembershipLines.OtherContinuityLines(context, matches.Select(s => s.Id).ToList(), ContinuityId);
         foreach (var series in matches)
         {
@@ -1071,8 +1019,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         SeriesSearchResults.Clear();
         Dispatcher.UIThread.Post(Reload);
     }
-
-    // --- Bulk selection (docs/superpowers/specs/2026-08-28-bulk-selection-lists-continuities-events-design.md) ---
 
     public TileSelectionController<SeriesSearchResult> SeriesSelection { get; } = new();
 
@@ -1167,9 +1113,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         Reload();
     }
 
-    // --- Compare & merge (an overlay: this continuity | shared | the other) ---
-
-    /// <summary>Other continuities sharing at least one series - the overlay's picker.</summary>
     public ObservableCollection<ContinuityOverlapCard> OverlappingContinuities { get; } = new();
 
     public ObservableCollection<SeriesCardSample> SharedSeries { get; } = new();
@@ -1260,7 +1203,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         OnPropertyChanged(nameof(HasComparison));
     }
 
-    /// <summary>"Merge into …": folds this continuity's series into the target, deletes this one and opens the target.</summary>
     private void MergeInto(int targetId, string targetName)
     {
         if (ContinuityId is not int sourceId || targetId == sourceId)
@@ -1273,7 +1215,6 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
             ContinuityResolver.Merge(context, sourceId, targetId);
         }
 
-        // Deferred: the confirm button lives in the overlay this closes.
         Dispatcher.UIThread.Post(() =>
         {
             IsComparing = false;

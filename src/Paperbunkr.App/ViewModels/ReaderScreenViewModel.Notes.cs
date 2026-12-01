@@ -12,7 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>What a row of the drawer's NOTES list is.</summary>
 public enum NoteItemKind
 {
     Note,
@@ -20,20 +19,16 @@ public enum NoteItemKind
     BookmarkNote,
 }
 
-/// <summary>One row of the drawer's NOTES list: a page note, a region clip, or (read-only) the note of a named bookmark.</summary>
 public sealed class NoteListItem
 {
     public NoteItemKind Kind { get; init; }
 
-    /// <summary>0-based page the row belongs to.</summary>
     public int PageIndex { get; init; }
 
     public string PageLabel => $"Page {PageIndex + 1}";
 
-    /// <summary>The note text, the clip's caption, or the bookmark's note.</summary>
     public string? Text { get; set; }
 
-    /// <summary>The clip's row id (0 for a note or bookmark note).</summary>
     public int ClipId { get; init; }
 
     public string? ImagePath { get; init; }
@@ -54,24 +49,17 @@ public sealed class NoteListItem
     };
 }
 
-/// <summary>
-/// Page notes on the reader view model (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #7): one note per page, edited in the tools drawer's NOTES section, a marker on the page dots, and a list of
-/// every note (and later clip) of the issue that jumps to its page. A bookmark's own note is listed read-only beside them so nothing is lost or duplicated. Kept in its own file so the reader view model does not grow further.
-/// </summary>
 public partial class ReaderScreenViewModel
 {
     private readonly Dictionary<int, PageNote> _pageNotes = new();
     private readonly HashSet<int> _notedPages = new();
     private List<(int Page, string Note)> _bookmarkNotes = new();
 
-    /// <summary>Every note, clip and bookmark note of the open issue, by page.</summary>
     public ObservableCollection<NoteListItem> NoteItems { get; } = new();
 
-    /// <summary>The text box for the current page's note.</summary>
     [ObservableProperty]
     private string _noteDraft = string.Empty;
 
-    /// <summary>The current page already has a saved note (the Delete button shows).</summary>
     [ObservableProperty]
     private bool _hasCurrentNote;
 
@@ -80,12 +68,10 @@ public partial class ReaderScreenViewModel
 
     public bool HasNoteItems => NoteItems.Count > 0;
 
-    /// <summary>Raised when the note box should take keyboard focus (the palette's and page menu's "Note on this page").</summary>
     public event Action? NoteFocusRequested;
 
     private void HookNotes() => CurrentPageIndexChanged += _ => RefreshNoteDraft();
 
-    /// <summary>Reads this issue's notes and clips (called from <c>Load</c>, before the thumbnails are built so the dots know which pages have a note).</summary>
     private void LoadNotes(PaperbunkrDbContext context, int issueId)
     {
         _pageNotes.Clear();
@@ -107,7 +93,6 @@ public partial class ReaderScreenViewModel
         RebuildNoteItems();
     }
 
-    /// <summary>Puts the current page's saved note (or nothing) in the text box.</summary>
     private void RefreshNoteDraft()
     {
         _pageNotes.TryGetValue(_currentPageIndex, out var note);
@@ -138,7 +123,6 @@ public partial class ReaderScreenViewModel
         OnPropertyChanged(nameof(HasNoteItems));
     }
 
-    /// <summary>Saves the text box as this page's note; an empty box deletes the note.</summary>
     [RelayCommand]
     private void SaveNote()
     {
@@ -208,7 +192,6 @@ public partial class ReaderScreenViewModel
         RebuildNoteItems();
     }
 
-    /// <summary>Jumps to the page of a row in the NOTES list.</summary>
     [RelayCommand]
     private void GoToNoteItem(NoteListItem? item)
     {
@@ -218,7 +201,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Palette and page menu: open the drawer at the NOTES section and put the cursor in the note box.</summary>
     [RelayCommand]
     private void NoteOnThisPage()
     {
@@ -237,7 +219,6 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    /// <summary>Sets one page dot's note marker in place (a full thumbnail rebuild is not needed).</summary>
     private void SetNoteMarker(int page, bool hasNote)
     {
         if (hasNote)

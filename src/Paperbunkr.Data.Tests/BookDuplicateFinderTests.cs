@@ -50,7 +50,7 @@ public class BookDuplicateFinderTests
     {
         var a = B("Dune", "Frank Herbert", isbn: "978-0-441-17271-9");
         var b = B("Dune: Deluxe Edition", "F. Herbert", BookFormat.Pdf, isbn: "9780441172719");
-        var c = B("Dune", "Frank Herbert", BookFormat.Fb2); // same title+author as `a`, but `a` is already claimed by the ISBN group
+        var c = B("Dune", "Frank Herbert", BookFormat.Fb2);
 
         var groups = BookDuplicateFinder.Find(new[] { a, b, c });
 

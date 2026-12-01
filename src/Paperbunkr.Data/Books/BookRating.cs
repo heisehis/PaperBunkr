@@ -1,6 +1,5 @@
 namespace Paperbunkr.Data.Books;
 
-/// <summary>The one place a book rating is validated: 0-5 in 0.5 steps, zero/blank meaning "unrated" (null).</summary>
 public static class BookRating
 {
     public const float Max = 5f;

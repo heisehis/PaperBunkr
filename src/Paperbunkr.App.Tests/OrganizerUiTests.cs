@@ -18,7 +18,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>"Organize…" and the organizer profiles in Preferences (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md section 8).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class OrganizerUiTests : IDisposable
 {
@@ -264,10 +263,10 @@ public class OrganizerUiTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_root, "library", "Batman", "Batman #03.cbz")));
         Assert.True(File.Exists(Path.Combine(_root, "backup", "Batman", "Batman #03.cbz")));
         Assert.False(File.Exists(source));
-        Assert.Contains("Test:", message);                      // each profile is named in the one-line report
+        Assert.Contains("Test:", message);
         Assert.Contains("Backup:", message);
-        Assert.Equal(new[] { id }, _writeBacks);                // the copy leaves the library pointing where it did; only the move is written back
-        Assert.Single(_runs);                                   // one Activity job for the whole run
+        Assert.Equal(new[] { id }, _writeBacks);
+        Assert.Single(_runs);
     }
 
     [Fact]
@@ -290,7 +289,7 @@ public class OrganizerUiTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(watched, "Organized")));
         Assert.True(File.Exists(source));
         Assert.Empty(_writeBacks);
-        Assert.Empty(_runs);                                         // refused before an Activity job even started
+        Assert.Empty(_runs);
     }
 
     [Fact]
@@ -358,7 +357,7 @@ public class OrganizerUiTests : IDisposable
         Assert.True(File.Exists(source));
         using var check = NewContext();
         Assert.Equal(source, check.Issues.Single(i => i.Id == id).FilePath);
-        Assert.All(check.OrganizeMoves, m => Assert.True(m.IsReverted));         // kept for the audit trail
+        Assert.All(check.OrganizeMoves, m => Assert.True(m.IsReverted));
         Assert.Contains("1", manager.UndoStatusMessage);
     }
 
@@ -373,13 +372,13 @@ public class OrganizerUiTests : IDisposable
         Assert.Equal("Skip", row.CollisionPolicyText);
 
         row.ModeText = "nonsense";
-        Assert.Equal(OrganizerMode.Copy, row.Mode);                               // unchanged, not thrown
+        Assert.Equal(OrganizerMode.Copy, row.Mode);
 
         row.AddExcludeCondition();
         var condition = row.ExcludeConditions.Single();
         condition.FieldText = "SeriesName";
         condition.OperatorText = "contains";
-        var reloaded = new OrganizerProfileRowViewModel(ProfileRoundTrip(row)).ExcludeConditions.Single();   // through the saved rule JSON and back
+        var reloaded = new OrganizerProfileRowViewModel(ProfileRoundTrip(row)).ExcludeConditions.Single();
         Assert.Equal("SeriesName", reloaded.FieldText);
         Assert.Equal("Contains", reloaded.OperatorText);
     }
@@ -412,10 +411,10 @@ public class OrganizerUiTests : IDisposable
         Assert.False(saved.UseFolder);
         Assert.Equal("Indie", saved.EmptyData["publisher"]);
         Assert.Equal("<none>", saved.EmptyData["imprint"]);
-        Assert.Equal(2, saved.EmptyData.Count);                                   // the line with no '=' is ignored
+        Assert.Equal(2, saved.EmptyData.Count);
         Assert.Equal(new[] { "Keep Here", "Old" }, saved.ExcludeFolders);
         Assert.Equal(new[] { "series", "number" }, saved.FailedFields);
-        Assert.Contains("\"Mode\":1", saved.ExcludeRuleJson);                     // ANY stays an OR group
+        Assert.Contains("\"Mode\":1", saved.ExcludeRuleJson);
     }
 
     private static Paperbunkr.Plugins.Automation.PluginCondition Cond(SmartListField field, string value) =>
@@ -438,11 +437,11 @@ public class OrganizerUiTests : IDisposable
 
         var row = new OrganizerProfileRowViewModel(profile);
 
-        Assert.False(row.RootGroup.MatchAny);                                       // the top level is ALL of
+        Assert.False(row.RootGroup.MatchAny);
         var child = Assert.Single(row.RootGroup.Groups);
-        Assert.True(child.MatchAny);                                                // its child is ANY of
+        Assert.True(child.MatchAny);
         Assert.Equal(2, child.Conditions.Count);
-        Assert.Single(Assert.Single(child.Groups).Conditions);                     // and that has a group of its own
+        Assert.Single(Assert.Single(child.Groups).Conditions);
         var saved = System.Text.Json.JsonSerializer.Deserialize<Paperbunkr.Plugins.Automation.PluginConditionGroup>(row.ToProfile().ExcludeRuleJson!)!;
         Assert.Equal(SmartListGroupMode.And, saved.Mode);
         Assert.Equal(SmartListGroupMode.Or, Assert.Single(saved.ChildGroups).Mode);
@@ -459,7 +458,7 @@ public class OrganizerUiTests : IDisposable
 
         row.RootGroup.AddGroupCommand.Execute(null);
         row.RootGroup.Groups[0].AddGroupCommand.Execute(null);
-        Assert.Null(row.ToProfile().ExcludeRuleJson);                               // only empty groups: nothing to exclude
+        Assert.Null(row.ToProfile().ExcludeRuleJson);
 
         row.RootGroup.Groups[0].Groups[0].AddConditionCommand.Execute(null);
         var saved = System.Text.Json.JsonSerializer.Deserialize<Paperbunkr.Plugins.Automation.PluginConditionGroup>(row.ToProfile().ExcludeRuleJson!)!;
@@ -476,16 +475,13 @@ public class OrganizerUiTests : IDisposable
 
         group.Conditions[0].RemoveCommand.Execute(null);
         group.RemoveCommand.Execute(null);
-        Assert.Single(row.RootGroup.Groups);                                        // not yet: detaching a control mid-click crashes Avalonia
+        Assert.Single(row.RootGroup.Groups);
         TestDispatcher.Drain();
 
         Assert.Empty(row.RootGroup.Groups);
         Assert.Empty(group.Conditions);
     }
 
-    /// <summary>The headless test app loads no theme, so item controls never apply their templates and a layout pass cannot show the recursion
-    /// (checked: an ItemsControl reports its items but has no visual children). What can be proven here is that the group template is registered
-    /// for the type and builds; whether nested groups render on screen is an on-screen check.</summary>
     [Fact]
     public void TheGroupTemplate_IsRegisteredForTheGroupType_AndBuilds()
     {
@@ -501,8 +497,6 @@ public class OrganizerUiTests : IDisposable
         Assert.True(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(built!).OfType<Avalonia.Controls.ItemsControl>().Count() >= 2,
             "the template should hold a conditions list and a child-groups list");
     }
-
-    // -- live preview --
 
     private ProfileManagerViewModel ManagerWithASelectedProfile(Action<OrganizerProfile>? configure = null)
     {
@@ -546,7 +540,7 @@ public class OrganizerUiTests : IDisposable
         TestDispatcher.Drain();
 
         manager.Selected!.FileTemplate = "{<series>} - Issue {<number>}";
-        manager.PreviewTask!.GetAwaiter().GetResult();          // the scheduled recompute; it publishes through the UI dispatcher
+        manager.PreviewTask!.GetAwaiter().GetResult();
         TestDispatcher.Drain();
 
         Assert.Equal("→ " + Path.Combine("Batman", "Batman - Issue 3.cbz"), Assert.Single(manager.PreviewRows).Text);
@@ -572,8 +566,8 @@ public class OrganizerUiTests : IDisposable
     [Fact]
     public async Task ThePreview_ShowsAComicTheTemplatesCannotName_InRed_AndOneInAnExcludedFolder_AsLeftAlone()
     {
-        SeedIssue();                                                                    // Batman #3, in ".../incoming"
-        var manager = ManagerWithASelectedProfile(p => p.FileTemplate = "{<publisher>}");   // this comic has no publisher -> no file name
+        SeedIssue();
+        var manager = ManagerWithASelectedProfile(p => p.FileTemplate = "{<publisher>}");
         await manager.RefreshPreviewCommand.ExecuteAsync(null);
         TestDispatcher.Drain();
         var problem = Assert.Single(manager.PreviewRows);
@@ -610,7 +604,7 @@ public class OrganizerUiTests : IDisposable
         Assert.Equal("All", group.ModeText);
 
         group.ModeText = "nonsense";
-        Assert.False(group.MatchAny);                                               // unchanged, not thrown
+        Assert.False(group.MatchAny);
     }
 
     [Fact]
@@ -636,7 +630,28 @@ public class OrganizerUiTests : IDisposable
 
     private static OrganizerProfile ProfileRoundTrip(OrganizerProfileRowViewModel row) => row.ToProfile();
 
-    /// <summary>Proves each new view's compiled XAML was woven (see CLAUDE.md, "adding a new Avalonia View").</summary>
+    [Fact]
+    public void MonthNames_KeepImportedNames_EditAndResetRoundTrip()
+    {
+        var imported = new OrganizerProfile { MonthNames = new Dictionary<int, string> { [1] = "Janvier", [13] = "Printemps" } };
+        var row = new OrganizerProfileRowViewModel(imported);
+
+        Assert.Equal(16, row.MonthNames.Count);
+        Assert.Equal("Janvier", row.MonthNames[0].Name);
+        Assert.Equal("February", row.MonthNames[1].Name);
+        Assert.Equal("Season 1", row.MonthNames[12].Label);
+
+        row.MonthNames[1].Name = "Février";
+        var saved = ProfileRoundTrip(row).MonthNames;
+        Assert.Equal("Janvier", saved[1]);
+        Assert.Equal("Février", saved[2]);
+        Assert.Equal("Printemps", saved[13]);
+        Assert.Equal("December", saved[12]);
+
+        row.ResetMonthNamesCommand.Execute(null);
+        Assert.Empty(ProfileRoundTrip(row).MonthNames);
+    }
+
     [Fact]
     public void TheOrganizerViews_Construct()
     {
@@ -661,7 +676,6 @@ public class OrganizerUiTests : IDisposable
     }
 }
 
-/// <summary>The two scheduled tasks the built-in scraper and organizer add to Preferences → Automation.</summary>
 public class ScrapeOrganizeScheduledTaskTests
 {
     [Theory]
@@ -671,7 +685,7 @@ public class ScrapeOrganizeScheduledTaskTests
     {
         var task = Assert.Single(ScheduledTaskCatalog.All, t => t.Id == id);
 
-        Assert.False(task.DefaultEnabled);                                  // scraping and reorganizing a library are never on until asked for
+        Assert.False(task.DefaultEnabled);
         Assert.Equal(1, ScheduledTaskCatalog.All.Count(t => t.Id == id));
         Assert.Equal(ScheduledTaskCatalog.All.Count, ScheduledTaskCatalog.All.Select(t => t.Id).Distinct().Count());
     }

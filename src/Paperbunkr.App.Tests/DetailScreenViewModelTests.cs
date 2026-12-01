@@ -8,16 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="DetailScreenViewModel.ReloadCurrentSeries"/>, added so returning from the
-/// Issue Properties editor (docs/superpowers/specs/2026-08-07-issue-properties-editor-design.md)
-/// shows edited data instead of the stale pre-edit state - found by manual verification: Save
-/// persisted correctly but the Detail screen's Issues tab tile still showed the old label until a
-/// full reload. Redirects <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite
-/// file, same approach as <see cref="ReaderScreenViewModelTests"/> since <see cref="DetailScreenViewModel"/>
-/// has no injected context-factory seam of its own. Joins <see cref="AvaloniaTestCollection"/>
-/// since that override is a shared static other test classes also mutate.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DetailScreenViewModelTests : IDisposable
 {
@@ -68,7 +58,7 @@ public class DetailScreenViewModelTests : IDisposable
     {
         var vm = new DetailScreenViewModel(goBack: () => { }, goToReader: _ => { }, goToProperties: _ => { }, goToBulkProperties: _ => { });
 
-        vm.ReloadCurrentSeries(); // should not throw despite no LoadSeries call yet
+        vm.ReloadCurrentSeries();
     }
 
     [Fact]
@@ -144,7 +134,7 @@ public class DetailScreenViewModelTests : IDisposable
         vm.Tabs.ToggleIssueSelection(vm.Tabs.Issues.Single(), isShiftHeld: false);
         Assert.Equal("This issue's own summary", vm.Summary);
 
-        vm.Tabs.ToggleIssueSelection(vm.Tabs.Issues.Single(), isShiftHeld: false); // deselect
+        vm.Tabs.ToggleIssueSelection(vm.Tabs.Issues.Single(), isShiftHeld: false);
         Assert.Equal("Series-level summary", vm.Summary);
     }
 
@@ -175,11 +165,6 @@ public class DetailScreenViewModelTests : IDisposable
         Assert.Equal("Edit 2 Issues", vm.EditButtonLabel);
     }
 
-    /// <summary>
-    /// With two tiles selected the hero already shows the whole series, so a third Ctrl+click (or Shift+arrow) must not rebuild it from the
-    /// database - that per-tile rebuild is what made multi-select slow (2026-11-12). Proven by changing the series behind the view model's back:
-    /// a selection-only change leaves the hero as it was and only the edit label moves; a real data refresh still picks the change up.
-    /// </summary>
     [Fact]
     public void ExtendingAMultiSelection_DoesNotRebuildTheSeriesHero()
     {
@@ -205,7 +190,7 @@ public class DetailScreenViewModelTests : IDisposable
 
         using (var context = PaperbunkrDb.CreateContext())
         {
-            context.Issues.First(i => i.Id == issue2Id).LastPageRead = 5;   // would change the series' unread count if the hero were rebuilt
+            context.Issues.First(i => i.Id == issue2Id).LastPageRead = 5;
             context.SaveChanges();
         }
 
@@ -215,11 +200,10 @@ public class DetailScreenViewModelTests : IDisposable
 
         Assert.Equal("Edit 3 Issues", vm.EditButtonLabel);
         Assert.Equal(summaryBefore, header.IssueSummaryLine);
-        Assert.DoesNotContain(nameof(IDetailHeaderSource.IssueSummaryLine), changed);   // the series was not reloaded
+        Assert.DoesNotContain(nameof(IDetailHeaderSource.IssueSummaryLine), changed);
         Assert.DoesNotContain(nameof(IDetailHeaderSource.MetaBadges), changed);
         Assert.Contains(nameof(DetailScreenViewModel.EditButtonLabel), changed);
 
-        // Back to one tile: the hero does switch to that issue.
         vm.Tabs.FocusIssue(vm.Tabs.Issues.First(i => i.Id == issue3Id));
         Assert.Equal("Edit Issue", vm.EditButtonLabel);
         Assert.Contains("Issue #3", vm.MetaLine);
@@ -256,7 +240,6 @@ public class DetailScreenViewModelTests : IDisposable
         var vm = new DetailScreenViewModel(goBack: () => { }, goToReader: id => readerTarget = id, goToProperties: _ => { }, goToBulkProperties: _ => { });
         vm.LoadSeries(_seriesId);
 
-        // No focus yet: primary action is the series-level Continue button.
         Assert.Equal("Continue — Issue #1", vm.Actions[0].Label);
 
         vm.Tabs.ToggleIssueSelection(vm.Tabs.Issues.Single(), isShiftHeld: false);
@@ -269,7 +252,6 @@ public class DetailScreenViewModelTests : IDisposable
         vm.Actions[0].Command.Execute(null);
         Assert.Equal(_issueId, readerTarget);
 
-        // Deselecting reverts to the series-level button.
         vm.Tabs.ToggleIssueSelection(vm.Tabs.Issues.Single(), isShiftHeld: false);
         Assert.Equal("Continue — Issue #1", vm.Actions[0].Label);
     }
@@ -302,8 +284,7 @@ public class DetailScreenViewModelTests : IDisposable
         {
             var s = context.Series.Single(x => x.Id == _seriesId);
             s.Status = SeriesStatus.Completed;
-            // series.Publisher stays blank - the aggregate must pick it up from the issues.
-            context.Issues.Single(i => i.Id == _issueId).Format = "Single Issue"; // #1
+            context.Issues.Single(i => i.Id == _issueId).Format = "Single Issue";
             context.Issues.AddRange(
                 new Issue { SeriesId = _seriesId, Number = "2", Publisher = "DC Comics", Format = "Single Issue", AgeRating = "Teen" },
                 new Issue { SeriesId = _seriesId, Number = "3", Publisher = "DC Comics", Format = "Single Issue", AgeRating = "Teen" });
@@ -316,33 +297,23 @@ public class DetailScreenViewModelTests : IDisposable
         var vm = new DetailScreenViewModel(goBack: () => { }, goToReader: _ => { }, goToProperties: _ => { }, goToBulkProperties: _ => { });
         vm.LoadSeries(_seriesId);
 
-        // .All, not the capped .Visible (docs/superpowers/specs/2026-09-13-detail-screens-redesign-
-        // design.md §1) - this test checks aggregation correctness, not what's on screen; AgeRating
-        // is the 4th badge here and would be in overflow behind ".Visible"'s 3-item cap.
         var badges = ((IDetailHeaderSource)vm).MetaBadges.All;
-        Assert.Contains(badges, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Publisher && b.MarkValue == "DC Comics"); // from issues, not series
+        Assert.Contains(badges, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Publisher && b.MarkValue == "DC Comics");
         Assert.Contains(badges, b => b.Text == "Complete");
-        Assert.Contains(badges, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Format && b.MarkValue == "Single Issue"); // most common
+        Assert.Contains(badges, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Format && b.MarkValue == "Single Issue");
         Assert.Contains(badges, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.AgeRating && b.MarkValue == "Teen");
-        // issue-count / unread: a separate plain-text line (Part 4 revision, user direction), not a
-        // badge - all 4 seeded issues are unread (no LastPageRead set).
         Assert.Equal("4 issues  ·  4 unread", ((IDetailHeaderSource)vm).IssueSummaryLine);
 
-        // focus the annual -> its own format/rating take over
         vm.Tabs.ToggleIssueSelection(vm.Tabs.Specials.First(i => i.Id == annualId), isShiftHeld: false);
         var focused = ((IDetailHeaderSource)vm).MetaBadges.All;
         Assert.Contains(focused, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Format && b.MarkValue == "Annual");
         Assert.Contains(focused, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.AgeRating && b.MarkValue == "Mature");
         Assert.Contains(focused, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Language && b.MarkValue == "en");
 
-        // deselect -> back to the aggregate
         vm.Tabs.ToggleIssueSelection(vm.Tabs.Specials.First(i => i.Id == annualId), isShiftHeld: false);
         Assert.Contains(((IDetailHeaderSource)vm).MetaBadges.All, b => b.Mark == Paperbunkr.App.Controls.MarkFamily.Format && b.MarkValue == "Single Issue");
     }
 
-    /// <summary>Bug report 2026-09-04: "the unread doesn't update when i finish reading a comic" -
-    /// marking an issue read from a Detail tile must move the hero's <c>IssueSummaryLine</c> unread
-    /// count immediately, not just on the next full <see cref="DetailScreenViewModel.LoadSeries"/>.</summary>
     [Fact]
     public void MarkingAnIssueRead_FromTheTile_UpdatesTheHeroUnreadCountImmediately()
     {
@@ -360,11 +331,9 @@ public class DetailScreenViewModelTests : IDisposable
         vm.LoadSeries(_seriesId);
         Assert.Equal("2 issues  ·  2 unread", ((IDetailHeaderSource)vm).IssueSummaryLine);
 
-        // deselected (series-aggregate) tile mark-as-read
         vm.Tabs.MarkIssueReadCommand.Execute(vm.Tabs.Issues.First(i => i.Id == _issueId));
         Assert.Equal("2 issues  ·  1 unread", ((IDetailHeaderSource)vm).IssueSummaryLine);
 
-        // focus the other issue, then mark it read too - the count must still update while focused
         vm.Tabs.ToggleIssueSelection(vm.Tabs.Issues.First(i => i.Id == issue2Id), isShiftHeld: false);
         vm.Tabs.MarkIssueReadCommand.Execute(vm.Tabs.Issues.First(i => i.Id == issue2Id));
         Assert.Equal("2 issues", ((IDetailHeaderSource)vm).IssueSummaryLine);

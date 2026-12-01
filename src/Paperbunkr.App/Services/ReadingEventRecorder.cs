@@ -8,16 +8,10 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Default <see cref="IReadingEventRecorder"/>. Constructed once in <c>MainViewModel</c> and handed
-/// to the three reader view-models. Writes via a fresh short-lived context per call, same pattern as
-/// the reader VMs' own inline read-state saves (<c>ReaderScreenViewModel.FlushPendingPositionSave</c>).
-/// </summary>
 public sealed class ReadingEventRecorder : IReadingEventRecorder
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
 
-    /// <param name="contextFactory">Defaults to <see cref="PaperbunkrDb.CreateContext"/>; tests pass a factory over a temp/in-memory database.</param>
     public ReadingEventRecorder(Func<PaperbunkrDbContext>? contextFactory = null)
     {
         _contextFactory = contextFactory ?? PaperbunkrDb.CreateContext;
@@ -55,8 +49,6 @@ public sealed class ReadingEventRecorder : IReadingEventRecorder
 
         Insert(finished);
 
-        // After the row is durably saved. A throwing handler never reaches the reader that recorded
-        // the finish - the plugin host isolates its own failures, this is just belt and braces.
         try
         {
             ReadingFinished?.Invoke(finished);
@@ -120,11 +112,6 @@ public sealed class ReadingEventRecorder : IReadingEventRecorder
         ReadingEventRecorded?.Invoke();
     }
 
-    /// <summary>
-    /// Freezes the History tab's display names onto the row (docs/superpowers/specs/2026-09-29-insights-
-    /// reading-history-design.md §1) so a "no longer in library" row can still be named after the item is
-    /// deleted. Best-effort: a failed or empty lookup leaves both null and never blocks the insert.
-    /// </summary>
     private static void FillHistorySnapshot(PaperbunkrDbContext context, ReadingEvent readingEvent)
     {
         try
@@ -153,7 +140,6 @@ public sealed class ReadingEventRecorder : IReadingEventRecorder
         }
         catch (Exception)
         {
-            // Names are a display nicety for the History tab - never let them cost the reading event itself.
         }
     }
 }

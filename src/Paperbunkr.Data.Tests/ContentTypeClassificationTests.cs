@@ -5,7 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>The tracker-driven content-type classifier (docs/superpowers/specs/2026-10-06-content-type-auto-classify-design.md) - mapping, decision rule, editor and service.</summary>
 public class ContentTypeClassificationTests : IDisposable
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
@@ -21,8 +20,6 @@ public class ContentTypeClassificationTests : IDisposable
 
     private PaperbunkrDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite(_connection).Options);
-
-    // ----- ProviderContentTypeMapper -----
 
     [Theory]
     [InlineData("manga", ContentType.Manga, false)]
@@ -88,8 +85,6 @@ public class ContentTypeClassificationTests : IDisposable
     [InlineData(ContentType.Comic, ReadingMode.LeftToRight)]
     public void ReadingModeFollowsType(ContentType type, ReadingMode expected) =>
         Assert.Equal(expected, ProviderContentTypeMapper.ReadingModeFor(type));
-
-    // ----- ContentTypeDecision -----
 
     private static ContentTypeEvidenceItem Item(ExternalMetadataProvider provider, ContentType? type, double score = 1.0, bool queueOnly = false) =>
         new(provider, "1", "Title", score, "raw", type, queueOnly);
@@ -177,8 +172,6 @@ public class ContentTypeClassificationTests : IDisposable
         Assert.Empty(ContentTypeEvidence.Deserialize(null));
         Assert.Empty(ContentTypeEvidence.Deserialize("not json"));
     }
-
-    // ----- SeriesContentTypeEditor -----
 
     [Fact]
     public void SetManual_Locks_AndClearsPipelineState()
@@ -274,8 +267,6 @@ public class ContentTypeClassificationTests : IDisposable
         return series;
     }
 
-    // ----- ContentTypeClassificationService -----
-
     private sealed class FakeSource : IContentTypeEvidenceSource
     {
         private readonly Func<IReadOnlyList<string>, ContentTypeEvidenceItem?> _answer;
@@ -318,7 +309,6 @@ public class ContentTypeClassificationTests : IDisposable
         var anilist = new FakeSource(ExternalMetadataProvider.AniList, _ => Item(ExternalMetadataProvider.AniList, ContentType.Manga));
         var service = new ContentTypeClassificationService(new IContentTypeEvidenceSource[] { baka, anilist });
 
-        // The series' own type is a Publisher guess of Manga, which corroborates MangaBaka alone.
         var series = Plain("Berserk", "Dark Horse");
         series.ContentType = ContentType.Manga;
         series.ContentTypeSource = ContentTypeSource.Publisher;
@@ -396,7 +386,7 @@ public class ContentTypeClassificationTests : IDisposable
         Assert.True(first.BudgetReached);
 
         var second = await service.ClassifyBatchAsync(CreateContext, askBefore: false, searchBudget: 3, null, CancellationToken.None);
-        Assert.Equal(2, second.Queued);   // resumes with the two never-checked ones; nothing is checked twice
+        Assert.Equal(2, second.Queued);
         Assert.Equal(5, source.Calls);
 
         using var verify = CreateContext();

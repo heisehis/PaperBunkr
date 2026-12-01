@@ -1,10 +1,5 @@
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <see cref="AppDataPaths"/> (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md
-/// §11 P0): with no override every path resolves exactly where it did before the helper existed;
-/// with one, everything - including the database - moves under it.
-/// </summary>
 public class AppDataPathsTests : IDisposable
 {
     private readonly string? _savedRoot = AppDataPaths.RootOverride;

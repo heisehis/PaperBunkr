@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>Normal local reading lists for entity appearances and detected runs/arcs.</summary>
 public static class OrderedIssueLists
 {
     public static int Save(PaperbunkrDbContext context, string name, IEnumerable<int> issueIds)

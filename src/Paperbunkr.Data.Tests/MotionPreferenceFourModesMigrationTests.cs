@@ -5,10 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Motion v2 §4.1: the stored strings from the old System/On/Off choice map onto System/Full/Reduced/Off. Seeds the old strings
-/// directly (not round-tripped through the new enum), so the "old Off means Full" collision is tested against real old data.
-/// </summary>
 public sealed class MotionPreferenceFourModesMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261018093444_AddReaderPageFrameStyle";
@@ -54,8 +50,6 @@ public sealed class MotionPreferenceFourModesMigrationTests : IDisposable
 
     private void SeedAtPriorMigration(string stored)
     {
-        // The settings row has many NOT NULL columns, so create it through EF at the latest schema, then step back to the prior
-        // migration and overwrite the column with the old string.
         using (var context = CreateContext())
         {
             context.Database.Migrate();

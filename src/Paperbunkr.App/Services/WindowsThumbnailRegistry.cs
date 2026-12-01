@@ -10,7 +10,6 @@ using Microsoft.Win32;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>The real, per-user registry behind <see cref="IThumbnailRegistry"/>.</summary>
 internal sealed class WindowsThumbnailRegistry : IThumbnailRegistry
 {
     private const string ClassesRoot = @"Software\Classes\";

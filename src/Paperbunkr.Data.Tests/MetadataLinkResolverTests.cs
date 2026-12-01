@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="MetadataLinkResolver"/> (docs/superpowers/specs/2026-08-19-metadata-model-
-/// anilist-search-and-link-design.md) against a fake <see cref="IMetadataProvider"/> - no real
-/// network involved, same rationale as <see cref="HomeFeedResolverTests"/>'s real-SQLite approach.
-/// </summary>
 public class MetadataLinkResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -50,8 +45,6 @@ public class MetadataLinkResolverTests : IDisposable
 
         public ExternalMediaMetadata? GetResult { get; set; }
 
-        /// <summary>Keyed by externalId, so <see cref="MetadataLinkResolver.RefreshRelationsAsync"/>
-        /// tests can control what a follow-up relation-target lookup returns without a second fake type.</summary>
         public Dictionary<string, ExternalMediaMetadata> GetResultsById { get; } = new();
 
         public List<ProviderRelation> Relations { get; } = new();
@@ -65,8 +58,6 @@ public class MetadataLinkResolverTests : IDisposable
         public Task<IReadOnlyList<ProviderRelation>> GetRelationsAsync(string externalId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ProviderRelation>>(Relations);
     }
-
-    // --- SearchAsync ---
 
     [Fact]
     public async Task SearchAsync_ScoresAndOrdersByConfidenceDescending()
@@ -113,8 +104,6 @@ public class MetadataLinkResolverTests : IDisposable
         Assert.Empty(matches);
     }
 
-    // --- LinkAsync ---
-
     [Fact]
     public async Task LinkAsync_CreatesExternalMediaIdAndSnapshot()
     {
@@ -146,7 +135,6 @@ public class MetadataLinkResolverTests : IDisposable
         await MetadataLinkResolver.LinkAsync(provider, context, seriesId, "30013", CancellationToken.None);
 
         Assert.Single(context.ExternalMediaIds.Where(e => e.SeriesId == seriesId));
-        // Snapshot is an append-only audit log, unlike the link itself - two calls means two snapshots.
         Assert.Equal(2, context.ExternalMetadataSnapshots.Count(s => s.SeriesId == seriesId));
     }
 
@@ -166,7 +154,6 @@ public class MetadataLinkResolverTests : IDisposable
         var titles = context.SeriesTitles.Where(t => t.SeriesId == seriesId).ToList();
         Assert.Contains(titles, t => t.Value == "進撃の巨人" && t.Type == SeriesTitleType.Native);
         Assert.Contains(titles, t => t.Value == "Shingeki no Kyojin" && t.Type == SeriesTitleType.Romanized);
-        // "Attack on Titan" (TitleEnglish) is not added as a SeriesTitle - it's already Series.Name.
         Assert.DoesNotContain(titles, t => t.Value == "Attack on Titan");
         Assert.Equal(2, titles.Count);
     }
@@ -211,9 +198,6 @@ public class MetadataLinkResolverTests : IDisposable
 
         Assert.False(linked);
     }
-
-    // --- LinkAsync: Series-scoped Summary/Status/Genre proposals (docs/superpowers/specs/
-    // 2026-08-23-apply-from-provider-design.md) ---
 
     [Fact]
     public async Task LinkAsync_CreatesAcceptedSeriesScopedProposals_AndWritesFieldsDirectly()
@@ -278,8 +262,6 @@ public class MetadataLinkResolverTests : IDisposable
         series.Genre = "Existing Genre";
         context.SaveChanges();
 
-        // MangaBaka's real v2 API never returns genres (confirmed live, docs/mangabaka-metadata-ui-
-        // research.md finding 14) - Genre defaults to null here, same shape.
         var provider = new FakeProvider
         {
             GetResult = new ExternalMediaMetadata("708", "Kagurabachi", null, "desc", "releasing", 128, 10),
@@ -311,9 +293,6 @@ public class MetadataLinkResolverTests : IDisposable
         Assert.Empty(context.MetadataProposals.Where(p => p.SeriesId == seriesId && p.Field == MetadataProposalField.Status));
     }
 
-    // --- LinkAsync: Creator (docs/superpowers/specs/2026-09-18-external-metadata-full-extraction-
-    // design.md §3) ---
-
     [Fact]
     public async Task LinkAsync_CreatorProvided_WritesToSeriesCreator()
     {
@@ -342,9 +321,6 @@ public class MetadataLinkResolverTests : IDisposable
 
         Assert.Equal("Existing Creator", context.Series.Find(seriesId)!.Creator);
     }
-
-    // --- LinkAsync: tag import (docs/superpowers/specs/2026-09-18-external-metadata-full-
-    // extraction-design.md §4) ---
 
     [Fact]
     public async Task LinkAsync_TagsProvided_WritesToEveryIssueInTheSeries()
@@ -394,11 +370,8 @@ public class MetadataLinkResolverTests : IDisposable
         await MetadataLinkResolver.LinkAsync(provider, context, seriesId, "30013", CancellationToken.None);
 
         var tag = Assert.Single(context.Issues.Include(i => i.Tags).First(i => i.Id == issue.Id).Tags);
-        Assert.Equal(IssueTagWeight.Core, tag.Weight); // never re-inferred/overwritten on import
+        Assert.Equal(IssueTagWeight.Core, tag.Weight);
     }
-
-    // --- LinkAsync: cross-reference auto-linking (docs/superpowers/specs/2026-09-18-external-
-    // metadata-full-extraction-design.md §8) ---
 
     [Fact]
     public async Task LinkAsync_CrossReferenceProvided_InsertsExternalMediaId_WhenNoneExists()
@@ -415,7 +388,7 @@ public class MetadataLinkResolverTests : IDisposable
 
         var kitsuLink = context.ExternalMediaIds.Single(e => e.SeriesId == seriesId && e.Provider == ExternalMetadataProvider.Kitsu);
         Assert.Equal("38", kitsuLink.ExternalId);
-        Assert.Null(kitsuLink.LastFetchedAt); // asserted, not yet independently fetched
+        Assert.Null(kitsuLink.LastFetchedAt);
     }
 
     [Fact]
@@ -435,11 +408,8 @@ public class MetadataLinkResolverTests : IDisposable
         await MetadataLinkResolver.LinkAsync(provider, context, seriesId, "377", CancellationToken.None);
 
         var kitsuLink = context.ExternalMediaIds.Single(e => e.SeriesId == seriesId && e.Provider == ExternalMetadataProvider.Kitsu);
-        Assert.Equal("MANUALLY-LINKED-ID", kitsuLink.ExternalId); // left untouched, a real identity conflict
+        Assert.Equal("MANUALLY-LINKED-ID", kitsuLink.ExternalId);
     }
-
-    // --- LinkAsync: relation auto-upgrade (docs/superpowers/specs/2026-09-18-external-metadata-
-    // full-extraction-design.md §5) ---
 
     [Fact]
     public async Task LinkAsync_MatchingPlaceholderExists_UpgradesToRealMediaRelation_AndDeletesPlaceholder()
@@ -479,9 +449,6 @@ public class MetadataLinkResolverTests : IDisposable
 
         Assert.Empty(context.MediaRelations);
     }
-
-    // --- RefreshRelationsAsync (docs/superpowers/specs/2026-09-18-external-metadata-full-
-    // extraction-design.md §5/§7) - lazy, called separately from LinkAsync ---
 
     [Fact]
     public async Task RefreshRelationsAsync_TargetNotLinkedLocally_CreatesPlaceholder()

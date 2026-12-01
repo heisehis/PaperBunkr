@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddBookMetadataFoundation</c> migration (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §3):
-/// new Book columns, <c>BookTag</c>/<c>BookFieldSource</c> tables, the <c>Status</c> data step, and that the legacy
-/// <c>Books.Finished</c> column survives (the entity property is [NotMapped] now).
-/// </summary>
 public class AddBookMetadataFoundationMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261026124041_AddCollectionContent";
@@ -73,7 +68,6 @@ public class AddBookMetadataFoundationMigrationTests : IDisposable
             Assert.Equal(BookReadingStatus.Reading, byTitle["chapter"]);
             Assert.Equal(BookReadingStatus.Unread, byTitle["fresh"]);
 
-            // The legacy column is still there, unused.
             var legacy = context.Database
                 .SqlQueryRaw<string>("SELECT name FROM pragma_table_info('Books') WHERE name = 'Finished';")
                 .ToList();
@@ -120,7 +114,6 @@ public class AddBookMetadataFoundationMigrationTests : IDisposable
         Assert.Throws<DbUpdateException>(() => context.SaveChanges());
         context.ChangeTracker.Clear();
 
-        // Same value under the other field is fine.
         context.BookTags.Add(new BookTag { BookId = book.Id, Field = BookTagField.Tags, Value = "Fantasy" });
         context.SaveChanges();
 
@@ -135,9 +128,6 @@ public class AddBookMetadataFoundationMigrationTests : IDisposable
     {
         using (var context = CreateContext())
         {
-            // Exercise this migration's own Down/Up pair (the full-chain rollback is covered by
-            // Down_RestoresLegacyFinishedFromStatus). The current EF settings model also contains
-            // later columns, so inspect this schema's defaults directly.
             context.GetService<IMigrator>().Migrate(ThisMigration);
             string ColumnDefault(string name) => context.Database.SqlQueryRaw<string>(
                 "SELECT dflt_value AS Value FROM pragma_table_info('AppSettings') WHERE name = {0}", name).Single();
@@ -162,12 +152,6 @@ public class AddBookMetadataFoundationMigrationTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// Down must not read the orphan <c>Books.Finished</c> column. Rolling back from this migration alone, the orphan is
-    /// still there. Rolling back from the latest migration, a later Down's Books rebuild (from a snapshot without the
-    /// orphan) has already dropped it. Both used to differ: the second failed with 'no such column: "Finished"'
-    /// and broke every test that rolls the whole chain back. In both cases Finished comes back from Status.
-    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -182,7 +166,6 @@ public class AddBookMetadataFoundationMigrationTests : IDisposable
                 .SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('Books') WHERE name = 'Finished'").Single();
             Assert.Equal(1, orphanPresent);
 
-            // Stale legacy value on purpose: Status is the source of truth after Up.
             var insert = "INSERT INTO Books (Title, Format, FilePath, AddedTime, Finished, Status, LastChapterIndex, ChapterCount) " +
                          "VALUES ({0}, 'Epub', {1}, '2024-01-01 00:00:00', 0, {2}, 0, 0);";
             context.Database.ExecuteSqlRaw(insert, "done", @"C:\done.epub", "Finished");
@@ -210,7 +193,6 @@ public class AddBookMetadataFoundationMigrationTests : IDisposable
 
         using (var context = CreateContext())
         {
-            // And forward again: Up's Status data step reads the restored column.
             context.GetService<IMigrator>().Migrate(ThisMigration);
             var status = context.Database
                 .SqlQueryRaw<string>("SELECT Status AS Value FROM Books WHERE Title = 'done'").Single();

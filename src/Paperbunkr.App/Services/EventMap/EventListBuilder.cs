@@ -5,20 +5,13 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>One section of the List view: a spine chapter, a group of ten reading positions, or a continuity block.</summary>
 public sealed record EventListSection(int Key, string Label, IReadOnlyList<int> Indices);
 
-/// <summary>The List view's sections, in reading order (docs/superpowers/specs/2026-11-11-continuity-list-atlas-views-design.md §1).</summary>
 public sealed record EventListModel(IReadOnlyList<EventListSection> Sections)
 {
     public static EventListModel Empty { get; } = new(Array.Empty<EventListSection>());
 }
 
-/// <summary>
-/// Splits a map layout into List sections. Rows keep exact reading order (cell index order). Sections follow the map's own structure:
-/// spine segments ("Before", "Prologue", "Chapter 1 · Crisis #1" …), continuity blocks (event name, "Between · years", the year), or,
-/// for a relay event, groups of ten reading positions.
-/// </summary>
 public static class EventListBuilder
 {
     public const int RelayGroupSize = 10;
@@ -85,7 +78,6 @@ public static class EventListBuilder
         return new EventListModel(sections);
     }
 
-    /// <summary>The trunk card a spine-mode row ties into ("ties into Crisis #3"), or null for trunk rows and other modes.</summary>
     public static string? TiesInto(EventMapLayoutResult layout, int index)
     {
         if (!layout.IsSpineMode || index < 0 || index >= layout.Cells.Count)

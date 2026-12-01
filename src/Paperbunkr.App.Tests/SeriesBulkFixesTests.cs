@@ -8,10 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The Library's "Complete count" and "First page is an ad" actions (docs/superpowers/specs/2026-10-11-series-checks-and-bulk-fixes-design.md §2, §3). Same temp-SQLite harness as
-/// <see cref="LibraryBulkActionsTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class SeriesBulkFixesTests : IDisposable
 {
@@ -86,8 +82,6 @@ public class SeriesBulkFixesTests : IDisposable
         using var context = PaperbunkrDb.CreateContext();
         return context.Issues.Single(i => i.Id == id);
     }
-
-    // --- Complete count ---
 
     [Fact]
     public void CompleteCount_SetsTheCountOfACompletedSeriesFromItsLastIssue()
@@ -166,8 +160,6 @@ public class SeriesBulkFixesTests : IDisposable
         Assert.All(ids, id => Assert.Null(Load(id).Count));
     }
 
-    // --- First page is an ad ---
-
     [Fact]
     public async Task FirstPageIsAnAd_AfterConfirming_TagsThePages()
     {
@@ -217,8 +209,6 @@ public class SeriesBulkFixesTests : IDisposable
         Assert.Contains(_toasts, t => t.Title == "Nothing tagged");
     }
 
-    // --- Guess format from name (docs/superpowers/specs/2026-10-11-format-presets-design.md) ---
-
     [Fact]
     public void GuessFormat_SetsTheFormatTheNameGivesAway_AndLeavesBooksThatHaveOne()
     {
@@ -258,8 +248,6 @@ public class SeriesBulkFixesTests : IDisposable
         Assert.Contains(_toasts, t => t.Title == "No format found");
         Assert.False(vm.History.CanUndo);
     }
-
-    // --- Menu ---
 
     [Fact]
     public void TheMenus_OfferTheActions()

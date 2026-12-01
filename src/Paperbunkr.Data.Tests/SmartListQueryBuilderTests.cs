@@ -4,12 +4,6 @@ using Paperbunkr.Data.SmartLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the smart-list rule engine (docs/superpowers/specs/2026-08-06-smart-lists-design.md)
-/// against a small seeded library: per-<see cref="SmartListDataType"/> evaluator behavior, every
-/// built-in system list's exact CE-sourced threshold, duplicate detection, and multi-condition AND
-/// composition.
-/// </summary>
 public class SmartListQueryBuilderTests : IDisposable
 {
     private readonly string _dbPath;
@@ -28,7 +22,6 @@ public class SmartListQueryBuilderTests : IDisposable
     private readonly int _enabledTagId;
     private readonly int _disabledTagId;
 
-    /// <summary>Test-fixture helper: Genre used to be a plain string initializer; now it's a structured tag (docs/superpowers/specs/2026-08-23-weighted-categorized-tags-design.md).</summary>
     private static Issue WithGenre(Issue issue, string genre = "Horror")
     {
         issue.MergeFrom(IssueTagField.Genre, new[] { genre });
@@ -55,8 +48,6 @@ public class SmartListQueryBuilderTests : IDisposable
         _context.SaveChanges();
         _seriesAId = seriesA.Id;
 
-        // Genre/Publisher set on every issue here too (not just seriesA) - SmartListCatalog reads
-        // the issue-level value (P3 audit fix), matching what Issue Properties/Bulk actually edit.
         var issueRead = WithGenre(new Issue { SeriesId = seriesA.Id, Number = "1", PageCount = 100, LastPageRead = 99, Publisher = "Acme" });
         var issueReading = WithGenre(new Issue { SeriesId = seriesA.Id, Number = "2", PageCount = 100, LastPageRead = 50, Publisher = "Acme" });
         var issueNeverRead = WithGenre(new Issue { SeriesId = seriesA.Id, Number = "3", PageCount = 100, LastPageRead = null, Publisher = "Acme" });
@@ -65,7 +56,6 @@ public class SmartListQueryBuilderTests : IDisposable
         var issueRecentlyAdded = WithGenre(new Issue { SeriesId = seriesA.Id, Number = "6", AddedTime = DateTime.Now.AddDays(-1), Publisher = "Acme" });
         var issueOldAdded = WithGenre(new Issue { SeriesId = seriesA.Id, Number = "7", AddedTime = DateTime.Now.AddDays(-40), Publisher = "Acme" });
 
-        // Metadata duplicates: same Series/Format/Count/Number/Volume/LanguageISO/Year/Month/Day, different files.
         var issueMetaDupA = WithGenre(new Issue
         {
             SeriesId = seriesA.Id, Number = "10", Format = "CBZ", LanguageISO = "en", Year = 2020, Month = 1, Day = 1,
@@ -76,7 +66,6 @@ public class SmartListQueryBuilderTests : IDisposable
             SeriesId = seriesA.Id, Number = "10", Format = "CBZ", LanguageISO = "en", Year = 2020, Month = 1, Day = 1,
             FilePath = @"C:\lib\a10_alt.cbz", Publisher = "Acme",
         });
-        // Path duplicate: shares issueMetaDupA's exact FilePath but different metadata.
         var issuePathDup = WithGenre(new Issue { SeriesId = seriesA.Id, Number = "99", FilePath = @"C:\lib\a10.cbz", Publisher = "Acme" });
 
         _context.Issues.AddRange(
@@ -125,14 +114,12 @@ public class SmartListQueryBuilderTests : IDisposable
     private static SmartListCondition VirtualTagCond(int? virtualTagId, SmartListOperator op, string value) =>
         new() { Field = SmartListField.VirtualTag, VirtualTagId = virtualTagId, Operator = op, Value = value };
 
-    // --- Text evaluator ---
-
     [Fact]
     public void Text_Contains_MatchesPerIssueGenre()
     {
         var list = ListOf(Cond(SmartListField.Genre, SmartListOperator.Contains, "Horr"));
         var result = SmartListQueryBuilder.Build(_context, list);
-        Assert.Equal(10, result.Count); // every issue's own Genre is "Horror"
+        Assert.Equal(10, result.Count);
     }
 
     [Fact]
@@ -145,19 +132,12 @@ public class SmartListQueryBuilderTests : IDisposable
         Assert.Empty(SmartListQueryBuilder.Build(_context, noMatch));
     }
 
-    /// <summary>
-    /// P3 audit regression test (docs/Paperbunkr-Roadmap.md) - Genre/Publisher used to read
-    /// <c>Issue.Series.Genre</c>/<c>Publisher</c>, so an issue-level edit via Issue
-    /// Properties/Bulk (the actual real editors for these fields) never showed up in Smart List
-    /// filtering. Diverges one issue's own Genre from its series' Genre to prove the selector
-    /// reads the issue's value, not the series'.
-    /// </summary>
     [Fact]
     public void Genre_ReadsIssueLevelValue_NotStaleSeriesLevelValue()
     {
-        var series = new Series { Name = "Beta", Genre = "Comedy" }; // series-level says Comedy...
+        var series = new Series { Name = "Beta", Genre = "Comedy" };
         _context.Series.Add(series);
-        var issue = WithGenre(new Issue { Series = series, Number = "1" }, "Horror"); // ...but this issue was edited to Horror
+        var issue = WithGenre(new Issue { Series = series, Number = "1" }, "Horror");
         _context.Issues.Add(issue);
         _context.SaveChanges();
 
@@ -173,13 +153,13 @@ public class SmartListQueryBuilderTests : IDisposable
     {
         var startsWith = ListOf(Cond(SmartListField.Number, SmartListOperator.StartsWith, "1"));
         var ids = SmartListQueryBuilder.Build(_context, startsWith).Select(i => i.Id).ToHashSet();
-        Assert.Contains(_issueReadId, ids); // "1"
-        Assert.Contains(_issueMetaDupAId, ids); // "10"
-        Assert.DoesNotContain(_issueReadingId, ids); // "2"
+        Assert.Contains(_issueReadId, ids);
+        Assert.Contains(_issueMetaDupAId, ids);
+        Assert.DoesNotContain(_issueReadingId, ids);
 
         var endsWith = ListOf(Cond(SmartListField.Number, SmartListOperator.EndsWith, "9"));
         var endsIds = SmartListQueryBuilder.Build(_context, endsWith).Select(i => i.Id).ToHashSet();
-        Assert.Contains(_issuePathDupId, endsIds); // "99"
+        Assert.Contains(_issuePathDupId, endsIds);
     }
 
     [Fact]
@@ -194,8 +174,6 @@ public class SmartListQueryBuilderTests : IDisposable
         var allFails = ListOf(Cond(SmartListField.ContentType, SmartListOperator.ContainsAll, "Com, Manga"));
         Assert.Empty(SmartListQueryBuilder.Build(_context, allFails));
     }
-
-    // --- Number evaluator ---
 
     [Fact]
     public void Number_GreaterThan_MatchesFavoriteRatingThreshold()
@@ -215,10 +193,8 @@ public class SmartListQueryBuilderTests : IDisposable
 
         var inRange = ListOf(Cond(SmartListField.ReadPercentage, SmartListOperator.InRange, "10", "95"));
         var rangeIds = SmartListQueryBuilder.Build(_context, inRange).Select(i => i.Id).ToHashSet();
-        Assert.Contains(_issueReadingId, rangeIds); // 51%
+        Assert.Contains(_issueReadingId, rangeIds);
     }
-
-    // --- Toggle evaluator ---
 
     [Fact]
     public void Toggle_Is_MatchesMissingFiles()
@@ -226,8 +202,6 @@ public class SmartListQueryBuilderTests : IDisposable
         var list = ListOf(Cond(SmartListField.IsMissing, SmartListOperator.Is, "true"));
         Assert.Equal([_issueMissingId], SmartListQueryBuilder.Build(_context, list).Select(i => i.Id));
     }
-
-    // --- Date evaluator ---
 
     [Fact]
     public void Date_WithinLastDays_ExcludesOlderIssues()
@@ -270,17 +244,15 @@ public class SmartListQueryBuilderTests : IDisposable
 
         Assert.Contains(_issueRecentlyAddedId, ids);
         Assert.Contains(_issueOldAddedId, ids);
-        Assert.Contains(_issueNeverReadId, ids); // CE's statistic applies to every issue in the group, including the unset one.
+        Assert.Contains(_issueNeverReadId, ids);
     }
-
-    // --- Virtual Tag evaluator (Alpha to-do P2 - not in CE, see SmartListField.VirtualTag) ---
 
     [Fact]
     public void VirtualTag_EvaluatesTemplateAgainstIssueAndMatchesAsText()
     {
         var list = ListOf(VirtualTagCond(_enabledTagId, SmartListOperator.Is, "Alpha"));
         var result = SmartListQueryBuilder.Build(_context, list);
-        Assert.Equal(10, result.Count); // every issue's Series is "Alpha", so {Series} evaluates to "Alpha" for all
+        Assert.Equal(10, result.Count);
     }
 
     [Fact]
@@ -300,8 +272,6 @@ public class SmartListQueryBuilderTests : IDisposable
         Assert.Empty(SmartListQueryBuilder.Build(_context, unknown));
     }
 
-    // --- Built-in system lists (docs/superpowers/specs/2026-08-06-smart-lists-design.md §5) ---
-
     [Fact]
     public void SystemList_Read_MatchesAbove95Percent()
     {
@@ -314,9 +284,9 @@ public class SmartListQueryBuilderTests : IDisposable
     {
         var list = ListOf(Cond(SmartListField.ReadPercentage, SmartListOperator.InRange, "10", "95"));
         var ids = SmartListQueryBuilder.Build(_context, list).Select(i => i.Id).ToHashSet();
-        Assert.Contains(_issueReadingId, ids); // 51%
-        Assert.DoesNotContain(_issueReadId, ids); // 100% — outside the range, in Read instead
-        Assert.DoesNotContain(_issueNeverReadId, ids); // 0%
+        Assert.Contains(_issueReadingId, ids);
+        Assert.DoesNotContain(_issueReadId, ids);
+        Assert.DoesNotContain(_issueNeverReadId, ids);
     }
 
     [Fact]
@@ -331,10 +301,7 @@ public class SmartListQueryBuilderTests : IDisposable
     [Fact]
     public void SystemList_ReadReadingNeverRead_BoundaryOverlapsAtExactly10And95()
     {
-        // CE's own two code paths disagree at the boundary; Paperbunkr uses [10,95] inclusive for
-        // Reading (ComicLibrary.DefaultReadingList), meaning a value of exactly 10 or 95 matches
-        // both Reading and its neighbor — confirmed intentional, not a bug, per the design spec.
-        var boundaryIssue = new Issue { SeriesId = _seriesAId, Number = "b", PageCount = 100, LastPageRead = 94 }; // (94+1)*100/100 = 95
+        var boundaryIssue = new Issue { SeriesId = _seriesAId, Number = "b", PageCount = 100, LastPageRead = 94 };
         _context.Issues.Add(boundaryIssue);
         _context.SaveChanges();
 
@@ -359,8 +326,6 @@ public class SmartListQueryBuilderTests : IDisposable
         Assert.Equal([_issueMissingId], SmartListQueryBuilder.Build(_context, list).Select(i => i.Id));
     }
 
-    // --- Duplicate detection ---
-
     [Fact]
     public void Duplicate_UnionsMetadataAndPathMatchesWithoutDoubleCounting()
     {
@@ -368,9 +333,9 @@ public class SmartListQueryBuilderTests : IDisposable
         var ids = SmartListQueryBuilder.Build(_context, list).Select(i => i.Id).ToHashSet();
 
         Assert.Equal(3, ids.Count);
-        Assert.Contains(_issueMetaDupAId, ids); // metadata-key match with MetaDupB
+        Assert.Contains(_issueMetaDupAId, ids);
         Assert.Contains(_issueMetaDupBId, ids);
-        Assert.Contains(_issuePathDupId, ids); // path match with MetaDupA
+        Assert.Contains(_issuePathDupId, ids);
         Assert.DoesNotContain(_issueReadId, ids);
     }
 
@@ -386,13 +351,9 @@ public class SmartListQueryBuilderTests : IDisposable
         Assert.Contains(_issuePathDupId, duplicateIds);
     }
 
-    // --- BuildDuplicateGroups ---
-
     [Fact]
     public void BuildDuplicateGroups_UnionsIssuesLinkedByEitherKey_IntoOneCluster()
     {
-        // MetaDupA<->MetaDupB share the metadata key; MetaDupA<->PathDup share only the file path
-        // key (different metadata) - all three must land in one cluster, not two overlapping ones.
         var issues = _context.Issues.ToList();
         var groups = SmartListQueryBuilder.BuildDuplicateGroups(issues);
 
@@ -424,12 +385,10 @@ public class SmartListQueryBuilderTests : IDisposable
 
         var cluster = Assert.Single(groups);
         Assert.Equal(3, cluster.Count);
-        Assert.Same(larger, cluster[0]); // present + largest wins over a "larger" but missing file
+        Assert.Same(larger, cluster[0]);
         Assert.Same(smaller, cluster[1]);
-        Assert.Same(missingButOtherwiseLargest, cluster[2]); // missing always sorts last
+        Assert.Same(missingButOtherwiseLargest, cluster[2]);
     }
-
-    // --- Multi-condition AND composition ---
 
     [Fact]
     public void MultipleConditions_AreAllRequiredToMatch()

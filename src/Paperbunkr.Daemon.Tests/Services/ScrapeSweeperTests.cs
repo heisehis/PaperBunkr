@@ -90,7 +90,7 @@ public class ScrapeSweeperTests : IDisposable
         Assert.Equal(ScrapeStatus.Scraped, saved.ScrapeStatus);
         Assert.Equal(1, saved.ScrapeAttempts);
         Assert.Null(saved.ScrapeError);
-        Assert.Single(_writeBacks);                                  // the file gets re-tagged
+        Assert.Single(_writeBacks);
         var scraped = Assert.IsType<IssueScrapedEvent>(Assert.Single(_events));
         Assert.Equal(id, scraped.WantedIssueId);
     }
@@ -109,7 +109,6 @@ public class ScrapeSweeperTests : IDisposable
         Assert.False(failed.ScrapeFailureIsTerminal);
         Assert.True(Assert.IsType<IssueScrapeFailedEvent>(Assert.Single(_events)).WillRetry);
 
-        // Too soon: nothing to do. After the backoff (5 min for the first failure) it is eligible again.
         Assert.False(sweeper.HasWork());
         _now = T0.AddMinutes(4);
         Assert.False(sweeper.HasWork());
@@ -124,7 +123,7 @@ public class ScrapeSweeperTests : IDisposable
     [Fact]
     public async Task ATerminalFailure_IsNeverRetriedAutomatically_SoComicVineIsNotAskedAgain()
     {
-        _respond = _ => null;                                        // ComicVine says there is no such issue
+        _respond = _ => null;
         var id = SeedImported(ScrapeStatus.Pending);
         var sweeper = Sweeper();
 
@@ -164,7 +163,7 @@ public class ScrapeSweeperTests : IDisposable
 
         Assert.False(sweeper.HasWork());
         Assert.Equal(0, await sweeper.SweepAsync(CancellationToken.None));
-        Assert.Equal(ScrapeStatus.Pending, Load(id).ScrapeStatus);   // still queued: turning the toggle back on resumes it
+        Assert.Equal(ScrapeStatus.Pending, Load(id).ScrapeStatus);
     }
 
     [Fact]
@@ -191,7 +190,7 @@ public class ScrapeSweeperTests : IDisposable
         {
             Assert.True(ScrapeSweeper.Requeue(context, failed));
             Assert.True(ScrapeSweeper.Dismiss(context, other));
-            Assert.False(ScrapeSweeper.Requeue(context, failed));    // already pending: nothing to retry
+            Assert.False(ScrapeSweeper.Requeue(context, failed));
         }
 
         var requeued = Load(failed);

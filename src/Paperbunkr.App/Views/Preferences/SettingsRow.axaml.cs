@@ -4,13 +4,6 @@ using FluentIcons.Common;
 
 namespace Paperbunkr.App.Views.Preferences;
 
-/// <summary>
-/// Shared icon+title+description+control row (docs/superpowers/specs/2026-09-07-preferences-
-/// tile-hub-redesign-{design,plan}.md item 2). <see cref="SettingsContent"/> is a distinct property
-/// from the inherited <c>ContentControl.Content</c> (unused here - this control's body is plain
-/// inline XAML, not a template driven by the base <c>Content</c> slot) so a consumer sets it
-/// explicitly (<c>SettingsContent="{Binding ...}"</c>) rather than via child-element shorthand.
-/// </summary>
 public partial class SettingsRow : UserControl
 {
     public static readonly StyledProperty<Symbol> IconProperty =

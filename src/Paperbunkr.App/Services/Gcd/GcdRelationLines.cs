@@ -9,11 +9,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.App.Services.Gcd;
 
-/// <summary>
-/// The Related tab's read-only Grand Comics Database lines (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4): bonds from this
-/// series to GCD series that aren't in the library ("Continues as The Incredible Hulk (1999)"), each linking to its GCD page. Bonds
-/// between two series you have are real relations already (<see cref="GcdBondSync"/>) and aren't repeated here.
-/// </summary>
 public static class GcdRelationLines
 {
     public const string SourceLabel = "GCD";
@@ -61,7 +56,6 @@ public static class GcdRelationLines
         return lines;
     }
 
-    /// <summary>How the bond reads from this series' side; null for a bond type this version doesn't know.</summary>
     internal static string? Label(string bondType, bool thisIsOlder) => GcdBondSync.RelationFor(bondType) switch
     {
         RelationType.Continuation => thisIsOlder ? "Continues as" : "Continues",

@@ -3287,11 +3287,17 @@ namespace Paperbunkr.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("BacklogBooks")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("BacklogComics")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateOnly>("SnapshotDate")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("TotalOwnedBooks")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("TotalOwnedComics")
                         .HasColumnType("INTEGER");

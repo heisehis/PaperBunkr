@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>AddCollectionBadges (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md), run for real against SQLite.</summary>
 public sealed class AddCollectionBadgesMigrationTests
 {
     [Fact]

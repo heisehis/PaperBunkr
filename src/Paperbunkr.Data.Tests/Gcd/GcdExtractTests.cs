@@ -4,7 +4,6 @@ using Paperbunkr.Data.Gcd;
 
 namespace Paperbunkr.Data.Tests.Gcd;
 
-/// <summary>The dump → extract build and the read-only store over it (docs/superpowers/specs/2026-09-27-gcd-data-design.md §1-§2).</summary>
 public class GcdExtractTests
 {
     [Fact]

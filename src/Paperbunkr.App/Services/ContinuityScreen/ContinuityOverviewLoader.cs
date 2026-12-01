@@ -9,11 +9,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.ContinuityScreen;
 
-/// <summary>
-/// The database side of <see cref="ContinuityOverviewBuilder"/>: the continuity map's data (which already carries every member-series
-/// issue with its read state and GCD date), the Continuation relations between members, GCD bonds to series you don't own, and the
-/// smart connector's weak inferences between the continuity's own events. Meant to run off the UI thread with a context of its own.
-/// </summary>
 public static class ContinuityOverviewLoader
 {
     public static ContinuityOverview? Load(PaperbunkrDbContext context, int continuityId, GcdDataStore? gcd)
@@ -40,11 +35,8 @@ public static class ContinuityOverviewLoader
 
         var placeholders = gcd is null || gcdIds.Count == 0
             ? new List<OverviewPlaceholder>()
-            // Grouped: two library series can share one GCD id (a wrong Metron gcd_id, a duplicated series row), as in GcdBondSync.
             : Placeholders(context, gcd, gcdIds.GroupBy(x => x.Gcd).ToDictionary(g => g.Key, g => (IReadOnlyList<int>)g.Select(x => x.Id).ToList()));
 
-        // "Connections worth confirming" were the smart connector's weak guesses; those were dropped on 2026-10-12 (a date order alone is
-        // placement, not a link: docs/superpowers/specs/2026-10-12-continuity-sources-design.md §4.2), so there is nothing to offer here yet.
         var connections = new List<OverviewConnection>();
 
         return ContinuityOverviewBuilder.Build(new ContinuityOverviewInput(map, continuations, placeholders, connections, gcdIds.Count > 0,
@@ -73,7 +65,6 @@ public static class ContinuityOverviewLoader
         return result;
     }
 
-    /// <summary>GCD continuation bonds (numbering continues) from a member series to a GCD series nobody in the library is matched to.</summary>
     private static List<OverviewPlaceholder> Placeholders(PaperbunkrDbContext context, GcdDataStore gcd, IReadOnlyDictionary<int, IReadOnlyList<int>> ownedByGcd)
     {
         var bonds = gcd.BondsFor(ownedByGcd.Keys)
@@ -109,7 +100,6 @@ public static class ContinuityOverviewLoader
         return result;
     }
 
-    /// <summary>"Planet Hulk looks like the prequel of World War Hulk" - both names, since the flyout isn't on either event's page.</summary>
     internal static string Headline(InferredEventRelation inference, IReadOnlyDictionary<int, string> names)
     {
         string source = names.GetValueOrDefault(inference.SourceEventId, "An event");

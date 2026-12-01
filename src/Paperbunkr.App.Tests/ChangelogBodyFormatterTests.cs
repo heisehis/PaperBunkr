@@ -4,10 +4,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="ChangelogBodyFormatter"/> (docs/superpowers/specs/2026-09-26-about-polish-design.md §3) - pure string parsing
-/// over a <see cref="ChangelogEntry.Body"/> string, no I/O except the one real-file check.
-/// </summary>
 public class ChangelogBodyFormatterTests
 {
     [Fact]

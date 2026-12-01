@@ -3,11 +3,6 @@ using Paperbunkr.App.Controls;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The one-shot entrance window (docs/superpowers/specs/2026-09-19-library-scroll-smoothness-design.md §2):
-/// armed by a genuine trigger, opened by the first container preparation after it, and closed 500 ms
-/// later - so containers a panel recycles while scrolling are never animated.
-/// </summary>
 public class EntranceAnimationTests
 {
     private static long Ms(double milliseconds) => (long)(milliseconds * Stopwatch.Frequency / 1000.0);
@@ -27,9 +22,9 @@ public class EntranceAnimationTests
         var window = new EntranceAnimation.EntranceWindow();
         window.Arm();
 
-        Assert.True(window.IsOpen(Ms(1_000)));    // first preparation opens it
-        Assert.True(window.IsOpen(Ms(1_499)));    // still inside 500 ms
-        Assert.False(window.IsOpen(Ms(1_501)));   // a container recycled by scrolling afterwards: closed
+        Assert.True(window.IsOpen(Ms(1_000)));
+        Assert.True(window.IsOpen(Ms(1_499)));
+        Assert.False(window.IsOpen(Ms(1_501)));
         Assert.False(window.IsOpen(Ms(60_000)));
     }
 
@@ -39,7 +34,6 @@ public class EntranceAnimationTests
         var window = new EntranceAnimation.EntranceWindow();
         window.Arm();
 
-        // The window is measured from the first preparation, not from the trigger.
         Assert.True(window.IsOpen(Ms(30_000)));
         Assert.True(window.IsOpen(Ms(30_400)));
     }

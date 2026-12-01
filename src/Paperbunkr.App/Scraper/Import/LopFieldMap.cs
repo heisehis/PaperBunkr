@@ -4,24 +4,15 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Scraper.Import;
 
-/// <summary>How the plugin compares a rule's field, which decides the operators that can be carried over.</summary>
 public enum LopFieldKind
 {
-    /// <summary>A text field: <c>is</c>, <c>is not</c>, <c>contains</c>, <c>does not contain</c>, compared case-sensitively.</summary>
     Text,
 
-    /// <summary>A whole-number field: only <c>greater than</c> / <c>less than</c> work in the plugin (it compares an int with the rule's text, so <c>is</c> never matches).</summary>
     Number,
 
-    /// <summary>A Yes/No/Unknown field: only <c>is Yes</c> / <c>is not Yes</c> have a native spelling (our toggle has no "Unknown").</summary>
     Toggle,
 }
 
-/// <summary>
-/// The plugin's exclude-rule field names (<c>name_to_field</c>, <c>locommon.py:57-107</c>) that have an exact equivalent here. Every other name (<c>Counter</c>,
-/// <c>First Letter</c>, <c>Start Year</c>, <c>End Month</c>, <c>Added Date</c>, <c>Released Date</c>, <c>Manga</c>, <c>File Format</c>) is not carried over:
-/// a rule that cannot be matched exactly would change which files move, so the whole profile is refused instead (see <see cref="ExcludeRuleConverter"/>).
-/// </summary>
 public static class LopFieldMap
 {
     public sealed record Entry(SmartListField Field, LopFieldKind Kind);

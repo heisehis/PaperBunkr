@@ -5,11 +5,6 @@ using Paperbunkr.Plugins.Automation;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// Real adapter for <see cref="IComicDisplay"/> (docs/superpowers/specs/2026-08-24-plugin-api-v2-design.md
-/// §4) - deliberately scoped to what <see cref="ReaderScreenViewModel"/> actually exposes, not a
-/// full port of CE's ~30-member GDI+ interface.
-/// </summary>
 public sealed class PaperbunkrComicDisplay : IComicDisplay
 {
     private readonly ReaderScreenViewModel _reader;

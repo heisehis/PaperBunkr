@@ -6,17 +6,9 @@ using System.Text;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Hand-constructs a minimal, byte-for-byte valid PalmDB + MOBI6/PalmDOC file for testing
-/// <c>MobiBookSource</c> against a real file rather than a mock - same "generate via the real code
-/// path" precedent as <see cref="EpubFixture"/>/<see cref="CbzFixture"/>. Byte layout matches
-/// <c>PalmDbReader</c>/<c>MobiHeaderReader</c>'s own doc comments (both independently verified
-/// against real-world reference documentation, not just made to agree with each other).
-/// </summary>
 internal static class MobiFixture
 {
-    /// <summary>Builds a valid file with real EXTH title/author, a cover image record, and enough text across 2+ PalmDOC records to prove multi-record reassembly.</summary>
-    public static string Create(string path, string title = "Test Novel", string author = "Ada Author", bool compressed = true, string? htmlBody = null, IReadOnlyList<(int Type, string Value)>? extraExth = null)
+    public static string Create(string path, string title = "Test Novel", string author = "Ada Author", bool compressed = true, string? htmlBody = null, IReadOnlyList<(int Type, string Value)>? extraExth = null, IReadOnlyList<byte[]>? extraImages = null)
     {
         string html = htmlBody ?? "<html><body>"
             + "<h1>The Beginning</h1>"
@@ -32,11 +24,15 @@ internal static class MobiFixture
 
         byte[] coverBytes = { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00 };
 
-        byte[] record0 = BuildRecord0(title, author, textBytes.Length, textRecords.Count, compressed ? 2 : 1, encryptionType: 0, coverRecordIndex: 1 + textRecords.Count, extraExth);
+        byte[] record0 = BuildRecord0(title, author, textBytes.Length, textRecords.Count, compressed ? 2 : 1, encryptionType: 0, coverRecordIndex: 0, extraExth, firstImageIndex: 1 + textRecords.Count);
 
         var allRecords = new List<byte[]> { record0 };
         allRecords.AddRange(textRecords);
         allRecords.Add(coverBytes);
+        if (extraImages is not null)
+        {
+            allRecords.AddRange(extraImages);
+        }
 
         File.WriteAllBytes(path, BuildPdb("test-book", allRecords));
         return path;
@@ -75,7 +71,6 @@ internal static class MobiFixture
         return records;
     }
 
-    /// <summary>Encodes each plain-text record chunk using only the PalmDOC "0x01-0x08: copy N literal bytes" rule - a valid, decoder-correct (if not space-optimal) encoding, sufficient to exercise real decompression rather than a no-op.</summary>
     private static List<byte[]> SplitAndCompress(byte[] textBytes, int recordSize)
     {
         var plainRecords = SplitPlain(textBytes, recordSize);
@@ -98,13 +93,13 @@ internal static class MobiFixture
         return compressed;
     }
 
-    private static byte[] BuildRecord0(string title, string author, int textLength, int textRecordCount, int compressionType, int encryptionType, int? coverRecordIndex, IReadOnlyList<(int Type, string Value)>? extraExth = null)
+    private static byte[] BuildRecord0(string title, string author, int textLength, int textRecordCount, int compressionType, int encryptionType, int? coverRecordIndex, IReadOnlyList<(int Type, string Value)>? extraExth = null, int firstImageIndex = 0)
     {
         byte[] titleBytes = Encoding.UTF8.GetBytes(title);
         byte[] authorBytes = Encoding.UTF8.GetBytes(author);
 
-        const int mobiHeaderLength = 232; // Comfortably past every field this fixture writes (up to offset 132's EXTH flags at record0-absolute 128-131).
-        int fullNameOffset = 16 + mobiHeaderLength; // Placed right after the (fixed-length) MOBI header, before EXTH - EXTH itself is computed to start at the same fixed offset regardless, so this doesn't collide.
+        const int mobiHeaderLength = 232;
+        int fullNameOffset = 16 + mobiHeaderLength;
         int exthStart = 16 + mobiHeaderLength;
 
         var exthRecords = new List<(int Type, byte[] Data)>
@@ -123,41 +118,31 @@ internal static class MobiFixture
 
         if (coverRecordIndex is { } coverIndex)
         {
-            // EXTH_COVEROFFSET is added to the MOBI header's FirstImageIndex - this fixture sets
-            // FirstImageIndex to 0 and stores the actual record index directly in the EXTH value, so
-            // MobiHeaderReader's "FirstImageIndex + coverOffset" math still resolves correctly.
             exthRecords.Add((201, BigEndianBytes((uint)coverIndex)));
         }
 
         int exthHeaderLength = 12 + exthRecords.Sum(r => 8 + r.Data.Length);
-        // EXTH block is padded to a 4-byte boundary in real files - not required for correctness
-        // here since nothing after EXTH is read by this fixture's own record 0, but kept for realism.
         int exthPadding = (4 - exthHeaderLength % 4) % 4;
 
-        // fullNameOffset points past the fixed MOBI header AND the EXTH block, since real files put
-        // the full name after EXTH when EXTH is present.
         int actualFullNameOffset = exthStart + exthHeaderLength + exthPadding;
 
         int totalLength = actualFullNameOffset + titleBytes.Length;
         var buffer = new byte[totalLength];
 
-        // PalmDOC header (0-15).
         WriteUInt16BE(buffer, 0, (ushort)compressionType);
         WriteUInt32BE(buffer, 4, (uint)textLength);
         WriteUInt16BE(buffer, 8, (ushort)textRecordCount);
         WriteUInt16BE(buffer, 10, 4096);
         WriteUInt16BE(buffer, 12, (ushort)encryptionType);
 
-        // MOBI header.
         Encoding.ASCII.GetBytes("MOBI").CopyTo(buffer, 16);
         WriteUInt32BE(buffer, 20, (uint)mobiHeaderLength);
-        WriteUInt32BE(buffer, 28, 65001); // text encoding = UTF-8
+        WriteUInt32BE(buffer, 28, 65001);
         WriteUInt32BE(buffer, 84, (uint)actualFullNameOffset);
         WriteUInt32BE(buffer, 88, (uint)titleBytes.Length);
-        WriteUInt32BE(buffer, 108, 0); // FirstImageIndex - see EXTH coverIndex comment above
-        WriteUInt32BE(buffer, 128, 0x40); // EXTH flags - bit 6 set
+        WriteUInt32BE(buffer, 108, (uint)firstImageIndex);
+        WriteUInt32BE(buffer, 128, 0x40);
 
-        // EXTH block.
         int pos = exthStart;
         Encoding.ASCII.GetBytes("EXTH").CopyTo(buffer, pos);
         WriteUInt32BE(buffer, pos + 8, (uint)exthRecords.Count);
@@ -170,7 +155,6 @@ internal static class MobiFixture
             pos += 8 + data.Length;
         }
 
-        // Full name (PalmDOC-header-referenced title fallback - EXTH 503 above takes precedence when present, this proves the fallback path independently if needed).
         titleBytes.CopyTo(buffer, actualFullNameOffset);
 
         return buffer;
@@ -186,26 +170,26 @@ internal static class MobiFixture
         var nameBytes = new byte[32];
         Encoding.ASCII.GetBytes(name).CopyTo(nameBytes, 0);
         stream.Write(nameBytes, 0, 32);
-        WriteUInt16BEToStream(stream, 0); // attributes
-        WriteUInt16BEToStream(stream, 0); // version
-        WriteUInt32BEToStream(stream, 0); // creation time
-        WriteUInt32BEToStream(stream, 0); // modification time
-        WriteUInt32BEToStream(stream, 0); // backup time
-        WriteUInt32BEToStream(stream, 0); // modification number
-        WriteUInt32BEToStream(stream, 0); // app info
-        WriteUInt32BEToStream(stream, 0); // sort info
+        WriteUInt16BEToStream(stream, 0);
+        WriteUInt16BEToStream(stream, 0);
+        WriteUInt32BEToStream(stream, 0);
+        WriteUInt32BEToStream(stream, 0);
+        WriteUInt32BEToStream(stream, 0);
+        WriteUInt32BEToStream(stream, 0);
+        WriteUInt32BEToStream(stream, 0);
+        WriteUInt32BEToStream(stream, 0);
         stream.Write(Encoding.ASCII.GetBytes("BOOK"), 0, 4);
         stream.Write(Encoding.ASCII.GetBytes("MOBI"), 0, 4);
-        WriteUInt32BEToStream(stream, 0); // unique id seed
-        WriteUInt32BEToStream(stream, 0); // next record list
+        WriteUInt32BEToStream(stream, 0);
+        WriteUInt32BEToStream(stream, 0);
         WriteUInt16BEToStream(stream, (ushort)records.Count);
 
         int offset = dataStart;
         foreach (var record in records)
         {
             WriteUInt32BEToStream(stream, (uint)offset);
-            stream.WriteByte(0); // attributes
-            stream.WriteByte(0); // unique id (3 bytes)
+            stream.WriteByte(0);
+            stream.WriteByte(0);
             stream.WriteByte(0);
             stream.WriteByte(0);
             offset += record.Length;

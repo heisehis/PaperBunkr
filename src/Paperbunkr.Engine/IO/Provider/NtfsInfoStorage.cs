@@ -16,9 +16,9 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 		public static bool StoreInfo(string file, ComicInfo comicInfo)
 		{
 			bool success = false;
-            success = Store(file, new ComicInfo(comicInfo), ComicBookInfoStream, comicInfoDeserializationDelegate); // Store ComicInfo.xml
-            if (comicInfo is ComicBook) // When it's a ComicBook we also want to store the ComicBook stream
-                success &= Store(file, comicInfo, ComicBookStream, comicBookDeserializationDelegate); // ComicBook.xml
+            success = Store(file, new ComicInfo(comicInfo), ComicBookInfoStream, comicInfoDeserializationDelegate);
+            if (comicInfo is ComicBook)
+                success &= Store(file, comicInfo, ComicBookStream, comicBookDeserializationDelegate);
 
 			return success;
         }

@@ -8,7 +8,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Views.Reader;
 
-/// <summary>Which of the three reader clusters a <see cref="ReaderCluster"/> shows.</summary>
 public enum ReaderClusterPart
 {
     Navigate,
@@ -16,11 +15,6 @@ public enum ReaderClusterPart
     Page,
 }
 
-/// <summary>
-/// One floating reader cluster (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §5.2). The host binds the commands it has;
-/// a button with a null command hides itself. Previous / Next are events, not commands, because the EPUB reader turns a page in the page
-/// script first and falls back to the view model (the same split the old <see cref="ReaderChrome"/> had).
-/// </summary>
 public partial class ReaderCluster : UserControl
 {
     public static readonly StyledProperty<ReaderClusterPart> PartProperty = AvaloniaProperty.Register<ReaderCluster, ReaderClusterPart>(nameof(Part));
@@ -66,7 +60,6 @@ public partial class ReaderCluster : UserControl
 
     public IBrush? ClusterBorder { get => GetValue(ClusterBorderProperty); set => SetValue(ClusterBorderProperty, value); }
 
-    /// <summary>The theme's text colour at low alpha: hover and the progress track. Set from <see cref="ClusterForeground"/>.</summary>
     public IBrush? HoverBrush { get => GetValue(HoverBrushProperty); private set => SetValue(HoverBrushProperty, value); }
 
     public string? Title { get => GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
@@ -97,13 +90,10 @@ public partial class ReaderCluster : UserControl
 
     public double ProgressFraction { get => GetValue(ProgressFractionProperty); set => SetValue(ProgressFractionProperty, value); }
 
-    /// <summary>Where parts begin, as fractions of the book (0-1): a tick each on the progress bar.</summary>
     public IReadOnlyList<double>? PartTicks { get => GetValue(PartTicksProperty); set => SetValue(PartTicksProperty, value); }
 
-    /// <summary>"p. 214" or "37%".</summary>
     public string? LeftLabel { get => GetValue(LeftLabelProperty); set => SetValue(LeftLabelProperty, value); }
 
-    /// <summary>"640 · 2h 10m left".</summary>
     public string? RightLabel { get => GetValue(RightLabelProperty); set => SetValue(RightLabelProperty, value); }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

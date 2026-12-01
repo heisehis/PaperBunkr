@@ -8,11 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The five Insights-pitch cards' view-model wiring (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md): Trends
-/// state on <see cref="StatsScreenViewModel"/>, the milestones strip on <see cref="HistoryTabViewModel"/>, and <see cref="InsightsPreferences"/>.
-/// The numbers themselves are covered by the resolver tests in Paperbunkr.Data.Tests.
-/// </summary>
 public class InsightsPitchCompletionTests : IDisposable
 {
     private static readonly DateTime Now = new(2026, 10, 12, 12, 0, 0, DateTimeKind.Utc);
@@ -67,8 +62,6 @@ public class InsightsPitchCompletionTests : IDisposable
         return issue.Id;
     }
 
-    // --- Trends ---------------------------------------------------------------------------------
-
     [Fact]
     public void EmptyLibrary_RhythmAndLazyCardsAreEmptyNotBroken()
     {
@@ -90,13 +83,13 @@ public class InsightsPitchCompletionTests : IDisposable
     public void CompositionGroup_LoadsStorageTotalsAndDuplicateSavings()
     {
         SeedIssue("Saga", "1", 40L << 20, @"C:\c\a.cbz");
-        SeedIssue("Saga", "1", 10L << 20, @"C:\c\b.cbz");   // duplicate of #1
+        SeedIssue("Saga", "1", 10L << 20, @"C:\c\b.cbz");
         SeedIssue("Saga", "2", 5L << 20, @"C:\c\c.cbz");
         int reviews = 0;
         var vm = NewStats(() => reviews++);
 
         vm.Refresh();
-        Assert.False(vm.HasStorage); // lazy: nothing loads until Composition is shown
+        Assert.False(vm.HasStorage);
 
         vm.SetTrendsGroupCommand.Execute(TrendsGroup.Composition);
 
@@ -135,7 +128,7 @@ public class InsightsPitchCompletionTests : IDisposable
         SeedIssue("Saga", "2", 20L << 20, @"C:\c\b.cbz");
         recorder.Raise();
         vm.Refresh();
-        Assert.Equal("5 MB", vm.StorageTotalText); // a read does not change what is on disk
+        Assert.Equal("5 MB", vm.StorageTotalText);
 
         vm.InvalidateStorage();
         vm.Refresh();
@@ -184,8 +177,6 @@ public class InsightsPitchCompletionTests : IDisposable
         Assert.Contains("3", vm.RhythmCoverageText);
     }
 
-    // --- Milestones strip -----------------------------------------------------------------------
-
     private HistoryTabViewModel NewHistory(InsightsPreferences? prefs = null) => new(
         _ => { }, _ => { }, (_, _) => { }, _ => { }, new NoDialogs(),
         new ReadingEventRecorder(PaperbunkrDb.CreateContext),
@@ -221,7 +212,7 @@ public class InsightsPitchCompletionTests : IDisposable
 
         vm.ToggleMilestonesCommand.Execute(null);
         Assert.False(vm.ShowMilestones);
-        Assert.True(vm.ShowMilestonesHeader); // the header stays so it can be turned back on
+        Assert.True(vm.ShowMilestonesHeader);
         Assert.Equal("Show", vm.MilestonesToggleText);
         Assert.True(new InsightsPreferences(_prefsPath).HideMilestones);
 
@@ -236,7 +227,7 @@ public class InsightsPitchCompletionTests : IDisposable
     {
         var t = Now.AddDays(-60);
         AddEvent(ReadingEventKind.Opened, t);
-        AddEvent(ReadingEventKind.Finished, t); // import signature: both at the same instant
+        AddEvent(ReadingEventKind.Finished, t);
         var vm = NewHistory();
 
         await vm.RefreshAsync();
@@ -256,8 +247,6 @@ public class InsightsPitchCompletionTests : IDisposable
         Assert.False(vm.ShowMilestonesHeader);
         Assert.False(vm.ShowBackfillNote);
     }
-
-    // --- InsightsPreferences --------------------------------------------------------------------
 
     [Fact]
     public void Preferences_RoundTripThroughTheFile_AndSurviveGarbage()

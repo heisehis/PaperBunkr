@@ -10,8 +10,6 @@
              x:Class="Paperbunkr.App.Views.CollectionEmptyState"
              x:DataType="vm:LibraryScreenViewModel">
 
-    <!-- Shown when the active collection has no members at all (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md): a card that says how to
-         fill it. A filter that hides everything keeps the Library's generic empty message instead. DataContext is the Library view model. -->
     <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360"
                 IsVisible="{Binding ShowCollectionEmptyState}" AutomationProperties.AutomationId="CollectionEmptyState">
         <Panel HorizontalAlignment="Center">

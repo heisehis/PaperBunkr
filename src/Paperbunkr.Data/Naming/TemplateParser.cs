@@ -2,17 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Data.Naming;
 
-/// <summary>
-/// Parses a naming template string into an ordered list of <see cref="TemplateNode"/>s (design doc
-/// §5). CE's own grammar root (`lobookmover.py:1211`, verified):
-/// <code>{(?P&lt;prefix&gt;[^{}&lt;]*)&lt;(?P&lt;name&gt;[^\d\s(&gt;]*)(?P&lt;args&gt;\d*|(?:\([^){}]*\))*)&gt;(?P&lt;postfix&gt;[^{}]*)}</code>
-/// Deliberately NOT a recursive-descent parser building a nested tree - CE's own regex explicitly
-/// excludes `{`/`}` from `prefix`/`postfix`, meaning `{...}` groups never nest within each other in
-/// CE's actual grammar. A flat left-to-right scan for non-overlapping matches, alternating literal
-/// runs and token groups, is exactly as expressive as CE's real grammar - not a simplification of it.
-/// Uses `[GeneratedRegex]` (compile-time source-generated, not a runtime `new Regex(...)`) per the
-/// review pass that replaced an earlier "single big regex plus manual bookkeeping" sketch.
-/// </summary>
 public static partial class TemplateParser
 {
     [GeneratedRegex(@"\{(?<prefix>[^{}<]*)<(?<name>[^\d\s(>]*)(?<args>\d*|(?:\([^){}]*\))*)>(?<postfix>[^{}]*)\}")]

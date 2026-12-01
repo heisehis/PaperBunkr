@@ -5,7 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>Everything <see cref="BookReaderCss.Build"/> needs, as plain values so the CSS is testable without the WebView or Avalonia brushes.</summary>
 public sealed record BookReaderCssInput(
     string FontFamily,
     double FontSize,
@@ -23,14 +22,6 @@ public sealed record BookReaderCssInput(
     string? Accent = null,
     string? UiFont = null);
 
-/// <summary>
-/// The reading pane's typography layer (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-redesign-design.md Step 6, extended by
-/// docs/superpowers/specs/2026-10-27-books-slice3b-reader-typography-aids-design.md §3): <c>--pb-*</c> custom properties plus the
-/// <c>!important</c> rules that force them onto the chapter, because bare variables would not beat an EPUB's own hard-coded colours and
-/// fonts. With the book's own styling on, the forced font family, size, line height, spacing, justify and hyphenation rules are left out
-/// so the chapter's markup styling shows; theme colours and the page margin still apply. With every new switch off the output is
-/// unchanged from before the extraction (pinned by <c>BookReaderCssTests</c>).
-/// </summary>
 public static class BookReaderCss
 {
     private const string SerifStack = "Georgia, Cambria, serif";
@@ -44,7 +35,6 @@ public static class BookReaderCss
         _ => SerifStack,
     };
 
-    /// <summary>The <c>lang</c> the chapter document declares (hyphenation picks its dictionary from it); "en" when the book names none or something unusable.</summary>
     public static string LanguageAttribute(string? languageIso)
     {
         if (string.IsNullOrWhiteSpace(languageIso))
@@ -110,13 +100,11 @@ public static class BookReaderCss
             }
         }
 
-        // The paper layer is opt-in, so the output with every switch off stays what BookReaderCssTests pin.
         if (i.Paper)
         {
             css.Append('\n').Append(PaperCss);
         }
 
-        // The in-page pills (jump-back, auto-scroll, read aloud) take the app's accent and UI font (books redesign §5.1).
         if (!string.IsNullOrEmpty(i.Accent))
         {
             css.Append("\n:root { --pb-accent: ").Append(i.Accent).Append("; }");
@@ -130,9 +118,6 @@ public static class BookReaderCss
         return css.ToString();
     }
 
-    /// <summary>The page as a sheet of paper on a slightly darker desk (books redesign §5.1): <c>#pb-paper</c> holds the measured
-    /// <c>#pb-viewport</c> (the pager clips that one, so the paper's shadow and page edges live on the wrapper), page-edge stacks either side
-    /// (widths set by <c>pbSetEdges</c>, paged mode only) and the folio under it.</summary>
     public const string PaperCss = """
         :root { --pb-desk: color-mix(in srgb, var(--pb-bg) 90%, black); }
         html, body { background: var(--pb-desk) !important; }

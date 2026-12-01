@@ -6,7 +6,6 @@ using Avalonia.VisualTree;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>The four dialog widths (docs/superpowers/specs/2026-10-19-ui-polish-dialogs-design.md, Q3).</summary>
 public enum DialogSize
 {
     Small,
@@ -15,16 +14,8 @@ public enum DialogSize
     XLarge,
 }
 
-/// <summary>
-/// The one dialog anatomy (docs/superpowers/specs/2026-10-19-ui-polish-dialogs-design.md): a card with a display title and optional subtitle,
-/// the close button inside the card, a scrolling body and a footer with a divider (Cancel + primary on the right, Back/secondary on the
-/// left). It caps its own height at the window height minus 48 so a tall dialog scrolls instead of running off screen, and inside an
-/// <see cref="OverlayShell"/> it takes over the shell's close button so there is only ever one, on the card.
-/// Template: the implicit ControlTheme in Styles/Overlays.axaml.
-/// </summary>
 public class DialogCard : ContentControl
 {
-    /// <summary>Space kept between a dialog and the window's top and bottom edges.</summary>
     public const double WindowMargin = 48;
 
     public static readonly StyledProperty<string?> TitleProperty =
@@ -80,15 +71,12 @@ public class DialogCard : ContentControl
 
     public object? FooterStart { get => GetValue(FooterStartProperty); set => SetValue(FooterStartProperty, value); }
 
-    /// <summary>Runs from the card's ✕. When unset, the enclosing <see cref="OverlayShell"/>'s CloseCommand is used.</summary>
     public ICommand? CloseCommand { get => GetValue(CloseCommandProperty); set => SetValue(CloseCommandProperty, value); }
 
-    /// <summary>False for a dialog whose body hosts its own scroller (a gallery, a compare table).</summary>
     public bool IsBodyScrollable { get => GetValue(IsBodyScrollableProperty); set => SetValue(IsBodyScrollableProperty, value); }
 
     public bool HasFooter { get => _hasFooter; private set => SetAndRaise(HasFooterProperty, ref _hasFooter, value); }
 
-    /// <summary>What the ✕ runs: <see cref="CloseCommand"/>, else the shell's. Null hides the ✕.</summary>
     public ICommand? EffectiveCloseCommand { get => _effectiveCloseCommand; private set => SetAndRaise(EffectiveCloseCommandProperty, ref _effectiveCloseCommand, value); }
 
     public static double WidthFor(DialogSize size) => size switch
@@ -128,8 +116,6 @@ public class DialogCard : ContentControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    /// <summary>The card is its size's width, or narrower when its host is. A fixed Width overflowed a smaller host (a plugin's
-    /// result window, a narrow overlay): centred, it was clipped on both sides.</summary>
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = Math.Min(WidthFor(Size), availableSize.Width);
@@ -153,7 +139,6 @@ public class DialogCard : ContentControl
     }
 }
 
-/// <summary>Converters for the DialogCard template.</summary>
 public static class DialogCardConverters
 {
     public static readonly Avalonia.Data.Converters.IValueConverter ScrollBar =

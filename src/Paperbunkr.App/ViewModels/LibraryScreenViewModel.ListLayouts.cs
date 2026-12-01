@@ -6,26 +6,14 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// List layouts (docs/superpowers/specs/2026-10-04-list-layouts-design.md): what a Library layout is made of, how one is
-/// captured and applied, and the pieces the List Options overlay and the Details header edit (column order and width,
-/// thumbnail caption lines, tile text elements). The named layouts and the per-list bookkeeping are <see cref="ListLayouts"/>.
-/// </summary>
 public partial class LibraryScreenViewModel : IListLayoutHost
 {
-    /// <summary>The "List layouts" section of the Workspace menu, and the Edit Layouts overlay's view model.</summary>
     public ListLayoutsViewModel ListLayouts { get; private set; } = null!;
-
-    // --- Detail screen layouts (docs/superpowers/specs/2026-10-18-detail-screen-list-layouts-design.md) ---
-    // The comic and manga detail screens' named layouts are managed from this screen's Workspace popup, under the Library's own
-    // list layouts, the same place every other list layout lives. The view models are the detail screens' own (MainViewModel
-    // hands them over), so applying one here re-renders the detail screen the next time it shows.
 
     private ListLayoutsViewModel? _comicDetailLayouts;
     private ListLayoutsViewModel? _mangaDetailLayouts;
     private bool _showMangaDetailLayouts;
 
-    /// <summary>The comic detail screens' layouts (Issues and Specials). Null outside the app shell (tests).</summary>
     public ListLayoutsViewModel? ComicDetailLayouts
     {
         get => _comicDetailLayouts;
@@ -38,7 +26,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         }
     }
 
-    /// <summary>The manga detail screens' chapter layouts. Null outside the app shell (tests).</summary>
     public ListLayoutsViewModel? MangaDetailLayouts
     {
         get => _mangaDetailLayouts;
@@ -53,7 +40,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
 
     public bool HasDetailLayouts => ComicDetailLayouts is not null || MangaDetailLayouts is not null;
 
-    /// <summary>Which detail type the Workspace popup's "Detail screen layouts" section shows: false = Comic, true = Manga.</summary>
     public bool ShowMangaDetailLayouts
     {
         get => _showMangaDetailLayouts;
@@ -68,13 +54,11 @@ public partial class LibraryScreenViewModel : IListLayoutHost
 
     public bool ShowComicDetailLayouts => !ShowMangaDetailLayouts;
 
-    /// <summary>The detail layouts the section's rows and actions act on.</summary>
     public ListLayoutsViewModel? ActiveDetailLayouts => ShowMangaDetailLayouts ? MangaDetailLayouts : ComicDetailLayouts;
 
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private void ShowDetailLayoutsFor(string kind) => ShowMangaDetailLayouts = kind == "manga";
 
-    /// <summary>A "Detail layout ▸" pick from a series' right-click menu: a named layout used only for that series, or null to follow the default.</summary>
     public sealed record DetailLayoutChoice(int SeriesId, int? LayoutId, bool Manga);
 
     [CommunityToolkit.Mvvm.Input.RelayCommand]
@@ -102,10 +86,8 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         OnPropertyChanged(nameof(ActiveDetailLayouts));
     }
 
-    /// <summary>True while a layout is being applied: the per-field change hooks must neither save nor re-render in between.</summary>
     private bool _applyingListLayout;
 
-    /// <summary>The list whose layout is on screen, so a browse-history step that stays on the same list re-applies nothing.</summary>
     private string? _appliedLayoutKey;
 
     WorkspaceScreen IListLayoutHost.LayoutScreen => WorkspaceScreen.Library;
@@ -131,8 +113,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
             CloseMenu = () => ActiveDropdown = null,
         };
 
-        // The list on screen at launch shows its own layout: AppSettings mirrors most of it, but not the column
-        // widths, the hidden columns' order, the caption lines or the tile elements.
         if (ListLayouts.Initialize() is { } json)
         {
             ApplyListLayout(ListLayoutStateJson.Deserialize(json));
@@ -142,7 +122,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         ListLayouts.MarkApplied();
     }
 
-    /// <summary>Called wherever the sidebar selection changes, before that change is saved and rendered.</summary>
     private void ApplyLayoutForSelection()
     {
         string key = LayoutSelectionKey;
@@ -173,10 +152,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         SortVirtualTagId: IssueList.SortVirtualTagId,
         GroupVirtualTagId: IssueList.GroupVirtualTagId);
 
-    /// <summary>
-    /// Sets every layout field without saving or rendering - direct field writes, like <see cref="ApplyLibraryState"/>,
-    /// so no <c>On*Changed</c> partial fires a save or a reload per field. The caller saves and renders once.
-    /// </summary>
     private void ApplyListLayout(ListLayoutState s)
     {
         _applyingListLayout = true;
@@ -220,9 +195,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         RaiseChipAndEmptyState();
     }
 
-    // --- Details columns: order and width ---
-
-    /// <summary>Widths the user set, kept across a column-set rebuild (a workspace apply rebuilds from the visible-name list alone).</summary>
     private readonly Dictionary<IssueListSortField, double> _detailsColumnWidths = new();
 
     private double DetailsColumnWidthFor(IssueListSortField field) =>
@@ -230,7 +202,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
 
     public static double DefaultDetailsColumnWidth(IssueListSortField field) => WideDetailsColumns.Contains(field) ? 220 : 150;
 
-    /// <summary>Makes <see cref="DetailsColumns"/> match a layout's column list (null = the default set), touching the collection only where it differs.</summary>
     private void ApplyLayoutColumns(IReadOnlyList<ListLayoutColumn>? columns)
     {
         var target = new List<ListLayoutColumn>();
@@ -245,7 +216,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
             target.AddRange(columns);
         }
 
-        // Every column-eligible field is always present, so the pickers can offer it: the ones a layout does not name go last, hidden.
         var named = target.Select(c => c.Field).ToHashSet();
         foreach (var descriptor in IssueListFieldCatalog.ColumnFields)
         {
@@ -298,10 +268,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         DetailsColumnsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>
-    /// Moves a column to another position in <see cref="DetailsColumns"/> (the Details header drag, and List Options'
-    /// Move Up / Move Down). The index counts every column, hidden ones included.
-    /// </summary>
     public void MoveDetailsColumn(DetailsColumn column, int newIndex)
     {
         int oldIndex = DetailsColumns.IndexOf(column);
@@ -316,14 +282,9 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         DetailsColumnsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Drops <paramref name="column"/> where <paramref name="target"/> is: in front of it when dragging left, behind it when dragging right.</summary>
     public void MoveDetailsColumnTo(DetailsColumn column, DetailsColumn target) =>
         MoveDetailsColumn(column, DetailsColumns.IndexOf(target));
 
-    /// <summary>
-    /// Sets a column's width. A drag calls this continuously with <paramref name="commit"/> false (the header and every
-    /// realized row follow live) and once with true on release, which is the only write.
-    /// </summary>
     public void SetDetailsColumnWidth(DetailsColumn column, double width, bool commit)
     {
         width = ListLayoutStateJson.ClampWidth(width);
@@ -335,9 +296,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         }
     }
 
-    // --- Thumbnail caption lines (CE ThumbnailConfig.CaptionIds) ---
-
-    /// <summary>Null = the built-in two lines the poster cards have always shown; otherwise up to three fields, top to bottom.</summary>
     private IReadOnlyList<IssueListSortField>? _captionFields;
 
     public IReadOnlyList<IssueListSortField>? CaptionFields => _captionFields;
@@ -355,7 +313,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
     private IssueListSortField? CaptionFieldAt(int index) =>
         _captionFields is { } fields && index < fields.Count ? fields[index] : null;
 
-    /// <summary>How many caption lines a poster card reserves room for.</summary>
     private int CaptionLineCount => _captionFields?.Count ?? 2;
 
     private void RaiseCaptionBindings()
@@ -371,9 +328,6 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         }
     }
 
-    // --- Tile text elements (CE ComicTextElements) ---
-
-    /// <summary>Null = the two lines a tile has always shown (<see cref="ListLayoutState.DefaultTileElements"/>).</summary>
     private IReadOnlyList<TileTextElement>? _tileElements;
 
     public IReadOnlyList<TileTextElement> TileElements => _tileElements ?? ListLayoutState.DefaultTileElements;
@@ -386,13 +340,9 @@ public partial class LibraryScreenViewModel : IListLayoutHost
         OnPropertyChanged(nameof(TileShowsTitle));
     }
 
-    // --- List Options overlay ---
-
-    /// <summary>A List Options editor over the current list's layout; Apply writes back through <see cref="ApplyListOptions"/>.</summary>
     public ListOptionsViewModel CreateListOptions(Action close) =>
         ListOptionsViewModel.ForLibrary(CaptureListLayout(), IsTilesView ? "tiles" : IsGridView ? "thumbnails" : "details", ApplyListOptions, close);
 
-    /// <summary>List Options' Apply: columns, caption lines and tile elements. Sort, group and view mode are not edited there (as in CE).</summary>
     public void ApplyListOptions(ListLayoutState edited)
     {
         var s = ListLayoutStateJson.Normalize(edited);

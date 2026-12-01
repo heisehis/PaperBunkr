@@ -9,11 +9,6 @@
              x:Class="Paperbunkr.App.Views.ChangelogEntryView"
              x:DataType="services:ChangelogRow">
 
-    <!-- One changelog version (docs/superpowers/specs/2026-09-26-about-polish-design.md §3), shared by Preferences → About and the
-         What's New overlay so both look the same. The header is a ToggleButton stripped of its Fluent chrome (including the accent
-         fill Fluent gives a checked ToggleButton) so it reads as a row; the styles live here, not in AboutSection, so What's New gets
-         them too. Category tags are coloured by kind from theme brushes, and always print the category word, so colour is never the
-         only signal. -->
     <UserControl.Styles>
         <Style Selector="ToggleButton.changelogExpandHeader">
             <Setter Property="Background" Value="Transparent" />

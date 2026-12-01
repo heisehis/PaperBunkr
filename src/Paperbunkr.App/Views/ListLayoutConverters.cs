@@ -8,12 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// [{IssueListSortField? field}, {IssueListRow | SeriesCardSample}] → one custom thumbnail caption line
-/// (docs/superpowers/specs/2026-10-04-list-layouts-design.md §7), through the same
-/// <see cref="IssueListFieldCatalog"/> <c>Display</c> projection the Details table uses. A series card shows its
-/// representative issue's value.
-/// </summary>
 public sealed class CaptionLineConverter : IMultiValueConverter
 {
     public static readonly CaptionLineConverter Instance = new();
@@ -29,10 +23,6 @@ public sealed class CaptionLineConverter : IMultiValueConverter
     }
 }
 
-/// <summary>
-/// [{IReadOnlyList&lt;TileTextElement&gt; elements}, {IssueListRow | SeriesCardSample}] → a tile's second line: every
-/// checked element except <see cref="TileTextElement.Title"/>, the non-empty ones joined with " · ".
-/// </summary>
 public sealed class TileSecondLineConverter : IMultiValueConverter
 {
     public static readonly TileSecondLineConverter Instance = new();
@@ -48,7 +38,6 @@ public sealed class TileSecondLineConverter : IMultiValueConverter
     }
 }
 
-/// <summary>The text behind the two converters above, kept out of them so it can be tested without a binding.</summary>
 public static class ListLayoutText
 {
     public static IssueListRow? RowOf(object? item) => item switch
@@ -69,7 +58,6 @@ public static class ListLayoutText
             string? text = element switch
             {
                 TileTextElement.Title => null,
-                // A series tile's title already is the series; an issue tile has no series summary.
                 TileTextElement.Series => item is IssueListRow row ? row.SeriesName : null,
                 TileTextElement.Summary => item is SeriesCardSample card ? card.Sub : null,
                 _ => Enum.TryParse<IssueListSortField>(element.ToString(), out var field) && RowOf(item) is { } fieldRow

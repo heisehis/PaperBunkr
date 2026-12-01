@@ -44,14 +44,6 @@ public class FilePickerService : IFilePickerService
         return files.Select(f => f.TryGetLocalPath()).Where(p => p is not null).Select(p => p!).ToArray();
     }
 
-    /// <summary>
-    /// Multi-extension image filter for the cover-art override feature (docs/superpowers/specs/
-    /// 2026-08-23-cover-art-override-design.md) - not on <see cref="IFilePickerService"/>, since
-    /// <see cref="PickOpenFileAsync"/>'s single-pattern signature can't express "any of several
-    /// extensions" without a malformed glob, and adding it there would force three existing test
-    /// fakes to implement a method they don't need. Constructed fresh at each call site instead,
-    /// matching this app's established "no DI container" precedent for stateless service construction.
-    /// </summary>
     public async Task<string?> PickImageFileAsync(string title)
     {
         var topLevel = GetTopLevel();
@@ -73,14 +65,6 @@ public class FilePickerService : IFilePickerService
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
-    /// <summary>
-    /// Plugin-package picker accepting both extensions (implementation plan Phase 2 Step 2.3,
-    /// grilling Q18=B) - `.pbplugin` is the canonical extension going forward for every plugin
-    /// package, script or native; bare `.zip` stays accepted for packages already in circulation
-    /// before this extension existed. Not on <see cref="IFilePickerService"/>, same rationale as
-    /// <see cref="PickImageFileAsync"/>'s own doc comment - a multi-pattern filter doesn't fit that
-    /// interface's single-pattern shape.
-    /// </summary>
     public async Task<string?> PickPluginPackageFileAsync(string title)
     {
         var topLevel = GetTopLevel();
@@ -121,15 +105,6 @@ public class FilePickerService : IFilePickerService
         return file?.TryGetLocalPath();
     }
 
-    /// <summary>
-    /// Annotation-export's "format dropdown in the save-file dialog" (docs/superpowers/specs/
-    /// 2026-09-01-books-reader-ergonomics-and-annotations-design.md §"Export") - the OS save dialog's
-    /// own "Save as type" combo already does this once <see cref="FilePickerSaveOptions.FileTypeChoices"/>
-    /// has more than one entry, so no in-app dropdown control is needed. Not on
-    /// <see cref="IFilePickerService"/>, same rationale as <see cref="PickImageFileAsync"/>'s own doc
-    /// comment - a multi-format signature doesn't fit that interface's single-pattern shape, and
-    /// adding it there would force every existing test fake to implement a method they don't need.
-    /// </summary>
     public async Task<string?> PickSaveFileWithFormatAsync(string title, string suggestedFileName, params (string Extension, string Label)[] formats)
     {
         var topLevel = GetTopLevel();

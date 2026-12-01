@@ -5,12 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-/// <summary>
-/// Read/write resolver for <see cref="EventMembership"/> (docs/superpowers/specs/2026-08-17-
-/// metadata-model-phase4b-story-events-design.md) - the single tested home for reorder/duplicate
-/// rules, same shape as <see cref="MediaRelationResolver"/>/<see cref="ContinuityResolver"/>.
-/// </summary>
-// internal - see MediaRelationResolver (Plugin API v3 §7). Plugins read through IMetadataGraph.
 internal static class EventMembershipResolver
 {
     public static IReadOnlyList<EventMembership> GetOrderedMembers(PaperbunkrDbContext context, int storyEventId) =>
@@ -28,7 +22,6 @@ internal static class EventMembershipResolver
             .Distinct()
             .ToList();
 
-    /// <summary>Other series that share membership in at least one <see cref="StoryEvent"/> with <paramref name="seriesId"/> - deduplicated if more than one event is shared.</summary>
     public static IReadOnlyList<Series> GetOtherSeriesInSharedEvents(PaperbunkrDbContext context, int seriesId)
     {
         var eventIds = context.EventMemberships
@@ -51,7 +44,6 @@ internal static class EventMembershipResolver
             .ToList();
     }
 
-    /// <summary>Rejects an exact duplicate issue-in-event pair - an issue holds exactly one role in a given event; re-adding it should edit via remove-then-add rather than create a second row.</summary>
     public static bool AddMember(PaperbunkrDbContext context, int storyEventId, int issueId, EventMembershipRole role)
     {
         bool isDuplicate = context.EventMemberships.Any(m => m.StoryEventId == storyEventId && m.IssueId == issueId);
@@ -76,7 +68,6 @@ internal static class EventMembershipResolver
         }
     }
 
-    /// <summary>Swaps this member's <see cref="EventMembership.Position"/> with its adjacent neighbor - same swap-adjacent-values approach as <c>ReadingScreenViewModel.Reorder</c>.</summary>
     public static void Reorder(PaperbunkrDbContext context, int eventMembershipId, int offset)
     {
         var member = context.EventMemberships.Find(eventMembershipId);

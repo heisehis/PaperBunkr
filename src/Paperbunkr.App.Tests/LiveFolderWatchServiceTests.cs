@@ -5,14 +5,7 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="LiveFolderWatchService"/> (docs/superpowers/specs/
-/// 2026-08-23-live-folder-watch-scanning-design.md) against a real <see cref="FileSystemWatcher"/>
-/// watching a real temp directory, with a short debounce/retry window (the test-only ctor seam) so
-/// the suite doesn't have to sleep for the production 2-second window per case - same "generate via
-/// the real code path" precedent <see cref="LibraryFolderScannerTests"/> already established.
-/// </summary>
-[Collection("FileWriteBackCoordinator")] // shares FileWriteBackCoordinator's static state with FileWriteBackSettleTests
+[Collection("FileWriteBackCoordinator")]
 public class LiveFolderWatchServiceTests : IDisposable
 {
     private static readonly TimeSpan DebounceWindow = TimeSpan.FromMilliseconds(150);
@@ -34,8 +27,6 @@ public class LiveFolderWatchServiceTests : IDisposable
         _scanRoot = Path.Combine(Path.GetTempPath(), $"paperbunkr_watch_root_{Guid.NewGuid():N}");
         Directory.CreateDirectory(_scanRoot);
 
-        // The service's import path calls CoverThumbnailService.GenerateAllAsync, which sweeps the
-        // cover cache dirs - keep it off the real per-user cache.
         _coverRedirect = new CoverCacheTestRedirect();
     }
 
@@ -118,8 +109,6 @@ public class LiveFolderWatchServiceTests : IDisposable
 
         CbzFixture.Create(Path.Combine(_scanRoot, "Kilo Station 012 (2021).cbz"), pageCount: 1);
 
-        // Confirms the per-folder toggle actually gates watching, not just scanning - wait past
-        // several debounce cycles, then assert nothing landed.
         await Task.Delay(DebounceWindow + DebounceWindow);
         Assert.Equal(0, IssueCount());
     }
@@ -310,7 +299,6 @@ public class LiveFolderWatchServiceTests : IDisposable
 
         Assert.True(await WaitUntilAsync(() => IssueCount() == 3, PollTimeout));
 
-        // Give any (incorrect) extra flush a chance to happen before asserting the count is final.
         await Task.Delay(DebounceWindow + DebounceWindow);
         Assert.Equal(1, toastCount);
     }
@@ -327,18 +315,12 @@ public class LiveFolderWatchServiceTests : IDisposable
 
         using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
         {
-            // Held just long enough to make the watcher's first read-ready attempt(s) fail, well
-            // inside its ~5-attempt retry budget at RetryDelay each - simulates "Created fired while
-            // a large file was still being written."
             await Task.Delay(RetryDelay + RetryDelay);
         }
 
         bool imported = await WaitUntilAsync(() => IssueCount() == 1, PollTimeout);
         Assert.True(imported, "Expected the file to be imported once it became readable, within the retry window.");
     }
-
-    // --- Metadata write-back must not flag its own files missing
-    //     (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md follow-up bug) ---
 
     [Fact]
     public async Task AtomicReplace_OfAWatchedFile_DoesNotFlagItMissing()
@@ -363,13 +345,11 @@ public class LiveFolderWatchServiceTests : IDisposable
         using var service = CreateService();
         service.Start();
 
-        // Mimic MetadataFileWriteBackService: announce the churn, then copy-to-temp + File.Replace.
         FileWriteBackCoordinator.Suppress(path, TimeSpan.FromSeconds(15));
         string temp = path + FileWriteBackCoordinator.ScratchMarker + Guid.NewGuid().ToString("N") + ".tmp";
         File.Copy(path, temp, overwrite: true);
         File.Replace(temp, path, destinationBackupFileName: null);
 
-        // Give the watcher well past its debounce to (wrongly) act.
         await Task.Delay(DebounceWindow + DebounceWindow + TimeSpan.FromMilliseconds(300));
 
         using var final = new PaperbunkrDbContext(_dbOptions);
@@ -382,9 +362,6 @@ public class LiveFolderWatchServiceTests : IDisposable
     [Fact]
     public async Task ExternalAtomicReplace_NotAnnouncedToTheCoordinator_StillDoesNotFlagMissingOrCorruptFilePath()
     {
-        // Even a File.Replace we didn't announce (an external editor, another tool) must not break
-        // the issue: OnRenamed ignores the ~RF*.TMP ReplaceFile backup rename, and MarkMissing
-        // re-checks File.Exists as a final backstop.
         FileWriteBackCoordinator.Reset();
         AddWatchedFolder(_scanRoot, watch: true);
 
@@ -404,7 +381,6 @@ public class LiveFolderWatchServiceTests : IDisposable
         using var service = CreateService();
         service.Start();
 
-        // A plain atomic replace, NOT announced to the coordinator.
         string temp = Path.Combine(_scanRoot, "external-editor-scratch.tmp");
         File.Copy(path, temp, overwrite: true);
         File.Replace(temp, path, destinationBackupFileName: null);
@@ -414,6 +390,6 @@ public class LiveFolderWatchServiceTests : IDisposable
         using var final = new PaperbunkrDbContext(_dbOptions);
         var after = final.Issues.Single(i => i.Id == issueId);
         Assert.False(after.FileIsMissing, "An atomic replace of a still-present file must not flag it missing.");
-        Assert.Equal(path, after.FilePath);   // FilePath must NOT have followed the ~RF*.TMP rename
+        Assert.Equal(path, after.FilePath);
     }
 }

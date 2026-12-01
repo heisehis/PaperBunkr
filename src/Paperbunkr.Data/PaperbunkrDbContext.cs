@@ -6,10 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data;
 
-/// <summary>
-/// EF Core context for Paperbunkr's SQLite library database (docs/onboarding.md §5). Replaces
-/// CE's single whole-library <c>ComicDb.xml</c> (fully loaded/rewritten on every save).
-/// </summary>
 public partial class PaperbunkrDbContext : DbContext
 {
     public DbSet<Series> Series => Set<Series>();
@@ -69,10 +65,8 @@ public partial class PaperbunkrDbContext : DbContext
 
     public DbSet<ReadingListOverlapDismissal> ReadingListOverlapDismissals => Set<ReadingListOverlapDismissal>();
 
-    /// <summary>Dismissed computed findings: collection gaps, consistency findings, continuity suggestions, list-order checks (docs/superpowers/specs/2026-10-06-smart-features-design.md §2).</summary>
     public DbSet<HealthFindingDismissal> HealthFindingDismissals => Set<HealthFindingDismissal>();
 
-    /// <summary>Home "Not interested" dismissals (docs/superpowers/specs/2026-09-28-home-improvements-design.md I5).</summary>
     public DbSet<DismissedRecommendation> DismissedRecommendations => Set<DismissedRecommendation>();
 
     public DbSet<SeriesConflict> SeriesConflicts => Set<SeriesConflict>();
@@ -162,15 +156,6 @@ public partial class PaperbunkrDbContext : DbContext
 
     public DbSet<RemoteSource> RemoteSources => Set<RemoteSource>();
 
-    /// <summary>
-    /// When false (the default) every <see cref="Issue"/>/<see cref="Series"/> query sees only local rows -
-    /// the global query filter below hides rows mirrored from another instance (docs/superpowers/specs/
-    /// 2026-09-19-remote-library-sharing-design.md §8). That inverts the exclusion problem: instead of
-    /// patching ~260 query sites so local-only jobs (scan, write-back, health, cover repair, duplicate
-    /// and merge helpers, tracker/arc verification, stats totals, ...) skip remote rows, every job
-    /// skips them <em>unless</em> its context opts in. A view that shows remote content, and the mirror
-    /// sync itself, create their context with <c>PaperbunkrDb.CreateContext(includeRemote: true)</c>.
-    /// </summary>
     public bool IncludeRemote { get; set; }
 
     public DbSet<ExternalMetadataSnapshot> ExternalMetadataSnapshots => Set<ExternalMetadataSnapshot>();
@@ -251,25 +236,12 @@ public partial class PaperbunkrDbContext : DbContext
     {
     }
 
-    /// <summary>Every context reports its writes to <see cref="DataChangeStamp"/>, however its options were built.</summary>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         base.OnConfiguring(optionsBuilder);
         optionsBuilder.AddInterceptors(DataChangeStamp.Interceptors);
     }
 
-    /// <summary>
-    /// Retries on SQLite's own transient lock errors (BUSY=5, LOCKED=6) - each call site in this
-    /// app opens a fresh short-lived context/connection (<c>PaperbunkrDb.CreateContext</c>'s own
-    /// doc comment), so two of them can legitimately race against each other (e.g. the Library
-    /// screen's per-keystroke settings save landing while a background scan or the live-folder
-    /// watcher is also writing). Microsoft.Data.Sqlite already retries internally via its own
-    /// 30-second default busy timeout, but that alone wasn't enough to prevent a real "database is
-    /// locked" `DbUpdateException` surfacing to the user - this adds a small additional retry at
-    /// the EF layer rather than changing that timeout, which is already generous. Every other
-    /// <see cref="SqliteException"/> (constraint violations, corruption, etc.) rethrows immediately
-    /// on the first attempt, same as before this override existed.
-    /// </summary>
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         PrepareEventMetadataWrites();
@@ -295,11 +267,6 @@ public partial class PaperbunkrDbContext : DbContext
         }
     }
 
-    /// <summary>
-    /// A series leaving the manga family (Manga/Manhua/Manhwa to anything else) gets its chapters' pre-inheritance values restored in the same save
-    /// (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md D8). Done at the save for the same reason as <see cref="AnnounceSeriesStatusChanges"/>: the type is
-    /// changed from many places (both detail screens, the bulk editor, Undo, the classifier), and none of them should have to remember it.
-    /// </summary>
     private void StageMangaReclassifyRestores()
     {
         var leaving = Metadata.Manga.MangaReclassify.FindLeavingManga(this);
@@ -321,12 +288,6 @@ public partial class PaperbunkrDbContext : DbContext
         }
     }
 
-    /// <summary>
-    /// Keeps <see cref="Series.Rating"/> the average of its issues' ratings (docs/superpowers/specs/2026-09-18-per-tracker-score-and-finish-date-design.md):
-    /// an issue added or removed with a rating, re-rated, or moved to another series recomputes the series it left and the one it joined, after the save.
-    /// Done here so every writer (Library stars, Quick Rate, the editors, Undo, imports, plugins) is covered without remembering it. A score pulled in
-    /// with a tracker's "Use this score" stays until one of the series' issue ratings next changes.
-    /// </summary>
     private void QueueSeriesRatingRecompute()
     {
         HashSet<int>? seriesIds = null;
@@ -355,7 +316,6 @@ public partial class PaperbunkrDbContext : DbContext
             return;
         }
 
-        // Added issues and series only have their real ids once the save has run, so read them again then.
         var addedIssues = ChangeTracker.Entries<Issue>().Where(e => e.State == EntityState.Added && e.Entity.Rating is > 0).Select(e => e.Entity).ToList();
         RunAfterSave(() =>
         {
@@ -380,11 +340,6 @@ public partial class PaperbunkrDbContext : DbContext
 
     private List<Action>? _afterSaveActions;
 
-    /// <summary>
-    /// Reconciles derived Reading List tags after any tracked write that can affect them. Centralizing
-    /// this at SaveChanges covers UI edits, imports, scans, and metadata refreshes without requiring
-    /// every writer to remember a separate tag-maintenance call.
-    /// </summary>
     private void QueueReadingListTagRefresh()
     {
         ChangeTracker.DetectChanges();
@@ -490,28 +445,8 @@ public partial class PaperbunkrDbContext : DbContext
             listIds.Concat(newLists.Select(list => list.Id)).Where(id => id > 0).Distinct().ToArray()));
     }
 
-    /// <summary>
-    /// Queues <paramref name="action"/> to run once, after the next <em>successful</em> save on this
-    /// context (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md §5.4). This is how
-    /// <c>ReadingListManager</c> announces a change: it stages the change while the caller is still
-    /// assembling a unit of work, and the announcement is released only if that work actually
-    /// persisted - never for a failed or abandoned save. It exists because several writers use a
-    /// caller-owned context whose <c>SaveChanges</c> belongs to a larger operation (deleting an issue,
-    /// refreshing an arc), so a helper can't just save-and-notify on its own. A throwing action never
-    /// reaches the caller; a context that is disposed without saving simply drops its queue.
-    /// </summary>
     public void RunAfterSave(Action action) => (_afterSaveActions ??= new List<Action>()).Add(action);
 
-    /// <summary>
-    /// Every change to an existing series' publisher <see cref="Series.Status"/> is noticed here, whichever of the several places that
-    /// write it made the change (linking a provider, the bulk editors, the Library's own edit, undoing a proposal): a
-    /// <see cref="SeriesActivityEventKind.StatusChanged"/> entry is added to the same save, and
-    /// <see cref="Events.LibraryEvents.SeriesStatusChanged"/> is raised once the save lands
-    /// (docs/superpowers/specs/2026-10-06-smart-features-design.md §7.3). Doing it at the save, not in a helper every writer must
-    /// remember to call, is what makes "every change" true - two of those writers are field setters with no context to call anything
-    /// with. A series being <em>created</em> with a status (a scan, a CE migration, an import) is not a change and raises nothing, so a
-    /// bulk import cannot fire thousands of events.
-    /// </summary>
     private void AnnounceSeriesStatusChanges()
     {
         List<(Series Series, SeriesStatus Old, SeriesStatus New)>? changes = null;
@@ -543,16 +478,9 @@ public partial class PaperbunkrDbContext : DbContext
     }
 
 
-    // ---- ReadingListManager backstop (docs/superpowers/specs/2026-09-20-plugin-api-4-2-followons-design.md section 3) ----
-
     private HashSet<int>? _managedListIds;
     private HashSet<ReadingList>? _managedLists;
 
-    /// <summary>
-    /// Records that a <c>ReadingListManager</c> call covers <paramref name="list"/> on this context for the next
-    /// save, so the gap-filler below leaves it alone. Covers by id (an existing list) and, when the list isn't saved
-    /// yet or has navigation-attached items, by reference.
-    /// </summary>
     internal void MarkReadingListManaged(ReadingList list)
     {
         (_managedLists ??= new HashSet<ReadingList>(ReferenceEqualityComparer.Instance)).Add(list);
@@ -564,14 +492,6 @@ public partial class PaperbunkrDbContext : DbContext
 
     internal void MarkReadingListManaged(int listId) => (_managedListIds ??= new HashSet<int>()).Add(listId);
 
-    /// <summary>
-    /// The backstop for <c>ReadingListManager</c> (which nothing otherwise forces anyone to use): any tracked
-    /// <see cref="ReadingListItem"/> added or removed on a list that no manager call covered on this context is
-    /// announced here, after the save lands, as <c>Added</c> / <c>Removed</c> - and a bypass diagnostic is raised
-    /// so the offending write can be found and moved onto the manager. Relinking (an item's issue changes, state
-    /// Modified) and deleting a whole list are not membership changes and are not flagged. Announces on
-    /// <see cref="Events.LibraryEvents.Default"/>; the context has no other hub to know about.
-    /// </summary>
     private void AnnounceUnmanagedReadingListWrites()
     {
         List<(ReadingList? List, int ListId, ReadingListItem Item, bool Added)>? changes = null;
@@ -608,7 +528,6 @@ public partial class PaperbunkrDbContext : DbContext
             var kind = (added.Count > 0 ? Events.ReadingListChangeKind.Added : Events.ReadingListChangeKind.None)
                        | (removed.Count > 0 ? Events.ReadingListChangeKind.Removed : Events.ReadingListChangeKind.None);
 
-            // The name is read now: after the save the caller may have disposed or moved on.
             string name = list?.Name
                           ?? ReadingLists.AsNoTracking().Where(l => l.Id == listId).Select(l => l.Name).FirstOrDefault()
                           ?? string.Empty;
@@ -624,7 +543,6 @@ public partial class PaperbunkrDbContext : DbContext
         }
     }
 
-    /// <summary>Groups tracked list objects by reference and raw list ids by value, in one key space.</summary>
     private sealed class ReferenceOrValueComparer : IEqualityComparer<object>
     {
         public static readonly ReferenceOrValueComparer Instance = new();
@@ -636,7 +554,6 @@ public partial class PaperbunkrDbContext : DbContext
 
     private void RunAfterSaveActions()
     {
-        // Coverage is per save: a later direct write on this same context, after a managed one, is a bypass.
         _managedListIds = null;
         _managedLists = null;
 
@@ -645,7 +562,6 @@ public partial class PaperbunkrDbContext : DbContext
             return;
         }
 
-        // Detach first: an action that itself saves on this context must not re-run the queue.
         _afterSaveActions = null;
         foreach (Action action in pending)
         {
@@ -655,20 +571,13 @@ public partial class PaperbunkrDbContext : DbContext
             }
             catch (Exception)
             {
-                // A notification failing must never turn a successful save into an error.
             }
         }
     }
 
-    /// <summary>
-    /// Exposed for callers that persist a non-critical, easily-recomputed value (e.g. a UI display
-    /// preference) and would rather silently skip that one save than surface a crash for it - see
-    /// <c>LibraryScreenViewModel.SaveLibrarySettings</c>, called on every Library search keystroke.
-    /// </summary>
     public static bool IsTransientLockError(DbUpdateException ex) =>
         ex.InnerException is SqliteException { SqliteErrorCode: 5 or 6 };
 
-    /// <summary>Returns the singleton <see cref="Entities.AcquisitionSettings"/> row (<c>Id</c> always 1), creating it on first access.</summary>
     public AcquisitionSettings GetOrCreateAcquisitionSettings()
     {
         var settings = AcquisitionSettings.FirstOrDefault(a => a.Id == 1);
@@ -682,11 +591,6 @@ public partial class PaperbunkrDbContext : DbContext
         return settings;
     }
 
-    /// <summary>
-    /// Returns the singleton <see cref="Entities.AppSettings"/> row (<c>Id</c> always 1), creating
-    /// it on first access - mirrors how <c>PaperbunkrDb.EnsureCreated</c> seeds the system smart
-    /// lists idempotently.
-    /// </summary>
     public AppSettings GetOrCreateAppSettings()
     {
         var settings = AppSettings.FirstOrDefault(a => a.Id == 1);
@@ -706,15 +610,6 @@ public partial class PaperbunkrDbContext : DbContext
         ConfigureEventMetadata(modelBuilder);
         ConfigureEventArcSnapshots(modelBuilder);
 
-        // Enum storage choice: store as their string name (via HasConversion<string>()), not the
-        // underlying int. Costs a few bytes per row but keeps `sqlite3 paperbunkr.db` / ad-hoc
-        // queries human-readable, and — more importantly — insulates the stored data from enum
-        // member reordering (an int-backed enum silently corrupts existing rows if a value is
-        // ever inserted/reordered rather than appended; a string-backed one just needs a rename
-        // migration, which is visible and deliberate). Applied consistently to every enum below.
-        // Comic acquisition (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §4).
-        // One-way FKs into Series/Issue (no inverse navigations) so those existing entities and their
-        // model-snapshot blocks stay untouched.
         modelBuilder.Entity<WatchedSeries>(builder =>
         {
             builder.HasKey(w => w.Id);
@@ -741,7 +636,7 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(r => r.Id);
             builder.Property(r => r.IssueNumber).IsRequired().HasMaxLength(64);
             builder.Property(r => r.SeriesName).IsRequired().HasMaxLength(300);
-            builder.Property(r => r.Provider).HasConversion<int>();   // no model default: Metron (1) is not the enum's zero value, so a default here would turn every ComicVine (0) row into Metron's
+            builder.Property(r => r.Provider).HasConversion<int>();
             builder.HasIndex(r => new { r.Provider, r.ExternalIssueId }).IsUnique();
             builder.HasIndex(r => r.StoreDate);
         });
@@ -750,7 +645,7 @@ public partial class PaperbunkrDbContext : DbContext
         {
             builder.ToTable("ReleaseSeries");
             builder.HasKey(m => new { m.Provider, m.SeriesId });
-            builder.Property(m => m.Provider).HasConversion<int>();   // no model default: Metron (1) is not the enum's zero value, so a default here would turn every ComicVine (0) row into Metron's
+            builder.Property(m => m.Provider).HasConversion<int>();
             builder.Property(m => m.SeriesId).ValueGeneratedNever();
             builder.Property(m => m.Name).IsRequired().HasMaxLength(300);
         });
@@ -816,7 +711,6 @@ public partial class PaperbunkrDbContext : DbContext
         {
             builder.HasKey(a => a.Id);
             builder.Property(a => a.Id).ValueGeneratedNever();
-            // Added after the table first shipped, so existing rows need a DB-level default to backfill.
             builder.Property(a => a.RenameTemplate).HasDefaultValue(Entities.AcquisitionSettings.LegacyDefaultRenameTemplate);
             builder.Property(a => a.RenameTemplateGrammar).HasConversion<int>().HasDefaultValue(TemplateGrammar.Import);
             builder.Property(a => a.ScrapeOnImport).HasDefaultValue(true);
@@ -838,12 +732,10 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(s => s.Id);
             builder.Property(s => s.Name).IsRequired();
             builder.Property(s => s.CustomCoverPath).HasMaxLength(128);
-            builder.Property(s => s.GcdMatchSource).HasConversion<string>().HasMaxLength(16);   // GCD data (2026-09-27-gcd-data-design.md §3)
+            builder.Property(s => s.GcdMatchSource).HasConversion<string>().HasMaxLength(16);
             builder.HasIndex(s => s.GcdSeriesId);
             builder.Property(s => s.ContentType).HasConversion<string>().HasMaxLength(32);
             builder.Property(s => s.ReadingMode).HasConversion<string>().HasMaxLength(32);
-            // Content-type provenance (2026-10-06-content-type-auto-classify-design.md). The two non-null enums get a default so the
-            // ALTER TABLE has a valid value for existing rows; the nullable ones need nothing.
             builder.Property(s => s.ContentTypeSource).HasConversion<string>().HasMaxLength(16)
                 .HasDefaultValue(ContentTypeSource.Unset)
                 .HasSentinel(ContentTypeSource.Unset);
@@ -855,12 +747,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(s => s.ContentTypeSuggestion).HasConversion<string>().HasMaxLength(32);
             builder.Property(s => s.PageLayoutMode).HasConversion<string>().HasMaxLength(32);
             builder.Property(s => s.PageFitModeOverride).HasConversion<string>().HasMaxLength(32);
-            // Same enum-as-string HasSentinel treatment as PageTransitionStyle above, even though
-            // Unknown is both the CLR default and the desired default here - keeps every enum-as-
-            // string column configured identically. HasDefaultValue matters here (unlike Series.
-            // ContentType/ReadingMode above): this ALTER TABLE runs against a table with existing
-            // rows, and the migration's own raw-SQL backfill (from the old IsComplete bool) needs a
-            // valid starting value to overwrite.
             builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(SeriesStatus.Unknown)
                 .HasSentinel(SeriesStatus.Unknown);
@@ -868,8 +754,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(s => s.ReadingStatus).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(ReadingStatus.Unknown)
                 .HasSentinel(ReadingStatus.Unknown);
-            // Series.IsComplete is computed (Status == Completed), not mapped - EF would otherwise
-            // try to persist a get-only property with no backing column.
             builder.Ignore(s => s.IsComplete);
 
             builder.HasIndex(s => s.Name);
@@ -889,10 +773,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .HasForeignKey(t => t.SeriesId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Series.CoverIssueId -> Issue is a same-aggregate reference to one of its own Issues.
-            // Modeled as an independent FK (not part of the Series/Issues collection navigation)
-            // with Restrict delete behavior so deleting the cover issue can't cascade into
-            // deleting the whole series; callers must clear CoverIssueId first.
             builder.HasOne(s => s.CoverIssue)
                 .WithMany()
                 .HasForeignKey(s => s.CoverIssueId)
@@ -918,8 +798,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(i => i.ReadingModeOverride).HasConversion<string>().HasMaxLength(32);
             builder.Property(i => i.PageFitModeOverride).HasConversion<string>().HasMaxLength(32);
             builder.Property(i => i.PageLayoutModeOverride).HasConversion<string>().HasMaxLength(32);
-            // Same treatment as Series.Status above - backfilled from the outgoing BlackAndWhite
-            // bool column by this migration's raw SQL, needs a valid default to overwrite.
             builder.Property(i => i.ColorMode).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(ColorMode.Unknown)
                 .HasSentinel(ColorMode.Unknown);
@@ -957,8 +835,6 @@ public partial class PaperbunkrDbContext : DbContext
         {
             builder.HasKey(p => p.Id);
             builder.Property(p => p.PageType).HasConversion<string>().HasMaxLength(32);
-            // Nullable, no default/sentinel (see IssuePage.SpreadPosition's own doc comment) - null
-            // is a real "not overridden" value here, not CLR-default ambiguity.
             builder.Property(p => p.SpreadPosition).HasConversion<string>().HasMaxLength(16);
             builder.HasIndex(p => new { p.IssueId, p.PageNumber }).IsUnique();
         });
@@ -1014,10 +890,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasOne(p => p.MatchedAdHash).WithMany().HasForeignKey(p => p.MatchedAdHashId).OnDelete(DeleteBehavior.SetNull);
         });
 
-        // Brand-new table (like MetadataProposal below) - no existing rows to backfill via EF's own
-        // HasDefaultValue/HasSentinel; the migration backfills existing Genre/Tags CSV data via raw
-        // SQL before dropping those columns instead (docs/superpowers/specs/2026-08-23-weighted-
-        // categorized-tags-design.md).
         modelBuilder.Entity<IssueTag>(builder =>
         {
             builder.HasKey(t => t.Id);
@@ -1040,9 +912,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(c => c.Id);
             builder.Property(c => c.Name).IsRequired();
 
-            // Rule slots (docs/superpowers/specs/2026-08-30-smart-collections-design.md) - one-
-            // directional FKs, no inverse nav on SmartList. SetNull rather than Cascade: deleting the
-            // underlying SmartList reverts the collection to manual-only instead of deleting it too.
             builder.HasOne(c => c.IssueSmartList)
                 .WithMany()
                 .HasForeignKey(c => c.IssueSmartListId)
@@ -1068,7 +937,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .HasForeignKey(ci => ci.CollectionId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Series FK is configured on the Series entity above (HasMany(s => s.CollectionItems)).
             builder.HasOne(ci => ci.Issue)
                 .WithMany(i => i.CollectionItems)
                 .HasForeignKey(ci => ci.IssueId)
@@ -1079,13 +947,10 @@ public partial class PaperbunkrDbContext : DbContext
                 .HasForeignKey(ci => ci.BookId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Exactly one target set. Enforced in the DB (EnsureCreated honours it for test schemas
-            // too) and guarded in CollectionService.AddItems so a bad call is a logged no-op.
             builder.ToTable(t => t.HasCheckConstraint(
                 "CK_CollectionItem_OneTarget",
                 "((\"SeriesId\" IS NOT NULL) + (\"IssueId\" IS NOT NULL) + (\"BookId\" IS NOT NULL)) = 1"));
 
-            // Block duplicate membership per target kind.
             builder.HasIndex(ci => new { ci.CollectionId, ci.SeriesId })
                 .IsUnique()
                 .HasFilter("\"SeriesId\" IS NOT NULL");
@@ -1097,10 +962,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .HasFilter("\"BookId\" IS NOT NULL");
         });
 
-        // Brand-new table (like MediaRelation) - no existing rows to backfill. Same
-        // both-sides-Cascade choice as MediaRelation's own config above (see its comment for why:
-        // there's no interactive delete path in this codebase that should ever be blocked by a
-        // relation existing).
         modelBuilder.Entity<CollectionRelation>(builder =>
         {
             builder.HasKey(r => r.Id);
@@ -1149,9 +1010,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(s => s.Name).IsRequired();
             builder.Property(s => s.TargetKind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(SmartListTargetKind.Issue);
 
-            // Nested AND/OR groups (docs/superpowers/specs/2026-08-28-smartlist-engine-v2-design.md
-            // §2) - one root group per list, cascade so deleting the list takes the whole tree with
-            // it. FK lives on the group (SmartListConditionGroup.SmartListId, null for nested groups).
             builder.HasOne(s => s.RootGroup)
                 .WithOne(g => g.SmartList)
                 .HasForeignKey<SmartListConditionGroup>(g => g.SmartListId)
@@ -1165,8 +1023,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(g => g.SmartListId);
             builder.HasIndex(g => g.ParentGroupId);
 
-            // Self-reference for nesting. Cascade so deleting a group removes its subtree; SQLite
-            // honours ON DELETE CASCADE on a self-FK.
             builder.HasMany(g => g.ChildGroups)
                 .WithOne(g => g.ParentGroup)
                 .HasForeignKey(g => g.ParentGroupId)
@@ -1183,8 +1039,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(c => c.Id);
             builder.Property(c => c.Field).HasConversion<string>().HasMaxLength(32);
             builder.Property(c => c.Operator).HasConversion<string>().HasMaxLength(32);
-            // SearchMode is only set for AllProperties conditions; nullable, no backfill ambiguity,
-            // so (like Issue.PageFitModeOverride etc.) just the conversion, no HasDefaultValue.
             builder.Property(c => c.SearchMode).HasConversion<string>().HasMaxLength(16);
             builder.HasIndex(c => c.GroupId);
         });
@@ -1193,22 +1047,9 @@ public partial class PaperbunkrDbContext : DbContext
         {
             builder.HasKey(r => r.Id);
             builder.Property(r => r.Name).IsRequired();
-            // Phase 4c (docs/superpowers/specs/2026-08-17-metadata-model-phase4c-reading-list-
-            // overhaul-design.md) - this ALTER TABLE runs against a table with existing rows, so
-            // (same reasoning as Series.Status/Issue.ColorMode above) needs a DB-level default to
-            // backfill them with, not just the CLR default.
             builder.Property(r => r.Type).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(ReadingListType.User)
                 .HasSentinel(ReadingListType.Official);
-            // Real bug caught before shipping: HasDefaultValueSql("CURRENT_TIMESTAMP") generates
-            // an ALTER TABLE ADD COLUMN with a non-constant default, which SQLite rejects outright
-            // ("Cannot add a column with non-constant default") - CURRENT_TIMESTAMP is only legal
-            // as a column default at CREATE TABLE time, not when adding a column to an existing
-            // table. Uses a literal constant default instead (legal for ALTER TABLE); the
-            // migration's own raw SQL (see MetadataModelPhase4cReadingListOverhaul) immediately
-            // overwrites every existing row with the real migration-run timestamp right after,
-            // same two-step shape as Series.Status's own HasDefaultValue-constant + raw-SQL-
-            // backfill precedent.
             builder.Property(r => r.CreatedAt).HasDefaultValue(DateTime.UnixEpoch);
             builder.Property(r => r.UpdatedAt).HasDefaultValue(DateTime.UnixEpoch);
 
@@ -1222,23 +1063,17 @@ public partial class PaperbunkrDbContext : DbContext
                 .HasForeignKey(t => t.ReadingListId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // SetNull, not Cascade/Restrict - deleting the linked StoryEvent shouldn't delete a
-            // curated reading list built from it or block the event's own deletion, just detach
-            // the list back to a plain (still Type=Event-classified, if it was) list.
             builder.HasOne(r => r.StoryEvent)
                 .WithMany()
                 .HasForeignKey(r => r.StoryEventId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §1 - SetNull is only a backstop:
-            // ReadingListFolders.Delete re-parents a folder's lists before removing it.
             builder.HasOne(r => r.Folder)
                 .WithMany()
                 .HasForeignKey(r => r.FolderId)
                 .OnDelete(DeleteBehavior.SetNull);
             builder.HasIndex(r => r.FolderId);
 
-            // docs/superpowers/specs/2026-09-28-reading-lists-build-from-events-design.md §2 - a deleted continuity leaves a plain list.
             builder.HasOne(r => r.Continuity)
                 .WithMany()
                 .HasForeignKey(r => r.ContinuityId)
@@ -1246,7 +1081,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(r => r.ContinuityOrderKind).HasConversion<string>().HasMaxLength(32);
         });
 
-        // Brand-new tables (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-track-design.md §1, §7).
         modelBuilder.Entity<ReadingListFolder>(builder =>
         {
             builder.HasKey(f => f.Id);
@@ -1291,18 +1125,12 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(i => i.SuggestedRole).HasConversion<string>().HasMaxLength(32);
             builder.Property(i => i.SuggestedReason).HasMaxLength(200);
 
-            // An Issue can appear in many reading lists (and more than once within the same
-            // list, e.g. a crossover issue revisited later) - Restrict, not Cascade, so deleting
-            // an Issue can't silently cascade-delete unrelated reading lists; callers must remove
-            // the item explicitly first.
             builder.HasOne(i => i.Issue)
                 .WithMany()
                 .HasForeignKey(i => i.IssueId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // What the source asked for (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §4). One-to-one with the item and
-        // gone with it. The three indexes are how a newly arrived comic finds the entries waiting for it without walking every list.
         modelBuilder.Entity<ReadingListItemSource>(builder =>
         {
             builder.HasKey(s => s.Id);
@@ -1323,8 +1151,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(s => new { s.SeriesKey, s.NumberKey });
         });
 
-        // Brand-new table (docs/superpowers/specs/2026-08-23-reading-list-tags-design.md) - no
-        // existing rows to backfill, same shape as IssueTag's block above.
         modelBuilder.Entity<ReadingListTag>(builder =>
         {
             builder.HasKey(t => t.Id);
@@ -1343,10 +1169,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(32);
             builder.HasIndex(c => c.Status);
 
-            // All three Series references are optional (see SeriesConflict's doc comment) and
-            // informational only - SetNull so a conflict row survives (with a dangling reference
-            // cleared) if the series it points at is later deleted through some other path, rather
-            // than blocking that delete with an FK violation.
             builder.HasOne(c => c.ExistingSeries)
                 .WithMany()
                 .HasForeignKey(c => c.ExistingSeriesId)
@@ -1363,9 +1185,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
-        // Brand-new table (like SeriesConflict above) - no existing rows to backfill, so its enum
-        // columns need only the conversion, no HasDefaultValue/HasSentinel.
-        // Manga series-centric metadata (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §4). Brand-new tables: nothing to backfill.
         modelBuilder.Entity<SeriesCredit>(builder =>
         {
             builder.HasKey(c => c.Id);
@@ -1411,7 +1230,6 @@ public partial class PaperbunkrDbContext : DbContext
 
         modelBuilder.Entity<Series>(builder =>
         {
-            // True is the CLR-incompatible default (bool defaults false), so the column needs an explicit default for existing rows.
             builder.Property(s => s.EmbeddedSyncEnabled).HasDefaultValue(true);
         });
 
@@ -1421,14 +1239,11 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(p => p.Field).HasConversion<string>().HasMaxLength(32);
             builder.Property(p => p.Source).HasConversion<string>().HasMaxLength(32);
             builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(32);
-            // Nullable - null is an unambiguous "not provider-sourced," same treatment as
-            // AppSettings.LibraryActiveContentType above, no HasDefaultValue/HasSentinel needed.
             builder.Property(p => p.ProviderKey).HasConversion<string>().HasMaxLength(32);
             builder.HasIndex(p => p.Status);
             builder.HasIndex(p => p.SeriesId);
         });
 
-        // Brand-new tables (like MetadataProposal above) - no existing rows to backfill.
         modelBuilder.Entity<MediaRelation>(builder =>
         {
             builder.HasKey(m => m.Id);
@@ -1438,9 +1253,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(m => m.SourceCollectionId);
             builder.HasIndex(m => m.TargetCollectionId);
 
-            // Exactly one of Series/Collection per side (docs/superpowers/specs/2026-08-30-media-
-            // relation-collection-nodes-design.md) - mirrors CollectionItem's own exactly-one-
-            // target CHECK pattern rather than a discriminator-enum shape.
             builder.ToTable(t => t.HasCheckConstraint(
                 "CK_MediaRelation_OneSourceTarget",
                 "((\"SourceSeriesId\" IS NOT NULL) + (\"SourceCollectionId\" IS NOT NULL)) = 1"));
@@ -1448,14 +1260,6 @@ public partial class PaperbunkrDbContext : DbContext
                 "CK_MediaRelation_OneTargetTarget",
                 "((\"TargetSeriesId\" IS NOT NULL) + (\"TargetCollectionId\" IS NOT NULL)) = 1"));
 
-            // Cascade, not Restrict - unlike ReadingListItem.Issue (a direct, interactive user
-            // action), every existing Series-deletion path in this codebase
-            // (SeriesReassignmentResolver, NeedsReviewViewModel.MergeSeriesInto, both from Phase
-            // 2b) is automatic empty-series cleanup with no chance to pause and check for
-            // relations first. Restrict would turn those into a real runtime FK-violation
-            // regression the moment a relation exists; Cascade just quietly removes a relation
-            // that's lost one of its two endpoints, which is the only sane outcome here. Same
-            // reasoning extended to the new Collection FKs.
             builder.HasOne(m => m.SourceSeries)
                 .WithMany()
                 .HasForeignKey(m => m.SourceSeriesId)
@@ -1488,7 +1292,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(e => e.Provider).HasConversion<string>().HasMaxLength(32);
         });
 
-        // Brand-new table (like MediaRelation above) - no existing rows to backfill.
         modelBuilder.Entity<Continuity>(builder =>
         {
             builder.HasKey(c => c.Id);
@@ -1497,11 +1300,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(c => c.Name);
         });
 
-        // Explicit Continuity <-> Series join (docs/superpowers/specs/2026-08-28-continuity-editing-
-        // design.md, Part C) - replaced the implicit skip-navigation join so a membership can carry
-        // its own Note and SortOrder. Cascade from both endpoints, same reasoning as EventMembership:
-        // the join row is meaningless once either side is gone. Unique (ContinuityId, SeriesId) keeps
-        // AddSeriesToContinuity idempotent at the database level too.
         modelBuilder.Entity<ContinuityMembership>(builder =>
         {
             builder.HasKey(m => m.Id);
@@ -1519,15 +1317,12 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Brand-new tables (like Continuity above) - no existing rows to backfill.
         modelBuilder.Entity<StoryEvent>(builder =>
         {
             builder.HasKey(e => e.Id);
             builder.Property(e => e.Name).IsRequired();
             builder.HasIndex(e => e.Name);
 
-            // Story Event resolver (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §1). Origin has no model
-            // default: the AddStoryEventIdentity migration adds it as "User" and backfills "Provider" where an arc id exists.
             builder.Property(e => e.Origin).HasConversion<string>().HasMaxLength(16);
             builder.Property(e => e.IdentityMemberKey).HasMaxLength(64);
             builder.Property(e => e.IdentityConflict).HasMaxLength(200);
@@ -1660,20 +1455,12 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(m => m.SuggestedReason).HasMaxLength(200);
             builder.HasIndex(m => m.StoryEventId);
 
-            // Restrict, not Cascade - same reasoning as ReadingListItem.Issue below: deleting an
-            // Issue that's a tracked event member should be a conscious action, not silent
-            // membership loss.
             builder.HasOne(m => m.Issue)
                 .WithMany()
                 .HasForeignKey(m => m.IssueId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // Brand-new tables (docs/superpowers/specs/2026-08-27-metadata-model-phase4d-event-relations-
-        // design.md) - no existing rows to backfill. Both endpoint FKs use Cascade: an EventRelation
-        // pointing at a deleted StoryEvent is in exactly the same situation EventMembership is
-        // already in (which cascades on event deletion), so Cascade just removes a relation that's
-        // lost one of its two endpoints - consistent with every other row hanging off a StoryEvent.
         modelBuilder.Entity<EventRelation>(builder =>
         {
             builder.HasKey(r => r.Id);
@@ -1703,9 +1490,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(e => e.Provider).HasConversion<string>().HasMaxLength(32);
         });
 
-        // Brand-new tables (docs/superpowers/specs/2026-08-27-metadata-model-phase4d-4g deferred
-        // items). All cascade on their FKs - these are nag-suppression flags / a rebuildable
-        // character index, not content, so they should never block an Issue/Event/Character delete.
         modelBuilder.Entity<EventSuggestionDismissal>(builder =>
         {
             builder.HasKey(d => d.Id);
@@ -1722,9 +1506,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Brand-new tables (docs/superpowers/specs/2026-09-17-storyevent-continuity-autopopulate-
-        // design.md). No FK to StoryEvent/Issue on either: a dismissal/negative-cache row exists for
-        // an (ArcName, Publisher) pair that may not have become a real StoryEvent yet.
         modelBuilder.Entity<StoryEventCandidateDismissal>(builder =>
         {
             builder.HasKey(d => d.Id);
@@ -1762,10 +1543,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Team/Location/Creator/Publisher + ComicMetadataExternalId (docs/superpowers/specs/2026-09-23-
-        // metron-api-utilization-design.md) - mirror Character/CharacterAppearance above exactly, except
-        // CreatorCredit's unique index includes Role (one creator can hold two roles on one issue) and
-        // Publisher has no appearance table at all (single-valued per Series/Issue, not a list).
         modelBuilder.Entity<Team>(builder =>
         {
             builder.HasKey(t => t.Id);
@@ -1868,14 +1645,12 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(e => new { e.EntityKind, e.Provider, e.ExternalId }).IsUnique();
         });
 
-        // docs/superpowers/specs/2026-10-05-metron-account-sync-design.md - one ledger row per local thing sent.
         modelBuilder.Entity<MetronSyncLink>(builder =>
         {
             builder.HasKey(l => l.Id);
             builder.HasIndex(l => new { l.Kind, l.LocalId }).IsUnique();
         });
 
-        // Phase 5 items (docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md).
         modelBuilder.Entity<SeriesAssociation>(builder =>
         {
             builder.HasKey(a => a.Id);
@@ -1898,8 +1673,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Brand-new tables (docs/superpowers/specs/2026-09-17-storyevent-continuity-autopopulate-
-        // design.md), same nag-suppression-flag reasoning as EventSuggestionDismissal above.
         modelBuilder.Entity<ContinuitySuggestionDismissal>(builder =>
         {
             builder.HasKey(d => d.Id);
@@ -1911,9 +1684,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Genuinely separate table from ContinuitySuggestionDismissal above (not a shared column) -
-        // see Continuity.FandomKey's own doc comment for why WikidataQid never holds a non-Wikidata
-        // value.
         modelBuilder.Entity<ContinuityFandomSuggestionDismissal>(builder =>
         {
             builder.HasKey(d => d.Id);
@@ -1943,11 +1713,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Brand-new tables (like StoryEvent above) - no existing rows to backfill. Cascade on the
-        // Series FK for all three, same reasoning as MediaRelation/SeriesContinuity: every existing
-        // Series-deletion path is automatic empty-series cleanup with no interactive moment to
-        // check for external-data rows first, and these rows have no value once their Series is
-        // gone.
         modelBuilder.Entity<ExternalMediaId>(builder =>
         {
             builder.HasKey(e => e.Id);
@@ -1961,7 +1726,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Brand-new table (like MediaRelation above) - no existing rows to backfill.
         modelBuilder.Entity<ExternalMediaRelation>(builder =>
         {
             builder.HasKey(e => e.Id);
@@ -1970,7 +1734,7 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(e => e.TargetExternalId).IsRequired();
             builder.Property(e => e.TargetTitle).IsRequired();
             builder.HasIndex(e => e.SourceSeriesId);
-            builder.HasIndex(e => new { e.Provider, e.TargetExternalId }); // the auto-upgrade lookup key
+            builder.HasIndex(e => new { e.Provider, e.TargetExternalId });
 
             builder.HasOne(e => e.SourceSeries)
                 .WithMany()
@@ -1978,8 +1742,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Remote library sharing (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md §7.1).
-        // Brand-new table plus nullable columns on Issues/Series - no backfill; every existing row is local.
         modelBuilder.Entity<RemoteSource>(builder =>
         {
             builder.HasKey(e => e.Id);
@@ -1997,7 +1759,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(i => i.RemoteSourceId)
                 .OnDelete(DeleteBehavior.Cascade);
-            // SQLite treats NULLs as distinct in a unique index, so local rows (both null) never collide.
             builder.HasIndex(i => new { i.RemoteSourceId, i.RemoteIssueId }).IsUnique();
         });
 
@@ -2051,7 +1812,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Singleton row (Id always 1) - one app-wide config record, not a generic key-value store.
         modelBuilder.Entity<AppSettings>(builder =>
         {
             builder.HasKey(a => a.Id);
@@ -2060,9 +1820,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.EventMapShowMissing).HasDefaultValue(false);
             builder.Property(a => a.ActiveThemeKey).IsRequired().HasDefaultValue("default");
             builder.Property(a => a.TrueBlackDark).HasDefaultValue(false);
-            // Same enum-as-string HasSentinel treatment as PageTransitionStyle - Off is both the CLR
-            // default and the desired default here, but every enum-as-string AppSettings column gets
-            // configured identically rather than special-casing the coincidence.
             builder.Property(a => a.ThemeAutoMode).HasConversion<string>().HasMaxLength(16)
                 .HasDefaultValue(ThemeAutoMode.Off)
                 .HasSentinel(ThemeAutoMode.Off);
@@ -2080,7 +1837,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.SkipDeletedPages).HasDefaultValue(true);
             builder.Property(a => a.SkipAdvertisementPages).HasDefaultValue(false);
             builder.Property(a => a.PreOpenNextIssue).HasDefaultValue(true);
-            // Enum-as-string with HasSentinel like PageTransitionStyle below (TapZoneLayout.Default / TapZoneInvert.None are the CLR defaults, ContinuousTapZoneLayout.Disabled is not).
             builder.Property(a => a.PagedTapZoneLayout).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(TapZoneLayout.Default)
                 .HasSentinel(TapZoneLayout.Default);
@@ -2110,33 +1866,13 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.WarmShiftEndMinutes).HasDefaultValue(420);
             builder.Property(a => a.WarmShiftStrength).HasDefaultValue(40);
             builder.Property(a => a.MouseWheelSpeed).HasDefaultValue(2.0);
-            // HasDefaultValue is required here (unlike other enum columns in this context) because,
-            // unlike Series.ContentType/ReadingMode, this ALTER TABLE runs against a table with an
-            // existing row (the AppSettings singleton) - without a DB-level default, SQLite has
-            // nothing valid to backfill that row's new NOT NULL column with, and EF's own fallback
-            // (empty string) isn't a parseable ImageFitMode, which would throw the next time
-            // anyone's real, already-existing settings row got read.
-            // .Metadata.SetSentinel makes explicit what EF already treats Original (0, the CLR
-            // default) as implicitly: the "this looks unset, use the DB default instead" value on
-            // insert. Silences EF's warning without changing behavior - AppSettings is a true
-            // singleton, only ever inserted once via GetOrCreateAppSettings with a real C# default
-            // (FitWidth, never Original), so the theoretical "someone explicitly chooses Original
-            // as their very first insert" ambiguity this warns about never actually occurs in this
-            // codebase's usage pattern. A nullable backing field would close the gap completely but
-            // isn't worth the complexity for a case that can't happen here.
             builder.Property(a => a.DefaultPageFitMode).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(ImageFitMode.FitWidth)
                 .HasSentinel(ImageFitMode.Original);
             builder.Property(a => a.DefaultAutoRotate).HasDefaultValue(false);
-            // Same enum-as-string HasSentinel treatment as DefaultPageFitMode - the ALTER TABLE runs
-            // against the existing AppSettings singleton row, so it needs a valid DB-level default.
             builder.Property(a => a.ScheduledTaskNotificationLevel).HasConversion<string>().HasMaxLength(16)
                 .HasDefaultValue(ScheduledTaskNotificationLevel.OnlyFailures)
                 .HasSentinel(ScheduledTaskNotificationLevel.EveryRun);
-            // Same enum-as-string HasSentinel treatment as DefaultPageFitMode/ImageBackgroundMode
-            // above, even though None is both the CLR default and the desired default here - keeps
-            // every enum-as-string AppSettings column configured identically rather than special-
-            // casing the one case where they happen to coincide.
             builder.Property(a => a.PageTransitionStyle).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(PageTransitionStyle.None)
                 .HasSentinel(PageTransitionStyle.None);
@@ -2147,8 +1883,6 @@ public partial class PaperbunkrDbContext : DbContext
                 .HasDefaultValue(MotionPreferenceMode.System)
                 .HasSentinel(MotionPreferenceMode.System);
             builder.Property(a => a.PageTransitionDurationMs).HasDefaultValue(250);
-            // Same enum-as-string HasSentinel treatment as PageTransitionStyle/DefaultPageFitMode
-            // above - Single is both the CLR default and the desired default here too.
             builder.Property(a => a.DefaultPageLayoutMode).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(PageLayoutMode.Single)
                 .HasSentinel(PageLayoutMode.Single);
@@ -2159,57 +1893,28 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.DefaultContrast).HasDefaultValue(0.0);
             builder.Property(a => a.DefaultSaturation).HasDefaultValue(0.0);
             builder.Property(a => a.DefaultGamma).HasDefaultValue(0.0);
-            // Same HasSentinel gotcha as DefaultPageFitMode above - ImageBackgroundMode.Auto (0) is
-            // the CLR default, but the actual desired default is Color (1), so without the sentinel
-            // EF can't distinguish "explicitly Auto" from "unset" on the singleton row's backfill.
             builder.Property(a => a.ImageBackgroundMode).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(ImageBackgroundMode.Color)
                 .HasSentinel(ImageBackgroundMode.Auto);
             builder.Property(a => a.BackgroundColor).IsRequired().HasDefaultValue("WhiteSmoke");
-            // Nullable, no default - unlike ImageBackgroundMode above, null is a real, meaningful
-            // value here (falls back to the first texture in ReaderBackgroundTextures.All), not an
-            // "unset, use the CLR default" ambiguity that needs a sentinel to resolve.
             builder.Property(a => a.BackgroundTexture).HasMaxLength(64);
             builder.Property(a => a.PageMarginEnabled).HasDefaultValue(false);
             builder.Property(a => a.PageMarginPercentWidth).HasDefaultValue(0.05);
             builder.Property(a => a.ShowScrubberOverlay).HasDefaultValue(true);
-            // Same reasoning as ShowScrubberOverlay/OpenLastPage above: desired default (true)
-            // diverges from the CLR/SQLite implicit zero-value (false), so the existing singleton
-            // row's backfill on this ALTER TABLE needs an explicit DB-level default or it lands on
-            // false instead - the exact class of bug documented in the DefaultPageFitMode comment
-            // above, just for a bool column instead of an enum-as-string one.
             builder.Property(a => a.CheckForUpdatesOnStartup).HasDefaultValue(true);
 
-            // PosterGrid (0) is both the CLR default and the desired default here (Phase 4a
-            // collapsed Compact/Comfortable/CoverOnly into it; Master-Detail redesign, docs/
-            // superpowers/specs/2026-09-14-library-visual-redesign-design.md §2, further folded
-            // Panorama/Tiles into it too, deliberately keeping the name unchanged - see
-            // LibraryViewMode.cs's doc comment for why renaming this specific member is a trap) -
-            // same coincide-and-still-set-it-for-consistency case as LibraryIssueListGroupField.None
-            // / PageTransitionStyle.None above.
             builder.Property(a => a.LibraryViewMode).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(LibraryViewMode.PosterGrid)
                 .HasSentinel(LibraryViewMode.PosterGrid);
-            // Poster (0) is both the CLR default and the desired default here - see LibraryViewMode above.
             builder.Property(a => a.LibraryGridCoverFit).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(LibraryGridCoverFit.Poster)
                 .HasSentinel(LibraryGridCoverFit.Poster);
-            // All (0) is both the CLR default and the desired default - same case as LibraryGridCoverFit above.
             builder.Property(a => a.LibraryLens).HasConversion<string>().HasMaxLength(16)
                 .HasDefaultValue(LibraryLens.All)
                 .HasSentinel(LibraryLens.All);
-            // Desired default (true) diverges from the CLR/SQLite implicit zero-value (false) - same
-            // explicit-DB-default requirement as CheckForUpdatesOnStartup above, or an existing
-            // singleton row's backfill on this ALTER TABLE lands on false instead of true.
             builder.Property(a => a.IsLibraryPreviewPanelVisible).HasDefaultValue(true);
-            // Desired default (320) diverges from the CLR/SQLite implicit zero-value (0.0) - same
-            // explicit-DB-default requirement as the bool above; a property initializer alone isn't
-            // reflected into migration metadata (confirmed the hard way on the first scaffold of
-            // this same migration - it generated defaultValue: 0.0 for this column).
             builder.Property(a => a.LibraryPreviewPanelWidth).HasDefaultValue(320.0);
-            // Non-empty default, so it needs the explicit DB default too or an existing row backfills to "".
             builder.Property(a => a.LibraryPreviewCollapsedSections).HasMaxLength(128).HasDefaultValue("story,file,details");
-            // Same treatment - Number (0) is the CLR default, desired default is Added.
             builder.Property(a => a.LibraryIssueListSortField).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(IssueListSortField.Added)
                 .HasSentinel(IssueListSortField.Number);
@@ -2219,13 +1924,9 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.LibraryIssueListGroupField).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(IssueListGroupField.None)
                 .HasSentinel(IssueListGroupField.None);
-            // Issue (0) is both the CLR default and the desired default here - sentinel added
-            // anyway for consistency with every other enum-as-string column in this method.
             builder.Property(a => a.LibraryGranularity).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(LibraryContentGranularity.Issue)
                 .HasSentinel(LibraryContentGranularity.Issue);
-            // Same enum-as-string HasSentinel treatment as LibraryIssueListGroupField above, even though
-            // All is both the CLR default and the desired default here.
             builder.Property(a => a.LibrarySearchMode).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(SearchMode.All)
                 .HasSentinel(SearchMode.All);
@@ -2236,17 +1937,11 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.LibraryShowLanguageBadge).HasDefaultValue(false);
             builder.Property(a => a.LibraryUseLanguageIcon).HasDefaultValue(false);
             builder.Property(a => a.LibraryShowContinueReadingButton).HasDefaultValue(false);
-            // Nullable - null is an unambiguous "no active filter"/"empty search", no backfill
-            // ambiguity, so (unlike the non-nullable enum columns above) no HasDefaultValue/
-            // HasSentinel needed. Same treatment as Issue.PageFitModeOverride etc.
             builder.Property(a => a.LibraryActiveContentType).HasConversion<string>().HasMaxLength(32);
             builder.Property(a => a.LibraryFilterUnreadOnly).HasDefaultValue(false);
             builder.Property(a => a.LibraryFilterMissingIssues).HasDefaultValue(false);
             builder.Property(a => a.LibraryFilterTrackedOnly).HasDefaultValue(false);
 
-            // Books screen sort/group - same enum-as-string HasSentinel treatment as LibraryIssueListSortField
-            // above (the singleton AppSettings row needs a parseable value backfilled into the new
-            // NOT NULL columns).
             builder.Property(a => a.BooksSortField).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(BooksSortField.Title)
                 .HasSentinel(BooksSortField.Title);
@@ -2263,26 +1958,16 @@ public partial class PaperbunkrDbContext : DbContext
                 .HasDefaultValue(BooksGroupField.None)
                 .HasSentinel(BooksGroupField.None);
 
-            // Same enum-as-string HasSentinel treatment as PageTransitionStyle/LibraryIssueListGroupField
-            // above, even though Automatic is both the CLR default and the desired default here.
-            // 0 = every proposal applies under the Automatic policy, the behaviour before the threshold existed.
             builder.Property(a => a.AutoApplyMinConfidence).HasDefaultValue(0m);
             builder.Property(a => a.RefreshProviderDataOnComplete).HasDefaultValue(true);
             builder.Property(a => a.MetadataResolutionPolicy).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(MetadataResolutionPolicy.Automatic)
                 .HasSentinel(MetadataResolutionPolicy.Automatic);
-            // Same enum-as-string HasSentinel treatment as the columns above - Auto is both the CLR
-            // default and the desired default. HasDefaultValue matters: this ALTER TABLE runs
-            // against a table that already has the AppSettings singleton row, which needs a valid
-            // parseable value backfilled into the new NOT NULL column.
             builder.Property(a => a.RenderingBackend).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(RenderBackend.Auto)
                 .HasSentinel(RenderBackend.Auto);
             builder.Property(a => a.PreferNativeOpenGl).HasDefaultValue(false);
 
-            // Books reader ergonomics global defaults (docs/superpowers/specs/2026-09-01-books-
-            // reader-ergonomics-and-annotations-design.md) - same enum-as-string HasSentinel
-            // treatment as BooksSortField etc. above.
             builder.Property(a => a.BookReaderFontSize).HasDefaultValue(17.0);
             builder.Property(a => a.BookReaderFontFamily).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(BookFontFamilyOption.Serif)
@@ -2313,41 +1998,25 @@ public partial class PaperbunkrDbContext : DbContext
                 .HasSentinel(BookReaderLayout.Paged);
             builder.Property(a => a.BookPageWordsMin).HasDefaultValue(250);
             builder.Property(a => a.BookPageWordsMax).HasDefaultValue(300);
-            // Book look for spreads (Motion v2 reader §7): on by default, as CE's Realistic pages - existing rows get it too.
             builder.Property(a => a.ReaderBookLook).HasDefaultValue(true);
 
-            // Behavior settings, second batch (docs/superpowers/specs/2026-09-04-behavior-settings-
-            // batch2-design.md). HasDefaultValue matters for the two true-by-default columns: their
-            // ALTER TABLE runs against a table that already has the AppSettings singleton row, which
-            // must backfill to the value that reproduces today's unconditional behavior, not SQLite's
-            // bare 0. The two false-by-default columns match SQLite's own default but are configured
-            // here too so the whole block stays uniform.
             builder.Property(a => a.RestoreSessionOnStartup).HasDefaultValue(true);
             builder.Property(a => a.PromptReviewOnFinish).HasDefaultValue(false);
             builder.Property(a => a.TrackerAutoOpenLinkPanel).HasDefaultValue(true);
             builder.Property(a => a.TrackerUpdateAfterReading).HasDefaultValue(true);
             builder.Property(a => a.TrackerAutoSyncFromTrackers).HasDefaultValue(false);
             builder.Property(a => a.TrackerUseSourceMetadata).HasDefaultValue(true);
-            // Enum-as-string, same HasSentinel treatment as PageTransitionStyle/DefaultPageLayoutMode
-            // above (Always is both the CLR default and the desired default).
             builder.Property(a => a.TrackerUpdateOnMarkRead).HasConversion<string>().HasMaxLength(16)
                 .HasDefaultValue(TrackerAutoUpdateMode.Always)
                 .HasSentinel(TrackerAutoUpdateMode.Always);
             builder.Property(a => a.EnableDragDropImport).HasDefaultValue(true);
             builder.Property(a => a.NavRailHoverExpandEnabled).HasDefaultValue(true);
 
-            // Scan-time missing file handling (docs/superpowers/specs/2026-09-06-scan-missing-file-
-            // handling-design.md) - both false matches SQLite's own bare-column default, but
-            // configured explicitly here for consistency with every other AppSettings column.
             builder.Property(a => a.AutoRemoveMissingOnScan).HasDefaultValue(false);
             builder.Property(a => a.DontReimportRemovedFiles).HasDefaultValue(false);
 
-            // Library Health redesign (docs/superpowers/specs/2026-09-07-library-health-redesign-
-            // design.md §7) - 2 preserves the prior hardcoded LibraryHealthService constant.
             builder.Property(a => a.LibraryHealthConfirmedMissingThreshold).HasDefaultValue(2);
 
-            // Cosmetic Preferences micro-toggles (docs/superpowers/specs/2026-09-13-preferences-
-            // cosmetic-toggles-design.md) - defaults match CE exactly.
             builder.Property(a => a.FadeInThumbnails).HasDefaultValue(true);
             builder.Property(a => a.SmoothScrolling).HasDefaultValue(true);
             builder.Property(a => a.DogEarThumbnails).HasDefaultValue(true);
@@ -2355,8 +2024,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.NumericRatingThumbnails).HasDefaultValue(true);
             builder.Property(a => a.ExportedListsContainFilenames).HasDefaultValue(false);
 
-            // Cosmetics pitch (docs/superpowers/specs/2026-09-21-cosmetics-pitch-design.md) - the
-            // defaults keep the pre-pitch look for glow (2 = Normal) and turn the new overlays on.
             builder.Property(a => a.BindingSpine).HasDefaultValue(true);
             builder.Property(a => a.ProgressRing).HasDefaultValue(true);
             builder.Property(a => a.GlowTier).HasDefaultValue(2);
@@ -2386,16 +2053,9 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(k => k.Id);
             builder.Property(k => k.CommandId).IsRequired();
             builder.Property(k => k.Key).IsRequired();
-            // Unique on (CommandId, Key), not CommandId alone (docs/superpowers/specs/2026-09-07-
-            // keyboard-shortcuts-redesign-design.md) - a command may now have more than one bound
-            // gesture; this still prevents the exact same gesture being added twice to one command.
             builder.HasIndex(k => new { k.CommandId, k.Key }).IsUnique();
         });
 
-        // Saved Workspaces (docs/superpowers/specs/2026-09-03-library-saved-workspaces-design.md) -
-        // a growable per-screen list, same plain-table shape as KeyBinding. Screen is enum-as-string
-        // (this codebase's convention) with no HasSentinel: every row gets an explicit Screen on
-        // insert (WorkspaceService.Create / seeding), never a backfill - same as Book.Format.
         modelBuilder.Entity<Workspace>(builder =>
         {
             builder.HasKey(w => w.Id);
@@ -2405,8 +2065,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(w => new { w.Screen, w.SortOrder });
         });
 
-        // List layouts (docs/superpowers/specs/2026-10-04-list-layouts-design.md): named layouts per screen, and the
-        // layout each list remembers. Same enum-as-string Screen as Workspace.
         modelBuilder.Entity<ListLayout>(builder =>
         {
             builder.HasKey(l => l.Id);
@@ -2425,8 +2083,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(a => new { a.Screen, a.SelectionKey }).IsUnique();
         });
 
-        // Novels (docs/superpowers/specs/2026-08-09-novels-epub-pdf-support-design.md §2) -
-        // independent of the comic Series/Issue tables above, no FK crossing between the two.
         modelBuilder.Entity<BookSeries>(builder =>
         {
             builder.HasKey(s => s.Id);
@@ -2445,7 +2101,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(b => b.Title).IsRequired();
             builder.Property(b => b.FilePath).IsRequired();
             builder.Property(b => b.Format).HasConversion<string>().HasMaxLength(32);
-            // Finished is [NotMapped] now (a view over Status) - its legacy column stays in the table, unused.
             builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(32).HasDefaultValue(BookReadingStatus.Unread);
             builder.Property(b => b.Subtitle);
             builder.Property(b => b.Publisher);
@@ -2462,19 +2117,10 @@ public partial class PaperbunkrDbContext : DbContext
                 .WithOne(s => s.Book)
                 .HasForeignKey(s => s.BookId)
                 .OnDelete(DeleteBehavior.Cascade);
-            // Nullable, no HasDefaultValue/HasSentinel - null is an unambiguous "not parsed yet",
-            // same treatment as the per-book override columns below (docs/superpowers/specs/
-            // 2026-09-05-insights-dashboard-design.md §6).
             builder.Property(b => b.CharacterCount);
             builder.HasIndex(b => b.FilePath);
-            // LastBlockId (docs/superpowers/specs/2026-09-07-books-reader-pagination-and-position-fix-
-            // design.md) - nullable, same maxLength convention as BookHighlight.BlockId/BookBookmark.BlockId.
             builder.Property(b => b.LastBlockId).HasMaxLength(64);
 
-            // Per-book reader-ergonomics overrides (docs/superpowers/specs/2026-09-01-books-reader-
-            // ergonomics-and-annotations-design.md) - nullable, no HasDefaultValue/HasSentinel needed,
-            // same treatment as Issue.PageFitModeOverride/LibraryActiveContentType above (null is an
-            // unambiguous "no override", not a value needing a backfill default).
             builder.Property(b => b.FontFamilyOverride).HasConversion<string>().HasMaxLength(32);
             builder.Property(b => b.LineSpacingOverride).HasConversion<string>().HasMaxLength(32);
             builder.Property(b => b.ThemeOverride).HasConversion<string>().HasMaxLength(32);
@@ -2516,8 +2162,6 @@ public partial class PaperbunkrDbContext : DbContext
         {
             builder.HasKey(bm => bm.Id);
             builder.HasIndex(bm => bm.BookId);
-            // BlockId (docs/superpowers/specs/2026-09-07-books-reader-pagination-and-position-fix-
-            // design.md) - same convention as BookHighlight.BlockId below.
             builder.Property(bm => bm.BlockId).IsRequired().HasMaxLength(64);
         });
 
@@ -2525,9 +2169,6 @@ public partial class PaperbunkrDbContext : DbContext
         {
             builder.HasKey(h => h.Id);
             builder.HasIndex(h => h.BookId);
-            // BlockId (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-redesign-
-            // design.md) - a BlockIdInjector-assigned "pb-p<n>" id, comfortably under 64 chars for
-            // any realistic chapter length.
             builder.Property(h => h.BlockId).IsRequired().HasMaxLength(64);
             builder.Property(h => h.Color).HasConversion<string>().HasMaxLength(32)
                 .HasDefaultValue(BookHighlightColor.Yellow)
@@ -2547,7 +2188,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(f => f.Path).IsUnique();
         });
 
-        // OPDS catalogs (docs/superpowers/specs/2026-10-27-books-slice4c-opds-design.md).
         modelBuilder.Entity<OpdsCatalog>(builder =>
         {
             builder.HasKey(c => c.Id);
@@ -2564,10 +2204,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(d => new { d.CatalogId, d.EntryId });
         });
 
-        // Activity Center history (docs/superpowers/specs/2026-09-03-activity-center-design.md) -
-        // brand-new table, no existing rows to backfill, so its enum-as-string columns need only
-        // the conversion (no HasDefaultValue/HasSentinel). Same plain growable-list shape as
-        // KeyBinding/Workspace. Indexed on StartedUtc for the paged "newest first" History query.
         modelBuilder.Entity<ActivityRun>(builder =>
         {
             builder.HasKey(r => r.Id);
@@ -2579,11 +2215,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(r => r.StartedUtc);
         });
 
-        // Reading-event log (docs/superpowers/specs/2026-09-05-insights-dashboard-design.md §4) -
-        // brand-new table, no existing rows to backfill via EF (the migration's own raw SQL does
-        // the one-time backfill from Issue.OpenedTime / Book.LastOpenedTime instead), so its
-        // enum-as-string columns need only the conversion. Same plain growable-list shape as
-        // ActivityRun above but never pruned. No FK to Issue/Book - a row must outlive its item.
         modelBuilder.Entity<ReadingEvent>(builder =>
         {
             builder.HasKey(e => e.Id);
@@ -2591,29 +2222,19 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(e => e.Kind).HasConversion<string>().HasMaxLength(16);
             builder.Property(e => e.Publisher).HasMaxLength(256);
             builder.Property(e => e.PrimaryGenre).HasMaxLength(128);
-            // Reading History name snapshots (docs/superpowers/specs/2026-09-29-insights-reading-history-design.md §1).
             builder.Property(e => e.SeriesTitle).HasMaxLength(512);
             builder.Property(e => e.ItemLabel).HasMaxLength(512);
-            // A real SQL default so raw-SQL inserts (the AddReadingEventLog backfill, tests) that don't name
-            // the column still work. false == the CLR default, so the HasDefaultValue sentinel gotcha
-            // (a non-zero default swallowing explicit zeroes) can't bite here.
             builder.Property(e => e.HiddenFromHistory).HasDefaultValue(false);
             builder.HasIndex(e => e.TimestampUtc);
             builder.HasIndex(e => new { e.ItemType, e.ItemId });
         });
 
-        // Nightly library snapshot (docs/superpowers/specs/2026-09-22-insights-backlog-burndown-design.md)
-        // - one row per local calendar day. SnapshotDate is unique: the write side upserts by date rather
-        // than appending, since a manual "Run now" from the Automation tab can trigger a second capture on
-        // a day the scheduler's own DailyAt due-check already ran for.
         modelBuilder.Entity<LibrarySnapshot>(builder =>
         {
             builder.HasKey(s => s.Id);
             builder.HasIndex(s => s.SnapshotDate).IsUnique();
         });
 
-        // Goal filters (docs/superpowers/specs/2026-10-04-insights-goal-scopes-design.md): a goal owns any number of
-        // scope rows, deleted with it.
         modelBuilder.Entity<ReadingGoalScope>(builder =>
         {
             builder.HasKey(s => s.Id);
@@ -2630,10 +2251,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(e => e.SeriesId);
         });
 
-        // Scheduled-task state (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-
-        // durability-design.md, Part 1) - brand-new table, <= 8 rows, keyed by the catalog id.
-        // Same plain growable shape as ActivityRun; Mode gets a DB default so the new NOT NULL
-        // column is valid even though there are no existing rows to backfill.
         modelBuilder.Entity<ScheduledTaskState>(builder =>
         {
             builder.HasKey(s => s.TaskId);
@@ -2644,11 +2261,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(s => s.LastRunStatus).HasConversion<string>().HasMaxLength(16);
         });
 
-        // Library Health "Recently Removed" log (docs/superpowers/specs/2026-09-06-missing-files-
-        // library-health-design.md) - brand-new table, no existing rows to backfill, so its
-        // enum-as-string column needs only the conversion. No FK to Series - SeriesId is an
-        // advisory hint for Restore, not a real relationship (see the entity's own doc comment).
-        // Indexed on RemovedAtUtc for the 30-day retention trim and the "last 30 days" list query.
         modelBuilder.Entity<RemovedLibraryEntry>(builder =>
         {
             builder.HasKey(r => r.Id);
@@ -2657,10 +2269,6 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasIndex(r => r.RemovedAtUtc);
         });
 
-        // Permanent removed-files blacklist (docs/superpowers/specs/2026-09-06-scan-missing-file-
-        // handling-design.md) - brand-new table, no existing rows to backfill. Unique on FilePath so
-        // LibraryDeletionHelper's upsert (query-then-update-or-insert) never creates a duplicate row
-        // for the same path removed more than once.
         modelBuilder.Entity<RemovedFilePath>(builder =>
         {
             builder.HasKey(r => r.Id);
@@ -2669,25 +2277,8 @@ public partial class PaperbunkrDbContext : DbContext
         });
     }
 
-    /// <summary>
-    /// Test-only redirect for <see cref="GetDefaultDatabasePath"/> - mutable so tests can point
-    /// every <c>PaperbunkrDb.CreateContext()</c> call (App-side ViewModels have no injected
-    /// context-factory seam, unlike <c>ThemeService</c>/<c>CoverThumbnailService</c>) at a temp
-    /// SQLite file instead of the real per-user database. Never set this outside a test's own
-    /// constructor/teardown.
-    /// </summary>
-    /// <remarks>
-    /// Seeded from the <c>PAPERBUNKR_DB_PATH</c> environment variable so the same redirect works
-    /// for an out-of-process launch too (docs/superpowers/specs/2026-08-17-library-saved-list-
-    /// layouts-design.md's UI automation harness starts the real compiled exe via
-    /// <c>Process.Start</c>, which can't reach this in-process static any other way) - set the env
-    /// var on the child process's environment before launch, not this property directly, for that
-    /// case. In-process tests keep assigning the property explicitly, which still works exactly as
-    /// before and simply overrides whatever the field initializer picked up.
-    /// </remarks>
     public static string? DatabasePathOverride { get; set; } = Environment.GetEnvironmentVariable("PAPERBUNKR_DB_PATH");
 
-    /// <summary>Default SQLite file location convention: %AppData%\Paperbunkr\paperbunkr.db.</summary>
     public static string GetDefaultDatabasePath()
     {
         if (DatabasePathOverride is not null)

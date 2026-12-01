@@ -9,7 +9,6 @@ using Avalonia.Threading;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>Small entity thumbnails decode off-thread at display size; each image owns and releases its bitmap.</summary>
 public sealed class AsyncEntityImage
 {
     public static readonly AttachedProperty<string?> PathProperty = AvaloniaProperty.RegisterAttached<AsyncEntityImage, Image, string?>("Path");

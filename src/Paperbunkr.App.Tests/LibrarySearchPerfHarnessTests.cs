@@ -7,15 +7,6 @@ using Xunit.Abstractions;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Stopwatch harness for docs/superpowers/specs/2026-09-19-library-search-perf-design.md. Opt-in
-/// (set <c>PB_PERF=1</c>) so the normal suite never pays for seeding thousands of issues. Not a
-/// pass/fail gate on absolute times except where the spec names one; it prints numbers that get
-/// recorded in the plan's Results section before and after the change.
-///
-/// Not BenchmarkDotNet on purpose: <c>Paperbunkr.Benchmarks</c>' GlobalSetup is broken under BDN
-/// in this repo (see the plan), and a typing sequence against the real view-model is what we need.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibrarySearchPerfHarnessTests : IDisposable
 {
@@ -117,7 +108,6 @@ public class LibrarySearchPerfHarnessTests : IDisposable
         var keystrokes = new[] { "b", "ba", "bat", "batm", "batma", "batman", "batman ", "batman b", string.Empty };
         var samples = new List<double>();
 
-        // Warm-up pass so JIT/first-touch cost is not counted.
         vm.SearchQuery = "warm";
         vm.SearchQuery = string.Empty;
 
@@ -135,11 +125,6 @@ public class LibrarySearchPerfHarnessTests : IDisposable
         _output.WriteLine($"[{seriesCount}/{issueCount}] median {samples[samples.Count / 2]:F1} ms, max {samples[^1]:F1} ms");
     }
 
-    /// <summary>
-    /// What production actually pays on the UI thread: the keystroke handler alone (the debounced job and the
-    /// settings write are only scheduled), then the worker-side compute, then the UI-thread swap. Uses the
-    /// manual scheduler so each half can be timed separately.
-    /// </summary>
     [Theory]
     [InlineData(500, 3000)]
     [InlineData(1500, 10000)]
@@ -181,7 +166,6 @@ public class LibrarySearchPerfHarnessTests : IDisposable
         _output.WriteLine($"[{seriesCount}/{issueCount}] max handler {handler.Max():F2} ms, max swap {apply.Max():F2} ms, max compute (off UI thread) {compute.Max():F2} ms");
     }
 
-    /// <summary>The design doc's gate: one suggestion ranking must stay sub-millisecond (p95) at 10k issues.</summary>
     [Fact]
     public void SuggestionRanking_P95_IsUnderOneMillisecond_AtALargePool()
     {
@@ -198,7 +182,7 @@ public class LibrarySearchPerfHarnessTests : IDisposable
 
         for (int i = 0; i < 200; i++)
         {
-            list.Rank("zq", 6); // warm-up
+            list.Rank("zq", 6);
         }
 
         var samples = new List<double>();

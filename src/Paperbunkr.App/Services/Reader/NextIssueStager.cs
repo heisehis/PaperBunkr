@@ -5,47 +5,23 @@ using System.Threading.Tasks;
 
 namespace Paperbunkr.App.Services.Reader;
 
-/// <summary>What the reader should do with the staged next issue at a given reading position (see <see cref="NextIssueStager.EvaluatePosition"/>).</summary>
 public enum StagingAction
 {
-    /// <summary>Leave things as they are (the hysteresis band, or nothing relevant changed).</summary>
     None,
 
-    /// <summary>Make sure the next issue is staged.</summary>
     Ensure,
 
-    /// <summary>The reader moved back out of the end zone: drop what was staged.</summary>
     Discard,
 }
 
-/// <summary>The issue a stager should open next, as resolved by the reader (reading order: reading list, else series).</summary>
 public sealed record StagingTarget(int IssueId, string? FilePath, bool IsRemote, bool FileIsMissing);
 
-/// <summary>
-/// Opens the next issue in the background while the reader is on the last few pages of the current one, so moving on is instant
-/// (docs/superpowers/specs/2026-09-25-comic-reader-performance-design.md A; the model is Tachiyomi/Mihon's next-chapter preload). The staged
-/// <see cref="ReaderImagePipeline"/> already has the archive open and parsed, the session held, and pages 0-1 read and decoded when the
-/// reader adopts it in <c>Load</c>, which then skips only its own <see cref="ReaderImagePipeline.TryOpen"/>.
-///
-/// At most one pipeline is staged, for one issue. It is discarded when: it was adopted (ownership moves to the reader), the reader loads a
-/// different issue, the reader falls back out of the end zone, it sits unused for <see cref="IdleTimeout"/>, the file changed on disk, the
-/// setting is turned off, or the app shuts down. Everything is best-effort: any failure disposes the staged pipeline and is swallowed,
-/// and <c>Load</c> then opens the issue exactly as it always did. The stager never touches the visible page, the reading position or the
-/// reading-event log, and a staged pipeline does not feed <see cref="ReaderPerfStats.Current"/> until it is adopted.
-///
-/// Thread-safety: <see cref="EnsureStaged"/>, <see cref="TryAdopt"/>, <see cref="Discard"/> and <see cref="ExpireIfIdle"/> may be called from
-/// the UI thread; opening happens on a thread-pool thread. Resolving the next issue needs the database, so the reader supplies that as a
-/// delegate (the remote-row isolation rules keep <c>includeRemote</c> out of this file).
-/// </summary>
 public sealed class NextIssueStager : IDisposable
 {
-    /// <summary>How long a staged pipeline may sit unused before it is dropped.</summary>
     public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(2);
 
-    /// <summary>Stage when this many pages or fewer remain after the current one (the last 3 pages).</summary>
     public const int StageWhenRemainingAtMost = 2;
 
-    /// <summary>Drop what was staged once at least this many pages remain after the current one (below the last 5 pages). Between the two is a hysteresis band.</summary>
     public const int DiscardWhenRemainingAtLeast = 5;
 
     private readonly Func<int, int?, int?, int?, ReadingQueue?, StagingTarget?> _resolveNext;
@@ -56,8 +32,8 @@ public sealed class NextIssueStager : IDisposable
     private readonly object _gate = new();
 
     private int _generation;
-    private int? _stagedForIssueId;      // the current issue this staging (or attempt) belongs to
-    private int? _stagedIssueId;         // the issue that was actually opened
+    private int? _stagedForIssueId;
+    private int? _stagedIssueId;
     private ReaderImagePipeline? _pipeline;
     private string? _stagedStamp;
     private DateTime _lastTouchedUtc;
@@ -65,8 +41,6 @@ public sealed class NextIssueStager : IDisposable
     private Task _pendingWork = Task.CompletedTask;
     private bool _disposed;
 
-    /// <param name="resolveNext">(current issue id, series id, reading list id) → the issue that follows it in reading order, or null.</param>
-    /// <param name="open">Opens a pipeline for a file with the user's memory limit; defaults to <see cref="ReaderImagePipeline.TryOpen"/>.</param>
     public NextIssueStager(
         Func<int, int?, int?, StagingTarget?> resolveNext,
         Func<string, int?, ReaderImagePipeline?>? open = null,
@@ -77,7 +51,6 @@ public sealed class NextIssueStager : IDisposable
     {
     }
 
-    /// <param name="resolveNext">(current issue id, series id, reading list id, story event id) → the issue that follows it in reading order, or null.</param>
     public NextIssueStager(
         Func<int, int?, int?, int?, StagingTarget?> resolveNext,
         Func<string, int?, ReaderImagePipeline?>? open = null,
@@ -88,7 +61,6 @@ public sealed class NextIssueStager : IDisposable
     {
     }
 
-    /// <summary>Queue-aware resolver. The queue is captured when staging starts, before the background worker runs.</summary>
     public NextIssueStager(
         Func<int, int?, int?, int?, ReadingQueue?, StagingTarget?> resolveNext,
         Func<string, int?, ReaderImagePipeline?>? open = null,
@@ -103,7 +75,6 @@ public sealed class NextIssueStager : IDisposable
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
     }
 
-    /// <summary>The pure position rule: stage in the last 3 pages, drop below the last 5, otherwise do nothing.</summary>
     public static StagingAction EvaluatePosition(int position, int pageCount)
     {
         if (pageCount <= 0 || position < 0)
@@ -120,35 +91,27 @@ public sealed class NextIssueStager : IDisposable
         return remaining >= DiscardWhenRemainingAtLeast ? StagingAction.Discard : StagingAction.None;
     }
 
-    /// <summary>Size and modified time of the file: the marker for "this is the content I opened". Null when it is gone.</summary>
     internal static string? DefaultStampOf(string path)
     {
         var info = new FileInfo(path);
         return info.Exists ? $"{info.Length}:{info.LastWriteTimeUtc.Ticks}" : null;
     }
 
-    /// <summary>Whether something is staged (opened and ready) right now.</summary>
     public bool HasStaged
     {
         get { lock (_gate) { return _pipeline is not null; } }
     }
 
-    /// <summary>The issue that is staged and ready, or null.</summary>
     public int? StagedIssueId
     {
         get { lock (_gate) { return _pipeline is not null ? _stagedIssueId : null; } }
     }
 
-    /// <summary>Test seam: completes when the most recent staging attempt has finished (successfully or not).</summary>
     internal Task PendingWork
     {
         get { lock (_gate) { return _pendingWork; } }
     }
 
-    /// <summary>
-    /// Starts staging the issue that follows <paramref name="currentIssueId"/>, unless that is already staged or being staged. Staging
-    /// for a different current issue replaces what was there. Returns immediately.
-    /// </summary>
     public void EnsureStaged(int currentIssueId, int? seriesId, int? readingListId, int? memoryLimitMb, int viewportWidth, int? storyEventId = null, ReadingQueue? queue = null)
     {
         int generation;
@@ -212,7 +175,6 @@ public sealed class NextIssueStager : IDisposable
             {
                 if (_disposed || generation != _generation)
                 {
-                    // Superseded while it was opening: nobody wants it.
                 }
                 else
                 {
@@ -221,13 +183,12 @@ public sealed class NextIssueStager : IDisposable
                     _stagedStamp = stamp;
                     _lastTouchedUtc = _utcNow();
                     EnsureIdleTimerLocked();
-                    pipeline = null; // ownership moved
+                    pipeline = null;
                 }
             }
         }
         catch
         {
-            // Best-effort: whatever went wrong, Load will simply open the issue itself.
         }
         finally
         {
@@ -246,11 +207,6 @@ public sealed class NextIssueStager : IDisposable
         }
     }
 
-    /// <summary>
-    /// The reader is about to open <paramref name="issueId"/>: hand over the staged pipeline if that is the issue that was staged and its
-    /// file is unchanged (it then feeds the perf overlay again). Otherwise, whatever was staged is discarded - the reader is going
-    /// somewhere else - and null is returned.
-    /// </summary>
     public ReaderImagePipeline? TryAdopt(int issueId, string? filePath)
     {
         ReaderImagePipeline? pipeline;
@@ -273,7 +229,6 @@ public sealed class NextIssueStager : IDisposable
                 return null;
             }
 
-            // Ownership moves to the caller: forget it without disposing.
             _pipeline = null;
             _stagedIssueId = null;
             _stagedForIssueId = null;
@@ -286,7 +241,6 @@ public sealed class NextIssueStager : IDisposable
         return pipeline;
     }
 
-    /// <summary>Drops the staged pipeline (and cancels an attempt in flight).</summary>
     public void Discard()
     {
         lock (_gate)
@@ -295,7 +249,6 @@ public sealed class NextIssueStager : IDisposable
         }
     }
 
-    /// <summary>Drops the staged pipeline if it has sat unused for <see cref="IdleTimeout"/>. Called by the idle timer; internal so tests can drive it.</summary>
     internal void ExpireIfIdle()
     {
         lock (_gate)
@@ -309,7 +262,7 @@ public sealed class NextIssueStager : IDisposable
 
     private void DiscardLocked()
     {
-        _generation++; // any attempt in flight sees it is stale and disposes its own pipeline
+        _generation++;
         var pipeline = _pipeline;
         _pipeline = null;
         _stagedIssueId = null;
@@ -318,7 +271,6 @@ public sealed class NextIssueStager : IDisposable
         StopIdleTimerLocked();
         if (pipeline is not null)
         {
-            // Disposing waits for the pipeline's consumer thread, so keep that off the caller's (usually the UI) thread.
             _ = Task.Run(() => SafeDispose(pipeline));
         }
     }
@@ -331,7 +283,6 @@ public sealed class NextIssueStager : IDisposable
         }
         catch
         {
-            // Already gone or failing to close: nothing useful to do.
         }
     }
 

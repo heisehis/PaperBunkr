@@ -8,8 +8,6 @@
              x:Class="Paperbunkr.App.Views.BulkSeriesPropertiesScreen"
              x:DataType="vm:BulkSeriesPropertiesScreenViewModel">
 
-    <!-- Same style names/shapes as BulkIssuePropertiesScreen.axaml - Avalonia styles don't share
-         across files, so this mirrors rather than references them. -->
     <UserControl.Styles>
 
         <Style Selector="Border.card">
@@ -37,7 +35,6 @@
 
                 <TextBox Grid.Column="2" Text="{Binding Value}" IsVisible="{Binding IsTextKind}" />
 
-                <!-- Fixed-choice picker - same flyout-of-buttons idiom BulkIssuePropertiesScreen.axaml uses. -->
                 <Button x:Name="EnumPickerButton" Grid.Column="2" Classes="secondary" Content="{Binding Value}" HorizontalAlignment="Left"
                         IsVisible="{Binding IsEnumKind}">
                     <Button.Flyout>
@@ -60,8 +57,6 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- Borderless floating panel over the caller's dimmed backdrop (docs/superpowers/specs/2026-08-23-
-         issue-editor-borderless-overlay-design.md) - same treatment as BulkIssuePropertiesScreen.axaml. -->
     <Border Width="700" MaxHeight="640" CornerRadius="{DynamicResource PbRadius}" Background="{DynamicResource PbBgBrush}"
             BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1">
         <DockPanel LastChildFill="True">

@@ -8,10 +8,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>A publisher the library names that has no logo to draw (it falls back to a letter chip or plain text).</summary>
 public sealed record PublisherWithoutLogo(string Name, int Issues);
 
-/// <summary>A series whose issues are missing a publisher, with the one its other issues name (null when none, or when two are tied).</summary>
 public sealed record SeriesMissingPublisher(int SeriesId, string SeriesName, int IssuesMissing, string? Suggested);
 
 public sealed record PublisherCoverageReport(
@@ -21,15 +19,9 @@ public sealed record PublisherCoverageReport(
     int IssuesWithoutPublisher,
     IReadOnlyList<SeriesMissingPublisher> SeriesMissing)
 {
-    /// <summary>Issues a fill from the series' other issues would set.</summary>
     public int FillableIssues => SeriesMissing.Where(s => s.Suggested is not null).Sum(s => s.IssuesMissing);
 }
 
-/// <summary>
-/// The publisher gaps Library Health reports (docs/superpowers/specs/2026-10-04-publisher-icons-user-folder-and-gaps-design.md): which publishers in
-/// the library have no logo, and which issues have no publisher at all. An issue's publisher is <see cref="Issue.Publisher"/>, falling back to
-/// <see cref="Series.Publisher"/> (only populated for CE-migrated series) - the same order the rest of the app reads it in.
-/// </summary>
 public static class PublisherCoverage
 {
     public static PublisherCoverageReport Scan(PaperbunkrDbContext context, Func<string, bool> hasLogo)
@@ -77,9 +69,6 @@ public static class PublisherCoverage
         return new PublisherCoverageReport(perPublisher.Count, perPublisher.Count - withoutLogo.Count, withoutLogo, missing, series);
     }
 
-    /// <summary>For every series that has issues with and without a publisher, gives the blank ones the publisher the rest of the series names
-    /// (the most common one; a tie is ambiguous and is skipped). Never overwrites an existing publisher and never touches a series with no named issue.
-    /// Returns how many issues were set. Database only - the files are not rewritten.</summary>
     public static int FillFromSiblings(PaperbunkrDbContext context)
     {
         var report = Scan(context, _ => true);

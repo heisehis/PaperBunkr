@@ -10,15 +10,9 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="HistoryTabViewModel"/> and <see cref="HistoryDayLabel"/> (docs/superpowers/specs/
-/// 2026-09-29-insights-reading-history-design.md §3). Row computation is covered by
-/// <see cref="ReadingHistoryResolverTests"/>; here the resolver runs synchronously (injected runner) and
-/// dispatcher posts go into a queue the test drains by hand, so the "deferred past the click" rule is visible.
-/// </summary>
 public class HistoryTabViewModelTests : IDisposable
 {
-    private static readonly DateTime Now = new(2026, 9, 29, 15, 0, 0, DateTimeKind.Utc); // a Tuesday
+    private static readonly DateTime Now = new(2026, 9, 29, 15, 0, 0, DateTimeKind.Utc);
 
     private readonly string _dbPath;
     private readonly Queue<Action> _posted = new();
@@ -131,8 +125,6 @@ public class HistoryTabViewModelTests : IDisposable
             inLibrary, IsFinished: false, IsCaughtUp: false, ProgressText: null, action,
             TargetId: action == ReadingHistoryAction.None ? null : 42, TargetLabel: "#4", format, seriesId, bookId);
 
-    // ----- day labels -----
-
     [Theory]
     [InlineData("2026-09-29", "TODAY")]
     [InlineData("2026-09-28", "YESTERDAY")]
@@ -141,11 +133,9 @@ public class HistoryTabViewModelTests : IDisposable
     [InlineData("2026-09-22", "SEP 22")]
     [InlineData("2026-01-05", "JAN 5")]
     [InlineData("2025-12-31", "DEC 31, 2025")]
-    [InlineData("2026-09-30", "TODAY")] // clock skew: a future timestamp still reads as today
+    [InlineData("2026-09-30", "TODAY")]
     public void DayLabel(string date, string expected) =>
         Assert.Equal(expected, HistoryDayLabel.For(DateTime.Parse(date), new DateTime(2026, 9, 29)));
-
-    // ----- list shape -----
 
     [Fact]
     public async Task Items_InterleaveOneHeaderPerDay_NewestFirst()
@@ -203,8 +193,6 @@ public class HistoryTabViewModelTests : IDisposable
         Assert.False(vm.ClearAllCommand.CanExecute(null));
     }
 
-    // ----- commands -----
-
     [Fact]
     public void OpenRow_RoutesToSeriesOrBookDetail_AndIgnoresGreyedRows()
     {
@@ -240,12 +228,11 @@ public class HistoryTabViewModelTests : IDisposable
         var vm = NewVm(recorder);
         vm.IsActive = true;
         await vm.RefreshAsync();
-        DrainPosted(); // the reads above queued reloads of their own
+        DrainPosted();
 
         var saga = vm.Items.OfType<HistoryRowItem>().Single(r => r.Title == "Saga");
         vm.RemoveRowCommand.Execute(saga);
 
-        // Still inside the "click": the list hasn't been touched yet.
         Assert.Contains(saga, vm.Items);
         Assert.NotEmpty(_posted);
 
@@ -293,10 +280,10 @@ public class HistoryTabViewModelTests : IDisposable
 
         Read(recorder, SeedIssue("One Piece"), Now.AddHours(-1));
         DrainPosted();
-        Assert.Single(vm.Items.OfType<HistoryRowItem>()); // inactive: marked stale, not reloaded
+        Assert.Single(vm.Items.OfType<HistoryRowItem>());
 
         vm.IsActive = true;
-        vm.Refresh(); // what selecting the tab does
+        vm.Refresh();
         Assert.Equal(2, vm.Items.OfType<HistoryRowItem>().Count());
     }
 

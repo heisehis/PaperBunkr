@@ -92,8 +92,6 @@ namespace cYo.Projects.ComicRack.Engine
 			if (IsScanning)
 			{
 				abortScanning = true;
-				// The scan loop checks abortScanning between files; Thread.Abort is unsupported on
-				// modern .NET, so wait for the current file operation and cooperative stop to finish.
 				scanningThread.Join();
 			}
 			if (clearQueue)

@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Daemon.Indexers;
 
-/// <summary>Result of <see cref="PackDetector.Detect"/>. A pack with a numeric range knows which issues it covers.</summary>
 public sealed record PackInfo(bool IsPack, int? RangeStart = null, int? RangeEnd = null)
 {
     public static readonly PackInfo NotAPack = new(false);
@@ -11,14 +10,8 @@ public sealed record PackInfo(bool IsPack, int? RangeStart = null, int? RangeEnd
     public bool Covers(int issue) => RangeStart is int s && RangeEnd is int e && issue >= s && issue <= e;
 }
 
-/// <summary>
-/// Spots multi-issue releases ("v1-6", "#1-12", "Complete Series", "Weekly Pack") so they are never
-/// auto-accepted for a single-issue want (docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §5).
-/// Year ranges ("1985-2026") and dates ("2026-09-16") are not issue ranges.
-/// </summary>
 public static class PackDetector
 {
-    // Optional "#", "v" or "vol" in front of either number: "#1-12", "v1-6", "Vol 1-6", "001 to 050".
     private static readonly Regex Range = new(@"(?<![\w.])(?:#|v(?:ol\.?)?\s*)?(\d{1,4})\s*(?:-|–|—|\bto\b)\s*(?:#|v(?:ol\.?)?\s*)?(\d{1,4})(?![\w.])",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 

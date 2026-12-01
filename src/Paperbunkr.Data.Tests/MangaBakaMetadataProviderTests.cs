@@ -6,17 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="MangaBakaMetadataProvider"/> entirely against a fake
-/// <see cref="HttpMessageHandler"/> - no real network calls, same "no live network calls"
-/// precedent as <see cref="AniListMetadataProviderTests"/>. Response shapes below are trimmed
-/// copies of a real, live `api.mangabaka.org/v1/series/search?q=One+Piece` response, captured
-/// 2026-09-18 during the `v2`→`v1` migration (docs/superpowers/specs/2026-09-18-external-metadata-
-/// full-extraction-design.md §6) - `v1` returns the *same* rich shape for both search and get-by-id
-/// (unlike `v2`'s search/get split this file's fixtures previously modeled), with a reliable flat
-/// `title`/`native_title`/`romanized_title`, a real `canonical_url`, and `total_chapters`/
-/// `final_volume` as strings, not ints.
-/// </summary>
 public class MangaBakaMetadataProviderTests
 {
     private const string SearchResponseJson = """
@@ -78,9 +67,6 @@ public class MangaBakaMetadataProviderTests
         { "status": 200, "data": { "id": 1, "status": "unknown" } }
         """;
 
-    /// <summary>Get-by-id shape carrying every field this test class's rich-field assertions need
-    /// - a separate fixture from <see cref="GetByIdResponseJson"/> so that one stays a minimal
-    /// "just the basics" case.</summary>
     private const string GetByIdRichResponseJson = """
         {
           "status": 200,
@@ -128,14 +114,14 @@ public class MangaBakaMetadataProviderTests
 
         Assert.NotNull(metadata);
         Assert.Equal("https://images.mangabaka.dev/one-piece.jpg", metadata!.CoverImageUrl);
-        Assert.Equal("Eiichirou Oda", metadata.Creator); // author == artist here, deduped to one name
+        Assert.Equal("Eiichirou Oda", metadata.Creator);
         Assert.Equal(1997, metadata.PublicationYear);
         Assert.Equal("manga", metadata.PublicationFormat);
         Assert.Equal(1193, metadata.ChapterCount);
         Assert.Equal(115, metadata.VolumeCount);
         Assert.Equal(new[] { "action", "adventure", "shounen" }, metadata.GenreTags);
         Assert.NotNull(metadata.OtherTags);
-        Assert.DoesNotContain(metadata.OtherTags!, t => t.Value == "Spoiler Tag"); // is_spoiler: true excluded
+        Assert.DoesNotContain(metadata.OtherTags!, t => t.Value == "Spoiler Tag");
         Assert.Contains(metadata.OtherTags!, t => t.Value == "Pirates" && t.Category == "Setting");
         Assert.NotNull(metadata.CrossReferences);
         Assert.Contains(metadata.CrossReferences!, r => r.Provider == ExternalMetadataProvider.AniList && r.ExternalId == "30013");
@@ -160,8 +146,8 @@ public class MangaBakaMetadataProviderTests
         Assert.Equal(128, metadata.ChapterCount);
         Assert.Equal(10, metadata.VolumeCount);
         Assert.StartsWith("Young Chihiro", metadata.Description);
-        Assert.Null(metadata.Creator); // no authors/artists field in this fixture, confirmed absent for MangaBaka generally
-        Assert.Null(metadata.Demographic); // confirmed absent from the v1 schema entirely
+        Assert.Null(metadata.Creator);
+        Assert.Null(metadata.Demographic);
     }
 
     [Fact]
@@ -211,18 +197,6 @@ public class MangaBakaMetadataProviderTests
         Assert.Empty(results);
     }
 
-    /// <summary>
-    /// Real bug fixed live: <see cref="MangaBakaMetadataProvider"/>'s rate limiter is instance-
-    /// scoped, so every call site constructing a fresh instance per call (this app's usual pattern)
-    /// silently defeated it. <see cref="MangaBakaMetadataProvider.Shared"/> exists so every real
-    /// call site (`DetailTabsViewModel`) shares one instance/one rate-limit clock instead - this
-    /// just confirms the field resolves to the same object every access, matching
-    /// <see cref="AniListMetadataProviderTests"/>'s own precedent of not writing a real-delay timing
-    /// test for rate-limiting behavior (see that test class's own doc comment).
-    /// </summary>
-    // --- GetCoverCandidatesAsync (docs/superpowers/specs/2026-09-18-external-metadata-full-
-    // extraction-design.md §2) ---
-
     private const string ImagesResponseJson = """
         {
           "status": 200,
@@ -257,12 +231,8 @@ public class MangaBakaMetadataProviderTests
         Assert.Equal("https://images.mangabaka.dev/full-banner.jpg", candidates[0].FullUrl);
         Assert.Equal("banner", candidates[0].Type);
         Assert.Equal("Banner from Weekly Shounen Jump website", candidates[0].Source);
-        Assert.Equal("https://images.mangabaka.dev/full-volume.jpg", candidates[1].ThumbnailUrl); // no x150 - falls back to raw
+        Assert.Equal("https://images.mangabaka.dev/full-volume.jpg", candidates[1].ThumbnailUrl);
     }
-
-    // --- GetRelationsAsync (docs/superpowers/specs/2026-09-18-external-metadata-full-extraction-
-    // design.md §5) - relationships_v2 is embedded in the plain get-by-id response; each relation
-    // needs a follow-up GetAsync call to resolve a display title. ---
 
     private const string RelationshipsGetByIdResponseJson = """
         {
@@ -301,7 +271,7 @@ public class MangaBakaMetadataProviderTests
         Assert.Equal("40135", relation.TargetExternalId);
         Assert.Equal("Prequel Series", relation.TargetTitle);
         Assert.Equal("https://mangabaka.org/manga/40135/Prequel", relation.TargetUrl);
-        Assert.Equal(ExternalMetadataProvider.MangaBaka, provider.ProviderKey); // sanity - same provider instance served both calls
+        Assert.Equal(ExternalMetadataProvider.MangaBaka, provider.ProviderKey);
         Assert.Equal(RelationType.Prequel, relation.Type);
     }
 

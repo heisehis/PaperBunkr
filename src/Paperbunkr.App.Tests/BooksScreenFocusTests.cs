@@ -8,11 +8,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Keyboard focus reclaim for the Books screen (docs/superpowers/specs/2026-09-29-keyboard-focus-reclaim-phases-2-6-design.md): grouping,
-/// search and sort all reset the flat or grouped card collections in place while the screen stays attached, and the cards' own glow ring must
-/// not stack with the default keyboard-focus adorner.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksScreenFocusTests : IDisposable
 {

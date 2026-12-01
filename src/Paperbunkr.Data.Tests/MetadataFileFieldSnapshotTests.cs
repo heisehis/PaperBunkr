@@ -3,11 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="MetadataFileFieldSnapshot"/> + <see cref="PaperbunkrSidecar"/> - the
-/// change-detection that stops file metadata write-back from re-writing a file when nothing
-/// file-mapped actually changed (docs/superpowers/specs/2026-09-03-file-metadata-write-back-design.md).
-/// </summary>
 public class MetadataFileFieldSnapshotTests
 {
     private static Issue SampleIssue()
@@ -51,9 +46,7 @@ public class MetadataFileFieldSnapshotTests
         issue.Tags.Single(t => t.Field == IssueTagField.Genre).Weight = IssueTagWeight.Defining;
         var after = MetadataFileFieldSnapshot.Capture(issue);
 
-        // The flat Genre CSV that ComicInfo.xml carries is unchanged...
         Assert.Equal(before.ComicInfoContent, after.ComicInfoContent);
-        // ...but the sidecar keeps the weight, so a write is still warranted.
         Assert.NotEqual(before.SidecarContent, after.SidecarContent);
         Assert.True(MetadataFileFieldSnapshot.Differ(before, after));
     }
@@ -94,8 +87,6 @@ public class MetadataFileFieldSnapshotTests
         Assert.Equal("Defining", tag.Weight);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-12-library-sort-group-axes-design.md §4 - IsFinalIssue
-    /// is now tri-state; the test above only ever covered <see langword="true"/>.</summary>
     [Fact]
     public void Sidecar_RoundTripsThroughJson_IsFinalIssueUnknown_AsNull()
     {

@@ -11,12 +11,6 @@ using Paperbunkr.Sharing.Client;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="RemoteLibraryService"/> against a real <see cref="ShareHostService"/> on loopback, with a
-/// separate database on each side (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md
-/// §6/§7): the whole client lifecycle, and above all the security-relevant failures - a changed
-/// certificate is never accepted silently, and nothing local is ever lost.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class RemoteLibraryServiceTests : IAsyncLifetime
 {
@@ -56,7 +50,6 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         using (var context = new PaperbunkrDbContext(_clientDb))
         {
             context.Database.EnsureCreated();
-            // Local data on the client that must never be touched: same series name as the host's, on purpose.
             var local = new Series { Name = "Saga" };
             context.Series.Add(local);
             context.SaveChanges();
@@ -76,7 +69,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         settings.Port = _port;
         settings.DisplayName = "Den PC";
         settings.Scope = new ShareScope { Mode = ShareMode.All };
-        settings.Enabled = true;   // an enabled host: SaveAndApply restarts it rather than leaving it stopped
+        settings.Enabled = true;
         store.Save(settings);
         _host = new ShareHostService(store, () => new PaperbunkrDbContext(_hostDb), _hostActivity, Path.Combine(_root, "hostshare"));
         _host.SetPassword(Password);
@@ -109,8 +102,6 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
 
     private int MirrorIssueCount() { using var c = Client(true); return c.Issues.Count(i => i.RemoteSourceId != null); }
 
-    // ---------------------------------------------------------------------------------------------
-
     [Fact]
     public async Task Add_MirrorsTheHostLibrary_AndKeepsTheLocalOneUntouched()
     {
@@ -126,7 +117,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         Assert.Equal("One", mirror.Title);
         Assert.Null(mirror.FilePath);
         var local = context.Issues.Single(i => i.RemoteSourceId == null);
-        Assert.Equal("Local One", local.Title);       // same-named series, separate rows
+        Assert.Equal("Local One", local.Title);
         Assert.Equal(9, local.LastPageRead);
         Assert.Equal(2, context.Series.Count());
     }
@@ -169,7 +160,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
     {
         var source = await AddAsync();
         var first = await _client.SyncAsync(source.Id);
-        Assert.Null(first);                                           // NotModified: no mirror work at all
+        Assert.Null(first);
         Assert.Contains(_clientActivity.RecentJobs, j => j.Kind == ActivityJobKind.RemoteSync && j.Detail?.Contains("up to date") == true || j.Kind == ActivityJobKind.RemoteSync);
 
         using (var context = new PaperbunkrDbContext(_hostDb))
@@ -196,8 +187,8 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
 
         Assert.Equal(RemoteSourceState.Offline, _client.StatusOf(source.Id).State);
         Assert.True(_client.List().Single().IsOffline);
-        Assert.Equal(1, MirrorIssueCount());                          // still there, still browsable
-        Assert.True(AlertRaised("is offline"));                       // manual sync explains itself
+        Assert.Equal(1, MirrorIssueCount());
+        Assert.True(AlertRaised("is offline"));
 
         await _host.StartAsync();
         await _client.SyncAsync(source.Id);
@@ -216,7 +207,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         await _client.SyncAllAsync(ActivityTrigger.Startup);
 
         Assert.Equal(RemoteSourceState.Offline, _client.StatusOf(source.Id).State);
-        Assert.False(AlertRaised("is offline"));                      // no alert spam on launch
+        Assert.False(AlertRaised("is offline"));
     }
 
     [Fact]
@@ -231,22 +222,20 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
 
         var status = _client.StatusOf(source.Id);
         Assert.Equal(RemoteSourceState.CertificateChanged, status.State);
-        Assert.Equal(presented, status.PresentedFingerprint);          // what the re-trust dialog shows as "new"
-        Assert.Equal(trusted, _client.List().Single().CertFingerprint); // the pin is untouched - never auto-updated
+        Assert.Equal(presented, status.PresentedFingerprint);
+        Assert.Equal(trusted, _client.List().Single().CertFingerprint);
         Assert.True(AlertRaised("certificate changed"));
         Assert.Equal(1, MirrorIssueCount());
 
-        // A background "refresh all" must not retry (and so must not re-trust) a blocked source.
         await _client.SyncAllAsync(ActivityTrigger.Scheduled);
         Assert.Equal(trusted, _client.List().Single().CertFingerprint);
 
-        // The user reviewed old vs new and confirmed.
         await _client.RetrustAsync(source.Id, presented);
 
         Assert.Equal(RemoteSourceState.Online, _client.StatusOf(source.Id).State);
         Assert.Equal(presented, _client.List().Single().CertFingerprint);
         Assert.False(AlertRaised("certificate changed"));
-        Assert.Equal(1, MirrorIssueCount());                           // same mirror, no delete-and-re-add
+        Assert.Equal(1, MirrorIssueCount());
     }
 
     [Fact]
@@ -254,7 +243,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
     {
         var source = await AddAsync();
         _host.SetPassword("a-brand-new-password");
-        await _host.SaveAndApplyAsync();                               // restart drops sessions
+        await _host.SaveAndApplyAsync();
 
         await _client.SyncAsync(source.Id);
         Assert.Equal(RemoteSourceState.AuthFailed, _client.StatusOf(source.Id).State);
@@ -271,7 +260,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
     public async Task ChangedInstance_IsFlaggedHostChanged_AndBlocksSyncingUntilTheUserDecides()
     {
         var source = await AddAsync();
-        _host.Settings.InstanceId = Guid.NewGuid().ToString();         // the host's library was reset
+        _host.Settings.InstanceId = Guid.NewGuid().ToString();
         await _host.SaveAndApplyAsync();
 
         var result = await _client.SyncAsync(source.Id);
@@ -280,9 +269,8 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         Assert.Equal(RemoteSourceState.HostChanged, _client.StatusOf(source.Id).State);
         Assert.True(_client.List().Single().HostChanged);
         Assert.True(AlertRaised("different library"));
-        Assert.Equal(1, MirrorIssueCount());                           // nothing deleted "to be safe"
+        Assert.Equal(1, MirrorIssueCount());
 
-        // Later syncs stay blocked rather than quietly re-pointing rows at other books.
         await _client.SyncAsync(source.Id);
         Assert.Equal(RemoteSourceState.HostChanged, _client.StatusOf(source.Id).State);
     }
@@ -299,7 +287,6 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
             context.SaveChanges();
         }
 
-        // The host rebuilds: new instance id and new database ids, same books.
         await _host.StopAsync();
         using (var context = new PaperbunkrDbContext(_hostDb))
         {
@@ -309,7 +296,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
             var series = new Series { Name = "Saga" };
             context.Series.Add(series);
             context.SaveChanges();
-            for (int i = 0; i < 40; i++) context.Series.Add(new Series { Name = $"pad{i}" }); // shift the id space
+            for (int i = 0; i < 40; i++) context.Series.Add(new Series { Name = $"pad{i}" });
             context.Issues.Add(new Issue { SeriesId = series.Id, Number = "1", Title = "One", FilePath = CbzFixture.Create(Path.Combine(_root, "saga1b.cbz"), 2) });
             context.SaveChanges();
         }
@@ -328,9 +315,9 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         Assert.Equal(_host.Settings.InstanceId, _client.List().Single().InstanceId);
         using var check = Client(true);
         var mirror = check.Issues.Single(i => i.RemoteSourceId == source.Id);
-        Assert.Equal(14, mirror.LastPageRead);                         // progress followed the book
+        Assert.Equal(14, mirror.LastPageRead);
         Assert.Equal(4f, mirror.Rating);
-        Assert.Equal(1, check.Issues.Count(i => i.RemoteSourceId != null)); // no duplicate mirror
+        Assert.Equal(1, check.Issues.Count(i => i.RemoteSourceId != null));
     }
 
     [Fact]
@@ -340,13 +327,13 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         using (var context = new PaperbunkrDbContext(_hostDb))
         {
             var issue = context.Issues.Single();
-            issue.PageCount = 24;                      // the host swapped in a different file with a different page count
+            issue.PageCount = 24;
             context.SaveChanges();
         }
         using (var seed = Client(true))
         {
             var mirror = seed.Issues.Single(i => i.RemoteSourceId == source.Id);
-            mirror.PageCount = 22;                     // what the client mirrored before
+            mirror.PageCount = 22;
             seed.SaveChanges();
         }
         _host.InvalidateCatalog();
@@ -372,7 +359,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
 
         var (id, ids) = Assert.Single(_invalidated);
         Assert.Equal(source.Id, id);
-        Assert.Null(ids);                              // null = every host id under this source was re-keyed
+        Assert.Null(ids);
     }
 
     [Fact]
@@ -385,7 +372,7 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         Assert.Empty(_client.List());
         Assert.Equal(0, MirrorIssueCount());
         Assert.Equal(new[] { source.Id }, _removed);
-        Assert.Single(_removedIssueIds);                             // the caches learn exactly which local issues went
+        Assert.Single(_removedIssueIds);
         using var context = Client(true);
         Assert.Equal("Local One", context.Issues.Single().Title);
         Assert.Equal(9, context.Issues.Single().LastPageRead);
@@ -418,7 +405,6 @@ public sealed class RemoteLibraryServiceTests : IAsyncLifetime
         await _client.SyncAsync(source.Id);
         Assert.Equal(RemoteSourceState.Online, _client.StatusOf(source.Id).State);
 
-        // A fresh service instance (an app restart) has no password and asks for one.
         using var restarted = new RemoteLibraryService(inc => Client(inc), _clientActivity);
         await restarted.SyncAsync(source.Id);
         Assert.Equal(RemoteSourceState.AuthFailed, restarted.StatusOf(source.Id).State);

@@ -94,7 +94,6 @@ namespace cYo.Common.Text.FunctionParser
                     string separator = i == param.Length - 1 ? ">" : ", ";
                     sb.Append($"{p.ParameterType.Name} {p.Name}{separator}");
                 }
-                //sb.Append($" - return type is a {returnType.Name}"); //All return type will probably all be strings
 
                 if (categoryParameters != null)
                     categoryParameters.Add(name, sb.ToString());

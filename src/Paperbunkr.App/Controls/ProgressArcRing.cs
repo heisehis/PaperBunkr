@@ -6,13 +6,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>
-/// Small circular progress ring for an Activity Center job row (docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #21), drawn with
-/// the same <see cref="ArcGeometry"/> the Insights donut and the tile progress ring use. Determinate: an arc of <see cref="Fraction"/> starting at
-/// 12 o'clock. Indeterminate: a fixed quarter arc (STATIC - the job row's existing marquee bar still carries the "working" motion, so this adds no
-/// animation and needs no reduced-motion handling). Hidden by its owner when the job isn't running. Track and value colours come from theme
-/// resources so it follows the skin.
-/// </summary>
 public sealed class ProgressArcRing : Control
 {
     public static readonly StyledProperty<double> FractionProperty =

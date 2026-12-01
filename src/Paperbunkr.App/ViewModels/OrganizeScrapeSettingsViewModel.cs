@@ -12,7 +12,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One checkbox in the "which fields a scrape may write" list.</summary>
 public sealed partial class ScrapeFieldToggle(ScrapeField field) : ObservableObject
 {
     public ScrapeField Field { get; } = field;
@@ -38,7 +37,6 @@ public sealed partial class ScrapeFieldToggle(ScrapeField field) : ObservableObj
     };
 }
 
-/// <summary>One row of "Which source wins": a field and the source it is taken from when both know it.</summary>
 public sealed partial class FieldSourceChoice(ScrapeField field, string name) : ObservableObject
 {
     public const string MatchedSource = "Matched source";
@@ -52,7 +50,6 @@ public sealed partial class FieldSourceChoice(ScrapeField field, string name) : 
     [ObservableProperty]
     private string _choiceText = MatchedSource;
 
-    /// <summary>The preferred source, or null for "whichever source the match came from".</summary>
     public ComicProvider? Preferred => ChoiceText switch
     {
         "Metron" => ComicProvider.Metron,
@@ -61,10 +58,6 @@ public sealed partial class FieldSourceChoice(ScrapeField field, string name) : 
     };
 }
 
-/// <summary>
-/// Preferences → Organize &amp; Scrape (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md 8): how a ComicVine scrape behaves. No secrets live here; the
-/// ComicVine key is under Connections. One Save writes the whole <see cref="ScrapeSettings"/> row.
-/// </summary>
 public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
 {
     private readonly Func<PaperbunkrDbContext> _createContext;
@@ -94,7 +87,6 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
         };
     }
 
-    /// <summary>Tab keys; the same strings are <c>PreferenceIndexEntry.SubTab</c> values and the section's panel keys.</summary>
     public static class TabKeys
     {
         public const string Scrape = "scrape";
@@ -102,7 +94,6 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
         public const string Organize = "organize";
     }
 
-    /// <summary>Scrape / Filters &amp; names / Organize (docs/superpowers/specs/2026-09-26-preferences-reader-organize-tabs-design.md). In memory only.</summary>
     public SettingsTabs Tabs { get; } = new(new SettingsTabItem[]
     {
         new(TabKeys.Scrape, "Scrape"),
@@ -110,12 +101,10 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
         new(TabKeys.Organize, "Organize"),
     });
 
-    /// <summary>Save writes the scrape settings, which live on the first two tabs; the Organize tab's profiles manage themselves.</summary>
     public bool IsSaveFooterVisible => Tabs.SelectedKey != TabKeys.Organize;
 
     public ObservableCollection<ScrapeFieldToggle> FieldToggles { get; } = new();
 
-    /// <summary>"Which source wins" (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 4).</summary>
     public ObservableCollection<FieldSourceChoice> FieldSources { get; } = new();
 
     [RelayCommand]
@@ -127,7 +116,6 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Organizer profiles (create, edit, undo); null in tests that only exercise the scrape settings.</summary>
     public Scraper.ProfileManagerViewModel? Profiles { get; }
 
     [ObservableProperty] private bool _autoChooseTopMatch;
@@ -139,34 +127,24 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
     [ObservableProperty] private string _ignoreAfterYear = string.Empty;
     [ObservableProperty] private string _neverIgnoreThreshold = string.Empty;
 
-    /// <summary>One publisher per line.</summary>
     [ObservableProperty] private string _ignoredPublishers = string.Empty;
 
-    /// <summary>One word per line, stripped from the search sent to ComicVine.</summary>
     [ObservableProperty] private string _ignoredSearchTerms = string.Empty;
 
-    /// <summary>One <c>Imprint --&gt; Parent publisher</c> per line.</summary>
     [ObservableProperty] private string _imprintOverrides = string.Empty;
 
-    /// <summary>CE's <c>convert_imprints_b</c>; false reproduces its real off-behavior (docs/superpowers/specs/2026-09-24-comicvine-scraper-fidelity-design.md Phase 3).</summary>
     [ObservableProperty] private bool _convertImprints = true;
 
-    /// <summary>CE's <c>force_series_art_b</c>: false falls back to the specific issue's own cover in the review dialog instead of always the series art.</summary>
     [ObservableProperty] private bool _forceSeriesArt = true;
 
-    /// <summary>CE's <c>show_covers_b</c>: false hides cover thumbnails in both review dialogs.</summary>
     [ObservableProperty] private bool _showCovers = true;
 
-    /// <summary>CE's <c>scrape_delay_n</c> in milliseconds - a proactive pause between books, distinct from the per-HTTP-request rate limiter.</summary>
     [ObservableProperty] private string _scrapeDelayMs = "1000";
 
-    /// <summary>One <c>Publisher --&gt; Alias</c> per line, applied after imprint resolution - distinct from <see cref="ImprintOverrides"/>.</summary>
     [ObservableProperty] private string _publisherAliases = string.Empty;
 
-    /// <summary>The user's own scan-group names, one per line, added to the built-in ones for "Find scanner from file name" (docs/superpowers/specs/2026-10-11-scan-credits-design.md). Kept in <c>scan-credits.json</c>, not the database.</summary>
     [ObservableProperty] private string _scannerNames = string.Empty;
 
-    /// <summary>The user's own words that mean "this bracket is not a scanner", one per line.</summary>
     [ObservableProperty] private string _scanIgnoredWords = string.Empty;
 
     [ObservableProperty] private bool _hasComicVineKey;
@@ -174,17 +152,14 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
 
     public static System.Collections.Generic.IReadOnlyList<string> ProviderNames => SeriesMissingIssuesViewModel.ProviderNames;
 
-    /// <summary>The source scrapes start on ("ComicVine" or "Metron"); the match dialog can switch one run.</summary>
     [ObservableProperty] private string _defaultProviderText = "ComicVine";
 
     public static System.Collections.Generic.IReadOnlyList<string> SpeedNames { get; } = new[] { "Careful", "Balanced", "Fast" };
 
     public static System.Collections.Generic.IReadOnlyList<string> StrictnessNames { get; } = new[] { "Lenient", "Balanced", "Strict" };
 
-    /// <summary>docs/superpowers/specs/2026-10-21-scraper-organizer-b-speed-core-design.md section 5.</summary>
     [ObservableProperty] private string _speedText = "Balanced";
 
-    /// <summary>docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md section 1.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StrictnessDescription))]
     private string _strictnessText = "Balanced";
@@ -200,29 +175,22 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
                 return describe;
             }
 
-            // What each level would have done with the user's own recent automatic matches (spec C section 1).
             var would = ScrapeDecisionHistory.WouldApply(checks);
             return $"{describe} On your last {checks.Count} automatic cover checks: Lenient would apply {would[ScrapeStrictness.Lenient]}, " +
                    $"Balanced {would[ScrapeStrictness.Balanced]}, Strict {would[ScrapeStrictness.Strict]}; the rest wait for review.";
         }
     }
 
-    /// <summary>Below this the counts say more about chance than about the setting.</summary>
     public const int MinimumChecksForPreview = 20;
 
-    /// <summary>Metron first, ComicVine last (spec B section 1).</summary>
     [ObservableProperty] private bool _fallBackToComicVine = true;
 
-    /// <summary>Scrape on import (spec C section 9).</summary>
     [ObservableProperty] private bool _scrapeNewFiles = true;
 
-    /// <summary>Show the changes before applying a multi-comic scrape (spec C section 3).</summary>
     [ObservableProperty] private bool _previewChanges = true;
 
-    /// <summary>Fill Metron's blank fields from ComicVine (spec C section 4).</summary>
     [ObservableProperty] private bool _fillBlanksFromComicVine;
 
-    /// <summary>"N saved answers, X MB" for the provider cache.</summary>
     [ObservableProperty] private string _providerCacheSummary = string.Empty;
 
     [ObservableProperty]
@@ -237,21 +205,16 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
 
     public bool HasReviewItems => ReviewQueueCount > 0;
 
-    /// <summary>Wired by the shell: runs "Scrape all unmatched" as a background job and returns its summary.</summary>
     public Func<System.Threading.Tasks.Task<string>>? RunScrapeAllUnmatched { get; set; }
 
-    /// <summary>Wired by the shell: resumes an unfinished batch.</summary>
     public Func<ScrapeJobRecord, System.Threading.Tasks.Task<string>>? ResumeScrape { get; set; }
 
-    /// <summary>Wired by the shell: opens the review queue.</summary>
     public Action? OpenReviewQueue { get; set; }
 
-    /// <summary>Wired by the shell: undoes a scrape batch and returns what it did.</summary>
     public Func<ScrapeUndoBatch, string>? UndoScrapeBatch { get; set; }
 
     private ScrapeUndoBatch? _lastBatch;
 
-    /// <summary>"The last scrape (12 comics, 21/10 14:02)" when one can be undone.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUndoLastScrape))]
     private string _lastScrapeText = string.Empty;
@@ -396,7 +359,6 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
     private static ScrapeStrictness ParseStrictness(string text) =>
         Enum.TryParse<ScrapeStrictness>(text, ignoreCase: true, out var value) ? value : ScrapeStrictness.Balanced;
 
-    /// <summary>Re-reads the provider cache size, an unfinished batch and the review queue (also after each of the actions below).</summary>
     public void RefreshAutomationState()
     {
         var cache = Paperbunkr.Data.ComicVine.Caching.ProviderCache.Shared;
@@ -413,7 +375,7 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
         _unfinished = ScrapeJobStore.Shared?.LoadUnfinished().FirstOrDefault();
         UnfinishedScrapeText = _unfinished is null ? string.Empty : $"{_unfinished.Pending.Count:N0} of {_unfinished.Total:N0} comics left, started {_unfinished.CreatedUtc.ToLocalTime():g}.";
         ReviewQueueCount = ScrapeReviewQueue.Shared?.Load().Count ?? 0;
-        OnPropertyChanged(nameof(StrictnessDescription)); // picks up checks recorded since the page was last shown
+        OnPropertyChanged(nameof(StrictnessDescription));
         _lastBatch = ScrapeUndoStore.Shared?.List().FirstOrDefault();
         LastScrapeText = _lastBatch is null ? string.Empty
             : $"{_lastBatch.Label}, {_lastBatch.CreatedUtc.ToLocalTime():g} - {_lastBatch.Before.Count} changed. Kept for 30 days.";
@@ -431,7 +393,6 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
         RefreshAutomationState();
     }
 
-    /// <summary>"Refresh provider data": the next scrape asks the sources again (spec B section 3).</summary>
     [RelayCommand]
     private void RefreshProviderData()
     {
@@ -502,7 +463,6 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Parses a newline-delimited <c>"X --> Y"</c> block (the shape shared by <see cref="ImprintOverrides"/> and <see cref="PublisherAliases"/>).</summary>
     private static bool TryParseArrows(string text, string label, string example, out System.Collections.Generic.Dictionary<string, string> parsed, out string? error)
     {
         parsed = new System.Collections.Generic.Dictionary<string, string>();

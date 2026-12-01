@@ -6,21 +6,10 @@ using System.Text.Json.Nodes;
 
 namespace Paperbunkr.Data.ReadingLists.Sources;
 
-/// <summary>
-/// Thin wrapper over the Metron API (metron.cloud) - ported from the real, bug-fixed
-/// <c>_reference/CBLManager/src/CBLManager/MetronSource.cs</c>. That source's own history matters
-/// here: an earlier version read arc issues from <c>/api/arc/{id}/</c>'s own "issues" field, which
-/// doesn't exist (confirmed from Metron's real open-source serializers, not a guess) - the real
-/// issue list lives at the separate, paginated <c>/api/arc/{id}/issue_list/</c>. Reusing that fix
-/// rather than re-deriving the endpoint shape from scratch.
-/// </summary>
 public sealed class MetronSource : IReadingListSource
 {
     private const string BaseUrl = "https://metron.cloud/api";
 
-    // Every request goes through the app's shared Metron client, so its rate limiter (18 a minute, foreground first) counts these alongside the
-    // scraper's and the account sync's. This source used to keep its own client spaced only 0.5 s apart, which Metron's 20-a-minute limit
-    // answered with "Request was throttled" (reported 2026-10-29, creating a reading list from Metron).
     private readonly HttpClient _http;
     private readonly ComicVine.MetronAuth _auth;
 
@@ -35,10 +24,8 @@ public sealed class MetronSource : IReadingListSource
         _auth = auth;
     }
 
-    /// <summary>The longest "try again in N seconds" this source waits out before giving up; Metron's per-minute throttle never asks for more.</summary>
     internal static TimeSpan MaxThrottleWait { get; set; } = TimeSpan.FromSeconds(65);
 
-    /// <summary>Test seam for the wait itself.</summary>
     internal static Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = (t, ct) => Task.Delay(t, ct);
 
     public string SourceKey => "Metron";
@@ -60,9 +47,6 @@ public sealed class MetronSource : IReadingListSource
                 continue;
             }
 
-            // ArcListSerializer only returns (id, name, modified) - Deck/IssueCount are always
-            // empty/0 for this source, not a bug, just nothing there to show (confirmed from
-            // Metron's real serializer source).
             list.Add(new ArcSearchResult(
                 Id: node["id"]!.ToString(),
                 Name: node["name"]?.GetValue<string>() ?? string.Empty,
@@ -77,15 +61,11 @@ public sealed class MetronSource : IReadingListSource
     public async Task<IReadOnlyList<ArcIssue>> GetArcIssuesInOrderAsync(string arcId, CancellationToken cancellationToken) =>
         (await GetArcEntriesAsync(arcId, cancellationToken).ConfigureAwait(false)).Issues;
 
-    /// <summary>The paginated list also says how many issues the arc has (<c>count</c>), so a short fetch shows as incomplete.</summary>
     public async Task<ArcEntryList> GetArcEntriesAsync(string arcId, CancellationToken cancellationToken)
     {
         var result = new List<ArcIssue>();
         int? reported = null;
 
-        // /issue_list/ is a standard paginated DRF list response ({count,next,previous,results}) -
-        // the queryset is already ordered by cover_date/series/number server-side, so pages are
-        // appended in order and never re-sorted here.
         string? url = $"{BaseUrl}/arc/{Uri.EscapeDataString(arcId)}/issue_list/";
         while (!string.IsNullOrEmpty(url))
         {
@@ -107,9 +87,6 @@ public sealed class MetronSource : IReadingListSource
         return new ArcEntryList(result, Array.Empty<string>(), reported);
     }
 
-    /// <summary>One row of Metron's arc issue list as an <see cref="ArcIssue"/>. A story title is read if the row carries one (a <c>name</c>
-    /// that is a string or a list of strings) - <b>not verified against a live response</b> (Metron's docs could not be fetched); when the row
-    /// has none, the issue simply has no title and role detection falls back to what the library itself knows.</summary>
     public static ArcIssue ParseArcIssue(JsonNode node)
     {
         string? coverDate = node["cover_date"]?.GetValue<string>();
@@ -127,8 +104,6 @@ public sealed class MetronSource : IReadingListSource
             Year: ParseYearFromDate(coverDate) ?? ParseYearFromDate(storeDate) ?? 0,
             CoverImageUrl: node["image"]?.GetValue<string>(),
             Title: string.IsNullOrWhiteSpace(title) ? null : title.Trim(),
-            // Read when the row carries them and left empty when it does not: the list rows' exact fields were not checked against a live
-            // response, and an id is never made up (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.3).
             ComicVineIssueId: PositiveId(node["cv_id"]),
             MetronIssueId: PositiveId(node["id"]),
             MetronSeriesId: PositiveId(node["series"]?["id"]), StoreDate: storeDate, CoverDate: coverDate);
@@ -145,8 +120,6 @@ public sealed class MetronSource : IReadingListSource
             return null;
         }
 
-        // cv_id: Metron's ArcSerializer fields are (id, name, desc, image, cv_id, gcd_id, resource_url, modified) - checked against
-        // Metron-Project/metron api/v1_0/serializers/arc.py for the Story Event resolver (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md §3).
         string? cvId = detail["cv_id"] is JsonValue cv && long.TryParse(cv.ToString(), out long parsedCv) && parsedCv > 0 ? parsedCv.ToString() : null;
         return new ArcOverviewInfo(detail["desc"]?.GetValue<string>(), detail["image"]?.GetValue<string>(), cvId, detail["name"]?.GetValue<string>());
     }
@@ -162,7 +135,6 @@ public sealed class MetronSource : IReadingListSource
 
     private async Task<JsonNode?> GetJsonAsync(string url, CancellationToken cancellationToken)
     {
-        // Shared with every other Metron request the app makes: a rejected login must not be sent a third time (see MetronLoginGuard).
         if (ComicVine.MetronLoginGuard.ShouldHold(_auth.Key, out var hold))
         {
             throw new ReadingListSourceException(DisplayName, ComicVine.MetronLoginGuard.HoldMessage(hold));
@@ -188,7 +160,6 @@ public sealed class MetronSource : IReadingListSource
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                // The shared client's own per-request timeout (20 s of sending, not queueing) elapsed.
                 throw new ReadingListSourceException(DisplayName, "Metron did not respond within 20 seconds.");
             }
 
@@ -197,8 +168,6 @@ public sealed class MetronSource : IReadingListSource
                 break;
             }
 
-            // "Request was throttled. Expected available in 19 seconds." is a wait, not a failure: wait it out (the shared limiter has paused
-            // every other Metron caller for the same time) and ask again.
             var wait = ThrottleWait(response, body);
             response.Dispose();
             if (wait > MaxThrottleWait)
@@ -236,7 +205,6 @@ public sealed class MetronSource : IReadingListSource
         return root;
     }
 
-    /// <summary>How long Metron asked to wait: its Retry-After header, else the seconds in "Expected available in N seconds", else 20 s.</summary>
     internal static TimeSpan ThrottleWait(HttpResponseMessage response, string body)
     {
         if (response.Headers.RetryAfter?.Delta is { } delta)

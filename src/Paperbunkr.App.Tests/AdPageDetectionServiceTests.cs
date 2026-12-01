@@ -7,12 +7,6 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="AdPageDetectionService"/> and <see cref="AdHashSeeder"/> against generated CBZ fixtures and a real
-/// migrated SQLite file (docs/superpowers/specs/2026-09-21-comic-reader-page-intelligence-design.md §5). Pages are
-/// synthetic block patterns from <see cref="PageHasherTests.Pattern"/>: the same seed is the same page, different
-/// seeds are unrelated pages.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 [Trait("Speed", "Slow")]
 public class AdPageDetectionServiceTests : IDisposable
@@ -51,7 +45,6 @@ public class AdPageDetectionServiceTests : IDisposable
 
     private AdHashSeeder Seeder() => new(() => new PaperbunkrDbContext(_options));
 
-    /// <summary>A CBZ whose pages are unique patterns, except the pages listed in <paramref name="adPages"/>, which show the ad.</summary>
     private string CreateCbz(int pageCount, params int[] adPages)
     {
         string path = Path.Combine(_root, $"issue_{_fileCounter++}.cbz");
@@ -81,7 +74,6 @@ public class AdPageDetectionServiceTests : IDisposable
         return issue.Id;
     }
 
-    /// <summary>What the reader does when the user tags a page Advertisement: the tag row (the seeder adds the hash separately).</summary>
     private void TagAsAdvertisement(int issueId, int page)
     {
         using var context = Ctx();
@@ -132,14 +124,13 @@ public class AdPageDetectionServiceTests : IDisposable
         Assert.True(proposal.Distance <= AdDetectionLimits.MatchDistance);
         Assert.Equal(AdPageProposalStatus.Pending, proposal.Status);
         Assert.Equal(1, result.ProposalsCreated);
-        Assert.Equal(13, result.PagesHashed); // first 3 + last 10 of 20
+        Assert.Equal(13, result.PagesHashed);
     }
 
     [Fact]
     public void Scan_OnlyLooksAtTheLeadingAndTrailingWindow()
     {
         AddAdToLibrary();
-        // 20 pages: window is 0-2 and 10-19. Ad look-alikes at 2 and 10 are inside; 3, 5 and 9 are outside.
         AddIssue(CreateCbz(20, 2, 3, 5, 9, 10));
 
         Service().Scan(null, CancellationToken.None);
@@ -156,7 +147,7 @@ public class AdPageDetectionServiceTests : IDisposable
 
         var result = Service().Scan(null, CancellationToken.None);
 
-        Assert.Equal(6, result.PagesHashed); // windows overlap, every page counted once
+        Assert.Equal(6, result.PagesHashed);
         using var context = Ctx();
         Assert.Equal(6, context.PageHashes.Count());
     }
@@ -200,7 +191,6 @@ public class AdPageDetectionServiceTests : IDisposable
 
         var second = service.Scan(null, CancellationToken.None);
 
-        // Page 18 already has a proposal so it is skipped; the other 12 window pages are re-hashed.
         Assert.Equal(12, second.PagesHashed);
     }
 
@@ -341,8 +331,6 @@ public class AdPageDetectionServiceTests : IDisposable
         Assert.Empty(AdDetectionLimits.WindowFor(0));
     }
 
-    // ===== Seeder =====
-
     [Fact]
     public void Seed_AddsTheTaggedPageToTheAdLibrary_WithItsSource()
     {
@@ -393,7 +381,7 @@ public class AdPageDetectionServiceTests : IDisposable
         Service().Scan(null, CancellationToken.None);
         using (var context = Ctx())
         {
-            Assert.Single(context.AdPageProposals.ToList()); // sanity: the seeded ad matched the other issue's page
+            Assert.Single(context.AdPageProposals.ToList());
         }
 
         Seeder().Unseed(sourceIssue, 7);

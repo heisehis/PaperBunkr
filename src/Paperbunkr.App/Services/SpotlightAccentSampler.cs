@@ -7,26 +7,10 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Picks a cover bitmap's accent colour (docs/superpowers/specs/
-/// 2026-09-08-home-navrail-visual-v2-design.md §2/§4) - used to tint the Home masthead scrim toward
-/// whichever issue is currently spotlighted. Same SkiaSharp-direct, raw-pixel-copy approach as
-/// <see cref="BackdropBlurRenderer"/>/<see cref="CoverWallRenderer"/>, reusing
-/// <see cref="BackdropBlurRenderer.ToSkImage"/> rather than a second pixel-copy implementation.
-/// </summary>
 public static class SpotlightAccentSampler
 {
-    /// <summary>
-    /// Returned when <paramref name="cover"/> has no usable pixels - a neutral mid-gray that blends
-    /// into either a dark or light masthead scrim without skewing it either way.
-    /// </summary>
     public static readonly Color FallbackColor = Color.FromRgb(0x80, 0x80, 0x80);
 
-    /// <summary>
-    /// The cover's dominant vibrant colour (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md C1 - the old one-pixel
-    /// average read as muddy brown/grey on most covers): downscales to 16x16 through an ordinary Skia draw, then hands the pixels
-    /// to <see cref="PickVibrant"/>.
-    /// </summary>
     public static Color Sample(Bitmap cover)
     {
         var srcSize = cover.PixelSize;
@@ -59,11 +43,6 @@ public static class SpotlightAccentSampler
         return PickVibrant(pixels);
     }
 
-    /// <summary>
-    /// Pure core of <see cref="Sample"/>: buckets pixels into 12 hue bins, weighting each by saturation x value and skipping
-    /// near-grey (s &lt; 0.2) and near-black (v &lt; 0.15) pixels, and returns the heaviest bin's weighted mean colour. Falls back to
-    /// the plain average when under 10% of the pixels qualify, so a genuinely grey cover still gets a matching grey.
-    /// </summary>
     public static Color PickVibrant(IReadOnlyList<Color> pixels)
     {
         if (pixels.Count == 0)

@@ -2,15 +2,10 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="HeavyJobLane"/>: one heavy background job at a time, user-started ahead of scheduled
-/// (docs/superpowers/specs/2026-10-07-performance-and-memory-design.md section 4.3).
-/// </summary>
 public class HeavyJobLaneTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
-    /// <summary>A job that holds the lane until the test lets it go.</summary>
     private sealed class Held
     {
         private readonly TaskCompletionSource<bool> _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -104,14 +99,13 @@ public class HeavyJobLaneTests
             Assert.False(lane.WouldWait);
             await Task.Yield();
 
-            // The scheduler holds the lane and calls the scrape coordinator, which asks for it again.
             await lane.RunAsync(userStarted: true, CancellationToken.None, () =>
             {
                 innerRan = true;
                 return Task.CompletedTask;
             });
 
-            Assert.True(lane.IsBusy); // the nested run must not have released the outer slot
+            Assert.True(lane.IsBusy);
         }).WaitAsync(Timeout);
 
         Assert.True(innerRan);
@@ -125,7 +119,6 @@ public class HeavyJobLaneTests
         var first = new Held(lane, userStarted: true);
         await first.Started.WaitAsync(Timeout);
 
-        // This test method never entered the lane itself, so from here a new job would wait.
         Assert.True(lane.WouldWait);
 
         await first.FinishAsync();
@@ -182,7 +175,7 @@ public class HeavyJobLaneTests
         using (HeavyJobLane.Activate(await lane.EnterAsync(userStarted: true, CancellationToken.None)))
         {
             Assert.True(lane.IsBusy);
-            Assert.False(lane.WouldWait); // this flow holds it
+            Assert.False(lane.WouldWait);
 
             using var nested = HeavyJobLane.Activate(await lane.EnterAsync(userStarted: true, CancellationToken.None));
             Assert.True(lane.IsBusy);

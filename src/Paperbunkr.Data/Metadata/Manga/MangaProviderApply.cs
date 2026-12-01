@@ -6,14 +6,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Manga;
 
-/// <summary>What a link or refresh may do beyond the defaults.</summary>
-/// <param name="IncludeSpoilerTags">Also import the tags the provider marks as spoilers (off by default).</param>
 public sealed record MangaApplyOptions(bool IncludeSpoilerTags = false);
 
-/// <summary>
-/// What a refresh did, in plain words, so nothing happens silently: what it applied, what it left for the user to accept (a candidate), and what it kept because the series already holds it
-/// or the user set it. Also the chapters it changed, so the caller can re-derive credit indexes and queue file writes.
-/// </summary>
 public sealed class MangaApplyResult
 {
     public IReadOnlyList<int> ChangedIssueIds { get; init; } = Array.Empty<int>();
@@ -38,30 +32,13 @@ public sealed class MangaApplyResult
     }
 }
 
-/// <summary>
-/// What a provider link or refresh does to a local manga-family series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §14). Three tiers:
-/// <list type="bullet">
-/// <item><b>Always applied</b> unless the field is locked: status, the provider's rating (as an external rating), every alternate title, and tags with the weight the provider gives them.</item>
-/// <item><b>Filled only when blank</b>, otherwise offered as a pending candidate (a locked field is always offered, never filled): summary, authors (Writer), artists (Penciller), the original publisher, age rating.</item>
-/// <item><b>Only ever suggested</b>: the reading mode. Cover and content type are not touched here at all.</item>
-/// </list>
-/// "Blank" means the series and its chapters hold nothing for the field: for a series the user has not confirmed in Edit Series yet, what the chapters already say counts as what the series holds
-/// (the same reading Edit Series would propose), so a refresh fills real gaps but never talks over an existing value. A candidate the user already dismissed is not offered again. Tags are added and their
-/// unset weights filled; a tag the provider no longer lists is never removed and a weight someone set is never replaced.
-/// Everything lands on the series first and then passes down to the chapters without an override, exactly as Edit Series does.
-/// </summary>
 public static class MangaProviderApply
 {
-    /// <summary>A local manga, manhwa or manhua series, confirmed in Edit Series or not. Comics, unknown-type series and another library's series are not.</summary>
     public static bool IsLocalManga(Series series) =>
         series.RemoteSourceId is null && MangaInheritedFields.IsMangaFamily(series.ContentType);
 
     public static bool IsConfirmedManga(Series series) => IsLocalManga(series) && series.CanonicalReviewVersion > 0;
 
-    /// <summary>
-    /// Applies <paramref name="metadata"/> to <paramref name="series"/>. <see cref="Series.Credits"/>, <see cref="Series.SeriesTags"/> and <see cref="Series.Titles"/> must be loaded. Staged on
-    /// <paramref name="context"/>; the caller saves, then re-derives the creator index for the returned credit chapters.
-    /// </summary>
     public static MangaApplyResult Apply(PaperbunkrDbContext context, Series series, ExternalMediaMetadata metadata, ExternalMetadataProvider provider, MangaApplyOptions? options = null)
     {
         options ??= new MangaApplyOptions();
@@ -70,7 +47,6 @@ public static class MangaProviderApply
         var locked = MangaFieldLocks.Parse(series.LockedFields);
         var changedKeys = new List<string>();
 
-        // What the series holds: its own values once confirmed, otherwise what its chapters already say (read, not written).
         MangaFieldValues values;
         if (confirmed)
         {
@@ -82,20 +58,17 @@ public static class MangaProviderApply
             values = SeriesCanonicalSeeder.Seed(series, chapters).Values;
         }
 
-        // ---- Always applied (unless locked) ----
         ApplyStatus(context, series, metadata, provider, locked, report);
         ApplyRating(context, series, metadata, provider, report);
         AddAlternateTitles(series, metadata, report);
         ApplyWeightedTags(values, metadata, locked, options, changedKeys, report);
 
-        // ---- Blank is filled, otherwise a candidate ----
         bool summaryChanged = ApplySummary(context, series, metadata, provider, locked, report);
 
         var authors = metadata.Authors;
         var artists = metadata.Artists;
         if (authors is null && artists is null && !string.IsNullOrWhiteSpace(metadata.Creator))
         {
-            // A provider that only gives one joined list (AniList, MangaDex): the roles are the user's call.
             Offer(context, series, MetadataProposalField.Creator, CurrentCredits(values), metadata.Creator, provider, report, "authors and artists");
         }
 
@@ -106,7 +79,6 @@ public static class MangaProviderApply
         FillOrOfferText(context, series, values, provider, locked, changedKeys, MangaInheritedFields.Publisher, MetadataProposalField.Publisher, original, report, "publisher");
         FillOrOfferText(context, series, values, provider, locked, changedKeys, MangaInheritedFields.AgeRating, MetadataProposalField.AgeRating, AgeRatingFrom(metadata.ContentRating), report, "age rating");
 
-        // ---- Only ever suggested ----
         if (SuggestedReadingMode(metadata) is ReadingMode suggested && suggested != series.ReadingMode)
         {
             Offer(context, series, MetadataProposalField.ReadingMode, series.ReadingMode.ToString(), suggested.ToString(), provider, report, "reading mode");
@@ -125,8 +97,6 @@ public static class MangaProviderApply
         result.Kept.AddRange(report.Kept);
         return result;
     }
-
-    // ---------- always applied ----------
 
     private static void ApplyStatus(PaperbunkrDbContext context, Series series, ExternalMediaMetadata metadata, ExternalMetadataProvider provider, HashSet<string> locked, MangaApplyResult report)
     {
@@ -152,7 +122,6 @@ public static class MangaProviderApply
         report.Applied.Add($"status {status}");
     }
 
-    /// <summary>The provider's own 0-100 score, kept as one external rating per provider (never mixed into the user's rating).</summary>
     private static void ApplyRating(PaperbunkrDbContext context, Series series, ExternalMediaMetadata metadata, ExternalMetadataProvider provider, MangaApplyResult report)
     {
         if (StoreRating(context, series.Id, metadata, provider))
@@ -161,10 +130,6 @@ public static class MangaProviderApply
         }
     }
 
-    /// <summary>
-    /// Upserts the provider's score for a series as its <see cref="ExternalRating"/> (the caller saves). False when the provider has no score
-    /// (null or not above 0), in which case nothing is written. Also used by <see cref="CommunityRatingBackfillService"/>.
-    /// </summary>
     public static bool StoreRating(PaperbunkrDbContext context, int seriesId, ExternalMediaMetadata metadata, ExternalMetadataProvider provider)
     {
         if (metadata.Rating is not double score || score <= 0)
@@ -208,10 +173,6 @@ public static class MangaProviderApply
         }
     }
 
-    /// <summary>
-    /// Genres and tags with the provider's weights. Genres come from the provider's genre-flagged tags (which carry a weight) plus any flat genre name it lists without one (unset).
-    /// Additive only: new tags are added, a tag's unset weight is filled, nothing is removed and no weight that is already set is replaced. A locked list is left entirely alone.
-    /// </summary>
     private static void ApplyWeightedTags(MangaFieldValues values, ExternalMediaMetadata metadata, HashSet<string> locked, MangaApplyOptions options, List<string> changedKeys, MangaApplyResult report)
     {
         var all = metadata.WeightedTags ?? Array.Empty<ProviderTag>();
@@ -275,7 +236,6 @@ public static class MangaProviderApply
         return string.Join(", ", parts);
     }
 
-    /// <summary>Adds <paramref name="incoming"/> to <paramref name="target"/> and fills an unset weight. Returns how many were added and how many weights were filled.</summary>
     private static (int Added, int Weighted) Merge(List<MangaTagValue> target, IEnumerable<MangaTagValue> incoming)
     {
         int added = 0, weighted = 0;
@@ -298,8 +258,6 @@ public static class MangaProviderApply
     }
 
     private static string Capitalize(string value) => value.Length == 0 ? value : char.ToUpperInvariant(value[0]) + value[1..];
-
-    // ---------- blank is filled, otherwise a candidate ----------
 
     private static bool ApplySummary(PaperbunkrDbContext context, Series series, ExternalMediaMetadata metadata, ExternalMetadataProvider provider, HashSet<string> locked, MangaApplyResult report)
     {
@@ -376,9 +334,6 @@ public static class MangaProviderApply
         }
     }
 
-    // ---------- mapping ----------
-
-    /// <summary>MangaBaka's content rating as the age-rating words the app uses. "safe" is not an age, so it fills nothing.</summary>
     public static string? AgeRatingFrom(string? contentRating) => contentRating?.Trim().ToLowerInvariant() switch
     {
         "suggestive" => "Teen",
@@ -388,7 +343,6 @@ public static class MangaProviderApply
         _ => null,
     };
 
-    /// <summary>A reading mode the provider's data points to, or null when it does not say. Korean-origin series are scrolling strips; Japanese manga reads right to left.</summary>
     public static ReadingMode? SuggestedReadingMode(ExternalMediaMetadata metadata)
     {
         string? language = metadata.OriginalLanguage?.Trim().ToLowerInvariant();
@@ -406,14 +360,11 @@ public static class MangaProviderApply
         return null;
     }
 
-    // ---------- proposals ----------
-
     private static string CurrentCredits(MangaFieldValues values) =>
         string.Join("; ", MangaInheritedFields.CreditRoles
             .Where(role => (values.Credits.GetValueOrDefault(role)?.Count ?? 0) > 0)
             .Select(role => $"{role}: {string.Join(", ", values.Credits[role])}"));
 
-    /// <summary>An answered question, recorded for the history: the provider's value was applied.</summary>
     private static void Record(PaperbunkrDbContext context, Series series, MetadataProposalField field, string? current, string? proposed, ExternalMetadataProvider provider) =>
         context.MetadataProposals.Add(new MetadataProposal
         {
@@ -428,7 +379,6 @@ public static class MangaProviderApply
             ResolvedAt = DateTime.UtcNow,
         });
 
-    /// <summary>A pending candidate for the user. Not stored when it equals what the series has, or when the same one is already waiting or was dismissed.</summary>
     private static void Offer(PaperbunkrDbContext context, Series series, MetadataProposalField field, string? current, string? proposed, ExternalMetadataProvider provider, MangaApplyResult report, string label, bool isLocked = false)
     {
         if (string.IsNullOrWhiteSpace(proposed) || string.Equals(current?.Trim(), proposed.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -463,13 +413,6 @@ public static class MangaProviderApply
         report.Offered.Add(isLocked ? $"{label} (you set this, so it is only offered)" : label);
     }
 
-    // ---------- passing values down ----------
-
-    /// <summary>
-    /// Writes <paramref name="keys"/> from <paramref name="values"/> onto every chapter without an override for that field, taking the one-time snapshot of a chapter before its first
-    /// change and marking the chapter as owing a file write when the series syncs. For a series the user has not confirmed (<paramref name="additiveTags"/>), tags are only added to each
-    /// chapter (and unset weights filled) so chapters that disagree keep what they have. Staged on the context; the caller saves.
-    /// </summary>
     private static MangaApplyResult FanOut(PaperbunkrDbContext context, Series series, MangaFieldValues values, IReadOnlyCollection<string> keys, bool additiveTags)
     {
         if (keys.Count == 0)
@@ -528,7 +471,6 @@ public static class MangaProviderApply
         return new MangaApplyResult { ChangedIssueIds = changed, CreditChangedIssueIds = credit.Distinct().ToList() };
     }
 
-    /// <summary>For a confirmed series the chapter must equal the series list exactly (name, category and weight); for an unconfirmed one it only needs to already contain every tag with its weight.</summary>
     private static bool TagsMatch(Issue issue, MangaField field, MangaFieldValues values, bool additive)
     {
         var wanted = field.TagField == IssueTagField.Genre ? values.Genres : values.Tags;
@@ -538,7 +480,6 @@ public static class MangaProviderApply
         return additive ? containsAll : containsAll && have.Count == wanted.Count;
     }
 
-    /// <summary>Adds the series' tags a chapter lacks and fills a chapter tag's unset weight, leaving everything else on the chapter as it is.</summary>
     private static void AddTags(Issue issue, MangaField field, MangaFieldValues values)
     {
         foreach (var tag in field.TagField == IssueTagField.Genre ? values.Genres : values.Tags)
@@ -555,7 +496,6 @@ public static class MangaProviderApply
         }
     }
 
-    /// <summary>A provider summary changes what a chapter with no synopsis of its own exports, so those files owe a write. Staged on the context; the caller saves.</summary>
     public static void MarkSummaryDependentDirty(PaperbunkrDbContext context, Series series)
     {
         if (!series.EmbeddedSyncEnabled)

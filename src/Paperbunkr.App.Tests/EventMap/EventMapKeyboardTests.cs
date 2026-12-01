@@ -13,7 +13,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>The Event Map's arrow keys driven through a real view in a real window: focus has to stay on the selected card as the map scrolls, and an arrow with nowhere to go on the map has to reach the shell.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class EventMapKeyboardTests
 {
@@ -77,7 +76,6 @@ public class EventMapKeyboardTests
             var window = new Window { Content = view, Width = 900, Height = 420 };
             InputHost.Attach(window, input);
             var unhandled = new List<Key>();
-            // What the shell's own arrow fallback would see: bubbling, so only keys the map did not use.
             window.AddHandler(InputElement.KeyDownEvent, (_, e) => unhandled.Add(e.Key), RoutingStrategies.Bubble);
             window.Show();
             RunLayout(window);

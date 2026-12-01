@@ -5,9 +5,6 @@ using System.Linq;
 
 namespace cYo.Projects.ComicRack.Engine.Backup
 {
-	/// <summary>
-	/// Defines a strategy for locating backup items.
-	/// </summary>
 	internal interface IBackupLocationProvider
 	{
 		IEnumerable<string> GetPaths();
@@ -15,9 +12,6 @@ namespace cYo.Projects.ComicRack.Engine.Backup
 		string BaseFolder { get; }
 	}
 
-	/// <summary>
-	/// Locates backup items from the file system.
-	/// </summary>
 	internal class BackupLocationProvider : IBackupLocationProvider
 	{
 		protected IEnumerable<string> paths;
@@ -44,9 +38,6 @@ namespace cYo.Projects.ComicRack.Engine.Backup
 		}
 	}
 
-	/// <summary>
-	/// Locates backup items from the file system but includes all alternate configs
-	/// </summary>
 	internal class FullBackupLocationProvider : BackupLocationProvider
 	{
 		string currentAppData, currentBaseAppData;
@@ -67,7 +58,7 @@ namespace cYo.Projects.ComicRack.Engine.Backup
 			currentAppData = BaseFolder == appData ? appData : localAppData;
 			currentBaseAppData = currentAppData == appData ? baseAppData : baseLocalAppData;
 
-			if (ReplaceBasePath(BaseFolder, currentBaseAppData, currentAppData, out string newBaseFolder)) // Replace the BaseFolder
+			if (ReplaceBasePath(BaseFolder, currentBaseAppData, currentAppData, out string newBaseFolder))
 				this.newBaseFolder = newBaseFolder;
 		}
 
@@ -76,32 +67,28 @@ namespace cYo.Projects.ComicRack.Engine.Backup
 			List<string> newPaths = new List<string>();
 			foreach (string p in paths)
 			{
-				bool wasTouched = ReplaceBasePath(p, currentBaseAppData, currentAppData, out string fixedPath); // Replaces the path of the file so it is always the absolute base
-				newPaths.Add(fixedPath); // Add existing paths, but will be in the base isntead if it was an alternative config
+				bool wasTouched = ReplaceBasePath(p, currentBaseAppData, currentAppData, out string fixedPath);
+				newPaths.Add(fixedPath);
 
-				// Find the same file in the Configurations folder
 				if (fixedPath.StartsWith(currentBaseAppData))
 				{
 					string relativePath = fixedPath.Substring(currentBaseAppData.Length + 1);
 					foreach(string ac in EnumerateAlternateConfig())
 					{
-						string configPath = Path.Combine(BaseFolder, "Configurations", ac, relativePath); // New potential location of file/folder in Configurations folder
-						newPaths.Add(configPath); // Add the new alternate config location to the paths
+						string configPath = Path.Combine(BaseFolder, "Configurations", ac, relativePath);
+						newPaths.Add(configPath);
 					}
 				}
 			}
 
 			paths = newPaths;
-			return base.GetPaths(); // Will call base GetPath that return only files that actually exists rather than only potentials
+			return base.GetPaths();
 		}
 
-		/// <summary>
-		/// Replaces the path set it to the absolute AppData base folder if applicable, otherwise returns the same input path
-		/// </summary>
 		private static bool ReplaceBasePath(string path, string basePath, string configBasePath, out string newPath)
 		{
 			newPath = path;
-			if (basePath != configBasePath && path.StartsWith(configBasePath)) // We are not in the root config so need to get the correct folder
+			if (basePath != configBasePath && path.StartsWith(configBasePath))
 			{
 				newPath = path.Replace(configBasePath, basePath);
 				return true;

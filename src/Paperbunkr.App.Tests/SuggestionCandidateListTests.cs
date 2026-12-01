@@ -2,11 +2,6 @@ using Paperbunkr.App.Services.LibrarySearch;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="SuggestionCandidateList.Rank"/> must return exactly what the old
-/// <c>RecomputeSuggestions</c> value ranking did: Contains(OrdinalIgnoreCase), prefix matches first,
-/// then alphabetical (OrdinalIgnoreCase), capped.
-/// </summary>
 public class SuggestionCandidateListTests
 {
     private static List<string> Oracle(IEnumerable<string> pool, string query, int max) =>
@@ -39,7 +34,6 @@ public class SuggestionCandidateListTests
     [InlineData("a", 12)]
     public void Rank_MatchesTheOldRankingExactly(string query, int max)
     {
-        // The pool must be distinct under OrdinalIgnoreCase, like the real suggestion index guarantees.
         var pool = s_pool.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var list = new SuggestionCandidateList(pool);
 

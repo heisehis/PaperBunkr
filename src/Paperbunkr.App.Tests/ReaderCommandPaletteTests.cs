@@ -3,12 +3,9 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Reader command palette: page-number parsing and ranking (pure) and the palette state machine (docs/superpowers/specs/2026-09-25-comic-reader-reach-design.md section 5).</summary>
 public class ReaderCommandPaletteTests
 {
     private static ReaderPaletteEntry Entry(string title, string group = "View", Action? run = null) => new(title, group, null, run ?? (() => { }));
-
-    // --- Page number parsing ---
 
     [Theory]
     [InlineData("40", 40)]
@@ -38,8 +35,6 @@ public class ReaderCommandPaletteTests
     [InlineData("-4")]
     public void TryParsePageNumber_RejectsEverythingElse(string query) =>
         Assert.False(ReaderPaletteCatalog.TryParsePageNumber(query, out _));
-
-    // --- Ranking ---
 
     [Fact]
     public void Rank_EmptyQuery_KeepsTheCatalogOrder()
@@ -85,8 +80,6 @@ public class ReaderCommandPaletteTests
         Assert.Equal(ReaderPaletteCatalog.MaxResults, ReaderPaletteCatalog.Rank(entries, "command").Count);
         Assert.Equal(ReaderPaletteCatalog.MaxUntyped, ReaderPaletteCatalog.Rank(entries, "").Count);
     }
-
-    // --- The palette state machine ---
 
     private static ReaderCommandPaletteViewModel Palette(IReadOnlyList<ReaderPaletteEntry> entries, int pageCount, Action<int>? goTo = null, List<Action>? posted = null) =>
         new(() => entries, () => pageCount, goTo ?? (_ => { }), posted is null ? a => a() : posted.Add);

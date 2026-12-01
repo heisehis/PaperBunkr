@@ -9,11 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The three effects the 2026-09-28 Home pitch added (docs/superpowers/specs/2026-09-28-home-cosmetics-design.md C9, "Scroll-reveal",
-/// "Hero tilt"): each works normally and is fully at rest under Reduced Motion. Reduced Motion is simulated the way
-/// <c>ThemeService</c> does it - through the shared motion policy.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class HomeEffectControlsTests
 {
@@ -46,7 +41,7 @@ public class HomeEffectControlsTests
         Assert.Equal(35, backdrop.Offset, 1);
 
         backdrop.ApplyScroll(1500);
-        Assert.Equal(50, backdrop.Offset, 1); // 12.5% of the 400px frame - never past the spare image
+        Assert.Equal(50, backdrop.Offset, 1);
 
         backdrop.ApplyScroll(-40);
         Assert.Equal(0, backdrop.Offset);
@@ -101,8 +96,6 @@ public class HomeEffectControlsTests
         }
     }
 
-    // --- Spotlight accordion (docs/superpowers/specs/2026-09-29-home-spotlight-accordion-design.md) ---
-
     [Fact]
     public void AccordionLayout_OpenGetsItsWidth_RestShare_AndItAllAddsUp()
     {
@@ -132,8 +125,8 @@ public class HomeEffectControlsTests
         Assert.All(narrow.Where(w => w > 0).Skip(1), w => Assert.True(w >= 44 - 0.001));
 
         var tiny = AccordionLayout.Compute(8, openIndex: 0, peekIndex: -1, width: 380, openWidth: 400, minWidth: 44, spacing: 8, peekWeight: 1.6);
-        Assert.Equal(4, tiny.Count(w => w > 0));           // the open panel plus three slivers, however narrow
-        Assert.True(tiny[0] < 400);                         // the open panel gives way instead
+        Assert.Equal(4, tiny.Count(w => w > 0));
+        Assert.True(tiny[0] < 400);
         Assert.Equal(380, tiny.Sum() + (3 * 8), 3);
     }
 

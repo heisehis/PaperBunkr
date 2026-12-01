@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>docs/superpowers/specs/2026-10-21-scraper-organizer-b-speed-core-design.md: cache, series-first reuse, pacing, resumable jobs.</summary>
 [Collection("ScrapeOrchestratorStatics")]
 public sealed class ScrapeSpeedCoreTests : IDisposable
 {
@@ -26,8 +25,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         context.Database.EnsureCreated();
         return context;
     }
-
-    // ---- ProviderCache ----
 
     [Fact]
     public void Cache_round_trips_and_survives_a_new_instance()
@@ -107,7 +104,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
     [Fact]
     public async Task ComicVine_is_searched_through_volumes_first_and_a_degraded_answer_is_not_kept()
     {
-        // 2026-10-22: ComicVine's /search timed out or returned no publisher, 0 issues and the blank cover for every volume.
         var client = new ComicVineKindClient();
         var cache = new ProviderCache(Path.Combine(_root, "cache"));
         var adapter = new ScrapeComicVineAdapter(client, client, cache, searchVolumesFirst: true);
@@ -116,7 +112,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         Assert.Equal("Marvel", Assert.Single(found).Publisher);
         Assert.Equal((1, 0), (client.VolumeSearches, client.FuzzySearches));
 
-        client.VolumesEmpty = true;   // nothing by name: /search is the fallback, and its degraded answer is used but not cached
+        client.VolumesEmpty = true;
         await adapter.SearchVolumesAsync("Uncanny Men X");
         await adapter.SearchVolumesAsync("Uncanny Men X");
         Assert.Equal(2, client.FuzzySearches);
@@ -125,7 +121,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
     [Fact]
     public async Task A_series_found_through_the_issue_number_joins_the_candidates_and_wins()
     {
-        // 2026-10-22: "X-Men" #37 (2024 run) - the name search returned only older or longer-named series.
         var books = SeedSeries("37");
         books[0].Series!.Name = "X-Men";
         books[0].Year = 2026;
@@ -171,7 +166,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
     [Fact]
     public async Task A_special_named_in_the_file_finds_its_own_series()
     {
-        // 2026-10-22: "The_Amazing_Spider-Man_(2025-)_#Halloween_Special_2026.cbz", filed under "The Amazing Spider-Man"; Metron has it as its own series.
         int id;
         using (var context = CreateDbContext())
         {
@@ -256,8 +250,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         public Task<ComicVineIssueDetails?> GetIssueDetailsAsync(int issueId, CancellationToken cancellationToken) => Task.FromResult<ComicVineIssueDetails?>(null);
     }
 
-    // ---- Settings ----
-
     [Fact]
     public void A_row_saved_before_Metron_became_the_default_switches_once()
     {
@@ -269,7 +261,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         Assert.Equal(ComicProvider.Metron, loaded.DefaultProvider);
         Assert.True(loaded.AutoChooseTopMatch);
 
-        loaded.DefaultProvider = ComicProvider.ComicVine; // the user switches back
+        loaded.DefaultProvider = ComicProvider.ComicVine;
         loaded.Save(context);
         Assert.Equal(ComicProvider.ComicVine, ScrapeSettings.Load(context).DefaultProvider);
     }
@@ -283,8 +275,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         Assert.Equal(match, ConfidencePolicy.CoverMatch(strictness));
         Assert.Equal(runnerUp, ConfidencePolicy.RunnerUpLimit(strictness));
     }
-
-    // ---- Orchestrator ----
 
     [Fact]
     public async Task A_series_is_asked_about_once_and_its_other_issues_follow_that_match()
@@ -340,7 +330,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
     [Fact]
     public async Task With_the_default_issue_confirmation_on_only_the_first_comic_of_a_series_asks()
     {
-        // Reported 2026-10-21: "once 1 comic in the same series is matched then the rest should follow". ConfirmIssueMatch is on by default.
         var books = SeedSeries("1", "2", "3");
         var orchestrator = new ScrapeOrchestrator(new FakeSource(), new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings { AutoChooseTopMatch = false, ConfirmIssueMatch = true });
         int seriesDialogs = 0, issueDialogs = 0;
@@ -365,7 +354,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
             (label, query, candidates, search, ct) => { asked.Add(label); return Task.FromResult<ComicVineVolumeSearchResult?>(null); },
             CreateDbContext);
 
-        // Book 1 is skipped in its dialog, so nothing is chosen and every comic is asked about; then the same run with a choice:
         Assert.Equal(3, asked.Count);
 
         asked.Clear();
@@ -374,7 +362,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
             (label, query, candidates, search, ct) => { asked.Add(label); return Task.FromResult<ComicVineVolumeSearchResult?>(candidates[0].Volume); },
             CreateDbContext);
 
-        Assert.Equal(2, asked.Count); // #1 (first of the series) and the annual (no "Annual 1" in the volume); #2 followed
+        Assert.Equal(2, asked.Count);
     }
 
     [Fact]
@@ -406,7 +394,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
             (label, query, candidates, search, ct) => { asked.Add(label); return Task.FromResult<ComicVineVolumeSearchResult?>(candidates[0].Volume); },
             CreateDbContext);
 
-        Assert.Equal(2, asked.Count); // the annual got its own question
+        Assert.Equal(2, asked.Count);
     }
 
     [Fact]
@@ -425,7 +413,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
 
         using (var context = CreateDbContext())
         {
-            Assert.All(context.Issues.ToList(), i => Assert.Null(i.Title)); // nothing written yet
+            Assert.All(context.Issues.ToList(), i => Assert.Null(i.Title));
         }
 
         Assert.Equal(2, orchestrator.Proposals.Count);
@@ -440,7 +428,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         using (var context = CreateDbContext())
         {
             Assert.Equal("Issue 1001", context.Issues.Single(i => i.Id == first.IssueId).Title);
-            Assert.Null(context.Issues.Single(i => i.Id == orchestrator.Proposals[1].IssueId).Title); // not kept, not written
+            Assert.Null(context.Issues.Single(i => i.Id == orchestrator.Proposals[1].IssueId).Title);
         }
     }
 
@@ -470,9 +458,9 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         Assert.Equal(55001, asked);
         using var context = CreateDbContext();
         var issue = context.Issues.Single();
-        Assert.Equal("Issue 1001", issue.Title);           // Metron's value kept
-        Assert.Equal("ComicVine summary", issue.Summary);  // Metron had none
-        Assert.Equal("Neo-Gotham", issue.Locations);       // Metron has no locations at all
+        Assert.Equal("Issue 1001", issue.Title);
+        Assert.Equal("ComicVine summary", issue.Summary);
+        Assert.Equal("Neo-Gotham", issue.Locations);
     }
 
     [Fact]
@@ -489,7 +477,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         var orchestrator = new ScrapeOrchestrator(new DetailedSource(), new ComicVineMatchMemory(CreateDbContext), settings, ComicProvider.Metron)
         {
             SecondaryDetails = (primary, metron, ct) => Task.FromResult<ComicVineIssueDetails?>(new ComicVineIssueDetails(metron.ComicVineId!.Value, 9, "Batman Beyond", "1",
-                "ComicVine's title", null, none, none, null,   // ComicVine has no summary: Metron's empty one isn't "won" by a blank
+                "ComicVine's title", null, none, none, null,
                 Array.Empty<ComicVineIdName>(), Array.Empty<ComicVineIdName>(), Array.Empty<ComicVineIdName>(), new[] { new ComicVineIdName(5, "Neo-Gotham") }, Array.Empty<ComicVineCredit>())),
         };
 
@@ -500,13 +488,13 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         using var context = CreateDbContext();
         var issue = context.Issues.Single();
         Assert.Equal("ComicVine's title", issue.Title);
-        Assert.Null(issue.Locations); // not preferred and "fill blanks" is off: ComicVine's locations are not taken
+        Assert.Null(issue.Locations);
     }
 
     [Theory]
-    [InlineData(0.85, null, true, false, false)]   // between Lenient's 0.82 and Balanced's 0.87
+    [InlineData(0.85, null, true, false, false)]
     [InlineData(0.90, null, true, true, false)]
-    [InlineData(0.95, 0.80, true, false, false)]   // a runner-up at 0.80 is too close for Balanced (0.77) and Strict (0.72), not for Lenient (0.82)
+    [InlineData(0.95, 0.80, true, false, false)]
     [InlineData(0.95, 0.75, true, true, false)]
     [InlineData(0.95, 0.70, true, true, true)]
     public void Each_strictness_level_judges_the_same_measurements(double similarity, double? runnerUp, bool lenient, bool balanced, bool strict)
@@ -564,8 +552,6 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
     [Fact]
     public async Task A_refused_token_ends_the_batch_instead_of_writing_only_the_series_fields()
     {
-        // Reported 2026-10-21: a Metron token sent with the wrong scheme was refused on every issue lookup, which was read as "issue not found",
-        // so each comic got only Publisher/Imprint/Volume/Count/series.
         var books = SeedSeries("1", "2");
         var orchestrator = new ScrapeOrchestrator(new RefusingSource(), new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings { AutoChooseTopMatch = false, ConfirmIssueMatch = false });
 
@@ -605,13 +591,11 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
             .ScrapeAsync(books, isInteractive: false, interactiveReview: null, CreateDbContext);
         Assert.Equal(0, ScrapeOrchestrator.DelayInvocationCount);
 
-        ScrapeOrchestrator.ScrapeDelayOverride = TimeSpan.Zero; // keep the Careful run instant; the count still says it paused
+        ScrapeOrchestrator.ScrapeDelayOverride = TimeSpan.Zero;
         await new ScrapeOrchestrator(new FakeSource(), new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings { Speed = ScrapeSpeed.Careful })
             .ScrapeAsync(books, isInteractive: false, interactiveReview: null, CreateDbContext);
         Assert.Equal(1, ScrapeOrchestrator.DelayInvocationCount);
     }
-
-    // ---- Job store and review queue ----
 
     [Fact]
     public void An_unfinished_job_is_offered_again_and_a_finished_one_is_gone()

@@ -8,18 +8,8 @@
              x:Class="Paperbunkr.App.Views.ReaderChrome"
              x:Name="Root">
 
-    <!-- Shared top/bottom chrome for both Books readers (docs/superpowers/specs/2026-09-03-books-
-         reader-hud-redesign-design.md). No DataContext of its own is assumed - every binding below
-         targets this control's own StyledProperties via #Root, not an inherited ViewModel, since the
-         same control is embedded in two screens with two different ViewModel types. -->
-    <!-- Single cell, not RowDefinitions="Auto,Auto" - two Auto rows stack directly under each other
-         at the TOP of whatever space this control is given, they don't split top/bottom of it (a real
-         bug found on-screen: the bottom bar rendered immediately below the top bar instead of pinned
-         to the reading pane's bottom edge). Each Border's own VerticalAlignment="Top"/"Bottom" is what
-         actually pins it to its edge of this control's full stretched bounds. -->
     <Grid IsHitTestVisible="{Binding #Root.IsChromeVisible}">
 
-        <!-- Top bar -->
         <Border VerticalAlignment="Top" IsVisible="{Binding #Root.IsChromeVisible}"
                 Background="{Binding #Root.ChromeBackground}" Padding="10,8">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
@@ -93,7 +83,6 @@
             </Grid>
         </Border>
 
-        <!-- Bottom bar -->
         <Border VerticalAlignment="Bottom" IsVisible="{Binding #Root.IsChromeVisible}"
                 Background="{Binding #Root.ChromeBackground}" Padding="10,8">
             <Grid ColumnDefinitions="Auto,*,Auto">

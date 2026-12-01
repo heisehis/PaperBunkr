@@ -9,7 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Appearance > Personalize (docs/superpowers/specs/2026-11-06-personalization-design.md), against a real ThemeService on an isolated database and theme folder.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PersonalizeViewModelTests : IDisposable
 {
@@ -136,7 +135,7 @@ public class PersonalizeViewModelTests : IDisposable
     {
         var vm = NewVm();
 
-        _service.SetOverride(ThemeOverrideScope.Global, "metrics.radiusLg", "3"); // OverridesChanged -> the slider re-reads
+        _service.SetOverride(ThemeOverrideScope.Global, "metrics.radiusLg", "3");
 
         Assert.True(vm.IsCustomCorners);
         Assert.Equal("Custom", vm.CornersText);
@@ -206,7 +205,7 @@ public class PersonalizeViewModelTests : IDisposable
         Assert.Equal(50, vm.Corners);
         Assert.Equal("100%", vm.FontScaleText);
 
-        Assert.Equal("12", _service.GetOverride(ThemeOverrideScope.Global, "metrics.scrollbarWidth")); // not Personalize's
+        Assert.Equal("12", _service.GetOverride(ThemeOverrideScope.Global, "metrics.scrollbarWidth"));
         Assert.Equal(DensityPresets.Spacious, _service.GetDensityPreset());
         _service.ApplyDensity(DensityPresets.Comfortable);
     }
@@ -224,7 +223,7 @@ public class PersonalizeViewModelTests : IDisposable
         Assert.Equal("Georgia", vm.BodyFontText);
         Assert.Equal("Vivid", vm.RingStrengthText);
         Assert.Equal(new[] { "System Default", "Consolas", "Georgia" }, vm.BodyFontOptions);
-        Assert.DoesNotContain("System Default", vm.HeadingFontOptions); // not a heading font
+        Assert.DoesNotContain("System Default", vm.HeadingFontOptions);
         Assert.Same(samples, vm.RingSamples);
 
         vm.BodyFontText = "Consolas";
@@ -279,7 +278,7 @@ public class PersonalizeViewModelTests : IDisposable
         var vm = NewLinkedVm();
         vm.FontScaleText = "110%";
         vm.SetAccentCommand.Execute("#5FA889");
-        Assert.Equal("Custom", vm.LookLabel); // the theme's own look is not a preset
+        Assert.Equal("Custom", vm.LookLabel);
 
         vm.ApplyPresetCommand.Execute("Quiet");
 
@@ -290,7 +289,7 @@ public class PersonalizeViewModelTests : IDisposable
         Assert.Equal("Flat", vm.ElevationText);
         Assert.Equal("Tint", vm.SidebarStyleText);
         Assert.Equal("Thin", vm.FocusRingText);
-        Assert.Equal("Subtle", vm.RingStrengthText); // the mirrored value was reloaded
+        Assert.Equal("Subtle", vm.RingStrengthText);
         Assert.Equal("110%", vm.FontScaleText);
         Assert.Equal("#5FA889", Settings().AccentOverrideHex);
         Assert.True(vm.CanUndoPreset);
@@ -300,7 +299,7 @@ public class PersonalizeViewModelTests : IDisposable
     public void Undo_RestoresTheLookBefore_IncludingCustomRadii()
     {
         var vm = NewLinkedVm();
-        _service.SetOverride(ThemeOverrideScope.Global, "metrics.radiusLg", "3"); // Customize edit, off the curve
+        _service.SetOverride(ThemeOverrideScope.Global, "metrics.radiusLg", "3");
         Assert.True(vm.IsCustomCorners);
 
         vm.ApplyPresetCommand.Execute("Vivid");

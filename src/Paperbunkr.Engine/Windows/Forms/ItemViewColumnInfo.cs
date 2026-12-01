@@ -4,13 +4,6 @@ using System.Xml.Serialization;
 
 namespace cYo.Common.Windows.Forms
 {
-	// Ported from ComicRackCE's cYo.Common.Windows/Forms -- see ItemViewMode.cs for the rationale.
-	// TODO(Paperbunkr): the original also had a constructor taking an IColumn (a live WinForms
-	// ListView column header) to snapshot its state into this serializable record. That
-	// constructor is UI glue, not needed by DisplayListConfig/StacksConfig persistence, and IColumn
-	// itself lives in the excluded cYo.Common.Windows.Forms UI layer -- so it was dropped here
-	// rather than dragging that whole dependency chain in. Re-add once there's an Avalonia-side
-	// column-header type to snapshot from.
 	[Serializable]
 	public class ItemViewColumnInfo
 	{

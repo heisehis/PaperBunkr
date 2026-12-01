@@ -95,34 +95,12 @@ namespace cYo.Projects.ComicRack.Engine
 				private set;
 			}
 
-			/// <summary>
-			/// True when this package's own <c>plugin.xml</c> (at <see cref="PackagePath"/>'s root)
-			/// declares <c>tier="Native"</c> (docs/superpowers/specs/2026-09-11-plugin-api-v4-native-
-			/// tier-design.md §4, implementation plan Phase 2 Step 2.1). Computed once here, in
-			/// <see cref="InitValues"/>, so both the fresh-zip-peek path (<see cref="CreateFromFile"/>,
-			/// via its own temp flat-unzip already done to read package.ini) and the read-from-disk
-			/// path (<see cref="CreateFromPath(string,bool)"/>, used by <see cref="PackageManager.GetPackages"/>
-			/// for an already-pending or already-installed package) agree, without a second manifest
-			/// read. A raw <see cref="XDocument"/> peek, not the real <c>PluginManifest</c> type -
-			/// this project has no dependency on <c>Paperbunkr.Plugins</c> and shouldn't gain one just
-			/// for a single attribute check.
-			/// </summary>
 			public bool IsNativeTier
 			{
 				get;
 				private set;
 			}
 
-			/// <summary>
-			/// Correlation key matching <c>Paperbunkr.Plugins.Command.PluginKey</c> - both read the
-			/// same <c>plugin.xml</c> root <c>key</c> attribute (docs/superpowers/specs/2026-09-12-
-			/// plugin-management-screen-redesign-design.md §4.1). Previously there was no such
-			/// property at all: <see cref="Name"/> came from package.ini/a folder-name heuristic,
-			/// while commands were keyed from the manifest independently - two uncoordinated identity
-			/// systems that happened to agree only by luck of folder naming. Falls back to a hash of
-			/// the absolute install path (never the bare folder name, and never empty) when the
-			/// manifest is missing/unreadable or has no key - see <see cref="FallbackKey"/>.
-			/// </summary>
 			public string Key
 			{
 				get;
@@ -154,9 +132,6 @@ namespace cYo.Projects.ComicRack.Engine
 
 				Description = iniFile.GetValue("Description", string.Empty);
 				Author = iniFile.GetValue("Author", string.Empty);
-				// Native-tier packages carry their own version as a plugin.xml attribute (a plain
-				// Script-tier package, or one predating this, still falls back to package.ini's own
-				// Version= key - CE's own original convention, unchanged).
 				Version = !string.IsNullOrWhiteSpace(manifestVersion) ? manifestVersion : iniFile.GetValue("Version", string.Empty);
 				HelpLink = iniFile.GetValue("HelpLink", string.Empty);
 				KeepFiles = iniFile.GetValue("KeepFiles", string.Empty).Split(',').TrimStrings()
@@ -171,11 +146,6 @@ namespace cYo.Projects.ComicRack.Engine
 				}
 			}
 
-			/// <summary>Single read of <c>plugin.xml</c>'s root attributes (tier/key/name together) -
-			/// replaces what used to be a separate <c>DetectNativeTier</c> read plus what would
-			/// otherwise be two more (docs/superpowers/specs/2026-09-12-plugin-management-screen-
-			/// redesign-design.md §4.1's illustrative split was three methods; folded into one file
-			/// read here since every call site needs all three attributes from the same file anyway).</summary>
 			private static (bool isNative, string key, string name, string version) ReadManifestAttributes(string packagePath)
 			{
 				string manifestPath = Path.Combine(packagePath, "plugin.xml");
@@ -195,10 +165,6 @@ namespace cYo.Projects.ComicRack.Engine
 				}
 			}
 
-			/// <summary>Never string.Empty and never just the bare folder name (docs/superpowers/specs/
-			/// 2026-09-12-plugin-management-screen-redesign-design.md §4.1) - a hash of the absolute
-			/// install path is trivially unique across the whole plugins root, with no heuristic list
-			/// of "generic-sounding" folder names (dist/bin/Release/...) to guess and maintain.</summary>
 			private static string FallbackKey(string packagePath)
 			{
 				byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(packagePath).ToUpperInvariant()));
@@ -218,15 +184,6 @@ namespace cYo.Projects.ComicRack.Engine
 				UnzipFile(packagePath, targetPath, preserveStructure: false);
 			}
 
-			/// <summary>
-			/// <paramref name="preserveStructure"/> true keeps each entry's full relative directory
-			/// path instead of flattening to its bare filename - required for a Native-tier package
-			/// whose own build output includes e.g. `runtimes/&lt;rid&gt;/native/...` (docs/superpowers/
-			/// specs/2026-09-11-plugin-api-v4-native-tier-design.md §4). Flattening (the original,
-			/// default behavior, still exactly what every `Script`-tier package continues to get)
-			/// silently breaks native-dependency resolution for a `Native` package - a real bug found
-			/// during external review of the design, not a hypothetical.
-			/// </summary>
 			public static void UnzipFile(string packagePath, string targetPath, bool preserveStructure)
 			{
 				Directory.CreateDirectory(targetPath);
@@ -434,12 +391,6 @@ namespace cYo.Projects.ComicRack.Engine
 			}
 		}
 
-		/// <summary>
-		/// Same key (<c>plugin.xml</c>'s own <c>key</c> attribute) already <see cref="PackageType.Installed"/>
-		/// under a different name/version - used by <see cref="Install"/> to auto-stage that older copy
-		/// for removal, so re-picking a newer package file is a real one-step update rather than
-		/// requiring the user to separately Remove the old version first.
-		/// </summary>
 		public Package GetInstalledPackageByKey(string key)
 		{
 			return GetPackages().FirstOrDefault(p => p.PackageType == PackageType.Installed && string.Equals(p.Key, key, StringComparison.Ordinal));
@@ -458,11 +409,6 @@ namespace cYo.Projects.ComicRack.Engine
 				FileUtility.SafeDirectoryDelete(text);
 				Package.UnzipFile(packageFile, text, package.IsNativeTier);
 
-				// One-step update (design note, added so re-installing a newer build doesn't need a
-				// separate manual Remove first): if an older copy of this exact plugin (same key) is
-				// already Installed under a different folder name, stage it for removal too - both
-				// changes then commit together at the next restart (native tier) or immediately
-				// (script tier, via the same Commit() call InstallPackage's caller already makes).
 				Package existing = GetInstalledPackageByKey(package.Key);
 				if (existing != null && !string.Equals(existing.PackagePath, GetPackagePath(package, pending: false), StringComparison.OrdinalIgnoreCase))
 				{
@@ -538,7 +484,6 @@ namespace cYo.Projects.ComicRack.Engine
 				{
                     string[] keep = package.KeepFiles;
 
-                    // Convert wildcard patterns to regular expressions
                     List<Regex> keepPatterns = keep.Select(pattern =>
                     {
                         string regexPattern = $"^{Regex.Escape(pattern).Replace("\\*", ".*").Replace("\\?", ".")}$";
@@ -584,14 +529,6 @@ namespace cYo.Projects.ComicRack.Engine
 			}
 		}
 
-		/// <summary>
-		/// The second of two flattening sites found during implementation (the first being
-		/// <see cref="Package.UnzipFile"/> above) - <see cref="CommitInstallPackage"/>'s original,
-		/// non-recursive <c>Directory.GetFiles</c> copy would silently discard subfolder structure
-		/// again even after fixing extraction alone, for a `Native`-tier package that had it preserved
-		/// correctly up to this point (docs/superpowers/specs/2026-09-11-plugin-api-v4-native-tier-
-		/// design.md §4).
-		/// </summary>
 		private static void CopyDirectoryPreservingStructure(string sourceDir, string destinationDir)
 		{
 			foreach (string filePath in Directory.GetFiles(sourceDir, "*", SearchOption.AllDirectories))

@@ -10,29 +10,20 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Preferences &gt; Reader &gt; PROFILES (docs/superpowers/specs/2026-09-25-comic-reader-profiles-design.md section 4): the default profile picker and the profile list with rename, delete and
-/// reorder. Profiles themselves are captured from the reader's drawer, not edited here. Same workspace-row commands as the Library and Books screens, on the shared
-/// <see cref="WorkspaceService"/>.
-/// </summary>
 public partial class PreferencesScreenViewModel
 {
     private const string StandardProfileName = "Standard";
 
     private WorkspaceService ProfileWorkspaces => new(_contextFactory);
 
-    /// <summary>The shared naming overlay (<c>MainViewModel.PromptWorkspaceName</c>); a no-op until wired.</summary>
     public Action<string?, Action<string>> PromptForName { get; set; } = (_, _) => { };
 
-    /// <summary>Every reader profile, built-ins first.</summary>
     public ObservableCollection<WorkspaceRow> ReaderProfiles { get; } = new();
 
-    /// <summary>"Standard" plus every profile name, for the default-profile picker.</summary>
     public string[] ReaderProfileChoiceNames { get; private set; } = [StandardProfileName];
 
     private int? _defaultReaderProfileId;
 
-    /// <summary>The default profile's name ("Standard" when there is none). Setting it to a listed name persists it; any other text is ignored (the picker is strict).</summary>
     public string DefaultReaderProfileText
     {
         get => ReaderProfiles.FirstOrDefault(p => p.Id == _defaultReaderProfileId)?.Name ?? StandardProfileName;
@@ -63,10 +54,8 @@ public partial class PreferencesScreenViewModel
         }
     }
 
-    /// <summary>Raised after a profile was renamed, deleted or reordered here, so the reader's drawer list (which lives in another view model) reloads.</summary>
     public event Action? ReaderProfilesChanged;
 
-    /// <summary>Reloads the profile list and the default pointer from the database. Also called by the reader when it saves a new profile.</summary>
     public void RefreshReaderProfiles()
     {
         var service = ProfileWorkspaces;
@@ -125,8 +114,6 @@ public partial class PreferencesScreenViewModel
 
         ProfileWorkspaces.Delete(id);
 
-        // Deferred: this command runs from the row's own delete Button.Click still routing through the list's ItemsControl - the same detach-during-routing crash the Library and
-        // Books workspace rows document (CLAUDE.md).
         Dispatcher.UIThread.Post(() =>
         {
             RefreshReaderProfiles();

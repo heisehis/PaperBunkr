@@ -9,11 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Default <see cref="IActivityService"/>. Constructed once in <c>MainViewModel</c>. Every mutation
-/// of the observable collections is marshalled onto the UI thread via <see cref="_dispatch"/> so
-/// background jobs can call their handle from the thread pool freely.
-/// </summary>
 public sealed class ActivityService : IActivityService
 {
     private const int RecentCap = 20;
@@ -27,8 +22,6 @@ public sealed class ActivityService : IActivityService
 
     private UpkeepHandle? _upkeep;
 
-    /// <param name="dispatch">Marshals a mutation onto the UI thread. Defaults to a <c>Dispatcher.UIThread</c>-aware post; tests pass <c>a =&gt; a()</c>.</param>
-    /// <param name="recordRun">Persists one settled run. Defaults to <see cref="ActivityHistoryStore.Record"/>; tests capture it instead of touching the real DB.</param>
     public ActivityService(Action<Action>? dispatch = null, Action<ActivityRun>? recordRun = null)
     {
         _dispatch = dispatch ?? DefaultDispatch;
@@ -95,7 +88,7 @@ public sealed class ActivityService : IActivityService
 
         _dispatch(() =>
         {
-            _active.Add(job); // upkeep sits at the bottom, not the top
+            _active.Add(job);
             RaiseChanged();
         });
 
@@ -175,7 +168,6 @@ public sealed class ActivityService : IActivityService
 
     public void StopAll()
     {
-        // Snapshot under the gate; the actual cancellation happens outside the dispatch.
         JobHandle[] handles;
         lock (_gate)
         {
@@ -187,8 +179,6 @@ public sealed class ActivityService : IActivityService
             handle.CancelExternally();
         }
     }
-
-    // ---- internals shared with the handles ----
 
     private readonly List<JobHandle> _liveHandles = new();
 
@@ -294,7 +284,6 @@ public sealed class ActivityService : IActivityService
         }
         catch
         {
-            // History is best-effort - a write failure must never propagate into the caller's job.
         }
     }
 
@@ -309,8 +298,6 @@ public sealed class ActivityService : IActivityService
     }
 
     private void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
-
-    // ================= handles =================
 
     private sealed class JobHandle : IActivityJobHandle
     {
@@ -335,7 +322,6 @@ public sealed class ActivityService : IActivityService
 
         public void Report(int done, int total, string? detail = null)
         {
-            // Coalesce to ~10/s so a tight loop doesn't flood the dispatcher.
             long now = DateTime.UtcNow.Ticks;
             long last = Interlocked.Read(ref _lastReportTicks);
             bool complete = total > 0 && done >= total;
@@ -407,7 +393,6 @@ public sealed class ActivityService : IActivityService
                 return;
             }
 
-            // Disposed without Succeed/Fail - the job was abandoned or cancelled.
             _owner.SettleJob(this, ActivityJobStatus.Cancelled, "Cancelled", null, null, null);
             _cts?.Dispose();
         }

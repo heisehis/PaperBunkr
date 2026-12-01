@@ -9,13 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// One AND/OR group card in the rule builder (docs/superpowers/specs/2026-08-28-smartlist-engine-
-/// v2-design.md §2), wrapping a real <see cref="SmartListConditionGroup"/>. Renders as a bordered
-/// card with an And/Or toggle and an ordered list of rows — each row a condition
-/// (<see cref="SmartListConditionViewModel"/>) or a nested group card (this type, recursively). A
-/// single-group list with no nesting renders as today's flat pill list.
-/// </summary>
 public partial class SmartListGroupViewModel : ViewModelBase
 {
     private readonly SmartListConditionGroup _group;
@@ -66,7 +59,6 @@ public partial class SmartListGroupViewModel : ViewModelBase
 
     public bool CanRemove => !IsRoot && !IsReadOnly;
 
-    /// <summary>And ↔ Or. Bound to a two-state toggle at the top of the card.</summary>
     public bool IsOr
     {
         get => _group.Mode == SmartListGroupMode.Or;
@@ -103,9 +95,6 @@ public partial class SmartListGroupViewModel : ViewModelBase
 
         var condition = new SmartListCondition
         {
-            // SeriesName exists in both the Issue and Series catalogs; Novel has no such field, so
-            // its new-condition default is NovelTitle instead (docs/superpowers/specs/2026-08-30-
-            // smart-collections-design.md).
             Field = _targetKind == SmartListTargetKind.Novel ? SmartListField.NovelTitle : SmartListField.SeriesName,
             Operator = SmartListOperator.Is,
             Value = string.Empty,

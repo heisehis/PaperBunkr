@@ -222,7 +222,6 @@ namespace cYo.Common.Win32
 				SVUIA_INPLACEACTIVATE
 			}
 
-			// COM fills these output fields through marshaling; they are not assigned in managed code.
 #pragma warning disable CS0649
 			public struct FOLDERSETTINGS
 			{

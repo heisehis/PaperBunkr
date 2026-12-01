@@ -3,10 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="RelationTypeCatalog"/>'s directionality/inversion classification (docs/
-/// superpowers/specs/2026-08-17-metadata-model-phase3-media-relations-design.md, source doc §26).
-/// </summary>
 public class RelationTypeCatalogTests
 {
     [Theory]

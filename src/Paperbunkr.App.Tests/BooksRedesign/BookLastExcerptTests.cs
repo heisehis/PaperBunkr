@@ -6,8 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.BooksRedesign;
 
-/// <summary>The reader saves the words at the saved position as <see cref="Book.LastExcerpt"/> for the Books spread's pull quote
-/// (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §6.1).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookLastExcerptTests : IDisposable
 {

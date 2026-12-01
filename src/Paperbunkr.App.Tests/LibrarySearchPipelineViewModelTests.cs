@@ -7,11 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Scheduling test double: nothing runs until the test says so, so the tests can observe the state
-/// <i>between</i> a keystroke and its swap. Mirrors the real scheduler's supersede rule (a newer
-/// request replaces the pending one).
-/// </summary>
 internal sealed class ManualLibraryViewScheduler : ILibraryViewScheduler
 {
     private Action? _pending;
@@ -21,7 +16,6 @@ internal sealed class ManualLibraryViewScheduler : ILibraryViewScheduler
     public int ScheduleCount { get; private set; }
     public bool HasPending => _pending is not null;
 
-    /// <summary>Wall time of the last pending job's compute / apply halves, for the perf harness's breakdown.</summary>
     public double LastComputeMs { get; private set; }
     public double LastApplyMs { get; private set; }
 
@@ -68,11 +62,6 @@ internal sealed class ManualLibraryViewScheduler : ILibraryViewScheduler
     }
 }
 
-/// <summary>
-/// The view-model side of docs/superpowers/specs/2026-09-19-library-search-perf-design.md: per-issue search
-/// matching, one swap per result, debounce policy, scroll policy, selection resync, and the in-place
-/// series invalidation hook. Same temp-database setup as <see cref="LibraryScreenViewModelTests"/>.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibrarySearchPipelineViewModelTests : IDisposable
 {
@@ -131,8 +120,6 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         return vm;
     }
 
-    // ------------------------------------------------------------------ per-issue search (Q16)
-
     [Fact]
     public void WriterSearch_ListsOnlyTheMatchingIssues_AndKeepsTheSeriesCard()
     {
@@ -160,8 +147,6 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         Assert.All(vm.IssueList.Rows, r => Assert.Equal("Batman", r.SeriesName));
     }
 
-    // ------------------------------------------------------------------ scheduling / single swap
-
     [Fact]
     public void SearchQueryChange_WaitsForTheScheduler_ThenSwapsOnce()
     {
@@ -176,7 +161,6 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
 
         vm.SearchQuery = "batman";
 
-        // Nothing moved yet: the keystroke handler only scheduled the work.
         Assert.Equal(2, vm.Covers.Count);
         Assert.Empty(coverEvents);
         Assert.True(scheduler.HasPending);
@@ -248,8 +232,6 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         return context.GetOrCreateAppSettings();
     }
 
-    // ------------------------------------------------------------------ scroll policy
-
     [Fact]
     public void ScrollToTop_IsRaisedForSearchAndScope_ButNotForSortGroupOrFilter()
     {
@@ -269,8 +251,6 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         vm.FilterUnreadOnly = true;
         Assert.Equal(2, scrolls);
     }
-
-    // ------------------------------------------------------------------ one-shot entrance pulse
 
     [Fact]
     public void ViewModeChange_PulsesTheEntranceFlag_FalseThenTrue()
@@ -313,8 +293,6 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         Assert.Equal(new[] { false }, seen);
     }
 
-    // ------------------------------------------------------------------ selection resync
-
     [Fact]
     public void SelectionCleared_WhileARowIsFilteredOut_ShowsItUnselectedWhenItReturns()
     {
@@ -326,9 +304,9 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         vm.ToggleIssueSelection(batmanRow, isShiftHeld: false);
         Assert.True(batmanRow.IsSelected);
 
-        vm.SearchQuery = "saga";                       // Batman leaves the list, cached row keeps IsSelected = true
-        vm.ClearSelectionCommand.Execute(null);        // only clears the rows currently displayed
-        vm.SearchQuery = string.Empty;                 // Batman returns
+        vm.SearchQuery = "saga";
+        vm.ClearSelectionCommand.Execute(null);
+        vm.SearchQuery = string.Empty;
 
         var returned = vm.IssueList.Rows.Single(r => r.SeriesName == "Batman");
         Assert.False(returned.IsSelected);
@@ -368,8 +346,6 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         Assert.DoesNotContain(nameof(Paperbunkr.App.Models.IssueListRow.IsSelected), changes);
     }
 
-    // ------------------------------------------------------------------ in-place series invalidation
-
     [Fact]
     public void SetSeriesStatus_UpdatesTheCardWithoutAReload()
     {
@@ -399,7 +375,6 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         int seriesId = CreateSeries("Batman", ("1", null));
         var vm = NewViewModel();
 
-        // Both directions, so the assertion cannot pass just because one of them is the default.
         vm.SetSeriesReadingModeLeftToRightCommand.Execute(seriesId);
         Assert.Equal("LeftToRight", Assert.Single(vm.Covers).ReadingDirectionLabel);
 
@@ -415,9 +390,9 @@ public class LibrarySearchPipelineViewModelTests : IDisposable
         var scheduler = new ManualLibraryViewScheduler();
         var vm = NewViewModel(scheduler);
 
-        vm.SearchQuery = "batman";                       // pending, not applied yet
+        vm.SearchQuery = "batman";
         vm.SetSeriesStatusOngoingCommand.Execute(batmanId);
-        scheduler.RunPending();                          // whatever is still pending must not undo the patch
+        scheduler.RunPending();
 
         var card = Assert.Single(vm.Covers);
         Assert.Equal("Batman", card.Name);

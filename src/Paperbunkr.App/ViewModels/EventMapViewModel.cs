@@ -12,12 +12,6 @@ using Paperbunkr.App.Services.EventMap;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Event Map's view model (docs/superpowers/specs/2026-09-25-event-map-design.md §3-§4). Owns the loaded
-/// <see cref="EventMapSource"/>, the spine / filter / density choices, the current <see cref="EventMapLayoutResult"/>
-/// and its card view models, the selection with its dimming, and the inspector. All positions come from the pure
-/// layout; this class only decides <i>which</i> layout to compute and what is selected.
-/// </summary>
 public sealed partial class EventMapViewModel : ViewModelBase
 {
     public const string RelayOptionLabel = "None (relay)";
@@ -59,7 +53,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
         });
         _openEventMap = openEventMap ?? (_ => { });
         _showDuplicates = showDuplicates ?? (() => { });
-        // Tests pass a synchronous runner so nothing hops threads (the headless suite's pinned dispatcher thread).
         _runInBackground = runInBackground ?? (work => Task.Run(work));
         _load = load ?? (id =>
         {
@@ -83,7 +76,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
         if (load is null && loadContinuity is null) _ = LoadRoomSettingsAsync();
     }
 
-    /// <summary>Raised when the view should scroll a card into view (keyboard moves, link clicks, first view). Arg: cell index.</summary>
     public event Action<int>? RevealRequested;
 
     public int? StoryEventId { get; private set; }
@@ -101,7 +93,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
     [ObservableProperty]
     private IReadOnlyList<EventMapLaneHeader> _laneHeaders = Array.Empty<EventMapLaneHeader>();
 
-    /// <summary>Cell indices that stay undimmed for the current selection; null when nothing is selected. Read by the edge layer.</summary>
     [ObservableProperty]
     private IReadOnlySet<int>? _relatedSet;
 
@@ -131,7 +122,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsFilterAll), nameof(IsFilterSpineOnly), nameof(IsFilterHideOptional), nameof(IsFilterEventsOnly))]
     private EventMapFilter _filter = EventMapFilter.All;
 
-    /// <summary>Slider value 0-2 (Compact, Standard, Covers); snaps to the stops.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Density))]
     private double _densityIndex = (double)EventMapDensity.Standard;
@@ -161,7 +151,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
 
     public bool IsLoaded => _source is not null;
 
-    /// <summary>The event has no members at all (not merely everything filtered away).</summary>
     public bool IsEmpty => !IsLoading && !HasError && _source is { Rows.Count: 0 };
 
     public bool HasMap => !IsLoading && !HasError && _source is { Rows.Count: > 0 };
@@ -174,15 +163,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
 
     partial void OnEventNameChanged(string value) => OnPropertyChanged(nameof(SurfaceAutomationName));
 
-    // ===================== Loading =====================
-
-    /// <summary>
-    /// Loads (or reloads) the map. The query runs off the UI thread; a newer call supersedes an older one still in
-    /// flight. A different event gets the spec's first view (Standard, All, scrolled to <see cref="EventMapLayoutResult.FirstUnread"/>,
-    /// inspector closed). Reloading the same event - e.g. on returning from the reader - keeps the view and, when
-    /// <paramref name="reselectIssueId"/> is given, re-selects that issue; if nothing but read states changed, only the
-    /// affected cards are touched.
-    /// </summary>
     public async Task LoadAsync(int storyEventId, int? reselectIssueId = null)
     {
         int generation = ++_loadGeneration;
@@ -273,7 +253,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasMap));
     }
 
-    /// <summary>Same rows in the same order with the same spine: copy the new read states onto the existing cards and source, nothing else.</summary>
     private bool TryRefreshReadStatesInPlace(EventMapSource fresh)
     {
         if (_source is null || fresh.SpineSeriesId != _source.SpineSeriesId || fresh.Rows.Count != _source.Rows.Count
@@ -308,8 +287,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
         UpdateStatusText();
         return true;
     }
-
-    // ===================== Layout =====================
 
     private EventMapFilter EffectiveFilter => Filter == EventMapFilter.SpineOnly && !_spine.HasSpine ? EventMapFilter.All : Filter;
 
@@ -391,7 +368,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
 
     partial void OnDensityIndexChanged(double value)
     {
-        // The slider reports fractional values while dragging; only a real stop change relays out.
         if (!_suppressRelayout && _source is not null && Layout.Density != Density)
         {
             Relayout(SelectedCard?.IssueId);
@@ -401,12 +377,8 @@ public sealed partial class EventMapViewModel : ViewModelBase
     [RelayCommand]
     private void SetFilter(EventMapFilter filter) => Filter = filter;
 
-    /// <summary>Ctrl+wheel: one density stop at a time.</summary>
     public void StepDensity(int delta) => DensityIndex = Math.Clamp((int)Density + Math.Sign(delta), 0, 2);
 
-    // ===================== Spine picker =====================
-
-    /// <summary>The picker's text. Setting it to one of <see cref="SpineOptions"/> saves the choice and relays out.</summary>
     public string SpineText
     {
         get
@@ -435,8 +407,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
                 return;
             }
 
-            // Picking the "(auto)" entry goes back to automatic (null), so a later rename keeps working; "None" is the
-            // explicit relay sentinel; anything else pins that series.
             int? relationMatch = Paperbunkr.Data.Metadata.EventSpineResolver.FindRelationMatch(
                 _source.Rows.Select(r => (r.SeriesId, r.SeriesName)).ToList(), _source.UserRelations);
             int? automatic = relationMatch ?? _spine.AutoMatchSeriesId;
@@ -449,7 +419,7 @@ public sealed partial class EventMapViewModel : ViewModelBase
             RebuildSpineOptions();
             if (!_spine.HasSpine && Filter == EventMapFilter.SpineOnly)
             {
-                Filter = EventMapFilter.All;    // relays out itself
+                Filter = EventMapFilter.All;
             }
             else
             {
@@ -492,9 +462,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
         _suppressSpineWrite = false;
     }
 
-    // ===================== Selection, dimming, inspector =====================
-
-    /// <summary>Selects a card (or clears the selection with null), updates dimming and the inspector, and optionally asks the view to reveal it.</summary>
     public void Select(int? index, bool reveal = true)
     {
         if (_keptReadIssue is int held && (index is null || index is int target && target >= 0 && target < Cards.Count && Cards[target].IssueId != held))
@@ -533,7 +500,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Pointer click on a card: select it and open the inspector.</summary>
     public void ActivateCard(int index)
     {
         Select(index, reveal: false);
@@ -579,11 +545,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
 
     public bool HasSegmentOrder => SegmentOrder.Count > 1;
 
-    /// <summary>
-    /// Inspector link / segment-order entry. Deferred one dispatcher tick: the button raising this lives in a list that
-    /// <see cref="RefreshInspector"/> rebuilds, and clearing it synchronously would detach the button mid-route (CLAUDE.md,
-    /// "don't remove/detach a control from inside a routed event it's still raising").
-    /// </summary>
     [RelayCommand]
     private void SelectLink(EventMapLinkViewModel? link)
     {
@@ -621,7 +582,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
     {
         if (SelectedCard is { IsMember: true } card)
         {
-            // Event map: the event itself. Continuity map: the event the card sits in (loose issues open unanchored).
             int? anchor = IsContinuityScope ? card.OwnerEventId : StoryEventId;
             if (IsContinuityScope || anchor is not null)
             {
@@ -639,7 +599,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Mark read / Mark unread: persists through <see cref="Paperbunkr.Data.Metadata.IssueReadStateResolver"/> and updates the card and inspector in place - no reload.</summary>
     [RelayCommand]
     private void ToggleRead()
     {
@@ -682,9 +641,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
     [RelayCommand]
     private void AddIssues() => _showAddIssues();
 
-    // ===================== Keyboard verbs (EventMapView.OnKeyDown) =====================
-
-    /// <summary>Moves the selection; false when there was nowhere to go (the edge of the map), so the key can go on to the shell instead.</summary>
     private bool Move(Func<int, int?> step)
     {
         if (Layout.IsEmpty)
@@ -707,7 +663,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
         return false;
     }
 
-    // Left and Right run along the card's lane; reading order (Layout.Next/Prev) walks down a stacked column, which is why they used to move vertically.
     public bool MoveNext() => Move(i => Layout.NearestAlongLane(i, +1));
 
     public bool MovePrevious() => Move(i => Layout.NearestAlongLane(i, -1));
@@ -720,7 +675,6 @@ public sealed partial class EventMapViewModel : ViewModelBase
 
     public bool MoveLast() => Move(_ => Layout.Last());
 
-    /// <summary>Esc: close the inspector first, then clear the selection. Returns false when there was nothing to do.</summary>
     public bool Escape()
     {
         if (IsInspectorOpen)

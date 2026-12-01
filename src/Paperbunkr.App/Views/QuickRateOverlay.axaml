@@ -9,9 +9,6 @@
              x:Class="Paperbunkr.App.Views.QuickRateOverlay"
              x:DataType="vm:QuickRateScreenViewModel">
 
-    <!-- Cancel/Save now use the shared Button.ghost/Button.primary primitives (Styles/Primitives.axaml)
-         in place of this file's former local "headerAction" styles - see docs/superpowers/specs/
-         2026-08-24-design-language-foundation-design.md Component Primitives section. -->
     <UserControl.Styles>
         <Style Selector="Button.star">
             <Setter Property="Background" Value="Transparent" />

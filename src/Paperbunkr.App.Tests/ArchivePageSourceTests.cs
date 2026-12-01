@@ -5,15 +5,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="ArchivePageSource"/>'s bounded-resource behavior (docs/superpowers/specs/
-/// 2026-09-19-remote-library-sharing-design.md §5/§7.3): more concurrent issues than the open-archive
-/// cap must evict and reopen cleanly, never read from a closed archive, and never exceed the cap.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public sealed class ArchivePageSourceTests : IDisposable
 {
-    private const int IssueCount = 9; // > the 4-archive cap, so eviction is constant
+    private const int IssueCount = 9;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"paperbunkr_archsrc_{Guid.NewGuid():N}");
     private readonly DbContextOptions<PaperbunkrDbContext> _options;

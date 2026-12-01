@@ -8,15 +8,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Refreshes one series' data from the metadata providers it is linked to (docs/superpowers/specs/2026-10-06-smart-features-design.md
-/// §7.3): the same relations refresh the Detail screen's Related tab runs, for every link whose provider supports it. Used when a
-/// linked series is marked completed. Cover candidates are not part of it - they are fetched on demand by the cover picker and have
-/// no per-series store to refresh.
-/// </summary>
 public static class SeriesProviderRefresh
 {
-    /// <summary>The provider client for a link, or null for a provider with no metadata client (a tracker-only link).</summary>
     private static IMetadataProvider? ProviderFor(ExternalMetadataProvider provider) => provider switch
     {
         ExternalMetadataProvider.AniList => new AniListMetadataProvider(AniListHttpClient.Shared),
@@ -25,7 +18,6 @@ public static class SeriesProviderRefresh
         _ => null,
     };
 
-    /// <summary>True when <paramref name="seriesId"/> has at least one link this can refresh - nothing is fetched for a series without one.</summary>
     public static bool CanRefresh(PaperbunkrDbContext context, int seriesId) =>
         ExternalMetadataResolver.GetExternalIds(context, seriesId).Any(link => ProviderFor(link.Provider) is not null);
 

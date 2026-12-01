@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.Theming.Motion;
 
-/// <summary>Motion v2 policy (docs/superpowers/specs/2026-10-20-motion-system-v2-foundation-overlays-design.md §3.4, §4).</summary>
 public sealed class MotionPolicyTests
 {
     private static TimeSpan Ms(double ms) => TimeSpan.FromMilliseconds(ms);

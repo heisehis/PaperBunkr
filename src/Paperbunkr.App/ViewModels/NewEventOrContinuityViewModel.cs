@@ -18,14 +18,6 @@ using Paperbunkr.Data.Metadata.EventEnrichment;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The create/edit dialog for the Events &amp; Continuity screen
-/// (docs/superpowers/specs/2026-08-28-events-continuity-screen-redesign-design.md and
-/// docs/superpowers/specs/2026-08-28-continuity-editing-design.md). Handles both "New event" /
-/// "New continuity" and, via <see cref="LoadForEdit"/>, "Edit details" for an existing event or
-/// continuity - name, description, and (continuity only) publisher. Class name is historical; it
-/// is no longer new-only.
-/// </summary>
 public partial class NewEventOrContinuityViewModel : ViewModelBase
 {
     public enum Kind { Event, Continuity }
@@ -81,7 +73,6 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
     private Paperbunkr.Data.ReadingLists.Sources.ArcSearchResult? _selectedArc;
     private string? _selectedArcId;
 
-    /// <summary>The previewed arc's issue list and the arc it came from, saved for the continuity map once the event exists (M4 §1).</summary>
     private (string ArcId, Paperbunkr.Data.ReadingLists.Sources.ArcEntryList Entries)? _selectedArcEntries;
     private string? _selectedArcDescription;
     private string? _selectedArcCover;
@@ -142,7 +133,6 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
         _smartFillActivity = activity;
     }
 
-    /// <summary>Puts the dialog into create mode for a brand-new event or continuity.</summary>
     public void Reset(Kind kind)
     {
         ResetSmartFillDraft();
@@ -171,8 +161,6 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
         LoadPublisherSuggestions();
     }
 
-    /// <summary>The library's publishers for the continuity dialog's publisher box (docs/superpowers/specs/2026-09-28-continuity-screen-
-    /// redesign-design.md, R9): every publisher named on an issue, a series or another continuity, alphabetically.</summary>
     public IReadOnlyList<string> PublisherSuggestions { get; private set; } = Array.Empty<string>();
 
     public bool HasPublisher => !string.IsNullOrWhiteSpace(Publisher);
@@ -206,7 +194,6 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
         OnPropertyChanged(nameof(PublisherSuggestions));
     }
 
-    /// <summary>Puts the dialog into edit mode, pre-filled from an existing entity.</summary>
     public void LoadForEdit(Kind kind, int id)
     {
         ResetSmartFillDraft();
@@ -257,7 +244,6 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
 
     private int _editId;
 
-    /// <summary>Reopens the optional setup flow for a previously created entity without changing its existing edit workflow.</summary>
     public void LoadGuidedSetup(Kind kind, int id)
     {
         LoadForEdit(kind, id);
@@ -424,8 +410,6 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
 
                 if (!string.Equals(storyEvent.Name, name, StringComparison.Ordinal))
                 {
-                    // A name you chose is protected: the Story Event resolver never merges a User event without asking
-                    // (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md, Q9).
                     storyEvent.Origin = StoryEventOrigin.User;
                 }
 
@@ -481,8 +465,6 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
             }
             else
             {
-                // The same case-insensitive reuse the Related tab's continuity box has: a name that already exists opens that one
-                // (filling in what it lacks) instead of making a second "Earth-616".
                 var continuity = ContinuityResolver.GetOrCreate(context, name);
                 continuity.Publisher ??= publisher;
                 continuity.Description ??= description;
@@ -566,10 +548,40 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
             UniverseResults.Clear();
             foreach (var result in results) UniverseResults.Add(result);
             OnPropertyChanged(nameof(HasUniverseResults));
+            await FillUniverseDetailsAsync(UniverseResults, metron, MaxUniverseDetailLookups, CancellationToken.None);
             ProviderStatus = results.Count == 0 ? "No Metron universes matched. Try the designation or a shorter name."
                 : $"{results.Count} Metron universes found. Choose the one that represents this continuity.";
         }
         catch (Exception ex) { ProviderStatus = $"Metron universe search failed: {ex.Message}"; }
+    }
+
+    internal const int MaxUniverseDetailLookups = 5;
+
+    internal static async Task FillUniverseDetailsAsync(IList<MetronUniverseInfo> rows, IMetronUniverses source, int max, CancellationToken cancellationToken)
+    {
+        for (int i = 0; i < rows.Count && i < max; i++)
+        {
+            var row = rows[i];
+            if (row.Designation is not null && row.Publisher is not null)
+            {
+                continue;
+            }
+
+            MetronUniverseInfo? full;
+            try
+            {
+                full = await source.GetUniverseAsync(row.Id, cancellationToken);
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (full is not null && i < rows.Count && rows[i].Id == row.Id)
+            {
+                rows[i] = full;
+            }
+        }
     }
 
     [RelayCommand]
@@ -765,7 +777,6 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
                 context.SaveChanges();
                 transaction.Commit();
 
-                // The arc's issue list, for the map's missing issues (M4 §1): only under the identity the event now has.
                 string? storedId = metron ? row.MetronArcId : row.ComicVineArcId;
                 if (_selectedArcEntries is { } arcList && arcList.ArcId == _selectedArcId && storedId == _selectedArcId)
                 {

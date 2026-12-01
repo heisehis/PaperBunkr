@@ -6,7 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Books;
 
-/// <summary>One candidate (or fully fetched) book from a public catalogue (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §5).</summary>
 public sealed record BookProviderRecord(
     BookFieldSourceKind Source,
     string Id,
@@ -27,7 +26,6 @@ public sealed record BookProviderRecord(
 {
     public string AuthorLine => string.Join(", ", Authors);
 
-    /// <summary>The values <see cref="BookMetadataApplier"/> understands. Community rating is scaled to our 0-5 range by each provider already.</summary>
     public BookFieldValues ToFieldValues() => new()
     {
         Subtitle = Subtitle,
@@ -43,21 +41,17 @@ public sealed record BookProviderRecord(
     };
 }
 
-/// <summary>A public book catalogue the match dialog and bulk job can ask.</summary>
 public interface IBookMetadataProvider
 {
     BookFieldSourceKind Kind { get; }
 
     string DisplayName { get; }
 
-    /// <summary>Candidates for an ISBN (when known and valid) or a title + author. Throws <see cref="BookProviderException"/> when the catalogue is unreachable or rate limited.</summary>
     Task<IReadOnlyList<BookProviderRecord>> SearchAsync(string? isbn, string title, string? author, CancellationToken ct);
 
-    /// <summary>The full record for a candidate's <see cref="BookProviderRecord.Id"/> (adds the description / subjects a search leaves out). Null when it no longer exists.</summary>
     Task<BookProviderRecord?> GetAsync(string id, CancellationToken ct);
 }
 
-/// <summary>The catalogue could not be reached, answered with an error, or asked us to slow down. Never means "no matches".</summary>
 public sealed class BookProviderException : Exception
 {
     public BookProviderException(string message, bool isRateLimited = false, Exception? inner = null)
@@ -69,7 +63,6 @@ public sealed class BookProviderException : Exception
     public bool IsRateLimited { get; }
 }
 
-/// <summary>Shared transport for the book catalogues: one polite request at a time, a descriptive User-Agent, 429 handling.</summary>
 public abstract class BookProviderBase
 {
     private static readonly Lazy<HttpClient> SharedClient = new(() =>
@@ -90,7 +83,6 @@ public abstract class BookProviderBase
         _minInterval = minInterval;
     }
 
-    /// <summary>GETs <paramref name="url"/> and parses the JSON body. 404 returns null; other failures throw <see cref="BookProviderException"/>.</summary>
     protected async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken ct)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
@@ -148,8 +140,6 @@ public abstract class BookProviderBase
 
     protected abstract string DisplayName { get; }
 
-    // ---- JSON helpers shared by both catalogues ----
-
     protected static string? Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
             ? BookMetadataParsingShim.NullIfBlank(v.GetString())
@@ -186,7 +176,6 @@ public abstract class BookProviderBase
         return m.Success ? int.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture) : null;
     }
 
-    /// <summary>Maps the common ISO 639-2 three-letter codes Open Library uses to the two-letter codes files use; unknown codes pass through.</summary>
     protected static string? Language2(string? code)
     {
         if (string.IsNullOrWhiteSpace(code))
@@ -208,7 +197,6 @@ public abstract class BookProviderBase
         Regex.Replace(Regex.Replace(text, @"<\s*br\s*/?>|</p>", "\n", RegexOptions.IgnoreCase), "<[^>]+>", string.Empty).Trim();
 }
 
-/// <summary>Local alias so the provider base does not depend on the Engine namespace for one trim helper.</summary>
 internal static class BookMetadataParsingShim
 {
     public static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

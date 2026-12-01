@@ -8,7 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>EPUB OPF write-back (docs/superpowers/specs/2026-10-26-books-slice1-data-foundation-design.md §7).</summary>
 public class BookFileWriteBackTests : IDisposable
 {
     private readonly string _root;
@@ -81,7 +80,6 @@ public class BookFileWriteBackTests : IDisposable
         Assert.Equal("7", meta.Elements(opf + "meta").Single(m => (string?)m.Attribute("name") == "calibre:rating").Attribute("content")!.Value);
         Assert.Equal("Dune Chronicles", meta.Elements(opf + "meta").Single(m => (string?)m.Attribute("property") == "belongs-to-collection").Value);
         Assert.Equal("2", meta.Elements(opf + "meta").Single(m => (string?)m.Attribute("property") == "group-position").Value);
-        // Untouched nodes survive byte for byte.
         Assert.Equal("T", meta.Element(dc + "title")!.Value);
         Assert.NotNull(doc.Root.Element(opf + "manifest"));
         Assert.NotNull(doc.Root.Element(opf + "spine"));
@@ -96,7 +94,6 @@ public class BookFileWriteBackTests : IDisposable
 
         Assert.False(OpfMetadataPatcher.Patch(doc, Data()));
 
-        // Blank values never remove what the file already holds.
         var again = Parse(Opf);
         bool changed = OpfMetadataPatcher.Patch(again, new OpfBookData(null, null, null, Array.Empty<string>(), null, null, null, null));
         Assert.False(changed);

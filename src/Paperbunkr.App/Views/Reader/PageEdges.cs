@@ -5,11 +5,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.Views.Reader;
 
-/// <summary>
-/// The PDF reader's page edges (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §5.5): fine stripes either side of the
-/// rendered page, thin on the side you have read little of and thick on the other, the same 2-24 px as the EPUB page's own edges
-/// (<see cref="PageEdgeMath"/>). Draws nothing until the host sets <see cref="PageBounds"/> (the page image's rectangle).
-/// </summary>
 public sealed class PageEdges : Control
 {
     public static readonly StyledProperty<Rect> PageBoundsProperty = AvaloniaProperty.Register<PageEdges, Rect>(nameof(PageBounds));

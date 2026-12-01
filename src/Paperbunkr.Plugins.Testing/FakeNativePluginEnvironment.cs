@@ -4,10 +4,6 @@ using Paperbunkr.Plugins.Abstractions.Native;
 
 namespace Paperbunkr.Plugins.Testing;
 
-/// <summary>Test double for <see cref="INativePluginEnvironment"/> (implementation plan Phase 1
-/// Step 1.3/1.4 verification) - wraps a <see cref="FakePluginEnvironment"/> for the base
-/// <c>IPluginEnvironment</c> surface and adds no-op/throwing stand-ins for the native-only members,
-/// since no test in this pass needs a real database or a real Activity Center job.</summary>
 public sealed class FakeNativePluginEnvironment : INativePluginEnvironment
 {
     private readonly FakePluginEnvironment _inner;

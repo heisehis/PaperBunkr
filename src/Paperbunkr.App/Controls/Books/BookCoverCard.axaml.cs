@@ -4,11 +4,6 @@ using Avalonia.Controls;
 
 namespace Paperbunkr.App.Controls.Books;
 
-/// <summary>
-/// One book cover with its badge, hover rating, select box and captions (docs/superpowers/specs/2026-10-27-books-section-redesign-design.md §2).
-/// The DataContext is a <see cref="Models.BookCardSample"/>; the host supplies the commands. The cover is 2:3, so <see cref="CoverHeight"/>
-/// follows <see cref="CoverWidth"/>.
-/// </summary>
 public partial class BookCoverCard : UserControl
 {
     public const double DefaultCoverWidth = 128;
@@ -22,11 +17,9 @@ public partial class BookCoverCard : UserControl
     public static readonly StyledProperty<ICommand?> ClickCommandProperty =
         AvaloniaProperty.Register<BookCoverCard, ICommand?>(nameof(ClickCommand));
 
-    /// <summary>Null hides the select box (Detail and the nightstand have no selection).</summary>
     public static readonly StyledProperty<ICommand?> SelectCommandProperty =
         AvaloniaProperty.Register<BookCoverCard, ICommand?>(nameof(SelectCommand));
 
-    /// <summary>Keeps every select box showing while anything is selected.</summary>
     public static readonly StyledProperty<bool> ForceSelectionVisibleProperty =
         AvaloniaProperty.Register<BookCoverCard, bool>(nameof(ForceSelectionVisible));
 
@@ -41,7 +34,6 @@ public partial class BookCoverCard : UserControl
         set => SetValue(CoverWidthProperty, value);
     }
 
-    /// <summary>Always <see cref="CoverWidth"/> × 1.5; set by the control, not the host.</summary>
     public double CoverHeight
     {
         get => GetValue(CoverHeightProperty);

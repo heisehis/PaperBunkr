@@ -5,18 +5,15 @@ using SkiaSharp;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The pure comfort pieces: warm shift schedule and colour, session clock, stats chip text, break nudge policy and spread stitching (docs/superpowers/specs/2026-09-25-comic-reader-comfort-design.md).</summary>
 public class ReaderComfortTests
 {
-    // --- Warm shift schedule ---
-
     [Theory]
     [InlineData(20, 59, false)]
     [InlineData(21, 0, true)]
     [InlineData(23, 59, true)]
-    [InlineData(0, 0, true)]      // past midnight, inside the wrapped window
+    [InlineData(0, 0, true)]
     [InlineData(6, 59, true)]
-    [InlineData(7, 0, false)]     // the end is exclusive
+    [InlineData(7, 0, false)]
     [InlineData(12, 0, false)]
     public void Schedule_WrapsMidnight(int hour, int minute, bool expected) =>
         Assert.Equal(expected, WarmShiftSchedule.IsActive(new TimeOnly(hour, minute), 21 * 60, 7 * 60));
@@ -72,8 +69,6 @@ public class ReaderComfortTests
     [InlineData(-5, 0.0)]
     public void WarmthFor_ClampsTheStrength(int strength, double expected) => Assert.Equal(expected, WarmShiftSchedule.WarmthFor(strength), 6);
 
-    // --- Colour matrix ---
-
     [Theory]
     [InlineData(0, 0, 0)]
     [InlineData(20, -10, 35)]
@@ -92,10 +87,10 @@ public class ReaderComfortTests
         var plain = ImageAdjustmentMath.CreateColorMatrix(0, 0, 0);
         var warm = ImageAdjustmentMath.CreateColorMatrix(0, 0, 0, 1);
 
-        Assert.Equal(plain[0], warm[0], 6);                                             // R stays
-        Assert.Equal(plain[6] * (1 - ImageAdjustmentMath.WarmGreenLoss), warm[6], 5);   // G
-        Assert.Equal(plain[12] * (1 - ImageAdjustmentMath.WarmBlueLoss), warm[12], 5);  // B
-        Assert.Equal(1f, warm[18]);                                                     // alpha untouched
+        Assert.Equal(plain[0], warm[0], 6);
+        Assert.Equal(plain[6] * (1 - ImageAdjustmentMath.WarmGreenLoss), warm[6], 5);
+        Assert.Equal(plain[12] * (1 - ImageAdjustmentMath.WarmBlueLoss), warm[12], 5);
+        Assert.Equal(1f, warm[18]);
     }
 
     [Fact]
@@ -122,8 +117,6 @@ public class ReaderComfortTests
         Assert.Equal(ImageAdjustmentMath.WarmthScale(1), ImageAdjustmentMath.WarmthScale(7));
         Assert.Equal(ImageAdjustmentMath.WarmthScale(0), ImageAdjustmentMath.WarmthScale(-3));
     }
-
-    // --- Session clock ---
 
     private static readonly DateTime T0 = new(2026, 9, 25, 20, 0, 0);
 
@@ -155,12 +148,12 @@ public class ReaderComfortTests
 
         for (int s = 10; s <= 300; s += 10)
         {
-            clock.Tick(At(s), true);   // no input at all
+            clock.Tick(At(s), true);
         }
 
-        Assert.Equal(TimeSpan.FromMinutes(2), clock.ActiveTime);   // credited up to the cutoff, then paused
+        Assert.Equal(TimeSpan.FromMinutes(2), clock.ActiveTime);
         Assert.Equal(TimeSpan.Zero, clock.ActiveSinceBreak);
-        Assert.Equal(1, breaks);                                     // once, not on every idle tick
+        Assert.Equal(1, breaks);
     }
 
     [Fact]
@@ -204,7 +197,7 @@ public class ReaderComfortTests
         Assert.Equal(TimeSpan.Zero, clock.ActiveSinceBreak);
 
         clock.Tick(At(210), present: true);
-        Assert.Equal(1, breaks);   // returning is not a second break
+        Assert.Equal(1, breaks);
     }
 
     [Fact]
@@ -271,7 +264,7 @@ public class ReaderComfortTests
             clock.Tick(At(s), true);
         }
 
-        Assert.Null(clock.PagesPerMinute);   // 2.5 minutes but only 2 pages
+        Assert.Null(clock.PagesPerMinute);
 
         clock.NotePageViewed(1, 2);
         clock.NotePageViewed(1, 3);
@@ -314,8 +307,6 @@ public class ReaderComfortTests
         Assert.Equal(0, clock.PagesViewed);
     }
 
-    // --- Stats chip text ---
-
     [Fact]
     public void Hud_FormatsAllPieces_WhenThePaceIsKnown() =>
         Assert.Equal("24 min · 18 pages · 0.8/min · ~12 min left", SessionHudFormatter.Format(TimeSpan.FromMinutes(24), 18, 0.8, 10));
@@ -325,7 +316,7 @@ public class ReaderComfortTests
     {
         Assert.Equal("<1 min · 1 page", SessionHudFormatter.Format(TimeSpan.FromSeconds(20), 1, null, 30));
         Assert.Equal("5 min · 4 pages", SessionHudFormatter.Format(TimeSpan.FromMinutes(5), 4, null, 30));
-        Assert.Equal("5 min · 4 pages · 0.8/min", SessionHudFormatter.Format(TimeSpan.FromMinutes(5), 4, 0.8, 0));   // finished: no estimate
+        Assert.Equal("5 min · 4 pages · 0.8/min", SessionHudFormatter.Format(TimeSpan.FromMinutes(5), 4, 0.8, 0));
     }
 
     [Theory]
@@ -345,8 +336,6 @@ public class ReaderComfortTests
     public void Hud_EstimateLeft(int remaining, double pace, string? expected) =>
         Assert.Equal(expected, SessionHudFormatter.EstimateLeft(remaining, pace));
 
-    // --- Break nudges ---
-
     [Fact]
     public void Nudge_FiresAfterTheInterval_ThenEveryIntervalWhileReading()
     {
@@ -354,7 +343,7 @@ public class ReaderComfortTests
 
         Assert.False(policy.ShouldNudge(TimeSpan.FromMinutes(19), false));
         Assert.True(policy.ShouldNudge(TimeSpan.FromMinutes(20), false));
-        Assert.False(policy.ShouldNudge(TimeSpan.FromMinutes(20), false));   // only once
+        Assert.False(policy.ShouldNudge(TimeSpan.FromMinutes(20), false));
         Assert.False(policy.ShouldNudge(TimeSpan.FromMinutes(39), false));
         Assert.True(policy.ShouldNudge(TimeSpan.FromMinutes(40), false));
     }
@@ -365,7 +354,7 @@ public class ReaderComfortTests
         var policy = new BreakNudgePolicy(TimeSpan.FromMinutes(20));
 
         Assert.False(policy.ShouldNudge(TimeSpan.FromMinutes(25), nudgeOpen: true));
-        Assert.True(policy.ShouldNudge(TimeSpan.FromMinutes(26), nudgeOpen: false));   // due since minute 20, fires as soon as nothing is open
+        Assert.True(policy.ShouldNudge(TimeSpan.FromMinutes(26), nudgeOpen: false));
     }
 
     [Fact]
@@ -402,12 +391,9 @@ public class ReaderComfortTests
         Assert.True(policy.ShouldNudge(TimeSpan.FromMinutes(10), false));
     }
 
-    // --- Spread stitching ---
-
     [Fact]
     public void SpreadLayout_LeftToRight_PutsTheFirstPageOnTheLeft_AtACommonHeight()
     {
-        // 100x200 and 200x400: both scale to 400 high, widths 200 + 200.
         var layout = SpreadComposer.ComputeLayout(new PixelSize(100, 200), new PixelSize(200, 400), rightToLeft: false);
 
         Assert.Equal(new PixelSize(400, 400), layout.Canvas);
@@ -421,8 +407,8 @@ public class ReaderComfortTests
         var layout = SpreadComposer.ComputeLayout(new PixelSize(100, 200), new PixelSize(200, 200), rightToLeft: true);
 
         Assert.Equal(new PixelSize(300, 200), layout.Canvas);
-        Assert.Equal(new PixelRect(200, 0, 100, 200), layout.First);    // 100 wide, right
-        Assert.Equal(new PixelRect(0, 0, 200, 200), layout.Second);      // 200 wide, left
+        Assert.Equal(new PixelRect(200, 0, 100, 200), layout.First);
+        Assert.Equal(new PixelRect(0, 0, 200, 200), layout.Second);
     }
 
     [Fact]
@@ -467,7 +453,7 @@ public class ReaderComfortTests
 
         using var stitched = SpreadComposer.ComposeSk(small, tall, rightToLeft: false);
 
-        Assert.Equal(200, stitched.Width);    // 50x50 becomes 100x100 next to the 100x100
+        Assert.Equal(200, stitched.Width);
         Assert.Equal(100, stitched.Height);
         Assert.Equal(SKColors.Green, stitched.GetPixel(50, 50));
         Assert.Equal(SKColors.Yellow, stitched.GetPixel(150, 50));

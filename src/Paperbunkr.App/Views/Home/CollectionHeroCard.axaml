@@ -10,9 +10,6 @@
              x:Name="ThisControl"
              x:DataType="models:HomeCollectionCard">
 
-    <!-- The Continue hero of the Home Collections shelf (docs/superpowers/specs/2026-11-06-collection-surfaces-design.md): the collection you read from most
-         recently, as a cover tile plus a Continue button for its next unread issue. The tile opens the collection; Continue is a real Button, so its press never
-         reaches the tile. DataContext is the HomeCollectionCard; commands arrive through OpenCommand / ContinueCommand. -->
     <Border CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
             BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="12"
             AutomationProperties.AutomationId="CollectionHeroCard">

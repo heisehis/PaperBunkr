@@ -2,11 +2,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// CE-parity check for <see cref="TitleNormalizer"/> (docs/superpowers/specs/2026-09-17-series-
-/// name-matching-and-empty-row-cleanup-design.md) against the real <c>ComicInfo.SeriesEquals</c>
-/// cascade this ports.
-/// </summary>
 public class TitleNormalizerTests
 {
     [Fact]
@@ -17,8 +12,8 @@ public class TitleNormalizerTests
 
     [Theory]
     [InlineData("Cataclysm: The Ultimates", "Cataclysm - The Ultimates")]
-    [InlineData("Cataclysm: The Ultimates", "Cataclysm – The Ultimates")] // en-dash
-    [InlineData("Cataclysm: The Ultimates", "Cataclysm — The Ultimates")] // em-dash
+    [InlineData("Cataclysm: The Ultimates", "Cataclysm – The Ultimates")]
+    [InlineData("Cataclysm: The Ultimates", "Cataclysm — The Ultimates")]
     [InlineData("Batman & Robin", "Batman and Robin")]
     public void NamesMatch_PunctuationVariants_FoldViaStripDownTier(string a, string b)
     {
@@ -40,8 +35,6 @@ public class TitleNormalizerTests
     [Fact]
     public void NamesMatch_IgnoreVolumeFalse_SkipsVolumeTier()
     {
-        // Still matches here because StripDown removes non-alphanumerics/"the"/"and" regardless -
-        // this proves the volume-specific tier is what's being skipped, not folding in general.
         Assert.True(TitleNormalizer.NamesMatch("X-Men Vol. 2", "XMen Vol 2", ignoreVolume: false));
     }
 
@@ -56,8 +49,6 @@ public class TitleNormalizerTests
     [Fact]
     public void StripDown_DocumentedFalsePositiveRisk_TheBatmanFoldsWithBatman()
     {
-        // Accepted risk from the design doc's "approaches considered" section - StripDown folds
-        // "The Batman" and "Batman" together. Not a bug; documenting the known behavior.
         Assert.Equal(TitleNormalizer.StripDown("Batman"), TitleNormalizer.StripDown("The Batman"));
     }
 }

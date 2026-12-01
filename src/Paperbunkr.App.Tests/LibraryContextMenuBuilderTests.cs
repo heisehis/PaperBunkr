@@ -11,12 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Covers <see cref="LibraryContextMenuBuilder"/> - the Library right-click menu as plain data
-/// (docs/superpowers/specs/2026-08-29-context-menu-rebuild-design.md). Same temp-SQLite harness as
-/// <see cref="LibraryScreenViewModelTests"/>; runs under <see cref="AvaloniaTestCollection"/> since
-/// constructing the view model materializes cover brushes.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class LibraryContextMenuBuilderTests : IDisposable
 {
@@ -112,7 +106,6 @@ public class LibraryContextMenuBuilderTests : IDisposable
         var vm = NewVm();
         var row = Assert.Single(vm.IssueList.Rows);
 
-        // Disabled placeholders ("(Not in any list)") are the one leaf kind with nothing to run.
         foreach (var leaf in Flatten(Menu(vm, row)).Where(e => !e.IsSeparator && e.Children is null && e.IsEnabled))
         {
             Assert.True(leaf.Command is not null, $"'{leaf.Header}' has no command");
@@ -234,15 +227,12 @@ public class LibraryContextMenuBuilderTests : IDisposable
         Assert.Equal(new[] { "Favorites", null, "New collection…" }, childHeaders);
     }
 
-    /// <summary>Right-clicking a tile outside the selection acts on the selection ∪ that tile (UnionForAction) - the label now says so
-    /// (docs/superpowers/specs/2026-09-29-library-bulk-actions-design.md §1). It used to read "Mark as" while marking both.</summary>
     [Fact]
     public void Labels_CountTheUnion_WhenTargetOutsideSelection()
     {
         Seed("One");
         Seed("Two");
         var vm = NewVm();
-        // Select only "Two"; right-click "One".
         var two = vm.IssueList.Rows.Single(r => r.SeriesName == "Two");
         vm.ToggleIssueSelection(two, isShiftHeld: false);
         var one = vm.IssueList.Rows.Single(r => r.SeriesName == "One");
@@ -302,7 +292,6 @@ public class LibraryContextMenuBuilderTests : IDisposable
         var vm = NewVm();
         var row = Assert.Single(vm.IssueList.Rows);
 
-        // Default: master toggle off.
         Assert.DoesNotContain(Flatten(Menu(vm, row)), e => e.Header == "Write metadata to file");
         Assert.DoesNotContain(Flatten(Menu(vm, Assert.Single(vm.Covers))), e => e.Header == "Write metadata to files");
 

@@ -25,21 +25,13 @@ public enum MdRunStyle
     Underline,
 }
 
-/// <summary>One inline run. <see cref="Target"/> is set for <see cref="MdRunStyle.Link"/> only.</summary>
 public sealed record MdRun(string Text, MdRunStyle Style, string? Target = null);
 
-/// <summary>One block (a heading, paragraph, bullet, quote or preformatted text) and its inline runs.</summary>
 public sealed record MdBlock(MdBlockKind Kind, IReadOnlyList<MdRun> Runs)
 {
     public string PlainText => string.Concat(Runs.Select(r => r.Text));
 }
 
-/// <summary>
-/// The markdown subset the bundled docs and <c>CHANGELOG.md</c> actually use (docs/superpowers/specs/2026-09-26-about-polish-design.md
-/// §1), shared by the changelog and the legal viewer. Unlike the line-per-block parser it replaced, consecutive lines join into one
-/// block, so hard-wrapped paragraphs and bullets read as one piece of text. Not CommonMark: no tables, images, nesting or HTML.
-/// Never throws; anything it doesn't recognise stays literal text.
-/// </summary>
 public static class MarkdownLite
 {
     private static readonly Regex HeadingPattern = new(@"^(?<hashes>#{1,6})\s+(?<text>.*?)\s*#*$", RegexOptions.Compiled);
@@ -47,8 +39,6 @@ public static class MarkdownLite
     private static readonly Regex NumberedPattern = new(@"^\d+[.)]\s+", RegexOptions.Compiled);
     private static readonly Regex RulePattern = new(@"^([-*_])(\s*\1){2,}$", RegexOptions.Compiled);
 
-    // Tried left to right at each position, so "**" is bold before "*" can be italic. The italic forms need a non-word, non-marker
-    // character (or the edge) on both outer sides, so snake_case and 2*3*4 stay literal.
     private const string InlineAlternatives =
         @"\*\*(?<bold>[^*]+?)\*\*" +
         @"|`(?<code>[^`]+)`" +
@@ -59,17 +49,12 @@ public static class MarkdownLite
 
     private static readonly Regex InlinePattern = new(InlineAlternatives, RegexOptions.Compiled);
 
-    // Descriptions also underline (<u>) and turn a bare web address into a link.
     private static readonly Regex DescriptionInlinePattern = new(
         InlineAlternatives + @"|<u>(?<under>.+?)</u>" + @"|(?<auto2>https?://[^\s<>)\]]*[^\s<>)\].,;:!?'""])", RegexOptions.Compiled);
 
     private static readonly Regex HtmlBreak = new(@"<\s*(br|/p|/div|/li)\s*/?>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex HtmlTag = new(@"</?\s*(?!u>|/u>)[a-z][^>]*>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    /// <summary>
-    /// A provider or user-typed description as blocks: <c>**bold**</c>, <c>*italic*</c>, <c>&lt;b&gt;</c>/<c>&lt;i&gt;</c>/<c>&lt;u&gt;</c>, <c>[b]</c>/<c>[i]</c>/<c>[u]</c>,
-    /// <c>[text](url)</c> and bare web addresses render; other tags are dropped and every line break starts a new paragraph (descriptions are written line by line).
-    /// </summary>
     private static readonly Regex RuleLine = new(@"^[\s\-_=–—]+$", RegexOptions.Compiled);
 
     public static IReadOnlyList<MdBlock> ParseDescription(string? text)
@@ -95,7 +80,6 @@ public static class MarkdownLite
         foreach (string raw in s.Split('\n'))
         {
             string line = raw.Trim();
-            // A line of only dashes, underscores or equals signs is a scraped separator, not text (2026-10-20 UI polish, remaining screens Q5).
             if (line.Length == 0 || RuleLine.IsMatch(line))
             {
                 continue;
@@ -209,7 +193,6 @@ public static class MarkdownLite
                 continue;
             }
 
-            // A continuation line joins whatever block is open (paragraph, bullet, or a quote's lazy continuation).
             kind ??= MdBlockKind.Paragraph;
             lines.Add(line);
         }
@@ -218,7 +201,6 @@ public static class MarkdownLite
         return blocks;
     }
 
-    /// <summary>The whole of <paramref name="text"/> as one verbatim block (<c>LICENSE</c> is plain text, not markdown).</summary>
     public static IReadOnlyList<MdBlock> Preformatted(string text)
     {
         string normalized = text.Replace("\r\n", "\n").TrimEnd('\n', ' ');

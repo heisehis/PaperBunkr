@@ -6,26 +6,14 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>cYo.Projects.ComicRack.Engine</RootNamespace>
     <AssemblyName>Paperbunkr.Engine</AssemblyName>
-    <!-- Ported from ComicRackCE's ComicRack.Engine (net48) as part of the Paperbunkr net8 retarget spike.
-         Excludes Controls/ (WinForms custom controls) and ComicRack.Engine.Display.Forms per the
-         porting brief. See docs/retarget_spike_report.md for additional exclusions found during
-         the WinForms sweep (Display/ComicDisplay.cs, Drawing/Thumb*Renderer.cs). -->
     <UseWindowsForms>false</UseWindowsForms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>CS0618;CS0612;CS0169;CS0414;CS0067;CS0108;CS0114</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Deep WinForms/theme coupling identified during the retarget spike: these display/render
-         classes reach into cYo.Common.Windows(.Forms) (the excluded WinForms presentation layer)
-         for control hosting or theme colors. Flagged as an open problem in retarget_spike_report.md
-         rather than mechanically stripped, since doing so would mean rewriting real logic. -->
     <Compile Remove="Display\ComicDisplay.cs" />
 
-    <!-- Not a WinForms issue: the client/server "remote library" feature (IO/Network) is a WCF
-         ServiceContract/ServiceHost subsystem. Same story as Common's SingleInstance.cs: WCF
-         self-hosting has no drop-in net8 equivalent without adopting CoreWCF. Flagged in
-         docs/retarget_spike_report.md as a real open problem, not stripped. -->
     <Compile Remove="IO\Network\ComicLibraryServer.cs" />
     <Compile Remove="IO\Network\ComicLibraryClient.cs" />
     <Compile Remove="IO\Network\IRemoteComicLibrary.cs" />
@@ -34,27 +22,11 @@
     <Compile Remove="IO\Network\RemoteComicBookProvider.cs" />
     <Compile Remove="NetworkManager.cs" />
 
-    <!-- Deeper-than-expected WinForms list-view coupling found during the sweep: these types
-         implement/consume IViewableItem and IColumn, which live in the excluded
-         cYo.Common.Windows.Forms project (WinForms ListView item-model plumbing, including
-         GDI+ header-drawing methods: genuine UI code, not core domain data). Flagged in
-         docs/retarget_spike_report.md rather than mechanically stripped.
-         By contrast, ItemViewConfig (Database/StacksConfig.cs, DisplayListConfig.cs) and
-         RendererImage (IO/MemoryOptimizedImage.cs) turned out to be plain, portable data/wrapper
-         types with no real WinForms dependency once their one live-UI-only member was dropped;
-         ported into Windows/Forms and Presentation below instead of excluded. -->
     <Compile Remove="Metadata\ComicBook\ComicBookMetadata.cs" />
     <Compile Remove="Metadata\ComicBook\ComicBookMetadataCollection.cs" />
     <Compile Remove="Metadata\ComicBook\ComicBookMetadataManager.cs" />
     <Compile Remove="Drawing\ViewItemRenderer.cs" />
 
-    <!-- Out of scope per docs/onboarding.md §15 ("WiFi-sync settings are out of scope entirely,
-         the feature doesn't exist in Paperbunkr"): the whole Sync/ subsystem (portable-device and
-         wireless sync) plus QueueManager.cs, which exists almost entirely to drive it, are excluded
-         rather than reworked. WirelessSyncProvider.cs also has its own WCF dependency
-         (CommunicationException) on top of being out of scope. Sync/ExtraSyncInformation.cs is
-         kept in: it turned out to be a plain POCO that ComicBook.cs (core domain model) stores a
-         reference to, not sync-orchestration logic. -->
     <Compile Remove="Sync\**\*.cs" />
     <Compile Include="Sync\ExtraSyncInformation.cs" />
     <Compile Remove="QueueManager.cs" />
@@ -71,13 +43,6 @@
     <PackageReference Include="bblanchon.PDFium.Win32" Version="148.0.7749" />
     <PackageReference Include="CSJ2K" Version="3.0.0" />
     <PackageReference Include="LibHeifSharp" Version="3.2.0" />
-    <!-- LibHeifSharp is only the managed P/Invoke wrapper: it ships no native libheif.dll, and
-         the LibHeifSharp project deliberately leaves sourcing that binary to the consumer. This
-         package (an unofficial, third-party prebuilt-binaries package, not published by the
-         libheif or LibHeifSharp maintainers) supplies runtimes/win-x64/native/libheif.dll, which
-         NativeInterop.RegisterResolver's runtimes/{rid}/native/ search path picks up the same way
-         it already does for bblanchon.PDFium.Win32's pdfium.dll above. Without this, HeifAvifImage
-         throws DllNotFoundException on every .heic/.avif page. -->
     <PackageReference Include="LibHeif.Native.win-x64" Version="1.15.1" />
     <PackageReference Include="MySqlConnector" Version="2.5.0" />
     <PackageReference Include="PDFiumSharpV2" Version="1.1.4" />
@@ -85,9 +50,6 @@
     <PackageReference Include="SharpZipLib" Version="1.4.2" />
     <PackageReference Include="System.Data.SqlClient" Version="4.9.0" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.11" />
-    <!-- EPUB parsing for Novel support (docs/superpowers/specs/
-         2026-08-09-novels-epub-pdf-support-design.md §4): MIT, actively maintained, gives
-         structured chapters/navigation/metadata without hand-rolling OPF/NCX XML parsing. -->
     <PackageReference Include="VersOne.Epub" Version="3.3.6" />
   </ItemGroup>
 
@@ -96,8 +58,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Test-only seams (e.g. SevenZipEngine.OnSessionComWork, the 7z COM-thread affinity probe
-         for the reader-pipeline rev-3 addenda, design §15 #1). -->
     <InternalsVisibleTo Include="Paperbunkr.App.Tests" />
   </ItemGroup>
 

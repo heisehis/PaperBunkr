@@ -5,10 +5,8 @@ using System.Text.Json.Nodes;
 
 namespace Paperbunkr.App.Theming.Motion;
 
-/// <summary>When a motion plays.</summary>
 public enum ThemeMotionTrigger
 {
-    /// <summary>When the element appears (a layout is shown, a screen is navigated to).</summary>
     Load,
     Hover,
     Focus,
@@ -18,14 +16,8 @@ public enum ThemeMotionTrigger
     Exit,
 }
 
-/// <summary>One keyframe: a position in the timeline (0..1) and the value of each animated property there. A property left out keeps its resting value.</summary>
 public sealed record ThemeMotionKeyframe(double At, double? Opacity, double? TranslateX, double? TranslateY, double? Scale, double? Rotate);
 
-/// <summary>
-/// A validated, named motion from a theme (design doc section 9.1): a timeline of keyframes over a closed set of properties - opacity,
-/// translation, uniform scale and rotation - with a duration, delay, easing and iteration count. There is no way to name an arbitrary
-/// property: anything outside this set refuses the motion, so a theme can never animate layout, colour resources or framework internals.
-/// </summary>
 public sealed record ThemeMotionDefinition(
     string Name,
     ThemeMotionTrigger Trigger,
@@ -61,7 +53,6 @@ public sealed record ThemeMotionDefinition(
 
     public bool AnimatesRotation => Keyframes.Any(k => k.Rotate is not null);
 
-    /// <summary>Motions an author can use by name without defining them. A theme may redefine any of these.</summary>
     public static IReadOnlyDictionary<string, ThemeMotionDefinition> Presets { get; } = new Dictionary<string, ThemeMotionDefinition>(StringComparer.Ordinal)
     {
         ["fadeIn"] = Preset("fadeIn", 220, new(0, 0, null, null, null, null), new(1, 1, null, null, null, null)),
@@ -72,7 +63,6 @@ public sealed record ThemeMotionDefinition(
     private static ThemeMotionDefinition Preset(string name, int ms, params ThemeMotionKeyframe[] keyframes) =>
         new(name, ThemeMotionTrigger.Load, TimeSpan.FromMilliseconds(ms), TimeSpan.Zero, "cubicOut", 1, false, keyframes, null);
 
-    /// <summary>Null when the definition cannot be used; <paramref name="diagnostics"/> then says why. Never throws.</summary>
     public static ThemeMotionDefinition? Parse(string name, JsonObject source, List<ThemeDiagnostic> diagnostics)
     {
         string path = $"motion.{name}";
@@ -207,8 +197,6 @@ public sealed record ThemeMotionDefinition(
             name, trigger, TimeSpan.FromMilliseconds(durationMs), TimeSpan.FromMilliseconds(delayMs), easing, iterations, continuous, keyframes,
             source["then"] is JsonValue thenValue && thenValue.TryGetValue(out string? then) && !string.IsNullOrWhiteSpace(then) ? then : null);
 
-        // A motion has to leave the element where the layout put it: fully opaque, unmoved, unscaled, unrotated. Otherwise a finished
-        // animation would leave a control half-faded or shifted for good, and a looping one would jump at each repeat.
         var last = keyframes[^1];
         if ((last.Opacity ?? 1) != 1 || (last.TranslateX ?? 0) != 0 || (last.TranslateY ?? 0) != 0 || (last.Scale ?? 1) != 1 || (last.Rotate ?? 0) % 360 != 0)
         {

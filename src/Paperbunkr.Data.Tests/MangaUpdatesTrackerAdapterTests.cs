@@ -182,7 +182,7 @@ public class MangaUpdatesTrackerAdapterTests : IDisposable
 
         Assert.True(result);
         Assert.NotNull(ratingBody);
-        Assert.Contains("\"rating\":9", ratingBody); // 4.5 * 2, 0.1-10.0 scale
+        Assert.Contains("\"rating\":9", ratingBody);
     }
 
     [Fact]
@@ -297,6 +297,17 @@ public class MangaUpdatesTrackerAdapterTests : IDisposable
     public void MangaUpdatesListMapper_MapsEveryReadingStatus(ReadingStatus status, long expectedListId)
     {
         Assert.Equal(expectedListId, MangaUpdatesListMapper.ToListId(status));
+    }
+
+    [Fact]
+    public void MangaUpdatesStatus_AddsVolumeOnlyWhenKnown()
+    {
+        var withVolume = MangaUpdatesTrackerAdapter.MangaUpdatesStatus(new TrackerPushPayload(ReadingStatus.Reading, 33, VolumeProgress: 4));
+        var without = MangaUpdatesTrackerAdapter.MangaUpdatesStatus(new TrackerPushPayload(ReadingStatus.Reading, 33));
+
+        Assert.Equal(33, withVolume["chapter"]);
+        Assert.Equal(4, withVolume["volume"]);
+        Assert.False(without.ContainsKey("volume"));
     }
 
     private static HttpResponseMessage JsonResponse(HttpStatusCode status, string json) => new(status)

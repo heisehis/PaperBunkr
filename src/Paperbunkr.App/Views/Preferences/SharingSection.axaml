@@ -10,10 +10,6 @@
              x:Class="Paperbunkr.App.Views.Preferences.SharingSection"
              x:DataType="vm:SharingSettingsViewModel">
 
-    <!-- Preferences -> Sharing (docs/superpowers/specs/2026-09-19-remote-library-sharing-design.md 9). Same section shell as
-         Acquisition/Automation: one ScrollViewer, SettingsRow rows, Pb* tokens only. Two groups: SHARE THIS LIBRARY (host) and
-         REMOTE LIBRARIES (client). Confirmations, the certificate re-trust and Relink are inline panels on the row, never modal
-         dialogs. Status is always text first; the badge colour only reinforces it. -->
     <UserControl.Styles>
         <Style Selector="Border.statusBadge">
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -46,7 +42,6 @@
             <TextBlock Text="Share part of this library with your other Paperbunkr installs over your home network or a VPN, and read theirs the same way. Everything is read-only, off by default, and needs a password. It only works while Paperbunkr is open, and it is not meant to be exposed to the public internet."
                        FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
 
-            <!-- ============================ HOST ============================ -->
             <StackPanel Tag="sharing.host" Spacing="6">
                 <TextBlock Classes="settingsGroupCaption" Text="SHARE THIS LIBRARY" />
 
@@ -68,7 +63,6 @@
                     <TextBlock Text="{Binding ClientsText}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <!-- The address to type on the other computer. Selectable so it can be copied; wraps when there are several. -->
                 <SelectableTextBlock Text="{Binding ConnectAddressText}" IsVisible="{Binding HasConnectAddress}" FontSize="13" FontWeight="SemiBold"
                                      TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,0,8"
                                      Foreground="{DynamicResource PbTextBrush}"
@@ -162,7 +156,6 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- ============================ REMOTE LIBRARIES ============================ -->
             <StackPanel Tag="sharing.remote" Spacing="10">
                 <TextBlock Classes="settingsGroupCaption" Text="REMOTE LIBRARIES" />
 
@@ -176,7 +169,6 @@
                             IsVisible="{Binding HasSources}" />
                 </StackPanel>
 
-                <!-- Add flow: 1) address + password  2) confirm the fingerprint, then the password is sent -->
                 <Border Classes="card" IsVisible="{Binding IsAddPanelOpen}" Padding="16">
                     <StackPanel Spacing="10">
                         <TextBlock Classes="cardHeading" Text="Add a remote library" />
@@ -247,7 +239,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Empty state: what this is, and the one action -->
                 <Border Classes="card" IsVisible="{Binding HasNoSources}" Padding="20">
                     <StackPanel Spacing="6" HorizontalAlignment="Left">
                         <fi:SymbolIcon Symbol="Globe" FontSize="{StaticResource PbIconSizeLg}" Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Left" />
@@ -276,7 +267,6 @@
                                     <TextBlock Text="{Binding Detail}" IsVisible="{Binding HasDetail}" TextWrapping="Wrap" MaxWidth="560"
                                                FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
 
-                                    <!-- Changed certificate: old vs new, explicit confirm (spec 6). Nothing has been fetched from the host. -->
                                     <Border IsVisible="{Binding IsCertificateChanged}" BorderBrush="{DynamicResource PbDangerBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12">
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="This computer's certificate changed" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource PbDangerBrush}" />
@@ -293,7 +283,6 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <!-- Password rejected / not saved -->
                                     <StackPanel IsVisible="{Binding NeedsPassword}" Spacing="6">
                                         <TextBlock Text="Enter the current sharing password" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -303,7 +292,6 @@
                                         <CheckBox IsChecked="{Binding SaveRowPassword}" Content="Remember it on this computer" />
                                     </StackPanel>
 
-                                    <!-- Host reset: relink keeps reading progress -->
                                     <Border IsVisible="{Binding IsHostChanged}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12">
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="This address is now a different library" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource PbAccentBrush}" />

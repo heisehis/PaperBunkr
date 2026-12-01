@@ -14,22 +14,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tracking.Adapters;
 
-/// <summary>
-/// Kitsu (kitsu.app) adapter (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-design.md's
-/// per-service pattern, extended to the 6th and last of the originally-scoped services - see
-/// docs/tracker-manga-ui-research.md §1.3) - GraphQL (<c>https://kitsu.app/api/graphql</c>), OAuth2
-/// password grant for login (<c>POST /api/oauth/token</c>, confirmed against Mihon's real
-/// <c>KitsuApi.kt</c>/<c>Kitsu.kt</c> source since Kitsu itself publishes no current API reference).
-///
-/// <para><b>Client credentials, deliberately not a per-user registration:</b> unlike AniList/
-/// MyAnimeList/Shikimori (each user registers their own OAuth app), Kitsu has no self-serve
-/// third-party app registration at all. Every open-source manga reader that supports Kitsu (Mihon,
-/// Komikku, and their forks) ships the same hardcoded <see cref="ClientId"/>/<see cref="ClientSecret"/>
-/// pair, confirmed live in Mihon's own public source - there is no alternative a Paperbunkr user could
-/// supply instead. Reusing them is a deliberate, user-approved call (2026-09-05), made with the
-/// understanding that these aren't Paperbunkr's own credentials and Kitsu could revoke or rate-limit
-/// them without notice, unlike every other tracker adapter in this file.</para>
-/// </summary>
 public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapter, ITrackerDetailedPush
 {
     private const string GraphQlEndpoint = "https://kitsu.app/api/graphql";
@@ -41,12 +25,6 @@ public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapte
     private readonly HttpClient _httpClient;
     private readonly string? _accessToken;
 
-    /// <param name="accessToken">The stored bearer token, read from <see cref="CredentialStore"/> by
-    /// the caller and passed in - same "no <see cref="PaperbunkrDbContext"/> in this shared signature"
-    /// rationale as <see cref="MyAnimeListTrackerAdapter"/>'s own <c>clientId</c> parameter. Unlike
-    /// MyAnimeList's search (a public endpoint needing only a Client ID), Kitsu's GraphQL API requires
-    /// a full bearer token for every call including search - confirmed from Mihon's own
-    /// <c>KitsuApi.search()</c>, which uses its authenticated client, not the plain one.</param>
     public KitsuTrackerAdapter(HttpClient httpClient, string? accessToken)
     {
         _httpClient = httpClient;
@@ -108,9 +86,6 @@ public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapte
         }
     }
 
-    /// <summary>Returns empty (not connected yet) rather than throwing when there's no stored token -
-    /// same "precondition, not a provider failure" idiom as <see cref="MyAnimeListTrackerAdapter"/>'s
-    /// own null-Client-ID case.</summary>
     public async Task<IReadOnlyList<MetadataSearchResult>> SearchAsync(string query, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(_accessToken) || string.IsNullOrWhiteSpace(query))
@@ -139,14 +114,6 @@ public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapte
     public async Task<bool> PushEntryAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken) =>
         (await PushEntryDetailedAsync(context, link, payload, cancellationToken).ConfigureAwait(false)).Success;
 
-    /// <summary>Same as <see cref="PushEntryAsync"/> but returns Kitsu's real error body instead of
-    /// collapsing every failure into a bare <see langword="false"/> - extends the detailed-error
-    /// pattern already shipped this session for MangaBaka/MangaDex to this adapter
-    /// (docs/superpowers/specs/2026-09-18-per-tracker-score-and-finish-date-design.md).
-    /// <see cref="Score"/>/<see cref="TrackerPushPayload.FinishDate"/> are only accepted by Kitsu's
-    /// **update** mutation, not create (confirmed against real Mihon/kitsu-server source) - a
-    /// series with no existing library entry yet always creates first (bare status/progress), then
-    /// immediately updates with the full payload including score/date.</summary>
     public async Task<(bool Success, string? ErrorDetail)> PushEntryDetailedAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken)
     {
         string? token = CredentialStore.Get(context, nameof(TrackingService.Kitsu), CredentialKind.OAuthAccessToken);
@@ -170,9 +137,6 @@ public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapte
                 return (false, createError);
             }
 
-            // Kitsu's create mutation doesn't accept rating/finishedAt at all - only chase the
-            // refetch-then-update round trip when this push actually means to touch one of those
-            // fields. An ordinary status/progress-only sync (both flags default false) is done here.
             if (!touchesScoreOrDate)
             {
                 return (true, null);
@@ -248,11 +212,6 @@ public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapte
         }
     }
 
-    /// <summary>Looks up this series' existing Kitsu library entry, if any - <see cref="PushEntryDetailedAsync"/>
-    /// uses just its id (to decide create vs. update), <see cref="GetEntryAsync"/> uses its status/
-    /// progress/rating/date too. One shared query serves both, same "one lookup, not two round trips"
-    /// precedent as <see cref="ShikimoriTrackerAdapter.FindExistingRateAsync"/>. Returns null (treat
-    /// as "create"/"nothing to compare") on any failure, not just a genuine "no entry yet".</summary>
     private async Task<KitsuLibraryEntryRefDto?> FindExistingLibraryEntryAsync(string token, string mangaId, CancellationToken cancellationToken)
     {
         const string query = """
@@ -291,13 +250,6 @@ public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapte
         return DetailedMutationResult(envelope, envelope?.Data?.LibraryEntry?.Create);
     }
 
-    /// <summary><paramref name="includeRating"/>/<paramref name="includeFinishedAt"/> control whether
-    /// the <c>rating</c>/<c>finishedAt</c> keys are present in the GraphQL variables at all - a
-    /// variable that's genuinely absent (not sent as JSON <c>null</c>) leaves the corresponding
-    /// <c>input</c> object field out of the completed mutation input per the GraphQL spec's variable-
-    /// coercion rules, so Kitsu's own resolver sees "field not provided" and leaves that field
-    /// untouched, same intent as the Dictionary-based omission already used in
-    /// <see cref="AniListTrackerAdapter"/>/<see cref="MangaBakaTrackerAdapter"/> for this same bug.</summary>
     private async Task<(bool Success, string? ErrorDetail)> UpdateLibraryEntryAsync(string token, string libraryEntryId, string status, int progress, int? rating, bool includeRating, string? finishedAt, bool includeFinishedAt, CancellationToken cancellationToken)
     {
         const string mutation = """
@@ -349,11 +301,6 @@ public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapte
             return false;
         }
 
-        // Kitsu can return HTTP 200 with either transport-level `errors`/`error` (checked above) or
-        // mutation-payload-level `errors` nested under the create/update result - confirmed from
-        // Mihon's own doc comment ("yes there are two different error attributes... it seems both are
-        // valid in different cases"). Both must be clear, and the mutation must have actually returned
-        // a created/updated entry id, for this to count as success.
         return result is { Errors: null or { Count: 0 }, LibraryEntry.Id: not null };
     }
 
@@ -401,11 +348,6 @@ public sealed class KitsuTrackerAdapter : ITrackerSearchProvider, ITrackerAdapte
     }
 }
 
-/// <summary><see cref="ReadingStatus"/> -&gt; Kitsu's <c>LibraryEntryStatusEnum</c> string. No
-/// dedicated re-reading status exists on this service (Mihon's own <c>getRereadingStatus()</c>
-/// returns -1, i.e. unsupported) - collapses into <c>CURRENT</c> (reading), same lossy-collapse
-/// precedent as <see cref="BangumiCollectionTypeMapper"/>/<see cref="MangaUpdatesListMapper"/>.
-/// </summary>
 public static class KitsuStatusMapper
 {
     public static string ToStatus(ReadingStatus status) => status switch
@@ -419,9 +361,6 @@ public static class KitsuStatusMapper
         _ => "PLANNED",
     };
 
-    /// <summary>Reverse of <see cref="ToStatus"/> - a pulled <c>CURRENT</c> always resolves to plain
-    /// <see cref="ReadingStatus.Reading"/>, never ReReading, same "collapsed on the push side already"
-    /// precedent as every other lossy-mapped service.</summary>
     public static ReadingStatus FromStatus(string? status) => status switch
     {
         "CURRENT" => ReadingStatus.Reading,
@@ -450,9 +389,6 @@ internal sealed class KitsuOAuthResponse
     public string? RefreshToken { get; set; }
 }
 
-/// <summary>Shared shape for every GraphQL response this adapter parses - Kitsu can carry a
-/// transport-level <see cref="Errors"/> array or a single <see cref="Error"/> object depending on
-/// failure kind (confirmed from Mihon's own DTOs), alongside <see cref="Data"/>.</summary>
 internal sealed class KitsuGraphQlEnvelope<T>
 {
     [JsonPropertyName("data")]

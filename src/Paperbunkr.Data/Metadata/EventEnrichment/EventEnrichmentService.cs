@@ -4,7 +4,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.EventEnrichment;
 
-/// <summary>Per-event transaction boundary shared by fill, comparison and undo. Never performs network I/O.</summary>
 public static class EventEnrichmentService
 {
     public static EventApplyResult Apply(PaperbunkrDbContext db, EventEnrichmentProposal proposal,

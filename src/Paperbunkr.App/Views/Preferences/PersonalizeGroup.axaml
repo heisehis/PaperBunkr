@@ -14,8 +14,6 @@
              x:DataType="vm:PersonalizeViewModel"
              ClipToBounds="False">
 
-    <!-- Appearance > Personalize (docs/superpowers/specs/2026-11-06-personalization-design.md): friendly controls over the accent override, the Global
-         corner-radius overrides and five personalization settings, with a live sample strip built from real controls. Every change applies live. -->
     <UserControl.Styles>
         <Style Selector="Button.swatch">
             <Setter Property="Width" Value="24" />
@@ -52,8 +50,6 @@
         <TextBlock Classes="pbTextMeta" Text="{Binding LookFileMessage}" IsVisible="{Binding HasLookFileMessage}" TextWrapping="Wrap" HorizontalAlignment="Right"
                    AutomationProperties.LiveSetting="Polite" />
 
-        <!-- Looks (docs/superpowers/specs/2026-11-06-looks-and-presets-design.md): corners, card depth, sidebar and ring in one click. Never the accent, fonts or text size. -->
-        <!-- 8 px in from the left so the first card's focus ring is not cut by the page's scroll viewport. -->
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="8,4,0,8">
             <ItemsControl Grid.Column="0" ItemsSource="{Binding PresetCards}">
                 <ItemsControl.ItemsPanel>
@@ -65,7 +61,6 @@
                                 Command="{Binding $parent[UserControl].((vm:PersonalizeViewModel)DataContext).ApplyPresetCommand}" CommandParameter="{Binding Name}"
                                 AutomationProperties.Name="{Binding AutomationName}" ToolTip.Tip="{Binding Description}">
                             <StackPanel Spacing="8">
-                                <!-- A tiny sample from the preset's own values: its corner and card shadow, and its ring. -->
                                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,4">
                                     <Border Width="30" Height="42" CornerRadius="{Binding SampleCorner}" BoxShadow="{Binding SampleShadow}"
                                             Background="{DynamicResource PbSurface3Brush}" />
@@ -86,12 +81,9 @@
             </StackPanel>
         </Grid>
 
-        <!-- The live preview card is its own control (PersonalizePreview), pinned in the Personalize tab's right pane
-             (docs/superpowers/specs/2026-11-09-theme-gallery-and-roster-design.md Q13). -->
         <Grid ColumnDefinitions="*">
             <StackPanel Grid.Column="0" Spacing="2">
 
-                <!-- Accent: presets, a custom colour, back to the theme's. One value with Customize's "All themes" accent. -->
                 <pref:SettingsRow Icon="Color" Title="Accent colour" Description="Used for selection, buttons and highlights. Reset uses the theme's own accent.">
                     <pref:SettingsRow.SettingsContent>
                         <StackPanel Spacing="6">
@@ -166,7 +158,6 @@
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
 
-                <!-- Moved here from the old FONT group: one value with the Preferences font setting. -->
                 <pref:SettingsRow Icon="TextFont" Title="Body font" Description="The font for everything except headings." IsVisible="{Binding HasLinks}">
                     <pref:SettingsRow.SettingsContent>
                         <StackPanel Spacing="6">
@@ -205,7 +196,6 @@
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
 
-                <!-- Moved here from Cover cosmetics ("Accent glow"): one value with the glow tier. Width is the Focus ring row above, strength is this one. -->
                 <pref:SettingsRow Icon="Color" Title="Ring strength" Description="How strongly a hovered or focused item glows. Normal is the default look." IsVisible="{Binding HasLinks}">
                     <pref:SettingsRow.SettingsContent>
                         <controls:SuggestBox IsStrict="True" Text="{Binding RingStrengthText}" Suggestions="{Binding RingStrengthOptions}" Width="160"

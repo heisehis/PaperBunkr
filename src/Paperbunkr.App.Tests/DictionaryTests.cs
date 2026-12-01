@@ -11,7 +11,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Offline and online dictionary (docs/superpowers/specs/2026-10-27-books-slice4b-dictionary-design.md), on hand-written WordNet-format samples.</summary>
 public class DictionaryTests : IDisposable
 {
     private const string NounData =
@@ -152,7 +151,7 @@ public class DictionaryTests : IDisposable
 
         Assert.Equal("mouse", lookup.Lookup("mice")!.Lemma);
         Assert.Equal(2, db.Entries("dog").Count);
-        Assert.Equal("a member of the genus Canis", db.Entries("dog")[0].Definition); // sense order kept
+        Assert.Equal("a member of the genus Canis", db.Entries("dog")[0].Definition);
     }
 
     private static byte[] BuildArchive(bool includeAdverbs = true)
@@ -257,7 +256,6 @@ public class DictionaryTests : IDisposable
     }
 }
 
-/// <summary>The popup's look-up state on <see cref="BookReaderScreenViewModel"/>.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookReaderDictionaryViewModelTests : IDisposable
 {
@@ -298,7 +296,6 @@ public class BookReaderDictionaryViewModelTests : IDisposable
         PaperbunkrDbContext.DatabasePathOverride = _dbPath;
         var vm = new BookReaderScreenViewModel(() => { })
         {
-            // Never the machine's real dictionary (the user's own download made "not downloaded yet" fail here).
             DictionaryData = new DictionaryDataService(Path.Combine(Path.GetTempPath(), $"paperbunkr_nodict_{Guid.NewGuid():N}.db")),
         };
         vm.LoadBook(1);

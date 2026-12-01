@@ -55,7 +55,6 @@ namespace cYo.Common.Drawing
 			{
 				using BinaryReader binaryReader = new BinaryReader(s);
 
-				// Validate JPEG SOI marker
 				if (binaryReader.ReadByte() != byte.MaxValue || binaryReader.ReadByte() != 0xD8)
 				{
 					return false;
@@ -68,7 +67,6 @@ namespace cYo.Common.Drawing
 						marker = binaryReader.ReadByte();
 					} while (marker == byte.MaxValue);
 
-					// Check for start of frame (SOF) markers that contain image dimensions
 					if (marker >= 0xC0 && marker <= 0xC3)
 					{
 						binaryReader.BaseStream.Seek(3, SeekOrigin.Current);
@@ -78,7 +76,6 @@ namespace cYo.Common.Drawing
 						return true;
 					}
 
-					// Skip unnecessary segments
 					int segmentLength = binaryReader.ReadUInt16BigEndian() - 2;
 					binaryReader.BaseStream.Seek(segmentLength, SeekOrigin.Current);
 				}

@@ -2,11 +2,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// Plugin API 4.5 manifest additions (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §D1 and §F): parsing and
-/// validating <c>&lt;Fields&gt;</c> and <c>&lt;Network&gt;</c>, normalising field values, matching hosts, and the engine blocking a plugin
-/// whose declaration is malformed - through the real manifest reader and a real <see cref="PluginEngine"/>.
-/// </summary>
 public sealed class PluginFieldsAndNetworkManifestTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "pb-fields-network-" + Guid.NewGuid().ToString("N"));
@@ -26,8 +21,6 @@ public sealed class PluginFieldsAndNetworkManifestTests : IDisposable
         File.WriteAllText(file, $"""<Plugin key="p" name="P">{body}</Plugin>""");
         return XmlPluginInitializer.ReadManifest(file) ?? throw new InvalidOperationException("manifest didn't parse");
     }
-
-    // ---- fields ----
 
     [Fact]
     public void Fields_parse_with_their_types_labels_and_storage_names()
@@ -79,8 +72,6 @@ public sealed class PluginFieldsAndNetworkManifestTests : IDisposable
     public void Values_are_normalised_to_their_stored_form(SmartListDataType type, string value, string? stored) =>
         Assert.Equal(stored, PluginFieldSchema.Normalize(type, value));
 
-    // ---- network ----
-
     [Fact]
     public void Network_hosts_parse_lower_cased_and_deduplicated()
     {
@@ -121,8 +112,6 @@ public sealed class PluginFieldsAndNetworkManifestTests : IDisposable
         Assert.Equal("No network access declared", PluginNetworkHosts.Describe(Array.Empty<string>()));
         Assert.Equal("Declared network access: a.com, *.b.com", PluginNetworkHosts.Describe(new[] { "a.com", "*.b.com" }));
     }
-
-    // ---- the engine ----
 
     private void WritePlugin(string key, string body)
     {

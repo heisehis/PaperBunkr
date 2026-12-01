@@ -15,47 +15,38 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>One release tile on the Releases shelf (docs/superpowers/specs/2026-09-20-weekly-pull-list-design.md, redesigned in 2026-09-21-wanted-screen-redesign-design.md).</summary>
 public sealed class ReleaseRowViewModel
 {
     public required int ReleaseId { get; init; }
     public required int SeriesId { get; init; }
     public required string Title { get; init; }
 
-    /// <summary>The publisher, when it is known (the day header already says when).</summary>
     public string? Subtitle { get; init; }
     public RemoteCoverSource Cover { get; init; } = new(null);
 
-    /// <summary>The series is followed: this release becomes an Upcoming want on its own.</summary>
     public bool IsFollowed { get; init; }
 
-    /// <summary>This issue is already wanted, downloading or owned, so there is nothing to request.</summary>
     public bool IsTaken { get; init; }
 
-    /// <summary>The user hid this release; only shown while "Show hidden" is on.</summary>
     public bool IsHidden { get; init; }
     public bool CanHide => !IsHidden;
 
     public bool CanFollow => !IsFollowed && !IsHidden;
     public bool CanRequest => !IsTaken && !IsHidden;
 
-    /// <summary>The tile's one visible button: Request while there is something to request, otherwise Follow while the series isn't followed.</summary>
     public bool PrimaryIsRequest => CanRequest;
     public bool PrimaryIsFollow => !CanRequest && CanFollow;
 
-    /// <summary>Follow also lives in the overflow menu when Request holds the button.</summary>
     public bool MenuHasFollow => CanRequest && CanFollow;
 
     public string StatusText => IsHidden ? "Hidden" : IsTaken ? "Wanted" : IsFollowed ? "Following" : string.Empty;
     public bool HasStatus => IsHidden || IsTaken || IsFollowed;
 
-    /// <summary>Final order cutoff, when Metron knows it (docs/superpowers/specs/2026-09-23-metron-api-utilization-design.md) - the date shops must lock in orders by, distinct from the release's own store date.</summary>
     public DateTime? FocDate { get; init; }
     public string? FocDateText => FocDate is { } d ? $"FOC {d:MMM d}" : null;
     public bool HasFocDate => FocDate is not null;
 }
 
-/// <summary>One store date of the viewed week with its releases.</summary>
 public sealed class ReleaseDayViewModel
 {
     public required DateTime Date { get; init; }
@@ -64,14 +55,12 @@ public sealed class ReleaseDayViewModel
     public string CountText => Rows.Count == 1 ? "1 release" : $"{Rows.Count} releases";
 }
 
-/// <summary>A cell of the month calendar: Avalonia's own Calendar can't decorate days, so this is a small custom grid.</summary>
 public sealed class CalendarDayViewModel
 {
     public required DateTime Date { get; init; }
     public bool InMonth { get; init; }
     public bool IsToday { get; init; }
 
-    /// <summary>The day is inside the week the shelf is showing.</summary>
     public bool IsInWeek { get; init; }
     public bool HasReleases { get; init; }
     public bool HasFollowed { get; init; }
@@ -88,40 +77,30 @@ public sealed partial class WantedScreenViewModel
 
     public bool HasNoReleases => ReleaseDays.Count == 0;
 
-    /// <summary>The Monday of the week the shelf shows.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ReleaseWeekLabel), nameof(ReleaseWeekCaption), nameof(IsViewingThisWeek))]
     private DateTime _releaseWeekStart;
 
-    /// <summary>The first day of the month the calendar popup shows.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CalendarTitle))]
     private DateTime _calendarMonth;
 
     [ObservableProperty] private bool _isCalendarOpen;
 
-    /// <summary>A week outside the cached window is being fetched.</summary>
     [ObservableProperty] private bool _isReleasesLoading;
 
-    /// <summary>The last on-demand fetch failed; the week says so instead of looking empty.</summary>
     [ObservableProperty] private bool _releaseLoadFailed;
 
-    /// <summary>The number of releases in the viewed week (after the filters).</summary>
     [ObservableProperty] private int _releaseCount;
 
-    /// <summary>"All publishers" or one publisher's name; a text value for the suggest box.</summary>
     [ObservableProperty] private string _releasePublisherText = AllPublishers;
 
     [ObservableProperty] private bool _releasesFollowedOnly;
 
-    /// <summary>Also list the releases the user hid, each with a Restore button.</summary>
     [ObservableProperty] private bool _releasesShowHidden;
 
-    /// <summary>Every publisher seen in the cached list, plus "All publishers" first.</summary>
     [ObservableProperty] private IReadOnlyList<string> _releasePublisherNames = new[] { AllPublishers };
 
-    /// <summary>Why the week is empty, when it is.</summary>
     [ObservableProperty] private string _releasesEmptyText = string.Empty;
 
-    /// <summary>"Metron · updated 2h ago".</summary>
     [ObservableProperty] private string _releaseFreshnessText = string.Empty;
 
     public string ReleaseWeekLabel => WeekLabel(ReleaseWeekStart);
@@ -169,7 +148,6 @@ public sealed partial class WantedScreenViewModel
             ReleasePublisherNames = names;
         }
 
-        // Which Metron series the user follows (a ComicVine series counts through its cross-reference), and which numbers of them are already wanted or owned.
         var followed = new Dictionary<int, WatchedSeries>();
         var tracked = new Dictionary<int, WatchedSeries>();
         foreach (var watched in context.WatchedSeries.AsNoTracking().ToList())
@@ -234,7 +212,6 @@ public sealed partial class WantedScreenViewModel
             }));
         }
 
-        // A scheduled refresh replaces the whole cache, so the weeks fetched on demand before it are gone and may be fetched again.
         var settings = context.GetOrCreateAcquisitionSettings();
         if (settings.PullListRefreshedAt != _releasesRefreshedAt)
         {
@@ -246,7 +223,6 @@ public sealed partial class WantedScreenViewModel
         var weekEnd = weekStart.AddDays(6);
         var weekRows = rows.Where(r => r.Date >= weekStart && r.Date <= weekEnd).ToList();
 
-        // Only touch the shelf when the week's content changed: a download ticking along elsewhere refreshes this screen every second.
         string signature = weekStart.Ticks + "|" + string.Join(",", weekRows.Select(r => $"{r.Row.ReleaseId}:{r.Row.IsTaken}:{r.Row.IsFollowed}:{r.Row.IsHidden}"));
         if (signature != _releaseSignature)
         {
@@ -304,7 +280,7 @@ public sealed partial class WantedScreenViewModel
 
     private static DateTime WeekStart(DateTime date)
     {
-        int offset = ((int)date.DayOfWeek + 6) % 7; // Monday = 0
+        int offset = ((int)date.DayOfWeek + 6) % 7;
         return date.Date.AddDays(-offset);
     }
 
@@ -328,7 +304,6 @@ public sealed partial class WantedScreenViewModel
         };
     }
 
-    /// <summary>Whether a week is worth fetching on demand: it reaches outside the window the background refresh keeps, and hasn't been fetched since that refresh.</summary>
     private bool NeedsWeekFetch(DateTime weekStart)
     {
         var today = _today().Date;
@@ -336,7 +311,6 @@ public sealed partial class WantedScreenViewModel
         return !covered && !_fetchedWeeks.Contains(weekStart);
     }
 
-    /// <summary>Shows a week; when it lies outside the cached window its releases are fetched (once) and the shelf fills in when they arrive.</summary>
     private async Task GoToWeekAsync(DateTime weekStart)
     {
         _weekFetch?.Cancel();
@@ -409,7 +383,6 @@ public sealed partial class WantedScreenViewModel
         BuildCalendar(_today());
     }
 
-    /// <summary>Jumps the shelf to the week of a calendar day. Deferred a tick: the day's button sits in the popup this closes and in the grid this rebuilds.</summary>
     [RelayCommand]
     private async Task PickDateAsync(CalendarDayViewModel day)
     {
@@ -418,7 +391,6 @@ public sealed partial class WantedScreenViewModel
         await GoToWeekAsync(WeekStart(day.Date));
     }
 
-    /// <summary>The watched series a release belongs to, tracking its Metron series first when the user hasn't yet (its info was cached with the list).</summary>
     private static WatchedSeries TrackForRelease(PaperbunkrDbContext context, PullListRelease release, bool follow)
     {
         var existing = context.WatchedSeries.AsEnumerable().FirstOrDefault(w => PullListService.ListSeriesIdFor(context, w, release.Provider) == release.SeriesId);

@@ -9,7 +9,6 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The reader's info panel (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #28): what it shows, the collapsed summary, its key and its callbacks.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderInfoPanelTests : IDisposable
 {
@@ -82,8 +81,6 @@ public class ReaderInfoPanelTests : IDisposable
         return issue;
     }
 
-    // ===== The builder =====
-
     [Fact]
     public void Builder_MakesTheSeriesLine_CreditsAndDistinctNames()
     {
@@ -93,7 +90,7 @@ public class ReaderInfoPanelTests : IDisposable
         Assert.Equal("Part Three", model.Title);
         var writer = Assert.Single(model.Credits);
         Assert.Equal("Writer", writer.Role);
-        Assert.Equal("Ann Author, Bo Writer", writer.Names);       // split, trimmed, the repeated name dropped
+        Assert.Equal("Ann Author, Bo Writer", writer.Names);
         Assert.Equal(new[] { "Nova", "Rook" }, model.Characters);
         Assert.True(model.HasCredits);
         Assert.False(model.HasTeams);
@@ -130,8 +127,6 @@ public class ReaderInfoPanelTests : IDisposable
         Assert.Equal("Big Two · Vertigo · 2024", model.PublisherLine);
     }
 
-    // ===== The view model =====
-
     [Fact]
     public void Load_FillsThePanel_ClosedAndWithTheSummaryCollapsed()
     {
@@ -145,7 +140,7 @@ public class ReaderInfoPanelTests : IDisposable
         Assert.Equal(new[] { "Superhero" }, info.Model.Genres);
         Assert.Equal(new[] { "event" }, info.Model.Tags);
         Assert.True(info.Model.HasSummary);
-        Assert.False(info.IsSummaryExpanded);                      // a summary can spoil
+        Assert.False(info.IsSummaryExpanded);
         Assert.True(info.IsSummaryCollapsed);
 
         info.ShowSummaryCommand.Execute(null);
@@ -211,8 +206,6 @@ public class ReaderInfoPanelTests : IDisposable
         Assert.Contains(vm.BuildPaletteEntries(), e => e.Title.StartsWith("Info panel"));
         Assert.Equal([InputBinding.ForKey(Key.I)], vm.Input.GetBindings(InputActionIds.ToggleInfoPanel));
     }
-
-    // ===== On screen =====
 
     [Fact]
     public void PressingI_TogglesThePanel_OnTheRealScreen()

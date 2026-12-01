@@ -3,7 +3,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.Gcd;
 
-/// <summary>Event chronology prefers GCD on-sale dates for matched issues (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4).</summary>
 public class GcdChronologyTests : GcdLibraryDb
 {
     private int AddEvent(string name, IEnumerable<Issue> members)

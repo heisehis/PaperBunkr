@@ -1,7 +1,3 @@
-// Duplicate Finder - Library hook (docs/superpowers/specs/2026-08-24-plugin-api-v2-design.md §5/§7).
-// Paperbunkr's Library grid has no multi-selection model (unlike CE), so Books is normally a
-// single right-clicked issue here - this compares each book in Books against the WHOLE library
-// (not just within Books itself, which would never find anything with a single-item selection).
 var library = Environment.App.GetLibraryBooks().ToList();
 var duplicateGroups = new List<string>();
 

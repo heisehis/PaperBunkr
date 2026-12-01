@@ -10,11 +10,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Which metadata field a vocabulary list is for. One entry per editable field that offers
-/// autocomplete / a dropdown in the Issue Properties + Bulk editors
-/// (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md §3.1).
-/// </summary>
 public enum VocabField
 {
     Title, AlternateSeries, StoryArc, SeriesGroup,
@@ -23,11 +18,6 @@ public enum VocabField
     Genre, Tags, Characters, Teams, MainCharacterOrTeam, Locations,
 }
 
-/// <summary>
-/// The per-field candidate lists produced by <see cref="MetadataVocabularyService.Build"/> -
-/// sorted, deduped, never null. Indexing an absent field yields an empty list, so a partially
-/// built (or <see cref="Empty"/>) vocabulary never breaks a binding.
-/// </summary>
 public sealed class MetadataVocabulary
 {
     private readonly IReadOnlyDictionary<VocabField, IReadOnlyList<string>> _lists;
@@ -40,25 +30,12 @@ public sealed class MetadataVocabulary
     public IReadOnlyList<string> this[VocabField field] =>
         _lists.TryGetValue(field, out var list) ? list : Array.Empty<string>();
 
-    /// <summary>Every field empty - what the editors bind to until the background build lands.</summary>
     public static MetadataVocabulary Empty { get; } =
         new(new Dictionary<VocabField, IReadOnlyList<string>>());
 }
 
-/// <summary>
-/// Builds autocomplete/dropdown vocabularies from the whole library, matching CE's
-/// <c>DefaultLists.GetComicFieldList</c> behaviour (distinct values across every book), merged
-/// with Paperbunkr's shipped static catalogs for Format / Age Rating / Book Age / Language
-/// (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md §3.1).
-///
-/// Pure function of its <see cref="PaperbunkrDbContext"/> argument - no shared state - so it is
-/// safe to call from a background thread; both editors do exactly that in their <c>Load</c>.
-/// </summary>
 public static class MetadataVocabularyService
 {
-    /// <summary>List-typed fields (comma-separated) - split into individual tokens before dedup so
-    /// the candidate list is names, not prior comma-strings. Mirrors <c>BulkFieldRegistry</c>'s own
-    /// <c>isList: true</c> set.</summary>
     private static readonly HashSet<VocabField> ListFields = new()
     {
         VocabField.Writer, VocabField.Penciller, VocabField.Inker, VocabField.Colorist,
@@ -143,9 +120,6 @@ public static class MetadataVocabularyService
             lists.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<string>)kv.Value));
     }
 
-    /// <summary>Culture labels for the Language dropdown: <c>"English — en"</c>. The metadata
-    /// editors store the bare ISO code (see <c>LanguageNormalizer</c>), so the label carries both
-    /// the readable name and the code the normalizer maps back to.</summary>
     private static IEnumerable<string> NeutralCultureLabels() =>
         CultureInfo.GetCultures(CultureTypes.NeutralCultures)
             .Where(c => !string.IsNullOrEmpty(c.Name) && !string.IsNullOrEmpty(c.TwoLetterISOLanguageName))

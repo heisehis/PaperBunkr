@@ -5,9 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Two library entries pointing at ONE file - what an organize that raced the folder watcher, a rescan or a restore can leave behind.
-/// Removing one of them used to send the shared file to the Recycle Bin, so the entry that was kept lost its file. Also: removing entries but
-/// keeping the file, and folding same-file entries together without touching any file.</summary>
 public sealed class SharedFileRemovalTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"paperbunkr_shared_file_{Guid.NewGuid():N}");
@@ -56,21 +53,21 @@ public sealed class SharedFileRemovalTests : IDisposable
 
         using (var context = NewContext())
         {
-            LibraryDeletionHelper.RemoveIssue(context, context.Issues.Find(second)!);     // deleteFile = true: the normal "Delete"
+            LibraryDeletionHelper.RemoveIssue(context, context.Issues.Find(second)!);
             context.SaveChanges();
         }
 
-        Assert.True(File.Exists(path));                                                     // the kept entry's file was NOT recycled
+        Assert.True(File.Exists(path));
         using var verify = NewContext();
         Assert.Equal(new[] { first }, verify.Issues.Select(i => i.Id).ToList());
-        Assert.Empty(verify.RemovedFilePaths);                                              // and the path is not on the "do not re-import" list
+        Assert.Empty(verify.RemovedFilePaths);
     }
 
     [Fact]
     public void RemovingAnEntryButKeepingItsFile_LeavesTheFile_AndRemembersToIgnoreThePath()
     {
         string path = RealFile();
-        TwoEntriesForOneFile(RealFile("Other.cbz"));      // just gives the library a series
+        TwoEntriesForOneFile(RealFile("Other.cbz"));
         int lone;
         using (var context = NewContext())
         {
@@ -130,7 +127,7 @@ public sealed class SharedFileRemovalTests : IDisposable
         using (var seed = NewContext())
         {
             var list = new ReadingList { Name = "Arc", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
-            list.Items.Add(new ReadingListItem { IssueId = second, SortOrder = 0 });          // the SECOND entry is the one in a list
+            list.Items.Add(new ReadingListItem { IssueId = second, SortOrder = 0 });
             seed.ReadingLists.Add(list);
             seed.Issues.Find(first)!.LastPageRead = 0;
             seed.Issues.Find(second)!.LastPageRead = 7;
@@ -147,7 +144,7 @@ public sealed class SharedFileRemovalTests : IDisposable
         Assert.True(File.Exists(path));
         using var verify = NewContext();
         var kept = Assert.Single(verify.Issues);
-        Assert.Equal(second, kept.Id);                                                       // the entry that was in a list survives
+        Assert.Equal(second, kept.Id);
         Assert.Equal(kept.Id, Assert.Single(verify.ReadingListItems).IssueId);
         Assert.Empty(verify.RemovedFilePaths);
         Assert.Contains("Merged 1 extra entry", result.ToString());
@@ -160,7 +157,6 @@ public sealed class SharedFileRemovalTests : IDisposable
         var (first, second) = TwoEntriesForOneFile(path);
         using (var seed = NewContext())
         {
-            // Both entries are in list A (the keeper by being in MORE lists); only the doomed one is in list B and has progress.
             var a = new ReadingList { Name = "A", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
             a.Items.Add(new ReadingListItem { IssueId = first, SortOrder = 0 });
             a.Items.Add(new ReadingListItem { IssueId = second, SortOrder = 1 });
@@ -182,10 +178,10 @@ public sealed class SharedFileRemovalTests : IDisposable
 
         using var verify = NewContext();
         var kept = Assert.Single(verify.Issues);
-        Assert.Equal(first, kept.Id);                                                        // in three lists vs. one
-        Assert.Equal(9, kept.LastPageRead);                                                  // the furthest progress moved over
+        Assert.Equal(first, kept.Id);
+        Assert.Equal(9, kept.LastPageRead);
         Assert.Equal(4.5f, kept.Rating);
-        Assert.Equal(3, verify.ReadingListItems.Count(i => i.IssueId == first));            // no list lost the comic and none got it twice
+        Assert.Equal(3, verify.ReadingListItems.Count(i => i.IssueId == first));
     }
 
     [Fact]

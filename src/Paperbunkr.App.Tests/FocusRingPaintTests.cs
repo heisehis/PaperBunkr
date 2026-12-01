@@ -8,10 +8,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The app-wide keyboard focus ring really paints outside a plain Button. A Button clips to its own bounds and Avalonia clips an adorner to its adorned element's clip, so the ring (drawn outside the
-/// control) used to shrink to a corner speck on every plain button, such as the Insights tabs and the Home carousel. Checked on pixels, because the ring is invisible to every layout-level check.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FocusRingPaintTests
 {
@@ -39,11 +35,9 @@ public class FocusRingPaintTests
             RunLayout(window);
             var after = window.CaptureRenderedFrame()!;
 
-            // Two pixels outside the left edge, halfway down: black before focus, ring colour after.
             int x = (int)bounds.X - 2;
             int y = (int)(bounds.Y + (bounds.Height / 2));
             Assert.NotEqual(PixelAt(before, x, y), PixelAt(after, x, y));
-            // And above the top edge, so the ring is not just a side strip.
             int topX = (int)(bounds.X + (bounds.Width / 2));
             Assert.NotEqual(PixelAt(before, topX, (int)bounds.Y - 2), PixelAt(after, topX, (int)bounds.Y - 2));
             window.Close();
@@ -58,7 +52,6 @@ public class FocusRingPaintTests
             using var styles = AppStyles();
             using var tokens = AppResources();
             var theme = new Avalonia.Themes.Fluent.FluentTheme();
-            // A header row above a scrolling list; the focused button is then scrolled up out of the list, to where the header is.
             var content = new StackPanel { Spacing = 20 };
             Button? target = null;
             for (int i = 0; i < 12; i++)
@@ -87,18 +80,15 @@ public class FocusRingPaintTests
                 var spot = target.TranslatePoint(default, window)!.Value;
                 int x = (int)spot.X - 2;
                 int y = (int)(spot.Y + (target.Bounds.Height / 2));
-                Assert.NotEqual(0xFF000000u, PixelAt(inView, x, y));            // sanity: the ring is there while the button is on screen
+                Assert.NotEqual(0xFF000000u, PixelAt(inView, x, y));
 
-                // Scroll the list until the button is half above it. The part of the ring that falls over the header must not be drawn.
                 scroller.Offset = new Vector(0, 15);
                 RunLayout(window);
                 var partlyOut = window.CaptureRenderedFrame()!;
                 var now = target.TranslatePoint(default, window)!.Value;
                 double listTop = scroller.TranslatePoint(default, window)!.Value.Y;
                 Assert.True(now.Y < listTop && now.Y + target.Bounds.Height > listTop, $"the button is partly above the list (button top {now.Y}, list top {listTop})");
-                // Just above the list's top edge, level with the button's left stroke: header territory.
                 Assert.Equal(0xFF000000u, PixelAt(partlyOut, Math.Max(0, (int)now.X - 2), (int)listTop - 6));
-                // And the part inside the list is still ringed.
                 Assert.NotEqual(0xFF000000u, PixelAt(partlyOut, Math.Max(0, (int)now.X - 2), (int)listTop + 10));
                 window.Close();
             }

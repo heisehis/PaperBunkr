@@ -3,10 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>AddImageQualitySettings</c> migration (docs/superpowers/specs/2026-09-26-comic-reader-image-quality-design.md): the auto-levels, sharpen and auto-crop defaults, the two per-issue overrides and
-/// the <c>PageCropOverrides</c> table. <c>Down</c> is a deliberate no-op, so only the migrate-to-HEAD defaults and the round trip are asserted.
-/// </summary>
 public class AddImageQualitySettingsMigrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_image_quality_migration_test_{Guid.NewGuid():N}.db");

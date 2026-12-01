@@ -6,9 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>The role-detection UI (docs/superpowers/specs/2026-09-25-reading-list-role-detection-design.md, section 6): the "Detect roles"
-/// action on an event and on a reading list, the suggestion chip's Accept / Dismiss, clearing a detected role, and the guarantee that a
-/// role picked by hand is marked as the user's.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class RoleDetectionUiTests : IDisposable
 {
@@ -67,16 +64,12 @@ public class RoleDetectionUiTests : IDisposable
         return storyEvent.Id;
     }
 
-    /// <summary>The event's page on the Continuity screen (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md), with
-    /// a synchronous overview runner and no GCD extract so nothing leaves the test thread.</summary>
     private static EventPageViewModel OpenEvent(int eventId)
     {
         var screen = new ContinuityScreenViewModel(runner: work => Task.FromResult(work()), openGcd: () => null);
         screen.LoadEvent(eventId);
         return screen.EventPage;
     }
-
-    // -- events --
 
     [Fact]
     public void DetectRolesOnAnEvent_OffersASuggestion_ForAMemberWhoseDefaultCoreCannotBeToldFromAChoice()
@@ -90,7 +83,7 @@ public class RoleDetectionUiTests : IDisposable
         var row = vm.Members[0];
         Assert.True(row.HasRoleSuggestion);
         Assert.Contains("Prologue", row.SuggestionText);
-        Assert.Equal(EventMembershipRole.Core, row.SelectedRole);              // nothing was changed behind the user's back
+        Assert.Equal(EventMembershipRole.Core, row.SelectedRole);
         Assert.False(vm.Members[1].HasRoleSuggestion);
     }
 
@@ -186,7 +179,6 @@ public class RoleDetectionUiTests : IDisposable
         Assert.Equal(EventMembershipRole.Core, verify.EventMemberships.Single().Role);
     }
 
-    /// <summary>Both edited screens still load their compiled XAML with the new role chips, tooltip and menu items (a build alone does not prove it).</summary>
     [Fact]
     public void TheEditedScreens_StillConstruct_WithRoleRowsOnScreen()
     {
@@ -203,7 +195,6 @@ public class RoleDetectionUiTests : IDisposable
         reading.List.DetectRolesCommand.Execute(null);
         TestDispatcher.Drain();
 
-        // The redesigned page's chrome reads app tokens (App.axaml isn't loaded headless) - add any missing, as the other view tests do.
         var resources = Avalonia.Application.Current!.Resources;
         var tokens = new Dictionary<string, object>
         {
@@ -211,8 +202,6 @@ public class RoleDetectionUiTests : IDisposable
             ["PbMotionExitEase"] = new Avalonia.Animation.Easings.CubicEaseIn(),
             ["PbMotionMoveEase"] = new Avalonia.Animation.Easings.CubicEaseInOut(),
             ["PbMotionSpring"] = new Paperbunkr.App.Theming.Motion.DampedSpringEasing(),
-            // Motion is pinned instant: these tests check states, and a real-window test earlier in the run leaves real durations in the
-            // shared app resources (a transition caught mid-flight then reads as the wrong colour).
             ["PbMotionFast"] = TimeSpan.Zero,
             ["PbMotionStandard"] = TimeSpan.Zero,
             ["PbMotionLarge"] = TimeSpan.Zero,
@@ -253,8 +242,6 @@ public class RoleDetectionUiTests : IDisposable
             }
         }
     }
-
-    // -- reading lists --
 
     private static int SeedList(params int[] issueIds)
     {
@@ -333,7 +320,6 @@ public class RoleDetectionUiTests : IDisposable
 
 internal static class RoleTestExtensions
 {
-    /// <summary>Picks a role the way the row's editor does: through the selected option, which is what marks it as the user's own.</summary>
     public static void SetRoleForTest(this ReadingListItemRowViewModel row, EventMembershipRole role) =>
         row.SelectedRoleOption = ReadingListItemRowViewModel.RoleOptions.First(o => o.Role == role);
 }

@@ -4,14 +4,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// DjVu pages decode through DjVuLibre's command-line tools, which the engine (ported as-is from
-/// CE) runs out of <c>Resources\</c> next to the Engine assembly: <c>djvm.exe</c> lists the pages
-/// (<see cref="DjvuComicProvider"/>, whose <c>IsValid</c> gates provider registration),
-/// <c>ddjvu.exe</c> renders one (<see cref="DjVuImage.GetBitmap"/>), <c>c44.exe</c> encodes one
-/// (<see cref="DjVuImage.SaveDjVu"/>). These tests open a real .djvu through the same
-/// <see cref="PageDecodeCore"/> path the reader and cover generation use.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class DjvuDecodeTests : IDisposable
 {
@@ -70,17 +62,12 @@ public class DjvuDecodeTests : IDisposable
         using var bitmap = DjVuImage.GetBitmap(_djvuPath, 1);
 
         Assert.Equal(ExpectedRenderSize, bitmap.Size);
-        // Page 2 of the fixture is SteelBlue (70,130,180); c44 is lossy, so allow some drift.
         var center = bitmap.GetPixel(bitmap.Width / 2, bitmap.Height / 2);
         Assert.InRange(center.R, 50, 90);
         Assert.InRange(center.G, 110, 150);
         Assert.InRange(center.B, 160, 200);
     }
 
-    /// <summary>
-    /// ddjvu's <c>-size=WxH</c> (CE's <c>EngineConfiguration.DjVuSizeLimit</c>, default 2000x2000)
-    /// scales the page to fit that box, keeping its aspect ratio - up as well as down.
-    /// </summary>
     private static System.Drawing.Size ExpectedRenderSize
     {
         get

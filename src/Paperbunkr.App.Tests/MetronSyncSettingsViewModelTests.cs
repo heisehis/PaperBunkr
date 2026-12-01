@@ -8,10 +8,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Preferences → Connections → Metron account (docs/superpowers/specs/2026-10-05-metron-account-sync-design.md): the switches
-/// persist, everything starts off, and the buttons report what happened. The sync itself is covered in Data.Tests.
-/// </summary>
 public sealed class MetronSyncSettingsViewModelTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_metron_prefs_{Guid.NewGuid():N}.db");
@@ -34,7 +30,6 @@ public sealed class MetronSyncSettingsViewModelTests : IDisposable
 
     private PaperbunkrDbContext Db() => new(_options);
 
-    // The activity service is given a no-op recorder: its default writes each finished job to the real library database.
     private MetronSyncSettingsViewModel Vm() => new(Db, new ActivityService(action => action(), _ => { }),
         createSync: factory => _hasLogin ? new MetronAccountSync(factory, _account) : null,
         runInBackground: work => work());
@@ -45,7 +40,6 @@ public sealed class MetronSyncSettingsViewModelTests : IDisposable
         return context.GetOrCreateAppSettings();
     }
 
-    /// <summary>An empty account that only records which calls were made.</summary>
     private sealed class Account : IMetronAccount
     {
         public List<string> Calls { get; } = new();
@@ -118,7 +112,7 @@ public sealed class MetronSyncSettingsViewModelTests : IDisposable
 
         vm.IsEnabled = true;
         vm.IsEnabled = false;
-        vm.Refresh();                                            // re-reading the settings is not the user flipping the switch
+        vm.Refresh();
 
         Assert.Equal(new[] { true, false }, switched);
     }
@@ -186,12 +180,11 @@ public sealed class MetronSyncSettingsViewModelTests : IDisposable
             context.SaveChanges();
         }
 
-        vm.SyncReading = true;                                      // watermark jumps to the newest read
+        vm.SyncReading = true;
         Assert.True(Settings().MetronSyncReadingEventId > 0);
 
         await vm.SendReadingHistoryCommand.ExecuteAsync(null);
 
-        // Rewound to 0, then the run walked forward again past the one read (it has no Metron id, so nothing was sent).
         Assert.Equal("Nothing to send", vm.StatusText);
     }
 
@@ -212,7 +205,7 @@ public sealed class MetronSyncSettingsViewModelTests : IDisposable
         var task = Assert.Single(ScheduledTaskCatalog.All, t => t.Id == ScheduledTaskCatalog.MetronSync);
         Assert.Equal(ScheduledTaskCatalog.All.Count, ScheduledTaskCatalog.All.Select(t => t.Priority).Distinct().Count());
         Assert.Equal(TimeSpan.FromHours(1), task.DefaultInterval);
-        Assert.False(task.DefaultEnabled);                       // the master switch turns it on
+        Assert.False(task.DefaultEnabled);
 
         string result = await MetronAccountSyncRunner.RunScheduledAsync(Db, handle: null, CancellationToken.None);
 

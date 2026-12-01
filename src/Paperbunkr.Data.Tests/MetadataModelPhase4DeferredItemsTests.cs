@@ -7,11 +7,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Verifies the <c>MetadataModelPhase4DeferredItems</c> migration and the resolvers built on its
-/// new tables (docs/superpowers/specs/2026-08-27-metadata-model-phase4d-4g "deferred items") -
-/// purely additive schema (three new tables).
-/// </summary>
 public class MetadataModelPhase4DeferredItemsTests : IDisposable
 {
     private const string PriorMigration = "20260827193943_MetadataModelPhase4dEventRelations";
@@ -85,7 +80,6 @@ public class MetadataModelPhase4DeferredItemsTests : IDisposable
         EventSuggestionResolver.Restore(context, storyEvent.Id, issue.Id);
         Assert.Single(EventSuggestionResolver.GetSuggestions(context, storyEvent.Id));
 
-        // Cascade from the issue side.
         EventSuggestionResolver.Dismiss(context, storyEvent.Id, issue.Id);
         context.Issues.Remove(context.Issues.Find(issue.Id)!);
         context.SaveChanges();
@@ -199,7 +193,6 @@ public class MetadataModelPhase4DeferredItemsTests : IDisposable
         Assert.Equal("Test-Verse (continuity)", list.Name);
         Assert.Equal(ReadingListType.PublicationOrder, list.Type);
         Assert.Equal(2, list.Items.Count);
-        // Beta (1985) comes before Alpha (1990) - publication order, not series-name order.
         Assert.Equal(s2.Id, context.ReadingListItems.OrderBy(i => i.SortOrder).First().Issue!.SeriesId);
     }
 

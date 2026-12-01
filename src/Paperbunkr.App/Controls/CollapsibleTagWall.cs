@@ -7,7 +7,6 @@ using Avalonia.Controls.Templates;
 
 namespace Paperbunkr.App.Controls;
 
-/// <summary>An ItemsControl whose tag chips can be limited to a few measured wrap rows (two unless <see cref="CollapsedRows"/> says otherwise).</summary>
 public sealed class CollapsibleTagWall : ItemsControl
 {
     public static readonly StyledProperty<bool> IsExpandedProperty =
@@ -65,7 +64,6 @@ public sealed class CollapsibleTagWall : ItemsControl
         set => SetValue(IsExpandedProperty, value);
     }
 
-    /// <summary>How many wrap rows show while collapsed.</summary>
     public int CollapsedRows
     {
         get => GetValue(CollapsedRowsProperty);
@@ -101,10 +99,6 @@ public sealed class CollapsibleTagWall : ItemsControl
     }
 }
 
-/// <summary>
-/// Wraps complete child controls and, while collapsed, arranges only the first <see cref="CollapsedRows"/> rows (two by default). Overflow
-/// controls are made invisible so they cannot be clicked or focused until the wall is expanded.
-/// </summary>
 public sealed class CollapsibleTagWrapPanel : Panel
 {
     public static readonly StyledProperty<bool> IsExpandedProperty =
@@ -144,7 +138,6 @@ public sealed class CollapsibleTagWrapPanel : Panel
         set => SetValue(IsExpandedProperty, value);
     }
 
-    /// <summary>How many wrap rows show while collapsed.</summary>
     public int CollapsedRows
     {
         get => GetValue(CollapsedRowsProperty);
@@ -173,8 +166,6 @@ public sealed class CollapsibleTagWrapPanel : Panel
                 child.IsVisible = true;
             }
 
-            // Measure every child, including hidden chips: font/theme changes and updated tag text
-            // can alter wrapping even when the available width stays the same.
             child.Measure(new Size(width, double.PositiveInfinity));
             desired = child.DesiredSize;
 

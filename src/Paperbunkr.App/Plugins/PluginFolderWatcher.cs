@@ -6,12 +6,6 @@ using System.Threading;
 
 namespace Paperbunkr.App.Plugins;
 
-/// <summary>
-/// Dev-mode reload trigger (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A1): watches the plugins
-/// root for changes to <c>*.csx</c>, <c>*.py</c> and <c>plugin.xml</c>, waits for a quiet period so an editor's save burst (write,
-/// rename, write) becomes one reload, then calls <see cref="Changed"/> once with every path that changed. The callback runs on a
-/// thread-pool thread; the host marshals it. Never throws out of a watcher event.
-/// </summary>
 public sealed class PluginFolderWatcher : IDisposable
 {
     private readonly FileSystemWatcher _watcher;
@@ -45,7 +39,6 @@ public sealed class PluginFolderWatcher : IDisposable
 
     public Action<IReadOnlyList<string>> Changed { get; }
 
-    /// <summary>True for the files whose change means the plugin should be re-discovered.</summary>
     public static bool IsRelevant(string path)
     {
         string name = Path.GetFileName(path);
@@ -95,7 +88,6 @@ public sealed class PluginFolderWatcher : IDisposable
         }
         catch (Exception)
         {
-            // A failed reload is the host's to report; it must never take the watcher thread down.
         }
     }
 

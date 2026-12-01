@@ -6,18 +6,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.SeriesConnector;
 
-/// <summary>
-/// Turns Metron's associated series (stored <see cref="SeriesAssociation"/> rows) into Related candidates between two library series
-/// (docs/superpowers/specs/2026-10-29-series-relation-connector-design.md §3.1). An association names only a Metron series id, so the
-/// local series is found by, in order: that Metron id; the associated series' ComicVine id; its Grand Comics Database id (both read
-/// from its Metron record by <see cref="MetronAssociationFetch"/>). The first step that finds anything decides - exactly one local series
-/// is a match, two or more (a split series) is no match rather than a guess. No network.
-/// </summary>
 public static class MetronAssociationMapping
 {
     public const decimal Confidence = 0.85m;
 
-    /// <summary>What <see cref="RelationEvidence.ProviderRelationType"/> says on Metron evidence this writes, telling it apart from other Metron evidence.</summary>
     public const string ProviderRelationType = "associated";
 
     public static IReadOnlyList<InferredSeriesRelation> Map(PaperbunkrDbContext context, SeriesConnectorSnapshot snapshot)
@@ -81,7 +73,6 @@ public static class MetronAssociationMapping
         return null;
     }
 
-    /// <summary>Local series ids by their provider series id (the scraper's <see cref="ComicMetadataExternalId"/> rows).</summary>
     public static Dictionary<string, List<int>> SeriesIdsByExternalId(PaperbunkrDbContext context, ComicProvider provider) =>
         context.ComicMetadataExternalIds.AsNoTracking()
             .Where(x => x.EntityKind == ComicMetadataEntityKind.Series && x.Provider == provider)

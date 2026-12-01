@@ -13,7 +13,6 @@ namespace Paperbunkr.App.ViewModels;
 
 public partial class SuggestionsChecksViewModel
 {
-    /// <summary>Test seam for deterministic verification failures, without live provider requests.</summary>
     internal Func<PaperbunkrDbContext, StoryEventCandidate, Task<StoryEventCandidate>>? VerifyStoryEventCandidate { get; set; }
 
     [ObservableProperty]
@@ -72,7 +71,6 @@ public partial class SuggestionsChecksViewModel
     {
         if (!CanProcessSelectedStoryEvents) return;
         var rows = NewStoryEventCandidates.Where(row => row.IsSelected).ToList();
-        // Invalidate an earlier asynchronous refresh before it can replace the snapshot's rows.
         _candidatesGeneration++;
         IsStoryEventBatchRunning = true;
         StoryEventBatchCompleted = 0;
@@ -104,8 +102,6 @@ public partial class SuggestionsChecksViewModel
                         });
                     }
                     succeeded++;
-                    // Even cached verification can complete synchronously: detach only after the
-                    // routed button event finishes. Await removal before releasing the batch lock.
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         NewStoryEventCandidates.Remove(row);

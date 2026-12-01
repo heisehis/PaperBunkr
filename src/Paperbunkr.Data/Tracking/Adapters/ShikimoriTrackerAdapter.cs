@@ -13,14 +13,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tracking.Adapters;
 
-/// <summary>
-/// Shikimori adapter (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-design.md) - search
-/// is Shikimori's public content API (no auth); push uses the <c>user_rates</c> endpoint via
-/// Doorkeeper OAuth2, a confidential-client model needing both a Client ID and Secret. Field names
-/// for <c>user_rates</c> were not directly re-confirmed against the live doc during research (network
-/// access to shikimori.one/.io failed repeatedly) - flagged in the design spec as worth re-verifying;
-/// implemented here from the best-available secondary-source consensus.
-/// </summary>
 public sealed class ShikimoriTrackerAdapter : ITrackerSearchProvider, ITrackerAdapter, ITrackerDetailedPush
 {
     private const string ApiBase = "https://shikimori.one/api";
@@ -145,13 +137,6 @@ public sealed class ShikimoriTrackerAdapter : ITrackerSearchProvider, ITrackerAd
     public async Task<bool> PushEntryAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken) =>
         (await PushEntryDetailedAsync(context, link, payload, cancellationToken).ConfigureAwait(false)).Success;
 
-    /// <summary>Same as <see cref="PushEntryAsync"/> but returns Shikimori's real error body
-    /// instead of collapsing every failure into a bare <see langword="false"/> - extends the
-    /// detailed-error pattern already shipped this session for MangaBaka/MangaDex to this adapter.
-    /// <c>score</c> rides the same <c>user_rates</c> call as status/progress - confirmed live via
-    /// the real fetched Shikimori API doc (docs/superpowers/specs/2026-09-18-per-tracker-score-and-
-    /// finish-date-design.md); no finish-date field exists on this service at all, confirmed
-    /// absent from that same doc.</summary>
     public async Task<(bool Success, string? ErrorDetail)> PushEntryDetailedAsync(PaperbunkrDbContext context, TrackingLink link, TrackerPushPayload payload, CancellationToken cancellationToken)
     {
         string? accessToken = CredentialStore.Get(context, nameof(TrackingService.Shikimori), CredentialKind.OAuthAccessToken);
@@ -163,10 +148,6 @@ public sealed class ShikimoriTrackerAdapter : ITrackerSearchProvider, ITrackerAd
         var existingRate = await FindExistingRateAsync(accessToken, link.ExternalId, cancellationToken).ConfigureAwait(false);
         int? existingRateId = existingRate?.Id;
 
-        // Dictionary, not an anonymous object, so a null/unset local rating omits `score` entirely
-        // rather than forcing it to 0 - a user's independently-set Shikimori score shouldn't get
-        // silently cleared just because Paperbunkr hasn't rated this series yet. Same restraint as
-        // MyAnimeList's own "never send an unscored 0" choice (Step 5, this same design doc).
         var userRate = new Dictionary<string, object?>
         {
             ["target_id"] = int.TryParse(link.ExternalId, out int targetId) ? targetId : 0,
@@ -174,6 +155,10 @@ public sealed class ShikimoriTrackerAdapter : ITrackerSearchProvider, ITrackerAd
             ["status"] = ShikimoriStatusMapper.ToUserRateStatus(payload.Status),
             ["chapters"] = payload.ChapterProgress,
         };
+        if (payload.VolumeProgress is int volumes)
+        {
+            userRate["volumes"] = volumes;
+        }
         if (payload.UpdateScore)
         {
             userRate["score"] = payload.Score is decimal localScore and > 0 ? (int)Math.Round((double)localScore * 2) : 0;
@@ -275,11 +260,6 @@ public sealed class ShikimoriTrackerAdapter : ITrackerSearchProvider, ITrackerAd
         catch (JsonException) { return TrackerOperationResult<ShikimoriUserRateDto>.Permanent("Shikimori returned an invalid tracker entry response."); }
     }
 
-    /// <summary>Looks up the existing <c>user_rate</c> for this manga, if any - <see cref="PushEntryAsync"/>
-    /// uses just its id (to decide PUT vs POST), <see cref="GetEntryAsync"/> uses its status/chapters
-    /// too. One shared lookup rather than two near-identical HTTP round trips. Returns null (treat as
-    /// "create"/"nothing to compare") on any failure - matches every other adapter's "unavailable, not
-    /// exceptional" idiom.</summary>
     private async Task<ShikimoriUserRateDto?> FindExistingRateAsync(string accessToken, string targetExternalId, CancellationToken cancellationToken)
     {
         var whoamiRequest = new HttpRequestMessage(HttpMethod.Get, $"{ApiBase}/users/whoami");
@@ -335,9 +315,6 @@ public sealed class ShikimoriTrackerAdapter : ITrackerSearchProvider, ITrackerAd
     }
 }
 
-/// <summary><see cref="ReadingStatus"/> -&gt; Shikimori's <c>user_rates</c> status string - clean
-/// 1:1, no lossy case, one of two services (with AniList) that has a genuine 6-state match
-/// (docs/superpowers/specs/2026-08-23-tracker-write-back-sync-design.md).</summary>
 public static class ShikimoriStatusMapper
 {
     public static string ToUserRateStatus(ReadingStatus status) => status switch
@@ -351,8 +328,6 @@ public static class ShikimoriStatusMapper
         _ => "planned",
     };
 
-    /// <summary>Reverse of <see cref="ToUserRateStatus"/> - clean 1:1 both ways, same as the push
-    /// direction's own doc comment already notes for this service.</summary>
     public static ReadingStatus FromUserRateStatus(string? status) => status switch
     {
         "planned" => ReadingStatus.Planned,

@@ -8,12 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// <see cref="EventPageViewModel"/> (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Event page"). The first half
-/// carries over the old Story Events screen's event tests (members, search, roles, connected events, issue suggestions, the event chain,
-/// bulk selection) with the same intent; row-button reloads now wait one dispatcher tick, so those tests drain it. The second half covers
-/// what's new: filters, the Follows / Followed by strip, attention, Continue and the chips.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class EventPageViewModelTests : ContinuityScreenTestBase
 {
@@ -101,8 +95,8 @@ public class EventPageViewModelTests : ContinuityScreenTestBase
         page.SelectedRelationType = RelationType.Prequel;
         page.ConnectEventCommand.Execute(new StoryEventSearchResult { StoryEventId = c, Name = "Event C" });
 
-        Assert.Equal("Event B", Assert.Single(page.ConnectedEvents).Name);          // the crossover
-        Assert.Equal("Event C", Assert.Single(page.FollowedBy).Name);               // A is the prequel of C
+        Assert.Equal("Event B", Assert.Single(page.ConnectedEvents).Name);
+        Assert.Equal("Event C", Assert.Single(page.FollowedBy).Name);
         Assert.Empty(page.Follows);
 
         screen.LoadEvent(c);
@@ -164,7 +158,7 @@ public class EventPageViewModelTests : ContinuityScreenTestBase
         page.ConnectEventCommand.Execute(new StoryEventSearchResult { StoryEventId = d, Name = "Event D" });
         screen.LoadEvent(a);
 
-        Assert.True(page.HasEventChain);                  // A + B (direct) + D (transitive)
+        Assert.True(page.HasEventChain);
         var dNode = page.EventFamily.Single(n => n.Name == "Event D");
         Assert.Equal(2, dNode.Depth);
         page.OpenFamilyEventCommand.Execute(dNode);
@@ -247,7 +241,7 @@ public class EventPageViewModelTests : ContinuityScreenTestBase
         Drain();
 
         Assert.Single(page.AllConnections);
-        Assert.Equal("Secret Empire", Assert.Single(page.ConnectedEvents).Name);   // the type you chose (Related) - it carries no order, so no strip
+        Assert.Equal("Secret Empire", Assert.Single(page.ConnectedEvents).Name);
         Assert.True(page.HasNoConnectionSuggestions);
     }
 
@@ -371,8 +365,6 @@ public class EventPageViewModelTests : ContinuityScreenTestBase
         Assert.Equal(EventPageViewModel.RoleOptions.Select(o => o.Label), EventPageViewModel.RoleNames);
         Assert.Equal(EventPageViewModel.RelationTypeOptions.Select(o => o.Label), EventPageViewModel.RelationTypeNames);
     }
-
-    // --- New with the redesign ---
 
     [Fact]
     public void Filters_HideRowsButKeepReadingOrder_WithCountsOnTheChips()

@@ -3,18 +3,10 @@ using System.Collections.Generic;
 
 namespace Paperbunkr.App.Services.Input;
 
-/// <summary>One thing the controller did in a poll: a digital input that fired (an edge, or a repeat while held; <see cref="Value"/> is 1) or an analogue axis reading in -1..1.</summary>
 public readonly record struct PadSignal(GamepadInput Input, double Value);
 
-/// <summary>
-/// Turns successive controller snapshots into <see cref="PadSignal"/>s (docs/superpowers/specs/2026-10-03-input-service-design.md §5.5); the service resolves each signal
-/// through the keymap like any other binding. This is <c>GamepadMapper</c>'s logic with the fixed Xbox layout removed: the same edge detection, the same key-repeat for
-/// held turn/direction buttons, the same radial stick dead zone and trigger dead zone, with the numbers coming from <see cref="InputTuning"/>. Pure and stateful only for
-/// edge detection and repeat timing, so tests drive it with hand-built snapshots.
-/// </summary>
 public sealed class GamepadInputProcessor
 {
-    // Digital inputs that repeat while held. Everything else digital (Start, Back, X, Y, the stick clicks) fires once per press.
     private static readonly GamepadInput[] RepeatingInputs =
     [
         GamepadInput.DPadUp, GamepadInput.DPadDown, GamepadInput.DPadLeft, GamepadInput.DPadRight,
@@ -38,7 +30,6 @@ public sealed class GamepadInputProcessor
         private double _heldMs;
         private double _sinceLastMs;
 
-        /// <summary>True on the poll where the input goes down, and again on each repeat while held.</summary>
         public bool Update(bool down, double elapsedMs, InputTuning tuning)
         {
             if (!down)
@@ -75,14 +66,12 @@ public sealed class GamepadInputProcessor
     private readonly Dictionary<GamepadInput, Repeater> _repeaters = [];
     private GamepadButtons _previousButtons;
 
-    /// <summary>Forgets held buttons (call when the controller changes or disappears, so nothing sticks).</summary>
     public void Reset()
     {
         _repeaters.Clear();
         _previousButtons = GamepadButtons.None;
     }
 
-    /// <summary>Processes one snapshot and returns the signals it produced, digital ones first.</summary>
     public IReadOnlyList<PadSignal> Update(GamepadState state, TimeSpan elapsed, InputTuning tuning)
     {
         var signals = new List<PadSignal>();
@@ -115,7 +104,6 @@ public sealed class GamepadInputProcessor
 
         _previousButtons = buttons;
 
-        // Analogue axes. Up on a stick is positive in XInput; the axis values here are right and down positive, like the screen.
         var (leftX, leftUp) = ApplyRadialDeadZone(lx, ly, tuning.StickDeadZone);
         var (rightX, rightUp) = ApplyRadialDeadZone(Normalize(state.RightX), Normalize(state.RightY), tuning.StickDeadZone);
         double triggers = TriggerAxis(state.RightTrigger, tuning.TriggerDeadZone) - TriggerAxis(state.LeftTrigger, tuning.TriggerDeadZone);
@@ -155,7 +143,6 @@ public sealed class GamepadInputProcessor
 
     private static double Normalize(short value) => Math.Clamp(value / 32767.0, -1, 1);
 
-    /// <summary>Scales a stick vector so that inside the dead zone it is zero and it rises smoothly to 1 at full deflection, keeping its direction.</summary>
     internal static (double X, double Y) ApplyRadialDeadZone(double x, double y, double deadZone)
     {
         double magnitude = Math.Sqrt((x * x) + (y * y));

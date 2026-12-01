@@ -10,10 +10,6 @@ using Paperbunkr.App.Views;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Shared scaffolding for headless tests of the real reader screen: builds a <see cref="ReaderScreen"/> (faking the design tokens App.axaml would supply), shows it in a window, pumps the dispatcher and presses keys.
-/// The same approach <c>ReaderScreenPanelTests</c> uses privately; new tests share this one.
-/// </summary>
 internal static class ReaderScreenTestHost
 {
     public static ReaderScreen CreateScreen(ReaderScreenViewModel vm)
@@ -50,12 +46,11 @@ internal static class ReaderScreenTestHost
         throw new InvalidOperationException("Too many missing resources.");
     }
 
-    /// <summary>Opens the screen in a 900x700 window with the view model's issue loaded and the canvas focused and laid out.</summary>
     public static (Window Window, ReaderScreen Screen, PageCanvas Canvas) Open(ReaderScreenViewModel vm, int issueId)
     {
         var screen = CreateScreen(vm);
         var window = new Window { Width = 900, Height = 700, Content = screen };
-        InputHost.Attach(window, vm.Input);   // what MainWindow does for the app: key, wheel and pointer events go to the input service first
+        InputHost.Attach(window, vm.Input);
         window.Show();
         vm.LoadIssue(issueId);
         screen.PageCanvasControl.Focus();
@@ -84,6 +79,5 @@ internal static class ReaderScreenTestHost
 
 internal static class ReaderTestInput
 {
-    /// <summary>A real input service with the default keymap and nothing persisted, for tests that press keys through the reader.</summary>
     public static InputService Create() => new(InputActionCatalog.CreateWithCoreActions(), new MemoryKeymapStore(), new AvaloniaInputSuppressionProbe());
 }

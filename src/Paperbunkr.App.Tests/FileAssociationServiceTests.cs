@@ -2,11 +2,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="FileAssociationService"/> (docs/superpowers/specs/
-/// 2026-08-07-preferences-advanced-tab-design.md §2) against an in-memory fake
-/// <see cref="IShellFileAssociation"/> - never touches the real Windows registry.
-/// </summary>
 public class FileAssociationServiceTests
 {
     [Fact]
@@ -60,10 +55,6 @@ public class FileAssociationServiceTests
         Assert.False(fake.RefreshCalled);
     }
 
-    // --- Comic-format scoping (docs/superpowers/specs/2026-09-09-installer-redesign-design.md
-    //     decision 5, + the 2026-09-09 .cbt-parity correction). Drives the installer's per-format
-    //     [Tasks] and Program.cs's --register-file-associations CLI path. ---
-
     [Fact]
     public void ComicAssociationExtensions_IsExactlyTheSevenComicSpecificExtensions()
     {
@@ -97,7 +88,6 @@ public class FileAssociationServiceTests
 
         service.SetComicAssociationsFor(new[] { ".cbr" }, true);
 
-        // Both "eComic (RAR)" and "eComic (RAR5)" claim .cbr - one task, both registered.
         Assert.Contains(".cbr", fake.RegisteredExtensions);
         var cbrTypeIds = fake.RegistrationsFor(".cbr").ToList();
         Assert.Equal(2, cbrTypeIds.Count);
@@ -112,15 +102,11 @@ public class FileAssociationServiceTests
 
         service.SetComicAssociationsFor(FileAssociationService.ComicAssociationExtensions, true);
 
-        // The archive-backed comic providers (Cbz/Cbr/Rar5/Cb7/Cbt/WebComic) are always registered.
-        // .pdf and .djvu ride on native deps (pdfium / djvm.exe) whose providers are
-        // IValidateProvider and may be absent in a headless test bin dir - not asserted here.
         foreach (var ext in new[] { ".cbz", ".cbr", ".cb7", ".cbt", ".cbw" })
         {
             Assert.Contains(ext, fake.RegisteredExtensions);
         }
 
-        // The whole point of the scoping: bare archive extensions are never touched.
         Assert.DoesNotContain(".zip", fake.RegisteredExtensions);
         Assert.DoesNotContain(".rar", fake.RegisteredExtensions);
         Assert.DoesNotContain(".7z", fake.RegisteredExtensions);
@@ -163,8 +149,6 @@ public class FileAssociationServiceTests
 
         Assert.DoesNotContain(".cb7", fake.RegisteredExtensions);
     }
-
-    // --- Book-format scoping (docs/superpowers/specs/2026-09-16-book-file-associations-design.md) ---
 
     [Fact]
     public void BookAssociationExtensions_CoversEpubFb2ZipMobiAzwAzw3_NotPdf()
@@ -223,8 +207,6 @@ public class FileAssociationServiceTests
 
         service.SetBookAssociationsFor(new[] { ".fb2" }, true);
 
-        // A single "FB2" task covers both extensions - toggling it registers .zip too (a deliberate,
-        // documented tradeoff: Windows can't key an association off the compound ".fb2.zip").
         Assert.Contains(".fb2", fake.RegisteredExtensions);
         Assert.Contains(".zip", fake.RegisteredExtensions);
     }

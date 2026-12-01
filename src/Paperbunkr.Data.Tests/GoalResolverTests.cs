@@ -4,11 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="GoalResolver"/> (docs/superpowers/specs/2026-09-23-insights-reading-goals-design.md).
-/// Reuses <see cref="InsightsResolverTests"/>'s seed helpers - same fixture shape as
-/// <see cref="RecapResolverTests"/>/<see cref="StatsResolverTests"/>.
-/// </summary>
 public class GoalResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -145,7 +140,6 @@ public class GoalResolverTests : IDisposable
         var series = InsightsResolverTests.SeedSeries(ctx, "Saga");
         var issue = InsightsResolverTests.SeedIssue(ctx, series.Id);
         InsightsResolverTests.SeedEvent(ctx, ReadingItemType.Comic, issue.Id, ReadingEventKind.Finished, Now);
-        // 100-day window, 50 days elapsed -> expected 50 of target 100, only 1 actually finished.
         SeedGoal(ctx, GoalMetric.Items, target: 100, Today.AddDays(-50), Today.AddDays(50));
 
         var progress = GoalResolver.Build(ctx, Now).Single();
@@ -250,7 +244,6 @@ public class GoalResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var series = InsightsResolverTests.SeedSeries(ctx, "Saga");
-        // Three finishes on three different days; target 2 is reached on the second, not the last.
         foreach (int daysAgo in new[] { 20, 10, 2 })
         {
             var issue = InsightsResolverTests.SeedIssue(ctx, series.Id);
@@ -269,7 +262,6 @@ public class GoalResolverTests : IDisposable
     {
         using var ctx = NewContext();
         var series = InsightsResolverTests.SeedSeries(ctx, "Saga");
-        // 40 + 40 pages: a target of 70 is crossed by the second event.
         foreach (int daysAgo in new[] { 15, 5 })
         {
             var issue = InsightsResolverTests.SeedIssue(ctx, series.Id);
@@ -285,7 +277,6 @@ public class GoalResolverTests : IDisposable
     public void ElapsedFraction_ClampsAtZero_AtPeriodStart()
     {
         using var ctx = NewContext();
-        // Goal starts today (elapsed fraction 0) - expected progress 0, so 0 actual reads as OnTrack, not Behind.
         SeedGoal(ctx, GoalMetric.Items, target: 10, Today, Today.AddDays(30));
         var progress = GoalResolver.Build(ctx, Now).Single();
         Assert.Equal(GoalPaceState.OnTrack, progress.PaceState);
@@ -295,7 +286,6 @@ public class GoalResolverTests : IDisposable
     public void ElapsedFraction_ClampsAtOne_AtPeriodEnd()
     {
         using var ctx = NewContext();
-        // Goal ends today (elapsed fraction 1) with nothing finished -> fully behind by the full target.
         SeedGoal(ctx, GoalMetric.Items, target: 10, Today.AddDays(-30), Today);
         var progress = GoalResolver.Build(ctx, Now).Single();
         Assert.Equal(GoalPaceState.Behind, progress.PaceState);

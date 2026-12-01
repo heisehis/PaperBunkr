@@ -5,12 +5,6 @@ using FluentIcons.Common;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Smoke check that <see cref="SymbolIcon"/> (FluentIcons.Avalonia) actually produces a glyph -
-/// i.e. the bundled icon font from FluentIcons.Resources.Avalonia is found without any extra
-/// StyleInclude (docs/superpowers/specs/2026-08-28-fluenticons-migration-design.md). If this ever
-/// regresses to a zero size, the whole app's icons have gone blank.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class FluentIconRenderSmokeTests
 {

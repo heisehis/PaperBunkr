@@ -10,7 +10,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Page notes, region clips and the Markdown export (docs/superpowers/specs/2026-09-26-comic-reader-inreader-reference-design.md #7).</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ReaderNotesAndClipsTests : IDisposable
 {
@@ -78,8 +77,6 @@ public class ReaderNotesAndClipsTests : IDisposable
         return vm;
     }
 
-    // ===== Notes =====
-
     [Fact]
     public void SavingANote_StoresItOnThePage_MarksThePageDot_AndAReloadReadsItBack()
     {
@@ -103,7 +100,7 @@ public class ReaderNotesAndClipsTests : IDisposable
         var again = Load();
         Assert.True(again.Thumbnails[2].HasNote);
         again.GoToPage(2);
-        Assert.Equal("the map is on this page", again.NoteDraft);          // the box follows the page
+        Assert.Equal("the map is on this page", again.NoteDraft);
         again.GoToPage(3);
         Assert.Equal(string.Empty, again.NoteDraft);
         Assert.False(again.HasCurrentNote);
@@ -169,8 +166,6 @@ public class ReaderNotesAndClipsTests : IDisposable
         Assert.Equal(1, focus);
     }
 
-    // ===== Clips =====
-
     [Fact]
     public void CapturingAClip_SavesAPng_AndARow_AndTheRowIsListed()
     {
@@ -182,7 +177,7 @@ public class ReaderNotesAndClipsTests : IDisposable
 
         vm.CaptureClip(new Rect(0.1, 0.2, 0.5, 0.4));
 
-        Assert.False(vm.IsClipMode);                                         // one clip per activation
+        Assert.False(vm.IsClipMode);
         using var context = PaperbunkrDb.CreateContext();
         var clip = context.PageClips.Single();
         Assert.Equal(1, clip.PageNumber);
@@ -263,8 +258,6 @@ public class ReaderNotesAndClipsTests : IDisposable
         Assert.False(File.Exists(path));
     }
 
-    // ===== Export =====
-
     [Fact]
     public void TheMarkdownExporter_WritesAHeadingPerPage_AndCopiesClipImagesBesideIt()
     {
@@ -282,11 +275,11 @@ public class ReaderNotesAndClipsTests : IDisposable
         Assert.Equal(1, copied);
         string text = File.ReadAllText(markdown);
         Assert.StartsWith("# Series #7 - notes", text);
-        Assert.True(text.IndexOf("## Page 1", StringComparison.Ordinal) < text.IndexOf("## Page 4", StringComparison.Ordinal));   // by page
+        Assert.True(text.IndexOf("## Page 1", StringComparison.Ordinal) < text.IndexOf("## Page 4", StringComparison.Ordinal));
         Assert.Contains("first note", text);
         Assert.Contains("![the \\[lineup\\]](notes-images/page004-1-src-clip.png)", text);
         Assert.True(File.Exists(Path.Combine(_outputDirectory, "out", NotesMarkdownExporter.ImagesFolderName, "page004-1-src-clip.png")));
-        Assert.Contains("image file is missing", text);                      // a clip whose file is gone is still listed
+        Assert.Contains("image file is missing", text);
     }
 
     [Fact]
@@ -306,12 +299,9 @@ public class ReaderNotesAndClipsTests : IDisposable
         var empty = new ReaderScreenViewModel(goBack: () => { });
         var toasts = new List<ToastRequest>();
         empty.ToastRequested += toasts.Add;
-        // (a view model with nothing loaded has nothing to export)
         await empty.ExportNotesCommand.ExecuteAsync(null);
         Assert.Contains(toasts, t => t.Title == "Nothing to export");
     }
-
-    // ===== On screen =====
 
     [Fact]
     public void DraggingARectangleWithClipModeOn_SavesAClipOfThePage()

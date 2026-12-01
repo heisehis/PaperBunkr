@@ -6,12 +6,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests.ContinuityScreen;
 
-/// <summary>
-/// <see cref="ContinuityTimelineViewModel"/> (docs/superpowers/specs/2026-08-27-metadata-model-phase4g-age-progression-design.md; the
-/// redesign's histogram, era progress and folding from docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md). The era
-/// bucketing, reduced-confidence, open-in-reader and inferred-age tests are carried over from the old screen through the continuity
-/// scope; the old series-family / library scopes aren't (no view reached them since 2026-08-28).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ContinuityTimelineViewModelTests : ContinuityScreenTestBase
 {
@@ -55,7 +49,7 @@ public class ContinuityTimelineViewModelTests : ContinuityScreenTestBase
         Assert.Equal(1.0, timeline.YearBars[0].Fraction);
         Assert.Equal("2000 · 2 issues", timeline.YearBars[0].Tooltip);
         Assert.True(timeline.YearBars[1].IsEmpty);
-        Assert.All(timeline.YearBars, b => Assert.Equal(48, b.BarWidth));              // four years: broad bars
+        Assert.All(timeline.YearBars, b => Assert.Equal(48, b.BarWidth));
         Assert.Equal(new[] { "2000", "2001", "2002", "2003" }, timeline.YearBars.Select(b => b.AxisLabel));
     }
 

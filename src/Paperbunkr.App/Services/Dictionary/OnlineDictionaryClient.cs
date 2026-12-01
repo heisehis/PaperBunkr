@@ -8,10 +8,6 @@ using System.Threading.Tasks;
 
 namespace Paperbunkr.App.Services.Dictionary;
 
-/// <summary>
-/// The optional online fallback (docs/superpowers/specs/2026-10-27-books-slice4b-dictionary-design.md §3): dictionaryapi.dev, asked only when the user
-/// turned "Look up unknown words online" on, and it sends nothing but the word.
-/// </summary>
 public sealed class OnlineDictionaryClient
 {
     public const string BaseUrl = "https://api.dictionaryapi.dev/api/v2/entries/en/";
@@ -46,7 +42,6 @@ public sealed class OnlineDictionaryClient
         }
     }
 
-    /// <summary>Parses the API's array of entries into the same shape the offline lookup returns (up to three senses per part of speech).</summary>
     public static DictionaryResult? Parse(string word, string json)
     {
         using var doc = JsonDocument.Parse(json);

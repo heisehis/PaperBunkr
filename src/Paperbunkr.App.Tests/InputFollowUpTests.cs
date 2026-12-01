@@ -4,16 +4,11 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The remappable "every screen" keys, controller capture and plugin-contributed actions (docs/superpowers/specs/2026-10-03-input-service-design.md §14).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class InputFollowUpTests
 {
     private static InputService NewService() =>
         new(InputActionCatalog.CreateWithCoreActions(), new MemoryKeymapStore(), new AvaloniaInputSuppressionProbe());
-
-    // ----- canonical keys -----
 
     [Fact]
     public void ThePlainKeyOfAnEveryScreenAction_PassesThroughWhileItIsBound()
@@ -22,7 +17,7 @@ public class InputFollowUpTests
         var seen = new List<string>();
         using var _ = input.Register(InputScope.Global, e => seen.Add(e.Action.Id));
 
-        Assert.False(input.ProcessKey(Key.Down, KeyModifiers.None));      // the focused control gets its own Down
+        Assert.False(input.ProcessKey(Key.Down, KeyModifiers.None));
         Assert.False(input.ProcessKey(Key.Enter, KeyModifiers.None));
         Assert.False(input.ProcessKey(Key.Delete, KeyModifiers.None));
         Assert.DoesNotContain(InputActionIds.FocusDown, seen);
@@ -44,11 +39,8 @@ public class InputFollowUpTests
         Assert.True(input.ProcessKey(Key.J, KeyModifiers.Control));
         Assert.Contains(InputActionIds.FocusDown, seen);
 
-        // The plain Down arrow no longer belongs to the action, so it does nothing (that is what taking it away means)...
         Assert.True(input.ProcessKey(Key.Down, KeyModifiers.None));
-        // ...except while typing in a text box, where an arrow is the caret's,
         Assert.False(input.ProcessKey(Key.Down, KeyModifiers.None, InputSuppression.TextEntry));
-        // and a modified arrow (Shift+Down extending a selection) was never the action's key.
         Assert.False(input.ProcessKey(Key.Down, KeyModifiers.Shift));
     }
 
@@ -57,7 +49,7 @@ public class InputFollowUpTests
     {
         var input = NewService();
         input.SetBindings(new InputAction(InputActionIds.Activate), []);
-        Assert.True(input.ProcessKey(Key.Enter, KeyModifiers.None));       // unbound: swallowed
+        Assert.True(input.ProcessKey(Key.Enter, KeyModifiers.None));
 
         input.ResetBindings(new InputAction(InputActionIds.Activate));
 
@@ -70,7 +62,6 @@ public class InputFollowUpTests
         var input = NewService();
         input.SetBindings(new InputAction(InputActionIds.Activate), [InputBinding.ForKey(Key.Q)]);
 
-        // UiNavigation raises the key it forwards while IsSending; the service must let it through to the control.
         var window = new Avalonia.Controls.Window();
         var button = new Avalonia.Controls.Button();
         window.Content = button;
@@ -87,8 +78,6 @@ public class InputFollowUpTests
         host.Dispose();
         window.Close();
     }
-
-    // ----- controller capture -----
 
     private static GamepadState Pad(GamepadButtons buttons = GamepadButtons.None) => new(buttons, 0, 0, 0, 0, 0, 0);
 
@@ -110,7 +99,6 @@ public class InputFollowUpTests
         Assert.Equal([GamepadInput.A], captured);
         Assert.Empty(actions);
 
-        // After the capture ends the button is an ordinary action again.
         input.ProcessGamepad(Pad(GamepadButtons.A), frame);
         Assert.Contains(InputActionIds.Activate, actions);
     }
@@ -128,8 +116,6 @@ public class InputFollowUpTests
         Assert.DoesNotContain(GamepadInput.RightStickY, captured);
     }
 
-    // ----- plugin actions -----
-
     private static CSharpCommand Cmd(string plugin, string key, string? shortcut = null, bool enabled = true) =>
         new() { PluginKey = plugin, Hook = "Library", Key = key, Name = key, Shortcut = shortcut, Enabled = enabled, ScriptPath = "x.csx" };
 
@@ -142,7 +128,7 @@ public class InputFollowUpTests
         Assert.Equal([InputBinding.ForKey(Key.F1, KeyModifiers.Control | KeyModifiers.Shift)], infos[0].Defaults);
         Assert.Equal([InputBinding.ForKey(Key.K, KeyModifiers.Control | KeyModifiers.Alt)], infos[1].Defaults);
         Assert.Equal([InputBinding.ForKey(Key.F2, KeyModifiers.Control | KeyModifiers.Shift)], infos[2].Defaults);
-        Assert.Equal([InputBinding.ForKey(Key.F3, KeyModifiers.Control | KeyModifiers.Shift)], infos[3].Defaults);       // unparseable declaration: the host default
+        Assert.Equal([InputBinding.ForKey(Key.F3, KeyModifiers.Control | KeyModifiers.Shift)], infos[3].Defaults);
         Assert.All(infos, i => Assert.Equal(PluginInputActions.Group, i.Group));
         Assert.All(infos, i => Assert.Equal(InputScope.Library, i.Scope));
         Assert.Equal("Plugin.p.a", infos[0].Id);

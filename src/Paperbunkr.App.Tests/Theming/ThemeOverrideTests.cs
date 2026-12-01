@@ -9,7 +9,6 @@ using Paperbunkr.Data;
 
 namespace Paperbunkr.App.Tests.Theming;
 
-/// <summary>The override file itself (design doc section 6.4, decision D2): versioned, atomic, set aside when unreadable. No application needed.</summary>
 public class ThemeOverrideStoreTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"pb_overrides_{Guid.NewGuid():N}");
@@ -69,7 +68,7 @@ public class ThemeOverrideStoreTests : IDisposable
 
         Assert.True(loaded.Global.IsEmpty);
         Assert.False(File.Exists(_path));
-        Assert.Equal("{ this is not json", File.ReadAllText(_path + ".bad"));     // kept for recovery
+        Assert.Equal("{ this is not json", File.ReadAllText(_path + ".bad"));
     }
 
     [Fact]
@@ -103,10 +102,6 @@ public class ThemeOverrideStoreTests : IDisposable
     }
 }
 
-/// <summary>
-/// Scoped user overrides applied live through <see cref="ThemeService"/>, and the customize panel's view-model
-/// (docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md, phase 2).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ThemeServiceOverrideTests : IDisposable
 {
@@ -166,10 +161,10 @@ public class ThemeServiceOverrideTests : IDisposable
         Assert.Equal(ThemeValueSource.UserGlobal, service.Current!.Token("surface.canvas")!.Source);
 
         service.ApplyTheme("daylight");
-        Assert.Equal(C("#202428"), Resource("PbBgColor"));                        // "all themes" means all themes
+        Assert.Equal(C("#202428"), Resource("PbBgColor"));
 
         service.SetOverride(ThemeOverrideScope.Global, "surface.canvas", null);
-        Assert.Equal(C("#F7F3EC"), Resource("PbBgColor"));                        // daylight's own background is back
+        Assert.Equal(C("#F7F3EC"), Resource("PbBgColor"));
     }
 
     [Fact]
@@ -204,7 +199,7 @@ public class ThemeServiceOverrideTests : IDisposable
         Assert.Equal(C("#333333"), Resource("PbTextColor"));
 
         service.ApplyTheme("paper:light");
-        Assert.Equal(C("#222222"), Resource("PbTextColor"));                      // the variant override was the dark variant's
+        Assert.Equal(C("#222222"), Resource("PbTextColor"));
 
         service.ResetOverrides(ThemeOverrideScope.Family);
         Assert.Equal(C("#111111"), Resource("PbTextColor"));
@@ -299,7 +294,7 @@ public class ThemeServiceOverrideTests : IDisposable
         var danger = Resource("PbDangerColor");
         Assert.NotEqual(C("#D96C6C"), danger);
         Assert.True(ThemeColorMath.ContrastRatio(danger, C("#F7F3EC")) >= 4.5);
-        Assert.Equal(ThemeColorMath.WithAlpha(C("#3E7A56"), 0x2E), Resource("PbSuccessSoftColor"));    // follows daylight's own green now
+        Assert.Equal(ThemeColorMath.WithAlpha(C("#3E7A56"), 0x2E), Resource("PbSuccessSoftColor"));
     }
 
     [Fact]
@@ -307,16 +302,14 @@ public class ThemeServiceOverrideTests : IDisposable
     {
         var ninePm = new DateTimeOffset(2026, 1, 1, 21, 0, 0, TimeSpan.Zero);
         var service = CreateService(now: () => ninePm);
-        service.ApplyTheme("default");                                            // the remembered dark theme
-        service.ApplyTheme("paper:light");                                        // active: a family that has its own dark variant
+        service.ApplyTheme("default");
+        service.ApplyTheme("paper:light");
 
         service.SetThemeAutoMode(Paperbunkr.Data.Entities.ThemeAutoMode.Scheduled);
 
         Assert.Equal("paper:dark", service.GetActiveThemeKey());
         service.SetThemeAutoMode(Paperbunkr.Data.Entities.ThemeAutoMode.Off);
     }
-
-    // ===================== Customize panel =====================
 
     private ThemeCustomizationViewModel CreatePanel(ThemeService service, out Func<string?> accent)
     {
@@ -353,7 +346,7 @@ public class ThemeServiceOverrideTests : IDisposable
         var panel = CreatePanel(service, out _);
         var background = panel.Rows.Single(r => r.Path == "surface.canvas");
 
-        background.ValueText = "#2024";                                           // parses as shorthand, but is somebody mid-typing
+        background.ValueText = "#2024";
         Assert.True(background.IsInvalid);
         Assert.Equal(C("#0A0B0D"), Resource("PbBgColor"));
 
@@ -385,8 +378,8 @@ public class ThemeServiceOverrideTests : IDisposable
 
         panel.ScopeText = ThemeCustomizationViewModel.ScopeAllThemes;
         var row = panel.Rows.Single(r => r.Path == "text.primary");
-        Assert.Equal(string.Empty, row.ValueText);                                 // nothing set at this scope...
-        Assert.Equal("#ABCDEF", row.ResolvedText);                                 // ...but the live value and where it comes from are shown
+        Assert.Equal(string.Empty, row.ValueText);
+        Assert.Equal("#ABCDEF", row.ResolvedText);
         Assert.Equal("Your setting for this variant", row.SourceText);
     }
 
@@ -401,7 +394,7 @@ public class ThemeServiceOverrideTests : IDisposable
 
         Assert.Equal("#3366CC", accent());
         Assert.Equal("#3366CC", service.GetAccentOverrideHex());
-        Assert.Equal(0, service.CountOverrides(ThemeOverrideScope.Global));        // not stored a second time in the override file
+        Assert.Equal(0, service.CountOverrides(ThemeOverrideScope.Global));
         Assert.Equal(C("#3366CC"), Resource("PbAccentColor"));
 
         panel.ResetScopeCommand.Execute(null);

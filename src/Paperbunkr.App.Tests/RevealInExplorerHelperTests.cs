@@ -6,12 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Covers the pure folder/file resolution split out of <see cref="RevealInExplorerHelper"/> (the
-/// actual shell P/Invoke can't be tested without touching the real Explorer). Added alongside
-/// <see cref="RevealInExplorerHelper.ResolveBookFilePath"/> for the Book Details screen
-/// (docs/superpowers/specs/2026-08-27-book-details-screen-design.md).
-/// </summary>
 public class RevealInExplorerHelperTests
 {
     [Fact]
@@ -28,8 +22,6 @@ public class RevealInExplorerHelperTests
         Assert.Null(RevealInExplorerHelper.ResolveBookFilePath(new Book { FilePath = string.Empty }));
     }
 
-    // Regression: a moved/deleted file used to throw DirectoryNotFoundException out of
-    // FileExplorer.SelectUsingAPI's File.GetAttributes probe and crash the menu click.
     [Fact]
     public void RevealIssue_FileNoLongerOnDisk_ReturnsFalseAndRaisesNotFoundAlert()
     {

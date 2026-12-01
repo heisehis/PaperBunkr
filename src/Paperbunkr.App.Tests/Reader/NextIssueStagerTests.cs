@@ -2,11 +2,6 @@ using Paperbunkr.App.Services.Reader;
 
 namespace Paperbunkr.App.Tests.Reader;
 
-/// <summary>
-/// <see cref="NextIssueStager"/> (docs/superpowers/specs/2026-09-25-comic-reader-performance-design.md A): what gets staged, when it is
-/// adopted, and every rule that discards it. Uses real generated CBZ files and the real pipeline; the next-issue lookup, file stamp,
-/// disposal and clock are injected.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class NextIssueStagerTests : IDisposable
 {
@@ -78,17 +73,15 @@ public class NextIssueStagerTests : IDisposable
         }
     }
 
-    // ---- the position rule ----
-
     [Theory]
     [InlineData(0, 10, StagingAction.Discard)]
-    [InlineData(3, 10, StagingAction.Discard)]   // 6 pages remain: below the last 5
-    [InlineData(4, 10, StagingAction.Discard)]   // 5 remain
-    [InlineData(5, 10, StagingAction.None)]      // 4 remain: hysteresis band
-    [InlineData(6, 10, StagingAction.None)]      // 3 remain: hysteresis band
-    [InlineData(7, 10, StagingAction.Ensure)]    // 2 remain: the last 3 pages
+    [InlineData(3, 10, StagingAction.Discard)]
+    [InlineData(4, 10, StagingAction.Discard)]
+    [InlineData(5, 10, StagingAction.None)]
+    [InlineData(6, 10, StagingAction.None)]
+    [InlineData(7, 10, StagingAction.Ensure)]
     [InlineData(8, 10, StagingAction.Ensure)]
-    [InlineData(9, 10, StagingAction.Ensure)]    // the final page
+    [InlineData(9, 10, StagingAction.Ensure)]
     public void EvaluatePosition_StagesInTheLastThreePages_DropsBelowTheLastFive(int position, int pageCount, StagingAction expected)
     {
         Assert.Equal(expected, NextIssueStager.EvaluatePosition(position, pageCount));
@@ -108,8 +101,6 @@ public class NextIssueStagerTests : IDisposable
         Assert.Equal(StagingAction.None, NextIssueStager.EvaluatePosition(position, pageCount));
     }
 
-    // ---- staging and adoption ----
-
     [Fact]
     public async Task EnsureStaged_OpensTheNextIssueOnce_AndAdoptionHandsItOver()
     {
@@ -120,7 +111,7 @@ public class NextIssueStagerTests : IDisposable
             (path, limit) => { Interlocked.Increment(ref opens); return ReaderImagePipeline.TryOpen(path, limit); });
 
         stager.EnsureStaged(1, 10, null, null, 320);
-        stager.EnsureStaged(1, 10, null, null, 320); // same current issue: no second open
+        stager.EnsureStaged(1, 10, null, null, 320);
         await Settled(stager);
 
         Assert.Equal(1, opens);
@@ -134,13 +125,13 @@ public class NextIssueStagerTests : IDisposable
         Assert.True(adopted!.RecordStats);
         Assert.False(stager.HasStaged);
         Assert.Equal(0, DisposedCount());
-        Assert.Null(stager.TryAdopt(2, next)); // it is gone now
+        Assert.Null(stager.TryAdopt(2, next));
     }
 
     [Fact]
     public async Task StagedPipeline_HasTheViewportWidthApplied_AndItsFirstPagesDecoded()
     {
-        string next = NewCbz(pages: 6); // native 64x96
+        string next = NewCbz(pages: 6);
         using var stager = CreateStager((_, _, _) => new StagingTarget(2, next, false, false));
 
         stager.EnsureStaged(1, 10, null, null, viewportWidth: 32);
@@ -168,7 +159,7 @@ public class NextIssueStagerTests : IDisposable
 
         stager.EnsureStaged(1, 10, null, null, 320);
         await Settled(stager);
-        Thread.Sleep(300); // let pages 0-1 decode in the background
+        Thread.Sleep(300);
 
         var snap = ReaderPerfStats.Current.Snapshot();
         Assert.Equal(0, snap.BackgroundDecodes);
@@ -200,7 +191,7 @@ public class NextIssueStagerTests : IDisposable
         stager.EnsureStaged(1, 10, null, null, 320);
         await Settled(stager);
 
-        _stamp = "stamp-2"; // the file changed on disk after staging
+        _stamp = "stamp-2";
 
         Assert.Null(stager.TryAdopt(2, next));
         WaitForDisposed(1);
@@ -225,8 +216,6 @@ public class NextIssueStagerTests : IDisposable
         WaitForDisposed(1);
         Assert.Equal(1, DisposedCount());
     }
-
-    // ---- discard rules ----
 
     [Fact]
     public async Task Discard_DisposesTheStagedPipeline()
@@ -298,7 +287,7 @@ public class NextIssueStagerTests : IDisposable
         await Settled(stager);
 
         _now += TimeSpan.FromSeconds(100);
-        stager.EnsureStaged(1, 10, null, null, 320); // reader still near the end: touches it
+        stager.EnsureStaged(1, 10, null, null, 320);
         _now += TimeSpan.FromSeconds(100);
         stager.ExpireIfIdle();
 
@@ -321,8 +310,6 @@ public class NextIssueStagerTests : IDisposable
         Assert.Equal(1, DisposedCount());
         Assert.False(stager.HasStaged);
     }
-
-    // ---- what is never staged ----
 
     [Fact]
     public async Task NothingIsStaged_ForNoNextIssue_RemoteIssues_MissingFiles_OrNoFile()
@@ -378,7 +365,7 @@ public class NextIssueStagerTests : IDisposable
     public async Task ADeletedFile_IsNotStaged()
     {
         string next = NewCbz();
-        _stamp = null; // the file is gone by the time the stamp is taken
+        _stamp = null;
         using var stager = CreateStager((_, _, _) => new StagingTarget(2, next, false, false));
 
         stager.EnsureStaged(1, 10, null, null, 320);

@@ -3,11 +3,6 @@ using Paperbunkr.App.Services;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// <see cref="CoverDecodeQueue"/>: newest-first, bounded, dequeue-on-recycle, two priorities, dedup (docs/superpowers/specs/
-/// 2026-09-19-library-scroll-smoothness-design.md section 3.2). Uses a queue with no worker threads and steps it with
-/// <c>RunOne()</c> so the order is exact; one test at the end runs a real worker.
-/// </summary>
 public class CoverDecodeQueueTests
 {
     private static (CoverDecodeQueue Queue, List<string> Order) NewQueue(int visibleCapacity = 256, int prefetchCapacity = 512)
@@ -49,7 +44,7 @@ public class CoverDecodeQueueTests
         queue.Request("A", 192, CoverDecodeQueue.Priority.Visible, _ => { });
         queue.Request("B", 192, CoverDecodeQueue.Priority.Visible, _ => { });
         queue.Request("C", 192, CoverDecodeQueue.Priority.Visible, _ => { });
-        queue.Request("A", 192, CoverDecodeQueue.Priority.Visible, _ => { }); // scrolled back to A
+        queue.Request("A", 192, CoverDecodeQueue.Priority.Visible, _ => { });
         Drain(queue);
 
         Assert.Equal(new[] { "A", "C", "B" }, order);
@@ -75,7 +70,7 @@ public class CoverDecodeQueueTests
 
         queue.Request("P1", 192, CoverDecodeQueue.Priority.Prefetch, null);
         queue.Request("P2", 192, CoverDecodeQueue.Priority.Prefetch, null);
-        queue.Request("P2", 192, CoverDecodeQueue.Priority.Visible, _ => { }); // P2 scrolled into view
+        queue.Request("P2", 192, CoverDecodeQueue.Priority.Visible, _ => { });
         Drain(queue);
 
         Assert.Equal(new[] { "P2", "P1" }, order);
@@ -94,7 +89,7 @@ public class CoverDecodeQueueTests
 
         Assert.Equal(3, queue.VisibleQueuedCount);
         Assert.Equal(2, queue.OverflowDropped);
-        Assert.Equal("null", results["1"]); // dropped: told immediately
+        Assert.Equal("null", results["1"]);
         Assert.Equal("null", results["2"]);
 
         Drain(queue);
@@ -109,7 +104,7 @@ public class CoverDecodeQueueTests
 
         queue.Request("A", 192, CoverDecodeQueue.Priority.Visible, _ => { });
         var b = queue.Request("B", 192, CoverDecodeQueue.Priority.Visible, _ => { });
-        b!.Cancel(); // the container showing B was recycled before its decode started
+        b!.Cancel();
         Drain(queue);
 
         Assert.Equal(new[] { "A" }, order);
@@ -131,7 +126,7 @@ public class CoverDecodeQueueTests
         Drain(queue);
 
         Assert.Equal(new[] { "A" }, order);
-        Assert.Equal(1, delivered); // only the waiter that did not cancel
+        Assert.Equal(1, delivered);
         Assert.NotNull(second);
     }
 

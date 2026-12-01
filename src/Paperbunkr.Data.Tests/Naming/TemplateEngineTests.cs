@@ -3,9 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests.Naming;
 
-/// <summary>Implementation plan Phase 3 Step 3.3 verification - one test per token type (scalar,
-/// padded numeric, multi-value+separator, conditional group, inversion group), plus the full default
-/// template end to end against a fixture <see cref="Issue"/>.</summary>
 public sealed class TemplateEngineTests
 {
     private static Issue MakeIssue(Action<Issue>? configure = null)
@@ -100,9 +97,6 @@ public sealed class TemplateEngineTests
     [Fact]
     public void Conditional_group_with_a_text_arg_emits_wrapper_only_on_exact_match()
     {
-        // Real CE semantics (lobookmover.py:1394, verified): a Conditional group's LAST paren segment
-        // is a comparison value, not a field arg - it never emits the resolved value itself, only the
-        // prefix+postfix, and only when the field's value equals that comparison text exactly.
         Issue tpb = MakeIssue(i => i.Format = "TPB");
         Issue notTpb = MakeIssue(i => i.Format = "Single Issue");
 
@@ -113,8 +107,6 @@ public sealed class TemplateEngineTests
     [Fact]
     public void Conditional_group_with_a_regex_arg_emits_wrapper_only_on_a_leading_match()
     {
-        // A `!`-prefixed condition arg is a regex, matched with Python re.match semantics - anchored at
-        // the start, not required to consume the whole string (lobookmover.py:1396-1403, verified).
         Issue oneShot = MakeIssue(i => i.Number = "1");
         Issue notOneShot = MakeIssue(i => i.Number = "12");
 
@@ -125,16 +117,12 @@ public sealed class TemplateEngineTests
     [Fact]
     public void Conditional_group_with_a_bare_regex_bang_always_resolves_empty()
     {
-        // CE's own special case: `(!)` with nothing after the `!` always resolves to nothing at all,
-        // regardless of the field's value (lobookmover.py:1397-1398, verified).
         Assert.Equal("", Render("{X<?format(!)>}", MakeIssue()));
     }
 
     [Fact]
     public void Conditional_group_with_no_trailing_arg_throws()
     {
-        // CE leaves the raw template text in place for this malformed case; Paperbunkr throws instead,
-        // matching this project's own deliberate "loud error over silent passthrough" deviation.
         Assert.Throws<NotSupportedException>(() => Render("{X<?format>}", MakeIssue()));
     }
 
@@ -151,7 +139,6 @@ public sealed class TemplateEngineTests
     [Fact]
     public void Inversion_group_with_a_text_arg_emits_wrapper_when_the_value_does_not_equal_it()
     {
-        // lobookmover.py:1426-1431, verified - the opposite polarity from Conditional's text-arg form.
         Issue tpb = MakeIssue(i => i.Format = "TPB");
         Issue notTpb = MakeIssue(i => i.Format = "Single Issue");
 
@@ -162,7 +149,6 @@ public sealed class TemplateEngineTests
     [Fact]
     public void Inversion_group_with_a_regex_arg_emits_wrapper_when_there_is_no_leading_match()
     {
-        // lobookmover.py:1420-1425, verified - opposite polarity from Conditional's regex-arg form.
         Issue oneShot = MakeIssue(i => i.Number = "1");
         Issue notOneShot = MakeIssue(i => i.Number = "12");
 
@@ -176,7 +162,6 @@ public sealed class TemplateEngineTests
         Issue manga = MakeIssue(i => i.Series!.ContentType = ContentType.Manga);
         Issue comic = MakeIssue(i => i.Series!.ContentType = ContentType.Comic);
 
-        // Library Organizer 2.1.13 (`insert_yes_no_field`): (text) shows for Yes only, (text)(!) shows for No only.
         Assert.Equal("Manga", Render("{<manga(Manga)>}", manga));
         Assert.Equal("", Render("{<manga(Manga)>}", comic));
         Assert.Equal("", Render("{<manga(Manga)(!)>}", manga));
@@ -192,7 +177,6 @@ public sealed class TemplateEngineTests
     [Fact]
     public void Default_template_renders_end_to_end_against_a_fixture_issue()
     {
-        // CE's own fallback default (design doc §5, losettings.py:396-397).
         const string fileTemplate = "{<series>}{ Vol.<volume>}{ #<number2>}{ (of <count2>)}{ ({<month>, }<year>)}";
         Issue issue = MakeIssue(i =>
         {
@@ -209,10 +193,6 @@ public sealed class TemplateEngineTests
     [Fact]
     public void Default_template_includes_the_month_when_known_proving_multipass_nesting_resolution()
     {
-        // This is the case that actually exercises the apparent-nesting behavior in
-        // TemplateEvaluator's own doc comment: {<month>, } is a real inner group inside the outer
-        // { (...)} wrapper. A naive single-pass evaluator would leave stray "{"/"}" characters in the
-        // output here instead of resolving the outer group on a second pass.
         const string fileTemplate = "{<series>}{ Vol.<volume>}{ #<number2>}{ (of <count2>)}{ ({<month>, }<year>)}";
         Issue issue = MakeIssue(i =>
         {
@@ -224,14 +204,10 @@ public sealed class TemplateEngineTests
 
         string rendered = Render(fileTemplate, issue);
 
-        // "month" (unpadded) is CE's LOCALIZED MONTH NAME token, not a number (lobookmover.py:1521,
-        // verified) - a prior pass had this backwards. "April", not "4".
         Assert.Equal("Batman Vol.2 #07 (of 12) (April, 1990)", rendered);
         Assert.DoesNotContain('{', rendered);
         Assert.DoesNotContain('}', rendered);
     }
-
-    // -- Newly closed token gaps (real Issue fields a prior pass's doc comment wrongly claimed didn't exist) --
 
     [Fact]
     public void AltCount_token_resolves_the_real_AlternateCount_field()
@@ -256,9 +232,6 @@ public sealed class TemplateEngineTests
     [Fact]
     public void Month_hash_token_is_the_plain_number_and_only_pads_with_an_explicit_width_arg()
     {
-        // CE's insert_text_field (lobookmover.py:1514-1529, verified) doesn't auto-pad "month#" with no
-        // args at all - only a bare digit-width arg (`<month#2>`, this project's own `<numberN>`
-        // convention) pads it, same as every other numeric token.
         Issue issue = MakeIssue(i => i.Month = 4);
         Assert.Equal("4", Render("{<month#>}", issue));
         Assert.Equal("04", Render("{<month#2>}", issue));
@@ -275,11 +248,8 @@ public sealed class TemplateEngineTests
     [Fact]
     public void First_token_strips_a_leading_article_before_taking_the_letter()
     {
-        // CE's exact article list (lobookmover.py:1625, verified) - English "The"/"A"/"An" plus several
-        // other languages' articles are stripped before the first letter is taken, then capitalized.
         Assert.Equal("A", Render("{<first(series)>}", MakeIssue(i => i.Series!.Name = "The Amazing Spider-Man")));
         Assert.Equal("F", Render("{<first(series)>}", MakeIssue(i => i.Series!.Name = "la Femme")));
-        // No article present - just the plain first letter, capitalized.
         Assert.Equal("B", Render("{<first(series)>}", MakeIssue(i => i.Series!.Name = "batman")));
     }
 
@@ -288,8 +258,6 @@ public sealed class TemplateEngineTests
     {
         Assert.Throws<NotSupportedException>(() => Render("{<first(totallyMadeUpToken)>}", MakeIssue()));
     }
-
-    // -- CE's real ReadPercentage ("read") and running Counter tokens (lobookmover.py, verified) --
 
     [Fact]
     public void Read_token_emits_its_text_only_when_the_operator_comparison_matches()
@@ -342,15 +310,9 @@ public sealed class TemplateEngineTests
         Assert.Equal("Apr", Render("{<month>}", issue, context));
     }
 
-    // -- Series-level aggregate tokens (SeriesAggregate) --
-
     [Fact]
     public void Aggregate_tokens_resolve_to_empty_with_no_context_supplied()
     {
-        // No SeriesAggregate ever exists without going through LibraryOrganizerService.PlanAsync (a
-        // raw TemplateEvaluator.Evaluate call, as most of this test file makes, has no such lookup) -
-        // every aggregate-backed token simply resolves empty rather than guessing at a fallback CE
-        // itself doesn't have (get_earliest_book/get_last_book always run for real usage).
         Issue issue = MakeIssue();
         Assert.Equal("", Render("{<startyear>}", issue));
         Assert.Equal("", Render("{<EndYear>}", issue));

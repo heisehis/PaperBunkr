@@ -2,12 +2,10 @@ using System.Text;
 
 namespace Paperbunkr.PanelHarness.Common;
 
-/// <summary>One sampled page, as <c>tools/panel-training/sample_pages.py</c> writes it to <c>manifest.csv</c>.</summary>
 internal sealed record ManifestRow(string Id, string Split, string ContentType, string Direction, bool Tall)
 {
     public bool RightToLeft => Direction.Equals("rtl", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The scoring group: Western (Comic and Unknown), Manga, or Webtoon (Manhwa and Manhua).</summary>
     public string Group => ContentType switch
     {
         "Manga" => "Manga",
@@ -16,7 +14,6 @@ internal sealed record ManifestRow(string Id, string Split, string ContentType, 
     };
 }
 
-/// <summary>Reads and rewrites <c>manifest.csv</c> (RFC 4180 quoting, as Python's csv module writes it). Unknown columns are kept as they are.</summary>
 internal sealed class Manifest
 {
     private readonly List<string> _header;
@@ -28,7 +25,6 @@ internal sealed class Manifest
         _rows = rows;
     }
 
-    /// <summary>Reads a text file even while another program (Excel, Notepad) has it open.</summary>
     public static string ReadShared(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

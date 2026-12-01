@@ -11,16 +11,12 @@
              x:Name="Screen"
              x:DataType="vm:ContinuityScreenViewModel">
 
-    <!-- The Continuity screen (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md): the open page's hero with the
-         Overview | Map | Timeline switch on top, then the body - the page's Overview, its Timeline, or the Event Map - with
-         Suggestions & checks and the compare overlay over everything when open. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Nothing yet -->
         <StackPanel Grid.RowSpan="2" Margin="24,40" Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center"
                     IsVisible="{Binding ShowEmptyPrompt}">
             <controls:EmptyIllustration Kind="Timeline" HorizontalAlignment="Center" />
@@ -34,7 +30,6 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- Hero + switch -->
         <Panel Grid.Row="0" IsVisible="{Binding ShowFullHero}">
             <views:ContinuityHero DataContext="{Binding ContinuityPage}" IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsContinuitySelected}" />
             <views:EventHero DataContext="{Binding EventPage}" IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsEventSelected}" />
@@ -52,7 +47,6 @@
         </Panel>
         <views:MapHeaderStrip Grid.Row="0" IsVisible="{Binding ShowEventMap}" />
 
-        <!-- Body: Overview -->
         <ScrollViewer Grid.Row="1" x:Name="OverviewScroller" IsVisible="{Binding ShowOverview}" controls:Replace.On="{Binding ShowOverview}" HorizontalScrollBarVisibility="Disabled">
             <Panel Margin="0,0,0,40">
                 <views:ContinuityOverviewView DataContext="{Binding ContinuityPage}"
@@ -62,22 +56,18 @@
             </Panel>
         </ScrollViewer>
 
-        <!-- Body: Timeline -->
         <ScrollViewer Grid.Row="1" IsVisible="{Binding ShowTimeline}" controls:Replace.On="{Binding ShowTimeline}" HorizontalScrollBarVisibility="Disabled">
             <views:ContinuityTimelineView DataContext="{Binding Timeline}" Margin="0,0,0,40" />
         </ScrollViewer>
 
-        <!-- Body: the Event Map, beside (not inside) a ScrollViewer - it needs its own two-axis viewport -->
         <views:EventMapView Grid.Row="1" DataContext="{Binding ActiveMap}"
                             IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).ShowEventMap}"
                             controls:Replace.On="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).ShowEventMap}" />
 
-        <!-- Suggestions & checks -->
         <ScrollViewer Grid.RowSpan="2" IsVisible="{Binding IsSuggestionsOpen}" HorizontalScrollBarVisibility="Disabled">
             <views:SuggestionsChecksView DataContext="{Binding Suggestions}" />
         </ScrollViewer>
 
-        <!-- Compare & merge -->
         <views:ContinuityCompareOverlay Grid.RowSpan="2" DataContext="{Binding ContinuityPage}" />
         <views:EventSmartFillOverlay Grid.RowSpan="2" DataContext="{Binding SmartFill}" />
     </Grid>

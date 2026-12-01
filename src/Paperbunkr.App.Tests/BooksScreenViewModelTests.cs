@@ -6,14 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BooksScreenViewModel"/> after folder management moved to Preferences →
-/// Libraries (docs/superpowers/specs/2026-08-27-books-section-restyle-and-folders-to-preferences-
-/// plan.md) - the screen is now just the cover grid + reader routing + delete. Redirects
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/> to a temp SQLite file, same pattern as
-/// <see cref="LibraryScreenViewModelTests"/>. Runs under <see cref="AvaloniaTestCollection"/> since
-/// <see cref="BookCardSample"/> builds cover brushes.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksScreenViewModelTests : IDisposable
 {
@@ -149,7 +141,7 @@ public class BooksScreenViewModelTests : IDisposable
         var cardA = vm.Books.Single(c => c.BookId == a);
         var cardB = vm.Books.Single(c => c.BookId == b);
 
-        vm.ToggleBookSelectionCheckboxCommand.Execute(cardA); // enter selection mode
+        vm.ToggleBookSelectionCheckboxCommand.Execute(cardA);
         vm.CardClickCommand.Execute(cardB);
 
         Assert.Null(navigated);
@@ -170,7 +162,7 @@ public class BooksScreenViewModelTests : IDisposable
         Assert.True(vm.HasSelection);
         Assert.Equal(2, vm.SelectionCount);
 
-        vm.SortDirection = SortDirection.Descending; // triggers Rebuild
+        vm.SortDirection = SortDirection.Descending;
         Assert.Equal(2, vm.SelectionCount);
         Assert.All(vm.Books, c => Assert.True(c.IsSelected));
 
@@ -179,13 +171,6 @@ public class BooksScreenViewModelTests : IDisposable
         Assert.All(vm.Books, c => Assert.False(c.IsSelected));
     }
 
-    /// <summary>
-    /// Backs Shift+arrow range-select (docs/superpowers/specs/2026-09-12-grid-typeahead-
-    /// rangeselect-quit-design.md) - the code-behind calls this exact method with
-    /// <c>isShiftHeld: true</c>, same as the existing checkbox path calls it with <c>false</c>.
-    /// No prior test exercised the shift-range branch for Books specifically (Library/DetailTabs
-    /// already had their own equivalents) - this closes that gap, not a new behavior.
-    /// </summary>
     [Fact]
     public void ToggleBookSelection_ShiftHeld_SelectsContiguousRange()
     {
@@ -324,9 +309,6 @@ public class BooksScreenViewModelTests : IDisposable
         Assert.Empty(context.Books);
     }
 
-    // --- chrome: search / sort / group / persistence
-    // (docs/superpowers/specs/2026-08-27-books-screen-chrome-and-home-strip-design.md) ---
-
     [Fact]
     public void Search_FiltersByTitleAuthorOrSeries()
     {
@@ -365,15 +347,15 @@ public class BooksScreenViewModelTests : IDisposable
 
         vm.SortField = BooksSortField.Author;
         vm.SortDirection = SortDirection.Ascending;
-        Assert.Equal(new[] { "Apple", "Banana" }, vm.Books.Select(b => b.Title)); // Amy, Zed
+        Assert.Equal(new[] { "Apple", "Banana" }, vm.Books.Select(b => b.Title));
 
         vm.SortField = BooksSortField.RecentlyAdded;
         vm.SortDirection = SortDirection.Descending;
-        Assert.Equal(new[] { "Apple", "Banana" }, vm.Books.Select(b => b.Title)); // Apple added later
+        Assert.Equal(new[] { "Apple", "Banana" }, vm.Books.Select(b => b.Title));
 
         vm.SortField = BooksSortField.LastOpened;
         vm.SortDirection = SortDirection.Descending;
-        Assert.Equal(new[] { "Banana", "Apple" }, vm.Books.Select(b => b.Title)); // Banana opened later
+        Assert.Equal(new[] { "Banana", "Apple" }, vm.Books.Select(b => b.Title));
     }
 
     [Fact]

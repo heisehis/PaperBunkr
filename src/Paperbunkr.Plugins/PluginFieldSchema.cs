@@ -3,18 +3,11 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Plugins;
 
-/// <summary>One declared plugin smart field. <see cref="StorageName"/> is the custom-value name its values live under.</summary>
 public sealed record PluginFieldDefinition(string PluginKey, string Key, string Label, SmartListDataType Type)
 {
     public string StorageName => PluginFieldSchema.StorageName(PluginKey, Key);
 }
 
-/// <summary>
-/// A plugin's declared smart fields (Plugin API 4.5, docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §D1).
-/// A field is a <em>typed custom value</em>: values are stored as the issue custom value <c>&lt;pluginKey&gt;.&lt;fieldKey&gt;</c> (database
-/// only, never written to files), as invariant-culture text - a number as <c>0.##</c>, a date as <c>yyyy-MM-dd</c>, a toggle as
-/// <c>true</c>/<c>false</c>. The declared type is what lets a smart list compare it as a number, date or yes/no instead of as text.
-/// </summary>
 public sealed class PluginFieldSchema
 {
     private readonly Dictionary<string, PluginFieldDefinition> _byKey;
@@ -31,7 +24,6 @@ public sealed class PluginFieldSchema
 
     public static string StorageName(string pluginKey, string fieldKey) => $"{pluginKey}.{fieldKey}";
 
-    /// <summary>Null with no error when the manifest declares no fields; null with an error for a malformed one (the plugin is blocked).</summary>
     public static PluginFieldSchema? Parse(string pluginKey, PluginManifest manifest, out string? error)
     {
         error = null;
@@ -78,10 +70,6 @@ public sealed class PluginFieldSchema
         return new PluginFieldSchema(fields);
     }
 
-    /// <summary>
-    /// <paramref name="value"/> in the stored form for <paramref name="type"/>, or null when it isn't a valid value of that type.
-    /// Accepts invariant-culture text; a date may carry a time, which is dropped.
-    /// </summary>
     public static string? Normalize(SmartListDataType type, string value)
     {
         string trimmed = value.Trim();

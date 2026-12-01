@@ -7,17 +7,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BulkIssuePropertiesScreenViewModel"/>'s mixed-value Load, staged-only
-/// Save, and list-field diff/merge (docs/superpowers/specs/2026-08-07-bulk-issue-editing-design.md
-/// §4). Two seeded issues deliberately share some field values and disagree on others, and share
-/// only a partial overlap on the Writer list field, so the tests can assert the exact mixed-value/
-/// intersection/delta behavior the spec calls for.
-///
-/// Joins <see cref="AvaloniaTestCollection"/> since the metadata-vocabulary build
-/// (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md) reads
-/// <c>MarkResolver</c>'s <c>avares://</c> alias tables for the Format / Age Rating merge.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BulkIssuePropertiesScreenViewModelTests : IDisposable
 {
@@ -38,9 +27,6 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
 
         var series = new Series { Name = "Test Series" };
         context.Series.Add(series);
-        // Second series (docs/superpowers/specs/2026-08-16-manga-content-type-classification-design.md
-        // §1) for multi-series Content Type write-through tests below - issueA/issueB share `series`,
-        // issueC belongs to `seriesTwo`.
         var seriesTwo = new Series { Name = "Second Series" };
         context.Series.Add(seriesTwo);
         context.SaveChanges();
@@ -172,7 +158,7 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
     {
         var vm = CreateViewModel();
         vm.Load(new[] { _issueAId, _issueBId });
-        vm.ArtistFields.Single(f => f.Label == "Writer").Value = string.Empty; // removes "Alan Moore" (the whole shown intersection), adds nothing
+        vm.ArtistFields.Single(f => f.Label == "Writer").Value = string.Empty;
 
         vm.SaveCommand.Execute(null);
 
@@ -194,10 +180,6 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
         Assert.Equal("DC Comics", GetIssue(_issueAId).Publisher);
     }
 
-    /// <summary>
-    /// P6 follow-up (docs/paperbunkr-todo.md): <see cref="MainViewModel.TryLeaveCurrentEditor"/> queries
-    /// this to decide whether to prompt before navigating away from an in-progress bulk edit.
-    /// </summary>
     [Fact]
     public void HasUnsavedChanges_FalseImmediatelyAfterLoad()
     {
@@ -231,9 +213,6 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
         Assert.False(vm.HasUnsavedChanges());
     }
 
-    // ===================== Content Type / Reading Direction (docs/superpowers/specs/
-    // 2026-08-16-manga-content-type-classification-design.md) =====================
-
     [Fact]
     public void ContentType_Unstaged_NeverTouchesAnySeries()
     {
@@ -242,8 +221,6 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
 
         vm.SaveCommand.Execute(null);
 
-        // Series.ContentType's own property initializer is Unknown, not the enum's raw default
-        // (Comic, first-declared) - confirms an unstaged field genuinely never touches the row.
         Assert.Equal(ContentType.Unknown, GetSeries(_seriesOneId).ContentType);
     }
 
@@ -263,7 +240,7 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
     public void ContentType_Staged_MultiSeriesSelection_WritesThroughToEveryDistinctSeries()
     {
         var vm = CreateViewModel();
-        vm.Load(new[] { _issueAId, _issueCId }); // spans seriesOne and seriesTwo
+        vm.Load(new[] { _issueAId, _issueCId });
         vm.MainFields.Single(f => f.Label == BulkFieldRegistry.ContentTypeLabel).Value = nameof(ContentType.Manhwa);
 
         vm.SaveCommand.Execute(null);
@@ -311,8 +288,6 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
         Assert.Equal(ReadingMode.LeftToRight, GetSeries(_seriesOneId).ReadingMode);
     }
 
-    // ===================== Status (docs/superpowers/specs/2026-08-18-metadata-model-ui-gaps-status-and-bookmarks-design.md) =====================
-
     [Fact]
     public void Status_Unstaged_NeverTouchesAnySeries()
     {
@@ -340,7 +315,7 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
     public void Status_Staged_MultiSeriesSelection_WritesThroughToEveryDistinctSeries()
     {
         var vm = CreateViewModel();
-        vm.Load(new[] { _issueAId, _issueCId }); // spans seriesOne and seriesTwo
+        vm.Load(new[] { _issueAId, _issueCId });
         vm.MainFields.Single(f => f.Label == "Status").Value = nameof(SeriesStatus.Ongoing);
 
         vm.SaveCommand.Execute(null);
@@ -365,7 +340,7 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
     public void ReadingStatus_Staged_MultiSeriesSelection_WritesThroughToEveryDistinctSeries()
     {
         var vm = CreateViewModel();
-        vm.Load(new[] { _issueAId, _issueCId }); // spans seriesOne and seriesTwo
+        vm.Load(new[] { _issueAId, _issueCId });
         vm.MainFields.Single(f => f.Label == "Reading Status").Value = nameof(ReadingStatus.Reading);
 
         vm.SaveCommand.Execute(null);
@@ -395,8 +370,6 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
 
         Assert.True(vm.HasSeriesAffected);
     }
-
-    // --- Numeric fields + library vocabulary (docs/superpowers/specs/2026-09-05-metadata-editor-affordances-design.md §5) ---
 
     [Fact]
     public void NumberAndVolume_AreNumericTextKind_CountIsSpinnerKind()
@@ -446,6 +419,6 @@ public class BulkIssuePropertiesScreenViewModelTests : IDisposable
         await vm.VocabularyLoadTask!;
 
         var format = vm.MainFields.Single(f => f.Label == "Format");
-        Assert.Contains("Hardcover", format.AutocompleteOptions);   // static default
+        Assert.Contains("Hardcover", format.AutocompleteOptions);
     }
 }

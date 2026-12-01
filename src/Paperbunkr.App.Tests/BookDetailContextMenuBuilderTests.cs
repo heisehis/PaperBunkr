@@ -3,17 +3,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BookDetailContextMenuBuilder"/> (docs/superpowers/specs/2026-08-31-
-/// keyboard-operability-design.md) - both ported menus, formerly dead (plain <c>ContextMenu</c>
-/// elements that never render in this Avalonia build). No DB fixture needed - both target models
-/// (<see cref="BookBookmarkSummary"/>, <see cref="BookCardSample"/>) are plain init-only records the
-/// builder never queries the database for. Still joins <see cref="AvaloniaTestCollection"/> -
-/// real bug found running this alongside the other new context-menu test classes: without it, this
-/// class (which does construct a real <see cref="BookDetailScreenViewModel"/>, an Avalonia-touching
-/// type) ran in true parallel with the Avalonia-collection tests and corrupted their shared state,
-/// cascading into unrelated failures across the whole batch.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BookDetailContextMenuBuilderTests
 {

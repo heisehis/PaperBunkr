@@ -10,11 +10,6 @@ using Paperbunkr.App.Services.EventMap;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The map's continuity scope (docs/superpowers/specs/2026-09-27-continuity-map-design.md §3-§4): every issue of every event touching a
-/// continuity, events in chronological order with loose issues between them (or publication order when there are no events), shown
-/// with the same cards, virtualization, inspector and keyboard as an event map.
-/// </summary>
 public sealed partial class EventMapViewModel
 {
     private readonly Func<int, ContinuityMapData?> _loadContinuity;
@@ -30,19 +25,15 @@ public sealed partial class EventMapViewModel
 
     public bool IsSpinePickerVisible => !IsContinuityScope;
 
-    /// <summary>"Events only" exists only on a continuity map that has events.</summary>
     public bool CanFilterEventsOnly => IsContinuityScope && _continuitySource is { IsPublicationOrder: false };
 
     public bool HasEventChoices => EventChoices.Count > 0;
 
-    /// <summary>The Events picker: one checkbox per event touching the continuity.</summary>
     public ObservableCollection<EventMapEventChoice> EventChoices { get; } = new();
 
-    /// <summary>Relations drawn between event bands on the ruler.</summary>
     [ObservableProperty]
     private IReadOnlyList<EventMapConnector> _connectors = Array.Empty<EventMapConnector>();
 
-    /// <summary>The ruler grows a band row (block names and connectors) on a continuity map.</summary>
     public double RulerHeight => IsContinuityScope ? 50 : 28;
 
     public bool HasPendingDuplicates => _continuitySource is { PendingDuplicatePairs: > 0 };
@@ -51,17 +42,12 @@ public sealed partial class EventMapViewModel
         ? $"{n} possible duplicate event{(n == 1 ? "" : "s")} - review"
         : string.Empty;
 
-    /// <summary>Loaded, but the filters leave nothing to show.</summary>
     public bool IsFilteredEmpty => HasMap && Layout.IsEmpty;
 
     public string EmptyText => IsContinuityScope ? "Add series to this continuity to see its map" : "Add issues to this event to see its map";
 
     public bool IsAddIssuesVisible => !IsContinuityScope;
 
-    /// <summary>
-    /// Loads a continuity's map. Same generation guarding and "same scope keeps the view" rules as <see cref="LoadAsync"/>; the query
-    /// runs through the same background runner.
-    /// </summary>
     public async Task LoadContinuityAsync(int continuityId, int? reselectIssueId = null)
     {
         int generation = ++_loadGeneration;
@@ -121,7 +107,6 @@ public sealed partial class EventMapViewModel
         RaiseLoadState();
     }
 
-    /// <summary>An event load leaves continuity scope.</summary>
     private void LeaveContinuityScope()
     {
         if (_continuityData is null)
@@ -240,7 +225,6 @@ public sealed partial class EventMapViewModel
         }
     }
 
-    /// <summary>Clicking an event's name on the ruler opens that event's own map. Deferred: the click comes from the ruler this replaces.</summary>
     public void OpenBand(int blockIndex)
     {
         if (blockIndex >= 0 && blockIndex < Layout.Blocks.Count && Layout.Blocks[blockIndex].EventId is int eventId)
@@ -252,7 +236,6 @@ public sealed partial class EventMapViewModel
     [RelayCommand]
     private void ShowDuplicates() => _showDuplicates();
 
-    /// <summary>Inspector: the card's event and the other events it's also in, as links that open those events' maps.</summary>
     private void AddContinuityLinks(EventMapCardViewModel card)
     {
         if (!IsContinuityScope)
@@ -271,7 +254,6 @@ public sealed partial class EventMapViewModel
         }
     }
 
-    /// <summary>Keeps a read-state change made from the inspector through the next relayout.</summary>
     private void PatchContinuityReadState(int issueId, EventMapReadState state)
     {
         if (_continuityData is not { } data)
@@ -288,7 +270,6 @@ public sealed partial class EventMapViewModel
     }
 }
 
-/// <summary>One checkbox in the continuity map's Events picker.</summary>
 public sealed partial class EventMapEventChoice : ObservableObject
 {
     private readonly Action<EventMapEventChoice> _changed;

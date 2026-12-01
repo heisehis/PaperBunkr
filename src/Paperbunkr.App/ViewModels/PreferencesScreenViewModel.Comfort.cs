@@ -6,25 +6,17 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// Preferences &gt; Reader &gt; COMFORT (docs/superpowers/specs/2026-09-25-comic-reader-comfort-design.md): the stats chip default, eye-rest reminders and the warm shift. Every change
-/// persists and raises <see cref="ReaderDisplaySettingsChanged"/> so an open reader picks it up without a reload.
-/// </summary>
 public partial class PreferencesScreenViewModel
 {
-    /// <summary>Show the reading stats chip when the reader opens.</summary>
     [ObservableProperty]
     private bool _showSessionHud;
 
-    /// <summary>Remind to rest the eyes after an interval of active reading.</summary>
     [ObservableProperty]
     private bool _breakNudgesEnabled;
 
-    /// <summary>Minutes of active reading between reminders (10-60).</summary>
     [ObservableProperty]
     private int _breakNudgeIntervalMinutes = 20;
 
-    /// <summary>Tint the comic pages warm on a schedule.</summary>
     [ObservableProperty]
     private bool _warmShiftEnabled;
 
@@ -36,11 +28,9 @@ public partial class PreferencesScreenViewModel
     [NotifyPropertyChangedFor(nameof(WarmShiftEndText))]
     private int _warmShiftEndMinutes = 420;
 
-    /// <summary>Tint strength, 0-100.</summary>
     [ObservableProperty]
     private int _warmShiftStrength = 40;
 
-    /// <summary>"21:00"-style text for the strict start-time picker; only a listed half-hour is accepted.</summary>
     public string WarmShiftStartText
     {
         get => WarmShiftSchedule.Format(WarmShiftStartMinutes);
@@ -55,11 +45,9 @@ public partial class PreferencesScreenViewModel
 
     public IReadOnlyList<string> WarmShiftTimeChoices => WarmShiftSchedule.HalfHourChoices;
 
-    /// <summary>Open the reader in guided panel view (docs/superpowers/specs/2026-09-25-comic-reader-panels-and-zoom-design.md section 3).</summary>
     [ObservableProperty]
     private bool _guidedViewOnOpen;
 
-    /// <summary>Double-click zooms to the panel under the pointer (section 4).</summary>
     [ObservableProperty]
     private bool _smartDoubleClickZoom = true;
 
@@ -67,7 +55,6 @@ public partial class PreferencesScreenViewModel
 
     partial void OnSmartDoubleClickZoomChanged(bool value) => PersistComfort(s => s.SmartDoubleClickZoom = value);
 
-    /// <summary>Loads the comfort settings; called from <c>Reload</c> inside its suppress-persist window.</summary>
     private void LoadComfortSettings(AppSettings settings)
     {
         GuidedViewOnOpen = settings.GuidedViewOnOpen;

@@ -6,14 +6,6 @@ using Paperbunkr.Plugins;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="PluginHostService.SetCommandEnabled"/>'s persistence (docs/superpowers/
-/// specs/2026-08-24-plugin-api-v2-design.md §3) against a temp SQLite file, same
-/// <see cref="PaperbunkrDbContext.DatabasePathOverride"/> seam as <see cref="BackupServiceTests"/>.
-/// Doesn't go through <see cref="PluginHostService.Initialize"/> (that needs a live MainWindow) -
-/// constructs a throwaway <see cref="CSharpCommand"/> directly, matching the sparse-table
-/// convention <see cref="PluginCommandState"/>'s doc comment describes.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class PluginHostServiceTests : IDisposable
 {

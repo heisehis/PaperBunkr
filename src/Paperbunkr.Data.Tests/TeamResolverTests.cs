@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="TeamResolver"/> (docs/superpowers/specs/2026-09-23-metron-api-utilization-
-/// design.md) against a real SQLite database.
-/// </summary>
 public class TeamResolverTests : IDisposable
 {
     private readonly string _dbPath;

@@ -6,14 +6,6 @@ using Avalonia.Media;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// Parses a <see cref="Paperbunkr.Data.Entities.Collection.AccentColor"/> hex string
-/// (<c>#RRGGBB</c>) into a brush for the sidebar dot and Detail chips
-/// (docs/superpowers/specs/2026-08-27-collections-design.md). Null, blank, or unparseable falls
-/// back to the app's own generic accent so an unset collection still reads as "accented", not
-/// broken. Static <see cref="Instance"/> + <c>ConvertBack</c>-throws, mirroring
-/// <see cref="ReadingModeIconConverter"/>.
-/// </summary>
 public sealed class AccentColorToBrushConverter : IValueConverter
 {
     public static readonly AccentColorToBrushConverter Instance = new();

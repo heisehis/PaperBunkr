@@ -5,7 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests.Gcd;
 
-/// <summary><see cref="GcdBondSync"/> (docs/superpowers/specs/2026-09-27-gcd-data-design.md §4).</summary>
 public class GcdBondSyncTests : GcdLibraryDb
 {
     private List<MediaRelation> Relations()
@@ -74,7 +73,6 @@ public class GcdBondSyncTests : GcdLibraryDb
         var newer = AddMatchedSeries("Hulk (2008)", 2);
         using (var context = NewContext())
         {
-            // Made by hand, the other way round.
             Assert.True(MediaRelationResolver.TryCreate(context, older.Id, newer.Id, RelationType.Continuation));
         }
 
@@ -85,7 +83,6 @@ public class GcdBondSyncTests : GcdLibraryDb
             Assert.Equal(new[] { RelationEvidenceProvider.User, RelationEvidenceProvider.Gcd }.Order(), relation.Evidence.Select(e => e.Provider).Order());
         }
 
-        // The bond disappears (series re-matched elsewhere): only the GCD evidence goes.
         using (var context = NewContext())
         {
             context.Database.ExecuteSqlRaw($"UPDATE Series SET GcdSeriesId = NULL WHERE Id = {newer.Id}");

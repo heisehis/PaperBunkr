@@ -11,7 +11,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary><see cref="QuickOpenViewModel"/> - query filtering, selection movement, activation.</summary>
 public class QuickOpenViewModelTests : IDisposable
 {
     private readonly string _dbPath;

@@ -3,13 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Basic CRUD/cascade-delete coverage for <see cref="ReadingListTag"/> (docs/superpowers/specs/
-/// 2026-08-23-reading-list-tags-design.md) - a brand-new table with no backfill, so unlike
-/// <c>AddIssueTagsMigrationTests</c> there's no migration-runner test to write; this instead
-/// verifies the EF configuration (cascade delete via <c>PaperbunkrDbContext.OnModelCreating</c>)
-/// and the diff-not-replace <see cref="ReadingListTagExtensions.MergeFrom"/> helper.
-/// </summary>
 public class ReadingListTagTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_readinglisttag_test_{Guid.NewGuid():N}.db");
@@ -45,7 +38,6 @@ public class ReadingListTagTests : IDisposable
 
         using var verify = CreateContext();
         var reloaded = verify.ReadingLists.Include(r => r.Tags).Single(r => r.Id == listId);
-        // Saving a list also gives it the generated "List type" tag (docs/superpowers/specs/2026-10-15-reading-list-auto-tags-design.md); this is about the user's tag.
         var tag = Assert.Single(reloaded.Tags, t => t.Origin == ReadingListTagOrigin.User);
         Assert.Equal("Dark", tag.Value);
         Assert.Equal("Tone", tag.Category);

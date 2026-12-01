@@ -10,35 +10,20 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Views.Stats;
 
-/// <summary>
-/// Generalized N-category donut for the Stats screen (docs/superpowers/specs/2026-09-08-stats-v2-
-/// mangabaka-design.md §6.5/§9) - replaces the old 3-segment <c>CompletionDonut</c>, used for both
-/// the Reading State (7 slices) and Media Type (5 slices) breakdowns. Same arc-draw approach
-/// (StreamGeometry/ArcTo, minimum-sweep-per-segment) as the control it generalizes; colors come from
-/// the same 6 resource keys <see cref="Services.InsightsChartTheme.CategoricalPalette"/> uses for
-/// ScottPlot charts, resolved here as Avalonia brushes directly since this control draws with
-/// <see cref="DrawingContext"/>, not ScottPlot.
-/// </summary>
 public sealed class CategoryDonut : Control
 {
     public static readonly StyledProperty<IReadOnlyList<CompositionSlice>> SlicesProperty =
         AvaloniaProperty.Register<CategoryDonut, IReadOnlyList<CompositionSlice>>(nameof(Slices), Array.Empty<CompositionSlice>());
 
-    /// <summary>0..1 fraction of the ring drawn - animated from 0 to 1 whenever <see cref="Slices"/> changes (docs/superpowers/specs/2026-09-21-
-    /// cosmetics-pitch-2-design.md #16). 1 (fully drawn) when motion is off, so a static frame is always the complete donut.</summary>
     public static readonly StyledProperty<double> SweepProgressProperty =
         AvaloniaProperty.Register<CategoryDonut, double>(nameof(SweepProgress), 1d);
 
-    /// <summary>What the categories mean, which decides their colours (<see cref="InsightsChartPalette"/>).</summary>
     public static readonly StyledProperty<ChartCategoryKind> KindProperty =
         AvaloniaProperty.Register<CategoryDonut, ChartCategoryKind>(nameof(Kind));
 
-    /// <summary>How many slices are drawn before the smallest fold into a neutral "Other".</summary>
     public static readonly StyledProperty<int> MaxSlicesProperty =
         AvaloniaProperty.Register<CategoryDonut, int>(nameof(MaxSlices), 6);
 
-    /// <summary>The slice under the pointer (or being pointed at in the paired <see cref="DonutLegend"/>), -1 for none. Two-way, so
-    /// binding it to the legend's property links hover between the two.</summary>
     public static readonly StyledProperty<int> HoveredIndexProperty =
         AvaloniaProperty.Register<CategoryDonut, int>(nameof(HoveredIndex), -1, defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
 
@@ -56,7 +41,6 @@ public sealed class CategoryDonut : Control
 
     public int HoveredIndex { get => GetValue(HoveredIndexProperty); set => SetValue(HoveredIndexProperty, value); }
 
-    /// <summary>The ordered, capped, coloured slices exactly as drawn - the legend builds from the same call.</summary>
     internal IReadOnlyList<PaletteSlice> Palette => InsightsChartPalette.Layout(Slices, Kind, MaxSlices);
 
     private (Point Center, double Outer, double Thickness) Geometry()
@@ -94,11 +78,6 @@ public sealed class CategoryDonut : Control
 
     public double SweepProgress { get => GetValue(SweepProgressProperty); set => SetValue(SweepProgressProperty, value); }
 
-    /// <summary>
-    /// A data change (a new range, a new composition) crossfades the chart in on the Replace token (Motion v2 D, Q23) - it used to sweep
-    /// the ring around from zero, the "spinning doughnut" the motion system rules out. The ring is always drawn whole
-    /// (<see cref="SweepProgress"/> stays 1); totals and labels show their final values at once.
-    /// </summary>
     private void StartEntrance()
     {
         _sweepGeneration++;
@@ -125,10 +104,7 @@ public sealed class CategoryDonut : Control
 
     public override void Render(DrawingContext context)
     {
-        // Ordered, capped (the smallest tail folds into a neutral "Other" rather than wrapping a colour onto a second
-        // category - found building the Content rating donut, 2026-09-24) and coloured by meaning where a label has
-        // one: docs/superpowers/specs/2026-10-04-insights-goal-outcomes-and-chart-colour-design.md.
-        context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size)); // a hit surface for the slice hover
+        context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size));
         var slices = Palette;
         double total = slices.Sum(s => (double)s.Count);
         double size = Math.Min(Bounds.Width, Bounds.Height);
@@ -148,17 +124,12 @@ public sealed class CategoryDonut : Control
             return;
         }
 
-        // Every non-zero segment gets a visible minimum sweep so a tiny slice among a huge one
-        // doesn't vanish (DonutMath, shared with the hover hit-test). Segments are drawn with flat caps and a hairline
-        // gap between them rather than round caps that overlap their neighbours: overlapping translucent caps (a dimmed
-        // or shaded slice) would show as dark seams, and the gap keeps two slices of one colour tellable apart.
         var sweeps = DonutMath.Sweeps(slices.Select(s => s.Count).ToList());
         int hovered = HoveredIndex >= 0 && HoveredIndex < slices.Count ? HoveredIndex : -1;
 
         double startAngle = ArcGeometry.TopAngle;
         for (int i = 0; i < slices.Count; i++)
         {
-            // Hovering one slice (or its legend row) dims the others so it reads as the subject.
             var brush = PaletteBrushes.Resolve(this, slices[i], hovered >= 0 && hovered != i ? 0.35 : 1);
             double sweep = sweeps[i] * SweepProgress;
             if (sweep <= 0.0001)
@@ -169,8 +140,6 @@ public sealed class CategoryDonut : Control
 
             double endAngle = startAngle + sweep;
 
-            // Trim half the gap off each end (never more than a fifth of the slice, and always leaving a one-slice ring open
-            // so its start and end points differ - an arc that ends where it began draws nothing).
             double gap = slices.Count == 1 ? 0.02 : Math.Min(0.02, sweep * 0.2);
             var geometry = ArcGeometry.CreateArc(center, radius, startAngle + (gap / 2), Math.Max(0.0001, sweep - gap));
 
@@ -178,7 +147,6 @@ public sealed class CategoryDonut : Control
             startAngle = endAngle;
         }
 
-        // The centre reads the hovered slice's count and label, otherwise the total.
         var big = new FormattedText(
             (hovered >= 0 ? slices[hovered].Count : (int)total).ToString("N0"),
             System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default,

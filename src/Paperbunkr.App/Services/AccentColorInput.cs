@@ -4,20 +4,10 @@ using Paperbunkr.App.Theming;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>
-/// Pure colour helpers for the Edit Collection dialog's custom-accent flyout
-/// (docs/superpowers/specs/2026-11-06-collection-dialog-polish-design.md): hex entry, HSV round-trip for the picker area, and the
-/// advisory low-contrast check. No brushes, no resources - only the <see cref="Color"/> value type, so it is testable without an Application.
-/// </summary>
 public static class AccentColorInput
 {
-    /// <summary>Contrast below which the dialog shows its advisory hint (WCAG's threshold for non-text UI).</summary>
     public const double LowContrastThreshold = 3.0;
 
-    /// <summary>
-    /// Accepts <c>#RGB</c> / <c>#RRGGBB</c> with or without the leading <c>#</c>. Anything else (named colours, alpha forms, junk)
-    /// is rejected - an accent is always an opaque <c>#RRGGBB</c> in the database.
-    /// </summary>
     public static bool TryParseHex(string? text, out Color color)
     {
         color = default;
@@ -49,14 +39,11 @@ public static class AccentColorInput
         return true;
     }
 
-    /// <summary>Upper-case opaque <c>#RRGGBB</c>.</summary>
     public static string ToHex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 
-    /// <summary>True when <paramref name="accent"/> reads below <see cref="LowContrastThreshold"/>:1 against <paramref name="surface"/>.</summary>
     public static bool IsLowContrast(Color accent, Color surface) =>
         ThemeColorMath.ContrastRatio(accent, surface) < LowContrastThreshold;
 
-    /// <summary>Hue 0..360, saturation and value 0..1.</summary>
     public static (double H, double S, double V) ToHsv(Color color)
     {
         double r = color.R / 255.0, g = color.G / 255.0, b = color.B / 255.0;

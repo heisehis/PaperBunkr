@@ -5,12 +5,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises <see cref="ContinuityResolver"/> (docs/superpowers/specs/2026-08-17-metadata-model-
-/// phase4a-continuity-design.md) against a real SQLite database - same rationale as
-/// <see cref="MediaRelationResolverTests"/>: this reads real persisted rows and the implicit
-/// skip-navigation join table, not pure in-memory objects.
-/// </summary>
 public class ContinuityResolverTests : IDisposable
 {
     private readonly string _dbPath;
@@ -67,7 +61,6 @@ public class ContinuityResolverTests : IDisposable
         Assert.Single(context.Continuities);
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-17-series-name-matching-and-empty-row-cleanup-design.md - same defect shape as StoryEventResolver.</summary>
     [Fact]
     public void GetOrCreate_PunctuationVariant_ReturnsExistingRow_DoesNotDuplicate()
     {
@@ -130,7 +123,7 @@ public class ContinuityResolverTests : IDisposable
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesAId = SeedSeries(context, "Series A");
         int seriesBId = SeedSeries(context, "Series B");
-        int seriesCId = SeedSeries(context, "Series C"); // not in the continuity
+        int seriesCId = SeedSeries(context, "Series C");
         var continuity = ContinuityResolver.GetOrCreate(context, "Earth-616");
         ContinuityResolver.AddSeriesToContinuity(context, seriesAId, continuity.Id);
         ContinuityResolver.AddSeriesToContinuity(context, seriesBId, continuity.Id);
@@ -203,11 +196,11 @@ public class ContinuityResolverTests : IDisposable
 
         int carried = ContinuityResolver.Merge(context, source.Id, target.Id);
 
-        Assert.Equal(1, carried); // only Series A is new to the target
+        Assert.Equal(1, carried);
         Assert.Null(context.Continuities.Find(source.Id));
         var targetSeries = ContinuityResolver.GetSeriesInContinuity(context, target.Id).Select(s => s.Id).ToHashSet();
         Assert.Equal(new[] { a, b, shared }.ToHashSet(), targetSeries);
-        Assert.NotNull(context.Series.Find(a)); // series themselves untouched
+        Assert.NotNull(context.Series.Find(a));
     }
 
     [Fact]
@@ -246,13 +239,12 @@ public class ContinuityResolverTests : IDisposable
     public void AddSeriesToContinuity_AppendsAtEndOfSortOrder()
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
-        int a = SeedSeries(context, "Zeta");   // name order would put this last
+        int a = SeedSeries(context, "Zeta");
         int b = SeedSeries(context, "Alpha");
         var continuity = ContinuityResolver.GetOrCreate(context, "Earth-616");
         ContinuityResolver.AddSeriesToContinuity(context, a, continuity.Id);
         ContinuityResolver.AddSeriesToContinuity(context, b, continuity.Id);
 
-        // Insertion order wins over name order once memberships are explicit.
         Assert.Equal(new[] { a, b }, ContinuityResolver.GetSeriesInContinuity(context, continuity.Id).Select(s => s.Id));
     }
 
@@ -280,11 +272,6 @@ public class ContinuityResolverTests : IDisposable
         Assert.Empty(ContinuityResolver.GetSeriesInContinuity(context, continuity.Id));
     }
 
-    // --- InferPublisher: Wikidata smart-suggestion follow-up (docs/superpowers/specs/2026-09-17-
-    // storyevent-continuity-autopopulate-design.md) - Wikidata carries no publisher claim on
-    // shared-universe items, so the Continuity Publisher field's suggestion comes from local
-    // per-issue data instead. ---
-
     private static void SeedIssue(PaperbunkrDbContext context, int seriesId, string number, string? publisher)
     {
         context.Issues.Add(new Issue { SeriesId = seriesId, Number = number, Publisher = publisher });
@@ -302,8 +289,8 @@ public class ContinuityResolverTests : IDisposable
         ContinuityResolver.AddSeriesToContinuity(context, series2, continuity.Id);
 
         SeedIssue(context, series1, "1", "Marvel");
-        SeedIssue(context, series1, "2", "Marvel Comics"); // alias - should collapse with "Marvel"
-        SeedIssue(context, series2, "1", "DC Comics"); // minority, from an unrelated stray issue
+        SeedIssue(context, series1, "2", "Marvel Comics");
+        SeedIssue(context, series2, "1", "DC Comics");
 
         Assert.Equal("Marvel", ContinuityResolver.InferPublisher(context, continuity.Id));
     }

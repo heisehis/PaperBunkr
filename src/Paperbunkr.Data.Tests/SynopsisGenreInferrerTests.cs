@@ -4,10 +4,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Synopsis genre suggestions and the auto-apply confidence gate (docs/superpowers/specs/2026-10-06-smart-features-design.md §6.1,
-/// §6.2).
-/// </summary>
 public class SynopsisGenreInferrerTests : IDisposable
 {
     private readonly string _dbPath;
@@ -36,13 +32,11 @@ public class SynopsisGenreInferrerTests : IDisposable
 
     private const string HorrorSynopsis = "A family moves into a haunted house where a vengeful ghost and a demon wait in the dark.";
 
-    // ----- Infer -----
-
     [Fact]
     public void Infer_NeedsTwoDifferentWordsForAGenre()
     {
         Assert.Null(SynopsisGenreInferrer.Infer("A detective arrives in a quiet town."));
-        Assert.Null(SynopsisGenreInferrer.Infer("A ghost. Another ghost. So many ghost stories."));     // the same word three times is one word
+        Assert.Null(SynopsisGenreInferrer.Infer("A ghost. Another ghost. So many ghost stories."));
 
         var crime = SynopsisGenreInferrer.Infer("A detective investigates a murder in a quiet town.");
         Assert.Equal("Crime", crime!.Genre);
@@ -56,7 +50,7 @@ public class SynopsisGenreInferrerTests : IDisposable
         var horror = SynopsisGenreInferrer.Infer(HorrorSynopsis + " A detective investigates a murder.");
 
         Assert.Equal("Horror", horror!.Genre);
-        Assert.Equal(0.7m, horror.Confidence);     // haunted, ghost, demon
+        Assert.Equal(0.7m, horror.Confidence);
         Assert.Equal(0.8m, SynopsisGenreInferrer.ConfidenceFor(4));
         Assert.Equal(0.8m, SynopsisGenreInferrer.ConfidenceFor(9));
     }
@@ -64,13 +58,11 @@ public class SynopsisGenreInferrerTests : IDisposable
     [Fact]
     public void Infer_MatchesWholeWordsOnly_IgnoringCase_AndNothingInAnEmptySynopsis()
     {
-        Assert.Null(SynopsisGenreInferrer.Infer("The warden awards a reward for swordfish."));     // "war" and "sword" inside other words
+        Assert.Null(SynopsisGenreInferrer.Infer("The warden awards a reward for swordfish."));
         Assert.NotNull(SynopsisGenreInferrer.Infer("A WIZARD and a DRAGON."));
         Assert.Null(SynopsisGenreInferrer.Infer(null));
         Assert.Null(SynopsisGenreInferrer.Infer("   "));
     }
-
-    // ----- SuggestForLibrary -----
 
     private Series AddSeries(string name, string? summary, string? genre = null)
     {
@@ -101,9 +93,9 @@ public class SynopsisGenreInferrerTests : IDisposable
         Assert.Equal("Horror", proposal.ProposedValue);
         Assert.Equal(MetadataProposalStatus.Pending, proposal.Status);
         Assert.True(SynopsisGenreInferrer.IsSynopsisSuggestion(proposal));
-        Assert.Null(_context.Series.Single(s => s.Id == bare.Id).Genre);     // nothing is applied
+        Assert.Null(_context.Series.Single(s => s.Id == bare.Id).Genre);
         Assert.Equal(1, result.Suggested);
-        Assert.Equal(2, result.Checked);                                      // Bare and Unclear
+        Assert.Equal(2, result.Checked);
     }
 
     [Fact]
@@ -151,15 +143,13 @@ public class SynopsisGenreInferrerTests : IDisposable
         Assert.Equal(2, _context.MetadataProposals.Count());
     }
 
-    // ----- Auto-apply gate -----
-
     [Theory]
-    [InlineData(MetadataResolutionPolicy.Automatic, 0.0, 0.6, true)]      // the default: everything applies, as before the threshold existed
-    [InlineData(MetadataResolutionPolicy.Automatic, 0.6, 0.6, true)]      // at the threshold counts
-    [InlineData(MetadataResolutionPolicy.Automatic, 0.65, 0.6, false)]    // filename proposals now wait
-    [InlineData(MetadataResolutionPolicy.Automatic, 1.0, 1.0, true)]      // provider proposals always clear it
+    [InlineData(MetadataResolutionPolicy.Automatic, 0.0, 0.6, true)]
+    [InlineData(MetadataResolutionPolicy.Automatic, 0.6, 0.6, true)]
+    [InlineData(MetadataResolutionPolicy.Automatic, 0.65, 0.6, false)]
+    [InlineData(MetadataResolutionPolicy.Automatic, 1.0, 1.0, true)]
     [InlineData(MetadataResolutionPolicy.Automatic, 1.0, 0.95, false)]
-    [InlineData(MetadataResolutionPolicy.Prompt, 0.0, 1.0, false)]        // Prompt: nothing applies itself, whatever the confidence
+    [InlineData(MetadataResolutionPolicy.Prompt, 0.0, 1.0, false)]
     public void ShouldApply_IsThePolicyGatedByTheThreshold(MetadataResolutionPolicy policy, double threshold, double confidence, bool expected)
     {
         var settings = new AppSettings { MetadataResolutionPolicy = policy, AutoApplyMinConfidence = (decimal)threshold };

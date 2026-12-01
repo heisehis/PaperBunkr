@@ -425,20 +425,20 @@ namespace cYo.Common.Threading
         {
 			if (abort)
 			{
-				this.abort = true; // This will abort the current queue (after the current item is processed) and stop the threads immediately after that.
+				this.abort = true;
 			}
 			else
 			{
-				stop = true; // This will stop the threads after the current queue is processed.
+				stop = true;
 			}
 
 			processThreads.ForEach((ProcessData pd) =>
 			{
-				pd.Event.Set(); // Signal the threads, which will cause them to check the abort/stop flags and exit if needed.
+				pd.Event.Set();
 			}); 
             processThreads.ForEach((ProcessData pd) =>
 			{
-				pd.Thread.Join(timeOut); // Wait for the threads to finish, with a timeout per thread. If the threads do not finish within the timeout, they will be aborted in Dispose.
+				pd.Thread.Join(timeOut);
 			});
         }
 
@@ -451,7 +451,7 @@ namespace cYo.Common.Threading
                     processQueue.Clear();
                     itemDict.Values.ForEach((QueueItem qi) => qi.Dispose());
                 }
-                Stop(abort: true, 5000); // Stop the threads, aborting if they do not finish within 5 seconds. This will ensure that the threads are stopped before we dispose of the events.
+                Stop(abort: true, 5000);
                 processThreads.ForEach((ProcessData pd) => pd.Event.Close());
             }
             base.Dispose(disposing);

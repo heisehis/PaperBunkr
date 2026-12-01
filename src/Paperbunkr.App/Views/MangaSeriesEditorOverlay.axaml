@@ -11,13 +11,7 @@
              x:Class="Paperbunkr.App.Views.MangaSeriesEditorOverlay"
              x:DataType="vm:MangaSeriesEditorViewModel">
 
-    <!--
-        Edit Series for a manga-family series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §6, D11). A borderless floating panel over the dimmed
-        Manga Detail screen, same pattern as IssuePropertiesScreen: header and tab strip stay pinned, only the tab content scrolls. One Save changes the series and every
-        chapter without an override of its own follows.
-    -->
     <UserControl.Styles>
-        <!-- Look comes from the shared fieldLabel (Styles/FormControls.axaml); here labels sit beside their field, not above it. -->
         <Style Selector="TextBlock.fieldLabel">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0" />
@@ -27,7 +21,6 @@
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <!-- Weight segmented control and value chip: same look as the Issue Properties editor's tag rows (styles are per file in Avalonia). -->
         <Style Selector="Border.pbChip TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
             <Setter Property="FontSize" Value="12" />
@@ -41,7 +34,6 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <!-- A weighted tag list: one row per value (name, category, how central it is, remove), then a box to add more. -->
         <DataTemplate x:Key="TagListTemplate" x:DataType="vm:MangaTagListViewModel">
             <StackPanel Spacing="8" Margin="0,0,0,22">
                 <Grid ColumnDefinitions="*,Auto">
@@ -89,7 +81,6 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- One editable field: label, optional lock marker, the text, and a "chapters disagree" note. -->
         <DataTemplate x:Key="FieldRowTemplate" x:DataType="vm:MangaFieldRowViewModel">
             <StackPanel Spacing="4" Margin="0,0,0,14">
                 <Grid ColumnDefinitions="*,Auto">
@@ -106,11 +97,8 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- Was 880 wide: the tag rows (value, category, weight switch, remove) need the extra-large width. Header text, review banner and tab strip
-         stay pinned; only the tab content scrolls. -->
     <pbc:DialogCard Title="Edit series" Subtitle="{Binding HeaderLabel}" Size="XLarge" IsBodyScrollable="False" CloseCommand="{Binding CancelCommand}">
         <DockPanel LastChildFill="True">
-            <!-- The chapters disagreed on something: say so once, up top. -->
             <Border DockPanel.Dock="Top" IsVisible="{Binding NeedsReview}" Margin="0,0,0,12" Padding="14,10"
                     Background="{DynamicResource PbAccentSoftBrush}" CornerRadius="{DynamicResource PbRadius}">
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -132,7 +120,6 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-            <!-- Tab strip -->
             <Border DockPanel.Dock="Top" Classes="tabStrip">
             <StackPanel Orientation="Horizontal" Spacing="20">
                 <Button Classes="tab" Classes.active="{Binding IsIdentityTab}" Command="{Binding GoIdentityCommand}" Content="Identity &amp; titles" />
@@ -147,7 +134,6 @@
             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <Panel>
 
-                    <!-- ===================== Identity & titles ===================== -->
                     <StackPanel IsVisible="{Binding IsIdentityTab}" Margin="0,16,0,8" Spacing="14">
                         <StackPanel Spacing="4">
                             <TextBlock Classes="fieldLabel" Text="TITLE" />
@@ -168,14 +154,12 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- ===================== Creators ===================== -->
                     <StackPanel IsVisible="{Binding IsCreatorsTab}" Margin="28,20,28,12">
                         <TextBlock Classes="sectionIntro" Margin="0,0,0,16"
                                    Text="Changing a credit here changes it on every chapter that has no credit of its own. A chapter you edited by hand keeps its own." />
                         <ItemsControl ItemsSource="{Binding CreditRows}" ItemTemplate="{StaticResource FieldRowTemplate}" />
                     </StackPanel>
 
-                    <!-- ===================== Publication ===================== -->
                     <StackPanel IsVisible="{Binding IsPublicationTab}" Margin="28,20,28,12">
                         <ItemsControl ItemsSource="{Binding PublicationRows}" ItemTemplate="{StaticResource FieldRowTemplate}" />
                         <StackPanel Spacing="4" Margin="0,0,0,14">
@@ -193,7 +177,6 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- ===================== Classification ===================== -->
                     <StackPanel IsVisible="{Binding IsClassificationTab}" Margin="28,20,28,12">
                         <TextBlock Classes="sectionIntro" Margin="0,0,0,16"
                                    Text="How central each genre and tag is to the series: Core and Defining are what it is about, Incidental is a passing element. Sources fills these in from MangaBaka; you can change any of them. The weights pass down to every chapter without a setting of its own." />
@@ -202,7 +185,6 @@
                         <ContentControl Content="{Binding Tags}" ContentTemplate="{StaticResource TagListTemplate}" />
                     </StackPanel>
 
-                    <!-- ===================== Description ===================== -->
                     <StackPanel IsVisible="{Binding IsDescriptionTab}" Margin="0,16,0,8" Spacing="8">
                         <TextBlock Classes="fieldLabel" Text="SERIES SUMMARY" />
                         <TextBox Text="{Binding Summary}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180" AutomationProperties.Name="Series summary" />
@@ -210,7 +192,6 @@
                                    Text="Chapters keep their own synopsis. A chapter with none shows this one, and it is what gets written into the file. Change the cover with Change Cover on the series header." />
                     </StackPanel>
 
-                    <!-- ===================== Sources ===================== -->
                     <Panel IsVisible="{Binding IsSourcesTab}">
                     <StackPanel Margin="0,16,0,8" Spacing="16" DataContext="{Binding Sources}" x:DataType="vm:MangaSeriesSourcesViewModel">
                         <TextBlock Classes="sectionIntro"
@@ -285,7 +266,6 @@
                     </StackPanel>
                     </Panel>
 
-                    <!-- ===================== Advanced ===================== -->
                     <StackPanel IsVisible="{Binding IsAdvancedTab}" Margin="0,16,0,8" Spacing="16">
                         <StackPanel Spacing="6">
                             <CheckBox IsChecked="{Binding EmbeddedSyncEnabled}" Content="Write this series' metadata into its files" />

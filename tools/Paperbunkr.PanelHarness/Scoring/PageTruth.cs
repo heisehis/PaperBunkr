@@ -3,17 +3,12 @@ using Paperbunkr.App.Services.Reader.Panels;
 
 namespace Paperbunkr.PanelHarness.Scoring;
 
-/// <summary>
-/// A labelled page: its true panel boxes (<c>&lt;id&gt;.txt</c>, YOLO) and, for test pages, its true reading order (<c>&lt;id&gt;.order</c>: one line of
-/// 0-based box indices, i.e. line numbers in the label file, in reading order). The order file is written by <c>--order-sheet --apply</c>.
-/// </summary>
 internal sealed record PageTruth(List<PanelRect> Boxes, List<int>? Order)
 {
     public static string LabelPath(string labelsDir, string id) => Path.Combine(labelsDir, id + ".txt");
 
     public static string OrderPath(string labelsDir, string id) => Path.Combine(labelsDir, id + ".order");
 
-    /// <summary>Null when the page has no label file yet (not labelled).</summary>
     public static PageTruth? Load(string labelsDir, string id)
     {
         string labels = LabelPath(labelsDir, id);

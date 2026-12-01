@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>Row builders and the worked samples shared by the Event Map pure tests.</summary>
 internal static class EventMapFixtures
 {
     public const int Crisis = 1;
@@ -34,23 +33,6 @@ internal static class EventMapFixtures
 
     public static EventMapSource Source(string eventName, int? savedSpine, params EventMapRow[] rows) => new(1, eventName, savedSpine, rows);
 
-    /// <summary>
-    /// The 10-row spine sample (stands in for the design session's screen-1 mockup, which isn't in the repo).
-    /// Reading order and the compact columns it must produce:
-    /// <code>
-    /// idx row        lane    column  why
-    ///  0  A #0       A       0       segment 0, lane A free at 0
-    ///  1  Crisis #1  trunk   1       maxColumn(0)+1; segment 1 starts at 2
-    ///  2  A #1       A       2       max(2, A next 1)
-    ///  3  B #1       B       2       max(2, B next 0)
-    ///  4  A #2       A       3       max(2, A next 3)
-    ///  5  Crisis #2  trunk   4       maxColumn(3)+1; segment 2 starts at 5
-    ///  6  B #2       B       5       max(5, B next 3)
-    ///  7  A #3       A       5       max(5, A next 4)
-    ///  8  B #3       B       6       max(5, B next 6)
-    ///  9  A #4       A       6       max(5, A next 6)   → 7 columns
-    /// </code>
-    /// </summary>
     public static EventMapRow[] SpineSampleRows() => new[]
     {
         Row(SeriesA, "0", 1),
@@ -69,7 +51,6 @@ internal static class EventMapFixtures
     public const int Y = 12;
     public const int Z = 13;
 
-    /// <summary>The 12-row relay sample (stands in for the relay-screen mockup): X1 X2 Y1 X3 Z1 Y2 Z2 X4 Y3 Z3 X5 Y4.</summary>
     public static EventMapRow[] RelaySampleRows()
     {
         var order = new[] { (X, "1"), (X, "2"), (Y, "1"), (X, "3"), (Z, "1"), (Y, "2"), (Z, "2"), (X, "4"), (Y, "3"), (Z, "3"), (X, "5"), (Y, "4") };

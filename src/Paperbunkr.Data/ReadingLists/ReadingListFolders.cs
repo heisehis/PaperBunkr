@@ -2,15 +2,8 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>One child of a folder (or of the top level) in sidebar order: folders first, then lists.</summary>
 public sealed record ReadingListFolderChild(bool IsFolder, int Id, string Name);
 
-/// <summary>
-/// The one write path for the Reading Lists sidebar's folder structure (docs/superpowers/specs/2026-09-28-reading-lists-organize-and-
-/// track-design.md §1). Like <see cref="ReadingListManager"/>, the caller owns <c>SaveChanges</c>. Folders follow ComicRack CE's
-/// <c>ComicListItemFolder</c>: nested to any depth, folders always before lists, and "Sort" orders folders then lists A-Z ignoring a
-/// leading article. List <em>contents</em> never change here, so nothing is announced to plugins.
-/// </summary>
 public static class ReadingListFolders
 {
     public static ReadingListFolder Create(PaperbunkrDbContext context, string name, int? parentFolderId)
@@ -58,10 +51,6 @@ public static class ReadingListFolders
         }
     }
 
-    /// <summary>
-    /// Moves a folder under <paramref name="newParentId"/> (null = top level) at <paramref name="index"/> among that parent's folders
-    /// (clamped). Returns false - and changes nothing - for a move into itself or one of its own descendants (CE's <c>RecursionTest</c>).
-    /// </summary>
     public static bool Move(PaperbunkrDbContext context, int folderId, int? newParentId, int index)
     {
         if (context.ReadingListFolders.Find(folderId) is not { } folder || IsSelfOrDescendant(context, folderId, newParentId))
@@ -83,7 +72,6 @@ public static class ReadingListFolders
         return true;
     }
 
-    /// <summary>Moves a list into <paramref name="folderId"/> (null = top level) at <paramref name="index"/> among that folder's lists (clamped).</summary>
     public static bool MoveList(PaperbunkrDbContext context, int listId, int? folderId, int index)
     {
         if (context.ReadingLists.Find(listId) is not { } list)
@@ -109,10 +97,6 @@ public static class ReadingListFolders
         return true;
     }
 
-    /// <summary>
-    /// Deletes a folder but never its contents (decision Q7): its sub-folders and lists move up to the deleted folder's parent, appended
-    /// after what that parent already holds, in their current order.
-    /// </summary>
     public static void Delete(PaperbunkrDbContext context, int folderId)
     {
         if (context.ReadingListFolders.Find(folderId) is not { } folder)
@@ -141,14 +125,12 @@ public static class ReadingListFolders
         context.ReadingListFolders.Remove(folder);
     }
 
-    /// <summary>CE's Sort (<c>ComicListLibraryBrowser</c>): folders A-Z, then lists A-Z, each ignoring a leading "The", "A" or "An". Not recursive.</summary>
     public static void SortAlphabetically(PaperbunkrDbContext context, int? folderId)
     {
         Renumber(FoldersIn(context, folderId).OrderBy(f => SortKey(f.Name), StringComparer.CurrentCultureIgnoreCase).ToList());
         Renumber(ListsIn(context, folderId).OrderBy(l => SortKey(l.Name), StringComparer.CurrentCultureIgnoreCase).ToList());
     }
 
-    /// <summary>Puts a newly created (possibly not yet saved) list at the end of <paramref name="folderId"/>'s lists (decision Q8).</summary>
     public static void PlaceNewList(PaperbunkrDbContext context, ReadingList list, int? folderId)
     {
         if (folderId is int id && context.ReadingListFolders.Find(id) is null)
@@ -161,13 +143,11 @@ public static class ReadingListFolders
         list.SortOrder = max is int m ? m + 1 : 0;
     }
 
-    /// <summary>A folder's (or the top level's) children in sidebar order: folders first, then lists.</summary>
     public static IReadOnlyList<ReadingListFolderChild> Children(PaperbunkrDbContext context, int? folderId) =>
         FoldersIn(context, folderId).Select(f => new ReadingListFolderChild(true, f.Id, f.Name))
             .Concat(ListsIn(context, folderId).Select(l => new ReadingListFolderChild(false, l.Id, l.Name)))
             .ToList();
 
-    /// <summary>Every folder id at or below <paramref name="folderId"/>.</summary>
     public static IReadOnlySet<int> SelfAndDescendants(PaperbunkrDbContext context, int folderId)
     {
         var parents = context.ReadingListFolders.Select(f => new { f.Id, f.ParentFolderId }).ToList();
@@ -188,7 +168,6 @@ public static class ReadingListFolders
         return result;
     }
 
-    /// <summary>The name with a leading English article removed, for sorting.</summary>
     public static string SortKey(string name)
     {
         foreach (var article in new[] { "The ", "A ", "An " })
@@ -208,7 +187,6 @@ public static class ReadingListFolders
     private static int NextFolderOrder(PaperbunkrDbContext context, int? parentId) =>
         FoldersIn(context, parentId).Select(f => (int?)f.SortOrder).Max() is int max ? max + 1 : 0;
 
-    // Tracked entities first (Local), so a caller's unsaved moves are seen; the query only adds rows not yet loaded.
     private static List<ReadingListFolder> FoldersIn(PaperbunkrDbContext context, int? parentId)
     {
         _ = context.ReadingListFolders.Where(f => f.ParentFolderId == parentId).ToList();

@@ -21,7 +21,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>Slice 2 on the Wanted screen: grab, reject, retry, cancel, and the downloads section.</summary>
 public class WantedDownloadsTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_wanted_dl_{Guid.NewGuid():N}.db");
@@ -87,7 +86,6 @@ public class WantedDownloadsTests : IDisposable
 
     private static string Magnet(char c) => "magnet:?xt=urn:btih:" + new string(c, 40);
 
-    /// <summary>Three wanted issues of "Spawn": #261 with two candidates, #262 downloading at 40%, #263 failed.</summary>
     private (int Wanted, int GoodCandidate, int BadCandidate, int Downloading, int Failed) Seed()
     {
         using var context = NewContext();
@@ -129,8 +127,8 @@ public class WantedDownloadsTests : IDisposable
         Assert.Equal(40, running.ProgressPercent);
         Assert.Equal("40%", running.ProgressText);
         Assert.Equal("Spawn 262 (1992) cbz", running.Detail);
-        Assert.Equal(3, vm.QueueCount);                                                                 // one wanted, one downloading, one failed
-        Assert.Equal(running, Assert.Single(vm.DownloadStrip));                                         // only the one in flight sits in the strip
+        Assert.Equal(3, vm.QueueCount);
+        Assert.Equal(running, Assert.Single(vm.DownloadStrip));
         Assert.Equal("Downloading 1 issue", vm.DownloadStripHeading);
     }
 
@@ -146,7 +144,7 @@ public class WantedDownloadsTests : IDisposable
 
         Assert.Equal("50% · 2.0 MB/s · 2m", running.ProgressText);
 
-        vm.Refresh();                                                                                    // the reload keeps the client's live numbers
+        vm.Refresh();
         Assert.Same(running, Issues(vm).Single(r => r.IsDownloading));
         Assert.Contains("MB/s", running.ProgressText);
     }
@@ -195,7 +193,7 @@ public class WantedDownloadsTests : IDisposable
         Assert.Equal(new[] { Magnet('a') }, _client.Added);
         Assert.Contains(_toasts, t => !t.IsError && t.Message.Contains("Sent Spawn #261"));
         var grabbed = Issues(vm).Single(r => r.Title == "Spawn #261");
-        Assert.Empty(grabbed.Candidates);                                    // the alternatives are dropped once one is chosen
+        Assert.Empty(grabbed.Candidates);
         Assert.Equal(QueueStage.Downloading, grabbed.Stage);
         Assert.Equal("Sent to qBittorrent", grabbed.StatusText);
     }
@@ -292,10 +290,10 @@ public class AcquisitionBridgeDownloadTests
         var (bridge, activity, runs, _) = Create();
 
         bridge.Handle(new DownloadsChangedEvent(2, 0.25, "Spawn #261"));
-        Thread.Sleep(150);                                                   // the job handle coalesces progress to ~10 updates a second
+        Thread.Sleep(150);
         bridge.Handle(new DownloadsChangedEvent(2, 0.5, "Spawn #262"));
 
-        var job = Assert.Single(activity.ActiveJobs);                       // still one job, not two
+        var job = Assert.Single(activity.ActiveJobs);
         Assert.Equal("Downloading comics", job.Title);
         Assert.Equal(0.5, activity.ActiveJobs[0].Fraction, 3);
 
@@ -317,7 +315,7 @@ public class AcquisitionBridgeDownloadTests
         bridge.Handle(new DownloadsChangedEvent(1, 0.9, "Spawn #261"));
 
         bridge.Handle(new IssueFailedEvent(7, "Spawn #261", "The archive is password protected."));
-        bridge.Handle(new IssueFailedEvent(7, "Spawn #261", "The archive is password protected."));   // same issue again
+        bridge.Handle(new IssueFailedEvent(7, "Spawn #261", "The archive is password protected."));
         bridge.Handle(new DownloadsChangedEvent(0, 0, null));
 
         var alert = Assert.Single(activity.Alerts);

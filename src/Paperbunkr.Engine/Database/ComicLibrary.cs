@@ -271,7 +271,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			comicListItemFolder.Items.Add(comicSmartListItem);
 			comicSmartListItem = new ComicSmartListItem(ComicBook.TR["FilesUpdateList", "Files to update"]);
 			comicSmartListItem.Matchers.Add(typeof(ComicBookModifiedInfoMatcher), 0, "", "");
-            //comicSmartListItem.Matchers.Add(typeof(ComicBookModifiedLibraryInfoMatcher), 0, "", ""); // Disabled by default, can be added manually instead
             comicListItemFolder.Items.Add(comicSmartListItem);
         }
 
@@ -379,7 +378,7 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			if (pendingCacheAction == ComicListItem.PendingCacheAction.Update)
 			{
 				enumerable = comicListItemLookup.Match(propertyHint);
-				enumerable = enumerable.Concat(comicListItemLookup.MatchVirtualTags()); // Add Virtual tags to the list to invalidate
+				enumerable = enumerable.Concat(comicListItemLookup.MatchVirtualTags());
                 propertyHint = null;
 			}
 			else

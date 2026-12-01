@@ -17,14 +17,12 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>How the two editions are shown.</summary>
 public enum CompareMode
 {
     SideBySide,
     Flicker,
 }
 
-/// <summary>One of the two files being compared: its own pipeline (decode, cache), page hashes and the facts the strip shows.</summary>
 public sealed class EditionSide : IDisposable
 {
     public EditionSide(int issueId, string filePath, string label, ReaderImagePipeline pipeline, PageHashCache hashes, string format, long fileSize)
@@ -42,7 +40,6 @@ public sealed class EditionSide : IDisposable
 
     public string FilePath { get; }
 
-    /// <summary>The file name, for headings.</summary>
     public string Label { get; }
 
     public ReaderImagePipeline Pipeline { get; }
@@ -58,10 +55,6 @@ public sealed class EditionSide : IDisposable
     public void Dispose() => Pipeline.Dispose();
 }
 
-/// <summary>
-/// The Compare screen (docs/superpowers/specs/2026-09-26-comic-reader-compare-design.md #11): two editions of one book side by side or as a flicker toggle, with pages paired by content (dHash) so a different page count
-/// does not misalign them, linked zoom and pan, a facts strip, and Keep A / Keep B / Not a duplicate. Nothing is deleted without a confirmation naming both files, and closing the screen changes nothing.
-/// </summary>
 public sealed partial class CompareScreenViewModel : ObservableObject, IDisposable
 {
     private readonly Action _goBack;
@@ -82,7 +75,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         _dialogs = dialogs;
     }
 
-    /// <summary>Hashes a page of a file (a test seam: the default decodes the page and takes its dHash).</summary>
     internal Func<string, int, long?> PageHashProvider { get; set; } = DefaultHash;
 
     private static long? DefaultHash(string path, int page)
@@ -91,7 +83,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         return bitmap is null ? null : PageHasher.TryCompute(bitmap);
     }
 
-    /// <summary>The last alignment started; tests await it.</summary>
     internal Task AlignmentTask { get; private set; } = Task.CompletedTask;
 
     [ObservableProperty]
@@ -127,7 +118,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
     [NotifyPropertyChangedFor(nameof(IsFlicker), nameof(IsSideBySide), nameof(LeftPage), nameof(LeftColumnSpan), nameof(ModeLabel))]
     private CompareMode _mode = CompareMode.SideBySide;
 
-    /// <summary>Flicker mode: B is showing in the single canvas (else A).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LeftPage), nameof(FlickerLabel))]
     private bool _showingB;
@@ -167,10 +157,8 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
 
     public string ModeLabel => IsFlicker ? "Flicker" : "Side by side";
 
-    /// <summary>The bitmap of the left (or only) canvas: A, or B while flickering to B.</summary>
     public Bitmap? LeftPage => IsFlicker && ShowingB ? PageB : PageA;
 
-    /// <summary>Flicker mode gives the one canvas the whole width.</summary>
     public int LeftColumnSpan => IsFlicker ? 2 : 1;
 
     public string FlickerLabel => ShowingB ? "B" : "A";
@@ -180,8 +168,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
     public bool HasSecondCandidate => _candidateIds.Count > 1;
 
     public string PageLabel => _sideA is null ? string.Empty : $"A: page {PageIndex + 1} / {_sideA.PageCount}  ·  B: page {PageIndexB + 1} / {_sideB?.PageCount ?? 0}";
-
-    // --- facts strip badges ---
 
     public FactsWinner ResolutionWinner => FactsA is { } a && FactsB is { } b ? EditionComparison.HigherResolution(a, b) : FactsWinner.None;
 
@@ -215,12 +201,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(BadgesB));
     }
 
-    // ===================== Opening =====================
-
-    /// <summary>
-    /// Opens the screen for <paramref name="issueAId"/> against the first of <paramref name="otherIds"/> (a duplicate group with more than two members offers the others with <see cref="NextCandidateCommand"/>). Returns
-    /// false (with a toast) when either issue is remote, has no file, or the file cannot be opened.
-    /// </summary>
     public bool Open(int issueAId, IReadOnlyList<int> otherIds)
     {
         CloseSides();
@@ -256,7 +236,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         return true;
     }
 
-    /// <summary>Pairs A with candidate <paramref name="index"/> of the others (used by Open and by the "next candidate" button).</summary>
     private bool OpenCandidate(int index)
     {
         _sideB?.Dispose();
@@ -338,9 +317,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         return new EditionFacts(side.Format, side.FileSize, side.PageCount, size?.Width ?? 0, size?.Height ?? 0);
     }
 
-    // ===================== Pages and alignment =====================
-
-    /// <summary>Shows page <see cref="PageIndex"/> of A and (at once, at its default pairing) the matching page of B, then refines the pairing by content in the background.</summary>
     private void ShowCurrent()
     {
         if (_sideA is null || _sideB is null)
@@ -403,7 +379,7 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
             {
                 if (request != _alignRequest)
                 {
-                    return new PageMatch(expected, null);   // the user moved on: stop hashing pages nobody needs
+                    return new PageMatch(expected, null);
                 }
 
                 b.Hashes.Get(page);
@@ -461,7 +437,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         ShowCurrent();
     }
 
-    /// <summary>Shifts B's default pairing by one page for the rest of the visit (when the automatic match keeps failing).</summary>
     [RelayCommand]
     private void OffsetPlus() => SetOffset(Offset + 1);
 
@@ -483,8 +458,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         ShowCurrent();
     }
 
-    // ===================== Modes and view =====================
-
     [RelayCommand]
     private void ToggleMode()
     {
@@ -492,7 +465,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         ShowingB = false;
     }
 
-    /// <summary>Flicker mode: show the other edition in the same place.</summary>
     [RelayCommand]
     private void Flip()
     {
@@ -510,7 +482,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         PanOffsetY = 0;
     }
 
-    /// <summary>A duplicate group with more than two members: compare A against the next of the others.</summary>
     [RelayCommand]
     private void NextCandidate()
     {
@@ -525,8 +496,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
             ShowCurrent();
         }
     }
-
-    // ===================== Deciding =====================
 
     [RelayCommand]
     private Task KeepAAsync() => KeepAsync(keepA: true);
@@ -551,7 +520,7 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
 
         int removeId = remove.IssueId;
         string removedName = remove.Label;
-        CloseSides();   // release both files before one of them goes to the Recycle Bin
+        CloseSides();
         DuplicateGroupResolver.RemoveIssues([removeId], deleteFile: true);
         _showToast("Kept " + keep.Label, $"{removedName} was moved to the Recycle Bin.");
         _goBack();
@@ -563,7 +532,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         return $"{side.Label} ({size})";
     }
 
-    /// <summary>"Not a duplicate": hides the group (both files stay) and returns.</summary>
     [RelayCommand]
     private void NotADuplicate()
     {
@@ -578,7 +546,6 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         Close();
     }
 
-    /// <summary>Leaves the screen without changing anything.</summary>
     [RelayCommand]
     public void Close()
     {
@@ -586,6 +553,5 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
         _goBack();
     }
 
-    /// <summary>Releases both files (the shell calls this when the screen is left by any route).</summary>
     public void Dispose() => CloseSides();
 }

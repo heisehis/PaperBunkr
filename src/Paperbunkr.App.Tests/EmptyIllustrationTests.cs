@@ -8,7 +8,6 @@ using Paperbunkr.App.Controls;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>docs/superpowers/specs/2026-09-21-cosmetics-pitch-2-design.md #13 - the empty-state line illustrations.</summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class EmptyIllustrationTests
 {
@@ -47,11 +46,9 @@ public class EmptyIllustrationTests
         }
     }
 
-    /// <summary>The indices of every lit pixel - a signature of what was drawn.</summary>
     private static List<int> Lit(EmptyIllustrationKind kind)
     {
         var illustration = new EmptyIllustration { Kind = kind };
-        // A white faint-foreground so it shows on black regardless of the test theme.
         var host = new Grid { Background = Brushes.Black, Children = { illustration } };
         host.Resources["PbTextFaintBrush"] = Brushes.White;
         var window = new Window { Width = 140, Height = 110, SizeToContent = SizeToContent.Manual, Content = host };

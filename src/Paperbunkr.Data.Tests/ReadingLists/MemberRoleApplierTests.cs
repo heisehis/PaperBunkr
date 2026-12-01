@@ -9,8 +9,6 @@ public sealed class MemberRoleApplierTests
 
     private static RoleSuggestion Low(EventMembershipRole role = EventMembershipRole.TieIn) => new(role, RoleConfidence.Low, "From Thor");
 
-    // -- reading-list items --
-
     [Fact]
     public void AHighConfidenceRole_FillsAnEmptyListItem_AndIsMarkedAutomatic()
     {
@@ -54,7 +52,7 @@ public sealed class MemberRoleApplierTests
     [Fact]
     public void ARoleSetBeforeThisFeatureExisted_IsTreatedAsTheUsers()
     {
-        var item = new ReadingListItem { Role = EventMembershipRole.TieIn };      // RoleSource null = legacy
+        var item = new ReadingListItem { Role = EventMembershipRole.TieIn };
 
         MemberRoleApplier.Apply(item, High(EventMembershipRole.Epilogue));
 
@@ -103,8 +101,6 @@ public sealed class MemberRoleApplierTests
         Assert.Equal(EventMembershipRole.TieIn, item.SuggestedRole);
     }
 
-    // -- event members (Role is never empty) --
-
     [Fact]
     public void ANewEventMember_TakesAHighConfidenceRole()
     {
@@ -138,8 +134,6 @@ public sealed class MemberRoleApplierTests
         Assert.Equal(EventMembershipRole.Prologue, member.Role);
     }
 
-    // -- user actions --
-
     [Fact]
     public void Accepting_MakesTheSuggestionTheUsersOwnChoice()
     {
@@ -150,7 +144,7 @@ public sealed class MemberRoleApplierTests
         Assert.Equal(EventMembershipRole.TieIn, item.Role);
         Assert.Equal(RoleAssignmentSource.User, item.RoleSource);
         Assert.Null(item.SuggestedRole);
-        Assert.False(MemberRoleApplier.Accept(item));            // nothing left to accept
+        Assert.False(MemberRoleApplier.Accept(item));
     }
 
     [Fact]

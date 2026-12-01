@@ -3,8 +3,6 @@ using cYo.Common.Drawing;
 
 namespace cYo.Projects.ComicRack.Engine.Display
 {
-	// TODO(Paperbunkr): portable stand-in for System.Windows.Forms.ImageLayout, used here purely
-	// to describe a background/texture tiling mode -- nothing WinForms-specific about the concept.
 	public enum ImageLayout
 	{
 		None,

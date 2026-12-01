@@ -2,12 +2,6 @@ using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.Plugins.Tests;
 
-/// <summary>
-/// The <c>&lt;Settings&gt;</c> schema (docs/superpowers/specs/2026-09-20-plugin-api-4-1-design.md §6): parsing
-/// and validating the declaration, validating a value, and resolving what a plugin should see. The pure
-/// logic is tested directly; parsing goes through the real XML manifest reader, and blocking through a real
-/// <see cref="PluginEngine"/>.
-/// </summary>
 public sealed class PluginSettingsSchemaTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "paperbunkr-settings-schema-tests-" + Guid.NewGuid().ToString("N"));
@@ -20,7 +14,6 @@ public sealed class PluginSettingsSchemaTests : IDisposable
         }
     }
 
-    /// <summary>Test double: "encrypts" by tagging, so a test can tell ciphertext from plain text and simulate a value that won't decrypt.</summary>
     private sealed class FakeProtector : ISecretProtector
     {
         public bool IsAvailable { get; set; } = true;
@@ -59,8 +52,6 @@ public sealed class PluginSettingsSchemaTests : IDisposable
         Assert.Null(schema);
         return error;
     }
-
-    // ---- Parsing a well-formed declaration ----
 
     [Fact]
     public void A_full_declaration_parses_every_type_with_its_attributes()
@@ -162,8 +153,6 @@ public sealed class PluginSettingsSchemaTests : IDisposable
         Assert.Null(error);
     }
 
-    // ---- Malformed declarations are reported, not ignored ----
-
     [Theory]
     [InlineData("""<Settings><Setting type="text"/></Settings>""", "has no key")]
     [InlineData("""<Settings><Setting key="a" type="text"/><Setting key="a" type="text"/></Settings>""", "declared more than once")]
@@ -197,8 +186,6 @@ public sealed class PluginSettingsSchemaTests : IDisposable
 
         Assert.StartsWith("setting 'bad':", error);
     }
-
-    // ---- Validating a value ----
 
     private static PluginSettingDefinition Def(PluginSettingType type, string? def = null, decimal? min = null, decimal? max = null, params string[] choices) =>
         new("k", "K", type, def, null, min, max, choices.Select(c => new PluginSettingChoice(c, c)).ToList());
@@ -277,8 +264,6 @@ public sealed class PluginSettingsSchemaTests : IDisposable
         }
     }
 
-    // ---- Resolving what a plugin sees ----
-
     [Fact]
     public void An_unset_value_resolves_to_the_declared_default()
     {
@@ -301,8 +286,8 @@ public sealed class PluginSettingsSchemaTests : IDisposable
     }
 
     [Theory]
-    [InlineData(PluginSettingType.Number, "999")]     // out of range
-    [InlineData(PluginSettingType.Number, "abc")]     // not a number
+    [InlineData(PluginSettingType.Number, "999")]
+    [InlineData(PluginSettingType.Number, "abc")]
     [InlineData(PluginSettingType.Toggle, "maybe")]
     public void A_stored_value_that_violates_the_schema_resolves_to_the_default(PluginSettingType type, string stored)
     {
@@ -334,7 +319,6 @@ public sealed class PluginSettingsSchemaTests : IDisposable
     [Fact]
     public void A_secret_that_will_not_decrypt_resolves_to_unset_never_throwing()
     {
-        // "bad:" is recognised as protected but the fake refuses to decrypt it - a value from another user/machine.
         Assert.Null(PluginSettingsSchema.Resolve(Def(PluginSettingType.Secret), "bad:xyz", new FakeProtector()));
     }
 
@@ -343,8 +327,6 @@ public sealed class PluginSettingsSchemaTests : IDisposable
     {
         Assert.Equal("old-plain-key", PluginSettingsSchema.Resolve(Def(PluginSettingType.Secret), "old-plain-key", new FakeProtector()));
     }
-
-    // ---- The engine: a bad schema blocks the plugin, a good one is exposed ----
 
     private void WritePlugin(string key, string settingsXml, string extraCommands = "")
     {

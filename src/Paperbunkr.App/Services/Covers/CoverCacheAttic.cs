@@ -6,23 +6,12 @@ using System.Linq;
 
 namespace Paperbunkr.App.Services.Covers;
 
-/// <summary>
-/// The cover-cache "attic": a soft-delete holding area
-/// (docs/superpowers/specs/2026-09-06-scheduled-tasks-and-cover-durability-design.md, Part 2).
-/// The orphan GC and the rebuild purge move files here instead of deleting them, so a mistaken
-/// sweep - or a file whose owning row comes back (a healed path, a restored DB) - is recoverable.
-///
-/// Attic file names are <c>{id}.{ticks}.jpg</c>. Pruned by age (14 days) then by total size
-/// (500 MB, oldest-out). All operations swallow <see cref="IOException"/> /
-/// <see cref="UnauthorizedAccessException"/> - several app instances can share one cache.
-/// </summary>
 public static class CoverCacheAttic
 {
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(14);
 
     public const long MaxSizeBytes = 500L * 1024 * 1024;
 
-    /// <summary>Move <paramref name="cacheFilePath"/> into <paramref name="atticDir"/> as <c>{originalName}.{ticks}.jpg</c>.</summary>
     public static void MoveToAttic(string cacheFilePath, string atticDir)
     {
         try
@@ -45,11 +34,6 @@ public static class CoverCacheAttic
         }
     }
 
-    /// <summary>
-    /// Move every current cover file out of <paramref name="cacheDir"/> into <paramref name="atticDir"/>
-    /// (used by the library-rebuild purge). Only touches <c>*.jpg</c> directly in the folder, never
-    /// the attic subfolder itself.
-    /// </summary>
     public static void AtticEverything(string cacheDir, string atticDir)
     {
         try
@@ -72,7 +56,6 @@ public static class CoverCacheAttic
         }
     }
 
-    /// <summary>Delete attic entries older than <see cref="MaxAge"/>, then oldest-first until under <see cref="MaxSizeBytes"/>.</summary>
     public static void Prune(string atticDir)
     {
         try
@@ -117,11 +100,6 @@ public static class CoverCacheAttic
         }
     }
 
-    /// <summary>
-    /// If the attic holds a file for <paramref name="id"/>, move the newest one back to
-    /// <c>{cacheDir}/{id}.jpg</c> (unless a live file is already there). Returns true when a cover
-    /// was restored - the caller can then skip a re-decode.
-    /// </summary>
     public static bool TryRestoreById(int id, string cacheDir, string atticDir)
     {
         try
@@ -159,7 +137,6 @@ public static class CoverCacheAttic
         }
     }
 
-    // "{id}.{ticks}.jpg" -> the first dot-segment must parse as exactly this id.
     private static bool IsAtticFileForId(string fileName, int id)
     {
         int firstDot = fileName.IndexOf('.');

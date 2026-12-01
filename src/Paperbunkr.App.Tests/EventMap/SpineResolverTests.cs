@@ -3,7 +3,6 @@ using static Paperbunkr.App.Tests.EventMap.EventMapFixtures;
 
 namespace Paperbunkr.App.Tests.EventMap;
 
-/// <summary>Covers <see cref="SpineResolver"/> (docs/superpowers/specs/2026-09-25-event-map-design.md §1 "Choosing the spine").</summary>
 public class SpineResolverTests
 {
     [Fact]

@@ -3,19 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Credentials;
 
-/// <summary>
-/// Thin wrapper over <see cref="ProviderCredential"/> (docs/superpowers/specs/2026-08-22-cbl-
-/// manager-arc-lookup-design.md §2) - the single place reading-list source adapters (and, later,
-/// tracker-sync adapters) read/write their secrets, instead of touching the DbSet directly.
-/// <para>
-/// Values are encrypted at rest with Windows DPAPI (<see cref="DataProtectionScope.CurrentUser"/>)
-/// and stored as <c>dpapi1:</c> + base64 (docs/superpowers/specs/2026-09-19-comic-acquisition-
-/// daemon-design.md §4). Rows written before this upgrade hold plain text; <see cref="Get"/> reads
-/// those as-is and rewrites them encrypted, so existing ComicVine/Metron/tracker keys upgrade lazily.
-/// A value that no longer decrypts (a DB copied to another Windows account or machine) reads as
-/// <c>null</c> - the same "not connected" state as a missing credential - instead of throwing.
-/// </para>
-/// </summary>
 public static class CredentialStore
 {
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Paperbunkr.CredentialStore.v1");
@@ -36,7 +23,6 @@ public static class CredentialStore
 
         if (!IsEncrypted(row.Value))
         {
-            // Legacy plain-text row: upgrade it in place, then hand back the plain value.
             var plain = row.Value;
             row.Value = Protect(plain);
             context.SaveChanges();
@@ -46,11 +32,8 @@ public static class CredentialStore
         return TryUnprotect(row.Value);
     }
 
-    /// <summary>True when <paramref name="storedValue"/> is in the encrypted-at-rest format (used by tests and callers that must not treat ciphertext as a secret).</summary>
     public static bool IsEncrypted(string storedValue) => DpapiSecrets.IsProtected(storedValue);
 
-    // The crypto itself lives in DpapiSecrets, shared with plugin secret settings; only this store's
-    // own entropy is specified here, so the two stores' ciphertext is not interchangeable.
     private static string Protect(string plain) => DpapiSecrets.Protect(plain, Entropy);
 
     private static string? TryUnprotect(string stored) => DpapiSecrets.TryUnprotect(stored, Entropy);
@@ -90,7 +73,6 @@ public static class CredentialStore
         }
     }
 
-    /// <summary>True when every one of <paramref name="required"/> has a non-empty stored value for <paramref name="provider"/>.</summary>
     public static bool HasCredentials(PaperbunkrDbContext context, string provider, params CredentialKind[] required)
     {
         var stored = context.ProviderCredentials

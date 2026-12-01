@@ -14,10 +14,6 @@ using static Paperbunkr.App.Tests.FocusTestHarness;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Edit Series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md D11): the editor's edit buffer, the real flow from the Manga Detail screen through the
-/// overlay and back, and the real main window actually showing it. Throwaway database throughout.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class MangaSeriesEditorTests : IDisposable
 {
@@ -113,7 +109,6 @@ public class MangaSeriesEditorTests : IDisposable
             context.SaveChanges();
         }
 
-        // Not visible to the editor at all (remote books are read-only by construction), so it simply does not open.
         Assert.False(Editor().Load(id));
     }
 
@@ -275,8 +270,6 @@ public class MangaSeriesEditorTests : IDisposable
         Assert.True(editor.IsAdvancedTab);
     }
 
-    // ---------- the real flow ----------
-
     [Fact]
     public async Task EditSeries_FromTheMangaScreen_OpensTheOverlay_SavesAndReloadsTheScreen()
     {
@@ -347,8 +340,6 @@ public class MangaSeriesEditorTests : IDisposable
         Assert.DoesNotContain(vm.Detail.Actions, a => a.Label == "Edit Series");
     }
 
-    // ---------- Sources ----------
-
     private sealed class FakeProvider : Paperbunkr.Data.Metadata.IMetadataProvider
     {
         public ExternalMetadataProvider ProviderKey => ExternalMetadataProvider.MangaBaka;
@@ -389,7 +380,6 @@ public class MangaSeriesEditorTests : IDisposable
         return (editor, id, provider);
     }
 
-    /// <summary>Runs the dispatcher's queued work on this (UI) thread until <paramref name="done"/>: an async test would resume off it, which is why these tests start the command and pump instead of awaiting.</summary>
     private static void Pump(Func<bool> done, int timeoutMs = 8000)
     {
         var end = DateTime.UtcNow.AddMilliseconds(timeoutMs);
@@ -518,8 +508,6 @@ public class MangaSeriesEditorTests : IDisposable
         Assert.Contains("can't be refreshed", editor.Sources.StatusText);
     }
 
-    // ---------- weighted tags and reading mode in the editor ----------
-
     [Fact]
     public void GenresAndTags_AreWeightedRows_NotTextBoxes()
     {
@@ -544,7 +532,7 @@ public class MangaSeriesEditorTests : IDisposable
         editor.Load(id);
         Assert.False(editor.HasUnsavedChanges());
 
-        editor.Genres.AddText = "Fantasy, drama, action";   // "action" is already there
+        editor.Genres.AddText = "Fantasy, drama, action";
         editor.Genres.AddCommand.Execute(null);
 
         Assert.Equal(new[] { "Action", "Fantasy", "drama" }, editor.Genres.Rows.Select(r => r.Value).ToArray());
@@ -590,7 +578,7 @@ public class MangaSeriesEditorTests : IDisposable
         editor.Genres.AddCommand.Execute(null);
 
         editor.Genres.RemoveCommand.Execute(editor.Genres.Rows.Single(r => r.Value == "Action"));
-        Assert.Equal(2, editor.Genres.Rows.Count);   // not removed inline (the row's own button is still routing its click)
+        Assert.Equal(2, editor.Genres.Rows.Count);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Assert.Equal(new[] { "Drama" }, editor.Genres.Rows.Select(r => r.Value).ToArray());
 
@@ -668,8 +656,6 @@ public class MangaSeriesEditorTests : IDisposable
         Assert.All(verify.Issues, i => Assert.True(i.EmbeddedDirty));
     }
 
-    // ---------- Sources: spoilers and Accept all ----------
-
     [Fact]
     public void SpoilerTags_AreOnlyImportedWhenTheSwitchIsOn()
     {
@@ -712,14 +698,12 @@ public class MangaSeriesEditorTests : IDisposable
 
         using var context = PaperbunkrDb.CreateContext();
         var series = context.Series.Single();
-        Assert.Equal("My own summary", series.Summary);                  // hand-set: left alone
-        Assert.Equal(ReadingMode.LeftToRight, series.ReadingMode);        // a suggestion: left for you
+        Assert.Equal("My own summary", series.Summary);
+        Assert.Equal(ReadingMode.LeftToRight, series.ReadingMode);
         Assert.Equal(new[] { "Pat Author" }, context.SeriesCredits.Where(c => c.Role == "Writer").Select(c => c.Name).ToArray());
         Assert.Contains(editor.Sources.Candidates, c => c.Candidate.Field == MetadataProposalField.Summary);
         Assert.Contains(editor.Sources.Candidates, c => c.Candidate.Field == MetadataProposalField.ReadingMode);
     }
-
-    // ---------- what the Manga screen shows ----------
 
     [Fact]
     public async Task TheNeedsReviewChip_ShowsUntilTheSeriesIsConfirmed()
@@ -752,7 +736,6 @@ public class MangaSeriesEditorTests : IDisposable
         int id = SeedSeries(4, (n, issue) => issue.Writer = n == 2 ? "Guest" : "A");
         var vm = new MainViewModel();
         vm.OpenDeepLink(new Paperbunkr.App.Services.NavigationCliTarget("series", id));
-        // Before confirmation the aggregate over every chapter is shown, as it always was.
         Assert.Contains("Guest", vm.MangaDetail.Tabs.CreditRoles.Single(g => g.Label == "Writer").Chips.Select(c => c.Value));
 
         vm.MangaDetail.EditSeriesCommand.Execute(null);
@@ -762,8 +745,6 @@ public class MangaSeriesEditorTests : IDisposable
         var writers = vm.MangaDetail.Tabs.CreditRoles.Single(g => g.Label == "Writer").Chips.Select(c => c.Value).ToList();
         Assert.Equal(new[] { "A" }, writers);
     }
-
-    // ---------- the real window ----------
 
     [Fact]
     public void TheRealWindow_ShowsAWeightSelectorForEachTagRow_AndTheReadingModePicker()
@@ -785,7 +766,6 @@ public class MangaSeriesEditorTests : IDisposable
 
             var overlay = window.GetVisualDescendants().OfType<MangaSeriesEditorOverlay>().Single();
             var weightButtons = overlay.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("segItem") && b.IsEffectivelyVisible).ToList();
-            // One genre row plus two tag rows, five weights each.
             Assert.Equal(15, weightButtons.Count);
 
             vm.MangaSeriesEditor.GoPublicationCommand.Execute(null);

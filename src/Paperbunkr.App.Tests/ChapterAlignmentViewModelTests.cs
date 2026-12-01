@@ -8,10 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Library Health's "Chapter alignment" section (docs/superpowers/specs/2026-10-26-you-vs-community-and-chapter-alignment-design.md Part 1):
-/// reading the cache, "Check now" against a fake MangaDex, dismiss and restore. No network.
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class ChapterAlignmentViewModelTests : IDisposable
 {
@@ -144,7 +140,6 @@ public class ChapterAlignmentViewModelTests : IDisposable
 
         vm.ScanCommand.Execute(null);
 
-        // Chapter 2 is no longer missing, so the series is a different finding from the dismissed one and is listed again.
         var row = Assert.Single(vm.Rows);
         Assert.Equal(1, row.MissingCount);
     }

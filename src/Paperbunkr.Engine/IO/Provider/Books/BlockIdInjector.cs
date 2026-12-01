@@ -1,24 +1,9 @@
+using System.Collections.Generic;
+using System.Net;
 using System.Text.RegularExpressions;
 
 namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 {
-	/// <summary>
-	/// Injects a stable, deterministic <c>id="pb-p&lt;n&gt;"</c> onto every block-level element in a
-	/// chapter's normalized HTML (docs/superpowers/specs/2026-09-02-books-reflow-reader-webview-
-	/// redesign-design.md) - the shared anchor both highlights and reading-position locators use
-	/// (<c>(ChapterIndex, BlockId, OffsetWithinBlock[, Length])</c>), replacing the old "global
-	/// character offset into flattened plain text" model.
-	///
-	/// A single regex-tokenizing pass over the markup, same posture <see cref="HtmlProseExtractor"/>
-	/// already uses successfully for this exact class of problem - a real DOM parser is unnecessary
-	/// overhead given the input is entirely this app's own generated markup (EPUB's real content
-	/// aside - see the design's own open question about EPUB specifically), not arbitrary third-party
-	/// HTML with unpredictable structure.
-	///
-	/// Determinism (same input string in → same IDs out, every time) is the one hard requirement:
-	/// stored highlights/positions only remain valid across reopens if re-running this on the same
-	/// chapter HTML reproduces the same IDs in the same order.
-	/// </summary>
 	public static class BlockIdInjector
 	{
 		private static readonly Regex s_blockOpenTag = new Regex(
@@ -27,6 +12,13 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 
 		private static readonly Regex s_hasIdAttribute = new Regex(
 			@"\bid\s*=", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+		private static readonly Regex s_idValue = new Regex(
+			@"\bid\s*=\s*([""'])(.*?)\1", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+		private static readonly Regex s_anyTag = new Regex(@"<[^>]*>", RegexOptions.Compiled);
+
+		private static readonly Regex s_whitespace = new Regex(@"\s+", RegexOptions.Compiled);
 
 		public static string Inject(string html)
 		{
@@ -37,9 +29,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 				string tagName = match.Groups[1].Value;
 				string attributes = match.Groups[2].Value;
 
-				// An element that already carries an id (e.g. Fb2BookSource's own <binary>-resolved
-				// image references never hit this path, but a future format/consumer might pre-assign
-				// one) is left alone rather than double-assigned - first id wins.
 				if (s_hasIdAttribute.IsMatch(attributes))
 				{
 					return match.Value;
@@ -49,5 +38,28 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Books
 				return $"<{tagName}{attributes} id=\"pb-p{counter}\">";
 			});
 		}
+
+		public static IReadOnlyList<(string Id, string Text)> Blocks(string injectedHtml)
+		{
+			var blocks = new List<(string Id, string Text)>();
+			var matches = s_blockOpenTag.Matches(injectedHtml);
+			for (int i = 0; i < matches.Count; i++)
+			{
+				var id = s_idValue.Match(matches[i].Groups[2].Value);
+				if (!id.Success)
+				{
+					continue;
+				}
+
+				int start = matches[i].Index + matches[i].Length;
+				int end = i + 1 < matches.Count ? matches[i + 1].Index : injectedHtml.Length;
+				string text = CollapseWhitespace(WebUtility.HtmlDecode(s_anyTag.Replace(injectedHtml.Substring(start, end - start), " ")));
+				blocks.Add((id.Groups[2].Value, text));
+			}
+
+			return blocks;
+		}
+
+		public static string CollapseWhitespace(string text) => s_whitespace.Replace(text, " ").Trim();
 	}
 }

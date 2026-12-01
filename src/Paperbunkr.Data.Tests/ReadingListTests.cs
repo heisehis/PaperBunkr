@@ -5,11 +5,6 @@ using Paperbunkr.Data.ReadingLists;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// Exercises the reading-list engine (docs/superpowers/specs/2026-08-06-reading-lists-design.md):
-/// matcher resolution, CBL round-trip (via the real ported serializer, not a hand-written fixture —
-/// same precedent as <see cref="CeLibraryMigratorTests"/>), CSV parsing, and text export formatting.
-/// </summary>
 public class ReadingListTests : IDisposable
 {
     private readonly string _dbPath;
@@ -32,7 +27,6 @@ public class ReadingListTests : IDisposable
         _seriesAId = seriesA.Id;
 
         var issue1 = new Issue { SeriesId = seriesA.Id, Number = "1", Year = 2020 };
-        // Same Series+Number across two volumes/years - exercises the tie-breaker.
         var issue2VolumeA = new Issue { SeriesId = seriesA.Id, Number = "2", Volume = "1", Year = 2019 };
         var issue2VolumeB = new Issue { SeriesId = seriesA.Id, Number = "2", Volume = "2", Year = 2023 };
         _context.Issues.AddRange(issue1, issue2VolumeA, issue2VolumeB);
@@ -55,8 +49,6 @@ public class ReadingListTests : IDisposable
         {
         }
     }
-
-    // --- Matcher ---
 
     [Fact]
     public void FindExisting_MatchesBySeriesAndNumber()
@@ -88,7 +80,6 @@ public class ReadingListTests : IDisposable
         Assert.Null(ReadingListMatcher.FindExisting(_context, "Nonexistent Series", "1"));
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-17-series-name-matching-and-empty-row-cleanup-design.md - a CBL/CSV entry naming a punctuation variant of an already-owned series still resolves to the real issue, not a new placeholder.</summary>
     [Fact]
     public void FindExisting_PunctuationVariantSeriesName_StillMatches()
     {
@@ -103,7 +94,6 @@ public class ReadingListTests : IDisposable
         Assert.Equal(issue.Id, match!.Id);
     }
 
-    /// <summary>Series exists but the requested issue number doesn't yet - exercises the second exact-match site in <see cref="ReadingListMatcher.ResolveOrCreatePlaceholder(PaperbunkrDbContext,string,string,string?,int?,string?)"/>, not just <see cref="ReadingListMatcher.FindExisting"/>.</summary>
     [Fact]
     public void ResolveOrCreatePlaceholder_PunctuationVariantSeriesName_AttachesToExistingSeries_DoesNotDuplicate()
     {
@@ -114,7 +104,7 @@ public class ReadingListTests : IDisposable
         var issue = ReadingListMatcher.ResolveOrCreatePlaceholder(_context, "Cataclysm - The Ultimates", "5");
 
         Assert.Equal(seriesB.Id, issue.SeriesId);
-        Assert.Equal(2, _context.Series.Count()); // Kilo Station + Cataclysm - no duplicate spawned
+        Assert.Equal(2, _context.Series.Count());
     }
 
     [Fact]
@@ -143,10 +133,9 @@ public class ReadingListTests : IDisposable
     public void ResolveOrCreatePlaceholder_ReusesSeriesButAddsNewIssueForNewNumber()
     {
         ReadingListMatcher.ResolveOrCreatePlaceholder(_context, "Kilo Station", "99");
-        Assert.Equal(1, _context.Series.Count(s => s.Name == "Kilo Station")); // no duplicate series created
+        Assert.Equal(1, _context.Series.Count(s => s.Name == "Kilo Station"));
     }
 
-    /// <summary>docs/superpowers/specs/2026-08-16-reveal-in-explorer-and-fileless-entries-design.md §3 - the manual "add a physical book" entry point's wasCreated overload.</summary>
     [Fact]
     public void ResolveOrCreatePlaceholder_WithWasCreatedOut_TrueForFreshSeriesAndNumber()
     {
@@ -167,8 +156,6 @@ public class ReadingListTests : IDisposable
         Assert.Equal(_issue1Id, issue.Id);
     }
 
-    // --- CBL round-trip ---
-
     [Fact]
     public void Cbl_ExportThenImport_RoundTripsOrderAndCount()
     {
@@ -183,10 +170,6 @@ public class ReadingListTests : IDisposable
         {
             CblReadingListIO.Export(_context, list.Id, cblPath);
 
-            // Confirms this is a real, independently-readable CBL file (not just a black-box
-            // round trip) - deserialize with the same ported serializer CblReadingListIO itself
-            // uses, matching CeLibraryMigratorTests' "generate/verify via the real code path"
-            // precedent.
             var rawContainer = ComicReadingListContainer.Deserialize(cblPath);
             Assert.Equal("Signal War", rawContainer.Name);
             Assert.Equal(2, rawContainer.Items.Count);
@@ -204,9 +187,6 @@ public class ReadingListTests : IDisposable
         }
     }
 
-    /// <summary>docs/superpowers/specs/2026-09-13-preferences-cosmetic-toggles-design.md -
-    /// AppSettings.ExportedListsContainFilenames (CE: Settings.ExportedListsContainFilenames,
-    /// default false) gates whether ComicReadingListItem.FileName is populated on export.</summary>
     [Fact]
     public void Cbl_Export_PopulatesFileName_OnlyWhenExportedListsContainFilenamesIsOn()
     {
@@ -223,12 +203,10 @@ public class ReadingListTests : IDisposable
         string cblPathOn = Path.Combine(Path.GetTempPath(), $"paperbunkr_test_{Guid.NewGuid():N}.cbl");
         try
         {
-            // Off (default) - no FileName.
             CblReadingListIO.Export(_context, list.Id, cblPathOff);
             var containerOff = ComicReadingListContainer.Deserialize(cblPathOff);
             Assert.Equal(string.Empty, containerOff.Items[0].FileName);
 
-            // On - FileName populated from Issue.FilePath.
             _context.GetOrCreateAppSettings().ExportedListsContainFilenames = true;
             _context.SaveChanges();
             CblReadingListIO.Export(_context, list.Id, cblPathOn);
@@ -265,8 +243,6 @@ public class ReadingListTests : IDisposable
             if (File.Exists(cblPath)) File.Delete(cblPath);
         }
     }
-
-    // --- CSV import ---
 
     [Fact]
     public void Csv_Import_ParsesValidRowsAndResolvesMatches()
@@ -322,8 +298,6 @@ public class ReadingListTests : IDisposable
             if (File.Exists(csvPath)) File.Delete(csvPath);
         }
     }
-
-    // --- Text export ---
 
     [Fact]
     public void TextExport_FormatsNumberedListWithYear()

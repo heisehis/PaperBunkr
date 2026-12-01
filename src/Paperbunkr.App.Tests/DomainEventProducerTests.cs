@@ -12,13 +12,6 @@ using Paperbunkr.Data.Events;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// The producers behind the Plugin API 4.1 domain hooks (docs/superpowers/specs/2026-09-20-plugin-api-4-1-
-/// design.md §5): the folder scanner, Library Health, the reading-event recorder and the deletion
-/// helper each raise the right event at the right moment - and stay quiet otherwise. Every test hands
-/// its own <see cref="LibraryEvents"/> to the producer, so tests can't hear each other. Real files and a
-/// real SQLite database, same precedent as <see cref="LibraryFolderScannerTests"/>.
-/// </summary>
 public class DomainEventProducerTests : IDisposable
 {
     private readonly string _dbPath;
@@ -58,8 +51,6 @@ public class DomainEventProducerTests : IDisposable
         context.WatchedFolders.Add(new WatchedFolder { Path = path });
         context.SaveChanges();
     }
-
-    // ---------------------------------------------------------------- LibraryScanCompleted
 
     private LibraryFolderScanner CreateScanner() => new(NewContext, _events);
 
@@ -157,8 +148,6 @@ public class DomainEventProducerTests : IDisposable
         Assert.Empty(heard);
     }
 
-    // ---------------------------------------------------------------- MissingFileDetected
-
     private LibraryHealthService CreateHealth() => new(NewContext, _events);
 
     private int AddIssue(string fileName, bool createFile, bool acknowledged = false, string? title = null)
@@ -189,14 +178,14 @@ public class DomainEventProducerTests : IDisposable
         var health = CreateHealth();
 
         await health.VerifyAsync(NoProgress());
-        Assert.Empty(heard);   // one failed check is not enough - a disconnected drive would be noisy
+        Assert.Empty(heard);
 
         await health.VerifyAsync(NoProgress());
         var confirmed = Assert.Single(heard);
         Assert.Equal(ReadingItemType.Comic, confirmed.ItemType);
         Assert.Equal(issueId, confirmed.ItemId);
         Assert.EndsWith("gone.cbz", confirmed.FilePath);
-        Assert.Equal("gone", confirmed.Title);   // no Title set - falls back to the file name
+        Assert.Equal("gone", confirmed.Title);
     }
 
     [Fact]
@@ -229,10 +218,10 @@ public class DomainEventProducerTests : IDisposable
         Assert.Single(heard);
 
         File.WriteAllText(path, "back");
-        await health.VerifyAsync(NoProgress());     // reappears: count resets
+        await health.VerifyAsync(NoProgress());
         File.Delete(path);
         await health.VerifyAsync(NoProgress());
-        await health.VerifyAsync(NoProgress());     // crosses the threshold a second time
+        await health.VerifyAsync(NoProgress());
 
         Assert.Equal(2, heard.Count);
         Assert.All(heard, h => Assert.Equal(issueId, h.ItemId));
@@ -286,8 +275,6 @@ public class DomainEventProducerTests : IDisposable
         Assert.Equal("The Real Title", confirmed.Title);
     }
 
-    // ---------------------------------------------------------------- BookRead (recorder)
-
     [Fact]
     public void RecordFinished_raises_ReadingFinished_with_the_saved_row()
     {
@@ -303,7 +290,7 @@ public class DomainEventProducerTests : IDisposable
         Assert.Equal(42, finished.ItemId);
         Assert.Equal(7, finished.SeriesId);
         Assert.Equal(22, finished.PagesRead);
-        Assert.NotEqual(0, finished.Id);   // raised after the save, so the row has its Id
+        Assert.NotEqual(0, finished.Id);
 
         using var context = NewContext();
         Assert.Equal(finished.Id, Assert.Single(context.ReadingEvents).Id);
@@ -341,7 +328,7 @@ public class DomainEventProducerTests : IDisposable
         var recorder = new ReadingEventRecorder(NewContext);
         recorder.ReadingFinished += _ => throw new InvalidOperationException("bad handler");
 
-        recorder.RecordFinished(ReadingItemType.Comic, 1, null, null, null, pagesRead: 5);   // must not throw
+        recorder.RecordFinished(ReadingItemType.Comic, 1, null, null, null, pagesRead: 5);
 
         using var context = NewContext();
         Assert.Single(context.ReadingEvents);
@@ -359,13 +346,9 @@ public class DomainEventProducerTests : IDisposable
         Assert.Equal(1, recorded);
     }
 
-    // ---------------------------------------------------------------- ReadingListChanged (deletion)
-
     [Fact]
     public void Deleting_an_issue_announces_its_removal_from_each_list_it_was_in()
     {
-        // LibraryDeletionHelper has no events parameter (it is a static helper called from many places),
-        // so this listens on the default hub and filters to this test's own lists.
         int issueId, listA, listB;
         using (var setup = NewContext())
         {

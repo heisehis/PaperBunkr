@@ -3,7 +3,6 @@ using Avalonia;
 
 namespace Paperbunkr.App.Services.EventMap;
 
-/// <summary>Projects map grid and viewport into the overview strip.</summary>
 public static class EventMapOverviewMapping
 {
     public static Rect TickRect(EventMapCell cell, EventMapLayoutResult layout, Size strip)

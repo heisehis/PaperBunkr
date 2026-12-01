@@ -65,7 +65,6 @@ public sealed class EventMapRoomRenderTests
                 var previousVariant = app.RequestedThemeVariant;
                 bool hadPanel = app.Resources.TryGetValue("PbPanelFloatingBackground", out var previousPanel);
                 app.RequestedThemeVariant = theme == "daylight" ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
-                // The real theme projector supplies component-role resources; WithFoundation applies only base colours.
                 app.Resources["PbPanelFloatingBackground"] = app.FindResource("PbSurface3Brush")!;
                 try
                 {

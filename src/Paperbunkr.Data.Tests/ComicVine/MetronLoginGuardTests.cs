@@ -4,11 +4,6 @@ using Paperbunkr.Data.ComicVine;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>
-/// <see cref="MetronLoginGuard"/>: Metron blocks an address for 24 hours after three 401s in five minutes (its
-/// published fail2ban rules), so a rejected login must never be sent a third time inside that window. Found the
-/// hard way on 2026-10-05. In the quota collection because the guard, like the quota, is process-wide.
-/// </summary>
 [Collection("MetronQuota")]
 public sealed class MetronLoginGuardTests : IDisposable
 {
@@ -50,9 +45,9 @@ public sealed class MetronLoginGuardTests : IDisposable
         var held = await Assert.ThrowsAsync<ComicVineException>(() => client.GetVolumeAsync(1, CancellationToken.None));
         await Assert.ThrowsAsync<ComicVineException>(() => client.SearchVolumesAsync("spawn", CancellationToken.None));
 
-        Assert.Equal(1, handler.Sent);                                    // the other two never left the machine
+        Assert.Equal(1, handler.Sent);
         Assert.Equal("Metron rejected your login (Invalid username/password). Check it under Preferences → Connections.", first.Message);
-        Assert.Equal(100, held.ApiStatusCode);                            // callers still treat it as a login problem
+        Assert.Equal(100, held.ApiStatusCode);
         Assert.Contains("24 hours", held.Message);
 
         _now += MetronLoginGuard.SameLoginPause;
@@ -71,9 +66,9 @@ public sealed class MetronLoginGuardTests : IDisposable
         _now += TimeSpan.FromSeconds(30);
         await Assert.ThrowsAsync<ComicVineException>(() => Client(handler, "third").GetVolumeAsync(1, CancellationToken.None));
 
-        Assert.Equal(2, handler.Sent);                                    // Metron's limit is three
+        Assert.Equal(2, handler.Sent);
 
-        _now += MetronLoginGuard.Window;                                  // the first has aged out: one attempt is allowed again
+        _now += MetronLoginGuard.Window;
         await Assert.ThrowsAsync<ComicVineException>(() => Client(handler, "third").GetVolumeAsync(1, CancellationToken.None));
         Assert.Equal(3, handler.Sent);
     }

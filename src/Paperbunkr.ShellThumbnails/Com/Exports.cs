@@ -34,10 +34,6 @@ internal sealed partial class ThumbnailProviderFactory : IClassFactory
     public int LockServer(bool lockServer) => 0;
 }
 
-/// <summary>
-/// The two entry points COM needs from an in-process server, exported from the Native AOT DLL. A Native AOT
-/// library can never be unloaded, so <c>DllCanUnloadNow</c> always answers "no" (S_FALSE).
-/// </summary>
 internal static unsafe class Exports
 {
     private const int SFalse = 1;
@@ -75,7 +71,6 @@ internal static unsafe class Exports
     [UnmanagedCallersOnly(EntryPoint = "DllCanUnloadNow", CallConvs = new[] { typeof(CallConvStdcall) })]
     public static int DllCanUnloadNow() => SFalse;
 
-    /// <summary>Wraps a managed COM class and hands back the requested interface (caller owns the reference).</summary>
     internal static int QueryInterfaceFor(object instance, Guid iid, out nint result)
     {
         nint unknown = Wrappers.GetOrCreateComInterfaceForObject(instance, CreateComInterfaceFlags.None);

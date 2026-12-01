@@ -9,12 +9,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
-/// <summary>
-/// The Continuity screen's sidebar (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md, "Sidebar"): a
-/// Continuities | Events switch remembered in <c>AppSettings.ContinuitySidebarTab</c> (Continuities the first time), continuity rows with
-/// the publisher logo and issue count, event rows with "start year · issues", and the Suggestions &amp; checks row with its badge.
-/// Each list is one grouped query. Selecting and deleting are the shell's; this only holds the rows.
-/// </summary>
 public partial class ContinuitySidebarViewModel : ViewModelBase
 {
     private readonly Func<int?> _activeContinuityId;
@@ -59,7 +53,6 @@ public partial class ContinuitySidebarViewModel : ViewModelBase
 
     public string EventsCountLabel => Events.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
-    /// <summary>Everything waiting in Suggestions &amp; checks: story-event suggestions, possible duplicates, shared-universe suggestions.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSuggestions), nameof(SuggestionsCountLabel))]
     private int _suggestionsCount;
@@ -68,7 +61,6 @@ public partial class ContinuitySidebarViewModel : ViewModelBase
 
     public string SuggestionsCountLabel => SuggestionsCount.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
-    /// <summary>True while the Suggestions &amp; checks panel is what the main area shows.</summary>
     [ObservableProperty]
     private bool _isSuggestionsActive;
 
@@ -78,7 +70,6 @@ public partial class ContinuitySidebarViewModel : ViewModelBase
     [RelayCommand]
     private void ShowEventsTab() => Tab = ContinuitySidebarTab.Events;
 
-    /// <summary>Every switch is remembered - by hand, or because the user opened an event from a continuity page (or the reverse).</summary>
     partial void OnTabChanged(ContinuitySidebarTab value)
     {
         if (_loadingTab)
@@ -94,7 +85,6 @@ public partial class ContinuitySidebarViewModel : ViewModelBase
         }
         catch (Exception)
         {
-            // Remembering the tab is a nicety; the switch itself already happened.
         }
     }
 
@@ -112,7 +102,6 @@ public partial class ContinuitySidebarViewModel : ViewModelBase
         }
         catch (Exception)
         {
-            // No settings row yet (or no database): the first-time default stands.
         }
         finally
         {

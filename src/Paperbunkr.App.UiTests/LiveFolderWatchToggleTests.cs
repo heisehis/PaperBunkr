@@ -6,15 +6,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.UiTests;
 
-/// <summary>
-/// On-screen verification of the Preferences &gt; Libraries "Watch for changes" checkbox
-/// (docs/superpowers/specs/2026-08-23-live-folder-watch-scanning-design.md §4) - the live
-/// <c>FileSystemWatcher</c> behavior itself is already exercised against the real filesystem by
-/// <c>Paperbunkr.App.Tests.LiveFolderWatchServiceTests</c> (a real watcher isn't something a mock
-/// would add confidence over); what only an actual rendered window can confirm is that the checkbox
-/// binds/renders correctly and that toggling it round-trips through <c>ToggleWatchCommand</c> into
-/// the real per-user database, surviving an app restart.
-/// </summary>
 public class LiveFolderWatchToggleTests : IDisposable
 {
     private readonly AppFixture _fixture = new();

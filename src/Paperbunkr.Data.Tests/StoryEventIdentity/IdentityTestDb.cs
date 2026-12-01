@@ -3,7 +3,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests.StoryEventIdentity;
 
-/// <summary>A temp SQLite database plus builders for the Story Event resolver tests (docs/superpowers/specs/2026-09-27-story-event-resolver-design.md).</summary>
 public abstract class IdentityTestDb : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_event_identity_test_{Guid.NewGuid():N}.db");

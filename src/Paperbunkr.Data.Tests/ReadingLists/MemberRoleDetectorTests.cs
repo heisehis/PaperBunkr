@@ -102,14 +102,14 @@ public sealed class MemberRoleDetectorTests
         Assert.Equal(EventMembershipRole.Prologue, first!.Role);
         Assert.Equal(EventMembershipRole.Epilogue, last!.Role);
         Assert.Equal(RoleConfidence.Low, first.Confidence);
-        Assert.Equal(EventMembershipRole.TieIn, shortArcFirst!.Role);          // too short an arc for the stronger reading
+        Assert.Equal(EventMembershipRole.TieIn, shortArcFirst!.Role);
     }
 
     [Fact]
     public void AnIssueOfTheMainSeries_WithNoKeywords_GetsNoSuggestion()
     {
         Assert.Null(MemberRoleDetector.Detect(Facts()));
-        Assert.Null(MemberRoleDetector.Detect(Facts(dominant: null, series: "Thor")));      // no clear main series -> no structural guess
+        Assert.Null(MemberRoleDetector.Detect(Facts(dominant: null, series: "Thor")));
     }
 
     [Fact]

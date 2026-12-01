@@ -7,10 +7,6 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
-/// <summary>
-/// The Timeline tab. The code-behind answers the year histogram: <see cref="ContinuityTimelineViewModel.JumpRequested"/> names a cover,
-/// and once its era has unfolded and laid out, that cover is brought into view and focused.
-/// </summary>
 public partial class ContinuityTimelineView : UserControl
 {
     private ContinuityTimelineViewModel? _timeline;

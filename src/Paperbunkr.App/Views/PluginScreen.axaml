@@ -9,18 +9,8 @@
              x:Class="Paperbunkr.App.Views.PluginScreen"
              x:DataType="vm:PluginScreenViewModel">
 
-    <!--
-        Master-detail layout (docs/superpowers/specs/2026-09-12-plugin-management-screen-redesign-
-        design.md §4.4), replacing the previous flat "Packages panel + commands grouped by hook"
-        layout (docs/superpowers/specs/2026-08-24-plugin-api-v2-design.md §6). Left column: every
-        installed package, filterable. Right column: the selected package's identity/health,
-        native-settings Configure entry point, master enable/disable, and its own commands only -
-        the redesign's actual point is that these all now live together as one visible unit per
-        plugin instead of two disconnected panels.
-    -->
     <Grid ColumnDefinitions="220,*" Margin="24">
 
-        <!-- ============ Sidebar ============ -->
         <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" Margin="0,0,16,0">
             <TextBox Grid.Row="0" Text="{Binding FilterText}" PlaceholderText="Filter plugins…" Margin="0,0,0,10" />
 
@@ -54,7 +44,6 @@
             <StackPanel Grid.Row="2" Spacing="8" Margin="0,12,0,0">
                 <Button Content="Install Package…" Command="{Binding InstallPackageCommand}" HorizontalAlignment="Stretch"
                         ToolTip.Tip="Installs a plugin package (.pbplugin or .zip). A script package (plugin.xml + .csx scripts) takes effect immediately. A native package (a compiled plugin with full read/write access to your library database) takes effect after you restart Paperbunkr." />
-                <!-- Developer mode (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A1/§A3) -->
                 <Button Classes="secondary" Content="New plugin…" Command="{Binding NewPluginCommand}" HorizontalAlignment="Stretch"
                         IsVisible="{Binding DeveloperMode}" AutomationProperties.AutomationId="PluginNewPlugin"
                         ToolTip.Tip="Creates a starter plugin (C# script, Python script or native) in your plugins folder." />
@@ -67,7 +56,6 @@
             </StackPanel>
         </Grid>
 
-        <!-- ============ Detail pane ============ -->
         <Grid Grid.Column="1">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" MaxWidth="360"
                         IsVisible="{Binding SelectedPackageDetail, Converter={x:Static conv:ObjectConverters.IsNull}}">
@@ -82,7 +70,6 @@
             <ScrollViewer IsVisible="{Binding SelectedPackageDetail, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
                 <StackPanel Spacing="16" MaxWidth="720" DataContext="{Binding SelectedPackageDetail}" x:DataType="vm:PluginPackageDetailViewModel">
 
-                    <!-- Header -->
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="4">
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -122,7 +109,6 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Load-failure banner -->
                     <Border IsVisible="{Binding HasLoadError}" Background="#3A1414" CornerRadius="{DynamicResource PbRadiusSm}" Padding="10">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Text="{Binding LoadError, StringFormat='Failed to load: {0}'}" FontSize="12"
@@ -131,23 +117,12 @@
                         </Grid>
                     </Border>
 
-                    <!-- Master enable/disable -->
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <!--
-                            Bound entirely through MasterEnabledClickCommand, IsChecked stays one-way
-                            (docs §4.4) - Avalonia's own ToggleButton.Toggle() cycle is
-                            true → null → false → true (verified against its real source), so a
-                            plain two-way binding would bulk-*disable* everything on a click starting
-                            from a mixed state. The Command binding is what the view actually reacts
-                            to; a two-way IsChecked binding here would let Toggle() write back and
-                            defeat the point.
-                        -->
                         <CheckBox IsThreeState="True" IsChecked="{Binding EnabledState, Mode=OneWay}"
                                   Command="{Binding MasterEnabledClickCommand}" />
                         <TextBlock Text="Enabled" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}" />
                     </StackPanel>
 
-                    <!-- Commands -->
                     <StackPanel Spacing="8">
                         <TextBlock Text="Commands" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PbAccentBrush}" />
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
@@ -188,7 +163,6 @@
                         </ItemsControl>
                     </StackPanel>
 
-                    <!-- Developer mode: live log (docs/superpowers/specs/2026-10-28-plugin-api-4-5-pitch-completion-design.md §A2) -->
                     <StackPanel Spacing="8" IsVisible="{Binding HasLogPane}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Classes="pbTextSection" Text="Log" VerticalAlignment="Center" />

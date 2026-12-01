@@ -5,7 +5,6 @@ namespace Paperbunkr.App.Tests;
 
 public class BookTocBuilderTests
 {
-    // Two spine files: the first packs three chapters (anchors), the second is unlisted by the nav.
     private static readonly IReadOnlyList<BookChapter> Chapters =
     [
         new BookChapter
@@ -31,7 +30,7 @@ public class BookTocBuilderTests
         Assert.Equal([0, 0, 0, 1], entries.Select(e => e.ChapterIndex));
         Assert.Equal("c2", entries[1].Fragment);
         Assert.Null(entries[3].Fragment);
-        Assert.True(entries[1].Length > entries[2].Length); // "Two" covers more text than "Three"
+        Assert.True(entries[1].Length > entries[2].Length);
     }
 
     [Fact]
@@ -43,7 +42,7 @@ public class BookTocBuilderTests
         Assert.Equal(0, BookTocBuilder.ActiveIndex(entries, 0, html, "pb-p1"));
         Assert.Equal(1, BookTocBuilder.ActiveIndex(entries, 0, html, "pb-p2"));
         Assert.Equal(2, BookTocBuilder.ActiveIndex(entries, 0, html, "pb-p3"));
-        Assert.Equal(0, BookTocBuilder.ActiveIndex(entries, 0, html, null)); // no block yet: the file's first entry
+        Assert.Equal(0, BookTocBuilder.ActiveIndex(entries, 0, html, null));
         Assert.Equal(3, BookTocBuilder.ActiveIndex(entries, 1, "<p>tail</p>", null));
     }
 }

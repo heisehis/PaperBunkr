@@ -81,7 +81,7 @@ public class AcquisitionSettingsViewModelTests : IDisposable
         using var context = NewContext();
         var saved = context.GetOrCreateAcquisitionSettings();
         Assert.True(saved.Enabled);
-        Assert.Equal("http://prowlarr.local:9696", saved.ProwlarrUrl);   // trimmed
+        Assert.Equal("http://prowlarr.local:9696", saved.ProwlarrUrl);
         Assert.Equal(5, saved.MinSizeMb);
         Assert.Equal("Zone-Empire, Minutemen", saved.PreferredReleaseGroups);
 
@@ -90,7 +90,7 @@ public class AcquisitionSettingsViewModelTests : IDisposable
         Assert.DoesNotContain("SECRET", raw);
         Assert.Equal("SECRET", CredentialStore.Get(context, "Prowlarr", CredentialKind.ApiKey));
 
-        Assert.Equal(string.Empty, vm.ProwlarrApiKey);                    // cleared after saving: write-only
+        Assert.Equal(string.Empty, vm.ProwlarrApiKey);
         Assert.True(vm.HasSavedApiKey);
         Assert.Equal("Saved — leave blank to keep it", vm.ApiKeyWatermark);
         Assert.Equal("Saved.", vm.StatusMessage);
@@ -164,7 +164,7 @@ public class AcquisitionSettingsViewModelTests : IDisposable
         Assert.True(vm.HasInfoStatus);
         using (var context = NewContext())
         {
-            Assert.False(context.ProviderCredentials.Any(c => c.Provider == "Prowlarr"));   // testing never saves
+            Assert.False(context.ProviderCredentials.Any(c => c.Provider == "Prowlarr"));
         }
 
         vm.ProwlarrApiKey = "STORED";
@@ -180,7 +180,7 @@ public class AcquisitionSettingsViewModelTests : IDisposable
         var vm = Create();
         await vm.TestProwlarrCommand.ExecuteAsync(null);
         Assert.True(vm.HasErrorStatus);
-        Assert.Null(_testedWith);                                                     // nothing to test yet
+        Assert.Null(_testedWith);
 
         vm.ProwlarrUrl = "http://p:9696";
         vm.ProwlarrApiKey = "K";
@@ -208,10 +208,6 @@ public class AcquisitionSettingsViewModelTests : IDisposable
         Assert.True(_connectionsOpened);
     }
 
-    /// <summary>
-    /// Proves the section's compiled XAML was actually woven into the assembly (CLAUDE.md, "adding a new Avalonia View": a build can
-    /// report 0 errors while shipping an un-woven assembly, which only fails when the view is first constructed).
-    /// </summary>
     [Fact]
     public void TheSectionView_Constructs_AndBindsToTheViewModel()
     {

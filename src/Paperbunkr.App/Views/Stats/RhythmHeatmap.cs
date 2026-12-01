@@ -8,11 +8,6 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Views.Stats;
 
-/// <summary>
-/// Weekday x hour grid for the Reading rhythm card (docs/superpowers/specs/2026-10-12-insights-pitch-completion-design.md §1): seven rows
-/// (Sunday first, like <see cref="ActivityHeatmap"/>), 24 columns, each cell the number of reading sessions that started in that local hour,
-/// drawn in the app's accent at an opacity that scales with the busiest cell. Hovering a cell shows "Tue 20:00 · 14 sessions".
-/// </summary>
 public sealed class RhythmHeatmap : Control
 {
     private const double LabelWidth = 30;

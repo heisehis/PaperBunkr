@@ -7,23 +7,15 @@ namespace Paperbunkr.Data.Metadata.Manga;
 
 public enum MangaFieldKind
 {
-    /// <summary>One string column: Publisher, Imprint, AgeRating.</summary>
     Text,
 
-    /// <summary>One of the seven per-role credit columns; the series side is ordered <see cref="SeriesCredit"/> rows.</summary>
     Credit,
 
-    /// <summary>Genre or Tags: <see cref="IssueTag"/> rows on the chapter, <see cref="SeriesTag"/> rows on the series.</summary>
     Tags,
 }
 
 public sealed record MangaField(string Key, string Label, MangaFieldKind Kind, IssueTagField? TagField = null);
 
-/// <summary>
-/// The single registry of fields a manga series passes down to its chapters (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md D10).
-/// The editor, fan-out, overrides, seeder and reclassify snapshot all read this one list, so they cannot drift apart. Summary is deliberately absent:
-/// a chapter's own synopsis is never overwritten, and export falls back to the series summary instead.
-/// </summary>
 public static class MangaInheritedFields
 {
     public const string Publisher = "Publisher";
@@ -52,15 +44,8 @@ public static class MangaInheritedFields
 
     public static MangaField? Find(string key) => All.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.Ordinal));
 
-    /// <summary>Manga, Manhua and Manhwa: the series that use series-level inheritance. Comics stay issue-centric.</summary>
     public static bool IsMangaFamily(ContentType contentType) => contentType is ContentType.Manga or ContentType.Manhua or ContentType.Manhwa;
 
-    // ---------- Chapter side ----------
-
-    /// <summary>
-    /// The chapter's value for <paramref name="field"/> in a form that two values can be compared as equal when they mean the same thing
-    /// (case, spacing and separators ignored; tag order ignored). Not for display.
-    /// </summary>
     public static string ComparableIssueValue(Issue issue, MangaField field) => field.Kind switch
     {
         MangaFieldKind.Text => ComparableText(ReadIssueText(issue, field.Key)),
@@ -68,7 +53,6 @@ public static class MangaInheritedFields
         _ => ComparableTags(issue.Tags.Where(t => t.Field == field.TagField).Select(t => (t.Value, t.Category, t.Weight))),
     };
 
-    /// <summary>The series' value for <paramref name="field"/>, in the same comparable form as <see cref="ComparableIssueValue"/>.</summary>
     public static string ComparableSeriesValue(MangaFieldValues values, MangaField field) => field.Kind switch
     {
         MangaFieldKind.Text => ComparableText(values.Text.GetValueOrDefault(field.Key)),
@@ -76,7 +60,6 @@ public static class MangaInheritedFields
         _ => ComparableTags((field.TagField == IssueTagField.Genre ? values.Genres : values.Tags).Select(t => (t.Value, t.Category, t.Weight))),
     };
 
-    /// <summary>The text a chapter's string column should hold for <paramref name="field"/>, or null when empty. Tag fields have no column.</summary>
     public static string? IssueTextFor(MangaFieldValues values, MangaField field) => field.Kind switch
     {
         MangaFieldKind.Text => NullIfBlank(values.Text.GetValueOrDefault(field.Key)),
@@ -84,7 +67,6 @@ public static class MangaInheritedFields
         _ => null,
     };
 
-    /// <summary>Writes <paramref name="field"/> from the series values onto one chapter (its string column, or its <see cref="IssueTag"/> rows; the caller saves).</summary>
     public static void WriteToIssue(Issue issue, MangaField field, MangaFieldValues values)
     {
         if (field.Kind == MangaFieldKind.Tags)
@@ -96,7 +78,6 @@ public static class MangaInheritedFields
         WriteIssueText(issue, field.Key, IssueTextFor(values, field));
     }
 
-    /// <summary>Copies the chapter's current value for <paramref name="field"/> into <paramref name="values"/> (used by the seeder and the reclassify snapshot).</summary>
     public static void ReadFromIssue(Issue issue, MangaField field, MangaFieldValues values)
     {
         switch (field.Kind)
@@ -147,7 +128,6 @@ public static class MangaInheritedFields
         }
     }
 
-    /// <summary>Makes the chapter's tags of one field exactly the wanted list, keeping rows that already match and taking the series' category and weight.</summary>
     public static void SyncTags(Issue issue, IssueTagField tagField, IReadOnlyList<MangaTagValue> wanted)
     {
         var existing = issue.Tags.Where(t => t.Field == tagField).ToList();
@@ -171,9 +151,6 @@ public static class MangaInheritedFields
         }
     }
 
-    // ---------- Series side ----------
-
-    /// <summary>Reads the series' own canonical values. <see cref="Series.Credits"/> and <see cref="Series.SeriesTags"/> must be loaded.</summary>
     public static MangaFieldValues ReadFromSeries(Series series)
     {
         var values = new MangaFieldValues();
@@ -191,7 +168,6 @@ public static class MangaInheritedFields
         return values;
     }
 
-    /// <summary>Replaces the series' canonical values with <paramref name="values"/> (the caller saves). Only the fields in <paramref name="keys"/> are touched.</summary>
     public static void WriteToSeries(Series series, MangaFieldValues values, IEnumerable<string> keys)
     {
         foreach (string key in keys)
@@ -240,16 +216,10 @@ public static class MangaInheritedFields
         }
     }
 
-    // ---------- helpers ----------
-
     public static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static string ComparableText(string? value) => NullIfBlank(value)?.ToLowerInvariant() ?? string.Empty;
 
-    /// <summary>
-    /// Tags compare by name, category and weight together: changing only how central a tag is, or the group it sits under, is a real change (it must be saved and passed to the chapters),
-    /// and a chapter whose tag has a different weight than the series' is an exception.
-    /// </summary>
     private static string ComparableTags(IEnumerable<(string Value, string? Category, IssueTagWeight Weight)> tags) =>
         string.Join("|", tags
             .Where(t => !string.IsNullOrWhiteSpace(t.Value))

@@ -7,7 +7,6 @@ using Paperbunkr.Data.SmartLists.CeImport;
 
 namespace Paperbunkr.Data.ReadingLists;
 
-/// <summary>Detached, read-only input: file bytes and remote responses are consumed once, before acceptance.</summary>
 public sealed record PreparedReadingList(string Name, IReadOnlyList<ComicReference> References)
 {
     public IReadOnlyList<string> Skipped { get; init; } = [];

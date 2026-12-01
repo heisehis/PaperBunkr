@@ -5,10 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>
-/// <c>ReadingEvent.ActiveSeconds</c> (docs/superpowers/specs/2026-10-06-smart-features-design.md §4.1): added nullable with no backfill,
-/// so every row written before it stays null and is ignored by the pace calculation.
-/// </summary>
 public class AddReadingEventActiveSecondsMigrationTests : IDisposable
 {
     private const string PriorMigration = "20261006090932_AddHealthFindingDismissals";
@@ -56,7 +52,6 @@ public class AddReadingEventActiveSecondsMigrationTests : IDisposable
         Assert.True(ColumnExists());
         using (var context = CreateContext())
         {
-            // Read through raw SQL: the model may be ahead of this migration once later ones exist.
             Assert.Equal(1, context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM ReadingEvents WHERE ActiveSeconds IS NULL AND PagesRead = 12").Single());
         }
 

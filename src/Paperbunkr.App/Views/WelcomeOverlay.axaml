@@ -9,13 +9,6 @@
              x:Class="Paperbunkr.App.Views.WelcomeOverlay"
              x:DataType="vm:WelcomeOverlayViewModel">
 
-    <!--
-        First-run welcome (docs/superpowers/specs/2026-08-31-first-run-onboarding-design.md, restyled
-        onto the shared FirstLookShell per 2026-09-09-startup-onboarding-whats-new-design.md
-        Decision 4). Setup-only - three equal paths + Skip; no reader/theme steps. The CE card is
-        badged and equal-weight when a CE install is detected, muted (and read as secondary) when
-        not - most non-CE users never need it.
-    -->
     <UserControl.Styles>
         <Style Selector="Button.clickCard">
             <Setter Property="Margin" Value="0,0,0,10" />

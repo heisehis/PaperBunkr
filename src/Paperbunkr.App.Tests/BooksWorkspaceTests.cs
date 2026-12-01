@@ -9,11 +9,6 @@ using Xunit;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Books Saved Workspaces - the three-field (sort / direction / group) counterpart to
-/// <see cref="LibraryWorkspaceTests"/> (docs/superpowers/specs/2026-09-03-library-saved-workspaces-
-/// design.md).
-/// </summary>
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksWorkspaceTests : IDisposable
 {

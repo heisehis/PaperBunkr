@@ -5,21 +5,11 @@ using Paperbunkr.Data.ComicVine;
 
 namespace Paperbunkr.Data.ReadingLists.Sources;
 
-/// <summary>
-/// Thin wrapper over the ComicVine REST API (docs/superpowers/specs/2026-08-22-cbl-manager-arc-
-/// lookup-design.md §3) - ported from the real, live-verified
-/// <c>_reference/CBLManager/src/CBLManager/ComicVineClient.cs</c>, translated from its synchronous
-/// .NET Framework <c>HttpClient</c> calls to async. Endpoint quirks (the generic <c>/search/</c>
-/// endpoint silently returning empty, the batch-issues endpoint not preserving requested order) are
-/// carried over as-is from that already-verified source, not re-derived.
-/// </summary>
 public sealed class ComicVineSource : IReadingListSource
 {
     private const string BaseUrl = "https://comicvine.gamespot.com/api";
     private const int BatchChunkSize = 40;
 
-    // All ComicVine traffic shares one client whose handler enforces spacing, the hourly budget and
-    // rate-limit pauses process-wide (ComicVineRateLimitHandler). Requests here are foreground (High).
     private static HttpClient Http => ComicVineHttp.Client;
 
     private readonly string _apiKey;
@@ -36,9 +26,6 @@ public sealed class ComicVineSource : IReadingListSource
 
     public async Task<IReadOnlyList<ArcSearchResult>> SearchAsync(string query, CancellationToken cancellationToken)
     {
-        // The generic /search/?resources=story_arc endpoint silently returns an empty results
-        // array (while still reporting a nonzero number_of_total_results) - confirmed dead end in
-        // the reference source; the dedicated /story_arcs/ filter endpoint is the real path.
         string url = $"{BaseUrl}/story_arcs/?api_key={Uri.EscapeDataString(_apiKey)}&format=json" +
                       $"&filter=name:{Uri.EscapeDataString(query)}" +
                       "&field_list=id,name,deck,publisher,count_of_issue_appearances&limit=20";
@@ -68,12 +55,8 @@ public sealed class ComicVineSource : IReadingListSource
     public async Task<IReadOnlyList<ArcIssue>> GetArcIssuesInOrderAsync(string arcId, CancellationToken cancellationToken) =>
         (await GetArcEntriesAsync(arcId, cancellationToken).ConfigureAwait(false)).Issues;
 
-    /// <summary>The arc names its issues by id; the details come from a second, batched call that can return fewer. Whatever it leaves out
-    /// is reported by id instead of vanishing (docs/superpowers/specs/2026-10-13-cbl-smart-match-core-design.md §5.7).</summary>
     public async Task<ArcEntryList> GetArcEntriesAsync(string arcId, CancellationToken cancellationToken)
     {
-        // Step 1: the story arc's own "issues" field gives id+name stubs already in the site's
-        // curated reading order - this order is what we preserve.
         string detailUrl = $"{BaseUrl}/story_arc/4045-{Uri.EscapeDataString(arcId)}/?api_key={Uri.EscapeDataString(_apiKey)}" +
                             "&format=json&field_list=id,name,issues";
         var detailRoot = await GetJsonAsync(detailUrl, cancellationToken).ConfigureAwait(false);
@@ -89,8 +72,6 @@ public sealed class ComicVineSource : IReadingListSource
             return new ArcEntryList(Array.Empty<ArcIssue>(), Array.Empty<string>(), 0);
         }
 
-        // Step 2: batch-fetch the real issue_number/volume/date fields (chunked - very large arcs
-        // could otherwise build an unreasonably long URL).
         var detailsById = new Dictionary<int, ArcIssue>();
         foreach (var chunk in Chunk(orderedIds, BatchChunkSize))
         {
@@ -112,16 +93,11 @@ public sealed class ComicVineSource : IReadingListSource
             }
         }
 
-        // Step 3: reassemble in the arc's original curated order - the batch endpoint does not
-        // preserve the requested id order.
         var issues = orderedIds.Where(detailsById.ContainsKey).Select(id => detailsById[id]).ToList();
         var missing = orderedIds.Where(id => !detailsById.ContainsKey(id)).Select(id => $"ComicVine issue {id} (no details returned)").ToList();
         return new ArcEntryList(issues, missing, orderedIds.Count);
     }
 
-    /// <summary>One ComicVine issue record as an <see cref="ArcIssue"/>. Besides series/number/year, ComicVine gives each issue a <c>name</c> (its
-    /// story title) and a <c>deck</c> (one-line summary); neither is a role - the API has no field saying "tie-in" or "prologue" - but both are
-    /// text role detection can read, and they exist even for issues the library does not own yet, which have no title of their own.</summary>
     public static ArcIssue ParseArcIssue(JsonNode node)
     {
         string? coverDate = node["cover_date"]?.GetValue<string>();
@@ -150,8 +126,6 @@ public sealed class ComicVineSource : IReadingListSource
             return null;
         }
 
-        // "description" is real HTML (confirmed live against ComicVine's actual response shape) -
-        // stripped once here, at the source, rather than at each display site.
         string? description = result["description"]?.GetValue<string>();
         description = string.IsNullOrEmpty(description) ? result["deck"]?.GetValue<string>() : StripHtml(description);
 
@@ -199,7 +173,6 @@ public sealed class ComicVineSource : IReadingListSource
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // HttpClient.Timeout elapsing throws TaskCanceledException, not HttpRequestException.
             throw new ReadingListSourceException(DisplayName, "ComicVine did not respond within 20 seconds.");
         }
 
@@ -216,7 +189,6 @@ public sealed class ComicVineSource : IReadingListSource
         int statusCode = root?["status_code"]?.GetValue<int>() ?? 0;
         if (statusCode == 107)
         {
-            // ComicVine's own "rate limit exceeded": pause every caller, not just this request.
             ComicVineHttp.Handler.ReportRateLimited();
         }
 

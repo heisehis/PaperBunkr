@@ -11,13 +11,7 @@
              x:Class="Paperbunkr.App.Views.Home.HomeMasthead"
              x:DataType="vm:HomeScreenViewModel">
 
-    <!-- Home's masthead: the time-of-day greeting, search, and either the blurred cover wall (dark themes) or the time-of-day sky (light
-         themes). Its own control so that the built-in Home layout and a theme's layout (the "Home.Masthead" host component,
-         docs/superpowers/specs/2026-10-12-theme-system-v2-gap-analysis-and-plan.md phase 4) show the very same thing. It binds to the
-         HomeScreenViewModel it inherits; the styles it uses come from HomeStyles.axaml on the enclosing HomeScreen. -->
     <Panel Height="210">
-        <!-- Dark themes: the cover wall, drifting slower than the page (C9). It fades out through an opacity mask, not into a colour:
-             whatever is behind the masthead (Home's atmosphere, or just the page) shows through, so the masthead has no bottom edge. -->
         <Panel IsVisible="{Binding !IsLightTheme}" ClipToBounds="True">
             <Panel.OpacityMask>
                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
@@ -28,7 +22,6 @@
             </Panel.OpacityMask>
             <controls:ParallaxBackdrop Source="{Binding MastheadBackdrop}"
                                        IsVisible="{Binding MastheadBackdrop, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
-            <!-- Skin-aware fallback for a coverless library: the same PbHeroGradient pair DetailHero relies on. -->
             <Border IsVisible="{Binding MastheadBackdrop, Converter={x:Static conv:ObjectConverters.IsNull}}">
                 <Border.Background>
                     <RadialGradientBrush GradientOrigin="18%,0%" Center="18%,0%" RadiusX="1.1" RadiusY="0.9">
@@ -37,12 +30,9 @@
                     </RadialGradientBrush>
                 </Border.Background>
             </Border>
-            <!-- Ambient wash toward the spotlight cover's vibrant colour (C1). -->
             <Border Background="{Binding SpotlightAccentColor, Converter={x:Static views:SpotlightAccentToBrushConverter.Instance}}" />
         </Panel>
 
-        <!-- Light themes: the time-of-day sky replaces the cover wall and the tint (C2) - one colour source only. Same mask-not-colour
-             fade as the cover wall. -->
         <Border IsVisible="{Binding IsLightTheme}" AutomationProperties.AutomationId="HomeMastheadSky">
             <Border.OpacityMask>
                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
@@ -61,7 +51,6 @@
 
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="22,18,0,0">
             <controls:SplitText Classes="wordmark" Classes.nightSky="{Binding UseLightMastheadText}" Text="PAPERBUNKR" FontSize="15" />
-            <!-- Seasonal flourish (C10) - opt-in, a few calendar dates only. -->
             <fi:SymbolIcon Symbol="{Binding SeasonIcon}" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center"
                            Foreground="{Binding GreetingBrush}" IsVisible="{Binding HasSeason}"
                            ToolTip.Tip="{Binding SeasonLabel}" AutomationProperties.AutomationId="HomeSeasonIcon" />

@@ -5,9 +5,6 @@ using Paperbunkr.Data.ReadingLists.Sources;
 
 namespace Paperbunkr.Data.Tests;
 
-/// <summary>Role detection end to end against a real (SQLite) database: the source parser keeping its annotations, the arc builder applying and
-/// suggesting roles, the "Detect roles" actions, and the guarantee that a role the user set is never overwritten
-/// (docs/superpowers/specs/2026-09-25-reading-list-role-detection-design.md).</summary>
 public sealed class RoleDetectionIntegrationTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"paperbunkr_roles_test_{Guid.NewGuid():N}.db");
@@ -38,8 +35,6 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         new ArcIssue("Thor", "5", 2020, null),
     };
 
-    // -- parser ------------------------------------------------------------------------------------------------
-
     [Fact]
     public void TheParser_KeepsSectionHeadingsAndNotes_AndAttachesThemToTheIssuesTheyDescribe()
     {
@@ -51,8 +46,8 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         Assert.Equal(4, issues.Count);
         Assert.Equal("Prelude", issues[0].Annotation);
         Assert.Equal("Prelude", issues[1].Annotation);
-        Assert.Equal("Main Story | Tie-In: see Series B", issues[2].Annotation);      // the note precedes, and belongs to, this issue
-        Assert.Equal("Main Story", issues[3].Annotation);                             // and only that one
+        Assert.Equal("Main Story | Tie-In: see Series B", issues[2].Annotation);
+        Assert.Equal("Main Story", issues[3].Annotation);
     }
 
     [Fact]
@@ -62,8 +57,6 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
 
         Assert.Null(Assert.Single(issues).Annotation);
     }
-
-    // -- arc builder ---------------------------------------------------------------------------------------------
 
     [Fact]
     public async Task CreatingAListFromAnArc_AppliesTheRolesTheSourceIsSureOf_AndSuggestsTheRest()
@@ -76,10 +69,10 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         Assert.Equal(EventMembershipRole.Prologue, items[0].Role);
         Assert.Equal(RoleAssignmentSource.Auto, items[0].RoleSource);
         Assert.Contains("Prelude", items[0].RoleReason);
-        Assert.Null(items[1].Role);                                                    // nothing says what issue 2 is
+        Assert.Null(items[1].Role);
         Assert.Equal(EventMembershipRole.TieIn, items[2].Role);
-        Assert.Null(items[4].Role);                                                    // Thor #5: only a low-confidence guess ...
-        Assert.Equal(EventMembershipRole.TieIn, items[4].SuggestedRole);               // ... a different series than the rest of the arc
+        Assert.Null(items[4].Role);
+        Assert.Equal(EventMembershipRole.TieIn, items[4].SuggestedRole);
         Assert.Null(items[4].RoleSource);
     }
 
@@ -91,7 +84,7 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         int firstItemId = list.Items.OrderBy(i => i.SortOrder).First().Id;
 
         var item = _context.ReadingListItems.First(i => i.Id == firstItemId);
-        item.Role = EventMembershipRole.Core;                                            // the user overrides the automatic Prologue
+        item.Role = EventMembershipRole.Core;
         MemberRoleApplier.MarkUserSet(item);
         _context.SaveChanges();
 
@@ -100,7 +93,7 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         var after = Fresh().ReadingListItems.First(i => i.Id == firstItemId);
         Assert.Equal(EventMembershipRole.Core, after.Role);
         Assert.Equal(RoleAssignmentSource.User, after.RoleSource);
-        Assert.Equal(EventMembershipRole.Prologue, after.SuggestedRole);                  // the source still says Prelude, so it is offered
+        Assert.Equal(EventMembershipRole.Prologue, after.SuggestedRole);
         Assert.NotNull(result.Roles);
     }
 
@@ -120,8 +113,6 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         Assert.Null(after.SuggestedRole);
         Assert.True(after.RoleSuggestionDismissed);
     }
-
-    // -- Detect roles actions ---------------------------------------------------------------------------------------
 
     private Issue AddIssue(string series, string number, string? title = null, string? format = null)
     {
@@ -147,7 +138,7 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
             list.Items.Add(new ReadingListItem { IssueId = issue.Id, SortOrder = order++ });
         }
 
-        list.Items[2].Role = EventMembershipRole.Core;                                   // legacy user choice, no source recorded
+        list.Items[2].Role = EventMembershipRole.Core;
         _context.ReadingLists.Add(list);
         _context.SaveChanges();
 
@@ -156,8 +147,8 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         var items = Fresh().ReadingListItems.Where(i => i.ReadingListId == list.Id).OrderBy(i => i.SortOrder).ToList();
         Assert.Equal(EventMembershipRole.Prologue, items[0].Role);
         Assert.Equal(EventMembershipRole.Aftermath, items[1].Role);
-        Assert.Equal(EventMembershipRole.Core, items[2].Role);                            // untouched
-        Assert.Equal(EventMembershipRole.Epilogue, items[2].SuggestedRole);               // offered instead
+        Assert.Equal(EventMembershipRole.Core, items[2].Role);
+        Assert.Equal(EventMembershipRole.Epilogue, items[2].SuggestedRole);
         Assert.Null(items[3].Role);
         Assert.Equal(new RoleDetectionSummary(2, 1), summary);
         Assert.Equal("2 roles detected, 1 needs review.", summary.ToString());
@@ -176,7 +167,7 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         var summary = MemberRoleDetection.DetectForEvent(_context, storyEvent.Id);
 
         var member = Fresh().EventMemberships.Single();
-        Assert.Equal(EventMembershipRole.Core, member.Role);                              // Core was the old default: indistinguishable from a choice
+        Assert.Equal(EventMembershipRole.Core, member.Role);
         Assert.Equal(EventMembershipRole.Prologue, member.SuggestedRole);
         Assert.Equal(new RoleDetectionSummary(0, 1), summary);
     }
@@ -196,7 +187,7 @@ public sealed class RoleDetectionIntegrationTests : IDisposable
         Assert.Equal(EventMembershipRole.Prologue, members[0].Role);
         Assert.Equal(RoleAssignmentSource.Auto, members[0].RoleSource);
         Assert.Equal(EventMembershipRole.Core, members[1].Role);
-        Assert.Null(members[1].RoleSource);                                                // the old default, unchanged
+        Assert.Null(members[1].RoleSource);
         Assert.Equal(new RoleDetectionSummary(1, 0), summary);
     }
 

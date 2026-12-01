@@ -5,11 +5,6 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Exercises <see cref="BookFolderScanService"/> (docs/superpowers/specs/
-/// 2026-08-09-novels-epub-pdf-support-design.md §3) against real synthetic EPUB/PDF fixtures,
-/// structurally parallel to <see cref="LibraryFolderScannerTests"/> for the comic library.
-/// </summary>
 public class BookFolderScanServiceTests : IDisposable
 {
     private readonly string _dbPath;

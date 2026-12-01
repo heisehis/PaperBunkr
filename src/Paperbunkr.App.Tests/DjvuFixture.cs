@@ -4,13 +4,6 @@ using cYo.Projects.ComicRack.Engine.IO.Provider;
 
 namespace Paperbunkr.App.Tests;
 
-/// <summary>
-/// Builds a small multi-page (bundled <c>FORM:DJVM</c>) .djvu through the engine's own writer path -
-/// <see cref="DjVuImage.SaveDjVu"/> (c44.exe) per page, then <c>djvm.exe -c</c>/<c>-i</c> to bundle
-/// them, the same two steps <c>DjVuStorageProvider.OnStore</c> runs. Multi-page because
-/// <c>DjvuComicProvider</c> lists pages with <c>djvm -l</c>, which rejects a single-page
-/// <c>FORM:DJVU</c> file outright (<c>DjVmDoc.no_form_djvm2</c>) - same as CE.
-/// </summary>
 internal static class DjvuFixture
 {
     public const int Width = 300;

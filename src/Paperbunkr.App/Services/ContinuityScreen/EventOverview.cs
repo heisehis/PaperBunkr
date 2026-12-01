@@ -10,16 +10,12 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Services.ContinuityScreen;
 
-/// <summary>An event linked to this one by a Prequel/Sequel/Continuation relation, from this event's side.</summary>
 public sealed record EventNeighbourInput(int EventId, string Name, int? Start, int? End, bool IsRead, bool IsEarlier);
 
-/// <summary>A card in the "Follows ← This event → Followed by" strip.</summary>
 public sealed record EventNeighbour(int EventId, string Name, string Years, bool IsRead);
 
-/// <summary>A continuity this event's series belong to (the "in Earth-616" chip).</summary>
 public sealed record EventContinuityRef(int ContinuityId, string Name);
 
-/// <summary>Everything <see cref="EventOverviewBuilder"/> needs, loaded by <see cref="EventOverviewBuilder.Load"/>.</summary>
 public sealed record EventOverviewInput(
     int EventId,
     string Name,
@@ -33,7 +29,6 @@ public sealed record EventOverviewInput(
     IReadOnlyList<EventNeighbourInput> Neighbours,
     EventMapEventRef? PossibleDuplicate);
 
-/// <summary>What an event's Overview shows around its reading list.</summary>
 public sealed record EventOverview(
     string StatsLine,
     string? SourceLabel,
@@ -44,11 +39,6 @@ public sealed record EventOverview(
     ContinueTarget? Continue,
     IReadOnlyList<string> CollageKeys);
 
-/// <summary>
-/// The event page's Overview (docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md): stats with the core/tie-in split,
-/// where the event came from, its continuities, the events before and after it, the Continue target and the hero collage. The attention
-/// items are built from the page's live lists (<see cref="Attention"/>) so they follow each edit.
-/// </summary>
 public static class EventOverviewBuilder
 {
     public static EventOverview Build(EventOverviewInput input)
@@ -103,7 +93,6 @@ public static class EventOverviewBuilder
             collage);
     }
 
-    /// <summary>Where the event came from, by its stored arc ids; "Yours" for an event made by hand with none.</summary>
     public static string? SourceLabel(string? comicVineArcId, string? metronArcId, StoryEventOrigin origin) =>
         (string.IsNullOrWhiteSpace(comicVineArcId), string.IsNullOrWhiteSpace(metronArcId)) switch
         {
@@ -113,7 +102,6 @@ public static class EventOverviewBuilder
             _ => origin == StoryEventOrigin.User ? "Yours" : null,
         };
 
-    /// <summary>The event page's "Needs attention" items, from its live lists.</summary>
     public static IReadOnlyList<AttentionItem> Attention(int roleSuggestions, int issueSuggestions, int connections, string? duplicateName)
     {
         var items = new List<AttentionItem>();
@@ -143,7 +131,6 @@ public static class EventOverviewBuilder
         return items;
     }
 
-    /// <summary>The database side, meant to run off the UI thread with a context of its own. Null when the event no longer exists.</summary>
     public static EventOverview? Load(PaperbunkrDbContext context, int storyEventId, GcdDataStore? gcd)
     {
         var storyEvent = context.StoryEvents.AsNoTracking().FirstOrDefault(e => e.Id == storyEventId);

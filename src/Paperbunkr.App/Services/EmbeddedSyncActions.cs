@@ -14,7 +14,6 @@ using Paperbunkr.Data.Metadata.Manga;
 
 namespace Paperbunkr.App.Services;
 
-/// <summary>How a manga series' chapters stand with their files.</summary>
 public sealed record EmbeddedSyncSummary(int Total, int Owed, int Synced, int NeedAttention, int Conflicts, int Unsupported, int ReadOnlyOrMissing)
 {
     public bool HasProblems => NeedAttention > 0 || Conflicts > 0;
@@ -32,7 +31,6 @@ public sealed record EmbeddedSyncSummary(int Total, int Owed, int Synced, int Ne
     }
 }
 
-/// <summary>Chapters whose file does not hold what the library expects, found by <see cref="EmbeddedSyncActions.VerifyAsync"/>.</summary>
 public sealed record EmbeddedVerifyResult(int Checked, int Matching, IReadOnlyList<string> Mismatches, int Unreadable)
 {
     public string Describe() => Mismatches.Count == 0 && Unreadable == 0
@@ -40,10 +38,6 @@ public sealed record EmbeddedVerifyResult(int Checked, int Matching, IReadOnlyLi
         : $"{Matching} of {Checked} match. {Mismatches.Count} differ ({string.Join("; ", Mismatches.Take(3))}{(Mismatches.Count > 3 ? "; …" : string.Empty)}). {Unreadable} could not be read.";
 }
 
-/// <summary>
-/// The user-facing sync actions for a manga series (docs/superpowers/specs/2026-10-14-manga-series-metadata-design.md §10): a status summary, Retry failed,
-/// Write anyway (for files changed outside Paperbunkr) and Verify embedded metadata, which only reads. Also the startup catch-up.
-/// </summary>
 public sealed class EmbeddedSyncActions
 {
     private readonly Func<PaperbunkrDbContext> _contextFactory;
@@ -71,7 +65,6 @@ public sealed class EmbeddedSyncActions
             rows.Count(r => r.EmbeddedSyncState is EmbeddedSyncState.SkippedReadOnly or EmbeddedSyncState.SkippedMissingFile));
     }
 
-    /// <summary>Queues every chapter of the series that failed, needs attention, was read-only, or is still owed. Not forced: the settings and the changed-outside guard still apply.</summary>
     public int RetryFailed(int seriesId)
     {
         List<int> ids;
@@ -88,7 +81,6 @@ public sealed class EmbeddedSyncActions
         return ids.Count;
     }
 
-    /// <summary>Forces the write of every chapter whose file was changed outside Paperbunkr: the library's metadata replaces what is in the file.</summary>
     public int WriteAnyway(int seriesId)
     {
         List<int> ids;
@@ -104,7 +96,6 @@ public sealed class EmbeddedSyncActions
         return ids.Count;
     }
 
-    /// <summary>Reads each writable file's embedded ComicInfo and compares the fields chapters inherit (and the series name and summary) with what the library expects. Writes nothing.</summary>
     public Task<EmbeddedVerifyResult> VerifyAsync(int seriesId, CancellationToken ct = default) => Task.Run(() =>
     {
         using var context = _contextFactory();
@@ -181,10 +172,6 @@ public sealed class EmbeddedSyncActions
         return differing;
     }
 
-    /// <summary>
-    /// Startup catch-up: removes leftover <c>.pbwrite-*.tmp</c> files from a write that was interrupted, for the chapters that still owe one, then queues them. Never touches a
-    /// chapter nobody edited. Returns how many were queued.
-    /// </summary>
     public int ResumeOwedWrites()
     {
         List<string> paths;
@@ -197,11 +184,6 @@ public sealed class EmbeddedSyncActions
         return _queue.EnqueueDirty();
     }
 
-    /// <summary>
-    /// Deletes leftover swap/scratch copies beside each given archive (folded into <see cref="Paperbunkr.Data.Library.SwapFileSweeper"/>,
-    /// docs/superpowers/specs/2026-10-21-scraper-organizer-a-reliability-design.md): only when the original is intact, never a copy that is
-    /// the only good one left.
-    /// </summary>
     public static int CleanLeftoverTempFiles(IEnumerable<string> archivePaths) =>
         Paperbunkr.Data.Library.SwapFileSweeper.SweepBeside(archivePaths).Deleted;
 }

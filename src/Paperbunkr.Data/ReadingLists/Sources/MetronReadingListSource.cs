@@ -3,21 +3,10 @@ using Paperbunkr.Data.ComicVine;
 
 namespace Paperbunkr.Data.ReadingLists.Sources;
 
-/// <summary>
-/// Metron's reading lists - the user's own and every public one - as a source for a new reading list
-/// (docs/superpowers/specs/2026-10-05-metron-account-sync-design.md, D6). Distinct from <see cref="MetronSource"/>,
-/// which lists Metron's story <i>arcs</i>: a reading list is a curated order someone built (often credited to
-/// Comic Book Reading Orders or the like), an arc is a database record ordered by cover date. Metron's API is
-/// read-only here, so this only ever imports.
-///
-/// Goes through <see cref="MetronClient"/>'s own request path, so it shares the one rate limit and quota
-/// bookkeeping with scraping and the weekly list instead of keeping a private throttle.
-/// </summary>
 public sealed class MetronReadingListSource(MetronClient client) : IReadingListSource
 {
     private const string BaseUrl = "https://metron.cloud/api";
 
-    // 50 items a page; a master reading order can run to thousands of issues.
     private const int MaxPages = 60;
 
     public string SourceKey => "MetronLists";
@@ -39,7 +28,6 @@ public sealed class MetronReadingListSource(MetronClient client) : IReadingListS
                 continue;
             }
 
-            // The list row has no synopsis or issue count; what tells two same-named lists apart is whose it is and what kind.
             string? owner = (node["user"] as JsonObject)?["username"]?.GetValue<string>();
             string? type = node["list_type"]?.GetValue<string>();
             string? credit = node["attribution_source"]?.GetValue<string>();
@@ -55,7 +43,6 @@ public sealed class MetronReadingListSource(MetronClient client) : IReadingListS
     public async Task<IReadOnlyList<ArcIssue>> GetArcIssuesInOrderAsync(string arcId, CancellationToken cancellationToken) =>
         (await GetArcEntriesAsync(arcId, cancellationToken).ConfigureAwait(false)).Issues;
 
-    /// <summary>The list's own <c>count</c> is reported, so hitting <see cref="MaxPages"/> or a row with no issue shows as an incomplete fetch.</summary>
     public async Task<ArcEntryList> GetArcEntriesAsync(string arcId, CancellationToken cancellationToken)
     {
         var issues = new List<(int Order, ArcIssue Issue)>();
@@ -74,7 +61,6 @@ public sealed class MetronReadingListSource(MetronClient client) : IReadingListS
                     continue;
                 }
 
-                // issue_type is the list's own note on the issue's part in the story (Prologue, Core Issue, Tie-In, Epilogue).
                 string? role = node["issue_type"]?.GetValue<string>();
                 int order = node["order"] is { } o && int.TryParse(o.ToString(), out int parsed) ? parsed : issues.Count + 1;
                 issues.Add((order, MetronSource.ParseArcIssue(issue) with { Annotation = string.IsNullOrWhiteSpace(role) ? null : role }));
@@ -83,7 +69,6 @@ public sealed class MetronReadingListSource(MetronClient client) : IReadingListS
             url = root["next"]?.GetValue<string?>();
         }
 
-        // Metron already returns them by `order`; sorting again costs nothing and doesn't trust it to.
         return new ArcEntryList(issues.OrderBy(i => i.Order).Select(i => i.Issue).ToList(), skipped, reported);
     }
 

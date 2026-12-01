@@ -2,20 +2,13 @@ using System.Text.Json;
 
 namespace Paperbunkr.Data.ComicVine.Scraping;
 
-/// <summary>One comic an unattended scrape could not match with confidence.</summary>
 public sealed record ScrapeReviewItem(int IssueId, string BookLabel, string? Reason, DateTime AddedUtc);
 
-/// <summary>
-/// The comics waiting for a person to pick their match (docs/superpowers/specs/2026-10-21-scraper-organizer-c-automation-ux-design.md
-/// section 2): unattended runs (scheduled, scrape-on-import, "Scrape all unmatched", the ComicVine fallback) never ask, so what they
-/// can't confirm lands here instead of being silently dropped. One small JSON file in the data folder.
-/// </summary>
 public sealed class ScrapeReviewQueue(string path)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
     private readonly object _gate = new();
 
-    /// <summary>The app's queue; null (tests, tools) means nothing is queued.</summary>
     public static ScrapeReviewQueue? Shared { get; set; }
 
     public event EventHandler? Changed;
@@ -28,7 +21,6 @@ public sealed class ScrapeReviewQueue(string path)
         }
     }
 
-    /// <summary>Adds (or refreshes) items; one entry per comic.</summary>
     public void Add(IEnumerable<ScrapeReviewItem> items)
     {
         lock (_gate)

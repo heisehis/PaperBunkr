@@ -4,7 +4,6 @@ using Paperbunkr.Data.ComicVine;
 
 namespace Paperbunkr.Data.Tests.ComicVine;
 
-/// <summary>docs/superpowers/specs/2026-09-19-comic-acquisition-daemon-design.md §3 - spacing, hourly budget, priority, pause.</summary>
 public class ComicVineRateLimitHandlerTests
 {
     private sealed class FakeClock
@@ -75,8 +74,6 @@ public class ComicVineRateLimitHandlerTests
     [Fact]
     public void TheShippedDefaults_ReserveAtLeastAFifthOfTheHourlyBudgetForInteractiveWork()
     {
-        // The scraper's interactive actions and the background acquisition/scrape work share one 200/h budget
-        // (docs/superpowers/specs/2026-09-20-cluster-library-manager-into-core-design.md section 3). Background (Low) may never take more than 80% of it.
         var defaults = new ComicVineRateLimitHandler.Options();
 
         Assert.True(defaults.LowPriorityLimit <= defaults.HourlyLimit * 0.8, $"Low may use {defaults.LowPriorityLimit} of {defaults.HourlyLimit}");
@@ -93,27 +90,24 @@ public class ComicVineRateLimitHandlerTests
             inner, Opts(clock, hourly: defaults.HourlyLimit, low: defaults.LowPriorityLimit, spacing: TimeSpan.Zero)));
         var start = clock.Now;
 
-        // A backlog uses every Low slot the window allows...
         for (int i = 0; i < defaults.LowPriorityLimit; i++)
         {
             using var _ = await invoker.SendAsync(Req("low" + i, ComicVineRequestPriority.Low), CancellationToken.None);
         }
 
-        // ...and a person clicking "Scrape with ComicVine..." right after is served immediately, for the whole reserved remainder.
         int reserved = defaults.HourlyLimit - defaults.LowPriorityLimit;
         for (int i = 0; i < reserved; i++)
         {
             using var _ = await invoker.SendAsync(Req("high" + i), CancellationToken.None);
         }
 
-        Assert.Equal(start, clock.Now);                                       // nobody waited
+        Assert.Equal(start, clock.Now);
         Assert.Equal(defaults.HourlyLimit, inner.Calls.Count);
     }
 
     [Fact]
     public async Task LowPriority_HoldsBackWhileForegroundWorkIsRunning()
     {
-        // 2026-10-28: on Metron's 18-a-minute window the background account sync took 14 of every 18 slots during a scrape.
         var clock = new FakeClock();
         var inner = new RecordingInner(clock);
         var options = new ComicVineRateLimitHandler.Options
@@ -164,7 +158,6 @@ public class ComicVineRateLimitHandlerTests
     {
         var clock = new FakeClock();
         var inner = new RecordingInner(clock);
-        // hourly 5, low 3, no spacing: Low may only use 3 slots per window; 2 stay reserved for High.
         using var invoker = new HttpMessageInvoker(new ComicVineRateLimitHandler(inner, Opts(clock, hourly: 5, low: 3, spacing: TimeSpan.Zero)));
         var start = clock.Now;
 
@@ -173,7 +166,6 @@ public class ComicVineRateLimitHandlerTests
             using var _ = await invoker.SendAsync(Req("low" + i, ComicVineRequestPriority.Low), CancellationToken.None);
         }
 
-        // Reserved budget: High proceeds immediately, no waiting.
         for (int i = 0; i < 2; i++)
         {
             using var _ = await invoker.SendAsync(Req("high" + i), CancellationToken.None);
@@ -182,7 +174,6 @@ public class ComicVineRateLimitHandlerTests
         Assert.Equal(start, clock.Now);
         Assert.Equal(5, inner.Calls.Count);
 
-        // A 4th Low request has to wait for the window to free a slot.
         using var __ = await invoker.SendAsync(Req("low3", ComicVineRequestPriority.Low), CancellationToken.None);
         Assert.True(clock.Now - start >= TimeSpan.FromHours(1) - TimeSpan.FromSeconds(1));
     }
@@ -198,9 +189,6 @@ public class ComicVineRateLimitHandlerTests
         {
             await gate.Task.WaitAsync(ct);
 
-            // The 1st post-gate delay is the pause; every later one follows exactly one grant. Each
-            // grant resumes its request on a pool thread, so wait until that request has really reached
-            // the inner handler - otherwise Calls order reflects thread scheduling, not grant order.
             int k = Interlocked.Increment(ref delaysAfterGate) - 1;
             while (k >= 1 && inner.Calls.Count < k)
             {
@@ -211,7 +199,7 @@ public class ComicVineRateLimitHandlerTests
         }, spacing: TimeSpan.FromSeconds(1)));
         using var invoker = new HttpMessageInvoker(handler);
 
-        handler.ReportRateLimited(TimeSpan.FromMinutes(1)); // everyone has to wait, so all three queue up
+        handler.ReportRateLimited(TimeSpan.FromMinutes(1));
 
         var low1 = invoker.SendAsync(Req("low1", ComicVineRequestPriority.Low), CancellationToken.None);
         var low2 = invoker.SendAsync(Req("low2", ComicVineRequestPriority.Low), CancellationToken.None);
@@ -249,7 +237,7 @@ public class ComicVineRateLimitHandlerTests
         var handler = new ComicVineRateLimitHandler(inner, Opts(clock, spacing: TimeSpan.Zero));
         using var invoker = new HttpMessageInvoker(handler);
 
-        handler.ReportRateLimited(); // what ComicVineSource does on a 200 whose status_code is 107
+        handler.ReportRateLimited();
         var start = clock.Now;
         using var response = await invoker.SendAsync(Req("x"), CancellationToken.None);
 
@@ -264,9 +252,9 @@ public class ComicVineRateLimitHandlerTests
         var handler = new ComicVineRateLimitHandler(inner, Opts(clock, spacing: TimeSpan.Zero));
         using var invoker = new HttpMessageInvoker(handler);
 
-        using var _1 = await invoker.SendAsync(Req("bad"), CancellationToken.None);   // violation 1 -> 1 min
-        using var _2 = await invoker.SendAsync(Req("ok"), CancellationToken.None);    // success resets
-        handler.ReportRateLimited();                                                  // should be 1 min again, not 5
+        using var _1 = await invoker.SendAsync(Req("bad"), CancellationToken.None);
+        using var _2 = await invoker.SendAsync(Req("ok"), CancellationToken.None);
+        handler.ReportRateLimited();
         var start = clock.Now;
         using var _3 = await invoker.SendAsync(Req("after"), CancellationToken.None);
 
@@ -299,7 +287,6 @@ public class ComicVineRateLimitHandlerTests
         using var invoker = new HttpMessageInvoker(new ComicVineRateLimitHandler(inner, Opts(clock, hourly: 2, low: 0, spacing: TimeSpan.Zero)));
         var start = clock.Now;
 
-        // low limit is 0, so a Low request would wait a full hour; a plain request must not.
         using var _ = await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, "https://comicvine.test/plain"), CancellationToken.None);
 
         Assert.Equal(start, clock.Now);

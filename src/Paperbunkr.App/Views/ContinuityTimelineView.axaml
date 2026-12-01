@@ -9,10 +9,6 @@
              x:Class="Paperbunkr.App.Views.ContinuityTimelineView"
              x:DataType="vm:ContinuityTimelineViewModel">
 
-    <!-- The Timeline tab (docs/superpowers/specs/2026-08-27-metadata-model-phase4g-age-progression-design.md; the histogram, era colours,
-         progress and folding from docs/superpowers/specs/2026-09-28-continuity-screen-redesign-design.md). The connector line and node
-         come from the 2026-09-21 cosmetics pitch (#4); the node is filled while the era has unread issues, an outline once all are read.
-         CE has no timeline view at all. -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
         <Style Selector="Button.yearBar">
@@ -37,7 +33,6 @@
         <TextBlock Text="No issues here have a comic age yet." FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}"
                    IsVisible="{Binding HasNoSections}" />
 
-        <!-- Issues per year: click a year to jump to it -->
         <StackPanel Spacing="2" IsVisible="{Binding HasYearBars}">
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding YearBars}">
@@ -62,7 +57,6 @@
             </ScrollViewer>
         </StackPanel>
 
-        <!-- Review inferred ages -->
         <StackPanel IsVisible="{Binding !HasNoInferredAges}">
             <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding ToggleInferredAgesCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -91,7 +85,6 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- Eras -->
         <ItemsControl ItemsSource="{Binding Sections}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:TimelineSectionViewModel">

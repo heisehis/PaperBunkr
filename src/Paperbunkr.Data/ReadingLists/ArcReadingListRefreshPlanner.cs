@@ -28,6 +28,12 @@ internal static class ArcReadingListRefreshPlanner
     {
         context.MarkReadingListManaged(list);
 
+        foreach (var duplicate in DuplicateRows(list.Items))
+        {
+            list.Items.Remove(duplicate);
+            context.ReadingListItems.Remove(duplicate);
+        }
+
         var original = list.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).ToList();
         var oldSourceRows = original.Where(i => i.Source is not null).ToList();
         var localRows = original.Where(i => i.Source is null).ToList();
@@ -156,6 +162,11 @@ internal static class ArcReadingListRefreshPlanner
         return new ArcRefreshPlanResult(members, added, removed, freedPlaceholders.ToList(), retained.Count, relinked, moved,
             addedRows, removedRows, replacedPlaceholders);
     }
+
+    internal static List<ReadingListItem> DuplicateRows(IEnumerable<ReadingListItem> items) =>
+        items.GroupBy(i => i.IssueId)
+            .SelectMany(g => g.OrderByDescending(i => i.Source is not null).ThenBy(i => i.SortOrder).ThenBy(i => i.Id).Skip(1))
+            .ToList();
 
     private static ReadingListItem? FindExisting(
         IReadOnlyList<ReadingListItem> candidates,

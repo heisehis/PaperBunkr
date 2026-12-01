@@ -566,17 +566,18 @@ public class ReaderScreenViewModelTests : IDisposable
             };
             vm.LoadIssue(CreateLongIssue());
             vm.ToggleGuidedViewCommand.Execute(null);
+            Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref call) == 1, TimeSpan.FromSeconds(10)));
 
-            vm.GoToPage(1);                                          // page 2 is now on screen; page 1's result is still pending
-            WaitFor(() => vm.CurrentPagePanels is not null);
-            Assert.Same(TwoPanels, vm.CurrentPagePanels);
-
-            release.Release();
-            WaitFor(() => false);
+            vm.GoToPage(1);
             Thread.Sleep(100);
             TestDispatcher.Drain();
+            Assert.Null(vm.CurrentPagePanels);
 
-            Assert.Same(TwoPanels, vm.CurrentPagePanels);            // the late page-1 result did not replace page 2's
+            release.Release();
+            WaitFor(() => vm.CurrentPagePanels is not null);
+
+            Assert.Same(TwoPanels, vm.CurrentPagePanels);
+            Assert.Equal(2, Volatile.Read(ref call));
         }
         finally
         {
@@ -597,9 +598,10 @@ public class ReaderScreenViewModelTests : IDisposable
 
             vm.EnsurePanelsCommand.Execute(null);
             vm.EnsurePanelsCommand.Execute(null);
+            WaitFor(() => vm.CurrentPagePanels is not null);
 
             Assert.Same(TwoPanels, vm.CurrentPagePanels);
-            Assert.Equal(1, calls);
+            Assert.Equal(1, Volatile.Read(ref calls));
         }
         finally
         {

@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Paperbunkr.App.Models;
+using Paperbunkr.App.Services;
 using Paperbunkr.App.Services.Reader.Panels;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
@@ -24,7 +25,14 @@ public partial class ReaderScreenViewModel
 
     private PagePanelDetectionQueue PanelDetectionQueue => _panelDetectionQueue ??= new(
         (page, rtl) => PanelAnalyzer(page, rtl),
-        ms => Services.Reader.ReaderPerfStats.Current.RecordPanelDetectionMs(ms));
+        ms => Services.Reader.ReaderPerfStats.Current.RecordPanelDetectionMs(ms),
+        (key, panels) =>
+        {
+            if (_loadedIssueId == key.IssueId)
+            {
+                _panelCache.Set(key.IssueId, key.PageIndex, key.RightToLeft, panels);
+            }
+        });
 
     internal Func<Bitmap, bool, PagePanels> PanelAnalyzer { get; set; } = PagePanelAnalyzer.Analyze;
 
@@ -110,18 +118,14 @@ public partial class ReaderScreenViewModel
         PanelDetectionQueue.SetCurrent(CurrentPage is not null && _loadedIssueId is int currentIssue
             ? new PagePanelDetectionKey(currentIssue, _currentPageIndex, PanelsRightToLeft)
             : null);
-        var panels = await PanelDetectionQueue.RequestAsync(key, page, keepWhenStale);
-        if (panels is not null && IsSamePanelPage(page, issueId, pageIndex, rtl))
-        {
-            _panelCache.Set(issueId, pageIndex, rtl, panels);
-        }
-
+        var panels = await PanelDetectionQueue.RequestAsync(key, page, keepWhenStale).ConfigureAwait(false);
         return panels;
     }
 
     private async Task ResolveAndApplyPanelsAsync(Bitmap page, int issueId, int pageIndex, bool rtl, bool guidedOnly)
     {
         var panels = await ResolvePanelsAsync(page, issueId, pageIndex, rtl);
+        await UiThread.Switch();
         if (panels is not null && IsSamePanelPage(page, issueId, pageIndex, rtl) && (!guidedOnly || IsGuidedView))
         {
             CurrentPagePanels = panels;
@@ -161,6 +165,7 @@ public partial class ReaderScreenViewModel
         bool rtl = PanelsRightToLeft;
         ToastRequested?.Invoke(new ToastRequest("Finding panels…"));
         var panels = await ResolvePanelsAsync(page, issueId, pageIndex, rtl);
+        await UiThread.Switch();
         if (panels is null || !IsSamePanelPage(page, issueId, pageIndex, rtl))
         {
             return;
@@ -205,6 +210,7 @@ public partial class ReaderScreenViewModel
         try
         {
             var panels = await ResolvePanelsAsync(reportPage, issueId, pageIndex, rtl, keepWhenStale: true) ?? PagePanels.Whole;
+            await UiThread.Switch();
             string? folder = null;
             try
             {
@@ -230,6 +236,7 @@ public partial class ReaderScreenViewModel
                     }, new JsonSerializerOptions { WriteIndented = true });
                     File.WriteAllText(Path.Combine(destination, "detection.json"), json);
                 });
+                await UiThread.Switch();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException or InvalidOperationException or ArgumentException)
             {

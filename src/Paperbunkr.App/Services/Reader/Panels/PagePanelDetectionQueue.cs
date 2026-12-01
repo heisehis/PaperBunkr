@@ -13,15 +13,17 @@ internal sealed class PagePanelDetectionQueue
     private readonly object _gate = new();
     private readonly Func<Bitmap, bool, PagePanels> _analyze;
     private readonly Action<double> _recordDuration;
+    private readonly Action<PagePanelDetectionKey, PagePanels>? _completed;
     private readonly Dictionary<PagePanelDetectionKey, Pending> _pending = new();
     private readonly LinkedList<Pending> _queue = new();
     private PagePanelDetectionKey? _currentKey;
     private bool _workerRunning;
 
-    public PagePanelDetectionQueue(Func<Bitmap, bool, PagePanels> analyze, Action<double> recordDuration)
+    public PagePanelDetectionQueue(Func<Bitmap, bool, PagePanels> analyze, Action<double> recordDuration, Action<PagePanelDetectionKey, PagePanels>? completed = null)
     {
         _analyze = analyze;
         _recordDuration = recordDuration;
+        _completed = completed;
     }
 
     public void SetCurrent(PagePanelDetectionKey? key)
@@ -127,6 +129,8 @@ internal sealed class PagePanelDetectionQueue
                 timer.Stop();
                 _recordDuration(timer.Elapsed.TotalMilliseconds);
             }
+
+            _completed?.Invoke(pending.Key, result);
 
             lock (_gate)
             {

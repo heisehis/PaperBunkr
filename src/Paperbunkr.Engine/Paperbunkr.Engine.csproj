@@ -12,27 +12,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Display\ComicDisplay.cs" />
-
-    <Compile Remove="IO\Network\ComicLibraryServer.cs" />
-    <Compile Remove="IO\Network\ComicLibraryClient.cs" />
-    <Compile Remove="IO\Network\IRemoteComicLibrary.cs" />
-    <Compile Remove="IO\Network\IRemoteServerInfo.cs" />
-    <Compile Remove="IO\Network\ServerRegistration.cs" />
-    <Compile Remove="IO\Network\RemoteComicBookProvider.cs" />
-    <Compile Remove="NetworkManager.cs" />
-
-    <Compile Remove="Metadata\ComicBook\ComicBookMetadata.cs" />
-    <Compile Remove="Metadata\ComicBook\ComicBookMetadataCollection.cs" />
-    <Compile Remove="Metadata\ComicBook\ComicBookMetadataManager.cs" />
-    <Compile Remove="Drawing\ViewItemRenderer.cs" />
-
-    <Compile Remove="Sync\**\*.cs" />
-    <Compile Include="Sync\ExtraSyncInformation.cs" />
-    <Compile Remove="QueueManager.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Reference Include="sharpPDF">
       <HintPath>DLL\sharpPDF.dll</HintPath>
       <Private>true</Private>

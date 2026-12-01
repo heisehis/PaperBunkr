@@ -222,6 +222,20 @@ public class ArcReadingListBuilderTests : IDisposable
     }
 
     [Fact]
+    public void DuplicateRows_KeepsTheSourceLinkedRow_ElseTheEarliest()
+    {
+        var local = new ReadingListItem { Id = 1, IssueId = 7, SortOrder = 0 };
+        var linked = new ReadingListItem { Id = 2, IssueId = 7, SortOrder = 3, Source = new ReadingListItemSource() };
+        var first = new ReadingListItem { Id = 3, IssueId = 9, SortOrder = 1 };
+        var later = new ReadingListItem { Id = 4, IssueId = 9, SortOrder = 2 };
+        var unique = new ReadingListItem { Id = 5, IssueId = 11, SortOrder = 4 };
+
+        var dropped = ArcReadingListRefreshPlanner.DuplicateRows(new[] { local, linked, first, later, unique });
+
+        Assert.Equal(new[] { 1, 4 }, dropped.Select(i => i.Id).OrderBy(i => i));
+    }
+
+    [Fact]
     public async Task RefreshAsync_PreExistingDuplicateItemsForSameIssue_SelfHeals_NoCrash()
     {
         var series = new Series { Name = "Kilo Station" };

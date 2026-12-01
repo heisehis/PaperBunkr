@@ -317,6 +317,7 @@ public class ReaderScreenPanelTests : IDisposable
         try
         {
             DoubleClick(window, PagePointInWindow(window, canvas, 0.25, 0.25));
+            Pump(window, () => vm.CurrentPagePanels is not null);
             Settle(canvas);
 
             Assert.True(canvas.ZoomLevel > 1.5, $"zoom {canvas.ZoomLevel}");
@@ -337,10 +338,11 @@ public class ReaderScreenPanelTests : IDisposable
     [Fact]
     public void DoubleClick_InAGutter_FallsBackToThePlainTwoHundredPercent()
     {
-        var (window, _, canvas) = Open();
+        var (window, vm, canvas) = Open();
         try
         {
             DoubleClick(window, PagePointInWindow(window, canvas, 0.5, 0.5));
+            Pump(window, () => vm.CurrentPagePanels is not null);
             Settle(canvas);
 
             Assert.Equal(ZoomPanMath.DoubleClickZoom, canvas.ZoomLevel, 6);
@@ -402,6 +404,7 @@ public class ReaderScreenPanelTests : IDisposable
         try
         {
             DoubleClick(window, PagePointInWindow(window, canvas, 0.75, 0.25));
+            Pump(window, () => vm.CurrentPagePanels is not null);
             Settle(canvas);
 
             Assert.Equal("PAGE 1 / 3", vm.PageLabel);

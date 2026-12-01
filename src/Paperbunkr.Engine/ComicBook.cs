@@ -17,7 +17,6 @@ using cYo.Common.Drawing;
 using cYo.Common.IO;
 using cYo.Common.Localize;
 using cYo.Common.Mathematics;
-using cYo.Common.Net.Search;
 using cYo.Common.Reflection;
 using cYo.Common.Text;
 using cYo.Common.Threading;

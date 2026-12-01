@@ -74,8 +74,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 		}
 
 
-		public static void ClearInfo(string file) => Clear(file, ComicBookInfoStream);
-		public static void ClearBook(string file) => Clear(file, ComicBookStream);
 		public static void Clear(string file, string stream)
 		{
 			try

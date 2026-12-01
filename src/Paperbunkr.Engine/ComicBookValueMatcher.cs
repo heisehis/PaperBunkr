@@ -234,20 +234,6 @@ namespace cYo.Projects.ComicRack.Engine
 			return cachedTypeList;
 		}
 
-		public static void RegisterMatcherType(Type type)
-		{
-			GetAvailableMatcherTypes();
-			cachedTypeList.Add(type);
-		}
-
-		public static IEnumerable<IComicBookValueMatcher> GetAvailableMatchers()
-		{
-			IComicBookValueMatcher[] array = (from t in GetAvailableMatcherTypes()
-				select Activator.CreateInstance(t) as IComicBookValueMatcher).ToArray();
-			Array.Sort(array);
-			return array;
-		}
-
 		public static ComicBookValueMatcher Create(Type matchType, int matchOperator, string matchValue1, string matchValue2)
 		{
 			ComicBookValueMatcher comicBookValueMatcher = Activator.CreateInstance(matchType) as ComicBookValueMatcher;

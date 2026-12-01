@@ -14,20 +14,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 {
     public static class Pdfium
     {
-        public static PDFiumBitmap FromBitmap(Bitmap image)
-        {
-            BitmapFormats pdfFormat = GetBitmapFormat(image);
-            BitmapData bitmapdata = image.LockBits(new Rectangle(0, 0, image.Width, image.Height), ImageLockMode.ReadOnly, image.PixelFormat);
-            PDFiumBitmap pdfBitmap = new PDFiumBitmap(image.Width, image.Height, pdfFormat, bitmapdata.Scan0, bitmapdata.Stride);
-            image.UnlockBits(bitmapdata);
-            return pdfBitmap;
-        }
-
-        public static PDFiumBitmap FromFile(string path)
-        {
-            return FromBitmap(Image.FromFile(path) as Bitmap);
-        }
-
         public static void Render(this PdfPage page, Bitmap renderTarget, (int left, int top, int width, int height) rectDest, PageOrientations orientation = PageOrientations.Normal, RenderingFlags flags = RenderingFlags.None)
         {
             if (renderTarget == null)

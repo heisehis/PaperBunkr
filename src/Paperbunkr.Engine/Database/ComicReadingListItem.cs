@@ -89,37 +89,5 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			}
 			return FileName;
 		}
-
-		public void SetInfo(ComicNameInfo cni, bool onlyEmpty = false)
-		{
-			if (!onlyEmpty || string.IsNullOrEmpty(Series))
-			{
-				Series = cni.Series;
-			}
-			if (!onlyEmpty || string.IsNullOrEmpty(Number))
-			{
-				Number = cni.Number;
-			}
-			if (!onlyEmpty || Volume == -1)
-			{
-				Volume = cni.Volume;
-			}
-			if (!onlyEmpty || Year == -1)
-			{
-				Year = cni.Year;
-			}
-			if (!onlyEmpty || string.IsNullOrEmpty(Format))
-			{
-				Format = cni.Format;
-			}
-		}
-
-		public void SetFileNameInfo()
-		{
-			if (!string.IsNullOrEmpty(FileName))
-			{
-				SetInfo(ComicNameInfo.FromFilePath(FileName));
-			}
-		}
 	}
 }

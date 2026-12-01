@@ -168,11 +168,6 @@ namespace cYo.Projects.ComicRack.Engine
 			}
 		}
 
-		public void SetMarker(string name)
-		{
-			pendingMarker = name;
-		}
-
 		public void Undo()
 		{
 			using (ItemMonitor.Lock(items))

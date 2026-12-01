@@ -164,18 +164,6 @@ namespace cYo.Common.Drawing
 			topLeft = (topMid = (topRight = (midLeft = (midRight = (bottomLeft = (bottomMid = (bottomRight = setToAll)))))));
 		}
 
-		public void SetAll(int value)
-		{
-			int num2 = (BottomRight = value);
-			int num4 = (BottomMid = num2);
-			int num6 = (BottomLeft = num4);
-			int num8 = (MidRight = num6);
-			int num10 = (Pixel = num8);
-			int num12 = (MidLeft = num10);
-			int num14 = (TopRight = num12);
-			int num17 = (TopLeft = (TopMid = num14));
-		}
-
 		public override bool Equals(object obj)
 		{
 			if (obj == null || GetType() != obj.GetType())

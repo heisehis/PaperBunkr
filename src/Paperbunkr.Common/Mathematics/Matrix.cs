@@ -186,54 +186,6 @@ namespace cYo.Common.Mathematics
 			return matrix;
 		}
 
-		public Matrix Submatrix(int[] r, int[] c)
-		{
-			if (r == null || c == null)
-			{
-				throw new ArgumentNullException();
-			}
-			Matrix matrix = new Matrix(r.Length, c.Length);
-			double[][] array = matrix.Array;
-			for (int i = 0; i < r.Length; i++)
-			{
-				for (int j = 0; j < c.Length; j++)
-				{
-					if (r[i] < 0 || r[i] >= rows || c[j] < 0 || c[j] >= columns)
-					{
-						throw new ArgumentException();
-					}
-					array[i][j] = data[r[i]][c[j]];
-				}
-			}
-			return matrix;
-		}
-
-		public Matrix Submatrix(int i0, int i1, int[] c)
-		{
-			if (c == null)
-			{
-				throw new ArgumentNullException();
-			}
-			if (i0 > i1 || i0 < 0 || i0 >= rows || i1 < 0 || i1 >= rows)
-			{
-				throw new ArgumentException();
-			}
-			Matrix matrix = new Matrix(i1 - i0 + 1, c.Length);
-			double[][] array = matrix.Array;
-			for (int j = i0; j <= i1; j++)
-			{
-				for (int k = 0; k < c.Length; k++)
-				{
-					if (c[k] < 0 || c[k] >= columns)
-					{
-						throw new ArgumentException();
-					}
-					array[j - i0][k] = data[j][c[k]];
-				}
-			}
-			return matrix;
-		}
-
 		public Matrix Submatrix(int[] r, int j0, int j1)
 		{
 			if (r == null)
@@ -269,20 +221,6 @@ namespace cYo.Common.Mathematics
 				for (int j = 0; j < columns; j++)
 				{
 					array[i][j] = data[i][j];
-				}
-			}
-			return matrix;
-		}
-
-		public Matrix Transpose()
-		{
-			Matrix matrix = new Matrix(columns, rows);
-			double[][] array = matrix.Array;
-			for (int i = 0; i < rows; i++)
-			{
-				for (int j = 0; j < columns; j++)
-				{
-					array[j][i] = data[i][j];
 				}
 			}
 			return matrix;

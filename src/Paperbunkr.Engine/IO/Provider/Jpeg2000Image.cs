@@ -25,31 +25,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 			BitmapImageCreator.Register();
 		}
 
-		public static byte[] ConvertToJpeg2000(Bitmap bmp, int quality = 40, bool isJp2 = true)
-		{
-			if (bmp == null)
-			{
-				return null;
-			}
-			Bitmap bitmap = null;
-			try
-			{
-				using (MemoryStream memoryStream = new MemoryStream())
-				{
-					bitmap = ((bmp.PixelFormat == PixelFormat.Format24bppRgb) ? bmp : bmp.CreateCopy(PixelFormat.Format24bppRgb));
-					Encode(bitmap, memoryStream, quality, isJp2);
-					return memoryStream.ToArray();
-				}
-			}
-			finally
-			{
-				if (bmp != bitmap)
-				{
-					bitmap.SafeDispose();
-				}
-			}
-		}
-
 		public static byte[] ConvertToJpeg(byte[] data)
 		{
 			if (!IsValidJpeg2000(data))
@@ -92,20 +67,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 		private static Bitmap DecodeFromBytes(byte[] data)
 		{
 			return J2kImage.FromBytes(data).As<Bitmap>();
-		}
-
-		private static void Encode(Bitmap bitmap, MemoryStream memoryStream, int? quality, bool isJP2 = true)
-		{
-			ParameterList pList = J2kImage.GetDefaultEncoderParameterList(null);
-			if (!quality.HasValue)
-				pList["lossless"] = "on";
-			else
-				pList["rate"] = quality.ToString();
-
-			pList["file_format"] = isJP2 ? "on" : "off";
-
-			byte[] data = J2kImage.ToBytes(bitmap, pList);
-			memoryStream.Write(data, 0, data.Length);
 		}
 	}
 }

@@ -23,16 +23,6 @@ namespace cYo.Common.Text
 			Default = 0xF
 		}
 
-		public enum ShortenTextOptions
-		{
-			None = 0,
-			RemoveSpaces = 1,
-			RemoveNonWordLetters = 2,
-			RemoveUppercaseWords = 4,
-			RemoveFillwWords = 8,
-			Default = 0xF
-		}
-
 		public static readonly char[] CommonSeparators;
 
 		private static string[] articles;
@@ -208,15 +198,6 @@ namespace cYo.Common.Text
 			return s.Split(lengthFirstPart, 0);
 		}
 
-		public static string ToXmlString(this string s)
-		{
-			if (string.IsNullOrEmpty(s))
-			{
-				return string.Empty;
-			}
-			return SecurityElement.Escape(s);
-		}
-
 		public static bool IsArticle(this string text)
 		{
 			return articles.Any((string a) => string.Compare(text, a, ignoreCase: true) == 0);
@@ -247,26 +228,6 @@ namespace cYo.Common.Text
 		public static string Remove(this string s, string text)
 		{
 			return s.Replace(text, string.Empty);
-		}
-
-		public static string RemoveArticle(this string s)
-		{
-			int num = s.IndexAfterArticle();
-			if (num != -1)
-			{
-				return s.Substring(num);
-			}
-			return s;
-		}
-
-		public static int ExtendedCompareTo(this string a, string b, ExtendedStringComparison mode)
-		{
-			return ExtendedStringComparer.Compare(a, b, mode);
-		}
-
-		public static int ExtendedCompareTo(this string a, string b, bool ignoreCase = false)
-		{
-			return a.ExtendedCompareTo(b, ignoreCase ? ExtendedStringComparison.IgnoreCase : ExtendedStringComparison.Default);
 		}
 
 		public static bool StartsWith(this string a, string b, StringComparison comparisonType, bool ignoreArticles)
@@ -317,15 +278,6 @@ namespace cYo.Common.Text
 			return stringBuilder.ToString();
 		}
 
-		public static int CompareNumberString(this string a, string b, StringComparison ct, bool invariantNumber)
-		{
-			if (a.TryParse(out float f, invariantNumber) && b.TryParse(out float f2, invariantNumber))
-			{
-				return f.CompareTo(f2);
-			}
-			return string.Compare(a, b, ct);
-		}
-
 		public static bool TryParse(this string number, out float f, bool invariant)
 		{
 			Match match = rxFloat.Match(number ?? string.Empty);
@@ -334,18 +286,6 @@ namespace cYo.Common.Text
 			if (match.Success)
 			{
 				return float.TryParse(match.Value, NumberStyles.Float, provider, out f);
-			}
-			return false;
-		}
-
-		public static bool TryParse(this string number, out int n, bool invariant)
-		{
-			Match match = rxInt.Match(number ?? string.Empty);
-			CultureInfo provider = (invariant ? CultureInfo.InvariantCulture : CultureInfo.CurrentCulture);
-			n = 0;
-			if (match.Success)
-			{
-				return int.TryParse(match.Value, NumberStyles.Integer, provider, out n);
 			}
 			return false;
 		}
@@ -362,27 +302,6 @@ namespace cYo.Common.Text
 				stringBuilder.Append(item.ToString());
 			}
 			return stringBuilder.ToString();
-		}
-
-		public static IEnumerable<string> FromListString(this string listString, char separator)
-		{
-			if (string.IsNullOrEmpty(listString))
-			{
-				return Enumerable.Empty<string>();
-			}
-			if (!listString.Contains(separator.ToString()))
-			{
-				return ListExtensions.AsEnumerable<string>(listString.Trim());
-			}
-			return from s in listString.Split(separator)
-				select s.Trim() into s
-				where !string.IsNullOrEmpty(s)
-				select s;
-		}
-
-		public static HashSet<string> ListStringToSet(this string listString, char separator)
-		{
-			return new HashSet<string>(listString.FromListString(separator));
 		}
 
 		public static string Format(string format, params object[] args)
@@ -440,11 +359,6 @@ namespace cYo.Common.Text
 			}
 		}
 
-		public static bool HasLetters(this IEnumerable<char> text)
-		{
-			return text.Any((char c) => char.IsLetter(c));
-		}
-
 		public static string OnlyDigits(this string text)
 		{
 			if (string.IsNullOrEmpty(text))
@@ -481,55 +395,6 @@ namespace cYo.Common.Text
 			return text2;
 		}
 
-		public static string AppendWithSeparator(this string text, string separator, params string[] texts)
-		{
-			text = text ?? string.Empty;
-			foreach (string text2 in texts)
-			{
-				if (!string.IsNullOrEmpty(text2))
-				{
-					if (!string.IsNullOrEmpty(text))
-					{
-						text += separator;
-					}
-					text += text2;
-				}
-			}
-			return text;
-		}
-
-		public static string AppendUniqueValueToList(this string target, string value, char delimiter = ',')
-		{
-			string returnValue = target;
-			if (!string.IsNullOrEmpty(value))
-			{
-				HashSet<string> uniqueValues = new HashSet<string>() { };
-				StringBuilder stringBuilder = new StringBuilder(returnValue);
-
-				var values = value.Split(delimiter, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim());
-				var existing = returnValue.Split(delimiter, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim());
-
-				foreach (var item in values)
-				{
-					if (!string.IsNullOrEmpty(item) && !existing.Contains(item) && uniqueValues.Add(item))
-					{
-						if (stringBuilder.Length != 0)
-						{
-							stringBuilder.Append($"{delimiter} ");
-						}
-						stringBuilder.Append(item);
-					}
-				}
-				returnValue = stringBuilder.ToString();
-			}
-			return returnValue;
-		}
-
-		public static string MakeEditBoxMultiline(string text)
-		{
-			return text?.Replace("\r\n", "\n").Replace("\n", "\r\n");
-		}
-
 		public static string NormalizeLineEndings(string text)
 		{
 			return text?.Replace("\r\n", "\n").Replace("\r", "\n");
@@ -543,11 +408,6 @@ namespace cYo.Common.Text
 		public static IEnumerable<string> TrimStrings(this IEnumerable<string> list)
 		{
 			return list.Select((string x) => x.Trim());
-		}
-
-		public static IEnumerable<string> TrimEndStrings(this IEnumerable<string> list)
-		{
-			return list.Select((string x) => x.TrimEnd());
 		}
 
 		public static IEnumerable<string> RemoveEmpty(this IEnumerable<string> list)
@@ -577,51 +437,6 @@ namespace cYo.Common.Text
 			return true;
 		}
 
-		public static char Normalize(this char c)
-		{
-			int num = "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿÖöÜüÄä".IndexOf(c);
-			if (num == -1)
-			{
-				return c;
-			}
-			return "AAAAAAACEEEEIIIIDNOOOOOOUUUUYPSaaaaaaaceeeeiiiionoooooouuuuybyOoUuAa"[num];
-		}
-
-		public static string ReplaceAny(this string s, string search, char newChar)
-		{
-			if (string.IsNullOrEmpty(s) || string.IsNullOrEmpty(search))
-			{
-				return s;
-			}
-			search.ForEach(delegate(char c)
-			{
-				s = s.Replace(c, newChar);
-			});
-			return s;
-		}
-
-		public static string ReplaceAny(this string s, string search, string newChar)
-		{
-			if (string.IsNullOrEmpty(s) || string.IsNullOrEmpty(search))
-			{
-				return s;
-			}
-			search.ForEach(delegate(char c)
-			{
-				s = s.Replace(c.ToString(), newChar);
-			});
-			return s;
-		}
-
-		public static bool ContainsAny(this string s, string characters)
-		{
-			if (string.IsNullOrEmpty(s) || string.IsNullOrEmpty(characters))
-			{
-				return false;
-			}
-			return characters.Any((char c) => s.Contains(c));
-		}
-
 		public static string Left(this string s, int len)
 		{
 			try
@@ -632,72 +447,6 @@ namespace cYo.Common.Text
 			{
 				return s;
 			}
-		}
-
-		public static string Ellipsis(this string s, int len, string append, int minLength = 5)
-		{
-			if (s == null)
-			{
-				return s;
-			}
-			len -= append.Length;
-			if (len < minLength)
-			{
-				len = minLength;
-			}
-			if (s.Length < len)
-			{
-				return s;
-			}
-			return s.Left(len) + append;
-		}
-
-		public static string LineBreak(this string s, int lineLength)
-		{
-			StringBuilder stringBuilder = new StringBuilder();
-			StringBuilder stringBuilder2 = new StringBuilder();
-			if (string.IsNullOrEmpty(s))
-			{
-				return s;
-			}
-			string[] array = s.Replace(Environment.NewLine, "\n").Split('\n');
-			foreach (string text in array)
-			{
-				if (stringBuilder.Length > 0)
-				{
-					stringBuilder.Append(Environment.NewLine);
-				}
-				bool flag = true;
-				string[] array2 = text.Split(' ');
-				foreach (string value in array2)
-				{
-					if (stringBuilder2.Length > 0)
-					{
-						stringBuilder2.Append(" ");
-					}
-					stringBuilder2.Append(value);
-					if (stringBuilder2.Length > lineLength)
-					{
-						if (!flag)
-						{
-							stringBuilder.Append(Environment.NewLine);
-						}
-						stringBuilder.Append(stringBuilder2);
-						stringBuilder2.Clear();
-						flag = false;
-					}
-				}
-				if (stringBuilder2.Length > 0)
-				{
-					if (!flag)
-					{
-						stringBuilder.Append(Environment.NewLine);
-					}
-					stringBuilder.Append(stringBuilder2);
-					stringBuilder2.Clear();
-				}
-			}
-			return stringBuilder.ToString();
 		}
 
 		public static string Intent(this string s, int intention)
@@ -716,59 +465,6 @@ namespace cYo.Common.Text
 				}
 			}
 			return stringBuilder.ToString();
-		}
-
-		public static string ToHexString(this byte[] data, bool trimZeros = false)
-		{
-			StringBuilder stringBuilder = new StringBuilder(data.Length * 2);
-			string format = (trimZeros ? "{0:x}" : "{0:x2}");
-			foreach (byte b in data)
-			{
-				stringBuilder.AppendFormat(format, b);
-			}
-			return stringBuilder.ToString();
-		}
-
-		public static string SafeFormat(this string format, params object[] objects)
-		{
-			try
-			{
-				return string.Format(format, objects);
-			}
-			catch (Exception)
-			{
-				return string.Empty;
-			}
-		}
-
-		public static string SafeTrim(this string s)
-		{
-			return s?.Trim();
-		}
-
-		public static string ShortenText(this string text, int maxLength = -1, ShortenTextOptions options = ShortenTextOptions.Default)
-		{
-			if (options.HasFlag(ShortenTextOptions.RemoveFillwWords))
-			{
-				text = rxRemoveFillWords.Replace(text, string.Empty);
-			}
-			if (options.HasFlag(ShortenTextOptions.RemoveUppercaseWords))
-			{
-				char[] array = text.ToCharArray();
-				Match match = rxStartWord.Match(text);
-				while (match.Success)
-				{
-					array[match.Index] = char.ToUpper(array[match.Index]);
-					match = match.NextMatch();
-				}
-				text = new string(array);
-			}
-			if (options.HasFlag(ShortenTextOptions.RemoveNonWordLetters))
-			{
-				text = rxNonWordLetters.Replace(text, string.Empty);
-			}
-			text = ((!options.HasFlag(ShortenTextOptions.RemoveSpaces)) ? rxMultiSpace.Replace(text, " ") : rxSpace.Replace(text, string.Empty));
-			return text.Trim().Left(maxLength);
 		}
 	}
 }

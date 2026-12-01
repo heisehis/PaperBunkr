@@ -813,11 +813,6 @@ namespace cYo.Projects.ComicRack.Engine.IO
 			}
 		}
 
-		public static void SetLogOutput(Stream ts)
-		{
-			logStream = ts;
-		}
-
 		protected static void Log(Action<TextWriter> writeAction)
 		{
 			if (logStream != null && writeAction != null)

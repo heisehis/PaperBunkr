@@ -97,11 +97,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider
 			}
 		}
 
-		public static bool IsDjvu(string uri)
-		{
-			return uri.EndsWith(".djvu", StringComparison.OrdinalIgnoreCase);
-		}
-
 		public static bool IsDjvu(byte[] sig)
 		{
 			if (sig == null)

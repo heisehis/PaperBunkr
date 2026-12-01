@@ -40,26 +40,6 @@ namespace cYo.Common.IO
 			return validator?.Invoke(path, isPath) ?? FileFolderAction.Default;
 		}
 
-		public static IEnumerable<string> GetFolders(string path, int levels)
-		{
-			if (!SafeDirectoryExists(path))
-			{
-				yield break;
-			}
-			foreach (string sub in Directory.EnumerateDirectories(path))
-			{
-				yield return Path.Combine(path, sub);
-				if (levels <= 0)
-				{
-					continue;
-				}
-				foreach (string folder in GetFolders(sub, levels - 1))
-				{
-					yield return folder;
-				}
-			}
-		}
-
 		public static IEnumerable<string> GetFiles(string path, SearchOption searchOption, Func<string, bool, FileFolderAction> validator = null, params string[] extensions)
 		{
 			FileFolderAction pathAction = SafeValidator(validator, path, isPath: true);
@@ -92,27 +72,6 @@ namespace cYo.Common.IO
 		public static IEnumerable<string> GetFiles(string path, SearchOption searchOption, params string[] extensions)
 		{
 			return GetFiles(path, searchOption, null, extensions);
-		}
-
-		public static IEnumerable<string> GetFiles(IEnumerable<string> paths, SearchOption searchOption, params string[] extensions)
-		{
-			foreach (string path in paths)
-			{
-				foreach (string file in GetFiles(path, searchOption, null, extensions))
-				{
-					yield return file;
-				}
-			}
-		}
-
-		public static bool ForeachFile(string path, SearchOption searchOption, Predicate<string> action)
-		{
-			return GetFiles(path, searchOption).Any((string file) => !action(file));
-		}
-
-		public static bool ForeachFile(IEnumerable<string> paths, SearchOption searchOption, Predicate<string> action)
-		{
-			return GetFiles(paths, searchOption).Any((string file) => !action(file));
 		}
 
 		private static string NetMakeValidFilename(string name, char safe)
@@ -151,18 +110,6 @@ namespace cYo.Common.IO
 			}
 		}
 
-		public static string GetSafeFileName(string file)
-		{
-			try
-			{
-				return Path.GetFileName(file);
-			}
-			catch (ArgumentException)
-			{
-				return file;
-			}
-		}
-
 		public static bool CreateEmpty(string path)
 		{
 			try
@@ -176,78 +123,6 @@ namespace cYo.Common.IO
 			{
 				return false;
 			}
-		}
-
-		public static long GetSize(string temp)
-		{
-			try
-			{
-				return new FileInfo(temp).Length;
-			}
-			catch (Exception)
-			{
-			}
-			return 0L;
-		}
-
-		public static bool SafeFileExists(string path)
-		{
-			try
-			{
-				return File.Exists(path);
-			}
-			catch (Exception)
-			{
-				return false;
-			}
-		}
-
-		public static bool SafeDirectoryExists(string path)
-		{
-			try
-			{
-				return Directory.Exists(path);
-			}
-			catch (Exception)
-			{
-				return false;
-			}
-		}
-
-		public static byte[] ReadAllBytes(this Stream s)
-		{
-			try
-			{
-				int num = (int)(s.Length - s.Position);
-				byte[] array = new byte[num];
-				if (s.Read(array, 0, num) == num)
-				{
-					return array;
-				}
-				return null;
-			}
-			catch
-			{
-				return null;
-			}
-		}
-
-		public static void WriteStream(string file, Stream data)
-		{
-			using (Stream destination = File.Create(file))
-			{
-				data.CopyTo(destination);
-			}
-		}
-
-		public static DriveInfo GetDriveInfo(string path)
-		{
-			return DriveInfo.GetDrives().FirstOrDefault((DriveInfo di) => string.Equals(Path.GetPathRoot(path), di.RootDirectory.Name, StringComparison.OrdinalIgnoreCase));
-		}
-
-		public static DriveType GetDriveType(string path)
-		{
-			return GetDriveInfo(path)?.DriveType ?? DriveType.Unknown;
 		}
 
 		public static bool SafeDelete(string path)
@@ -280,18 +155,6 @@ namespace cYo.Common.IO
 			}
 		}
 
-		public static IEnumerable<string> SafeGetFiles(string folder, string searchPattern = "*.*", SearchOption searchOption = SearchOption.TopDirectoryOnly)
-		{
-			try
-			{
-				return Directory.GetFiles(folder, searchPattern, searchOption);
-			}
-			catch (Exception)
-			{
-				return Enumerable.Empty<string>();
-			}
-		}
-
 		public static IEnumerable<string> ReadLines(this TextReader tr)
 		{
 			while (true)
@@ -304,28 +167,6 @@ namespace cYo.Common.IO
 					continue;
 				}
 				break;
-			}
-		}
-
-		public static IEnumerable<string> ReadLines(this Stream s)
-		{
-			using (StreamReader sw = new StreamReader(s))
-			{
-				foreach (string item in sw.ReadLines())
-				{
-					yield return item;
-				}
-			}
-		}
-
-		public static IEnumerable<string> ReadLines(string file)
-		{
-			using (StreamReader s = File.OpenText(file))
-			{
-				foreach (string item in s.ReadLines())
-				{
-					yield return item;
-				}
 			}
 		}
 	}

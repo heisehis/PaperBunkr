@@ -152,28 +152,6 @@ namespace cYo.Common.Drawing
 			}
 		}
 
-		public static Bitmap LoadIcon(Stream stream, Color backColor)
-		{
-			using (Icon icon = new Icon(stream, 1024, 1024))
-			{
-				Bitmap bitmap = new Bitmap(icon.Width, icon.Height, PixelFormat.Format32bppArgb);
-				using (Graphics graphics = Graphics.FromImage(bitmap))
-				{
-					graphics.Clear(backColor);
-					graphics.DrawIcon(icon, new Rectangle(0, 0, icon.Width, icon.Height));
-				}
-				return bitmap;
-			}
-		}
-
-		public static Bitmap LoadIcon(string file, Color backColor)
-		{
-			using (FileStream stream = File.OpenRead(file))
-			{
-				return LoadIcon(stream, backColor);
-			}
-		}
-
 		public static Bitmap BitmapFromStream(Stream stream, PixelFormat pixelFormat, bool alwaysCreateCopy)
 		{
 			Bitmap bitmap = null;
@@ -234,11 +212,6 @@ namespace cYo.Common.Drawing
 			return BitmapFromStream(stream, PixelFormat.Format32bppArgb, alwaysCreateCopy);
 		}
 
-		public static Bitmap BitmapFromBytes(byte[] data, PixelFormat pixelFormat)
-		{
-			return BitmapFromStream(new MemoryStream(data), pixelFormat, alwaysCreateCopy: false);
-		}
-
 		public static Bitmap BitmapFromBytes(byte[] data)
 		{
 			return BitmapFromStream(new MemoryStream(data));
@@ -250,40 +223,6 @@ namespace cYo.Common.Drawing
 			{
 				return BitmapFromStream(stream, alwaysCreateCopy);
 			}
-		}
-
-		public static Color GetAverageColor(this Bitmap bitmap, Rectangle rectangle)
-		{
-			if (bitmap == null)
-			{
-				return Color.Empty;
-			}
-			rectangle = Rectangle.Intersect(rectangle, new Rectangle(Point.Empty, bitmap.Size));
-			int num = 0;
-			int num2 = 0;
-			int num3 = 0;
-			int num4 = rectangle.Width * rectangle.Height;
-			for (int i = rectangle.Left; i < rectangle.Right; i++)
-			{
-				for (int j = rectangle.Top; j < rectangle.Bottom; j++)
-				{
-					Color pixel = bitmap.GetPixel(i, j);
-					num += pixel.R;
-					num2 += pixel.G;
-					num3 += pixel.B;
-				}
-			}
-			return Color.FromArgb(num / num4, num2 / num4, num3 / num4);
-		}
-
-		public static Color GetAverageColor(this Bitmap bitmap, Point location, Size size)
-		{
-			return bitmap.GetAverageColor(new Rectangle(location, size));
-		}
-
-		public static Color GetAverageColor(this Bitmap bitmap, int x, int y, int size)
-		{
-			return bitmap.GetAverageColor(new Point(x, y), new Size(size, size));
 		}
 
 		public static Bitmap Clone(this Bitmap bmp, PixelFormat format, bool alwaysClone = false)
@@ -394,221 +333,6 @@ namespace cYo.Common.Drawing
 			return bitmap;
 		}
 
-		public static Bitmap Distort(this Bitmap baseBitmap, Point topleft, Point topright, Point bottomleft, Point bottomright)
-		{
-			Point[] array = new Point[4]
-			{
-				topleft,
-				topright,
-				bottomright,
-				bottomleft
-			};
-			int val = int.MaxValue;
-			int num = int.MinValue;
-			int val2 = int.MaxValue;
-			int num2 = int.MinValue;
-			Point[] array2 = array;
-			for (int i = 0; i < array2.Length; i++)
-			{
-				Point point = array2[i];
-				val = Math.Min(val, point.X);
-				num = Math.Max(num, point.X);
-				val2 = Math.Min(val2, point.Y);
-				num2 = Math.Max(num2, point.Y);
-			}
-			Rectangle rectangle = new Rectangle(0, 0, num, num2);
-			using (Bitmap bitmap = new Bitmap(rectangle.Width, rectangle.Height))
-			{
-				using (Bitmap inputBitmap = new Bitmap(baseBitmap, rectangle.Width, rectangle.Height))
-				{
-					PointF pointF = topleft;
-					PointF pointF2 = topright;
-					PointF pointF3 = bottomright;
-					PointF pointF4 = bottomleft;
-					float angularCoefficient = GetAngularCoefficient(pointF, pointF2);
-					float angularCoefficient2 = GetAngularCoefficient(pointF4, pointF3);
-					float angularCoefficient3 = GetAngularCoefficient(pointF, pointF4);
-					float angularCoefficient4 = GetAngularCoefficient(pointF3, pointF2);
-					PointF? intersection = GetIntersection(pointF2, angularCoefficient, pointF3, angularCoefficient2);
-					PointF? intersection2 = GetIntersection(pointF, angularCoefficient3, pointF2, angularCoefficient4);
-					using (FastBitmap fastBitmap2 = new FastBitmap(bitmap))
-					{
-						using (FastBitmap fastBitmap = new FastBitmap(inputBitmap))
-						{
-							for (int j = 0; j < rectangle.Height; j++)
-							{
-								for (int k = 0; k < rectangle.Width; k++)
-								{
-									PointF pointF5 = new PointF(k, j);
-									float m = ((!intersection.HasValue) ? angularCoefficient : GetAngularCoefficient(intersection.Value, pointF5));
-									float m2 = ((!intersection2.HasValue) ? angularCoefficient4 : GetAngularCoefficient(intersection2.Value, pointF5));
-									PointF? intersection3 = GetIntersection(pointF5, m, pointF, angularCoefficient3);
-									PointF a = (intersection3.HasValue ? intersection3.Value : pointF);
-									PointF? intersection4 = GetIntersection(pointF5, m, pointF2, angularCoefficient4);
-									PointF a2 = ((!intersection4.HasValue) ? pointF3 : intersection4.Value);
-									PointF? intersection5 = GetIntersection(pointF5, m2, pointF, angularCoefficient);
-									PointF a3 = (intersection5.HasValue ? intersection5.Value : pointF2);
-									PointF? intersection6 = GetIntersection(pointF5, m2, pointF4, angularCoefficient2);
-									PointF a4 = (intersection6.HasValue ? intersection6.Value : pointF4);
-									float distance = GetDistance(a, pointF5);
-									float distance2 = GetDistance(a2, pointF5);
-									float distance3 = GetDistance(a3, pointF5);
-									float distance4 = GetDistance(a4, pointF5);
-									int num3 = (int)Math.Round((float)rectangle.Width * distance / (distance + distance2));
-									int num4 = (int)Math.Round((float)rectangle.Height * distance3 / (distance3 + distance4));
-									if (num4 >= 0 && num3 >= 0 && num4 < rectangle.Height && num3 < rectangle.Width)
-									{
-										Color pixel = fastBitmap.GetPixel(num3, num4);
-										fastBitmap2.SetPixel(k, j, pixel);
-									}
-								}
-							}
-						}
-					}
-					Bitmap bitmap2 = new Bitmap(rectangle.Width, rectangle.Height);
-					using (Graphics graphics = Graphics.FromImage(bitmap2))
-					{
-						using (GraphicsPath graphicsPath = new GraphicsPath())
-						{
-							graphicsPath.AddLines(new PointF[4]
-							{
-								pointF,
-								pointF2,
-								pointF3,
-								pointF4
-							});
-							graphicsPath.CloseFigure();
-							graphics.Clip = new Region(graphicsPath);
-							graphics.DrawImage(bitmap, 0, 0);
-						}
-					}
-					return bitmap2;
-				}
-			}
-		}
-
-		public static Bitmap CreateMosaicImage(this IEnumerable<Bitmap> images, int imagesInEachRow, Size size, Color backColor)
-		{
-			Bitmap bitmap = new Bitmap(size.Width, size.Height);
-			using (Graphics graphics = Graphics.FromImage(bitmap))
-			{
-				Rectangle rect = new Rectangle(Point.Empty, size);
-				using (Brush brush = new SolidBrush(backColor))
-				{
-					graphics.FillRectangle(brush, rect);
-				}
-				float num = (float)size.Width / (float)imagesInEachRow;
-				float num2 = float.MaxValue;
-				PointF pointF = new PointF(0f, 0f);
-				foreach (Bitmap image in images)
-				{
-					float num3 = num / (float)image.Width;
-					float val = (float)image.Height * num3;
-					num2 = Math.Min(val, num2);
-					if (!(pointF.Y > (float)size.Height))
-					{
-						graphics.DrawImage(image, new RectangleF(pointF.X, pointF.Y, num, (float)image.Height * num3));
-						pointF.X += num;
-						if (pointF.X >= (float)size.Width)
-						{
-							pointF.X = 0f;
-							pointF.Y += num2;
-							num2 = float.MaxValue;
-						}
-						continue;
-					}
-					return bitmap;
-				}
-				return bitmap;
-			}
-		}
-
-		private static float GetDistance(PointF a, PointF b)
-		{
-			float num = a.X - b.X;
-			float num2 = a.Y - b.Y;
-			return (float)Math.Sqrt(num * num + num2 * num2);
-		}
-
-		private static PointF? GetIntersection(PointF u, float m1, PointF v, float m2)
-		{
-			if (u == v)
-			{
-				return u;
-			}
-			if (m1 == m2)
-			{
-				return null;
-			}
-			float num = float.Epsilon;
-			float y = float.Epsilon;
-			if (float.IsInfinity(m1))
-			{
-				num = u.X;
-				y = v.Y + m2 * (0f - v.X + u.X);
-			}
-			if (float.IsInfinity(m2))
-			{
-				num = v.X;
-				y = u.Y + m1 * (0f - u.X + v.X);
-			}
-			if (num == float.Epsilon)
-			{
-				float num2 = u.Y - m1 * u.X;
-				float num3 = v.Y - m2 * v.X;
-				num = (num2 - num3) / (m2 - m1);
-				y = m1 * num + num2;
-			}
-			return new PointF(num, y);
-		}
-
-		private static float GetAngularCoefficient(PointF u, PointF v)
-		{
-			float angularCoefficientRads = GetAngularCoefficientRads(u, v);
-			if (angularCoefficientRads % Pi == Pi / 2f)
-			{
-				return float.PositiveInfinity;
-			}
-			if (angularCoefficientRads % Pi == -Pi / 2f)
-			{
-				return float.NegativeInfinity;
-			}
-			return (float)Math.Tan(angularCoefficientRads);
-		}
-
-		private static float GetAngularCoefficientRads(PointF from, PointF to)
-		{
-			if (to.Y == from.Y)
-			{
-				if (!(from.X > to.X))
-				{
-					return 0f;
-				}
-				return Pi;
-			}
-			if (to.X == from.X)
-			{
-				if (!(to.Y < from.Y))
-				{
-					return Pi / 2f;
-				}
-				return -Pi / 2f;
-			}
-			float num = (float)Math.Atan((to.Y - from.Y) / (to.X - from.X));
-			if (to.X < 0f)
-			{
-				if (num > 0f)
-				{
-					num += Pi / 2f;
-				}
-				else if (num < 0f)
-				{
-					num -= Pi;
-				}
-			}
-			return num;
-		}
-
         public static Bitmap Merge(Bitmap firstImage, Bitmap secondImage)
         {
 			try
@@ -634,25 +358,5 @@ namespace cYo.Common.Drawing
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool DestroyIcon(IntPtr hIcon);
-
-        public static Icon BitmapToIcon(this Bitmap bitmap)
-        {
-            IntPtr hIcon = bitmap.GetHicon();
-            try
-            {
-                using (Icon temp = Icon.FromHandle(hIcon))
-                {
-                    return (Icon)temp.Clone();
-                }
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-            finally
-            {
-                DestroyIcon(hIcon);
-            }
-        }
     }
 }

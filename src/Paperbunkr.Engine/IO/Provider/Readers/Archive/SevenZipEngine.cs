@@ -461,18 +461,6 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers.Archive
         }
 
         record UpdateSettings(bool InlineUpdate, string arg);
-        public static bool UpdateComicInfo(string file, int format, ComicInfo comicInfo)
-        {
-            UpdateSettings setting = format switch
-            {
-                KnownFileFormats.CBZ => new UpdateSettings(InlineUpdate: false, arg: "zip"),
-                KnownFileFormats.CB7 => new UpdateSettings(InlineUpdate: true, arg: "7z"),
-                KnownFileFormats.CBT => new UpdateSettings(InlineUpdate: false, arg: "tar"),
-                _ => throw new NotSupportedException("Format not supported for updating ComicInfo.xml")
-            };
-
-            return Update(file, comicInfo, setting);
-        }
 
         public static bool UpdateComicInfos(string file, int format, ComicInfo comicInfo)
         {

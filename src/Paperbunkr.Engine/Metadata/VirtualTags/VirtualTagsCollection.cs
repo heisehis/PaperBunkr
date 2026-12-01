@@ -28,16 +28,6 @@ namespace cYo.Projects.ComicRack.Engine
 
         public static VirtualTagsCollection Tags => instance.Value;
 
-        public static void RegisterSettings(IVirtualTagSettings settings)
-        {
-            Settings = settings;
-
-            if (instance.IsValueCreated)
-                instance.Value.Refresh();
-
-            OnTagsRefresh();
-        }
-
         public IVirtualTag GetValue(int i)
         {
             if (Tags.TryGetValue(i, out var tag))
@@ -63,11 +53,6 @@ namespace cYo.Projects.ComicRack.Engine
                 if (!ContainsKey(v.ID))
                     Add(v.ID, v);
             }
-        }
-
-        private static void OnTagsRefresh()
-        {
-            TagsRefresh?.Invoke(null, EventArgs.Empty);
         }
     }
 }

@@ -7,36 +7,6 @@ namespace cYo.Common.Drawing
 {
 	public static class ColorExtensions
 	{
-		public static Color GetAverage(this IEnumerable<Color> colors)
-		{
-			int num = 0;
-			int num2 = 0;
-			int num3 = 0;
-			int num4 = 0;
-			foreach (Color color in colors)
-			{
-				num2 += color.R;
-				num3 += color.G;
-				num4 += color.B;
-				num++;
-			}
-			if (num == 0)
-			{
-				throw new ArgumentException("must be no empty list", "colors");
-			}
-			return Color.FromArgb(num2 / num, num3 / num, num4 / num);
-		}
-
-		public static string IsNamedColor(string color)
-		{
-			Color color2 = Color.FromName(color);
-			if (string.IsNullOrEmpty(color2.Name))
-			{
-				throw new ArgumentException("Only named colors allowed");
-			}
-			return color2.Name;
-		}
-
 		public static int ToRgb(this Color color)
 		{
 			return color.ToArgb() & 0xFFFFFF;

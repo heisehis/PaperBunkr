@@ -87,11 +87,6 @@ namespace cYo.Projects.ComicRack.Engine.IO
 			return null;
 		}
 
-		public Size GetThumbnailSize(int height)
-		{
-			return Size.ToRectangle(new Size(0, height)).Size;
-		}
-
 		public override void Save(Stream s)
 		{
 			BinaryWriter binaryWriter = new BinaryWriter(s);
@@ -110,56 +105,6 @@ namespace cYo.Projects.ComicRack.Engine.IO
 				Save(memoryStream);
 				return memoryStream.ToArray();
 			}
-		}
-
-		public static ThumbnailImage CreateFrom(string file)
-		{
-			using (FileStream stream = File.OpenRead(file))
-			{
-				return CreateFrom(stream);
-			}
-		}
-
-		public static ThumbnailImage CreateFrom(byte[] data)
-		{
-			using (MemoryStream stream = new MemoryStream(data))
-			{
-				return CreateFrom(stream);
-			}
-		}
-
-		public static ThumbnailImage CreateFrom(Stream stream)
-		{
-			BinaryReader binaryReader = new BinaryReader(stream);
-			Size size = new Size(binaryReader.ReadInt32(), binaryReader.ReadInt32());
-			Size originalSize = new Size(binaryReader.ReadInt32(), binaryReader.ReadInt32());
-			int count = binaryReader.ReadInt32();
-			ThumbnailImage thumbnailImage = new ThumbnailImage(binaryReader.ReadBytes(count), size, originalSize);
-			if (lastRequestHeight != 0)
-			{
-				thumbnailImage.GetThumbnail(lastRequestHeight);
-			}
-			return thumbnailImage;
-		}
-
-		public static ThumbnailImage CreateFrom(Bitmap image, Size originalSize, bool supportTransparent = false)
-		{
-			if (image == null)
-			{
-				return null;
-			}
-			ThumbnailImage thumbnailImage;
-			using (Image image2 = Scale(image, new Size(0, MaxHeight)))
-			{
-                thumbnailImage = supportTransparent
-					? new ThumbnailImage(image2.ImageToBytes(ImageFormat.Png), image2.Size, originalSize)
-					: new ThumbnailImage(image2.ImageToJpegBytes(ThumbnailQuality), image2.Size, originalSize);
-			}
-			if (lastRequestHeight != 0)
-			{
-				thumbnailImage.GetThumbnail(lastRequestHeight);
-			}
-			return thumbnailImage;
 		}
 
 		private static Bitmap Scale(Bitmap bitmap, Size size)

@@ -1773,77 +1773,14 @@ namespace cYo.Projects.ComicRack.Engine
             compareNumber = (compareAlternateNumber = null);
         }
 
-        public static void ClearExtraSyncInformation()
-        {
-            using (ItemMonitor.Lock(syncInfo))
-            {
-                syncInfo.Clear();
-            }
-        }
-
         public IEnumerable<StringPair> GetCustomValues()
         {
             return ValuesStore.GetValues(CustomValuesStore);
         }
 
-        public static string SetCustomValueInStore(string key, string value, string valuesStoreString)
-        {
-            if (!string.IsNullOrEmpty(key))
-            {
-                if (string.IsNullOrEmpty(value))
-                    valuesStoreString = DeleteCustomValueInStore(key, valuesStoreString);
-                else
-                    valuesStoreString = new ValuesStore(valuesStoreString).Add(key, value).ToString();
-            }
-
-            return valuesStoreString;
-        }
-
-        public void SetCustomValue(string key, string value)
-        {
-            CustomValuesStore = SetCustomValueInStore(key, value, CustomValuesStore);
-        }
-
         public string GetCustomValue(string key)
         {
             return ValuesStore.GetValue(CustomValuesStore, key);
-        }
-
-        public static string DeleteCustomValueInStore(string key, string valuesStoreString)
-        {
-            return new ValuesStore(valuesStoreString).Remove(key).ToString();
-        }
-
-        public void DeleteCustomValue(string key)
-        {
-            if (!string.IsNullOrEmpty(key))
-                CustomValuesStore = DeleteCustomValueInStore(key, CustomValuesStore);
-        }
-
-        public ThumbnailKey GetThumbnailKey(int page)
-        {
-            string locationKey = ((!IsLinked) ? (string.IsNullOrEmpty(CustomThumbnailKey) ? ThumbnailKey.GetResource(ThumbnailKey.ResourceKey, "Unknown") : ThumbnailKey.GetResource(ThumbnailKey.CustomKey, CustomThumbnailKey)) : FileLocation);
-            return GetThumbnailKey(page, locationKey);
-        }
-
-        public ThumbnailKey GetThumbnailKey(int page, string locationKey)
-        {
-            return new ThumbnailKey(this, locationKey, FileSize, FileModifiedTime, TranslatePageToImageIndex(page), GetPage(page).Rotation);
-        }
-
-        public ThumbnailKey GetFrontCoverThumbnailKey()
-        {
-            return GetThumbnailKey(base.FrontCoverPageIndex);
-        }
-
-        public PageKey GetFrontCoverKey(BitmapAdjustment bitmapAdjustment)
-        {
-            return GetPageKey(base.FrontCoverPageIndex, bitmapAdjustment);
-        }
-
-        public PageKey GetPageKey(int page, BitmapAdjustment bitmapAdjustment)
-        {
-            return new PageKey(this, FileLocation, FileSize, FileModifiedTime, TranslatePageToImageIndex(page), GetPage(page).Rotation, bitmapAdjustment);
         }
 
         public ImageKey GetImageKey(int image)
@@ -1858,163 +1795,6 @@ namespace cYo.Projects.ComicRack.Engine
             createComicProviderEventArgs.Provider = createComicProviderEventArgs.Provider ?? Providers.Readers.CreateSourceProvider(FilePath);
             OnComicProviderCreated(createComicProviderEventArgs);
             return createComicProviderEventArgs.Provider;
-        }
-
-        public ImageProvider OpenProvider(int lastPageIndexToRead = -1)
-        {
-            ImageProvider imageProvider = CreateImageProvider();
-            try
-            {
-                if (lastPageIndexToRead != -1)
-                {
-                    int imageIndex = TranslatePageToImageIndex(lastPageIndexToRead);
-                    imageProvider.ImageReady += delegate(object s, ImageIndexReadyEventArgs e)
-                    {
-                        e.Cancel = e.ImageNumber == imageIndex;
-                    };
-                }
-                imageProvider.Open(async: false);
-                return imageProvider;
-            }
-            catch
-            {
-                imageProvider?.Dispose();
-                return null;
-            }
-        }
-
-        public string GetPublisherIconKey(bool yearOnly = true)
-        {
-            string text = base.Publisher;
-            if (base.Year >= 0 && base.Month >= 0 && !yearOnly)
-                return $"{text}({YearAsText}_{Month:00})";
-
-            if (base.Year >= 0)
-                return $"{text}({YearAsText})";
-
-            return text;
-        }
-
-        public string GetImprintIconKey(bool yearOnly = true)
-        {
-            string text = base.Imprint;
-            if (base.Year >= 0 && base.Month >= 0 && !yearOnly)
-                return $"{text}({YearAsText}_{Month:00})";
-
-            if (base.Year >= 0)
-                return $"{text}({YearAsText})";
-
-            return text;
-        }
-
-        private IEnumerable<Image> GetIconsInternal()
-        {
-            Image image = PublisherIcons.GetImage(GetPublisherIconKey(false));
-            if (image != null)
-            {
-                yield return image;
-            }
-            else if ((image = PublisherIcons.GetImage(GetPublisherIconKey(true))) != null)
-            {
-                yield return image;
-            }
-            else
-            {
-                image = PublisherIcons.GetImage(Publisher);
-                if (image != null)
-                    yield return image;
-            }
-
-            image = PublisherIcons.GetImage(GetImprintIconKey(false));
-            if (image != null)
-            {
-                yield return image;
-            }
-            else if ((image = PublisherIcons.GetImage(GetImprintIconKey(true))) != null)
-            {
-                yield return image;
-            }
-            else
-            {
-                image = PublisherIcons.GetImage(Imprint);
-                if (image != null)
-                    yield return image;
-            }
-
-            image = AgeRatingIcons.GetImage(AgeRating);
-            if (image != null)
-            {
-                yield return image;
-            }
-
-            image = FormatIcons.GetImage(ShadowFormat);
-            if (image != null)
-            {
-                yield return image;
-            }
-
-            if (!string.IsNullOrEmpty(Tags))
-            {
-                foreach (string item in Tags.ListStringToSet(','))
-                {
-                    image = (image = SpecialIcons.GetImage(item));
-                    if (image != null)
-                        yield return image;
-                }
-            }
-            if (SeriesComplete == YesNo.Yes)
-            {
-                image = SpecialIcons.GetImage("SeriesComplete");
-                if (image != null)
-                    yield return image;
-            }
-            if (BlackAndWhite == YesNo.Yes)
-            {
-                image = SpecialIcons.GetImage("BlackAndWhite");
-                if (image != null)
-                    yield return image;
-            }
-            if (Manga == MangaYesNo.Yes)
-            {
-                image = SpecialIcons.GetImage("Manga");
-                if (image != null)
-                    yield return image;
-            }
-            if (Manga == MangaYesNo.YesAndRightToLeft)
-            {
-                image = SpecialIcons.GetImage("MangaRightToLeft");
-                if (image != null)
-                    yield return image;
-            }
-            foreach (var image2 in GetGenericImages())
-            {
-                if (image2 != null)
-                    yield return image2;
-            }
-        }
-
-        public IEnumerable<Image> GetIcons()
-        {
-            return GetIconsInternal();
-        }
-
-        private IEnumerable<Image> GetGenericImages()
-        {
-            var properties = GetWritableStringProperties();
-            foreach (var imagePackage in GenericIcons)
-            {
-                string keyValue = properties.Contains(imagePackage.Key) ? GetStringPropertyValue(imagePackage.Key)?.Trim() : GetCustomValue(imagePackage.Key)?.Trim();
-                if (!string.IsNullOrEmpty(keyValue))
-                {
-                    var propertiesValues = keyValue.FromListString(',');
-                    foreach (var propertiesValue in propertiesValues)
-                    {
-                        Image image = imagePackage.Value.GetImage(propertiesValue);
-                        if (image != null)
-                            yield return image;
-                    }
-                }
-            }
         }
 
         public void CopyFrom(ComicBook cb)
@@ -2054,11 +1834,6 @@ namespace cYo.Projects.ComicRack.Engine
             BookNotes = cb.BookNotes;
         }
 
-        public void CopyTo(ComicBook cb)
-        {
-            cb.CopyFrom(this);
-        }
-
         public string GetFullTitle(string textFormat, params string[] ignore)
         {
             try
@@ -2084,22 +1859,6 @@ namespace cYo.Projects.ComicRack.Engine
             {
                 return string.Empty;
             }
-        }
-
-        public void SetShadowValues(ComicInfo ci)
-        {
-            ci.Series = ShadowSeries;
-            ci.Count = ShadowCount;
-            ci.Title = ShadowTitle;
-            ci.Year = ShadowYear;
-            ci.Number = ShadowNumber;
-            ci.Format = ShadowFormat;
-            ci.Volume = ShadowVolume;
-        }
-
-        public void SetFileLocation(string fileLocation)
-        {
-            this.fileLocation = fileLocation;
         }
 
         public void MarkAsNotRead()
@@ -2128,26 +1887,6 @@ namespace cYo.Projects.ComicRack.Engine
             ResetValueAttribute.ResetProperties(this, level);
         }
 
-        public bool RemoveFromContainer()
-        {
-            return Container?.Books.Remove(this) ?? false;
-        }
-
-        public bool IsSearchable(string propName)
-        {
-            if (searchableProperties == null)
-            {
-                searchableProperties = new HashSet<string>(from pi in GetType().GetProperties().Where(SearchableAttribute.IsSearchable)
-                                                           select pi.Name);
-            }
-            return searchableProperties.Contains(propName);
-        }
-
-        public object GetUntypedPropertyValue(string propName)
-        {
-            return GetType().GetProperty(propName).GetValue(this, null);
-        }
-
         public T GetPropertyValue<T>(string propName, ComicValueType cvt = ComicValueType.Standard)
         {
             MapPropertyName(propName, out propName, cvt);
@@ -2163,119 +1902,6 @@ namespace cYo.Projects.ComicRack.Engine
             catch (Exception)
             {
                 return default(T);
-            }
-        }
-
-        public string GetStringPropertyValue(string propName, ComicValueType cvt = ComicValueType.Standard)
-        {
-            return GetPropertyValue<string>(propName, cvt) ?? string.Empty;
-        }
-
-        public T GetPropertyValue<T>(string propName, bool proposed)
-        {
-            T propertyValue = GetPropertyValue<T>(propName);
-            if (!proposed || !EnableProposed || !IsDefaultPropertyValue(propertyValue) || !MapPropertyName(propName, out propName, ComicValueType.Proposed))
-            {
-                return propertyValue;
-            }
-            return GetPropertyValue<T>(propName);
-        }
-
-        public string FormatString(string format)
-        {
-            return rxField.Replace(format, delegate (Match m)
-            {
-                try
-                {
-                    return PropertyCaller.CreateGetMethod<ComicBook, string>(m.Groups[1].Value)(this) ?? string.Empty;
-                }
-                catch (Exception)
-                {
-                    return m.Value;
-                }
-            });
-        }
-
-        public void WriteProposedValues(bool overwriteAll)
-        {
-            if (overwriteAll || string.IsNullOrEmpty(base.Series))
-            {
-                base.Series = ProposedSeries;
-            }
-            if (overwriteAll || string.IsNullOrEmpty(base.Title))
-            {
-                base.Title = ProposedTitle;
-            }
-            if (overwriteAll || base.Year == -1)
-            {
-                base.Year = ProposedYear;
-            }
-            if (overwriteAll || string.IsNullOrEmpty(base.Number))
-            {
-                base.Number = ProposedNumber;
-            }
-            if (overwriteAll || base.Volume == -1)
-            {
-                base.Volume = ProposedVolume;
-            }
-            if (overwriteAll || base.Count == -1)
-            {
-                base.Count = ProposedCount;
-            }
-            if (overwriteAll || string.IsNullOrEmpty(base.Format))
-            {
-                base.Format = ProposedFormat;
-            }
-            EnableProposed = false;
-        }
-
-        public bool RenameFile(string newName)
-        {
-            if (!IsLinked || !EditMode.IsLocalComic())
-            {
-                return false;
-            }
-            try
-            {
-                newName = FileUtility.MakeValidFilename(newName);
-                string text = Path.Combine(FileDirectory, newName + Path.GetExtension(FilePath));
-                if (string.Equals(FilePath, text, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-                File.Move(FilePath, text);
-                FilePath = text;
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        public ComicBookNavigator CreateNavigator()
-        {
-            try
-            {
-                ComicBookNavigator comicBookNavigator = new ComicBookNavigator(this);
-                switch (base.Manga)
-                {
-                    case MangaYesNo.Unknown:
-                        comicBookNavigator.RightToLeftReading = YesNo.Unknown;
-                        break;
-                    case MangaYesNo.No:
-                    case MangaYesNo.Yes:
-                        comicBookNavigator.RightToLeftReading = YesNo.No;
-                        break;
-                    case MangaYesNo.YesAndRightToLeft:
-                        comicBookNavigator.RightToLeftReading = YesNo.Yes;
-                        break;
-                }
-                return comicBookNavigator;
-            }
-            catch
-            {
-                return null;
             }
         }
 
@@ -2303,119 +1929,6 @@ namespace cYo.Projects.ComicRack.Engine
             {
             }
             return null;
-        }
-
-        public void CopyDataFrom(ComicBook data, IEnumerable<string> properties)
-        {
-            Type type = data.GetType();
-            foreach (string property2 in properties)
-            {
-                try
-                {
-                    if (property2.StartsWith("{"))
-                    {
-                        string key = property2.Substring(1, property2.Length - 2);
-                        SetCustomValue(key, data.GetCustomValue(key));
-                    }
-                    else
-                    {
-                        PropertyInfo property = type.GetProperty(property2);
-                        property.SetValue(this, property.GetValue(data, null), null);
-                    }
-                }
-                catch
-                {
-                }
-            }
-        }
-
-        public bool IsDefaultValue(string property)
-        {
-            PropertyInfo property2 = GetType().GetProperty(property);
-            return object.Equals(property2.GetValue(Default, null), property2.GetValue(this, null));
-        }
-
-        public void ValidateData()
-        {
-            TrimExcessPageInfo();
-            if (!FileIsMissing && FileCreationTime == DateTime.MinValue)
-            {
-                try
-                {
-                    FileCreationTime = File.GetCreationTimeUtc(FilePath);
-                }
-                catch (Exception)
-                {
-                }
-            }
-        }
-
-        public void UpdateDynamicPageCount(bool refresh, IProgressState ps = null)
-        {
-            try
-            {
-                using (ImageProvider imageProvider = Providers.Readers.CreateSourceProvider(FilePath))
-                {
-                    IDynamicImages dynamicImages = imageProvider as IDynamicImages;
-                    if (dynamicImages != null)
-                    {
-                        dynamicImages.RefreshMode = refresh;
-                    }
-                    if (ps != null)
-                    {
-                        imageProvider.ImageReady += delegate (object s, ImageIndexReadyEventArgs e)
-                        {
-                            ps.ProgressAvailable = base.PageCount > 0;
-                            if (ps.ProgressAvailable)
-                            {
-                                ps.ProgressPercentage = 100 * e.ImageNumber / base.PageCount;
-                            }
-                        };
-                    }
-                    imageProvider.Open(async: false);
-                    NewPages = Math.Max(imageProvider.Count - base.PageCount, 0);
-                }
-            }
-            catch (Exception)
-            {
-            }
-        }
-
-        public bool WriteInfoToFile(IComicUpdateSettings settings, bool withRefreshFileProperties = true)
-        {
-            bool success = false;
-            if (!EditMode.IsLocalComic())
-                return false;
-
-            FileInfo fileInfo = new FileInfo(FilePath);
-            if (!fileInfo.Exists || fileInfo.IsReadOnly)
-                return false;
-
-            using (ImageProvider imageProvider = CreateImageProvider())
-            {
-                IInfoStorage infoStorage = imageProvider as IInfoStorage;
-                if (infoStorage == null)
-                    return false;
-
-                EventHandler<IO.Provider.ErrorEventArgs> handler = (object s, IO.Provider.ErrorEventArgs e) => OnWriteError(e.Message);
-                infoStorage.Error += handler;
-
-                try
-                {
-                    bool updateComicBook = settings.UpdateComicBookFiles;
-                    ComicInfo info = updateComicBook ? this : GetInfo();
-                    success = infoStorage.StoreInfo(info);
-                    FileInfoRetrieved = true;
-                }
-                finally
-                {
-                    infoStorage.Error -= handler;
-                }
-            }
-            if (withRefreshFileProperties)
-                RefreshFileProperties();
-
-            return success;
         }
 
         public void ResetInfoRetrieved()
@@ -2505,11 +2018,6 @@ namespace cYo.Projects.ComicRack.Engine
                 }
             }
             FileInfoRetrieved = true;
-        }
-
-        public void RefreshInfoFromFile()
-        {
-            RefreshInfoFromFile(RefreshInfoOptions.GetFastPageCount);
         }
 
         public string CreateFileHash()
@@ -2696,11 +2204,6 @@ namespace cYo.Projects.ComicRack.Engine
             return XmlUtility.Load<ComicBook>(stream, compressed: false);
         }
 
-        public static ComicBook DeserializeFull(string file)
-        {
-            return XmlUtility.Load<ComicBook>(file, compressed: false);
-        }
-
         public override void Serialize(Stream outStream)
         {
             try
@@ -2730,16 +2233,6 @@ namespace cYo.Projects.ComicRack.Engine
 
                 throw;
             }
-        }
-
-        public void SerializeFull(Stream stream)
-        {
-            XmlUtility.Store(stream, this, compressed: false);
-        }
-
-        public void SerializeFull(string file)
-        {
-            XmlUtility.Store(file, this, compressed: false);
         }
 
         public static string FormatPages(int pages)
@@ -2927,28 +2420,6 @@ namespace cYo.Projects.ComicRack.Engine
                    select pi.Name;
         }
 
-        public static IEnumerable<string> GetWritableStringProperties()
-        {
-            return GetProperties(onlyWritable: true, typeof(string));
-        }
-
-        public static IDictionary<string, string> GetTranslatedWritableStringProperties()
-        {
-            TR tr = TR.Load("Columns");
-            return GetWritableStringProperties().ToDictionary((string s) => tr[s].PascalToSpaced());
-        }
-
-        public static IEnumerable<PropertyInfo> GetXmlWritableProperties(Type type)
-        {
-            return type
-                .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                .Where(p =>
-                    p.CanWrite &&
-                    p.GetSetMethod() != null &&
-                    !p.IsDefined(typeof(XmlIgnoreAttribute), inherit: false)
-                );
-        }
-
         public static bool MapPropertyName(string propName, out string newName, ComicValueType cvt)
         {
             string text = propName.ToLower();
@@ -2993,27 +2464,6 @@ namespace cYo.Projects.ComicRack.Engine
                 newName = propName;
                 return true;
             }
-        }
-
-        public static bool IsDefaultPropertyValue(object value)
-        {
-            if (value == null)
-            {
-                return true;
-            }
-            if (value is string)
-            {
-                return string.IsNullOrEmpty((string)value);
-            }
-            if (value is int || value is double || value is float)
-            {
-                return (int)value == -1;
-            }
-            if (value is DateTime)
-            {
-                return (DateTime)value == DateTime.MinValue;
-            }
-            return false;
         }
 
         protected virtual void OnParseFilePath()

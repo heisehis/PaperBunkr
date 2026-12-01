@@ -117,11 +117,5 @@ namespace cYo.Projects.ComicRack.Engine.IO.Provider.Readers
             string[] ignore = { ".DS_Store\\", "__MACOSX\\" };
             return ignore.Any(item => file.Contains(item));
         }
-
-        private static bool IsFileTooSmall(long size)
-        {
-            long minSize = 256;
-            return size < minSize;
-        }
     }
 }

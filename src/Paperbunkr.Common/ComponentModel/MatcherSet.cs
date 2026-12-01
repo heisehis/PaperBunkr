@@ -22,19 +22,9 @@ namespace cYo.Common.ComponentModel
 			Add(matcher, MatcherMode.And, not);
 		}
 
-		public void AndNot(IMatcher<T> matcher)
-		{
-			And(matcher, not: true);
-		}
-
 		public void Or(IMatcher<T> matcher, bool not = false)
 		{
 			Add(matcher, MatcherMode.Or, not);
-		}
-
-		public void OrNot(IMatcher<T> matcher)
-		{
-			Or(matcher, not: true);
 		}
 
 		public void And(IEnumerable<IMatcher<T>> em, bool not)
@@ -50,22 +40,12 @@ namespace cYo.Common.ComponentModel
 			And(em, not: false);
 		}
 
-		public void AndNot(IEnumerable<IMatcher<T>> em)
-		{
-			And(em, not: true);
-		}
-
 		public void Or(IEnumerable<IMatcher<T>> em, bool not = false)
 		{
 			foreach (IMatcher<T> item in em)
 			{
 				Or(item, not);
 			}
-		}
-
-		public void OrNot(IEnumerable<IMatcher<T>> em)
-		{
-			Or(em, not: true);
 		}
 
 		public IEnumerable<T> Match(IEnumerable<T> items)

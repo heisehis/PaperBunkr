@@ -103,27 +103,6 @@ namespace cYo.Common.Localize
 			}
 		}
 
-		public HashSet<TREntry> CreateSet()
-		{
-			HashSet<TREntry> hashSet = new HashSet<TREntry>();
-			foreach (TR value in base.Values)
-			{
-				hashSet.AddRange(value.Texts);
-			}
-			return hashSet;
-		}
-
-		public void SaveAllText(string path)
-		{
-			using (StreamWriter streamWriter = File.CreateText(path))
-			{
-				foreach (TREntry item in CreateSet())
-				{
-					streamWriter.WriteLine(item.Text);
-				}
-			}
-		}
-
 		public void Update(TRDictionary newPack)
 		{
 			string[] array = base.Keys.ToArray();
@@ -151,34 +130,6 @@ namespace cYo.Common.Localize
 					value.Texts.Update(tR.Texts);
 				}
 			}
-		}
-
-		public float CompletionPercent(TRDictionary newPack)
-		{
-			int num = 0;
-			int num2 = 0;
-			foreach (string key in newPack.Keys)
-			{
-				TR tR = newPack[key];
-				num += tR.Texts.Count;
-				if (!TryGetValue(key, out var value))
-				{
-					continue;
-				}
-				foreach (TREntry text in tR.Texts)
-				{
-					TREntry tREntry = value.Texts[text.Key];
-					if (tREntry != null && tREntry.Comment == text.Comment)
-					{
-						num2++;
-					}
-				}
-			}
-			if (num != 0)
-			{
-				return 100f * (float)num2 / (float)num;
-			}
-			return 100f;
 		}
 
 		public TR Load(string name, CultureInfo culture)
@@ -236,13 +187,6 @@ namespace cYo.Common.Localize
 			{
 				return tRInfo;
 			}
-		}
-
-		public IEnumerable<TRInfo> GetLanguageInfos()
-		{
-			return from tri in CultureInfo.GetCultures(CultureTypes.AllCultures).Select(GetLanguageInfo)
-				where tri != null
-				select tri;
 		}
 
 		public static TR LoadFile(IVirtualFolder folder, string name, CultureInfo culture)

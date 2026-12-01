@@ -126,26 +126,9 @@ namespace cYo.Common.Drawing
 			return result;
 		}
 
-		public static RectangleF ToRectangle(this SizeF size, RectangleF targetBounds, RectangleScaleMode mode = RectangleScaleMode.Center)
-		{
-			RectangleF result = size.ToRectangle(targetBounds.Size, mode);
-			result.Offset(targetBounds.Location);
-			return result;
-		}
-
 		public static Rectangle ToRectangle(this Size size, Size targetSize, RectangleScaleMode mode = RectangleScaleMode.Center)
 		{
 			return Rectangle.Truncate(((SizeF)size).ToRectangle((SizeF)targetSize, mode));
-		}
-
-		public static Rectangle ToRectangle(this Size size, Rectangle targetBounds, RectangleScaleMode mode = RectangleScaleMode.Center)
-		{
-			return Rectangle.Truncate(((SizeF)size).ToRectangle((RectangleF)targetBounds, mode));
-		}
-
-		public static Rectangle Align(this Size size, Rectangle bounds, ContentAlignment alignment)
-		{
-			return size.ToRectangle().Align(bounds, alignment);
 		}
 
 		public static Size Rotate(this Size size, ImageRotation rotation)

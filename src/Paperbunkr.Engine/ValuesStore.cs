@@ -54,11 +54,6 @@ namespace cYo.Projects.ComicRack.Engine
 			return this;
 		}
 
-		public IEnumerable<StringPair> GetValues()
-		{
-			return lookup.Keys.Select((string key) => new StringPair(key, lookup[key]));
-		}
-
 		public override string ToString()
 		{
 			if (lookup.Keys.Count == 0)

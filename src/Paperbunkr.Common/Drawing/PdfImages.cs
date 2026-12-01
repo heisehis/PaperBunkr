@@ -123,19 +123,6 @@ namespace cYo.Common.Drawing
 			PageCount = 0;
 		}
 
-		public Bitmap GetPage(int page, int dpi)
-		{
-			byte[] pageData = GetPageData(page, dpi);
-			try
-			{
-				return (pageData == null) ? null : ((Bitmap)Image.FromStream(new MemoryStream(pageData), useEmbeddedColorManagement: false));
-			}
-			catch (Exception)
-			{
-				return null;
-			}
-		}
-
 		public byte[] GetPageData(int page, int dpi)
 		{
 			if (page >= PageCount)

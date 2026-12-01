@@ -76,18 +76,6 @@ namespace cYo.Common.Win32
 			public static extern int DeleteFile(string filename);
 		}
 
-		public static StreamWriter AppendText(string path, string stream)
-		{
-			SafeFileHandle safeFileHandle = NativeMethods.CreateFile(path + ":" + stream, NativeMethods.GENERIC_READ | NativeMethods.GENERIC_WRITE, 1u, IntPtr.Zero, NativeMethods.OPEN_ALWAYS, 0u, IntPtr.Zero);
-			NativeMethods.SetFilePointer(safeFileHandle, 0, 0, 2u);
-			if (safeFileHandle.IsInvalid)
-			{
-				throw new FileNotFoundException("Unable to open stream: " + stream + " in file: " + path + ".", path);
-			}
-			FileStream stream2 = new FileStream(safeFileHandle, FileAccess.Write);
-			return new StreamWriter(stream2);
-		}
-
 		public static FileStream Create(string path, string stream)
 		{
 			SafeFileHandle handle = NativeMethods.CreateFile(path + ":" + stream, NativeMethods.GENERIC_READ | NativeMethods.GENERIC_WRITE, 0u, IntPtr.Zero, NativeMethods.CREATE_ALWAYS, 0u, IntPtr.Zero);
@@ -121,16 +109,6 @@ namespace cYo.Common.Win32
 			return new FileStream(safeFileHandle, FileAccess.ReadWrite);
 		}
 
-		public static FileStream OpenRead(string path, string stream)
-		{
-			SafeFileHandle safeFileHandle = NativeMethods.CreateFile(path + ":" + stream, NativeMethods.GENERIC_READ, 1u, IntPtr.Zero, NativeMethods.OPEN_EXISTING, 0u, IntPtr.Zero);
-			if (safeFileHandle.IsInvalid)
-			{
-				throw new FileNotFoundException("Unable to open stream: " + stream + " in file: " + path + ".", path);
-			}
-			return new FileStream(safeFileHandle, FileAccess.Read);
-		}
-
 		public static StreamReader OpenText(string path, string stream)
 		{
 			SafeFileHandle safeFileHandle = NativeMethods.CreateFile(path + ":" + stream, NativeMethods.GENERIC_READ, 1u, IntPtr.Zero, NativeMethods.OPEN_EXISTING, 0u, IntPtr.Zero);
@@ -140,16 +118,6 @@ namespace cYo.Common.Win32
 			}
 			FileStream stream2 = new FileStream(safeFileHandle, FileAccess.Read);
 			return new StreamReader(stream2);
-		}
-
-		public static FileStream OpenWrite(string path, string stream)
-		{
-			SafeFileHandle safeFileHandle = NativeMethods.CreateFile(path + ":" + stream, NativeMethods.GENERIC_READ | NativeMethods.GENERIC_WRITE, 0u, IntPtr.Zero, NativeMethods.OPEN_EXISTING, 0u, IntPtr.Zero);
-			if (safeFileHandle.IsInvalid)
-			{
-				throw new FileNotFoundException("Unable to open stream: " + stream + " in file: " + path + ".", path);
-			}
-			return new FileStream(safeFileHandle, FileAccess.ReadWrite);
 		}
 
 		public static void Delete(string path, string stream)
@@ -166,50 +134,6 @@ namespace cYo.Common.Win32
 			using (SafeFileHandle safeFileHandle = NativeMethods.CreateFile(path + ":" + stream, NativeMethods.GENERIC_READ, 1u, IntPtr.Zero, NativeMethods.OPEN_EXISTING, 0u, IntPtr.Zero))
 			{
 				return !safeFileHandle.IsInvalid;
-			}
-		}
-
-		public static IEnumerable<string> GetStreams(string path)
-		{
-			using (SafeFileHandle safeFileHandle = NativeMethods.CreateFile(path, NativeMethods.GENERIC_READ, 1u, IntPtr.Zero, NativeMethods.OPEN_EXISTING, 0u, IntPtr.Zero))
-			{
-				if (safeFileHandle.IsInvalid)
-				{
-					throw new FileNotFoundException("Unable to open file: " + path + ".", path);
-				}
-				NativeMethods.WIN32_STREAM_ID streamID = default(NativeMethods.WIN32_STREAM_ID);
-				int num = Marshal.SizeOf((object)streamID);
-				int numberOfBytesRead = 0;
-				int context = 0;
-				List<string> list = new List<string>();
-				while (NativeMethods.BackupRead(safeFileHandle, ref streamID, num, ref numberOfBytesRead, abort: false, processSecurity: false, ref context))
-				{
-					if (numberOfBytesRead == num && streamID.StreamNameSize > 0)
-					{
-						numberOfBytesRead = 0;
-						IntPtr intPtr = Marshal.AllocHGlobal(streamID.StreamNameSize);
-						try
-						{
-							NativeMethods.BackupRead(safeFileHandle, intPtr, streamID.StreamNameSize, ref numberOfBytesRead, abort: false, processSecurity: false, ref context);
-							char[] array = new char[streamID.StreamNameSize];
-							Marshal.Copy(intPtr, array, 0, streamID.StreamNameSize);
-							string text = new string(array);
-							text = text.Substring(1, text.IndexOf(":", 1) - 1);
-							list.Add(text);
-						}
-						finally
-						{
-							Marshal.FreeHGlobal(intPtr);
-						}
-					}
-					int low = 0;
-					int high = 0;
-					if (!NativeMethods.BackupSeek(safeFileHandle, streamID.Size.LowPart, streamID.Size.HighPart, ref low, ref high, ref context))
-					{
-						break;
-					}
-				}
-				return list;
 			}
 		}
 	}

@@ -91,14 +91,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			return Insert(bookIds.Count, comicBook);
 		}
 
-		public void AddRange(IEnumerable<ComicBook> books)
-		{
-			books.ForEach(delegate(ComicBook b)
-			{
-				Add(b);
-			});
-		}
-
 		public int Insert(int index, ComicBook comicBook)
 		{
 			int num = bookIds.IndexOf(comicBook.Id);
@@ -149,88 +141,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 				books.Add(b);
 			});
 			return true;
-		}
-
-		public static ComicIdListItem CreateFromReadingList(ComicBookCollection library, IEnumerable<ComicReadingListItem> readingItems, IList<ComicBook> booksToAdd = null, Func<int, bool> progress = null)
-		{
-			ComicIdListItem comicIdListItem = new ComicIdListItem();
-			int num = readingItems.Count();
-			int num2 = 0;
-			foreach (ComicReadingListItem crli in readingItems)
-			{
-				if (progress != null && !progress(num2++ * 100 / num))
-				{
-					return null;
-				}
-				ComicBook comicBook = library[crli.Id];
-				if (comicBook != null)
-				{
-					comicIdListItem.BookIds.Add(comicBook.Id);
-					continue;
-				}
-				if (!string.IsNullOrEmpty(crli.FileName))
-				{
-					comicBook = library.FindItemByFileName(crli.FileName);
-					if (comicBook != null)
-					{
-						comicIdListItem.BookIds.Add(comicBook.Id);
-						continue;
-					}
-				}
-				crli.SetFileNameInfo();
-				IEnumerable<ComicBook> enumerable = library.Where((ComicBook ci) => ci.ShadowNumber == crli.Number && ComicInfo.SeriesEquals(ci.ShadowSeries, crli.Series, CompareSeriesOptions.None));
-				if (enumerable.Count() == 0)
-				{
-					enumerable = library.Where((ComicBook ci) => ci.ShadowNumber == crli.Number && ComicInfo.SeriesEquals(ci.ShadowSeries, crli.Series, CompareSeriesOptions.IgnoreVolumeInName));
-				}
-				if (enumerable.Count() == 0)
-				{
-					enumerable = library.Where((ComicBook ci) => ci.ShadowNumber == crli.Number && ComicInfo.SeriesEquals(ci.ShadowSeries, crli.Series, CompareSeriesOptions.IgnoreVolumeInName | CompareSeriesOptions.StripDown));
-				}
-				if (enumerable.Count() > 1)
-				{
-					IEnumerable<ComicBook> enumerable2 = enumerable;
-					enumerable = enumerable2.Where((ComicBook ci) => Math.Abs(ci.ShadowYear - crli.Year) <= 1);
-					if (enumerable.Count() == 0)
-					{
-						enumerable = enumerable2;
-					}
-				}
-				if (enumerable.Count() > 1)
-				{
-					IEnumerable<ComicBook> enumerable3 = enumerable;
-					enumerable = enumerable3.Where((ComicBook ci) => ci.ShadowVolume == crli.Volume);
-					if (enumerable.Count() == 0)
-					{
-						enumerable = enumerable3;
-					}
-				}
-				if (enumerable.Count() > 1 && !string.IsNullOrEmpty(crli.Format))
-				{
-					IEnumerable<ComicBook> enumerable4 = enumerable;
-					enumerable = enumerable4.Where((ComicBook ci) => string.Compare(ci.ShadowFormat, crli.Format, StringComparison.OrdinalIgnoreCase) == 0);
-					if (enumerable.Count() == 0)
-					{
-						enumerable = enumerable4;
-					}
-				}
-				comicBook = enumerable.FirstOrDefault();
-				if (comicBook == null)
-				{
-					comicBook = new ComicBook
-					{
-						AddedTime = DateTime.Now,
-						Series = crli.Series,
-						Number = crli.Number,
-						Volume = crli.Volume,
-						Year = crli.Year,
-						Format = crli.Format
-					};
-					booksToAdd?.Add(comicBook);
-				}
-				comicIdListItem.BookIds.Add(comicBook.Id);
-			}
-			return comicIdListItem;
 		}
 	}
 }

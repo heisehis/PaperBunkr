@@ -228,19 +228,9 @@ namespace cYo.Common.Collections
 			return itemLock;
 		}
 
-		public IItemLock<T> LockItem(K key, bool dontUpdateAccess)
-		{
-			return LockItem(key, null, dontUpdateAccess);
-		}
-
 		public IItemLock<T> LockItem(K key, Func<K, T> create)
 		{
 			return LockItem(key, create, dontUpdateAccess: false);
-		}
-
-		public IItemLock<T> LockItem(K key, T data)
-		{
-			return LockItem(key, (K k) => data);
 		}
 
 		public bool IsCached(K key)
@@ -260,14 +250,6 @@ namespace cYo.Common.Collections
 			}
 		}
 
-		public bool IsCaching(K key)
-		{
-			using (ReadLock())
-			{
-				return pending.ContainsKey(key);
-			}
-		}
-
 		public void RemoveItem(K key, bool evenWhenLocked)
 		{
 			CacheItem cacheItem = RemoveItemInternal(key, evenWhenLocked);
@@ -280,28 +262,6 @@ namespace cYo.Common.Collections
 		public void RemoveItem(K key)
 		{
 			RemoveItem(key, evenWhenLocked: false);
-		}
-
-		public void UpdateKeys(Func<K, bool> select, Action<K> update)
-		{
-			using (WriteLock())
-			{
-				foreach (K item in cache.Keys.ToArray().Where(select))
-				{
-					CacheItem value = cache[item];
-					cache.Remove(item);
-					update(item);
-					cache.Add(item, value);
-				}
-			}
-		}
-
-		public void RemoveKeys(Func<K, bool> select)
-		{
-			using (WriteLock())
-			{
-				cache.Keys.ToArray().Where(select).ForEach(RemoveItem);
-			}
 		}
 
 		public K[] GetKeys()

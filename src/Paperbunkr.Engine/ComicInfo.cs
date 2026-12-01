@@ -898,15 +898,6 @@ namespace cYo.Projects.ComicRack.Engine
 			}
 		}
 
-		public void UpdatePageType(ComicPageInfo cpi, ComicPageType value)
-		{
-			int num = Pages.IndexOf(cpi);
-			if (num >= 0)
-			{
-				UpdatePageType(num, value);
-			}
-		}
-
 		public void UpdatePageRotation(int page, ImageRotation value)
 		{
 			ComicPageInfo page2 = GetPage(page, add: true);
@@ -915,15 +906,6 @@ namespace cYo.Projects.ComicRack.Engine
 				page2.Rotation = value;
 				Pages[page] = page2;
 				FirePageChanged(page);
-			}
-		}
-
-		public void UpdatePageRotation(ComicPageInfo cpi, ImageRotation value)
-		{
-			int num = Pages.IndexOf(cpi);
-			if (num >= 0)
-			{
-				UpdatePageRotation(num, value);
 			}
 		}
 
@@ -948,53 +930,6 @@ namespace cYo.Projects.ComicRack.Engine
 				cachedBookmarkCount = -1;
 				FirePageChanged(page);
 			}
-		}
-
-		public void SetPages(IEnumerable<ComicPageInfo> comicPages)
-		{
-			using (ItemMonitor.Lock(Pages))
-			{
-				if (Pages.SequenceEqual(comicPages))
-				{
-					return;
-				}
-				Pages.Clear();
-				Pages.AddRange(comicPages);
-				cachedBookmarkCount = -1;
-			}
-			FirePageChanged(-1);
-		}
-
-		public void UpdatePageSize(int page, int width, int height)
-		{
-			ComicPageInfo page2 = GetPage(page, add: true);
-			if (page2.ImageHeight != height || page2.ImageWidth != width)
-			{
-				page2.ImageHeight = height;
-				page2.ImageWidth = width;
-				Pages[page] = page2;
-				FirePageChanged(page, updateComicInfo: false);
-			}
-		}
-
-		public void UpdatePageFileSize(int page, int size)
-		{
-			ComicPageInfo page2 = GetPage(page, add: true);
-			if (page2.ImageFileSize != size)
-			{
-				page2.ImageFileSize = size;
-				Pages[page] = page2;
-				FirePageChanged(page, updateComicInfo: false);
-			}
-		}
-
-		public int TranslatePageToImageIndex(int page)
-		{
-			if (page < 0)
-			{
-				return page;
-			}
-			return GetPage(page).ImageIndex;
 		}
 
 		public int TranslateImageIndexToPage(int imageIndex)
@@ -1037,61 +972,10 @@ namespace cYo.Projects.ComicRack.Engine
 			return GetPage(page);
 		}
 
-		public ComicPageInfo GetPageByImageIndex(int imageIndex)
-		{
-			ComicPageInfo result = Pages.FindByImageIndex(imageIndex);
-			if (result.IsEmpty)
-			{
-				return GetPage(imageIndex);
-			}
-			return result;
-		}
-
 		public IEnumerable<ComicPageInfo> GetPageList()
 		{
 			return from n in Enumerable.Range(0, PageCount)
 				select GetPage(n);
-		}
-
-		public void MovePages(int position, IEnumerable<ComicPageInfo> pages)
-		{
-			using (ItemMonitor.Lock(Pages))
-			{
-				foreach (ComicPageInfo page in Pages)
-				{
-					if (Pages.IndexOf(page) == -1)
-					{
-						for (int i = Count; i < page.ImageIndex - 1; i++)
-						{
-							Pages.Add(new ComicPageInfo(i));
-						}
-						Pages.Add(page);
-					}
-				}
-				foreach (ComicPageInfo page2 in pages)
-				{
-					int num = Pages.IndexOf(page2);
-					Pages.RemoveAt(num);
-					if (num < position)
-					{
-						position--;
-					}
-					if (position == -1)
-					{
-						Pages.Add(page2);
-						continue;
-					}
-					try
-					{
-						Pages.Insert(position++, page2);
-					}
-					catch
-					{
-						Pages.Add(page2);
-					}
-				}
-			}
-			FirePageChanged(-1);
 		}
 
 		public void ResetPageSequence()
@@ -1100,49 +984,6 @@ namespace cYo.Projects.ComicRack.Engine
 			{
 				pages.ResetPageSequence();
 				FirePageChanged(-1);
-			}
-		}
-
-		public void SortPages(Comparison<ComicPageInfo> comparison)
-		{
-			if (pages != null)
-			{
-				pages.Sort(comparison);
-				FirePageChanged(-1);
-			}
-		}
-
-		public void TrimExcessPageInfo()
-		{
-			if (pages == null)
-			{
-				return;
-			}
-			if (pages.Count == 0)
-			{
-				pages = null;
-				return;
-			}
-			using (ItemMonitor.Lock(pages))
-			{
-				int num = pages.Count - 1;
-				while (num >= 0 && (num >= PageCount || pages[num].IsDefaultContent(num)))
-				{
-					pages.RemoveAt(num);
-					num--;
-				}
-				pages.TrimExcess();
-			}
-		}
-
-		public void ClearBookmarks()
-		{
-			using (ItemMonitor.Lock(pages))
-			{
-				for (int i = 0; i < pages.Count; i++)
-				{
-					UpdateBookmark(i, string.Empty);
-				}
 			}
 		}
 
@@ -1194,17 +1035,6 @@ namespace cYo.Projects.ComicRack.Engine
 		protected virtual ComicPageInfo OnNewComicPageAdded(ComicPageInfo info)
 		{
 			return info;
-		}
-
-		public void AppendArtistInfo(ComicInfo ci)
-		{
-			Penciller = Penciller.AppendWithSeparator(", ", ci.Penciller);
-			Writer = Writer.AppendWithSeparator(", ", ci.Writer);
-			Inker = Inker.AppendWithSeparator(", ", ci.Inker);
-			Colorist = Colorist.AppendWithSeparator(", ", ci.Colorist);
-			Letterer = Letterer.AppendWithSeparator(", ", ci.Letterer);
-			CoverArtist = CoverArtist.AppendWithSeparator(", ", ci.CoverArtist);
-			Translator = Translator.AppendWithSeparator(", ", ci.Translator);
 		}
 
 		public virtual void SetInfo(ComicInfo ci, bool onlyUpdateEmpty = true, bool updatePages = true)
@@ -1538,11 +1368,6 @@ namespace cYo.Projects.ComicRack.Engine
 			}
 		}
 
-        public string ToXml()
-		{
-			return Encoding.Default.GetString(ToArray());
-		}
-
 		public static string GetYesNoAsText(YesNo yn)
 		{
 			switch (yn)
@@ -1568,27 +1393,6 @@ namespace cYo.Projects.ComicRack.Engine
 		public static string GetYesNoAsText(bool b)
 		{
 			return GetYesNoAsText(b ? YesNo.Yes : YesNo.No);
-		}
-
-		public static bool IsValidCoverKey(string fileKey)
-		{
-			string file = Path.GetFileName(fileKey);
-			return !coverKeyFilter.Any((string f) => file.Contains(f, StringComparison.OrdinalIgnoreCase));
-		}
-
-		public static bool SeriesEquals(string a, string b, CompareSeriesOptions options)
-		{
-			if (options.HasFlag(CompareSeriesOptions.IgnoreVolumeInName))
-			{
-				a = rxVolume.Replace(a, string.Empty).Trim();
-				b = rxVolume.Replace(b, string.Empty).Trim();
-			}
-			if (options.HasFlag(CompareSeriesOptions.StripDown))
-			{
-				a = rxSpecial.Replace(a, string.Empty);
-				b = rxSpecial.Replace(b, string.Empty);
-			}
-			return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 		}
 	}
 }

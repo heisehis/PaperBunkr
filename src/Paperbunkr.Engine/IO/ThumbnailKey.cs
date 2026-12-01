@@ -79,10 +79,5 @@ namespace cYo.Projects.ComicRack.Engine.IO
 				resourceLocation = base.Location;
 			}
 		}
-
-		public static string GetResource(string key, string resource)
-		{
-			return $"{key}:\\\\{resource}";
-		}
 	}
 }

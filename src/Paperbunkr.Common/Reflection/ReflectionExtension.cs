@@ -58,24 +58,9 @@ namespace cYo.Common.Reflection
 			return null;
 		}
 
-		public static T DefaultValue<T>(this MemberInfo member, T v = default(T))
-		{
-			DefaultValueAttribute attribute = member.GetAttribute<DefaultValueAttribute>();
-			if (attribute != null)
-			{
-				return (T)Convert.ChangeType(attribute.Value, typeof(T));
-			}
-			return v;
-		}
-
 		public static object DefaultValue(this MemberInfo member)
 		{
 			return member.GetAttribute<DefaultValueAttribute>()?.Value;
-		}
-
-		public static bool HasDefaultValue(this MemberInfo member)
-		{
-			return member.GetAttribute<DefaultValueAttribute>() != null;
 		}
 
 		public static string Name(this Enum e)

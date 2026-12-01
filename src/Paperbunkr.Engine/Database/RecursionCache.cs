@@ -27,12 +27,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			this[guid] = item;
 			return item;
 		}
-
-        public void RemoveReference(Guid guid)
-        {
-            Items.Remove(guid);
-            Items.Where(cacheItem => cacheItem.Value.ContainsKey(guid)).SafeForEach(x => x.Value.Remove(guid));
-        }
     }
 
     public class RecursionCacheItem : Dictionary<Guid, bool>

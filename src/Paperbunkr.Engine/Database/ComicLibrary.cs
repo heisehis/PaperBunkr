@@ -246,11 +246,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			}
 		}
 
-		private void Item_Changed(object sender, ComicListItemChangedEventArgs e)
-		{
-			OnComicListChanged(e);
-		}
-
 		public void InitializeDefaultLists()
 		{
 			ComicLibraryListItem item = new ComicLibraryListItem(ComicBook.TR["Library", "Library"]);
@@ -331,11 +326,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			OnComicListChanged(new ComicListItemChangedEventArgs(item, changeType));
 		}
 
-		protected void AttachComicLists(ComicListItemCollection comicLists)
-		{
-			this.comicLists = comicLists;
-		}
-
 		private void AddCustomValues(ComicBook book)
 		{
 			if (AddCustomValues(customValues, book) && this.CustomValuesChanged != null)
@@ -396,19 +386,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			}
 		}
 
-		public void CommitComicListCacheChanges(Func<ComicListItem, bool> updatePredicate = null)
-		{
-			if (IsQueryCacheEnabled && ComicLists.Count != 0)
-			{
-				(from cli in ComicLists.GetItems<ComicListItem>(bottomUp: true)
-					where (cli.PendingCacheUpdate || cli.PendingCacheRetrieval) && (updatePredicate == null || updatePredicate(cli))
-					select cli).ForEach(delegate(ComicListItem cli)
-				{
-					cli.CommitCache(block: false);
-				});
-			}
-		}
-
 		public void NotifyDependingComicList(ComicListItem listItem, Action<ComicListItem> action)
 		{
 			comicListItemLookup.Match(listItem.Id).ForEach(delegate(ComicListItem item)
@@ -442,16 +419,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			}
 		}
 
-		public byte[] ToByteArray()
-		{
-			return XmlUtility.Store(this, compressed: true);
-		}
-
-		public static ComicLibrary FromByteArray(byte[] data)
-		{
-			return XmlUtility.Load<ComicLibrary>(data);
-		}
-
 		void IDeserializationCallback.OnDeserialization(object sender)
 		{
 			comicLists.Changed += comicBookLists_Changed;
@@ -459,18 +426,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			{
 				cli.Library = this;
 			});
-		}
-
-		public static ComicLibrary Attach(ComicLibrary library)
-		{
-			ComicLibrary comicLibrary = new ComicLibrary
-			{
-				Name = library.Name,
-				Id = library.Id
-			};
-			comicLibrary.AttachBooks(library.Books);
-			comicLibrary.AttachComicLists(library.ComicLists);
-			return comicLibrary;
 		}
 
 		public static Type[] GetExtraXmlSerializationTypes()
@@ -496,16 +451,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 					result = true;
 					customValues.Add(item);
 				}
-			}
-			return result;
-		}
-
-		public static IEnumerable<string> GetCustomFields(IEnumerable<ComicBook> comicBooks, bool showAll)
-		{
-			HashSet<string> result = new HashSet<string>();
-			foreach (ComicBook comicBook in comicBooks)
-			{
-				AddCustomValues(result, comicBook, showAll);
 			}
 			return result;
 		}

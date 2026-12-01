@@ -268,18 +268,6 @@ namespace cYo.Projects.ComicRack.Engine
 			return false;
 		}
 
-		public string GetStringValue(string propName)
-		{
-			try
-			{
-				return GetType().GetProperty(propName).GetValue(this, null) as string;
-			}
-			catch (Exception)
-			{
-				return string.Empty;
-			}
-		}
-
 		public override bool Equals(object obj)
 		{
 			if (obj == null || !(obj is ComicPageInfo))

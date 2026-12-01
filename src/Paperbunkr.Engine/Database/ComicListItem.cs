@@ -371,11 +371,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 			}
 		}
 
-		public void NotifyCacheRetrieval()
-		{
-			pendingCacheRetrieval = true;
-		}
-
 		public void Notify(Action<ComicListItem> action)
 		{
 			if (!notifyShield)
@@ -744,11 +739,6 @@ namespace cYo.Projects.ComicRack.Engine.Database
 		protected IEnumerable<ComicBook> InvokeGetBooks()
 		{
 			return OnGetBooks();
-		}
-
-		public bool RecursionTest()
-		{
-			return RecursionTest(base.Id, ignoreSelfTest: true);
 		}
 
 		public bool RecursionTest(ComicListItem test)

@@ -13,10 +13,5 @@ namespace cYo.Common.Compression.SevenZip
 		{
 			return base.BaseStream.Read(data, 0, size);
 		}
-
-		public long GetSize()
-		{
-			return base.BaseStream.Length;
-		}
 	}
 }

@@ -30,16 +30,6 @@ namespace cYo.Common.Drawing
 			return new Rectangle(location, new Size(point.X - location.X, point.Y - location.Y));
 		}
 
-		public static Point Multiply(this Point point, int mx, int my)
-		{
-			return new Point(point.X * mx, point.Y * my);
-		}
-
-		public static PointF Multiply(this PointF point, float mx, float my)
-		{
-			return new PointF(point.X * mx, point.Y * my);
-		}
-
 		public static Point Add(this Point a, Point b)
 		{
 			return new Point(a.X + b.X, a.Y + b.Y);

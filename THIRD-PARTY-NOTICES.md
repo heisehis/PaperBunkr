@@ -24,7 +24,6 @@ end; the other licenses are linked to their official text.
 - **NetSparkle** (NetSparkleUpdater): copyright © the NetSparkle contributors.
 - **SharpCompress**: copyright © Adam Hathcock.
 - **SharpZipLib**: copyright © SharpZipLib Contributors.
-- **DynamicExpresso**: copyright © Davide Icardi.
 - **ImageHash** (CoenM.ImageSharp.ImageHash): by coenm and contributors.
 - **MySqlConnector**: copyright © Bradley Grainger.
 - **Makaretu.Dns.Multicast.New** (mDNS): copyright © Richard Schneider, jdomnitz.

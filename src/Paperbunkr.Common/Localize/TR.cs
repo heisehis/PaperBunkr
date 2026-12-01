@@ -194,10 +194,5 @@ namespace cYo.Common.Localize
 		{
 			return LanguageResources.Load(name);
 		}
-
-		public static IEnumerable<TRInfo> GetLanguageInfos()
-		{
-			return LanguageResources.GetLanguageInfos();
-		}
 	}
 }

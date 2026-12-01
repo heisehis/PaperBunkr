@@ -1,0 +1,339 @@
+<!--
+  The mobile shell's control families (plan step 1.4). The desktop's shared families (src/Paperbunkr.App/Styles/Controls.axaml) live
+  in the desktop app and can't be referenced, so these mirror their names and rules from the same tokens: type classes, tokens only,
+  DynamicResource radii, the 4 px grid, motion by role. Views use these classes and never restyle them locally.
+
+  Hit area vs. visual (design §4): a family button's template is a transparent, hit-tested Panel of at least PbTouchTarget (48 dp)
+  holding the visible chrome (Border#PART_Chrome) at the desktop size: PbControlHeight 28, PbPrimaryHeight 40 for the primary and
+  danger (main) actions, a 28 dp square for icon buttons. State styles target the chrome, never the hit area.
+
+  Motion: press = Acknowledge (colour on PbMotionAcknowledge, scale(0.97) on PbMotionAcknowledgeMove; rows and tab items colour only,
+  like the desktop's compact families). Sheets and confirm cards = Reveal (fade + rise on open; close is instant). Android's "Remove
+  animations" puts .motionReduced on the shell (MainView), which removes every movement below so surfaces only fade.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Paperbunkr.Mobile.Controls">
+
+  <!-- ================================================================ type: the desktop's pbText* classes -->
+  <Style Selector="TextBlock.pbTextHeading">
+    <Setter Property="FontSize" Value="{DynamicResource PbFontSizeHeading}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.pbTextTitle">
+    <Setter Property="FontSize" Value="{DynamicResource PbFontSizeTitle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.pbTextSection">
+    <Setter Property="FontSize" Value="{DynamicResource PbFontSizeSection}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.pbTextBody">
+    <Setter Property="FontSize" Value="{DynamicResource PbFontSizeBody}" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.pbTextMeta">
+    <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMeta}" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.pbTextCaption">
+    <Setter Property="FontSize" Value="{DynamicResource PbFontSizeCaption}" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.pbTextOverline">
+    <Setter Property="FontSize" Value="{DynamicResource PbFontSizeOverline}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+  </Style>
+  <!-- Text inside a family button takes the button's size from here, not from a local FontSize. -->
+  <Style Selector="Button.primary, Button.secondary, Button.ghost, Button.danger, Button.filterChip, CheckBox">
+    <Setter Property="FontSize" Value="{DynamicResource PbFontSizeBody}" />
+  </Style>
+
+  <!-- ================================================================ icons -->
+  <Style Selector="controls|PbIcon">
+    <Setter Property="Size" Value="{StaticResource PbIconSizeLg}" />
+  </Style>
+  <Style Selector="controls|PbIcon.inline">
+    <Setter Property="Size" Value="{StaticResource PbIconSizeInline}" />
+  </Style>
+  <Style Selector="controls|PbIcon.hero">
+    <Setter Property="Size" Value="{StaticResource PbIconSizeXl}" />
+  </Style>
+
+  <!-- ================================================================ buttons: one template, chrome inside a 48 dp hit area -->
+  <Style Selector="Button.primary, Button.secondary, Button.ghost, Button.danger, Button.iconButton, Button.filterChip">
+    <Setter Property="MinHeight" Value="{StaticResource PbTouchTarget}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border x:Name="PART_Chrome" VerticalAlignment="Center" Height="{StaticResource PbControlHeight}"
+                  Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+            <Border.Transitions>
+              <Transitions>
+                <BrushTransition Property="Background" Duration="{StaticResource PbMotionAcknowledge}" Easing="{StaticResource PbMotionMoveEase}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource PbMotionAcknowledgeMove}" Easing="{StaticResource PbMotionMoveEase}" />
+              </Transitions>
+            </Border.Transitions>
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Foreground="{TemplateBinding Foreground}" />
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.primary /template/ Border#PART_Chrome, Button.danger /template/ Border#PART_Chrome">
+    <Setter Property="Height" Value="{StaticResource PbPrimaryHeight}" />
+  </Style>
+  <Style Selector="Button.primary, Button.danger">
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PbPrimaryTextBrush}" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+  </Style>
+  <Style Selector="Button.primary:pressed /template/ Border#PART_Chrome">
+    <Setter Property="Background" Value="{DynamicResource PbAccentTextBrush}" />
+  </Style>
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{DynamicResource PbDangerBrush}" />
+  </Style>
+  <Style Selector="Button.secondary">
+    <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+  </Style>
+  <Style Selector="Button.secondary:pressed /template/ Border#PART_Chrome, Button.ghost:pressed /template/ Border#PART_Chrome, Button.iconButton:pressed /template/ Border#PART_Chrome">
+    <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+  </Style>
+  <Style Selector="Button.ghost">
+    <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+  </Style>
+  <Style Selector="Button.iconButton">
+    <Setter Property="MinWidth" Value="{StaticResource PbTouchTarget}" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="Button.iconButton /template/ Border#PART_Chrome">
+    <Setter Property="Width" Value="{StaticResource PbControlHeight}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.filterChip">
+    <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusChip}" />
+  </Style>
+  <Style Selector="Button.filterChip.active">
+    <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+  </Style>
+  <Style Selector="Button.primary:pressed /template/ Border#PART_Chrome, Button.secondary:pressed /template/ Border#PART_Chrome,
+                   Button.ghost:pressed /template/ Border#PART_Chrome, Button.danger:pressed /template/ Border#PART_Chrome,
+                   Button.iconButton:pressed /template/ Border#PART_Chrome, Button.filterChip:pressed /template/ Border#PART_Chrome">
+    <Setter Property="RenderTransform" Value="scale(0.97)" />
+  </Style>
+  <Style Selector="Button.primary:disabled /template/ Border#PART_Chrome, Button.secondary:disabled /template/ Border#PART_Chrome,
+                   Button.ghost:disabled /template/ Border#PART_Chrome, Button.danger:disabled /template/ Border#PART_Chrome,
+                   Button.iconButton:disabled /template/ Border#PART_Chrome, Button.filterChip:disabled /template/ Border#PART_Chrome">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- ================================================================ list row: full-width, 48 dp minimum, colour-only press -->
+  <Style Selector="Button.listRow">
+    <Setter Property="MinHeight" Value="{StaticResource PbTouchTarget}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="PART_Chrome" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Border.Transitions>
+            <Transitions>
+              <BrushTransition Property="Background" Duration="{StaticResource PbMotionAcknowledge}" Easing="{StaticResource PbMotionMoveEase}" />
+            </Transitions>
+          </Border.Transitions>
+          <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Foreground="{TemplateBinding Foreground}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.listRow:pressed /template/ Border#PART_Chrome">
+    <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+  </Style>
+
+  <!-- ================================================================ tab bar item: icon over caption, colour-only selection -->
+  <Style Selector="Button.tabBarItem">
+    <Setter Property="MinHeight" Value="{StaticResource PbTabBarHeight}" />
+    <Setter Property="MinWidth" Value="{StaticResource PbTouchTarget}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalAlignment="Center"
+                            VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Foreground" Duration="{StaticResource PbMotionAcknowledge}" Easing="{StaticResource PbMotionMoveEase}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.tabBarItem.active">
+    <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+  </Style>
+
+  <!-- ================================================================ cover tile: the whole cover is the target -->
+  <Style Selector="Button.coverTile">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}" Background="Transparent"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="{StaticResource PbMotionAcknowledge}" Easing="{StaticResource PbMotionMoveEase}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.coverTile:pressed">
+    <Setter Property="Opacity" Value="0.85" />
+  </Style>
+  <Style Selector="Border.coverScrim">
+    <Setter Property="Background" Value="{DynamicResource PbCoverScrimBrush}" />
+  </Style>
+
+  <!-- ================================================================ card -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+
+  <!-- ================================================================ check box (settings rows) -->
+  <Style Selector="CheckBox">
+    <Setter Property="MinHeight" Value="{StaticResource PbTouchTarget}" />
+    <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+  </Style>
+
+  <!-- ================================================================ bottom sheet (Reveal: rises 20 dp and fades in) -->
+  <Style Selector="controls|BottomSheet">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid x:Name="PART_Scrim" IsVisible="{TemplateBinding IsOpen}" Background="{DynamicResource PbModalScrimBrush}">
+          <Border x:Name="PART_Surface" VerticalAlignment="Bottom" Background="{DynamicResource PbSurface2Brush}"
+                  BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1,1,1,0"
+                  CornerRadius="{DynamicResource PbRadiusSheet}" Padding="16,8,16,16" MaxHeight="560">
+            <Grid RowDefinitions="Auto,*" KeyboardNavigation.TabNavigation="Cycle">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                <TextBlock Classes="pbTextTitle" Text="{TemplateBinding Title}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+                <Button x:Name="PART_Close" Grid.Column="1" Classes="iconButton" AutomationProperties.Name="Close">
+                  <controls:PbIcon Data="{StaticResource PbIconClose}" Classes="inline" />
+                </Button>
+              </Grid>
+              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ContentPresenter Content="{TemplateBinding Content}" />
+              </ScrollViewer>
+            </Grid>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <!-- ================================================================ confirm card (Reveal: rises 4 dp and fades in) -->
+  <Style Selector="controls|ConfirmCard">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid x:Name="PART_Scrim" IsVisible="{TemplateBinding IsOpen}" Background="{DynamicResource PbModalScrimBrush}">
+          <Border x:Name="PART_Surface" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" Margin="24"
+                  Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
+                  BorderThickness="1" CornerRadius="{DynamicResource PbRadiusLg}" Padding="20,20,20,8">
+            <StackPanel Spacing="8" KeyboardNavigation.TabNavigation="Cycle">
+              <TextBlock Classes="pbTextTitle" Text="{TemplateBinding Title}" TextWrapping="Wrap"
+                         AutomationProperties.HeadingLevel="2" />
+              <ContentPresenter Content="{TemplateBinding Content}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="controls|BottomSheet /template/ Border#PART_Surface">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform" Value="translateY(20px)" />
+  </Style>
+  <Style Selector="controls|ConfirmCard /template/ Border#PART_Surface">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform" Value="translateY(4px)" />
+  </Style>
+  <Style Selector="controls|BottomSheet /template/ Border#PART_Surface, controls|ConfirmCard /template/ Border#PART_Surface">
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="{StaticResource PbMotionRevealFade}" Easing="{StaticResource PbMotionEase}" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource PbMotionRevealMove}" Easing="{StaticResource PbMotionEase}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="controls|BottomSheet:open /template/ Border#PART_Surface, controls|ConfirmCard:open /template/ Border#PART_Surface">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+
+  <!-- ================================================================ reduced motion: no movement anywhere, fades stay -->
+  <Style Selector=".motionReduced Button:pressed /template/ Border#PART_Chrome">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <Style Selector=".motionReduced controls|BottomSheet /template/ Border#PART_Surface, .motionReduced controls|ConfirmCard /template/ Border#PART_Surface">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+
+</Styles>

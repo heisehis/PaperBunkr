@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No <uses-permission>: files come from the system document picker (no storage permission needed) and nothing uses the
+     network. Note: .NET Android Debug builds add INTERNET automatically for the debugger and fast deployment; Release does not. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
+  <application android:label="Paperbunkr" android:icon="@drawable/icon" android:allowBackup="false" />
+</manifest>

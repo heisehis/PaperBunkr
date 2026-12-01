@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- AvaloniaMainActivity is an AppCompat activity, so the theme must descend from Theme.AppCompat. DayNight so the window
+       background before the first Avalonia frame follows the system theme (values / values-night pb_surface1). A user who
+       overrides the theme in Settings sees the system one for that first frame. -->
+  <style name="Paperbunkr.Theme" parent="@style/Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:windowActionBar">false</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowBackground">@color/pb_surface1</item>
+  </style>
+</resources>

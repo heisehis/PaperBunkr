@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Android resource mirror of the light PbSurface1Color token (Daylight, src/Paperbunkr.Mobile/Styles/MobileTokens.axaml);
+       values-night holds the dark one. Only the window background before the first Avalonia frame uses it; keep in sync. -->
+  <color name="pb_surface1">#F7F3EC</color>
+</resources>

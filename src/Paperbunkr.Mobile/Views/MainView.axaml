@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.Mobile.ViewModels"
+             xmlns:views="using:Paperbunkr.Mobile.Views"
+             xmlns:controls="using:Paperbunkr.Mobile.Controls"
+             x:Class="Paperbunkr.Mobile.Views.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource PbSurface1Brush}">
+
+  <!-- Root is padded by the system safe area in code-behind (edge-to-edge: the background runs under the system bars). -->
+  <Grid x:Name="Root" RowDefinitions="Auto,*,Auto">
+
+    <!-- The tab's header: its title and the Settings gear (design §3). -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,4,4,4" IsVisible="{Binding ShowAppHeader}">
+      <TextBlock Classes="pbTextHeading" Text="{Binding HeaderTitle}" VerticalAlignment="Center"
+                 AutomationProperties.HeadingLevel="1" />
+      <Button Grid.Column="1" Classes="iconButton" Command="{Binding OpenSettingsCommand}" AutomationProperties.Name="Settings"
+              IsVisible="{Binding ShowSettingsButton}">
+        <controls:PbIcon Data="{StaticResource PbIconSettings}" />
+      </Button>
+    </Grid>
+
+    <ContentControl Grid.Row="1" x:Name="Page" Content="{Binding Navigation.Current}">
+      <ContentControl.DataTemplates>
+        <DataTemplate DataType="vm:LibraryPlaceholderViewModel">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="320"
+                      Margin="{StaticResource PbPagePadding}" Spacing="8">
+            <TextBlock Classes="pbTextSection" Text="Your library is empty" TextAlignment="Center" />
+            <TextBlock Classes="pbTextMeta" Text="Add CBZ files from this device to start reading."
+                       TextAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+        </DataTemplate>
+        <DataTemplate DataType="vm:LibraryViewModel">
+          <views:LibraryView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ReaderViewModel">
+          <views:ReaderView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:WelcomeViewModel">
+          <views:WelcomeView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:SettingsViewModel">
+          <views:SettingsView />
+        </DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
+
+    <!-- Bottom tabs (design §3). Hidden with one tab, in the reader and on Welcome. -->
+    <Border Grid.Row="2" IsVisible="{Binding ShowTabBar}" Background="{DynamicResource PbSurface2Brush}"
+            BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0">
+      <ItemsControl ItemsSource="{Binding TabItems}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Rows="1" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TabItemViewModel">
+            <Button Classes="tabBarItem" Classes.active="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                    AutomationProperties.Name="{Binding Label}">
+              <StackPanel Spacing="4">
+                <controls:PbIcon Data="{Binding Icon}" HorizontalAlignment="Center" />
+                <TextBlock Classes="pbTextCaption" Text="{Binding Label}" HorizontalAlignment="Center"
+                           Foreground="{Binding $parent[Button].Foreground}" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+
+  </Grid>
+</UserControl>

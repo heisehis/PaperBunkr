@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -403,6 +404,14 @@ public class ReaderViewModelTests
         Assert.False(lifecycle.IsInBackground);
     });
 
+    private static void SettleFrame(Avalonia.Controls.Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        Dispatcher.UIThread.RunJobs();
+    }
+
     [Fact]
     public Task The_whole_page_view_takes_taps_even_beside_a_narrow_page() => HeadlessSession.RunAsync(() =>
     {
@@ -410,8 +419,7 @@ public class ReaderViewModelTests
         var view = new PageView { Source = strip };
         var window = new Avalonia.Controls.Window { Content = view, Width = 400, Height = 800 };
         window.Show();
-        Dispatcher.UIThread.RunJobs();
-        window.UpdateLayout();
+        SettleFrame(window);
         try
         {
             Assert.Same(view, window.InputHitTest(new Point(380, 400)));
@@ -419,8 +427,7 @@ public class ReaderViewModelTests
             Assert.Same(view, window.InputHitTest(new Point(200, 400)));
 
             view.Source = null;
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
+            SettleFrame(window);
             Assert.Same(view, window.InputHitTest(new Point(380, 400)));
             Assert.Same(view, window.InputHitTest(new Point(20, 400)));
         }

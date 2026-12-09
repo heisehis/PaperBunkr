@@ -328,6 +328,14 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
         try
         {
+            Services.Opds.OpdsDownloadQueue.StartShared(Activity);
+        }
+        catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+        }
+
+        try
+        {
             using var repairContext = PaperbunkrDb.CreateContext();
             var repair = LibraryPathRepairService.RunOnce(repairContext);
             if (repair.DidSomething)

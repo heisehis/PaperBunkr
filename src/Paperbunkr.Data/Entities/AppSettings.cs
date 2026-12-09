@@ -298,6 +298,8 @@ public class AppSettings
 
     public string? OpdsDownloadFolder { get; set; }
 
+    public string? OpdsComicDownloadFolder { get; set; }
+
     public bool BookReaderRulerEnabled { get; set; }
 
     public int BookReaderAutoScrollSpeed { get; set; } = 3;

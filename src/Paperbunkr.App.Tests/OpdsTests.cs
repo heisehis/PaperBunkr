@@ -226,7 +226,7 @@ public class OpdsTests : IDisposable
     public async Task Download_RefusesAFormatItCannotRead()
     {
         var client = new OpdsClient(() => new HttpClient(new FakeHandler(_ => Xml(string.Empty))));
-        var link = new OpdsLink("http://opds-spec.org/acquisition", "https://books.example/get/cbz/1", "application/zip", null);
+        var link = new OpdsLink("http://opds-spec.org/acquisition", "https://books.example/get/page/1", "text/html", null);
 
         await Assert.ThrowsAsync<InvalidDataException>(() => client.DownloadAsync(link, _dir, "Comic", null));
     }

@@ -1,6 +1,7 @@
 # OPDS for comics: download, queue and page streaming (2026-12-09)
 
-Status: **design, awaiting review**. Built for a PR to `heisehis/PaperBunkr`.
+Status: **implemented (services), UI open**. Built for a PR to `heisehis/PaperBunkr`. Changes made while building are
+marked *Built:*.
 
 ## Why
 
@@ -67,28 +68,31 @@ reference tree was not available in this session to re-check.)
   the Activity Centre with no new UI.
 - **Download a whole feed:** `EnqueueFeedAsync(catalog, feedUrl)` walks the feed and every `next` page and queues
   each downloadable entry. A cap (default 500 entries) stops a mistaken "download the whole server".
-- The existing single-book `OpdsDownloadService.DownloadAsync` becomes a thin "enqueue and wait", so the Books screen
-  keeps its current behaviour.
+- *Built:* the Books screen still calls `OpdsDownloadService.DownloadAsync` directly, unchanged. Moving it onto the
+  queue changes what the user sees (a click can wait behind a long series), so it belongs to the UI round.
+- *Built:* a file that downloaded but failed to import keeps its path; Retry imports it again without downloading.
+  `401`/`403`, `404`, other `4xx` except `408`/`429`, and unreadable formats fail without retries.
 
 ### C. Page streaming (OPDS-PSE)
 
-To be checked against a live Komga before building: the details below are from the OPDS-PSE 1.1 description as
-remembered, not yet verified.
+*Built, checked against Komga's source* (`gotson/komga`, `OpdsController.kt`, `BookController.kt`,
+`BookLifecycle.kt`; a live Komga could not be run in the cloud container):
 
-- The parser reads the PSE link (`rel="http://vaemendis.net/opds-pse/stream"`, an image type, an `href` template
-  with `{pageNumber}` and optional `{maxWidth}`) and its `pse:count`, `pse:lastRead` and `pse:lastReadDate`
-  attributes into a new `OpdsStream` on `OpdsEntry`.
-- New `OpdsStreamSession` (App service): given catalog and entry, it reports the page count and returns page *n*
-  (bytes, optionally at a maximum width), with a small in-memory cache of the pages around the current one and a
-  prefetch of the next two. Credentials come from the catalog as for downloads.
-- Reader hookup: an `ImageProvider` subclass in the Engine style (`OpdsStreamProvider`), so the existing reader can
-  show a streamed comic. How the reader is opened for it is a UI decision and is left for later.
-- Progress: new table `OpdsStreamProgress` (`CatalogId`, `EntryId`, `LastPage`, `PageCount`, `UpdatedUtc`). It is
-  **not** an `Issue` row, so nothing in the library, smart lists, stats or recommendations sees streamed comics.
-  When a streamed comic is later downloaded, its progress is copied into the new issue's `LastPageRead`.
-- Server-side progress: Komga records read progress from the pages a PSE client fetches (to be confirmed); for other
-  servers it stays local. `pse:lastRead` from the server is used as the starting page when it is ahead of the local
-  value.
+- Komga's stream link is `rel="http://vaemendis.net/opds-pse/stream"`, `href` ending
+  `/opds/v1.2/books/{id}/pages/{pageNumber}` (plus `?convert=jpeg` when pages are mixed), with `pse:count`,
+  `pse:lastRead` and `pse:lastReadDate`. There is no `{maxWidth}`; the parser fills one if another server sends it.
+- Page numbers in the stream URL **count from 0** (Komga adds 1). `pse:lastRead` is Komga's read-progress page,
+  which **counts from 1**.
+- **Komga does not record progress from page fetches.** The spec's guess was wrong. `KomgaProgressPusher` sends
+  `PATCH /api/v1/books/{id}/read-progress` with `{"page": n+1, "completed": false}`, or `{"completed": true}` on
+  the last page, recognising Komga by its stream URL. Other servers keep progress locally only.
+- `OpdsStreamSession` (App service) fetches page *n*, prefetches the next two, keeps pages within four of the
+  current one and refetches a page whose fetch failed. `StartPage` takes the further of the local and server values.
+- Progress: table `OpdsStreamProgresses` (`CatalogId`, `EntryId`, `Title`, `LastPage` counted from 0 like
+  `Issue.LastPageRead`, `PageCount`, `UpdatedUtc`). It is **not** an `Issue` row. When a streamed comic is
+  downloaded, its progress is copied into the new issue if it is further.
+- The Engine-style `ImageProvider` for the reader was **not built**: opening the reader on a stream is a UI
+  decision, and a provider with nothing calling it would be dead code.
 
 ## Testing
 
@@ -96,8 +100,9 @@ remembered, not yet verified.
   mapping and ranking, target choice, queue ordering, skip-if-downloaded, restart reset, Range resume (206 and 200),
   retry and the no-retry on 401, feed walk with `next` and the cap, PSE parsing and the template fill, stream cache.
 - Data tests for the two migrations on a synthetic database.
-- A manual run against a local Komga serving a few public-domain CBZs: browse, download one comic, queue a series,
-  stop and restart mid-download, stream pages, and check whether Komga recorded the progress.
+- *Built:* a real CBZ through the real `LibraryFolderScanner`; Data migration tests and App lint tests.
+- Still to do by hand on Windows: a run against a real Komga (browse, download, queue a series, restart
+  mid-download, stream, check Komga shows the progress) and against Kavita.
 
 ## Out of scope
 
@@ -108,4 +113,13 @@ remembered, not yet verified.
 
 ## Build order
 
-One PR per step, each usable on its own: **A** (comic downloads), then **B** (queue), then **C** (streaming).
+*Built:* one PR with a commit per step (A, B, C), since the session can push only one branch.
+
+## Open for the UI round
+
+- Show streamed comics beside downloaded ones, or only in the catalog browser (recommended: browser only).
+- Open the catalog browser from Comics as well as Books.
+- A queue view (pause, resume, cancel, retry) and "Download all" on a feed.
+- Opening the reader on a streamed comic, and a "Keep" button that queues the download.
+- Moving the Books screen's direct download onto the queue.
+- A setting for the comic download folder.

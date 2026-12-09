@@ -26,7 +26,8 @@ public sealed record OpdsEntry(
     IReadOnlyList<string> Categories,
     string? Language,
     DateTime? Published,
-    IReadOnlyList<OpdsLink> Links)
+    IReadOnlyList<OpdsLink> Links,
+    OpdsStream? Stream = null)
 {
     public IReadOnlyList<OpdsLink> Acquisitions => Links.Where(l => l.IsAcquisition).ToList();
 
@@ -39,6 +40,18 @@ public sealed record OpdsEntry(
     public string? Author => Authors.Count == 0 ? null : string.Join(", ", Authors);
 }
 
+public sealed record OpdsStream(string HrefTemplate, string? Type, int Count, int? LastRead, DateTime? LastReadDate)
+{
+    public const string Rel = "http://vaemendis.net/opds-pse/stream";
+
+    public Uri PageUrl(int pageIndex, int? maxWidth = null)
+    {
+        string href = HrefTemplate.Replace("{pageNumber}", pageIndex.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        href = href.Replace("{maxWidth}", maxWidth is int width ? width.ToString(System.Globalization.CultureInfo.InvariantCulture) : "0", StringComparison.Ordinal);
+        return new Uri(href);
+    }
+}
+
 public sealed record OpdsFeed(string Title, IReadOnlyList<OpdsEntry> Entries, Uri? Next, Uri? Search, bool SearchIsTemplate, Uri? Start, Uri? Up);
 
 public static class OpdsFeedParser
@@ -49,6 +62,9 @@ public static class OpdsFeedParser
     private static readonly XNamespace Calibre = "http://calibre.kovidgoyal.net/2009/metadata";
     private static readonly XNamespace Schema = "http://schema.org/";
     private static readonly XNamespace OpenSearch = "http://a9.com/-/spec/opensearch/1.1/";
+    private static readonly XNamespace Pse = "http://vaemendis.net/opds-pse/ns";
+    private const string PageMarker = "PBPSEPAGENUMBER";
+    private const string WidthMarker = "PBPSEMAXWIDTH";
 
     public static OpdsFeed Parse(string xml, Uri feedUri)
     {
@@ -97,7 +113,30 @@ public static class OpdsFeedParser
             categories,
             string.IsNullOrWhiteSpace(language) ? null : language.Trim(),
             published,
-            ReadLinks(entry, baseUri));
+            ReadLinks(entry, baseUri).Where(l => !l.Rel.Equals(OpdsStream.Rel, StringComparison.OrdinalIgnoreCase)).ToList(),
+            ReadStream(entry, baseUri));
+    }
+
+    private static OpdsStream? ReadStream(XElement entry, Uri baseUri)
+    {
+        var link = entry.Elements(Atom + "link").FirstOrDefault(l => string.Equals((string?)l.Attribute("rel"), OpdsStream.Rel, StringComparison.OrdinalIgnoreCase));
+        string? href = (string?)link?.Attribute("href");
+        if (link is null || string.IsNullOrWhiteSpace(href) || !href.Contains("{pageNumber}", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        string marked = href.Replace("{pageNumber}", PageMarker, StringComparison.Ordinal).Replace("{maxWidth}", WidthMarker, StringComparison.Ordinal);
+        if (!Uri.TryCreate(baseUri, marked, out var resolved))
+        {
+            return null;
+        }
+
+        string template = resolved.AbsoluteUri.Replace(PageMarker, "{pageNumber}", StringComparison.Ordinal).Replace(WidthMarker, "{maxWidth}", StringComparison.Ordinal);
+        int count = int.TryParse((string?)link.Attribute(Pse + "count"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int c) && c > 0 ? c : 0;
+        int? lastRead = int.TryParse((string?)link.Attribute(Pse + "lastRead"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int r) && r > 0 ? r : null;
+        DateTime? lastReadDate = DateTime.TryParse((string?)link.Attribute(Pse + "lastReadDate"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var d) ? d : null;
+        return new OpdsStream(template, (string?)link.Attribute("type"), count, lastRead, lastReadDate);
     }
 
     private static List<OpdsLink> ReadLinks(XElement parent, Uri baseUri)

@@ -82,6 +82,24 @@ public sealed class OpdsClient
         return await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
     }
 
+    public async Task SendJsonAsync(HttpMethod method, Uri url, string json, OpdsCredentials? credentials, CancellationToken ct = default)
+    {
+        using var client = _http();
+        using var request = new HttpRequestMessage(method, url) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        if (credentials is not null && string.Equals(url.Host, credentials.Host, StringComparison.OrdinalIgnoreCase))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials.Username + ":" + credentials.Password)));
+        }
+
+        using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            throw new UnauthorizedAccessException("The catalog asked for a username and password, or rejected the ones saved.");
+        }
+
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<Uri?> ResolveSearchAsync(OpdsFeed feed, string query, OpdsCredentials? credentials, CancellationToken ct = default)
     {
         if (feed.Search is null || string.IsNullOrWhiteSpace(query))

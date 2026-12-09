@@ -34,4 +34,6 @@ public class OpdsDownload
     public DateTime DownloadedUtc { get; set; }
 
     public int? BookId { get; set; }
+
+    public int? IssueId { get; set; }
 }

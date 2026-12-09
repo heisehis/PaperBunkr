@@ -28,11 +28,16 @@ public sealed class OpdsClient
             ? null
             : new OpdsCredentials(uri.Host, catalog.Username, password);
 
-    private async Task<HttpResponseMessage> SendAsync(HttpClient client, Uri url, OpdsCredentials? credentials, CancellationToken ct, bool headersOnly)
+    private async Task<HttpResponseMessage> SendAsync(HttpClient client, Uri url, OpdsCredentials? credentials, CancellationToken ct, bool headersOnly, long? rangeFrom = null)
     {
         for (int hop = 0; ; hop++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            if (rangeFrom is long from)
+            {
+                request.Headers.Range = new RangeHeaderValue(from, null);
+            }
+
             if (credentials is not null && string.Equals(url.Host, credentials.Host, StringComparison.OrdinalIgnoreCase))
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials.Username + ":" + credentials.Password)));
@@ -103,17 +108,35 @@ public sealed class OpdsClient
         return Uri.TryCreate(feed.Search, filled, out var result) ? result : null;
     }
 
-    public static OpdsLink? ChooseAcquisition(IEnumerable<OpdsLink> acquisitions) =>
-        acquisitions.Select(l => (Link: l, Rank: FormatRank(l))).Where(x => x.Rank < int.MaxValue).OrderBy(x => x.Rank).Select(x => x.Link).FirstOrDefault();
+    public static OpdsLink? ChooseAcquisition(IEnumerable<OpdsLink> acquisitions) => ChooseAcquisition(acquisitions, OpdsTarget.Books);
 
-    private static int FormatRank(OpdsLink link) => ExtensionFor(link) switch
-    {
-        ".epub" => 0,
-        ".fb2" or ".fb2.zip" => 1,
-        ".mobi" or ".azw3" or ".azw" => 2,
-        ".pdf" => 3,
-        _ => int.MaxValue,
-    };
+    public static OpdsLink? ChooseAcquisition(IEnumerable<OpdsLink> acquisitions, OpdsTarget target) =>
+        acquisitions.Select(l => (Link: l, Rank: FormatRank(l, target))).Where(x => x.Rank < int.MaxValue).OrderBy(x => x.Rank).Select(x => x.Link).FirstOrDefault();
+
+    public static OpdsTarget TargetFor(OpdsEntry entry) =>
+        ChooseAcquisition(entry.Acquisitions, OpdsTarget.Comics) is { } link && IsComicArchive(ExtensionFor(link))
+            ? OpdsTarget.Comics
+            : OpdsTarget.Books;
+
+    public static bool IsComicArchive(string? extension) => extension is ".cbz" or ".cbr" or ".cb7";
+
+    private static int FormatRank(OpdsLink link, OpdsTarget target) => target == OpdsTarget.Comics
+        ? ExtensionFor(link) switch
+        {
+            ".cbz" => 0,
+            ".cb7" => 1,
+            ".cbr" => 2,
+            ".pdf" => 3,
+            _ => int.MaxValue,
+        }
+        : ExtensionFor(link) switch
+        {
+            ".epub" => 0,
+            ".fb2" or ".fb2.zip" => 1,
+            ".mobi" or ".azw3" or ".azw" => 2,
+            ".pdf" => 3,
+            _ => int.MaxValue,
+        };
 
     public static string? ExtensionFor(OpdsLink link)
     {
@@ -123,9 +146,12 @@ public sealed class OpdsClient
         if (type.Contains("fb2") || type.Contains("fictionbook")) return type.Contains("zip") ? ".fb2.zip" : ".fb2";
         if (type.Contains("mobi")) return ".mobi";
         if (type.Contains("azw")) return ".azw3";
+        if (type.Contains("comicbook+zip") || type.Contains("x-cbz")) return ".cbz";
+        if (type.Contains("comicbook-rar") || type.Contains("x-cbr")) return ".cbr";
+        if (type.Contains("comicbook+7z") || type.Contains("x-cb7")) return ".cb7";
 
         string path = Uri.TryCreate(link.Href, UriKind.Absolute, out var uri) ? uri.AbsolutePath.ToLowerInvariant() : link.Href.ToLowerInvariant();
-        foreach (string ext in new[] { ".epub", ".fb2.zip", ".fb2", ".mobi", ".azw3", ".azw", ".pdf" })
+        foreach (string ext in new[] { ".epub", ".fb2.zip", ".fb2", ".mobi", ".azw3", ".azw", ".pdf", ".cbz", ".cbr", ".cb7" })
         {
             if (path.EndsWith(ext, StringComparison.Ordinal))
             {
@@ -133,12 +159,15 @@ public sealed class OpdsClient
             }
         }
 
+        if (type.Contains("application/zip") || type.Contains("application/x-zip")) return ".cbz";
+        if (type.Contains("x-rar")) return ".cbr";
+        if (type.Contains("x-7z")) return ".cb7";
         return null;
     }
 
     public async Task<string> DownloadAsync(OpdsLink link, string folder, string fileNameBase, OpdsCredentials? credentials, IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        string extension = ExtensionFor(link) ?? throw new InvalidDataException("That link is not a book format Paperbunkr can read.");
+        string extension = ExtensionFor(link) ?? throw new InvalidDataException("That link is not a format Paperbunkr can read.");
         Directory.CreateDirectory(folder);
         string target = UniquePath(folder, SanitizeFileName(fileNameBase), extension);
         string part = target + ".part";
@@ -173,6 +202,57 @@ public sealed class OpdsClient
             TryDelete(part);
             throw;
         }
+    }
+
+    public static string NewPartPath(string folder, string fileNameBase, string extension)
+    {
+        Directory.CreateDirectory(folder);
+        return UniquePath(folder, SanitizeFileName(fileNameBase), extension) + ".part";
+    }
+
+    public static string FinalPathFor(string partPath)
+    {
+        string target = partPath.EndsWith(".part", StringComparison.Ordinal) ? partPath[..^5] : partPath;
+        string folder = Path.GetDirectoryName(target) ?? ".";
+        string extension = target.EndsWith(".fb2.zip", StringComparison.OrdinalIgnoreCase) ? ".fb2.zip" : Path.GetExtension(target);
+        string name = Path.GetFileName(target)[..^extension.Length];
+        string path = target;
+        for (int n = 2; File.Exists(path); n++)
+        {
+            path = Path.Combine(folder, $"{name} ({n}){extension}");
+        }
+
+        return path;
+    }
+
+    public async Task<long> ResumeDownloadAsync(Uri url, string partPath, OpdsCredentials? credentials, IProgress<(long Done, long? Total)>? progress = null, CancellationToken ct = default)
+    {
+        long existing = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
+        using var client = _http();
+        using var response = await SendAsync(client, url, credentials, ct, headersOnly: true, rangeFrom: existing > 0 ? existing : null).ConfigureAwait(false);
+        bool append = existing > 0 && response.StatusCode == HttpStatusCode.PartialContent;
+        long done = append ? existing : 0;
+        long? total = response.Content.Headers.ContentLength is long length ? length + done : null;
+        progress?.Report((done, total));
+        await using (var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
+        await using (var dest = new FileStream(partPath, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            var buffer = new byte[81920];
+            int read;
+            while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+            {
+                await dest.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                done += read;
+                progress?.Report((done, total));
+            }
+        }
+
+        if (total is long expected && done < expected)
+        {
+            throw new IOException("The download ended before the whole file arrived.");
+        }
+
+        return done;
     }
 
     public static string SanitizeFileName(string name)

@@ -17,12 +17,20 @@ public sealed class OpdsDownloadService
     private readonly Func<PaperbunkrDbContext> _contextFactory;
     private readonly OpdsClient _client;
     private readonly Func<string, Task<int?>> _importFile;
+    private readonly Func<string, Task<int?>> _importComic;
 
-    public OpdsDownloadService(Func<PaperbunkrDbContext>? contextFactory = null, OpdsClient? client = null, Func<string, Task<int?>>? importFile = null)
+    public OpdsDownloadService(Func<PaperbunkrDbContext>? contextFactory = null, OpdsClient? client = null, Func<string, Task<int?>>? importFile = null, Func<string, Task<int?>>? importComic = null)
     {
         _contextFactory = contextFactory ?? PaperbunkrDb.CreateContext;
         _client = client ?? new OpdsClient();
         _importFile = importFile ?? ImportWithScanner;
+        _importComic = importComic ?? ImportComicWithScanner;
+    }
+
+    private static async Task<int?> ImportComicWithScanner(string path)
+    {
+        var result = await new LibraryFolderScanner().ImportNewFilesAsync([path], new Progress<(int Done, int Total)>()).ConfigureAwait(false);
+        return result.AddedIssueIds.Count > 0 ? result.AddedIssueIds[0] : null;
     }
 
     private static async Task<int?> ImportWithScanner(string path)
@@ -43,18 +51,27 @@ public sealed class OpdsDownloadService
         var credentials = OpdsCatalogStore.CredentialsOf(catalog);
         string name = string.IsNullOrWhiteSpace(entry.Author) ? entry.Title : $"{entry.Title} - {entry.Author}";
         string path = await _client.DownloadAsync(link, folder, name, credentials, progress, ct).ConfigureAwait(false);
-        int? bookId = await _importFile(path).ConfigureAwait(false);
+        var (bookId, _) = await ImportAndRecordAsync(catalog.Id, entry, path, OpdsTarget.Books).ConfigureAwait(false);
+        return (path, bookId);
+    }
+
+    public async Task<(int? BookId, int? IssueId)> ImportAndRecordAsync(int catalogId, OpdsEntry entry, string path, OpdsTarget target)
+    {
+        bool comic = target == OpdsTarget.Comics && Path.GetExtension(path).ToLowerInvariant() is ".cbz" or ".cbr" or ".cb7" or ".pdf";
+        int? bookId = comic ? null : await _importFile(path).ConfigureAwait(false);
+        int? issueId = comic ? await _importComic(path).ConfigureAwait(false) : null;
 
         using var context = _contextFactory();
         context.OpdsDownloads.Add(new OpdsDownload
         {
-            CatalogId = catalog.Id,
+            CatalogId = catalogId,
             EntryId = entry.Id,
             Title = entry.Title,
             Author = entry.Author,
             FilePath = path,
             DownloadedUtc = DateTime.UtcNow,
             BookId = bookId,
+            IssueId = issueId,
         });
 
         if (bookId is int id)
@@ -62,8 +79,66 @@ public sealed class OpdsDownloadService
             ApplyMetadata(context, id, entry);
         }
 
+        if (issueId is int issue)
+        {
+            ApplyComicMetadata(context, issue, entry);
+            CarryStreamProgress(context, catalogId, entry.Id, issue);
+        }
+
         context.SaveChanges();
-        return (path, bookId);
+        return (bookId, issueId);
+    }
+
+    public static string ComicFolderFor(PaperbunkrDbContext context, OpdsEntry entry)
+    {
+        string root = context.GetOrCreateAppSettings().OpdsComicDownloadFolder is { Length: > 0 } saved
+            ? saved
+            : context.WatchedFolders.OrderBy(f => f.Id).Select(f => f.Path).FirstOrDefault() is { Length: > 0 } watched
+                ? Path.Combine(watched, "Paperbunkr Downloads")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Paperbunkr Downloads");
+        return string.IsNullOrWhiteSpace(entry.Series) ? root : Path.Combine(root, OpdsClient.SanitizeFileName(entry.Series));
+    }
+
+    public static string BookFolderFor(PaperbunkrDbContext context) =>
+        context.GetOrCreateAppSettings().OpdsDownloadFolder is { Length: > 0 } saved
+            ? saved
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Paperbunkr Downloads", "Books");
+
+    private static void ApplyComicMetadata(PaperbunkrDbContext context, int issueId, OpdsEntry entry)
+    {
+        var issue = context.Issues.FirstOrDefault(i => i.Id == issueId);
+        if (issue is null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(issue.Title) && !string.IsNullOrWhiteSpace(entry.Title)) issue.Title = entry.Title;
+        if (string.IsNullOrWhiteSpace(issue.Number) && entry.SeriesIndex is float index) issue.Number = index.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        if (string.IsNullOrWhiteSpace(issue.Writer) && entry.Author is { } author) issue.Writer = author;
+        if (string.IsNullOrWhiteSpace(issue.Summary) && entry.Summary is { } summary) issue.Summary = summary;
+        if (string.IsNullOrWhiteSpace(issue.LanguageISO) && CalibreMapper.MapLanguage(entry.Language) is { } language) issue.LanguageISO = language;
+        if (issue.Year is null && entry.Published is DateTime published)
+        {
+            issue.Year = published.Year;
+            issue.Month ??= published.Month;
+            issue.Day ??= published.Day;
+        }
+    }
+
+    private static void CarryStreamProgress(PaperbunkrDbContext context, int catalogId, string entryId, int issueId)
+    {
+        var progress = context.OpdsStreamProgresses.FirstOrDefault(p => p.CatalogId == catalogId && p.EntryId == entryId);
+        var issue = context.Issues.FirstOrDefault(i => i.Id == issueId);
+        if (progress is null || issue is null || progress.LastPage <= 0)
+        {
+            return;
+        }
+
+        if (issue.LastPageRead is null || issue.LastPageRead < progress.LastPage)
+        {
+            issue.LastPageRead = progress.LastPage;
+            issue.OpenedTime ??= progress.UpdatedUtc;
+        }
     }
 
     private static void ApplyMetadata(PaperbunkrDbContext context, int bookId, OpdsEntry entry)
@@ -107,6 +182,9 @@ public sealed class OpdsDownloadService
         var existingBookIds = context.Books.Select(b => b.Id).ToHashSet();
         var downloaded = context.OpdsDownloads.Where(d => d.CatalogId == catalogId && d.BookId != null).ToList()
             .Where(d => existingBookIds.Contains(d.BookId!.Value)).Select(d => d.EntryId).ToHashSet();
+        var existingIssueIds = context.Issues.Select(i => i.Id).ToHashSet();
+        downloaded.UnionWith(context.OpdsDownloads.Where(d => d.CatalogId == catalogId && d.IssueId != null).ToList()
+            .Where(d => existingIssueIds.Contains(d.IssueId!.Value)).Select(d => d.EntryId));
         var keys = context.Books.Select(b => new { b.Title, b.Author }).ToList()
             .Select(b => Key(b.Title, b.Author)).ToHashSet();
 

@@ -35,7 +35,9 @@ public partial class LibraryScreenViewModel
 
     public IReadOnlyList<LibraryBarItem> BarTrailingItems { get; private set; } = Array.Empty<LibraryBarItem>();
 
-    public string SelectionCountLabel => HasSelection
+    public string SelectionCountLabel => HasMemberSelection
+        ? $"{MemberSelectionCount} selected"
+        : HasSelection
         ? $"{SelectionCount} selected"
         : SeriesSelectionCount == 1 ? "1 series selected" : $"{SeriesSelectionCount} series selected";
 
@@ -54,7 +56,8 @@ public partial class LibraryScreenViewModel
         }
 
         var catalog = new LibraryActionCatalog(this);
-        var items = catalog.ForSelection() is { } context ? catalog.BuildBar(context) : Array.Empty<LibraryBarItem>();
+        var items = HasMemberSelection ? catalog.BuildMemberBar()
+            : catalog.ForSelection() is { } context ? catalog.BuildBar(context) : Array.Empty<LibraryBarItem>();
         BarLeadingItems = items.Where(i => !i.IsTrailing).ToList();
         BarTrailingItems = items.Where(i => i.IsTrailing && !i.IsSeparator).ToList();
         OnPropertyChanged(nameof(BarLeadingItems));
@@ -259,7 +262,14 @@ public partial class LibraryScreenViewModel
     [RelayCommand]
     private void InvertSelection()
     {
-        if (IsSeriesGranularity)
+        if (IsCollectionView)
+        {
+            _memberSelectionCollectionId = _activeCollectionId;
+            MemberSelection.InvertWithin(CollectionTiles);
+            MemberSelectionCount = MemberSelection.Count;
+            RaiseBarItems();
+        }
+        else if (IsSeriesGranularity)
         {
             SeriesSelection.InvertWithin(GetOrderedVisibleSeriesCards());
             SeriesSelectionCount = SeriesSelection.Count;
@@ -282,6 +292,11 @@ public partial class LibraryScreenViewModel
         if (HasSeriesSelection)
         {
             ClearSeriesSelection();
+        }
+
+        if (HasMemberSelection)
+        {
+            ClearMemberSelection();
         }
     }
 

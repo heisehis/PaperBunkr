@@ -6,7 +6,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
-             x:Class="Paperbunkr.App.Views.WantedTabs.SeriesView"
+             x:Class="Paperbunkr.App.Views.WantedTabs.PullListView"
              x:Name="Root"
              x:DataType="vm:WantedScreenViewModel">
 
@@ -34,7 +34,7 @@
     <Grid RowDefinitions="Auto,*">
 
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,16,24,10" MaxWidth="1100" HorizontalAlignment="Stretch">
-            <TextBlock Grid.Column="0" Classes="wantedCaption" Text="TRACKED SERIES" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="0" Classes="wantedCaption" Text="PULL LIST" VerticalAlignment="Center" />
             <Button Grid.Column="1" Classes="primary" AutomationProperties.AutomationId="WantedTrackSeriesButton" AutomationProperties.Name="Track a series">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" />
@@ -86,9 +86,12 @@
         </Grid>
 
         <Panel Grid.Row="1">
-            <ItemsControl Classes="vlist" ItemsSource="{Binding SeriesRows}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:WatchedSeriesRowViewModel">
+            <ItemsControl Classes="vlist" ItemsSource="{Binding PullListItems}">
+                <ItemsControl.DataTemplates>
+                    <DataTemplate DataType="vm:PullListHeaderViewModel" x:DataType="vm:PullListHeaderViewModel">
+                        <TextBlock Classes="wantedCaption" Text="{Binding Text}" Margin="0,12,0,8" MaxWidth="1100" HorizontalAlignment="Stretch" />
+                    </DataTemplate>
+                    <DataTemplate DataType="vm:WatchedSeriesRowViewModel" x:DataType="vm:WatchedSeriesRowViewModel">
                         <Border Classes="card" Margin="0,0,0,8" Padding="12,8" MaxWidth="1100" HorizontalAlignment="Stretch">
                             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12">
                                 <Border Grid.Column="0" Width="34" Height="50" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" VerticalAlignment="Center"
@@ -97,31 +100,35 @@
                                 </Border>
                                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
-                                        <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding IsMetron}" VerticalAlignment="Center">
-                                            <TextBlock Text="Metron" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Name}" />
+                                        <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding HasPausedTag}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding PausedTag}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                                        </Border>
+                                        <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding HasStopsAfterTag}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding StopsAfterTag}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                        </Border>
+                                        <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding IsOnMetronPullList}" VerticalAlignment="Center"
+                                                ToolTip.Tip="On your Metron pull list">
+                                            <TextBlock Text="Metron" FontSize="10" Foreground="{DynamicResource PbAccentTextBrush}" />
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}">
-                                        <Run Text="{Binding Subtitle}" /><Run Text="  ·  " /><Run Text="{Binding CountsText}" />
-                                    </TextBlock>
+                                    <TextBlock Text="{Binding DetailText}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <TextBlock Text="Follow" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                    <ToggleSwitch IsChecked="{Binding WatchFutureReleases}" OnContent="{x:Null}" OffContent="{x:Null}"
-                                                  AutomationProperties.Name="Follow this series and request its new issues automatically" />
-                                </StackPanel>
+                                <Button Grid.Column="2" Classes="ghost" Content="Follow" IsVisible="{Binding IsTrackedOnly}" VerticalAlignment="Center"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Follow {0} and request its new issues automatically'}"
+                                        Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).ToggleFollowCommand}" CommandParameter="{Binding}" />
                                 <Button Grid.Column="3" Classes="ghost" Content="Open" IsVisible="{Binding CanOpen}" VerticalAlignment="Center"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}"
                                         Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).OpenSeriesCommand}" CommandParameter="{Binding}" />
                                 <Button Grid.Column="4" Classes="iconButton" VerticalAlignment="Center" Click="OnMoreClick"
-                                        AutomationProperties.Name="{Binding Name, StringFormat='More actions for {0}'}">
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Follow rules and more for {0}'}">
                                     <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
                                 </Button>
                             </Grid>
                         </Border>
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
+                </ItemsControl.DataTemplates>
             </ItemsControl>
 
             <StackPanel IsVisible="{Binding HasNoSeries}" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0" MaxWidth="440">

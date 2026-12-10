@@ -4,8 +4,7 @@
 // Same Playwright/Chromium the brag renders use (.claude/skills/paperbunkr-brag/scripts/render.js).
 const path = require('path'), fs = require('fs');
 const { spawnSync } = require('child_process');
-const { chromium } = require('C:/Users/DeeDee/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules/playwright');
-const CHROME = 'C:/Users/DeeDee/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe';
+const { chromium } = require(process.env.APPDATA + '/npm/node_modules/@playwright/cli/node_modules/playwright');
 
 const specPath = path.resolve(process.argv[2] || '');
 if (!fs.existsSync(specPath)) { console.error('usage: node render.js <spec.json>'); process.exit(1); }
@@ -31,7 +30,7 @@ function ff(args) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: CHROME, args: ['--allow-file-access-from-files'] });
+  const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   const shoot = async (scale, file) => {
     const page = await browser.newPage({ viewport: { width: 1200, height: 675 }, deviceScaleFactor: scale });
     page.on('pageerror', e => console.error('PAGE ERROR', e.message));

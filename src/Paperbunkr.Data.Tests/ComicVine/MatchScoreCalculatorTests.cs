@@ -81,6 +81,28 @@ public sealed class MatchScoreCalculatorTests
     }
 
     [Fact]
+    public void YearScore_does_not_penalize_a_series_that_starts_the_year_after_the_book()
+    {
+        double nextYear = MatchScoreCalculator.Compute("Avengers", null, null, 2026, Candidate(name: "Avengers", publisher: null, countOfIssues: null, startYear: "2027"), false, 2026);
+        double twoYearsLater = MatchScoreCalculator.Compute("Avengers", null, null, 2025, Candidate(name: "Avengers", publisher: null, countOfIssues: null, startYear: "2027"), false, 2026);
+
+        Assert.Equal(105.01, nextYear, precision: 6);
+        Assert.Equal(-500, twoYearsLater - nextYear);
+    }
+
+    [Fact]
+    public void A_new_run_dated_by_its_cover_outranks_the_previous_run_for_a_book_dated_by_its_on_sale_year()
+    {
+        var newRun = Candidate(name: "Avengers", publisher: "Marvel", countOfIssues: 1, startYear: "2027");
+        var previousRun = Candidate(name: "Avengers", publisher: "Marvel", countOfIssues: 36, startYear: "2023");
+
+        double newScore = MatchScoreCalculator.Compute("Avengers", null, "1", 2026, newRun, false, 2026);
+        double previousScore = MatchScoreCalculator.Compute("Avengers", null, "1", 2026, previousRun, false, 2026);
+
+        Assert.True(newScore > previousScore);
+    }
+
+    [Fact]
     public void RecencyScore_favors_a_series_year_closer_to_the_current_year()
     {
         double olderSeries = MatchScoreCalculator.Compute("Batman", null, null, null, Candidate(publisher: null, countOfIssues: null, startYear: "1950"), false, currentYear: 2024);
@@ -151,6 +173,90 @@ public sealed class MatchScoreCalculatorTests
         double recencyDeltaOnly = RecencyOnly(seriesYear: 50, currentYear: 2024) - RecencyOnly(seriesYear: null, currentYear: 2024);
 
         Assert.Equal(recencyDeltaOnly, garbageSeriesYear - noSeriesYear, precision: 6);
+    }
+
+    public static TheoryData<string, string?, string?, int?, string, string?, int?, string?, bool> ExplainCases => new()
+    {
+        { "Batman", null, null, null, "Batman", "DC Comics", 50, "1990", false },
+        { "Batman Returns", null, "10", 2000, "Batman", "Panini Comics", 20, "2000", true },
+        { "Superman", "Annual", "50", 1980, "Batman Annual", null, 20, "2000", false },
+        { "Batman", null, "9999", 1990, "Batman", null, 500, null, false },
+        { "Giant-Sized X-Men", null, "5.5", 2026, "Giant Size X-Men", "Marvel", 10, "2027", false },
+        { "Batman", null, "1", 31337, "Batman", null, null, "50", false },
+    };
+
+    [Theory]
+    [MemberData(nameof(ExplainCases))]
+    public void Explain_total_is_exactly_what_Compute_returns(string book, string? format, string? number, int? year, string name, string? publisher, int? count, string? startYear, bool prior)
+    {
+        var candidate = new ComicVineVolumeSearchResult(1, name, startYear, publisher, count, null);
+        var explained = MatchScoreCalculator.Explain(book, format, number, year, candidate, prior, 2026);
+
+        Assert.Equal(MatchScoreCalculator.Compute(book, format, number, year, candidate, prior, 2026), explained.Total);
+        Assert.Equal(explained.Reasons.Sum(r => r.Points), explained.Total);
+    }
+
+    [Fact]
+    public void Explain_names_each_rule_that_fired_for_a_run_that_cannot_hold_the_book()
+    {
+        var newRun = new ComicVineVolumeSearchResult(1, "Avengers", "2027", "Marvel", 3, null);
+
+        var explained = MatchScoreCalculator.Explain("Avengers", null, "30", 2024, newRun, false, 2026);
+
+        Assert.True(explained.IsUnlikely);
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.Name, Points: 5, Text: "Name matches" });
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.IssueBeyondCount, Points: -100, Text: "Only 3 issues, this is #30" });
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.SeriesStartsAfterBook, Points: -500, Text: "Starts 2027, after this book's 2024" });
+    }
+
+    [Fact]
+    public void Explain_shows_the_cover_date_allowance_and_the_issue_fit_for_a_likely_run()
+    {
+        var newRun = new ComicVineVolumeSearchResult(1, "Avengers", "2027", "Marvel", 3, null);
+
+        var explained = MatchScoreCalculator.Explain("Avengers", null, "1", 2026, newRun, false, 2026);
+
+        Assert.False(explained.IsUnlikely);
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.IssueFits, Points: 100, Text: "#1 fits in 3 issues" });
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.CoverDateLead, Points: 0, Text: "Starts 2027, a year after this book's 2026: allowed, cover dates run ahead" });
+    }
+
+    [Theory]
+    [InlineData("Avengers Academy", "Name: 1 of 1 words match, 1 extra", 4)]
+    [InlineData("Uncanny X-Men", "Name: 1 of 2 words match, 2 extra", 2)]
+    public void Explain_describes_a_partial_name_match(string candidateName, string expectedText, double expectedPoints)
+    {
+        string book = candidateName == "Avengers Academy" ? "Avengers" : "X-Factor";
+        var explained = MatchScoreCalculator.Explain(book, null, null, null, new ComicVineVolumeSearchResult(1, candidateName, "2010", null, null, null), false, 2026);
+
+        var name = Assert.Single(explained.Reasons, r => r.Kind == ScoreReasonKind.Name);
+        Assert.Equal(expectedText, name.Text);
+        Assert.Equal(expectedPoints, name.Points);
+    }
+
+    [Fact]
+    public void Explain_names_a_missing_start_year_a_long_run_a_reprint_publisher_and_a_prior_pick()
+    {
+        var explained = MatchScoreCalculator.Explain("Batman", null, "700", 2010, new ComicVineVolumeSearchResult(1, "Batman", null, "Panini Comics", 713, null), true, 2026);
+
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.SeriesHasNoYear, Points: -100, Text: "No start year listed" });
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.IssueFits, Text: "Long run (713 issues)" });
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.MirrorPublisher, Points: -6, Text: "Panini Comics is a reprint publisher" });
+        Assert.Contains(explained.Reasons, r => r is { Kind: ScoreReasonKind.PreviouslyChosen, Points: 7 });
+    }
+
+    [Theory]
+    [InlineData(ComicFormatKind.TradePaperback, "Batman TPB", 15, "Same format (trade paperback)")]
+    [InlineData(ComicFormatKind.TradePaperback, "Batman", -5, "Single-issue run for a collected edition")]
+    [InlineData(ComicFormatKind.Regular, "Batman Annual", -15, "Different format: annual vs this book's single issues")]
+    public void Format_agreement_becomes_a_reason(ComicFormatKind book, string candidateName, double points, string text)
+    {
+        var reason = ComicFormatHints.AgreementReason(book, candidateName);
+
+        Assert.NotNull(reason);
+        Assert.Equal(points, reason!.Points);
+        Assert.Equal(text, reason.Text);
+        Assert.Null(ComicFormatHints.AgreementReason(ComicFormatKind.Regular, "Batman"));
     }
 
     private static double RecencyOnly(int? seriesYear, int currentYear) => seriesYear.HasValue ? -(currentYear - seriesYear.Value) / 100.0 : -1.0;

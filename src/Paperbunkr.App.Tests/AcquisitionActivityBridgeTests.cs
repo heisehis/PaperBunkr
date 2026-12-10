@@ -174,11 +174,13 @@ public class AcquisitionActivityBridgeTests
     }
 
     [Fact]
-    public void NewReleases_BecomeOneInfoAlertPerBatch_NamingAFew()
+    public void NewReleases_BecomeAtMostOneInfoAlertAWeek_NamingAFew()
     {
+        WantedNotices.ResetForTests();
         var (bridge, activity, _, _, _) = Create();
+        var monday = new DateTimeOffset(2030, 12, 2, 9, 0, 0, TimeSpan.Zero);
 
-        bridge.Handle(new NewReleasesEvent(6, new[] { "Spawn #350", "Spawn #351", "Batman #1", "Batman #2" }));
+        bridge.Handle(new NewReleasesEvent(6, new[] { "Spawn #350", "Spawn #351", "Batman #1", "Batman #2" }) { At = monday });
 
         var alert = Assert.Single(activity.Alerts);
         Assert.Equal(ActivityAlertSeverity.Info, alert.Severity);
@@ -186,7 +188,10 @@ public class AcquisitionActivityBridgeTests
         Assert.Equal("Spawn #350, Spawn #351, Batman #1, Batman #2 and 2 more", alert.Detail);
         Assert.Equal(ActivityLinkKind.WantedScreen, alert.ActionLink!.Kind);
 
-        bridge.Handle(new NewReleasesEvent(1, new[] { "Spawn #352" }) { At = DateTimeOffset.UtcNow.AddMinutes(30) });
+        bridge.Handle(new NewReleasesEvent(1, new[] { "Spawn #352" }) { At = monday.AddDays(2) });
+        Assert.Single(activity.Alerts);
+
+        bridge.Handle(new NewReleasesEvent(1, new[] { "Spawn #353" }) { At = monday.AddDays(7) });
         Assert.Equal(2, activity.Alerts.Count);
         Assert.Contains(activity.Alerts, a => a.Title == "1 new release from a series you follow");
     }

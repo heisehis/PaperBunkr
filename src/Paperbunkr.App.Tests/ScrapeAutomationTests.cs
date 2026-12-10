@@ -103,15 +103,79 @@ public sealed class ScrapeAutomationTests : IDisposable
         IReadOnlyCollection<int>? kept = null;
         var vm = new ScrapePreviewDialogViewModel(new[] { Proposal(1, true), Proposal(2, false), Proposal(3, true) }, ids => kept = ids);
 
-        Assert.Equal("Apply 3", vm.ApplyLabel);
+        Assert.Equal("Apply 3 changes", vm.ApplyLabel);
         Assert.Contains("1 matched the series only", vm.Subtitle);
         vm.DropSeriesOnlyCommand.Execute(null);
         vm.SelectedRow = vm.Rows[2];
         vm.ToggleSelectedCommand.Execute(null);
-        Assert.Equal("Apply 1", vm.ApplyLabel);
+        Assert.Equal("Apply 1 change", vm.ApplyLabel);
 
         vm.ApplyCommand.Execute(null);
         Assert.Equal(new[] { 1 }, kept);
+    }
+
+    [Fact]
+    public void Ticked_series_can_be_skipped_or_never_scraped_together()
+    {
+        var (comic, manga, scraped) = Seed();
+        var queue = new ScrapeReviewQueue(Path.Combine(_root, "review3.json"));
+        queue.Add(new[]
+        {
+            new ScrapeReviewItem(comic, "Batman Beyond #1", "Two close runs", DateTime.UtcNow),
+            new ScrapeReviewItem(manga, "Blame! #1", null, DateTime.UtcNow),
+            new ScrapeReviewItem(scraped, "Done #1", null, DateTime.UtcNow),
+        });
+        var vm = new ScrapeReviewQueueDialogViewModel(queue, NewContext, _ => { });
+
+        Assert.False(vm.HasTicked);
+        vm.Groups.Single(g => g.SeriesName == "Batman Beyond").IsTicked = true;
+        vm.Groups.Single(g => g.SeriesName == "Blame!").IsTicked = true;
+        Assert.Equal("2 series ticked", vm.TickedText);
+        Assert.True(vm.Groups.Single(g => g.SeriesName == "Batman Beyond").HasReason);
+
+        vm.NeverTickedCommand.Execute(null);
+
+        Assert.Equal(new[] { scraped }, queue.Load().Select(i => i.IssueId));
+        using var context = NewContext();
+        Assert.True(context.Issues.Single(i => i.Id == comic).ScrapePermanentlySkipped);
+        Assert.True(context.Issues.Single(i => i.Id == manga).ScrapePermanentlySkipped);
+        Assert.False(context.Issues.Single(i => i.Id == scraped).ScrapePermanentlySkipped);
+    }
+
+    [Fact]
+    public void Unticked_fields_are_returned_per_comic_and_the_series_move_cannot_be_unticked()
+    {
+        var volume = new Paperbunkr.Data.ComicVine.Scraping.ComicVineVolumeSearchResult(1, "Lobo", "2026", "DC Comics", 9, null);
+        var proposal = new ScrapeProposal(7, "Lobo #7", ComicProvider.Metron, volume, null, new[]
+        {
+            new ScrapeFieldChange(ScrapeProposal.MovedToSeriesField, "Lobo (old)", "Lobo", true),
+            new ScrapeFieldChange("Summary", "My own note", "Lobo returns", false),
+            new ScrapeFieldChange("Title", "—", "T", false),
+            new ScrapeFieldChange("Writer", "—", "Someone", false),
+        });
+        ScrapePreviewResult? result = null;
+        var vm = new ScrapePreviewDialogViewModel(new[] { proposal }, r => result = r);
+
+        Assert.Equal("Apply 4 changes", vm.ApplyLabel);
+        var fields = vm.SelectedFields;
+        Assert.False(fields[0].CanToggle);
+        Assert.True(fields[1].HadValue);
+        Assert.False(fields[2].HadValue);
+
+        fields[1].IsKept = false;
+        Assert.Equal("3 of 4 changes", vm.Rows[0].ChangeCountText);
+        Assert.Equal("1 comic · 3 fields selected", vm.SelectionText);
+
+        vm.Rows[0].KeepNoFieldsCommand.Execute(null);
+        Assert.True(fields[0].IsKept);
+        Assert.Equal("Apply 1 change", vm.ApplyLabel);
+
+        vm.Rows[0].KeepAllFieldsCommand.Execute(null);
+        fields[1].IsKept = false;
+        vm.ApplyCommand.Execute(null);
+
+        Assert.Equal(new[] { 7 }, result!.Kept);
+        Assert.Equal(new[] { "Summary" }, result.ExcludedFields[7]);
     }
 
     [Fact]

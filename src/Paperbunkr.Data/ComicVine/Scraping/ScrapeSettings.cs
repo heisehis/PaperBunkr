@@ -69,6 +69,10 @@ public sealed class ScrapeSettings
 
     public int? MaxSearchResults { get; set; } = 100;
 
+    public MatchGroupMode MatchGroupMode { get; set; } = MatchGroupMode.Kind;
+
+    public List<string> MatchColumns { get; set; } = new();
+
     public int? NeverIgnoreThreshold { get; set; }
 
     public HashSet<string> IgnoredPublishers { get; set; } = new();

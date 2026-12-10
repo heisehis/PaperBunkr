@@ -97,11 +97,7 @@ public partial class ReadingGalleryViewModel : ViewModelBase
     {
         using var context = PaperbunkrDb.CreateContext();
         _folders = context.ReadingListFolders.AsNoTracking().ToList();
-        var lists = context.ReadingLists.AsNoTracking()
-            .Include(r => r.Items).ThenInclude(i => i.Issue).ThenInclude(i => i!.Series)
-            .Include(r => r.Items).ThenInclude(i => i.Issue).ThenInclude(i => i!.MetadataProposals)
-            .Include(r => r.Tags)
-            .ToList();
+        var lists = LoadListsForGallery(context);
 
         _finishedComicUtc = ReadingListForecast.LoadFinishedComicTimestamps(context, UtcNow());
         _lists = lists.Select(list =>
@@ -135,6 +131,49 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsEmptyFolder));
         OnPropertyChanged(nameof(IsInFolder));
         OnPropertyChanged(nameof(CurrentFolderName));
+    }
+
+    private static List<ReadingList> LoadListsForGallery(PaperbunkrDbContext context)
+    {
+        var lists = context.ReadingLists.AsNoTracking().Include(r => r.Tags).ToList();
+        var items = context.ReadingListItems.AsNoTracking()
+            .Select(i => new ReadingListItem
+            {
+                Id = i.Id,
+                ReadingListId = i.ReadingListId,
+                IssueId = i.IssueId,
+                SortOrder = i.SortOrder,
+                Issue = i.Issue == null ? null : new Issue
+                {
+                    Id = i.Issue.Id,
+                    Number = i.Issue.Number,
+                    FilePath = i.Issue.FilePath,
+                    FileSize = i.Issue.FileSize,
+                    FileIsMissing = i.Issue.FileIsMissing,
+                    LastPageRead = i.Issue.LastPageRead,
+                    PageCount = i.Issue.PageCount,
+                    Series = i.Issue.Series == null ? null : new Series { Name = i.Issue.Series.Name },
+                },
+            })
+            .ToList();
+
+        var unnumbered = items.Where(i => i.Issue is { Number: null }).Select(i => (int?)i.Issue!.Id).Distinct().ToList();
+        var numberProposals = context.MetadataProposals.AsNoTracking()
+            .Where(p => unnumbered.Contains(p.IssueId) && p.Field == MetadataProposalField.Number && p.Status == MetadataProposalStatus.Accepted)
+            .ToList()
+            .ToLookup(p => p.IssueId);
+        foreach (var issue in items.Select(i => i.Issue).OfType<Issue>().Where(i => i.Number is null))
+        {
+            issue.MetadataProposals = numberProposals[issue.Id].ToList();
+        }
+
+        var itemsByList = items.ToLookup(i => i.ReadingListId);
+        foreach (var list in lists)
+        {
+            list.Items = itemsByList[list.Id].ToList();
+        }
+
+        return lists;
     }
 
     private void RebuildContinue(PaperbunkrDbContext context)

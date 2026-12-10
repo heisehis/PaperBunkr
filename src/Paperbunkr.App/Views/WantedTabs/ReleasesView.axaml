@@ -41,7 +41,7 @@
 
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <Grid Grid.Row="0" RowDefinitions="Auto,Auto" Margin="24,16,24,8" MaxWidth="1100" HorizontalAlignment="Stretch">
+        <Grid Grid.Row="0" RowDefinitions="Auto,Auto,Auto" Margin="24,16,24,8" MaxWidth="1100" HorizontalAlignment="Stretch">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
                 <Button Classes="iconButton" Command="{Binding PreviousWeekCommand}" AutomationProperties.Name="Previous week">
                     <fi:SymbolIcon Symbol="ChevronLeft" FontSize="{StaticResource PbIconSizeSm}" />
@@ -76,9 +76,33 @@
                     <ToggleSwitch IsChecked="{Binding ReleasesShowHidden}" OnContent="{x:Null}" OffContent="{x:Null}"
                                   AutomationProperties.Name="Also show hidden releases" />
                 </StackPanel>
-                <TextBlock Grid.Column="3" Text="{Binding ReleaseFreshnessText}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
-                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <Grid Grid.Column="3" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Text="{Binding ReleaseFreshnessText}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
+                               ToolTip.Tip="{Binding ReleaseFreshnessTip}" TextTrimming="CharacterEllipsis"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="iconButton" Command="{Binding RefreshReleaseWeekCommand}" IsEnabled="{Binding !IsReleasesLoading}"
+                            ToolTip.Tip="Fetch this week again"
+                            AutomationProperties.Name="Refresh this week" AutomationProperties.AutomationId="WantedReleasesRefresh">
+                        <fi:SymbolIcon Symbol="ArrowClockwise" FontSize="{StaticResource PbIconSizeSm}" />
+                    </Button>
+                </Grid>
             </Grid>
+
+            <ItemsControl Grid.Row="2" ItemsSource="{Binding ReleaseChips}" Margin="0,10,0,0" IsVisible="{Binding HasReleaseFormats}"
+                          AutomationProperties.Name="Filter releases by format">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReleaseChipViewModel">
+                        <Button Classes="filterChip" Classes.active="{Binding IsActive}" Margin="0,0,6,0"
+                                Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).SetReleaseChipCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Label}">
+                            <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <Popup Grid.Row="0" IsOpen="{Binding IsCalendarOpen, Mode=TwoWay}" PlacementTarget="{Binding #DateButton}" Placement="BottomEdgeAlignedLeft" IsLightDismissEnabled="True">
                 <Border Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="12" Margin="0,6,0,0">
@@ -154,7 +178,15 @@
                                                     </Border>
                                                     <Border Classes="pbChip" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" IsVisible="{Binding HasStatus}"
                                                             Background="{DynamicResource PbChromeBrush}">
-                                                        <TextBlock Text="{Binding StatusText}" FontSize="10" Foreground="{DynamicResource PbAccentBrush}" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="4"><fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbSuccessBrush}" IsVisible="{Binding ShowOwnedMark}" VerticalAlignment="Center" /><TextBlock Text="{Binding StatusText}" FontSize="10" Foreground="{DynamicResource PbAccentBrush}" VerticalAlignment="Center" /></StackPanel>
+                                                    </Border>
+                                                    <Border Classes="pbChip" Padding="8,1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" IsVisible="{Binding IsNewNumberOne}"
+                                                            Background="{DynamicResource PbBadgeBrush}" ToolTip.Tip="A new #1">
+                                                        <TextBlock Text="#1" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                                    </Border>
+                                                    <Border Classes="pbChip" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4" IsVisible="{Binding IsOnMetronPullList}"
+                                                            Background="{DynamicResource PbChromeBrush}" ToolTip.Tip="On your Metron pull list">
+                                                        <TextBlock Text="Metron" FontSize="10" Foreground="{DynamicResource PbAccentTextBrush}" />
                                                     </Border>
                                                 </Panel>
                                                 <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" MaxHeight="34"

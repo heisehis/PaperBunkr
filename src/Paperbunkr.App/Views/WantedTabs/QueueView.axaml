@@ -46,17 +46,6 @@
 
         <StackPanel Grid.Row="0" Spacing="12" Margin="24,16,24,8" MaxWidth="1100" HorizontalAlignment="Stretch">
 
-            <Border Classes="card" Padding="14,10" IsVisible="{Binding ShowSearchOffBanner}" BorderBrush="{DynamicResource PbAccentBrush}">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                    <fi:SymbolIcon Grid.Column="0" Symbol="Search" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentBrush}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="Automatic searching is off, so nothing here moves on its own. Turn it on in Acquisition settings." FontSize="12"
-                               Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    <Button Grid.Column="2" Classes="ghost" Content="Open Acquisition settings" Command="{Binding OpenAcquisitionSettingsCommand}" />
-                    <Button Grid.Column="3" Classes="ghost" Content="Dismiss" Command="{Binding DismissSearchOffBannerCommand}"
-                            AutomationProperties.Name="Dismiss this notice" />
-                </Grid>
-            </Border>
-
             <Border Classes="card" Padding="14,10" IsVisible="{Binding HasDownloadStrip}">
                 <StackPanel Spacing="8">
                     <TextBlock Classes="wantedCaption" Text="{Binding DownloadStripHeading}" />
@@ -183,7 +172,7 @@
                                         <TextBlock Text="Metron" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
                                     </Border>
                                     <Border Classes="pbChip" Padding="8,2">
-                                        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource PbAccentBrush}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="4"><fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbSuccessBrush}" IsVisible="{Binding IsArrived}" VerticalAlignment="Center" /><TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource PbAccentBrush}" VerticalAlignment="Center" /></StackPanel>
                                     </Border>
                                     <Button Classes="filterChip" IsVisible="{Binding HasCandidateChip}"
                                             AutomationProperties.Name="{Binding Title, StringFormat='Show or hide the candidates for {0}'}"
@@ -207,6 +196,12 @@
                                     <Button Classes="ghost" Content="Cancel" IsVisible="{Binding IsDownloading}"
                                             AutomationProperties.Name="{Binding Title, StringFormat='Cancel downloading {0}'}"
                                             Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).CancelDownloadCommand}" CommandParameter="{Binding}" />
+                                    <Button Classes="ghost" Content="Read" IsVisible="{Binding IsArrived}"
+                                            AutomationProperties.Name="{Binding Title, StringFormat='Read {0}'}"
+                                            Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).ReadArrivedCommand}" CommandParameter="{Binding}" />
+                                    <Button Classes="ghost" Content="Want again" IsVisible="{Binding IsIgnored}"
+                                            AutomationProperties.Name="{Binding Title, StringFormat='Want {0} again'}"
+                                            Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).WantAgainCommand}" CommandParameter="{Binding}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -268,9 +263,9 @@
             <StackPanel IsVisible="{Binding HasNoQueue}" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0" MaxWidth="440">
                 <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXl}" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" />
                 <TextBlock Text="Nothing wanted right now" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="Request missing issues from a series' page or a reading list, pick from the Releases shelf, or track a series on the Series tab."
+                <TextBlock Text="Request missing issues from a series' page or a reading list, pick from the Releases shelf, or follow a series on the Pull list tab."
                            FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" />
-                <Button Classes="primary" Content="Track a series" Command="{Binding GoSeriesCommand}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                <Button Classes="primary" Content="Track a series" Command="{Binding GoPullListCommand}" HorizontalAlignment="Center" Margin="0,6,0,0" />
             </StackPanel>
 
             <StackPanel IsVisible="{Binding HasNoQueueMatches}" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0" MaxWidth="440">

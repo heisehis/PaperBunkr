@@ -14,6 +14,7 @@ public static class InputActions
     public const string GamepadGroup = "Gamepad";
     public const string BookReaderGroup = "Book reader";
     public const string CompareGroup = "Compare";
+    public const string ScraperGroup = "Scraper";
     public const string AllScreensGroup = "All screens";
     public const string BooksGroup = "Books";
     public const string SmartListsGroup = "Smart lists";
@@ -183,6 +184,12 @@ public static class InputActions
             new(InputActionIds.CompareResetView, CompareGroup, "Reset zoom and pan", InputScope.Compare, Always, [K(Key.D0)]),
             new(InputActionIds.CompareKeepA, CompareGroup, "Keep A", InputScope.Compare, Always, [K(Key.D1)]),
             new(InputActionIds.CompareKeepB, CompareGroup, "Keep B", InputScope.Compare, Always, [K(Key.D2)]),
+
+            new(InputActionIds.ScrapeMatchNext, ScraperGroup, "Next run", InputScope.ScrapeMatch, Always, [K(Key.J)]),
+            new(InputActionIds.ScrapeMatchPrevious, ScraperGroup, "Previous run", InputScope.ScrapeMatch, Always, [K(Key.K)]),
+            new(InputActionIds.ScrapeMatchExpand, ScraperGroup, "Show why a run scored what it did", InputScope.ScrapeMatch, Always, [K(Key.Right)]),
+            new(InputActionIds.ScrapeMatchCollapse, ScraperGroup, "Hide the reasons", InputScope.ScrapeMatch, Always, [K(Key.Left)]),
+            new(InputActionIds.ScrapeMatchAccept, ScraperGroup, "Use the selected match", InputScope.ScrapeMatch, Always, [K(Key.Enter)]),
 
             App(InputActionIds.BooksSelectAll, BooksGroup, "Select all", InputScope.Books, false, K(Key.A, Ctrl)),
             App(InputActionIds.BooksEditSelection, BooksGroup, "Edit properties of the selection", InputScope.Books, false, K(Key.I, Ctrl)),

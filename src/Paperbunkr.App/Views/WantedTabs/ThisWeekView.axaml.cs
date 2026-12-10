@@ -5,13 +5,13 @@ using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views.WantedTabs;
 
-public partial class SeriesView : UserControl
+public partial class ThisWeekView : UserControl
 {
-    public SeriesView() => InitializeComponent();
+    public ThisWeekView() => InitializeComponent();
 
     private void OnMoreClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: WatchedSeriesRowViewModel row } button
+        if (sender is Button { DataContext: ReleaseRowViewModel row } button
             && DataContext is WantedScreenViewModel vm
             && vm.BuildContextMenu(row) is { Count: > 0 } entries)
         {

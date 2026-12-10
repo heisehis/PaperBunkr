@@ -24,6 +24,12 @@ public class WatchedSeries
 
     public bool IsPaused { get; set; }
 
+    public WatchedSeriesPauseReason PausedReason { get; set; }
+
+    public string? StopAfterIssue { get; set; }
+
+    public bool PauseWhenEnded { get; set; } = true;
+
     public DateTime AddedAt { get; set; }
 
     public DateTime? LastRefreshedAt { get; set; }

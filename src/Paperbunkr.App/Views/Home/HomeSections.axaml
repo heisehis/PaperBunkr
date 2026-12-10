@@ -19,6 +19,7 @@
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/NeedsAttentionSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/ContinueReadingSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/UpNextSection.axaml" />
+                <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/PullListThisWeekSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/RecentlyAddedSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/BookRowsSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/CollectionsSection.axaml" />

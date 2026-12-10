@@ -20,16 +20,42 @@ public sealed class LibraryContextMenuBuilder
             return BuildEmptyMenu();
         }
 
+        if (target is LibraryTile tile)
+        {
+            return _vm.CollectionTiles.Contains(tile) ? BuildMemberMenu(tile) : null;
+        }
+
         var catalog = new LibraryActionCatalog(_vm);
         return catalog.ForMenu(target) is { } context ? catalog.BuildMenu(context) : null;
     }
 
     private IReadOnlyList<ContextMenuEntry>? BuildEmptyMenu()
     {
-        var entry = _vm.IsSeriesGranularity
+        var entry = _vm.IsCollectionView
+            ? ContextMenuEntry.Item("Select All", _vm.SelectAllVisibleCommand, icon: Symbol.SelectAllOn)
+            : _vm.IsSeriesGranularity
             ? ContextMenuEntry.Item("Select All", _vm.SelectAllVisibleSeriesCommand, icon: Symbol.SelectAllOn)
             : ContextMenuEntry.Item("Select All", _vm.SelectAllVisibleIssuesCommand, icon: Symbol.SelectAllOn);
         return new[] { entry };
+    }
+
+    private IReadOnlyList<ContextMenuEntry> BuildMemberMenu(LibraryTile tile)
+    {
+        string name = _vm.ActiveCollectionName ?? "this collection";
+        int removable = _vm.MembersForAction(tile).Count(t => !t.IsRuleMatched);
+        var remove = removable == 0
+            ? LibraryActionCatalog.RuleMatchedEntry()
+            : ContextMenuEntry.Item(removable > 1 ? $"Remove {removable} from {name}" : $"Remove from {name}",
+                _vm.RemoveMembersFromActiveCollectionCommand, tile, Symbol.SubtractCircle);
+        return new[]
+        {
+            ContextMenuEntry.Item("Open", _vm.SelectCollectionMemberCommand, tile, Symbol.Open),
+            ContextMenuEntry.Separator,
+            remove,
+            ContextMenuEntry.Separator,
+            ContextMenuEntry.Item("Select All", _vm.SelectAllVisibleCommand, icon: Symbol.SelectAllOn),
+            ContextMenuEntry.Item("Clear Selection", _vm.ClearAnySelectionCommand, icon: Symbol.SelectAllOff, isEnabled: _vm.HasAnySelection),
+        };
     }
 
     public IReadOnlyList<ContextMenuEntry> BuildPreviewOverflow(object? target)
@@ -41,7 +67,7 @@ public sealed class LibraryContextMenuBuilder
                 entries.Add(ContextMenuEntry.Item("Go to Series", _vm.GoToSeriesCommand, row.SeriesId, Symbol.ArrowForward));
                 if (!row.IsRemote)
                 {
-                    entries.Add(ContextMenuEntry.SubMenu("Add to Collection", CollectionChildren(row.Id, _vm.AddIssueToCollectionCommand, _vm.CreateCollectionAndAddIssueCommand), Symbol.CollectionsAdd));
+                    entries.Add(ContextMenuEntry.SubMenu("Add to Collection", CollectionChildren(row), Symbol.CollectionsAdd));
                     if (row.HasFile)
                     {
                         entries.Add(ContextMenuEntry.Item("Reveal in Explorer", _vm.RevealIssueCommand, row.Id, Symbol.FolderOpen));
@@ -53,7 +79,7 @@ public sealed class LibraryContextMenuBuilder
                 entries.Add(ContextMenuEntry.Item("Open series page", _vm.GoToSeriesCommand, card.SeriesId, Symbol.ArrowForward));
                 if (!card.IsRemote)
                 {
-                    entries.Add(ContextMenuEntry.SubMenu("Add to Collection", CollectionChildren(card.SeriesId, _vm.AddSeriesToCollectionCommand, _vm.CreateCollectionAndAddSeriesCommand), Symbol.CollectionsAdd));
+                    entries.Add(ContextMenuEntry.SubMenu("Add to Collection", CollectionChildren(card), Symbol.CollectionsAdd));
                     if (card.HasFile)
                     {
                         entries.Add(ContextMenuEntry.Item("Reveal in Explorer", _vm.RevealSeriesCommand, card, Symbol.FolderOpen));
@@ -68,23 +94,14 @@ public sealed class LibraryContextMenuBuilder
 
     public IReadOnlyList<ContextMenuEntry> BuildPreviewCollectionMenu(object? target) => target switch
     {
-        IssueListRow row => ContextMenuEntry.Compact(CollectionChildren(row.Id, _vm.AddIssueToCollectionCommand, _vm.CreateCollectionAndAddIssueCommand).ToList()),
-        SeriesCardSample card => ContextMenuEntry.Compact(CollectionChildren(card.SeriesId, _vm.AddSeriesToCollectionCommand, _vm.CreateCollectionAndAddSeriesCommand).ToList()),
+        IssueListRow row => ContextMenuEntry.Compact(CollectionChildren(row).ToList()),
+        SeriesCardSample card => ContextMenuEntry.Compact(CollectionChildren(card).ToList()),
         _ => System.Array.Empty<ContextMenuEntry>(),
     };
 
-    private IEnumerable<ContextMenuEntry?> CollectionChildren(int targetId, System.Windows.Input.ICommand addCommand, System.Windows.Input.ICommand createCommand)
-    {
-        foreach (var collection in _vm.Collections)
-        {
-            yield return ContextMenuEntry.Item(collection.Name, addCommand, (targetId, collection.Id));
-        }
+    private IEnumerable<ContextMenuEntry?> CollectionChildren(IssueListRow row) =>
+        LibraryActionCatalog.CollectionEntries(_vm, LibraryTarget.Issues(_vm.Selection.UnionForAction(row.Id)), row.Id);
 
-        if (_vm.Collections.Count > 0)
-        {
-            yield return ContextMenuEntry.Separator;
-        }
-
-        yield return ContextMenuEntry.Item("New collection…", createCommand, targetId);
-    }
+    private IEnumerable<ContextMenuEntry?> CollectionChildren(SeriesCardSample card) =>
+        LibraryActionCatalog.CollectionEntries(_vm, LibraryTarget.Series(_vm.SeriesSelection.UnionForAction(card.SeriesId)), card.SeriesId);
 }

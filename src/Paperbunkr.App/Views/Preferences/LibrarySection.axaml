@@ -51,6 +51,9 @@
                     <TextBlock Grid.Column="1" Text="{Binding Owned}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Owned}" />
                     <TextBlock Grid.Column="2" Text="{Binding Missing}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbDangerBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Missing}" />
                     <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                        <Button Classes="ghost" Content="Request" ToolTip.Tip="Add the missing issues to Wanted"
+                                AutomationProperties.Name="{Binding SeriesName, StringFormat='Request the missing issues of {0}'}"
+                                Command="{Binding $parent[controls:VirtualList].((vm:CollectionGapsViewModel)DataContext).RequestCommand}" CommandParameter="{Binding}" />
                         <Button Classes="ghost" Content="Open series"
                                 Command="{Binding $parent[controls:VirtualList].((vm:CollectionGapsViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}" />
                         <Button Classes="ghost" Content="Not a gap" ToolTip.Tip="Stop listing this series until a new gap appears"

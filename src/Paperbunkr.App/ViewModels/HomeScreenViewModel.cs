@@ -34,6 +34,7 @@ public partial class HomeScreenViewModel : ViewModelBase
     private readonly Action<int, BookFormat> _goReaderForBook;
 
     private readonly Action<int>? _goBookDetail;
+    private readonly Action _goWanted;
     private readonly Action<int> _goLibraryWithCollection;
     private readonly Action _goInsights;
     private readonly Action<string> _goPreferencesAnchor;
@@ -53,8 +54,9 @@ public partial class HomeScreenViewModel : ViewModelBase
     public HomeScreenViewModel(Action<int> goDetailForSeries, Action<int> goReaderForIssue, Action<string> goLibraryWithSearch,
         Action<int, int> goReaderForIssueInReadingList, Action<int, BookFormat> goReaderForBook, Action<int>? goLibraryWithCollection = null,
         ThemeService? themeService = null, bool loadOnConstruction = true, IToastHost? toastHost = null, Action? goInsights = null,
-        Action<string>? goPreferencesAnchor = null, Func<DateTime>? localNow = null, Action<int>? goBookDetail = null)
+        Action<string>? goPreferencesAnchor = null, Func<DateTime>? localNow = null, Action<int>? goBookDetail = null, Action? goWanted = null)
     {
+        _goWanted = goWanted ?? (() => { });
         _goBookDetail = goBookDetail;
         _goDetailForSeries = goDetailForSeries;
         _goReaderForIssue = goReaderForIssue;
@@ -83,6 +85,7 @@ public partial class HomeScreenViewModel : ViewModelBase
             [HomeSectionKey.NeedsAttention] = new NeedsAttentionSectionViewModel(this),
             [HomeSectionKey.ContinueReading] = new ContinueReadingSectionViewModel(this),
             [HomeSectionKey.UpNext] = new UpNextSectionViewModel(this),
+            [HomeSectionKey.PullListThisWeek] = new PullListThisWeekSectionViewModel(this),
             [HomeSectionKey.RecentlyAdded] = new RecentlyAddedSectionViewModel(this),
             [HomeSectionKey.BookUpNext] = new BookUpNextSectionViewModel(this),
             [HomeSectionKey.BookRecentlyAdded] = new BookRecentlyAddedSectionViewModel(this),
@@ -124,6 +127,7 @@ public partial class HomeScreenViewModel : ViewModelBase
         var wanted = _visibleKeys
             .Where(k => k != HomeSectionKey.NeedsAttention || NeedsAttention is not null)
             .Where(k => k != HomeSectionKey.UpNext || UpNext.Count > 0)
+            .Where(k => k != HomeSectionKey.PullListThisWeek || PullListThisWeek.Count > 0)
             .Where(k => k != HomeSectionKey.BookUpNext || BookUpNext.Count > 0)
             .Where(k => k != HomeSectionKey.BookRecentlyAdded || BookRecentlyAdded.Count > 0)
             .Select(k => _sectionsByKey[k])
@@ -795,9 +799,33 @@ public partial class HomeScreenViewModel : ViewModelBase
             readingListSpotlight = ReadingListSpotlightSample.FromReadingList(readingList);
         }
 
+        var pullList = new List<HomePullListItem>();
+        if (visible.Contains(HomeSectionKey.PullListThisWeek))
+        {
+            try
+            {
+                foreach (var d in Paperbunkr.Data.Acquisition.WeeklyDigest.Build(context, _localNow().Date, DateTime.UtcNow).PullList.Take(PullListThisWeekSize))
+                {
+                    pullList.Add(new HomePullListItem($"{d.Release.SeriesName} #{d.Release.IssueNumber}", d.Series?.Publisher, d.Release.CoverImageUrl));
+                }
+            }
+            catch (Exception ex)
+            {
+                DiagnosticsService.LogMilestone($"Home: pull-list lookup failed ({ex.GetType().Name}: {ex.Message}).");
+                pullList.Clear();
+            }
+        }
+
         return new HomeFeedSnapshot(layout.Visible, settings.HomeSeasonalFlourish, continueReading, recentlyAdded, collections,
-            becauseYouRead, spotlight, attention, mastheadBackdrop, accentColor, readingListSpotlight, upNext, bookUpNext, bookRecentlyAdded);
+            becauseYouRead, spotlight, attention, mastheadBackdrop, accentColor, readingListSpotlight, upNext, bookUpNext, bookRecentlyAdded, pullList);
     }
+
+    public const int PullListThisWeekSize = 8;
+
+    public ObservableCollection<HomePullListCard> PullListThisWeek { get; } = new();
+
+    [RelayCommand]
+    private void OpenPullListThisWeek() => _goWanted();
 
     private void ApplySnapshot(HomeFeedSnapshot s)
     {
@@ -813,6 +841,7 @@ public partial class HomeScreenViewModel : ViewModelBase
         ReplaceAll(UpNext, s.UpNext);
         ReplaceAll(BookUpNext, s.BookUpNext);
         ReplaceAll(BookRecentlyAdded, s.BookRecentlyAdded);
+        ReplaceAll(PullListThisWeek, s.PullList.Select(p => new HomePullListCard(p.Title, p.Subtitle, new RemoteCoverSource(p.CoverUrl))).ToList());
         OnPropertyChanged(nameof(HasUpNext));
 
         ReplaceAll(SpotlightPanels, s.Spotlight.Select(sample => new SpotlightPanelViewModel(sample)).ToList());
@@ -859,7 +888,8 @@ public partial class HomeScreenViewModel : ViewModelBase
         ReadingListSpotlightSample? ReadingListSpotlight,
         IReadOnlyList<HomeUpNextRow> UpNext,
         IReadOnlyList<HomeResumeCard> BookUpNext,
-        IReadOnlyList<HomeResumeCard> BookRecentlyAdded);
+        IReadOnlyList<HomeResumeCard> BookRecentlyAdded,
+        IReadOnlyList<HomePullListItem> PullList);
 
     private void OnThemeApplied()
     {

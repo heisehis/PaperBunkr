@@ -16,4 +16,6 @@ public sealed record ScheduledTaskDescriptor(
     bool DefaultEnabled,
     ScheduleMode DefaultMode,
     Func<IActivityJobHandle, CancellationToken, Task<string>> RunAsync,
-    bool UsesHeavyJobLane = true);
+    bool UsesHeavyJobLane = true,
+    TimeSpan? FixedInterval = null,
+    Func<bool>? HasWork = null);

@@ -106,6 +106,7 @@ public class WantedScreenFocusTests : IDisposable
         {
             SeedQueue();
             var vm = CreateVm();
+            vm.GoQueueCommand.Execute(null);
             vm.Refresh();
             var (window, screen, _) = Show(vm);
 
@@ -142,7 +143,7 @@ public class WantedScreenFocusTests : IDisposable
             var (window, screen, _) = Show(vm);
             Assert.True(FocusIsInside(window, screen), $"focus on {Focused(window)}");
 
-            foreach (var tab in new[] { WantedTab.Series, WantedTab.Releases, WantedTab.Queue })
+            foreach (var tab in new[] { WantedTab.PullList, WantedTab.Releases, WantedTab.Queue })
             {
                 vm.ActiveTab = tab;
                 RunLayout(window);
@@ -166,7 +167,7 @@ public class WantedScreenFocusTests : IDisposable
             RunLayout(window);
             Assert.Same(sibling, Focused(window));
 
-            vm.ActiveTab = WantedTab.Series;
+            vm.ActiveTab = WantedTab.PullList;
             RunLayout(window);
             vm.Refresh();
             RunLayout(window);

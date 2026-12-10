@@ -628,7 +628,29 @@ public partial class LibraryScreen : UserControl
             case SeriesCardSample:
                 OnSeriesTilePointerPressed(button, e);
                 break;
+            case LibraryTile tile:
+                OnCollectionTilePointerPressed(button, tile, e);
+                break;
         }
+    }
+
+    private void OnCollectionTilePointerPressed(Button button, LibraryTile tile, PointerPressedEventArgs e)
+    {
+        if (DataContext is not LibraryScreenViewModel viewModel || !viewModel.CollectionTiles.Contains(tile)
+            || (e.Source as Visual)?.FindAncestorOfType<CheckBox>(includeSelf: true) is not null)
+        {
+            return;
+        }
+
+        button.Focus();
+
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            return;
+        }
+
+        viewModel.ToggleMemberSelection(tile, e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+        e.Handled = true;
     }
 
     private void OnScreenCardKeyDownTunnel(object? sender, KeyEventArgs e)

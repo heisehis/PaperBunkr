@@ -10,11 +10,9 @@
              x:DataType="vm:ReadingGalleryViewModel">
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsChrome.axaml" />
-        <Style Selector="Border.rlProgressSegment">
-            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
-        </Style>
-        <Style Selector="Border.rlProgressSegment.read">
-            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Style Selector="controls|ReadingProgressStrip">
+            <Setter Property="UnreadBrush" Value="{DynamicResource PbSurface3Brush}" />
+            <Setter Property="ReadBrush" Value="{DynamicResource PbAccentBrush}" />
         </Style>
     </UserControl.Styles>
 
@@ -179,17 +177,8 @@
                                                 <TextBlock Text="{Binding Synopsis}" Classes="pbTextMeta" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                            IsVisible="{Binding ShowSynopsis}" />
                                                 <TextBlock Text="{Binding SubLine}" Classes="pbTextMeta" IsVisible="{Binding IsFolder}" />
-                                                <ItemsControl ItemsSource="{Binding ProgressSegments}" IsVisible="{Binding ShowProgress}" Margin="0,4,0,0"
-                                                              AutomationProperties.Name="{Binding ProgressLabel}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="models:ReadingProgressSegment">
-                                                            <Border Classes="rlProgressSegment" Classes.read="{Binding IsRead}" Height="4" Width="4" CornerRadius="2" />
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
+                                                <controls:ReadingProgressStrip Segments="{Binding ProgressSegments}" IsVisible="{Binding ShowProgress}" Margin="0,4,0,0"
+                                                                               HorizontalAlignment="Left" AutomationProperties.Name="{Binding ProgressLabel}" />
                                                 <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsList}">
                                                     <TextBlock Grid.Column="0" Text="{Binding FooterLeft}" Classes="pbTextCaption" Classes.finished="{Binding IsFinished}" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Grid.Column="1" Text="{Binding FooterRight}" Classes="pbTextCaption" />

@@ -23,6 +23,16 @@ public sealed class MatrixRainOverlay : Control
 
     static MatrixRainOverlay()
     {
+        Paperbunkr.App.Controls.RouteHost.IsScreenShowingProperty.Changed.AddClassHandler<Control>((control, _) =>
+        {
+            if (control.Parent is Paperbunkr.App.Controls.RouteHost)
+            {
+                foreach (var overlay in LiveOverlays)
+                {
+                    overlay.RecomputeExcludeRects();
+                }
+            }
+        });
         IsOpaqueBackplateProperty.Changed.AddClassHandler<Control>((control, e) =>
         {
             if ((bool)e.NewValue!)
@@ -194,7 +204,7 @@ public sealed class MatrixRainOverlay : Control
         var rects = new List<Rect>();
         foreach (var backplate in BackplateRegistry)
         {
-            if (backplate.Bounds.Width <= 0 || backplate.Bounds.Height <= 0)
+            if (backplate.Bounds.Width <= 0 || backplate.Bounds.Height <= 0 || !backplate.IsEffectivelyVisible)
             {
                 continue;
             }

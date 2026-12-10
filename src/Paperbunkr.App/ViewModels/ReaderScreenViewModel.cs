@@ -1715,16 +1715,9 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         UpdateThumbnailSelection();
         RefreshCurrentPage();
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.FirstOrDefault(i => i.Id == issueId);
-        bool finishedAtStoryEnd = false;
-        if (issue is not null)
-        {
-            finishedAtStoryEnd = WriteLastPageRead(issue, _currentPageIndex);
-            context.SaveChanges();
-        }
-
-        TrackSessionProgress(_currentPageIndex, finishedAtStoryEnd);
+        ResolveLastPageReadToWrite(issueId, _currentPageIndex, out bool reachedStoryEnd);
+        SchedulePositionSave(issueId, _currentPageIndex);
+        TrackSessionProgress(_currentPageIndex, reachedStoryEnd && !_keepReadState);
         EvaluateNextIssueStaging();
     }
 
@@ -2264,18 +2257,6 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         _storyEndIndex = storyEnd < 0 ? PageCount - 1 : storyEnd;
     }
 
-    private bool WriteLastPageRead(Issue issue, int pageIndex)
-    {
-        if (_keepReadState)
-        {
-            return false;
-        }
-
-        bool reachedStoryEnd = PageCount > 1 && pageIndex == _storyEndIndex && _storyEndIndex < PageCount - 1;
-        issue.LastPageRead = reachedStoryEnd ? PageCount - 1 : pageIndex;
-        return reachedStoryEnd;
-    }
-
     private static readonly TimeSpan SkippedPagesHintLifetime = TimeSpan.FromSeconds(3);
 
     [ObservableProperty]
@@ -2610,12 +2591,18 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Find(issueId);
-        if (issue is not null)
+        _positionSaveTimer?.Stop();
+        _pendingPositionSaveIssueId = null;
+        lock (_positionWriteLock)
         {
-            IssueReadStateResolver.MarkAsRead(issue);
-            context.SaveChanges();
+            _lastWrittenPositionSequence = NextPositionSaveSequence();
+            using var context = PaperbunkrDb.CreateContext(includeRemote: true);
+            var issue = context.Issues.Find(issueId);
+            if (issue is not null)
+            {
+                IssueReadStateResolver.MarkAsRead(issue);
+                context.SaveChanges();
+            }
         }
 
         EmitFinishedIfNeeded();

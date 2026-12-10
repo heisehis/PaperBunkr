@@ -14,6 +14,14 @@ public static class PullListService
 
     public static readonly TimeSpan RefreshAge = TimeSpan.FromHours(12);
 
+    public static readonly TimeSpan CacheTrustAge = TimeSpan.FromDays(1);
+
+    public static bool CacheCovers(DateTime? refreshedAtUtc, DateTime nowUtc, DateTime today, DateTime from, DateTime to) =>
+        refreshedAtUtc is DateTime at
+        && nowUtc - at < CacheTrustAge
+        && from.Date >= today.Date.AddDays(-DaysBack)
+        && to.Date <= today.Date.AddDays(DaysAhead);
+
     public static bool IsDue(PaperbunkrDbContext context, DateTime nowUtc, bool manual)
     {
         var last = context.GetOrCreateAcquisitionSettings().PullListRefreshedAt;
@@ -27,14 +35,41 @@ public static class PullListService
         int lookupCap = maxSeriesLookups ?? (provider == ComicProvider.ComicVine ? MaxComicVineSeriesLookupsPerRefresh : MaxSeriesLookupsPerRefresh);
         var entries = await source.GetReleasesAsync(today.Date.AddDays(-DaysBack), today.Date.AddDays(DaysAhead), cancellationToken).ConfigureAwait(false);
         Store(context, provider, entries, DateTime.UtcNow);
-        await LookUpSeriesAsync(context, source, entries, lookupCap, cancellationToken).ConfigureAwait(false);
-
         context.GetOrCreateAcquisitionSettings().PullListRefreshedAt = DateTime.UtcNow;
         context.SaveChanges();
+
+        await LookUpSeriesAsync(context, source, entries, lookupCap, cancellationToken).ConfigureAwait(false);
         return entries.Count;
     }
 
+    public static readonly DateTime SeriesTypesIntroducedUtc = new(2026, 12, 2, 14, 0, 0, DateTimeKind.Utc);
+
+    public const int MaxConsecutiveLookupFailures = 3;
+
+    public sealed record WeeklyRunResult(bool HasSource, ComicProvider Provider, int Releases, IReadOnlyList<WantedIssue> NewWants)
+    {
+        public IReadOnlyList<WantedIssue> Acquired { get; init; } = Array.Empty<WantedIssue>();
+    }
+
+    public static async Task<WeeklyRunResult> RunWeeklyAsync(PaperbunkrDbContext context, IPullListSource? source, DateTime today, CancellationToken cancellationToken)
+    {
+        if (source is null)
+        {
+            return new WeeklyRunResult(false, ComicProvider.Metron, 0, Array.Empty<WantedIssue>());
+        }
+
+        int releases = await RefreshAsync(context, source, today, cancellationToken).ConfigureAwait(false);
+        var acquired = WantedService.CloseOwnedDetailed(context).Closed;
+        FollowRules.Apply(context);
+        var wants = PromoteFollowedReleasesDetailed(context, today);
+        FollowRules.Apply(context);
+        await ReleasePriceFetcher.FetchAsync(context, source, today.Date.AddDays(-DaysBack), today.Date.AddDays(DaysAhead), cancellationToken).ConfigureAwait(false);
+        return new WeeklyRunResult(true, source.Kind, releases, wants) { Acquired = acquired };
+    }
+
     public const int MaxSeriesLookupsPerWeekFetch = 40;
+
+    public const int MaxPriceLookupsPerWeekFetch = 8;
 
     public static async Task<int> FetchRangeAsync(PaperbunkrDbContext context, IPullListSource source, DateTime from, DateTime to, CancellationToken cancellationToken,
         int maxSeriesLookups = MaxSeriesLookupsPerWeekFetch)
@@ -42,6 +77,7 @@ public static class PullListService
         var entries = await source.GetReleasesAsync(from.Date, to.Date, cancellationToken).ConfigureAwait(false);
         Store(context, source.Kind, entries, DateTime.UtcNow, from, to);
         await LookUpSeriesAsync(context, source, entries, maxSeriesLookups, cancellationToken).ConfigureAwait(false);
+        await ReleasePriceFetcher.FetchAsync(context, source, from, to, cancellationToken, MaxPriceLookupsPerWeekFetch).ConfigureAwait(false);
         return entries.Count;
     }
 
@@ -51,8 +87,9 @@ public static class PullListService
         var followedNames = context.WatchedSeries.Where(w => w.WatchFutureReleases && !w.IsPaused).Select(w => w.Name).ToList();
         var cached = context.ReleaseSeries.Where(m => m.Provider == provider).ToDictionary(m => m.SeriesId);
         var now = DateTime.UtcNow;
-        var known = cached.Values.Where(m => now - m.FetchedAt <
-                (string.IsNullOrWhiteSpace(m.Publisher) || (provider == ComicProvider.Metron && m.ComicVineId is null)
+        var known = cached.Values.Where(m => !(provider == ComicProvider.Metron && m.SeriesType is null && m.Status is null && m.FetchedAt < SeriesTypesIntroducedUtc)
+                && now - m.FetchedAt <
+                (string.IsNullOrWhiteSpace(m.Publisher) || (provider == ComicProvider.Metron && (m.ComicVineId is null || m.SeriesType is null))
                     ? TimeSpan.FromDays(1) : TimeSpan.FromDays(30)))
             .Select(m => m.SeriesId).ToHashSet();
         var unknown = entries
@@ -66,6 +103,7 @@ public static class PullListService
             .Take(lookupCap)
             .ToList();
 
+        int failuresInARow = 0;
         foreach (var (id, name) in unknown)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -73,10 +111,20 @@ public static class PullListService
             try
             {
                 info = await source.GetSeriesInfoAsync(id, cancellationToken).ConfigureAwait(false);
+                failuresInARow = 0;
             }
-            catch (ComicVineException ex) when (ex.ApiStatusCode == 107)
+            catch (ComicVineException ex) when (ex.ApiStatusCode is 107 or 100)
             {
                 break;
+            }
+            catch (Exception ex) when (ex is ComicVineException or HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                if (++failuresInARow >= MaxConsecutiveLookupFailures)
+                {
+                    break;
+                }
+
+                continue;
             }
 
             if (!cached.TryGetValue(id, out var row))
@@ -88,6 +136,8 @@ public static class PullListService
             row.Publisher = info?.Publisher ?? row.Publisher;
             row.YearBegan = info?.YearBegan ?? row.YearBegan;
             row.ComicVineId = info?.ComicVineId ?? row.ComicVineId;
+            row.SeriesType = info?.SeriesType ?? row.SeriesType;
+            row.Status = info?.Status ?? row.Status;
             row.FetchedAt = now;
             context.SaveChanges();
         }
@@ -172,7 +222,7 @@ public static class PullListService
                 continue;
             }
 
-            foreach (var release in upcoming.Where(r => r.SeriesId == seriesId))
+            foreach (var release in upcoming.Where(r => r.SeriesId == seriesId && FollowRules.Allows(watched, r.IssueNumber)))
             {
                 if (WantedService.RequestFromRelease(context, watched, release) is { } wanted)
                 {

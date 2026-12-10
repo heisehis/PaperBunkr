@@ -19,6 +19,22 @@ public sealed class AsyncEntityImage
     {
         PathProperty.Changed.AddClassHandler<Image>((image, _) => Load(image));
         RevisionProperty.Changed.AddClassHandler<Image>((image, _) => Load(image));
+        Paperbunkr.App.Controls.RouteHost.IsScreenShowingProperty.Changed.AddClassHandler<Image>((image, e) =>
+        {
+            if (!States.TryGetValue(image, out var state) || !state.Hooked)
+            {
+                return;
+            }
+
+            if (e.NewValue is false)
+            {
+                Clear(image, state);
+            }
+            else if (Avalonia.VisualTree.VisualExtensions.IsAttachedToVisualTree(image))
+            {
+                Load(image);
+            }
+        });
     }
     public static string? GetPath(Image image) => image.GetValue(PathProperty);
     public static void SetPath(Image image, string? path) => image.SetValue(PathProperty, path);

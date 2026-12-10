@@ -20,9 +20,11 @@ public static class HomeSectionKey
 
     public const string BookRecentlyAdded = "bookRecentlyAdded";
 
+    public const string PullListThisWeek = "pullListThisWeek";
+
     public static IReadOnlyList<string> Default { get; } = new[]
     {
-        Spotlight, NeedsAttention, ContinueReading, UpNext, RecentlyAdded, BookUpNext, BookRecentlyAdded, Collections, BecauseYouRead, ReadingList,
+        Spotlight, NeedsAttention, ContinueReading, UpNext, PullListThisWeek, RecentlyAdded, BookUpNext, BookRecentlyAdded, Collections, BecauseYouRead, ReadingList,
     };
 
     public static string DisplayName(string key) => key switch
@@ -31,6 +33,7 @@ public static class HomeSectionKey
         NeedsAttention => "Needs attention",
         ContinueReading => "Continue reading",
         UpNext => "Up next",
+        PullListThisWeek => "From your pull list this week",
         RecentlyAdded => "Recently added",
         BookUpNext => "Next in your book series",
         BookRecentlyAdded => "New books",

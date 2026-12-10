@@ -11,11 +11,22 @@ using Paperbunkr.Data.ComicVine.Scraping;
 
 namespace Paperbunkr.App.Scraper;
 
-public sealed class ScrapeReviewSeriesGroup(string seriesName, IReadOnlyList<ScrapeReviewItem> items)
+public sealed partial class ScrapeReviewSeriesGroup : ObservableObject
 {
-    public string SeriesName { get; } = seriesName;
+    public ScrapeReviewSeriesGroup(string seriesName, IReadOnlyList<ScrapeReviewItem> items)
+    {
+        SeriesName = seriesName;
+        Items = items;
+    }
 
-    public IReadOnlyList<ScrapeReviewItem> Items { get; } = items;
+    public string SeriesName { get; }
+
+    public IReadOnlyList<ScrapeReviewItem> Items { get; }
+
+    [ObservableProperty]
+    private bool _isTicked;
+
+    public bool HasReason => !string.IsNullOrEmpty(Reason);
 
     public IReadOnlyList<int> IssueIds => Items.Select(i => i.IssueId).ToList();
 
@@ -48,6 +59,27 @@ public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
 
     public bool IsEmpty => Groups.Count == 0;
 
+    public int TickedCount => Groups.Count(g => g.IsTicked);
+
+    public bool HasTicked => TickedCount > 0;
+
+    public string TickedText => TickedCount == 1 ? "1 series ticked" : $"{TickedCount} series ticked";
+
+    private void OnGroupChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ScrapeReviewSeriesGroup.IsTicked))
+        {
+            NotifyTicked();
+        }
+    }
+
+    private void NotifyTicked()
+    {
+        OnPropertyChanged(nameof(TickedCount));
+        OnPropertyChanged(nameof(HasTicked));
+        OnPropertyChanged(nameof(TickedText));
+    }
+
     public string Subtitle => Groups.Count == 0
         ? "Nothing is waiting."
         : $"{Groups.Sum(g => g.Items.Count)} comics in {Groups.Count} series. Review asks you to pick each series' match once.";
@@ -75,8 +107,12 @@ public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
                      .GroupBy(i => seriesOf[i.IssueId], StringComparer.OrdinalIgnoreCase)
                      .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
         {
-            Groups.Add(new ScrapeReviewSeriesGroup(string.IsNullOrEmpty(group.Key) ? "(no series)" : group.Key, group.ToList()));
+            var row = new ScrapeReviewSeriesGroup(string.IsNullOrEmpty(group.Key) ? "(no series)" : group.Key, group.ToList());
+            row.PropertyChanged += OnGroupChanged;
+            Groups.Add(row);
         }
+
+        NotifyTicked();
 
         SelectedGroup = Groups.FirstOrDefault();
         OnPropertyChanged(nameof(IsEmpty));
@@ -103,8 +139,7 @@ public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
             return;
         }
 
-        _queue.Remove(group.IssueIds);
-        RemoveDeferred(group);
+        SkipGroups(new[] { group });
     }
 
     [RelayCommand]
@@ -115,7 +150,43 @@ public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
             return;
         }
 
-        var ids = group.IssueIds;
+        NeverGroups(new[] { group });
+    }
+
+    [RelayCommand]
+    private void SkipTicked() => SkipGroups(Groups.Where(g => g.IsTicked).ToList());
+
+    [RelayCommand]
+    private void NeverTicked() => NeverGroups(Groups.Where(g => g.IsTicked).ToList());
+
+    [RelayCommand]
+    private void ClearTicks()
+    {
+        foreach (var group in Groups)
+        {
+            group.IsTicked = false;
+        }
+    }
+
+    private void SkipGroups(IReadOnlyList<ScrapeReviewSeriesGroup> groups)
+    {
+        if (groups.Count == 0)
+        {
+            return;
+        }
+
+        _queue.Remove(groups.SelectMany(g => g.IssueIds).ToList());
+        RemoveDeferred(groups);
+    }
+
+    private void NeverGroups(IReadOnlyList<ScrapeReviewSeriesGroup> groups)
+    {
+        if (groups.Count == 0)
+        {
+            return;
+        }
+
+        var ids = groups.SelectMany(g => g.IssueIds).ToList();
         using (var context = _createContext())
         {
             foreach (var issue in context.Issues.Where(i => ids.Contains(i.Id)))
@@ -127,21 +198,28 @@ public sealed partial class ScrapeReviewQueueDialogViewModel : ObservableObject
         }
 
         _queue.Remove(ids);
-        RemoveDeferred(group);
+        RemoveDeferred(groups);
     }
 
     [RelayCommand]
     private void Close() => _resolve(null);
 
-    private void RemoveDeferred(ScrapeReviewSeriesGroup group) => Dispatcher.UIThread.Post(() =>
+    private void RemoveDeferred(IReadOnlyList<ScrapeReviewSeriesGroup> groups) => Dispatcher.UIThread.Post(() =>
     {
-        int index = Groups.IndexOf(group);
-        Groups.Remove(group);
-        if (SelectedGroup is null || SelectedGroup == group)
+        int index = groups.Select(g => Groups.IndexOf(g)).Where(i => i >= 0).DefaultIfEmpty(0).Min();
+        bool selectionGone = SelectedGroup is null || groups.Contains(SelectedGroup);
+        foreach (var group in groups)
+        {
+            group.PropertyChanged -= OnGroupChanged;
+            Groups.Remove(group);
+        }
+
+        if (selectionGone)
         {
             SelectedGroup = Groups.Count == 0 ? null : Groups[System.Math.Clamp(index, 0, Groups.Count - 1)];
         }
 
+        NotifyTicked();
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(Subtitle));
     });

@@ -1,6 +1,6 @@
 # Harvest sharp, unique cover crops from the Library poster-view scrolls (1366-wide recordings).
 import subprocess, os, numpy as np, hashlib
-SRC = r'C:\Users\DeeDee\Videos\Paperbunkr Clips'
+SRC = os.path.expanduser(r'~\Videos\Paperbunkr Clips')
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'covers'); os.makedirs(OUT, exist_ok=True)
 COLS = [329, 499, 669, 839, 1009, 1179]; CW, CH = 140, 212

@@ -110,6 +110,15 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
         }
     }
 
+    public void RefreshForVisit()
+    {
+        RefreshSidebar();
+        if (!IsReviewMode && IsListMode && List.ActiveListId is int id)
+        {
+            List.LoadReadingList(id, triggerEntrance: true);
+        }
+    }
+
     public void RefreshSidebar()
     {
         Gallery.Refresh();

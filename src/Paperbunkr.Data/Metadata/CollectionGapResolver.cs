@@ -11,7 +11,8 @@ public sealed record CollectionGapOptions(int MinNumericIssues, double Ownership
     public static readonly CollectionGapOptions Library = new(MinNumericIssues: 2, OwnershipFloor: 0, MissingCap: null, Limit: null, WholeNumbersOnly: true);
 }
 
-public sealed record CollectionGapRow(int SeriesId, string SeriesName, string? Publisher, string Owned, string Missing, int MissingCount, string DismissalKey);
+public sealed record CollectionGapRow(int SeriesId, string SeriesName, string? Publisher, string Owned, string Missing, int MissingCount, string DismissalKey,
+    IReadOnlyList<int>? MissingNumbers = null);
 
 public static class CollectionGapResolver
 {
@@ -79,7 +80,8 @@ public static class CollectionGapResolver
                 FormatRanges(g.OwnedNumbers, prefix: string.Empty),
                 FormatRanges(g.MissingNumbers, prefix: "#"),
                 g.MissingNumbers.Count,
-                DismissalKey(g.SeriesId, g.MissingNumbers)))
+                DismissalKey(g.SeriesId, g.MissingNumbers),
+                g.MissingNumbers))
             .ToList();
     }
 

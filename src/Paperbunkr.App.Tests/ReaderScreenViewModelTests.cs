@@ -305,6 +305,7 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.LoadIssue(issueId);
 
             vm.SelectThumbnailCommand.Execute(vm.Thumbnails[2]);
+            vm.FlushPendingPositionSave();
 
             using var context = PaperbunkrDb.CreateContext();
             Assert.Equal(2, context.Issues.Find(issueId)!.LastPageRead);
@@ -2366,6 +2367,7 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.SelectThumbnailCommand.Execute(vm.Thumbnails[8]);
             vm.SelectThumbnailCommand.Execute(vm.Thumbnails[9]);
 
+            vm.FlushPendingPositionSave();
             Assert.Equal(11, PersistedLastPageRead(issueId));
             Assert.Single(recorder.Calls, c => c.Kind == "Finished" && c.ItemId == issueId);
             Assert.Equal("PAGE 10 / 12", vm.PageLabel);
@@ -2386,6 +2388,7 @@ public class ReaderScreenViewModelTests : IDisposable
 
             vm.SelectThumbnailCommand.Execute(vm.Thumbnails[8]);
 
+            vm.FlushPendingPositionSave();
             Assert.Equal(8, PersistedLastPageRead(issueId));
             Assert.DoesNotContain(recorder.Calls, c => c.Kind == "Finished");
         }
@@ -2405,6 +2408,7 @@ public class ReaderScreenViewModelTests : IDisposable
 
             vm.SelectThumbnailCommand.Execute(vm.Thumbnails[11]);
 
+            vm.FlushPendingPositionSave();
             Assert.Equal(11, PersistedLastPageRead(issueId));
             Assert.Single(recorder.Calls, c => c.Kind == "Finished");
         }
@@ -2425,6 +2429,7 @@ public class ReaderScreenViewModelTests : IDisposable
             vm.SetPageTypeAdvertisementCommand.Execute(vm.Thumbnails[9]);
             vm.SelectThumbnailCommand.Execute(vm.Thumbnails[8]);
 
+            vm.FlushPendingPositionSave();
             Assert.Equal(11, PersistedLastPageRead(issueId));
         }
         finally
@@ -2443,6 +2448,7 @@ public class ReaderScreenViewModelTests : IDisposable
 
             vm.SelectThumbnailCommand.Execute(vm.Thumbnails[5]);
 
+            vm.FlushPendingPositionSave();
             Assert.Equal(5, PersistedLastPageRead(issueId));
         }
         finally
@@ -3640,6 +3646,52 @@ public class ReaderScreenViewModelTests : IDisposable
         using (var context = PaperbunkrDb.CreateContext())
         {
             Assert.Equal(1, context.Issues.First(i => i.Id == _issue1Id).LastPageRead);
+        }
+    }
+
+    [Fact]
+    public void PageTurn_SavesThePositionAfterTheTurn_NotDuringIt()
+    {
+        var vm = new ReaderScreenViewModel(goBack: () => { });
+        vm.LoadIssue(_issue1Id);
+
+        vm.NextPageCommand.Execute(null);
+        Assert.Equal(1, vm.CurrentPageIndex);
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            Assert.Null(context.Issues.First(i => i.Id == _issue1Id).LastPageRead);
+        }
+
+        vm.FlushPendingPositionSave();
+
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            Assert.Equal(1, context.Issues.First(i => i.Id == _issue1Id).LastPageRead);
+        }
+    }
+
+    [Fact]
+    public void EndCardMarkRead_IsNotUndoneByAPageSaveStillWaiting()
+    {
+        var vm = new ReaderScreenViewModel(goBack: () => { });
+        vm.LoadIssue(_issue1Id);
+        vm.NextPageCommand.Execute(null);
+
+        vm.EndCardMarkReadCommand.Execute(null);
+        int? markedRead;
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            markedRead = context.Issues.First(i => i.Id == _issue1Id).LastPageRead;
+        }
+
+        vm.FlushPendingPositionSave();
+        vm.FlushPendingPositionSaveInBackground();
+        PumpUntil(() => !vm.PositionSaveInFlight);
+
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            Assert.True(markedRead >= 2);
+            Assert.Equal(markedRead, context.Issues.First(i => i.Id == _issue1Id).LastPageRead);
         }
     }
 

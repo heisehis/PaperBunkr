@@ -116,12 +116,33 @@ ew.epub", AddedTime = DateTime.UtcNow.AddDays(-1) });
     }
 
     [Fact]
+    public void PullListThisWeek_ShowsThisWeeksFollowedReleases_AndOpensWanted()
+    {
+        var today = new DateTime(2026, 12, 2);
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            Paperbunkr.Data.Acquisition.WantedService.TrackVolume(context, new Paperbunkr.Data.ComicVine.ComicVineVolume(10, "Spawn", "Image", 1992, 0, null), null, watchFutureReleases: true, ComicProvider.Metron);
+            context.PullListReleases.Add(new PullListRelease { ExternalIssueId = 1, SeriesId = 10, SeriesName = "Spawn", IssueNumber = "350", StoreDate = today, FetchedAt = DateTime.UtcNow });
+            context.PullListReleases.Add(new PullListRelease { ExternalIssueId = 2, SeriesId = 99, SeriesName = "Batman", IssueNumber = "1", StoreDate = today, FetchedAt = DateTime.UtcNow });
+            context.SaveChanges();
+        }
+
+        int wanted = 0;
+        var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { }, localNow: () => today.AddHours(9), goWanted: () => wanted++);
+
+        Assert.Equal(new[] { "Spawn #350" }, vm.PullListThisWeek.Select(c => c.Title));
+        Assert.Contains(vm.Sections, s => s.Key == HomeSectionKey.PullListThisWeek);
+        vm.OpenPullListThisWeekCommand.Execute(null);
+        Assert.Equal(1, wanted);
+    }
+
+    [Fact]
     public void Sections_FollowTheDefaultOrder_LeavingOutAnEmptyNeedsAttention()
     {
         var vm = Make();
 
         Assert.Equal(
-            HomeSectionKey.Default.Where(k => k is not (HomeSectionKey.NeedsAttention or HomeSectionKey.UpNext or HomeSectionKey.BookUpNext or HomeSectionKey.BookRecentlyAdded)),
+            HomeSectionKey.Default.Where(k => k is not (HomeSectionKey.NeedsAttention or HomeSectionKey.UpNext or HomeSectionKey.PullListThisWeek or HomeSectionKey.BookUpNext or HomeSectionKey.BookRecentlyAdded)),
             vm.Sections.Select(s => s.Key));
         Assert.False(vm.AllSectionsHidden);
     }

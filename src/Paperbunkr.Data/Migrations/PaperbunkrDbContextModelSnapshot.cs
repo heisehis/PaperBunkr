@@ -1227,6 +1227,9 @@ namespace Paperbunkr.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("WantedDownloadHintDismissed")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("WarmShiftEnabled")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -3911,6 +3914,16 @@ namespace Paperbunkr.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("Price")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PriceCurrency")
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PriceFetchedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Provider")
                         .HasColumnType("INTEGER");
 
@@ -4534,6 +4547,14 @@ namespace Paperbunkr.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Publisher")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SeriesType")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("YearBegan")
@@ -5751,6 +5772,12 @@ namespace Paperbunkr.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("PauseWhenEnded")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PausedReason")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Provider")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -5765,6 +5792,10 @@ namespace Paperbunkr.Data.Migrations
 
                     b.Property<int?>("StartYear")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("StopAfterIssue")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("WatchFutureReleases")
                         .HasColumnType("INTEGER");

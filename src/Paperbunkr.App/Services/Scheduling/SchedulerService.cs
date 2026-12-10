@@ -13,7 +13,7 @@ namespace Paperbunkr.App.Services.Scheduling;
 public sealed class SchedulerService : ISchedulerService, IDisposable
 {
     private const int MaxConcurrent = 2;
-    private static readonly TimeSpan TickInterval = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan TickInterval = TimeSpan.FromMinutes(5);
 
     private readonly IActivityService _activity;
     private readonly IReadOnlyList<ScheduledTaskDescriptor> _catalog;
@@ -175,12 +175,12 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
                     continue;
                 }
 
-                if (SchedulerDueLogic.Evaluate(state, now) != DueDecision.Run)
+                if (SchedulerDueLogic.Evaluate(state, now, d.FixedInterval) != DueDecision.Run)
                 {
                     continue;
                 }
 
-                if (SameKindActive(d.ActivityKind))
+                if (!RunsBesideTheRest(d) && SameKindActive(d.ActivityKind))
                 {
                     _store.RecordRun(d.Id, ScheduledRunStatus.Skipped, now.UtcDateTime);
                     continue;
@@ -204,15 +204,16 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
             ScheduledTaskDescriptor? next = null;
             lock (_gate)
             {
-                if (_runningClasses.Count >= MaxConcurrent || _queue.Count == 0)
+                if (_queue.Count == 0)
                 {
                     return;
                 }
 
+                bool full = _runningClasses.Count(c => c != SchedulerResourceClass.Pictures) >= MaxConcurrent;
                 foreach (string id in _queue)
                 {
                     var d = _catalog.First(x => x.Id == id);
-                    if (!_runningClasses.Contains(d.Resource))
+                    if (!_runningClasses.Contains(d.Resource) && (RunsBesideTheRest(d) || !full))
                     {
                         next = d;
                         break;
@@ -235,62 +236,99 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
     private void RunOne(ScheduledTaskDescriptor descriptor, Action<string, bool>? manualCompletion, string? manualTrigger)
     {
         bool isManual = descriptor.Id == manualTrigger;
-        var policy = isManual ? ActivityToastPolicy.Always : ToastPolicyForLevel(CurrentNotificationLevel());
-        var handle = _activity.StartJob(
-            descriptor.ActivityKind,
-            descriptor.DisplayName,
-            cancellable: true,
-            trigger: isManual ? ActivityTrigger.Manual : ActivityTrigger.Scheduled,
-            toastPolicy: policy,
-            startQueued: true);
+        if (isManual || descriptor.HasWork is not { } hasWork)
+        {
+            var started = StartActivityJob(descriptor, isManual);
+            _launch(() => ExecuteAsync(descriptor, started, isManual, manualCompletion, manualTrigger));
+            return;
+        }
 
         _launch(async () =>
         {
-            bool ok = false;
-            DateTime startedUtc = _now().UtcDateTime;
-            var outcome = Paperbunkr.Data.Events.ScheduledTaskOutcome.Cancelled;
-            string? message = null;
-            try
+            if (MayHaveWork(hasWork))
             {
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, handle.CancellationToken);
+                await ExecuteAsync(descriptor, StartActivityJob(descriptor, isManual), isManual, manualCompletion, manualTrigger).ConfigureAwait(false);
+                return;
+            }
 
-                using var laneSlot = descriptor.UsesHeavyJobLane
-                    ? HeavyJobLane.Activate(await HeavyJobLane.Shared.EnterAsync(isManual, linked.Token).ConfigureAwait(false))
-                    : null;
-                handle.Begin();
-                string summary = await descriptor.RunAsync(handle, linked.Token).ConfigureAwait(false);
-                handle.Succeed(summary);
-                _store.RecordRun(descriptor.Id, ScheduledRunStatus.Succeeded, _now().UtcDateTime);
-                ok = true;
-                (outcome, message) = (Paperbunkr.Data.Events.ScheduledTaskOutcome.Succeeded, summary);
-            }
-            catch (OperationCanceledException)
-            {
-                handle.Dispose();
-            }
-            catch (Exception ex)
-            {
-                handle.Fail($"{descriptor.DisplayName} failed", ex: ex);
-                _store.RecordRun(descriptor.Id, ScheduledRunStatus.Failed, _now().UtcDateTime);
-                RaiseFailureAlert(descriptor);
-                (outcome, message) = (Paperbunkr.Data.Events.ScheduledTaskOutcome.Failed, ex.Message);
-            }
-            finally
-            {
-                Events.Raise(new Paperbunkr.Data.Events.ScheduledTaskRanEvent(
-                    descriptor.Id, descriptor.DisplayName, startedUtc, _now().UtcDateTime - startedUtc, outcome, message));
-
-                lock (_gate)
-                {
-                    _runningClasses.Remove(descriptor.Resource);
-                    _inFlight.Remove(descriptor.Id);
-                }
-
-                manualCompletion?.Invoke(descriptor.Id, ok);
-                RebuildRows();
-                PumpQueue(manualCompletion, manualTrigger);
-            }
+            _store.RecordRun(descriptor.Id, ScheduledRunStatus.Succeeded, _now().UtcDateTime);
+            Release(descriptor, manualCompletion, manualTrigger, ok: true);
         });
+    }
+
+    private static bool MayHaveWork(Func<bool> hasWork)
+    {
+        try
+        {
+            return hasWork();
+        }
+        catch (Exception)
+        {
+            return true;
+        }
+    }
+
+    private IActivityJobHandle StartActivityJob(ScheduledTaskDescriptor descriptor, bool isManual) => _activity.StartJob(
+        descriptor.ActivityKind,
+        descriptor.DisplayName,
+        cancellable: true,
+        trigger: isManual ? ActivityTrigger.Manual : ActivityTrigger.Scheduled,
+        toastPolicy: isManual ? ActivityToastPolicy.Always : ToastPolicyForLevel(CurrentNotificationLevel()),
+        startQueued: true);
+
+    private async Task ExecuteAsync(ScheduledTaskDescriptor descriptor, IActivityJobHandle handle, bool isManual,
+        Action<string, bool>? manualCompletion, string? manualTrigger)
+    {
+        bool ok = false;
+        DateTime startedUtc = _now().UtcDateTime;
+        DateTime RanAt() => descriptor.FixedInterval is null ? _now().UtcDateTime : startedUtc;
+        var outcome = Paperbunkr.Data.Events.ScheduledTaskOutcome.Cancelled;
+        string? message = null;
+        try
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, handle.CancellationToken);
+
+            using var laneSlot = descriptor.UsesHeavyJobLane
+                ? HeavyJobLane.Activate(await HeavyJobLane.Shared.EnterAsync(isManual, linked.Token).ConfigureAwait(false))
+                : null;
+            handle.Begin();
+            string summary = await descriptor.RunAsync(handle, linked.Token).ConfigureAwait(false);
+            handle.Succeed(summary);
+            _store.RecordRun(descriptor.Id, ScheduledRunStatus.Succeeded, RanAt());
+            ok = true;
+            (outcome, message) = (Paperbunkr.Data.Events.ScheduledTaskOutcome.Succeeded, summary);
+        }
+        catch (OperationCanceledException)
+        {
+            handle.Dispose();
+        }
+        catch (Exception ex)
+        {
+            handle.Fail($"{descriptor.DisplayName} failed", ex: ex);
+            _store.RecordRun(descriptor.Id, ScheduledRunStatus.Failed, RanAt());
+            RaiseFailureAlert(descriptor);
+            (outcome, message) = (Paperbunkr.Data.Events.ScheduledTaskOutcome.Failed, ex.Message);
+        }
+        finally
+        {
+            Events.Raise(new Paperbunkr.Data.Events.ScheduledTaskRanEvent(
+                descriptor.Id, descriptor.DisplayName, startedUtc, _now().UtcDateTime - startedUtc, outcome, message));
+
+            Release(descriptor, manualCompletion, manualTrigger, ok);
+        }
+    }
+
+    private void Release(ScheduledTaskDescriptor descriptor, Action<string, bool>? manualCompletion, string? manualTrigger, bool ok)
+    {
+        lock (_gate)
+        {
+            _runningClasses.Remove(descriptor.Resource);
+            _inFlight.Remove(descriptor.Id);
+        }
+
+        manualCompletion?.Invoke(descriptor.Id, ok);
+        RebuildRows();
+        PumpQueue(manualCompletion, manualTrigger);
     }
 
     private void RaiseFailureAlert(ScheduledTaskDescriptor descriptor)
@@ -304,8 +342,10 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
         });
     }
 
+    private static bool RunsBesideTheRest(ScheduledTaskDescriptor descriptor) => descriptor.Resource == SchedulerResourceClass.Pictures;
+
     private bool SameKindActive(ActivityJobKind kind) =>
-        _activity.ActiveJobs.Any(j => j.Kind == kind && j.IsRunning);
+        _activity.ActiveJobs.Any(j => j.Kind == kind && j.IsRunning && !_catalog.Any(d => RunsBesideTheRest(d) && d.DisplayName == j.Title));
 
     private void SortQueue()
     {
@@ -340,13 +380,14 @@ public sealed class SchedulerService : ISchedulerService, IDisposable
                 running = _inFlight.Contains(d.Id) && !queued;
             }
 
-            var next = SchedulerDueLogic.NextRun(state, now);
+            var next = SchedulerDueLogic.NextRun(state, now, d.FixedInterval);
             rows.Add(new ScheduledTaskRow
             {
                 TaskId = d.Id,
                 DisplayName = d.DisplayName,
                 Description = d.Description,
                 ActivityKind = d.ActivityKind,
+                FixedInterval = d.FixedInterval,
                 Enabled = state.Enabled,
                 Mode = state.Mode,
                 IntervalHours = Math.Max(1, state.IntervalHours),

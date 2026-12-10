@@ -1134,6 +1134,8 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
             CollectionTiles.ReplaceAll(Array.Empty<LibraryTile>());
         }
 
+        SyncMemberSelection();
+
         OnPropertyChanged(nameof(IsAllSeriesActive));
         OnPropertyChanged(nameof(HasContentTypeFilter));
         OnPropertyChanged(nameof(ContentTypeChipLabel));
@@ -3381,6 +3383,10 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
             _ => $"Added {added} to \"{collection.Name}\" ({skipped} already in collection).",
         };
         _showToast("Added to collection", message);
+        if (collection.Id == _activeCollectionId && added > 0)
+        {
+            Dispatcher.UIThread.Post(ReloadAfterChange);
+        }
     }
 
     [RelayCommand]
@@ -3443,9 +3449,6 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
 
     [RelayCommand]
     private void DeleteIssue(int issueId) => DeleteIssues(Selection.UnionForAction(issueId));
-
-    [RelayCommand]
-    private void DeleteSelection() => DeleteIssues(Selection.SelectedIds.ToList());
 
     [RelayCommand]
     private void RemoveIssueKeepFile(int issueId) => DeleteIssues(Selection.UnionForAction(issueId), deleteFile: false);
@@ -3541,7 +3544,7 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
 
     public bool HasSelection => SelectionCount > 0;
 
-    public bool HasAnySelection => HasSelection || HasSeriesSelection;
+    public bool HasAnySelection => HasSelection || HasSeriesSelection || HasMemberSelection;
 
     public string RemoveKeepFileLabel => SelectionCount > 1 ? $"Remove {SelectionCount} from the library, keep the files" : "Remove from the library, keep the file";
 
@@ -3613,12 +3616,16 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
     }
 
     [RelayCommand]
-    private void DeleteSeriesSelection() => DeleteSeriesList(SeriesSelection.SelectedIds.ToList());
-
-    [RelayCommand]
     private void SelectAllVisible()
     {
-        if (IsSeriesGranularity)
+        if (IsCollectionView)
+        {
+            _memberSelectionCollectionId = _activeCollectionId;
+            MemberSelection.SelectAll(CollectionTiles);
+            MemberSelectionCount = MemberSelection.Count;
+            RaiseBarItems();
+        }
+        else if (IsSeriesGranularity)
         {
             SelectAllVisibleSeries();
         }
@@ -3628,16 +3635,76 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         }
     }
 
+    private bool _isConfirmingDelete;
+
     [RelayCommand]
-    private void DeleteCurrentSelection()
+    private async Task DeleteCurrentSelection()
     {
-        if (IsSeriesGranularity)
+        if (_activeCollectionId is not null)
         {
-            DeleteSeriesSelection();
+            _ = RemoveSelectionFromActiveCollectionAsync();
+            return;
         }
-        else
+
+        if (_dialogs is null || _isConfirmingDelete)
         {
-            DeleteSelection();
+            return;
+        }
+
+        _isConfirmingDelete = true;
+        try
+        {
+            if (IsSeriesGranularity)
+            {
+                await ConfirmAndDeleteSeries(_dialogs);
+            }
+            else
+            {
+                await ConfirmAndDeleteIssues(_dialogs);
+            }
+        }
+        finally
+        {
+            _isConfirmingDelete = false;
+        }
+    }
+
+    private async Task ConfirmAndDeleteIssues(IDialogService dialogs)
+    {
+        var ids = LocalIssuesOnly(Selection.SelectedIds.ToList());
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        string title = ids.Count == 1 ? "Delete comic" : "Delete comics";
+        if (await DeleteConfirmation.AskAsync(dialogs, title, DeleteConfirmation.Count(ids.Count, "comic"), ids.Count))
+        {
+            DeleteIssues(ids);
+        }
+    }
+
+    private async Task ConfirmAndDeleteSeries(IDialogService dialogs)
+    {
+        var selected = LocalSeriesOnly(SeriesSelection.SelectedIds.ToList());
+        List<int> ids;
+        int comics;
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            var found = context.Series.Where(s => selected.Contains(s.Id)).Select(s => new { s.Id, Comics = s.Issues.Count }).ToList();
+            ids = found.Select(s => s.Id).ToList();
+            comics = found.Sum(s => s.Comics);
+        }
+
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        string subject = $"{ids.Count} series ({DeleteConfirmation.Count(comics, "comic")})";
+        if (await DeleteConfirmation.AskAsync(dialogs, "Delete series", subject, comics))
+        {
+            DeleteSeriesList(ids);
         }
     }
 

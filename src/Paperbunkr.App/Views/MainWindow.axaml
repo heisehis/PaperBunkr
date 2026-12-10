@@ -809,7 +809,7 @@
     </controls:OverlayShell>
 
     <controls:OverlayShell IsOpen="{Binding NativePluginModalHost.IsOpen}" CloseCommand="{Binding NativePluginModalHost.DismissCommand}">
-        <controls:DialogCard Size="Large">
+        <controls:DialogCard Size="{Binding NativePluginModalHost.HostedSize}">
             <StackPanel Spacing="14">
                 <ContentControl Content="{Binding NativePluginModalHost.HeaderContent}"
                                 IsVisible="{Binding NativePluginModalHost.HeaderContent, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />

@@ -6,19 +6,42 @@
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:conv="using:Avalonia.Data.Converters"
-             mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="420"
+             xmlns:collections="using:Avalonia.Collections"
+             mc:Ignorable="d" d:DesignWidth="912" d:DesignHeight="600"
              x:Class="Paperbunkr.App.Scraper.ComicVineMatchReviewDialogView"
              x:DataType="vm:ComicVineMatchReviewDialogViewModel">
 
     <UserControl.Styles>
-        <Style Selector="Border.selected">
-            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
+        <Style Selector="DataGridRow.unlikely">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
         </Style>
 
-        <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-            <Setter Property="Opacity" Value="0.9" />
+        <Style Selector="DataGridRowGroupHeader" x:DataType="collections:DataGridCollectionViewGroup">
+            <Setter Property="IsVisible" Value="{Binding Key, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Padding="12,8,12,4" Background="{DynamicResource PbSurface1Brush}"
+                            BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="pbTextOverline" Text="{Binding Key}" />
+                            <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding ItemCount}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <Style Selector="TextBlock.scorePoints.gain">
+            <Setter Property="Foreground" Value="{DynamicResource PbSuccessBrush}" />
+        </Style>
+        <Style Selector="TextBlock.scorePoints.penalty">
+            <Setter Property="Foreground" Value="{DynamicResource PbDangerBrush}" />
+        </Style>
+        <Style Selector="TextBlock.scorePoints.neutral">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.coverMatch.strong">
+            <Setter Property="Foreground" Value="{DynamicResource PbSuccessBrush}" />
         </Style>
 
         <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
@@ -30,86 +53,318 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid Width="640">
-    <Border IsVisible="{Binding IssuePeek, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
-        <vm:ComicVineIssueReviewDialogView DataContext="{Binding IssuePeek}" />
-    </Border>
-    <StackPanel Spacing="14" IsVisible="{Binding IssuePeek, Converter={x:Static conv:ObjectConverters.IsNull}}">
-        <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
-        <TextBlock Text="{Binding BookLabel}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+        <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,12">
+            <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsEditingFacts}">
+                <TextBlock Classes="pbTextMeta" Text="{Binding ScoredAsText}" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="ScrapeMatchScoredAs" />
+                <Button Classes="ghost sm" Command="{Binding EditFactsCommand}" AutomationProperties.AutomationId="ScrapeMatchFixFacts"
+                        ToolTip.Tip="Correct the issue number or year this book is scored against">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <fi:SymbolIcon Symbol="Edit" FontSize="{StaticResource PbIconSizeXs}" />
+                        <TextBlock Text="Fix" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditingFacts}">
+                <TextBlock Classes="pbTextMeta" Text="Issue #" VerticalAlignment="Center" />
+                <TextBox Width="80" Text="{Binding EditNumber}" AutomationProperties.Name="Issue number" />
+                <TextBlock Classes="pbTextMeta" Text="Year" VerticalAlignment="Center" />
+                <TextBox Width="80" Text="{Binding EditYear}" AutomationProperties.Name="Year" />
+                <Button Classes="secondary sm" Content="Re-score" Command="{Binding ApplyFactsCommand}" />
+                <Button Classes="ghost sm" Content="Cancel" Command="{Binding CancelEditFactsCommand}" />
+            </StackPanel>
+        </StackPanel>
 
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-            <controls:SuggestBox Grid.Column="0" Height="38" Width="120" Margin="0,0,8,0" IsStrict="True" Text="{Binding ProviderText}"
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+            <controls:SuggestBox Grid.Column="0" Width="128" IsStrict="True" Text="{Binding ProviderText}"
                                  Suggestions="{x:Static vm:ComicVineMatchReviewDialogViewModel.ProviderNames}" IsEnabled="{Binding CanSwitchProvider}"
                                  AutomationProperties.Name="Search source" AutomationProperties.AutomationId="ScrapeMatchProviderSelect" />
-            <TextBox Grid.Column="1" Height="38" CornerRadius="{DynamicResource PbRadius}" Padding="14,0"
-                     Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
-                     VerticalContentAlignment="Center" Foreground="{DynamicResource PbTextBrush}"
-                     Text="{Binding SearchQuery}" PlaceholderText="Series name" />
-            <Border Grid.Column="2" Height="38" CornerRadius="{DynamicResource PbRadius}" Padding="14,0" Margin="8,0"
-                    Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1">
-                <TextBlock Text="Best match" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-            </Border>
-            <Button Grid.Column="3" Height="38" CornerRadius="{DynamicResource PbRadius}" Padding="18,0"
-                    Background="{DynamicResource PbAccentBrush}" Foreground="{DynamicResource PbBadgeTextBrush}" FontWeight="Medium"
-                    Content="Search" Command="{Binding SearchCommand}" IsEnabled="{Binding !IsSearching}" />
+            <TextBox Grid.Column="1" Text="{Binding SearchQuery}" PlaceholderText="Series name" AutomationProperties.Name="Series name"
+                     AutomationProperties.AutomationId="ScrapeMatchSearchBox" />
+            <Button Grid.Column="2" Classes="primary" Content="Search" Command="{Binding SearchCommand}" IsEnabled="{Binding !IsSearching}"
+                    AutomationProperties.AutomationId="ScrapeMatchSearch" />
         </Grid>
-        <TextBlock Text="{Binding SearchStatus}" IsVisible="{Binding SearchStatus, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
-                   FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
 
-        <Grid ColumnDefinitions="*,160">
-            <DataGrid Grid.Column="0" Margin="0,0,16,0" MaxHeight="260"
-                      ItemsSource="{Binding Candidates}" SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
-                      AutoGenerateColumns="False" CanUserSortColumns="True" CanUserResizeColumns="True" CanUserReorderColumns="True"
-                      IsReadOnly="True" SelectionMode="Single" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
-                      Background="Transparent" BorderThickness="0" RowBackground="Transparent">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Series" Binding="{Binding Volume.Name}" Width="*" />
-                    <DataGridTextColumn Header="Year" Binding="{Binding Volume.StartYear}" Width="Auto" />
-                    <DataGridTextColumn Header="Issues" Binding="{Binding IssueCountLabel}" Width="Auto" />
-                    <DataGridTextColumn Header="Publisher" Binding="{Binding Volume.Publisher}" Width="Auto" />
-                    <DataGridTextColumn Header="Score" Binding="{Binding Score, StringFormat={}{0:0}}" Width="Auto" />
-                </DataGrid.Columns>
-            </DataGrid>
-
-            <StackPanel Grid.Column="1" Spacing="8" HorizontalAlignment="Center">
-                <Border Width="140" Height="210" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}" IsVisible="{Binding ShowCovers}">
-                    <Image Stretch="Uniform" vm:RemoteCoverImage.SourceUrl="{Binding ResolvedCoverImageUrl}" />
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+            <Button Grid.Column="0" x:Name="FiltersButton" Classes="secondary sm" Command="{Binding ToggleFiltersCommand}"
+                    AutomationProperties.AutomationId="ScrapeMatchFilters">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <fi:SymbolIcon Symbol="Filter" FontSize="{StaticResource PbIconSizeXs}" />
+                    <TextBlock Text="{Binding FiltersButtonText}" />
+                </StackPanel>
+            </Button>
+            <Popup Grid.Column="0" PlacementTarget="{Binding #FiltersButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="4"
+                   IsOpen="{Binding IsFiltersOpen, Mode=TwoWay}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+                <Border Classes="dropdown" Width="240">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="8">
+                            <ItemsControl ItemsSource="{Binding FacetGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MatchFacetGroupViewModel">
+                                        <StackPanel Spacing="1" Margin="0,0,0,8">
+                                            <TextBlock Classes="pbTextOverline" Text="{Binding Title}" Margin="8,0,8,4" />
+                                            <ItemsControl ItemsSource="{Binding Facets}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:MatchFacetViewModel">
+                                                        <Button Classes="menuRow" Command="{Binding ToggleCommand}">
+                                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsActive}" IsHitTestVisible="False" Focusable="False" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Value}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Grid.Column="2" Classes="pbTextCaption" Text="{Binding Count}" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Classes="ghost sm" Content="Clear filters" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasActiveFilters}" />
+                        </StackPanel>
+                    </ScrollViewer>
                 </Border>
-                <Grid ColumnDefinitions="Auto,*,Auto" Width="140" IsVisible="{Binding ShowCoverCarousel}">
-                    <Button Grid.Column="0" Classes="iconButton"
-                            AutomationProperties.Name="Previous cover"
+            </Popup>
+
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding ActiveFilters}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MatchFacetViewModel">
+                        <Border Classes="pbChip" Padding="8,0,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{Binding ChipText}" VerticalAlignment="Center" />
+                                <Button Classes="iconButton sm" Command="{Binding ToggleCommand}"
+                                        AutomationProperties.Name="{Binding ChipText, StringFormat='Remove the {0} filter'}">
+                                    <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="pbTextCaption" Text="Group" VerticalAlignment="Center" />
+                <Border Classes="segGroup">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="segItem" Classes.active="{Binding IsGroupedByKind}" Content="Kind"
+                                Command="{Binding SetGroupModeCommand}" CommandParameter="Kind" AutomationProperties.AutomationId="ScrapeMatchGroupKind" />
+                        <Button Classes="segItem" Classes.active="{Binding IsGroupedByLikely}" Content="Likely"
+                                Command="{Binding SetGroupModeCommand}" CommandParameter="Likely" AutomationProperties.AutomationId="ScrapeMatchGroupLikely" />
+                        <Button Classes="segItem" Classes.active="{Binding IsUngrouped}" Content="None"
+                                Command="{Binding SetGroupModeCommand}" CommandParameter="None" AutomationProperties.AutomationId="ScrapeMatchGroupNone" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <Border Grid.Column="3" Classes="segGroup" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="segItem" Classes.active="{Binding IsListView}" Command="{Binding ShowListCommand}"
+                            AutomationProperties.Name="Show as a list" ToolTip.Tip="List">
+                        <fi:SymbolIcon Symbol="TextBulletList" FontSize="{StaticResource PbIconSizeSm}" />
+                    </Button>
+                    <Button Classes="segItem" Classes.active="{Binding IsGridView}" Command="{Binding ShowGridCommand}"
+                            AutomationProperties.Name="Show as covers" ToolTip.Tip="Covers">
+                        <fi:SymbolIcon Symbol="Grid" FontSize="{StaticResource PbIconSizeSm}" />
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <Button Grid.Column="4" x:Name="ColumnsButton" Classes="secondary sm" Command="{Binding ToggleColumnsCommand}"
+                    AutomationProperties.AutomationId="ScrapeMatchColumns">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="Columns" />
+                    <fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
+                </StackPanel>
+            </Button>
+            <Popup Grid.Column="4" PlacementTarget="{Binding #ColumnsButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="4"
+                   IsOpen="{Binding IsColumnsOpen, Mode=TwoWay}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+                <Border Classes="dropdown" Width="200">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Columns}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MatchColumnViewModel">
+                                    <CheckBox Content="{Binding Header}" IsChecked="{Binding IsVisible}" Margin="8,4" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </Popup>
+        </Grid>
+
+        <TextBlock Grid.Row="3" Classes="pbTextMeta" Text="{Binding SearchStatus}" TextWrapping="Wrap" Margin="0,0,0,8"
+                   IsVisible="{Binding SearchStatus, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+
+        <Grid Grid.Row="4" ColumnDefinitions="*,240" Height="360">
+            <Border Grid.Column="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True">
+                <Panel>
+                    <DataGrid x:Name="CandidateGrid" IsVisible="{Binding IsListView}"
+                              ItemsSource="{Binding CandidatesView}" SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}" LoadingRow="OnCandidateRowLoading"
+                              AutoGenerateColumns="False" CanUserSortColumns="True" CanUserResizeColumns="True" CanUserReorderColumns="True"
+                              IsReadOnly="True" SelectionMode="Single" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                              RowDetailsVisibilityMode="Collapsed" Background="Transparent" BorderThickness="0" RowBackground="Transparent"
+                              AutomationProperties.AutomationId="ScrapeMatchCandidates">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="56" CanUserSort="False" CanUserResize="False">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="vm:ComicVineMatchCandidateViewModel">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="4,0" VerticalAlignment="Center">
+                                            <Button Classes="iconButton sm"
+                                                    Command="{Binding $parent[UserControl].((vm:ComicVineMatchReviewDialogViewModel)DataContext).ToggleExpandCommand}"
+                                                    CommandParameter="{Binding}" AutomationProperties.Name="Show why this run scored what it did">
+                                                <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IsExpanded}" />
+                                            </Button>
+                                            <Border Width="20" Height="30" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface3Brush}" ClipToBounds="True">
+                                                <Image Stretch="UniformToFill" vm:RemoteCoverImage.SourceUrl="{Binding CoverImageUrl}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Header="Series" Binding="{Binding Volume.Name}" Width="2*" MinWidth="100" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Years" Header="Years" Binding="{Binding YearsText}" Width="100" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Issues" Header="Issues" Binding="{Binding IssueCountText}" Width="76" SortMemberPath="Volume.CountOfIssues" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Publisher" Header="Publisher" Binding="{Binding PublisherText}" Width="*" MinWidth="96" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Format" Header="Format" Binding="{Binding FormatText}" Width="92" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Status" Header="Status" Binding="{Binding StatusText}" Width="Auto" />
+                            <DataGridTemplateColumn Tag="Cover" Header="Cover" Width="76" SortMemberPath="CoverMatch">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="vm:ComicVineMatchCandidateViewModel">
+                                        <TextBlock Classes="coverMatch" Classes.strong="{Binding IsStrongCoverMatch}" Text="{Binding CoverMatchText}"
+                                                   Margin="8,0" VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Tag="Match" Header="Match" Width="84" SortMemberPath="Score">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="vm:ComicVineMatchCandidateViewModel">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
+                                            <ProgressBar Width="28" Height="4" MinWidth="28" Minimum="0" Maximum="1" Value="{Binding MeterPercent}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding ScoreText}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Score" Header="Score" Binding="{Binding ScoreText}" Width="Auto" SortMemberPath="Score" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Id" Header="ID" Binding="{Binding Volume.Id}" Width="Auto" />
+                        </DataGrid.Columns>
+                        <DataGrid.RowDetailsTemplate>
+                            <DataTemplate x:DataType="vm:ComicVineMatchCandidateViewModel">
+                                <Border Padding="72,4,12,8" Background="{DynamicResource PbSurface1Brush}">
+                                    <ItemsControl ItemsSource="{Binding ScoreReasons}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel ItemSpacing="4" LineSpacing="4" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ScoreReasonRow">
+                                                <Border Classes="pbChip">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+                                                        <TextBlock Classes="scorePoints" Classes.gain="{Binding IsGain}" Classes.penalty="{Binding IsPenalty}"
+                                                                   Classes.neutral="{Binding IsNeutral}" Text="{Binding PointsText}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </DataTemplate>
+                        </DataGrid.RowDetailsTemplate>
+                    </DataGrid>
+
+                    <ScrollViewer IsVisible="{Binding IsGridView}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding CandidatesView}" Margin="12" AutomationProperties.AutomationId="ScrapeMatchCoverGrid">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <controls:VirtualizingWrapPanel ItemWidth="112" ItemHeight="212" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ComicVineMatchCandidateViewModel">
+                                    <Button Classes="clickCard" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" Width="104" Padding="4"
+                                            AutomationProperties.Name="{Binding Volume.Name}">
+                                        <StackPanel Spacing="4">
+                                            <Border Height="144" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface3Brush}" ClipToBounds="True">
+                                                <Image Stretch="UniformToFill" vm:RemoteCoverImage.SourceUrl="{Binding CoverImageUrl}" />
+                                            </Border>
+                                            <TextBlock Classes="pbTextMeta" Text="{Binding Volume.Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding YearsText}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Panel>
+            </Border>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" Margin="16,0,0,0">
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border Grid.Column="0" Width="96" Height="144" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}"
+                            ClipToBounds="True" IsVisible="{Binding ShowCovers}">
+                        <Image Stretch="Uniform" vm:RemoteCoverImage.SourceUrl="{Binding ResolvedCoverImageUrl}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="pbTextBody" Text="{Binding SelectedCandidate.Volume.Name}" TextWrapping="Wrap" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding SelectedCandidate.PublisherText}" TextWrapping="Wrap" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding SelectedCandidate.YearsText}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding SelectedCandidate.IssueCountLabel}" />
+                        <TextBlock Classes="pbTextCaption coverMatch" Classes.strong="{Binding SelectedCandidate.IsStrongCoverMatch}"
+                                   Text="{Binding SelectedCandidate.CoverMatchText, StringFormat='Cover match {0}'}" />
+                    </StackPanel>
+                </Grid>
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Width="96" HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding ShowCoverCarousel}">
+                    <Button Grid.Column="0" Classes="iconButton sm" AutomationProperties.Name="Previous cover"
                             Command="{Binding SelectedCandidate.CoverCarousel.PreviousCoverCommand}">
                         <fi:SymbolIcon Symbol="ChevronLeft" />
                     </Button>
-                    <TextBlock Grid.Column="1" Text="{Binding SelectedCandidate.CoverCarousel.PositionLabel}"
-                               FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}"
+                    <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding SelectedCandidate.CoverCarousel.PositionLabel}"
                                VerticalAlignment="Center" HorizontalAlignment="Center" />
-                    <Button Grid.Column="2" Classes="iconButton"
-                            AutomationProperties.Name="Next cover"
+                    <Button Grid.Column="2" Classes="iconButton sm" AutomationProperties.Name="Next cover"
                             Command="{Binding SelectedCandidate.CoverCarousel.NextCoverCommand}">
                         <fi:SymbolIcon Symbol="ChevronRight" />
                     </Button>
                 </Grid>
-                <TextBlock Text="{Binding SelectedCandidate.Volume.Name}" FontSize="12" Foreground="{DynamicResource PbTextBrush}"
-                           TextAlignment="Center" TextWrapping="Wrap" />
-                <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding SelectedCandidate.Volume.Publisher}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
-                    <TextBlock Text="·" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}"
-                               IsVisible="{Binding SelectedCandidate.Volume.Publisher, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Text="{Binding SelectedCandidate.Volume.StartYear}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
+                <StackPanel Grid.Row="2" Spacing="4" Margin="0,12,0,4">
+                    <TextBlock Classes="pbTextOverline" Text="Issues" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding IssuesStatus}" TextWrapping="Wrap"
+                               IsVisible="{Binding IssuesStatus, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-                <Button Content="Show issues" Classes="ghost" HorizontalAlignment="Center" Command="{Binding ShowIssuesCommand}" />
-            </StackPanel>
+                <ListBox Grid.Row="3" ItemsSource="{Binding SelectedRunIssues}" SelectedItem="{Binding SelectedIssue, Mode=TwoWay}"
+                         AutomationProperties.AutomationId="ScrapeMatchIssues" AutomationProperties.Name="Issues in this run">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MatchIssueRowViewModel">
+                            <Grid ColumnDefinitions="36,*,Auto" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0" Classes="pbTextMeta" Text="{Binding NumberText}" />
+                                <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding TitleText}" TextTrimming="CharacterEllipsis" />
+                                <Border Grid.Column="2" Classes="pbChip" IsVisible="{Binding IsBookIssue}">
+                                    <TextBlock Text="Yours" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
         </Grid>
 
-        <Grid ColumnDefinitions="*,Auto,Auto">
-            <Button Grid.Column="1" x:Name="SkipButton"
-                    Content="{Binding SkipLabel}"
-                    Classes="secondary" Margin="0,0,8,0"
-                    PointerMoved="OnSkipPointerMoved" PointerExited="OnSkipPointerExited" />
-            <Button Grid.Column="2" Content="OK" Classes="primary" Command="{Binding ConfirmCommand}" />
+        <Grid Grid.Row="5" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,16,0,0">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="pbTextCaption" Text="{Binding CountsText}" VerticalAlignment="Center" />
+                <TextBlock Classes="pbTextCaption" Text="J / K move · → reasons · Enter use" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button Grid.Column="1" x:Name="SkipButton" Content="{Binding SkipLabel}" Classes="ghost"
+                    PointerMoved="OnSkipPointerMoved" PointerExited="OnSkipPointerExited" AutomationProperties.AutomationId="ScrapeMatchSkip" />
+            <Button Grid.Column="2" Content="{Binding ConfirmText}" Classes="primary" Command="{Binding ConfirmCommand}"
+                    AutomationProperties.AutomationId="ScrapeMatchConfirm" />
         </Grid>
-    </StackPanel>
     </Grid>
 </UserControl>

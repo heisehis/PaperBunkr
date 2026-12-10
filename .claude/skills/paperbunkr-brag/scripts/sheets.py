@@ -1,6 +1,6 @@
 # Contact sheets: one frame every STEP seconds per clip, labelled with the timestamp.
 import subprocess, os, sys, glob, shutil
-SRC = r'C:\Users\DeeDee\Videos\Paperbunkr Clips'
+SRC = os.path.expanduser(r'~\Videos\Paperbunkr Clips')
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'sheets')
 STEP = float(sys.argv[1]) if len(sys.argv) > 1 else 2.0

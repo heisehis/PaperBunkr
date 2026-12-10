@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Automation.Peers;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Paperbunkr.App.Services.EventMap;
 using Paperbunkr.App.ViewModels;
 
@@ -57,13 +58,26 @@ public sealed partial class EventMapCanvas : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        _coverSource ??= new EventMapCoverSource(InvalidateVisual);
-        HookPulseHost();
+        if (RouteHost.GetIsScreenShowing(this))
+        {
+            OnShown();
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        OnHidden();
+    }
+
+    private void OnShown()
+    {
+        _coverSource ??= new EventMapCoverSource(InvalidateVisual);
+        HookPulseHost();
+    }
+
+    private void OnHidden()
+    {
         _coverSource?.Dispose();
         _coverSource = null;
         _coverMode = -1;
@@ -104,6 +118,19 @@ public sealed partial class EventMapCanvas : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == RouteHost.IsScreenShowingProperty && this.IsAttachedToVisualTree())
+        {
+            if (change.NewValue is true)
+            {
+                OnShown();
+                InvalidateVisual();
+            }
+            else
+            {
+                OnHidden();
+            }
+        }
+
         if (change.Property == ScaleProperty && !_zoomAnchoring && change.OldValue is double oldScale && oldScale > 0 && change.NewValue is double nextScale)
         {
             var viewport = ContentViewport;

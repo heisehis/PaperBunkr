@@ -49,6 +49,12 @@ public sealed class UpNextSectionViewModel : HomeSectionViewModel
         : base(home, HomeSectionKey.UpNext, Symbol.ArrowRight, "HomeUpNextHeader") { }
 }
 
+public sealed class PullListThisWeekSectionViewModel : HomeSectionViewModel
+{
+    public PullListThisWeekSectionViewModel(HomeScreenViewModel home)
+        : base(home, HomeSectionKey.PullListThisWeek, Symbol.Calendar, "HomePullListThisWeekHeader") { }
+}
+
 public sealed class RecentlyAddedSectionViewModel : HomeSectionViewModel
 {
     public RecentlyAddedSectionViewModel(HomeScreenViewModel home)

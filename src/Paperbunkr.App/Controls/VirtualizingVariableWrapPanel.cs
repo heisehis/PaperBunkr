@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
@@ -316,7 +317,7 @@ public class VirtualizingVariableWrapPanel : VirtualizingPanel
     {
         foreach (var (index, element) in _realizedByIndex.ToList())
         {
-            RecycleElement(element, index);
+            RecycleElement(element, index, keepContent: false);
         }
 
         _realizedByIndex.Clear();
@@ -345,6 +346,11 @@ public class VirtualizingVariableWrapPanel : VirtualizingPanel
         if (recycleKey is not null && _recyclePool.TryGetValue(recycleKey, out var pool) && pool.Count > 0)
         {
             var recycled = pool.Pop();
+            if (recycled is ContentPresenter { Content: not null } kept && !ReferenceEquals(kept.Content, item))
+            {
+                kept.SetCurrentValue(ContentPresenter.ContentProperty, item);
+            }
+
             recycled.SetCurrentValue(Visual.IsVisibleProperty, true);
             recycled.SetValue(ItemIndexProperty, index);
             generator.PrepareItemContainer(recycled, item, index);
@@ -361,7 +367,7 @@ public class VirtualizingVariableWrapPanel : VirtualizingPanel
         return container;
     }
 
-    private void RecycleElement(Control element, int index)
+    private void RecycleElement(Control element, int index, bool keepContent = true)
     {
         var generator = ItemContainerGenerator!;
         object? recycleKey = element.GetValue(RecycleKeyProperty);
@@ -372,7 +378,10 @@ public class VirtualizingVariableWrapPanel : VirtualizingPanel
             return;
         }
 
-        generator.ClearItemContainer(element);
+        if (!keepContent || element is not ContentPresenter || element.IsKeyboardFocusWithin)
+        {
+            generator.ClearItemContainer(element);
+        }
 
         if (!_recyclePool.TryGetValue(recycleKey, out var pool))
         {

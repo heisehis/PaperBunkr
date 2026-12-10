@@ -35,6 +35,8 @@ public readonly record struct InputScope(string Name, int Priority, bool IsModal
 
     public static readonly InputScope Overlay = new("Overlay", OverlayPriority, IsModal: true);
 
+    public static readonly InputScope ScrapeMatch = new("ScrapeMatch", OverlayPriority, IsModal: true);
+
     public bool IsGlobal => Priority == GlobalPriority && Name == "Global";
 
     public override string ToString() => Name;

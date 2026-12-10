@@ -47,6 +47,11 @@ public static class MetronAccountSyncRunner
 
         handle?.Report("Syncing with Metron…");
         var report = await sync.RunAsync(cancellationToken).ConfigureAwait(false);
+        if (report.UnfollowedRemotely.Count > 0)
+        {
+            WantedNotices.Raise(WantedNotices.UnfollowedOnMetron(report.UnfollowedRemotely, DateTime.UtcNow));
+        }
+
         return report.Failed ? throw new InvalidOperationException(report.Summary) : report.Summary;
     }
 }

@@ -24,10 +24,11 @@ public class HomePitchHelpersTests
 
         Assert.Equal(new[]
         {
-            HomeSectionKey.Spotlight, HomeSectionKey.NeedsAttention, HomeSectionKey.ContinueReading, HomeSectionKey.UpNext, HomeSectionKey.ReadingList,
-            HomeSectionKey.BookUpNext, HomeSectionKey.BookRecentlyAdded, HomeSectionKey.Collections, HomeSectionKey.BecauseYouRead, HomeSectionKey.RecentlyAdded,
+            HomeSectionKey.Spotlight, HomeSectionKey.NeedsAttention, HomeSectionKey.ContinueReading, HomeSectionKey.UpNext, HomeSectionKey.PullListThisWeek,
+            HomeSectionKey.ReadingList, HomeSectionKey.BookUpNext, HomeSectionKey.BookRecentlyAdded, HomeSectionKey.Collections, HomeSectionKey.BecauseYouRead,
+            HomeSectionKey.RecentlyAdded,
         }, layout.Order);
-        Assert.Equal(10, layout.Order.Distinct().Count());
+        Assert.Equal(11, layout.Order.Distinct().Count());
     }
 
     [Fact]

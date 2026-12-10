@@ -3,29 +3,46 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Paperbunkr.App.Scraper"
-             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="480"
+             mc:Ignorable="d" d:DesignWidth="712" d:DesignHeight="480"
              x:Class="Paperbunkr.App.Scraper.ScrapeReviewQueueDialogView"
              x:DataType="vm:ScrapeReviewQueueDialogViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
         <TextBlock Grid.Row="0" Classes="dialogTitle" Text="Waiting for review" />
-        <TextBlock Grid.Row="1" Classes="pbTextMeta" Text="{Binding Subtitle}" ToolTip.Tip="Arrow keys move between series; Enter reviews one, Delete skips it." Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,12" />
+        <TextBlock Grid.Row="1" Classes="pbTextMeta" Text="{Binding Subtitle}" TextWrapping="Wrap" Margin="0,4,0,12" />
 
-        <ScrollViewer Grid.Row="2" MaxHeight="360" Padding="0,0,12,0">
+        <Border Grid.Row="2" Classes="card" Padding="12,8" Margin="0,0,0,8" IsVisible="{Binding HasTicked}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Classes="pbTextMeta" Text="{Binding TickedText}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearTicksCommand}" />
+                    <Button Classes="secondary sm" Content="Skip" Command="{Binding SkipTickedCommand}" ToolTip.Tip="Take the ticked series off this list"
+                            AutomationProperties.AutomationId="ScrapeQueueSkipTicked" />
+                    <Button Classes="secondary sm" Content="Never" Command="{Binding NeverTickedCommand}" ToolTip.Tip="Never scrape the ticked series' comics again"
+                            AutomationProperties.AutomationId="ScrapeQueueNeverTicked" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="3" MaxHeight="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <ListBox x:Name="SeriesList" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}"
-                     AutomationProperties.Name="Series waiting for review" AutomationProperties.HelpText="Enter reviews the selected series, Delete skips it">
+                     AutomationProperties.Name="Series waiting for review" AutomationProperties.HelpText="Enter reviews the selected series, Delete skips it, Space ticks it">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ScrapeReviewSeriesGroup">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,12,0">
-                                    <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding SeriesName}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="pbTextMeta" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <CheckBox Grid.Column="0" IsChecked="{Binding IsTicked}" Focusable="False" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{Binding SeriesName, StringFormat='Tick {0}'}" />
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Classes="pbTextBody" Text="{Binding SeriesName}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="pbTextMeta" TextTrimming="CharacterEllipsis">
                                         <Run Text="{Binding CountText}" /><Run Text=" · " /><Run Text="{Binding Preview}" />
                                     </TextBlock>
-                                    <TextBlock Classes="pbTextCaption" Foreground="{DynamicResource PbTextMutedBrush}" Text="{Binding Reason}" TextTrimming="CharacterEllipsis" />
+                                    <Border Classes="statusBadge warning" HorizontalAlignment="Left" IsVisible="{Binding HasReason}">
+                                        <TextBlock Text="{Binding Reason}" TextTrimming="CharacterEllipsis" />
+                                    </Border>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <Button Classes="ghost sm" Content="Never" Focusable="False"
                                             Command="{Binding $parent[ListBox].((vm:ScrapeReviewQueueDialogViewModel)DataContext).NeverCommand}" CommandParameter="{Binding}"
                                             ToolTip.Tip="Never scrape these comics again" />
@@ -43,9 +60,10 @@
             </ListBox>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
-            <Button Classes="ghost" Content="Close" Command="{Binding CloseCommand}" IsCancel="True" />
-            <Button Classes="primary" Content="Review all" Command="{Binding ReviewAllCommand}" IsEnabled="{Binding !IsEmpty}" />
-        </StackPanel>
+        <Grid Grid.Row="4" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,16,0,0">
+            <TextBlock Grid.Column="0" Classes="pbTextCaption" Text="Enter review · Delete skip · Space tick" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="ghost" Content="Close" Command="{Binding CloseCommand}" IsCancel="True" />
+            <Button Grid.Column="2" Classes="primary" Content="Review all" Command="{Binding ReviewAllCommand}" IsEnabled="{Binding !IsEmpty}" />
+        </Grid>
     </Grid>
 </UserControl>

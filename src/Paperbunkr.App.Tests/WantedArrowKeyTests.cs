@@ -80,9 +80,14 @@ public class WantedArrowKeyTests : IDisposable
             Seed(4);
             var vm = CreateVm();
             vm.Refresh();
+            if (tab == "queue")
+            {
+                vm.GoQueueCommand.Execute(null);
+            }
+
             if (tab == "series")
             {
-                vm.GoSeriesCommand.Execute(null);
+                vm.GoPullListCommand.Execute(null);
             }
 
             var screen = new WantedScreen { DataContext = vm };
@@ -132,9 +137,14 @@ public class WantedArrowKeyTests : IDisposable
             Seed(40);
             var vm = CreateVm();
             vm.Refresh();
+            if (tab == "queue")
+            {
+                vm.GoQueueCommand.Execute(null);
+            }
+
             if (tab == "series")
             {
-                vm.GoSeriesCommand.Execute(null);
+                vm.GoPullListCommand.Execute(null);
             }
 
             var screen = new WantedScreen { DataContext = vm };
@@ -182,9 +192,14 @@ public class WantedArrowKeyTests : IDisposable
             Seed(40);
             var vm = CreateVm();
             vm.Refresh();
+            if (tab == "queue")
+            {
+                vm.GoQueueCommand.Execute(null);
+            }
+
             if (tab == "series")
             {
-                vm.GoSeriesCommand.Execute(null);
+                vm.GoPullListCommand.Execute(null);
             }
 
             var screen = new WantedScreen { DataContext = vm };
@@ -230,9 +245,14 @@ public class WantedArrowKeyTests : IDisposable
             Seed(6);
             var vm = CreateVm();
             vm.Refresh();
+            if (tab == "queue")
+            {
+                vm.GoQueueCommand.Execute(null);
+            }
+
             if (tab == "series")
             {
-                vm.GoSeriesCommand.Execute(null);
+                vm.GoPullListCommand.Execute(null);
             }
 
             var screen = new WantedScreen { DataContext = vm };

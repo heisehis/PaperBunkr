@@ -7,4 +7,6 @@ public enum SchedulerResourceClass
     DiskCpu,
 
     Network,
+
+    Pictures,
 }

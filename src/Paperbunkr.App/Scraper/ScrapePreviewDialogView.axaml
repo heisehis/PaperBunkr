@@ -3,66 +3,102 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Paperbunkr.App.Scraper"
-             xmlns:data="using:Paperbunkr.Data.ComicVine.Scraping"
-             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="520"
+             mc:Ignorable="d" d:DesignWidth="912" d:DesignHeight="560"
              x:Class="Paperbunkr.App.Scraper.ScrapePreviewDialogView"
              x:DataType="vm:ScrapePreviewDialogViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
-        <TextBlock Grid.Row="0" Classes="dialogTitle" Text="Check the changes before applying" />
-        <TextBlock Grid.Row="1" Classes="pbTextMeta" Text="{Binding Subtitle}" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,8" />
+    <UserControl.Styles>
+        <Style Selector="TextBlock.oldValue">
+            <Setter Property="TextDecorations" Value="Strikethrough" />
+        </Style>
+        <Style Selector="Grid.fieldRow.dropped TextBlock.newValue">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        </Style>
+        <Style Selector="Grid.fieldRow.dropped TextBlock.oldValue">
+            <Setter Property="TextDecorations" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+    </UserControl.Styles>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-            <Button Classes="ghost sm" Content="Keep all" Command="{Binding KeepAllCommand}" />
-            <Button Classes="ghost sm" Content="Keep none" Command="{Binding KeepNoneCommand}" />
-            <Button Classes="ghost sm" Content="Drop series-only matches" Command="{Binding DropSeriesOnlyCommand}"
-                    ToolTip.Tip="Untick the comics where no issue was found, only the series" />
-        </StackPanel>
+    <Grid RowDefinitions="Auto,Auto,Auto" VerticalAlignment="Top">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Classes="dialogTitle" Text="Check the changes" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                <Button Classes="secondary sm" Content="Keep all" Command="{Binding KeepAllCommand}" />
+                <Button Classes="secondary sm" Content="Keep none" Command="{Binding KeepNoneCommand}" />
+                <Button Classes="secondary sm" Content="Drop series-only" Command="{Binding DropSeriesOnlyCommand}"
+                        ToolTip.Tip="Untick the comics where only the series was found, not the issue" />
+            </StackPanel>
+        </Grid>
 
-        <Grid Grid.Row="3" ColumnDefinitions="2*,16,3*">
-            <ListBox Grid.Column="0" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" MaxHeight="360"
-                     x:Name="Comics" AutomationProperties.Name="Matched comics">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ScrapePreviewRow">
-                        <Grid ColumnDefinitions="Auto,*" Margin="0,4">
-                            <CheckBox Grid.Column="0" IsChecked="{Binding IsKept}" Focusable="False" VerticalAlignment="Top" Margin="0,0,8,0"
-                                      AutomationProperties.Name="{Binding BookLabel, StringFormat='Apply {0}'}" />
-                            <StackPanel Grid.Column="1" Spacing="4">
-                                <TextBlock Classes="pbTextBody" Text="{Binding BookLabel}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding BookLabel}" />
-                                <TextBlock Classes="pbTextCaption" Text="{Binding MatchText}" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MatchText}" />
-                                <TextBlock Classes="pbTextCaption" Text="{Binding ChangeCountText}" Foreground="{DynamicResource PbTextMutedBrush}" />
-                            </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+        <Grid Grid.Row="1" ColumnDefinitions="320,*" Height="380">
+            <Border Grid.Column="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True">
+                <ListBox x:Name="Comics" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" Background="Transparent"
+                         AutomationProperties.Name="Matched comics" AutomationProperties.HelpText="Space keeps or drops the selected comic">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScrapePreviewRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <CheckBox Grid.Column="0" IsChecked="{Binding IsKept}" Focusable="False" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{Binding BookLabel, StringFormat='Keep {0}'}" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Classes="pbTextBody" Text="{Binding BookLabel}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="pbTextCaption" Text="{Binding MatchText}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <TextBlock Classes="pbTextCaption" Text="{Binding ChangeCountText}" HorizontalAlignment="Right" />
+                                    <Border Classes="statusBadge warning" IsVisible="{Binding IsSeriesOnly}" HorizontalAlignment="Right">
+                                        <TextBlock Text="series only" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
 
-            <Border Grid.Column="2" Classes="card" MaxHeight="360">
-                <Panel>
-                    <TextBlock Classes="pbTextMeta" Text="This match changes nothing on this comic." Foreground="{DynamicResource PbTextMutedBrush}"
-                               IsVisible="{Binding !HasSelectedChanges}" TextWrapping="Wrap" />
-                    <ScrollViewer IsVisible="{Binding HasSelectedChanges}" Padding="0,0,12,0">
-                        <ItemsControl ItemsSource="{Binding SelectedChanges}">
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" Margin="16,0,0,0">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                    <TextBlock Grid.Column="0" Classes="pbTextSection" Text="{Binding SelectedRow.BookLabel}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasSelectedChanges}">
+                        <Button Classes="ghost sm" Content="All fields" Command="{Binding SelectedRow.KeepAllFieldsCommand}" />
+                        <Button Classes="ghost sm" Content="No fields" Command="{Binding SelectedRow.KeepNoFieldsCommand}" />
+                    </StackPanel>
+                </Grid>
+                <Grid Grid.Row="1" ColumnDefinitions="32,140,*,*" ColumnSpacing="8" Margin="0,0,0,4" IsVisible="{Binding HasSelectedChanges}">
+                    <TextBlock Grid.Column="1" Classes="pbTextOverline" Text="Field" />
+                    <TextBlock Grid.Column="2" Classes="pbTextOverline" Text="Now" />
+                    <TextBlock Grid.Column="3" Classes="pbTextOverline" Text="After" />
+                </Grid>
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding SelectedFields}" AutomationProperties.AutomationId="ScrapePreviewFields">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="data:ScrapeFieldChange">
-                                    <Grid ColumnDefinitions="112,*" Margin="0,4">
-                                        <TextBlock Grid.Column="0" Classes="pbTextMeta" Text="{Binding Field}" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Field}" />
-                                        <StackPanel Grid.Column="1" Spacing="4">
-                                            <TextBlock Classes="pbTextMeta" Text="{Binding Before}" Foreground="{DynamicResource PbTextMutedBrush}" TextDecorations="Strikethrough" TextWrapping="Wrap" />
-                                            <TextBlock Classes="pbTextBody" Text="{Binding After}" TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </Grid>
+                                <DataTemplate x:DataType="vm:ScrapePreviewFieldRow">
+                                    <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <Grid Classes="fieldRow" Classes.dropped="{Binding !IsKept}" ColumnDefinitions="32,140,*,*" ColumnSpacing="8">
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsKept}" IsEnabled="{Binding CanToggle}" VerticalAlignment="Top"
+                                                      AutomationProperties.Name="{Binding Field, StringFormat='Apply {0}'}" />
+                                            <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding Field}" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="2" Classes="pbTextMeta" Classes.oldValue="{Binding HadValue}" Text="{Binding Before}" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="3" Classes="pbTextBody newValue" Text="{Binding After}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </ScrollViewer>
-                </Panel>
-            </Border>
+                        <TextBlock Classes="pbTextMeta" Text="This match changes nothing on this comic." IsVisible="{Binding !HasSelectedChanges}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
         </Grid>
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
-            <Button Classes="ghost" Content="Apply nothing" Command="{Binding ApplyNothingCommand}" IsCancel="True" />
-            <Button Classes="primary" Content="{Binding ApplyLabel}" Command="{Binding ApplyCommand}" />
-        </StackPanel>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,16,0,0">
+            <TextBlock Grid.Column="0" Classes="pbTextCaption" Text="{Binding SelectionText}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="ghost" Content="Apply nothing" Command="{Binding ApplyNothingCommand}" IsCancel="True" />
+            <Button Grid.Column="2" Classes="primary" Content="{Binding ApplyLabel}" Command="{Binding ApplyCommand}" AutomationProperties.AutomationId="ScrapePreviewApply" />
+        </Grid>
     </Grid>
 </UserControl>

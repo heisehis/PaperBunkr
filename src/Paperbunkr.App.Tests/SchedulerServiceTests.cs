@@ -205,6 +205,79 @@ public class SchedulerServiceTests : IDisposable
     }
 
     [Fact]
+    public void FixedInterval_IgnoresTheStoredHours_AndCountsFromTheStartOfTheRun()
+    {
+        var catalog = new[]
+        {
+            Task("often", 1, SchedulerResourceClass.Network, () => { _now = _now.AddMinutes(6); return System.Threading.Tasks.Task.FromResult("ok"); })
+                with { FixedInterval = TimeSpan.FromMinutes(30) },
+        };
+        var (scheduler, _) = Build(catalog);
+        scheduler.RunStartupPassForTest();
+        _ran.Clear();
+
+        _now = _now.AddMinutes(19);
+        scheduler.RunDueCheckForTest();
+        Assert.Empty(_ran);
+
+        _now = _now.AddMinutes(5);
+        scheduler.RunDueCheckForTest();
+        Assert.Equal(new[] { "often" }, _ran);
+        Assert.True(scheduler.Tasks.Single().IsFixedSchedule);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task NothingToDo_RunsQuietly_ButRunNowStillRuns()
+    {
+        var catalog = new[] { Task("idle", 1, SchedulerResourceClass.Network) with { HasWork = () => false } };
+        var (scheduler, activity) = Build(catalog);
+        var events = new Paperbunkr.Data.Events.LibraryEvents();
+        int announced = 0;
+        events.ScheduledTaskRan += _ => announced++;
+        scheduler.Events = events;
+        int jobsSeen = 0;
+        activity.Changed += (_, _) => jobsSeen += activity.ActiveJobs.Count;
+
+        scheduler.RunStartupPassForTest();
+
+        Assert.Empty(_ran);
+        Assert.Equal(0, jobsSeen);
+        Assert.Equal(0, announced);
+        using (var ctx = Ctx())
+        {
+            Assert.NotNull(ctx.ScheduledTaskStates.Single(s => s.TaskId == "idle").LastRunUtc);
+        }
+
+        await scheduler.RunNowAsync("idle");
+        Assert.Equal(new[] { "idle" }, _ran);
+    }
+
+    [Fact]
+    public void ThePicturesJob_RunsBesideTwoOtherTasks_AndNeverHoldsBackItsOwnKind()
+    {
+        var pending = new List<Func<System.Threading.Tasks.Task>>();
+        var catalog = new[]
+        {
+            Task("online", 1, SchedulerResourceClass.Network),
+            Task("db", 2, SchedulerResourceClass.Db),
+            Task("pictures", 3, SchedulerResourceClass.Pictures),
+            Task("disk", 4, SchedulerResourceClass.DiskCpu),
+        };
+        var activity = new ActivityService(a => a(), _ => { });
+        var scheduler = new SchedulerService(activity, catalog, new ScheduledRunStore(Ctx), () => _now, pending.Add, a => a());
+
+        scheduler.RunStartupPassForTest();
+
+        Assert.Equal(3, pending.Count);
+        Assert.Equal(new[] { "db", "online", "pictures" }, scheduler.Tasks.Where(t => t.IsRunning).Select(t => t.TaskId).OrderBy(id => id));
+        Assert.True(scheduler.Tasks.Single(t => t.TaskId == "disk").IsQueued);
+    }
+
+    [Fact]
+    public void TheCharacterImageJob_HasItsOwnLane() => Assert.Equal(SchedulerResourceClass.Pictures,
+        ScheduledTaskCatalog.All.Single(t => t.Id == ScheduledTaskCatalog.EntityImageFill).Resource);
+
+    [Fact]
     public void NotificationLevel_OnlyFailures_SuppressesSuccessToast_ButNotFailureToast()
     {
         var toasts = new List<string>();

@@ -25,13 +25,23 @@ public class RouteHost : Panel
     public static readonly StyledProperty<RouteIntent> IntentProperty =
         AvaloniaProperty.Register<RouteHost, RouteIntent>(nameof(Intent));
 
+    public static readonly AttachedProperty<bool> IsScreenShowingProperty =
+        AvaloniaProperty.RegisterAttached<RouteHost, Visual, bool>("IsScreenShowing", defaultValue: true, inherits: true);
+
+    public static bool GetIsScreenShowing(Visual visual) => visual.GetValue(IsScreenShowingProperty);
+
+    public static void SetIsScreenShowing(Visual visual, bool value) => visual.SetValue(IsScreenShowingProperty, value);
+
     internal static Func<Action, TimeSpan, IDisposable> ScheduleAfter { get; set; } = (action, delay) => DispatcherTimer.RunOnce(action, delay);
 
     private const double LateralOffset = 12;
     private const double DepthScale = 0.985;
 
+    internal const int KeptScreenLimit = 3;
+
     private readonly Dictionary<object, Border> _layers = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<object> _built = new(ReferenceEqualityComparer.Instance);
+    private readonly LinkedList<Border> _kept = new();
     private Border? _current;
     private Border? _leaving;
     private IDisposable? _pendingRemoval;
@@ -78,8 +88,21 @@ public class RouteHost : Panel
         _current = incoming;
         if (incoming is not null)
         {
+            _kept.Remove(incoming);
             SetInteractive(incoming, true);
-            Children.Add(incoming);
+            incoming.ZIndex = 1;
+            if (outgoing is not null)
+            {
+                outgoing.ZIndex = 0;
+            }
+
+            incoming.IsVisible = true;
+            SetIsScreenShowing(incoming, true);
+            if (!Children.Contains(incoming))
+            {
+                Children.Add(incoming);
+            }
+
             _built.Add(content!);
 
             if (reused && Intent is RouteIntent.DrillIn or RouteIntent.Reader)
@@ -177,19 +200,37 @@ public class RouteHost : Panel
 
         if (_leaving is { } leaving && !ReferenceEquals(leaving, _current))
         {
-            Children.Remove(leaving);
             if (leaving.DataContext is ITransientScreen && leaving.DataContext is { } key)
             {
+                Children.Remove(leaving);
                 _layers.Remove(key);
                 _built.Remove(key);
+                SetRest(leaving);
+                SetInteractive(leaving, true);
+                leaving.IsVisible = true;
             }
-
-            SetRest(leaving);
-            SetInteractive(leaving, true);
-            leaving.IsVisible = true;
+            else
+            {
+                leaving.IsVisible = false;
+                SetIsScreenShowing(leaving, false);
+                SetRest(leaving);
+                SetInteractive(leaving, true);
+                Keep(leaving);
+            }
         }
 
         _leaving = null;
+    }
+
+    private void Keep(Border layer)
+    {
+        _kept.Remove(layer);
+        _kept.AddFirst(layer);
+        while (_kept.Count > KeptScreenLimit && _kept.Last is { } oldest)
+        {
+            _kept.RemoveLast();
+            Children.Remove(oldest.Value);
+        }
     }
 
     private Border LayerFor(object content)

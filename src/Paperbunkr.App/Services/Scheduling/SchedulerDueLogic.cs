@@ -12,11 +12,20 @@ public enum DueDecision
 
 public static class SchedulerDueLogic
 {
-    public static DueDecision Evaluate(ScheduledTaskState state, DateTimeOffset nowUtc)
+    public static readonly TimeSpan FixedIntervalSlack = TimeSpan.FromSeconds(30);
+
+    public static DueDecision Evaluate(ScheduledTaskState state, DateTimeOffset nowUtc, TimeSpan? fixedInterval = null)
     {
         if (!state.Enabled)
         {
             return DueDecision.NotDue;
+        }
+
+        if (fixedInterval is TimeSpan every)
+        {
+            return state.LastRunUtc is not DateTime ran || nowUtc.UtcDateTime - DateTime.SpecifyKind(ran, DateTimeKind.Utc) >= every - FixedIntervalSlack
+                ? DueDecision.Run
+                : DueDecision.NotDue;
         }
 
         return state.Mode switch
@@ -27,6 +36,14 @@ public static class SchedulerDueLogic
         };
     }
 
+    public const int RetryAfterFailureHours = 6;
+
+    private static int EffectiveIntervalHours(ScheduledTaskState state)
+    {
+        int hours = Math.Max(1, state.IntervalHours);
+        return state.LastRunStatus == ScheduledRunStatus.Failed ? Math.Min(hours, RetryAfterFailureHours) : hours;
+    }
+
     private static DueDecision EvaluateInterval(ScheduledTaskState state, DateTimeOffset nowUtc)
     {
         if (state.LastRunUtc is not DateTime last)
@@ -34,8 +51,7 @@ public static class SchedulerDueLogic
             return DueDecision.Run;
         }
 
-        int hours = Math.Max(1, state.IntervalHours);
-        return nowUtc.UtcDateTime - DateTime.SpecifyKind(last, DateTimeKind.Utc) >= TimeSpan.FromHours(hours)
+        return nowUtc.UtcDateTime - DateTime.SpecifyKind(last, DateTimeKind.Utc) >= TimeSpan.FromHours(EffectiveIntervalHours(state))
             ? DueDecision.Run
             : DueDecision.NotDue;
     }
@@ -60,11 +76,22 @@ public static class SchedulerDueLogic
         return lastLocalDate < localNow.Date ? DueDecision.Run : DueDecision.NotDue;
     }
 
-    public static DateTimeOffset? NextRun(ScheduledTaskState state, DateTimeOffset nowUtc)
+    public static DateTimeOffset? NextRun(ScheduledTaskState state, DateTimeOffset nowUtc, TimeSpan? fixedInterval = null)
     {
         if (!state.Enabled)
         {
             return null;
+        }
+
+        if (fixedInterval is TimeSpan every)
+        {
+            if (state.LastRunUtc is not DateTime ran)
+            {
+                return null;
+            }
+
+            var due = new DateTimeOffset(DateTime.SpecifyKind(ran, DateTimeKind.Utc), TimeSpan.Zero).Add(every);
+            return due <= nowUtc ? null : due;
         }
 
         if (state.Mode == ScheduleMode.Interval)
@@ -75,7 +102,7 @@ public static class SchedulerDueLogic
             }
 
             var next = new DateTimeOffset(DateTime.SpecifyKind(last, DateTimeKind.Utc), TimeSpan.Zero)
-                .AddHours(Math.Max(1, state.IntervalHours));
+                .AddHours(EffectiveIntervalHours(state));
             return next <= nowUtc ? null : next;
         }
 

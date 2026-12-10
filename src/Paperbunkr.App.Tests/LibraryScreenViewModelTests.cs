@@ -1935,22 +1935,6 @@ public class LibraryScreenViewModelTests : IDisposable
     }
 
     [Fact]
-    public void DeleteSelection_DeletesTheWholeCurrentSelection()
-    {
-        CreateSeriesWithIssue("Alpha One");
-        CreateSeriesWithIssue("Bravo Two");
-        CreateSeriesWithIssue("Charlie Three");
-        var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
-        vm.ToggleIssueSelection(vm.IssueList.Rows[0], isShiftHeld: false);
-        vm.ToggleIssueSelection(vm.IssueList.Rows[1], isShiftHeld: false);
-
-        vm.DeleteSelectionCommand.Execute(null);
-
-        using var verifyContext = PaperbunkrDb.CreateContext();
-        Assert.Single(verifyContext.Issues);
-    }
-
-    [Fact]
     public void SelectAllVisible_IssueGranularity_SelectsAllIssuesNotSeries()
     {
         CreateSeriesWithIssue("Alpha One");
@@ -1975,47 +1959,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         Assert.Equal(vm.Covers.Count, vm.SeriesSelectionCount);
         Assert.Equal(0, vm.SelectionCount);
-    }
-
-    [Fact]
-    public void DeleteCurrentSelection_IssueGranularity_DeletesSelectedIssues()
-    {
-        CreateSeriesWithIssue("Alpha One");
-        CreateSeriesWithIssue("Bravo Two");
-        var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
-        vm.ToggleIssueSelection(vm.IssueList.Rows[0], isShiftHeld: false);
-
-        vm.DeleteCurrentSelectionCommand.Execute(null);
-
-        using var verifyContext = PaperbunkrDb.CreateContext();
-        Assert.Single(verifyContext.Issues);
-    }
-
-    [Fact]
-    public void DeleteCurrentSelection_SeriesGranularity_DeletesSelectedSeries()
-    {
-        CreateSeriesWithIssue("Alpha One");
-        CreateSeriesWithIssue("Bravo Two");
-        var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
-        vm.Granularity = LibraryContentGranularity.Series;
-        vm.ToggleSeriesSelection(vm.Covers[0], isShiftHeld: false);
-
-        vm.DeleteCurrentSelectionCommand.Execute(null);
-
-        using var context = PaperbunkrDb.CreateContext();
-        Assert.Single(context.Series);
-    }
-
-    [Fact]
-    public void DeleteCurrentSelection_NoSelection_NoOps()
-    {
-        CreateSeriesWithIssue("Alpha One");
-        var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
-
-        vm.DeleteCurrentSelectionCommand.Execute(null);
-
-        using var context = PaperbunkrDb.CreateContext();
-        Assert.Single(context.Issues);
     }
 
     [Fact]
@@ -2348,21 +2291,6 @@ public class LibraryScreenViewModelTests : IDisposable
 
         vm.ClearSeriesSelectionCommand.Execute(null);
         Assert.False(vm.HasAnySelection);
-    }
-
-    [Fact]
-    public void DeleteSeriesSelection_DeletesEverySelectedSeries()
-    {
-        CreateSeriesWithIssue("Alpha One");
-        CreateSeriesWithIssue("Bravo Two");
-        var vm = new LibraryScreenViewModel(goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { });
-        vm.ToggleSeriesSelection(vm.Covers[0], isShiftHeld: false);
-        vm.ToggleSeriesSelection(vm.Covers[1], isShiftHeld: false);
-
-        vm.DeleteSeriesSelectionCommand.Execute(null);
-
-        using var context = PaperbunkrDb.CreateContext();
-        Assert.Empty(context.Series);
     }
 
     [Fact]

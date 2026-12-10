@@ -35,6 +35,30 @@ public sealed record ScrapeProposal(
         return changes.OrderBy(c => c.IsSeriesField).ThenBy(c => c.Field, StringComparer.Ordinal).ToList();
     }
 
+    public const string MovedToSeriesField = "Moved to series";
+
+    public static void Revert(PaperbunkrDbContext context, IReadOnlySet<string> excludedFields)
+    {
+        if (excludedFields.Count == 0)
+        {
+            return;
+        }
+
+        context.ChangeTracker.DetectChanges();
+        foreach (EntityEntry entry in context.ChangeTracker.Entries().Where(e => e.State == EntityState.Modified && e.Entity is Issue or Series).ToList())
+        {
+            bool series = entry.Entity is Series;
+            foreach (var property in entry.Properties.Where(p => p.IsModified && p.Metadata.Name != nameof(Issue.SeriesId)).ToList())
+            {
+                if (excludedFields.Contains(Label(property.Metadata.Name, series)))
+                {
+                    property.CurrentValue = property.OriginalValue;
+                    property.IsModified = false;
+                }
+            }
+        }
+    }
+
     private static string Label(string property, bool series) => (series ? "Series " : string.Empty) + property switch
     {
         nameof(Issue.MetadataSource) => "Source",

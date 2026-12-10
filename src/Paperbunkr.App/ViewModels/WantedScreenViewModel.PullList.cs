@@ -40,7 +40,45 @@ public sealed partial class WatchedSeriesRowViewModel : ObservableObject
     public bool CanOpen => SeriesId is not null;
     public string CountsText => $"{MissingCount} missing · {WantedCount} wanted";
 
-    [ObservableProperty]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PausedTag), nameof(HasPausedTag), nameof(StopsAfterTag), nameof(HasStopsAfterTag))]
+    private bool _isPaused;
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PausedTag))]
+    private WatchedSeriesPauseReason _pausedReason;
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PausedTag), nameof(StopsAfterTag), nameof(HasStopsAfterTag))]
+    private string? _stopAfterIssue;
+
+    [ObservableProperty] private bool _pauseWhenEnded = true;
+    [ObservableProperty] private bool _isOnMetronPullList;
+    [ObservableProperty] private string _detailText = string.Empty;
+
+    public string? PausedTag => !IsPaused ? null : PausedReason switch
+    {
+        WatchedSeriesPauseReason.StoppedAfter => $"Stopped at #{StopAfterIssue}",
+        WatchedSeriesPauseReason.SeriesEnded => "Ended · paused",
+        _ => "Paused",
+    };
+
+    public bool HasPausedTag => PausedTag is not null;
+
+    public string? StopsAfterTag => !IsPaused && !string.IsNullOrWhiteSpace(StopAfterIssue) ? $"Stops after #{StopAfterIssue}" : null;
+
+    public bool HasStopsAfterTag => StopsAfterTag is not null;
+
+    public bool IsTrackedOnly => !WatchFutureReleases;
+
+    internal void ApplyRules(bool isPaused, WatchedSeriesPauseReason reason, string? stopAfter, bool pauseWhenEnded, bool onMetron, string detail)
+    {
+        IsPaused = isPaused;
+        PausedReason = reason;
+        StopAfterIssue = stopAfter;
+        PauseWhenEnded = pauseWhenEnded;
+        IsOnMetronPullList = onMetron;
+        DetailText = detail;
+    }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsTrackedOnly))]
     private bool _watchFutureReleases;
 
     public event Action<WatchedSeriesRowViewModel>? FollowChanged;
@@ -81,6 +119,15 @@ public sealed partial class WatchedSeriesRowViewModel : ObservableObject
     }
 }
 
+public sealed partial class PullListHeaderViewModel : ObservableObject
+{
+    public PullListHeaderViewModel(string key) => Key = key;
+
+    public string Key { get; }
+
+    [ObservableProperty] private string _text = string.Empty;
+}
+
 public sealed class VolumeResultViewModel
 {
     public required ComicVineVolume Volume { get; init; }
@@ -98,6 +145,13 @@ public sealed class VolumeResultViewModel
 public sealed partial class WantedScreenViewModel
 {
     public ObservableCollection<WatchedSeriesRowViewModel> SeriesRows { get; } = new();
+
+    public ObservableCollection<object> PullListItems { get; } = new();
+
+    private readonly PullListHeaderViewModel _followingHeader = new("following");
+    private readonly PullListHeaderViewModel _trackedHeader = new("tracked");
+
+    [ObservableProperty] private int _followingCount;
     public ObservableCollection<VolumeResultViewModel> SearchResults { get; } = new();
 
     public bool HasNoSeries => SeriesRows.Count == 0;
@@ -132,7 +186,11 @@ public sealed partial class WantedScreenViewModel
     {
         var known = SeriesRows.ToDictionary(r => r.Id);
         var desired = new List<WatchedSeriesRowViewModel>();
-        var all = context.WatchedSeries.OrderBy(w => w.Name).ToList();
+        var all = context.WatchedSeries.AsEnumerable()
+            .OrderBy(w => w.WatchFutureReleases ? 0 : 1).ThenBy(w => w.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var today = _today().Date;
+        var listProvider = PullListService.ListProvider(context);
+        var upcomingReleases = context.PullListReleases.Where(r => r.StoreDate >= today).OrderBy(r => r.StoreDate).ToList();
 
         var issueCovers = context.WantedIssues.Where(w => w.CoverImageUrl != null).OrderBy(w => w.Id).AsEnumerable()
             .GroupBy(w => w.WatchedSeriesId).ToDictionary(g => g.Key, g => g.First().CoverImageUrl);
@@ -152,6 +210,9 @@ public sealed partial class WantedScreenViewModel
             row.Update(watched.Name, subtitle, watched.SeriesId, watched.Provider == ComicProvider.Metron,
                 watched.CoverImageUrl ?? issueCovers.GetValueOrDefault(watched.Id) ?? cachedCovers.GetValueOrDefault(watched.ExternalVolumeId),
                 missing, wanted, watched.WatchFutureReleases);
+            row.ApplyRules(watched.IsPaused, watched.PausedReason, watched.StopAfterIssue, watched.PauseWhenEnded,
+                _metronPullWatched.Contains(watched.Id),
+                DetailFor(context, watched, subtitle, missing, wanted, listProvider, upcomingReleases, today));
             desired.Add(row);
         }
 
@@ -161,7 +222,122 @@ public sealed partial class WantedScreenViewModel
         }
 
         SyncList(SeriesRows, desired);
+
+        var following = desired.Where(r => r.WatchFutureReleases).ToList();
+        var trackedOnly = desired.Where(r => !r.WatchFutureReleases).ToList();
+        FollowingCount = following.Count;
+        _followingHeader.Text = $"FOLLOWING · {following.Count}";
+        _trackedHeader.Text = $"TRACKED ONLY · {trackedOnly.Count}";
+        var items = new List<object>();
+        if (following.Count > 0)
+        {
+            items.Add(_followingHeader);
+            items.AddRange(following);
+        }
+
+        if (trackedOnly.Count > 0)
+        {
+            items.Add(_trackedHeader);
+            items.AddRange(trackedOnly);
+        }
+
+        SyncList(PullListItems, items);
         OnPropertyChanged(nameof(HasNoSeries));
+    }
+
+    private static string DetailFor(PaperbunkrDbContext context, WatchedSeries watched, string subtitle, int missing, int wanted,
+        ComicProvider listProvider, IReadOnlyList<PullListRelease> upcomingReleases, DateTime today)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(subtitle))
+        {
+            parts.Add(subtitle);
+        }
+
+        if (watched.WatchFutureReleases)
+        {
+            var culture = CultureInfo.CurrentCulture;
+            var next = PullListService.ListSeriesIdFor(context, watched, listProvider) is int listId
+                ? upcomingReleases.FirstOrDefault(r => r.SeriesId == listId)
+                : null;
+            if (next is not null)
+            {
+                parts.Add($"next #{next.IssueNumber} {next.StoreDate.ToString("ddd MMM d", culture)}");
+            }
+            else if (context.CatalogIssues.Where(c => c.WatchedSeriesId == watched.Id && c.StoreDate != null && c.StoreDate >= today)
+                         .OrderBy(c => c.StoreDate).FirstOrDefault() is { } catalogNext)
+            {
+                parts.Add($"next #{catalogNext.IssueNumber} {catalogNext.StoreDate!.Value.ToString("ddd MMM d", culture)}");
+            }
+            else
+            {
+                parts.Add("nothing announced");
+            }
+
+            if (wanted > 0)
+            {
+                parts.Add($"{wanted} wanted");
+            }
+        }
+        else
+        {
+            parts.Add($"{missing} missing · {wanted} wanted");
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    [RelayCommand]
+    private void ToggleFollow(WatchedSeriesRowViewModel row)
+    {
+        row.WatchFutureReleases = !row.WatchFutureReleases;
+        _post(Refresh);
+    }
+
+    [RelayCommand]
+    private void TogglePause(WatchedSeriesRowViewModel row) => _post(() =>
+    {
+        using (var context = _createContext())
+        {
+            FollowRules.SetPaused(context, row.Id, !row.IsPaused);
+        }
+
+        Notify(row.IsPaused ? $"Resumed {row.Name}: new issues will be requested again." : $"Paused {row.Name}: no new issues will be requested until you resume it.", isError: false);
+        Refresh();
+    });
+
+    [RelayCommand]
+    private void TogglePauseWhenEnded(WatchedSeriesRowViewModel row) => _post(() =>
+    {
+        using (var context = _createContext())
+        {
+            FollowRules.SetPauseWhenEnded(context, row.Id, !row.PauseWhenEnded);
+            FollowRules.Apply(context);
+        }
+
+        Refresh();
+    });
+
+    [RelayCommand]
+    private void StopAfter(WatchedSeriesRowViewModel row) =>
+        _promptText(row.StopAfterIssue, $"Stop following {row.Name} after issue…", "Enter an issue number, or leave it empty to keep following.", value => _post(() => ApplyStopAfter(row.Id, value)));
+
+    internal void ApplyStopAfter(int watchedSeriesId, string? value)
+    {
+        string? number = string.IsNullOrWhiteSpace(value) ? null : value.Trim().TrimStart('#');
+        if (number is not null && !double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+        {
+            Notify("Enter an issue number, like 360.", isError: true);
+            return;
+        }
+
+        using (var context = _createContext())
+        {
+            FollowRules.SetStopAfter(context, watchedSeriesId, number);
+            FollowRules.Apply(context);
+        }
+
+        Refresh();
     }
 
     [RelayCommand]

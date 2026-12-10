@@ -15,6 +15,14 @@ public sealed partial class ScheduledTaskRow : ObservableObject
 
     public required ActivityJobKind ActivityKind { get; init; }
 
+    public TimeSpan? FixedInterval { get; init; }
+
+    public bool IsFixedSchedule => FixedInterval is not null;
+
+    public bool IsEditableSchedule => !IsFixedSchedule;
+
+    public string FixedScheduleLabel => FixedInterval is TimeSpan every ? $"Every {(int)every.TotalMinutes} minutes" : "";
+
     [ObservableProperty]
     private bool _enabled;
 
@@ -51,9 +59,9 @@ public sealed partial class ScheduledTaskRow : ObservableObject
 
     public string[] ModeNames { get; } = Enum.GetNames<ScheduleMode>();
 
-    public bool IsIntervalMode => Mode == ScheduleMode.Interval;
+    public bool IsIntervalMode => IsEditableSchedule && Mode == ScheduleMode.Interval;
 
-    public bool IsDailyMode => Mode == ScheduleMode.DailyAt;
+    public bool IsDailyMode => IsEditableSchedule && Mode == ScheduleMode.DailyAt;
 
     public string LastRunLabel => LastRunUtc is DateTime t
         ? RelativeTime(t) + (LastRunStatus == ScheduledRunStatus.Failed ? " (failed)" : "")

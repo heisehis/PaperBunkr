@@ -50,7 +50,7 @@ public sealed class LibraryActionCatalog
     private static readonly string[] IssueMenuOrder =
     {
         "open", Sep,
-        "edit", "rating", "mark", "add-list", "add-collection", "show-in-list", Sep,
+        "edit", "rating", "mark", "add-list", "add-collection", "remove-collection", "show-in-list", Sep,
         "go-series", "series-setters", Sep,
         "scrape", "scrape-organize", "organize", Sep,
         "copy-data", "paste-data", "clear-data", "tidy", "write-files", "refresh", Sep,
@@ -67,7 +67,7 @@ public sealed class LibraryActionCatalog
 
     private static readonly string[] SeriesMenuOrder =
     {
-        "open", "edit", "mark", "add-list", "add-collection", Sep,
+        "open", "edit", "mark", "add-list", "add-collection", "remove-collection", Sep,
         "content-type", "reading-direction", "publication-status", "reading-status", "classify", "detail-layout", Sep,
         "scrape", "scrape-organize", "organize", "tidy", "write-files", "refresh", "merge", "restore-series-name", "allow-series-split", Sep,
         "reveal", "copy-paths", Sep,
@@ -84,7 +84,7 @@ public sealed class LibraryActionCatalog
     private static readonly string[] IssueBarOrder =
     {
         "edit", "rating", Sep,
-        "bar-mark-read", "bar-mark-unread", "add-to", Sep,
+        "bar-mark-read", "bar-mark-unread", "add-to", "remove-collection", Sep,
         "scrape", "organize", "write-files", "paste-data", "clear-data", "refresh", Sep,
         "reveal", "copy-paths", "plugins",
         Trail, "delete", "clear-selection",
@@ -93,7 +93,7 @@ public sealed class LibraryActionCatalog
     private static readonly string[] SeriesBarOrder =
     {
         "edit", Sep,
-        "bar-mark-read", "bar-mark-unread", "add-to", Sep,
+        "bar-mark-read", "bar-mark-unread", "add-to", "remove-collection", Sep,
         "scrape", "organize", "write-files", "merge", "refresh", "classify", Sep,
         "reveal", "copy-paths", "plugins",
         Trail, "delete", "clear-selection",
@@ -384,6 +384,25 @@ public sealed class LibraryActionCatalog
             },
             Symbol.CollectionsAdd));
 
+        yield return new("remove-collection", local, c =>
+        {
+            if (_vm.ActiveCollectionName is not { } name)
+            {
+                return null;
+            }
+
+            var seriesIds = c.IsSeries ? c.Target.Ids : c.SeriesIds;
+            if (!_vm.HasManualSeriesMember(seriesIds))
+            {
+                return RuleMatchedEntry();
+            }
+
+            string header = c.IsSeries
+                ? (c.IsMulti ? $"Remove {c.Count} from {name}" : $"Remove from {name}")
+                : (seriesIds.Count > 1 ? $"Remove {seriesIds.Count} series from {name}" : $"Remove series from {name}");
+            return ContextMenuEntry.Item(header, _vm.RemoveTargetFromActiveCollectionCommand, c.Target, Symbol.SubtractCircle);
+        });
+
         yield return new("show-in-list", issue, c =>
         {
             if (c is not { IsMenu: true, Row: { } row, Count: 1 })
@@ -664,21 +683,42 @@ public sealed class LibraryActionCatalog
         yield return ContextMenuEntry.Item("New List…", _vm.CreateReadingListAndAddTargetCommand, c.Target);
     }
 
-    private IEnumerable<ContextMenuEntry?> CollectionChildren(LibraryActionContext c)
+    private IEnumerable<ContextMenuEntry?> CollectionChildren(LibraryActionContext c) => CollectionEntries(_vm, c.Target, c.AnchorId);
+
+    internal static IEnumerable<ContextMenuEntry?> CollectionEntries(LibraryScreenViewModel vm, LibraryTarget target, int anchorId)
     {
-        var add = c.IsSeries ? _vm.AddSeriesToCollectionCommand : _vm.AddIssueToCollectionCommand;
-        var create = c.IsSeries ? _vm.CreateCollectionAndAddSeriesCommand : _vm.CreateCollectionAndAddIssueCommand;
-        foreach (var collection in _vm.Collections)
+        var add = target.IsSeries ? vm.AddSeriesToCollectionCommand : vm.AddIssueToCollectionCommand;
+        var create = target.IsSeries ? vm.CreateCollectionAndAddSeriesCommand : vm.CreateCollectionAndAddIssueCommand;
+        var held = vm.CollectionsHolding(target);
+        foreach (var collection in vm.Collections)
         {
-            yield return ContextMenuEntry.Item(collection.Name, add, (c.AnchorId, collection.Id));
+            yield return held.Contains(collection.Id)
+                ? ContextMenuEntry.Item(collection.Name, vm.RemoveTargetFromCollectionCommand, (target, collection.Id), isChecked: true)
+                : ContextMenuEntry.Item(collection.Name, add, (anchorId, collection.Id));
         }
 
-        if (_vm.Collections.Count > 0)
+        if (vm.Collections.Count > 0)
         {
             yield return ContextMenuEntry.Separator;
         }
 
-        yield return ContextMenuEntry.Item("New collection…", create, c.AnchorId);
+        yield return ContextMenuEntry.Item("New collection…", create, anchorId);
+    }
+
+    internal static ContextMenuEntry RuleMatchedEntry() =>
+        ContextMenuEntry.Item("Matched by this collection's rule", null, icon: Symbol.SubtractCircle, isEnabled: false);
+
+    public IReadOnlyList<LibraryBarItem> BuildMemberBar()
+    {
+        var remove = _vm.SelectedMembers.Any(t => !t.IsRuleMatched)
+            ? ContextMenuEntry.Item("Remove from collection", _vm.RemoveMemberSelectionCommand, icon: Symbol.SubtractCircle)
+            : RuleMatchedEntry();
+        var clear = ContextMenuEntry.Item("Clear selection", _vm.ClearAnySelectionCommand, icon: Symbol.Dismiss, inputGesture: "Esc");
+        return new[]
+        {
+            new LibraryBarItem(remove, false, false, "remove-collection"),
+            new LibraryBarItem(clear, false, true, "clear-selection"),
+        };
     }
 
     private List<IssueListRow> RowsFor(IReadOnlyList<int> ids)

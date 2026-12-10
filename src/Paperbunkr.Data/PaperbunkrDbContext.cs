@@ -615,6 +615,8 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(w => w.Id);
             builder.Property(w => w.Name).IsRequired().HasMaxLength(256);
             builder.Property(w => w.Publisher).HasMaxLength(256);
+            builder.Property(w => w.StopAfterIssue).HasMaxLength(64);
+            builder.Property(w => w.PausedReason).HasConversion<int>();
             builder.HasIndex(w => new { w.Provider, w.ExternalVolumeId }).IsUnique();
             builder.Property(w => w.Provider).HasConversion<int>().HasDefaultValue(ComicProvider.ComicVine);
             builder.HasOne(w => w.Series).WithMany().HasForeignKey(w => w.SeriesId).OnDelete(DeleteBehavior.SetNull);
@@ -639,6 +641,7 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(r => r.Provider).HasConversion<int>();
             builder.HasIndex(r => new { r.Provider, r.ExternalIssueId }).IsUnique();
             builder.HasIndex(r => r.StoreDate);
+            builder.Property(r => r.PriceCurrency).HasMaxLength(8);
         });
 
         modelBuilder.Entity<ReleaseSeriesInfo>(builder =>
@@ -648,6 +651,8 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(m => m.Provider).HasConversion<int>();
             builder.Property(m => m.SeriesId).ValueGeneratedNever();
             builder.Property(m => m.Name).IsRequired().HasMaxLength(300);
+            builder.Property(m => m.SeriesType).HasMaxLength(64);
+            builder.Property(m => m.Status).HasMaxLength(64);
         });
 
         modelBuilder.Entity<WantedIssue>(builder =>

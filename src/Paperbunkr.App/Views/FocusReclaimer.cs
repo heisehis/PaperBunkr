@@ -19,6 +19,13 @@ internal sealed class FocusReclaimer
         _region = region;
         _isReady = isReady;
         _focusFallback = focusFallback;
+        region.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Paperbunkr.App.Controls.RouteHost.IsScreenShowingProperty && e.NewValue is true && region.IsAttachedToVisualTree())
+            {
+                Reclaim();
+            }
+        };
     }
 
     public void Reclaim() => Post(condition: null, onlyIfFocusLost: false);

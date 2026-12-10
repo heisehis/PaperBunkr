@@ -1,0 +1,41 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:fi="using:FluentIcons.Avalonia"
+                    xmlns:vm="using:Paperbunkr.App.ViewModels"
+                    xmlns:home="using:Paperbunkr.App.ViewModels.Home"
+                    xmlns:models="using:Paperbunkr.App.Models"
+                    xmlns:controls="using:Paperbunkr.App.Controls">
+
+    <DataTemplate x:Key="HomeSection.pullListThisWeek" DataType="home:PullListThisWeekSectionViewModel">
+        <StackPanel Spacing="10" controls:ScrollReveal.Enabled="True">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                <fi:SymbolIcon Grid.Column="0" Classes="sectionIcon" Symbol="{Binding Icon}" />
+                <controls:SplitText Grid.Column="1" Classes="heading" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                <Button Grid.Column="3" Classes="viewAllLink" Content="Open Wanted →" VerticalAlignment="Center"
+                        Command="{Binding Home.OpenPullListThisWeekCommand}" AutomationProperties.Name="Open this week on the Wanted screen" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Home.PullListThisWeek}" AutomationProperties.AutomationId="HomePullListThisWeek">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:HomePullListCard">
+                        <Button Classes="clickCard" Width="104" Padding="0" Margin="0,0,12,12"
+                                Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenPullListThisWeekCommand}"
+                                AutomationProperties.Name="{Binding Title}">
+                            <StackPanel Spacing="4">
+                                <Border Width="104" Height="156" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface2Brush}">
+                                    <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
+                                </Border>
+                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}"
+                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" Margin="4,0" />
+                                <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding HasSubtitle}" Margin="4,0,4,4" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

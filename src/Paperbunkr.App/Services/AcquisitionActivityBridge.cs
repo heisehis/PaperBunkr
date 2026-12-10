@@ -99,15 +99,7 @@ public sealed class AcquisitionActivityBridge : IDisposable
                 break;
 
             case NewReleasesEvent releases:
-                _activity.RaiseAlert(new ActivityAlert
-                {
-                    Severity = ActivityAlertSeverity.Info,
-                    Title = releases.Count == 1 ? "1 new release from a series you follow" : $"{releases.Count} new releases from series you follow",
-                    Detail = string.Join(", ", releases.Labels) + (releases.Count > releases.Labels.Count ? $" and {releases.Count - releases.Labels.Count} more" : string.Empty),
-                    DedupeKey = $"acquisition-new-releases-{releases.At.UtcTicks}",
-                    ActionLabel = "Open Wanted",
-                    ActionLink = new ActivityLink(ActivityLinkKind.WantedScreen),
-                });
+                WantedNotices.TryRaiseOncePerWeek(_activity.RaiseAlert, WantedNotices.NewReleases(releases.Count, releases.Labels, releases.At.UtcDateTime));
                 _onWantedChanged?.Invoke();
                 break;
 

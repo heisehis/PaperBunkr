@@ -1,9 +1,12 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Paperbunkr.Data.ComicVine.Scraping;
 
 public static class MatchScoreCalculator
 {
+    public const int CoverDateLeadYears = 1;
+
     private static readonly string[] MirrorPublisherSubstrings = { "panini", "deagostina" };
     private static readonly string[] MirrorPublisherExact = { "marvel italia", "marvel uk", "semic_as", "abril" };
 
@@ -20,30 +23,54 @@ public static class MatchScoreCalculator
         int? bookYear,
         ComicVineVolumeSearchResult candidate,
         bool wasPreviouslyChosenForSimilarBook,
+        int currentYear) =>
+        Explain(bookSeriesName, bookFormat, bookIssueNumberRaw, bookYear, candidate, wasPreviouslyChosenForSimilarBook, currentYear).Total;
+
+    public static MatchScore Explain(
+        string bookSeriesName,
+        string? bookFormat,
+        string? bookIssueNumberRaw,
+        int? bookYear,
+        ComicVineVolumeSearchResult candidate,
+        bool wasPreviouslyChosenForSimilarBook,
         int currentYear)
     {
-        double score = 0;
-        score += NameScore(bookSeriesName, bookFormat, candidate.Name);
-        score += wasPreviouslyChosenForSimilarBook ? 7 : 0;
-        score += PublisherScore(candidate.Publisher);
-        score += BookScore(ParseIssueNumberForScoring(bookIssueNumberRaw), candidate.CountOfIssues);
-        score += YearScore(bookYear, ParseYear(candidate.StartYear), currentYear);
-        score += RecencyScore(ParseYear(candidate.StartYear), currentYear);
-        return score;
+        var reasons = new List<ScoreReason> { NameReason(bookSeriesName, bookFormat, candidate.Name) };
+        if (wasPreviouslyChosenForSimilarBook)
+        {
+            reasons.Add(new ScoreReason(ScoreReasonKind.PreviouslyChosen, 7, "You picked this series for a similar book"));
+        }
+
+        if (PublisherReason(candidate.Publisher) is { } publisher)
+        {
+            reasons.Add(publisher);
+        }
+
+        reasons.Add(BookReason(bookIssueNumberRaw, candidate.CountOfIssues));
+        int? seriesYear = ParseYear(candidate.StartYear);
+        if (YearReason(bookYear, seriesYear, currentYear) is { } year)
+        {
+            reasons.Add(year);
+        }
+
+        reasons.Add(new ScoreReason(ScoreReasonKind.Recency, RecencyScore(seriesYear, currentYear), string.Empty));
+        return new MatchScore(reasons.Sum(r => r.Points), reasons);
     }
 
-    private static double NameScore(string bookSeriesName, string? bookFormat, string? candidateName)
+    private static ScoreReason NameReason(string bookSeriesName, string? bookFormat, string? candidateName)
     {
         List<string> bookWords = Tokenize(bookSeriesName, bookFormat);
         List<string> candidateWords = Tokenize(candidateName, null);
 
         double score = 0;
+        int matched = 0;
         foreach (string bookWord in bookWords)
         {
             int index = candidateWords.FindIndex(w => string.Equals(w, bookWord, StringComparison.OrdinalIgnoreCase));
             if (index >= 0)
             {
                 score += 5;
+                matched++;
                 candidateWords.RemoveAt(index);
             }
             else
@@ -52,8 +79,12 @@ public static class MatchScoreCalculator
             }
         }
 
-        score -= candidateWords.Count;
-        return score;
+        int extra = candidateWords.Count;
+        score -= extra;
+        string text = matched == bookWords.Count && extra == 0
+            ? "Name matches"
+            : $"Name: {matched} of {bookWords.Count} words match" + (extra > 0 ? $", {extra} extra" : string.Empty);
+        return new ScoreReason(ScoreReasonKind.Name, score, text);
     }
 
     private static List<string> Tokenize(string? text, string? extra)
@@ -66,36 +97,48 @@ public static class MatchScoreCalculator
         return WordSplitter.Split(combined).Where(w => w.Length > 0).ToList();
     }
 
-    private static double PublisherScore(string? publisher)
+    private static ScoreReason? PublisherReason(string? publisher)
     {
         if (string.IsNullOrEmpty(publisher))
         {
-            return 0;
+            return null;
+        }
+
+        return IsMirrorPublisher(publisher) ? new ScoreReason(ScoreReasonKind.MirrorPublisher, -6, $"{publisher.Trim()} is a reprint publisher") : null;
+    }
+
+    public static bool IsMirrorPublisher(string? publisher)
+    {
+        if (string.IsNullOrWhiteSpace(publisher))
+        {
+            return false;
         }
 
         string lower = publisher.Trim().ToLowerInvariant();
-        if (MirrorPublisherSubstrings.Any(lower.Contains))
-        {
-            return -6;
-        }
-
-        return MirrorPublisherExact.Contains(lower) ? -6 : 0;
+        return MirrorPublisherSubstrings.Any(lower.Contains) || MirrorPublisherExact.Contains(lower);
     }
 
-    private static double BookScore(double? bookIssueNumber, int? countOfIssues)
+    private static ScoreReason BookReason(string? bookIssueNumberRaw, int? countOfIssues)
     {
-        if (!bookIssueNumber.HasValue || !countOfIssues.HasValue)
+        double? number = ParseIssueNumberForScoring(bookIssueNumberRaw);
+        if (!number.HasValue || !countOfIssues.HasValue)
         {
-            return 100;
+            return new ScoreReason(ScoreReasonKind.IssueFits, 100, "No issue count to check against");
         }
 
-        if (countOfIssues.Value > 100)
+        int count = countOfIssues.Value;
+        if (count > 100)
         {
-            return 100;
+            return new ScoreReason(ScoreReasonKind.IssueFits, 100, $"Long run ({count} issues)");
         }
 
-        return bookIssueNumber.Value - 1 <= countOfIssues.Value ? 100 : -100;
+        string shown = $"#{bookIssueNumberRaw!.Trim().TrimStart('#')}";
+        return number.Value - 1 <= count
+            ? new ScoreReason(ScoreReasonKind.IssueFits, 100, $"{shown} fits in {IssueCount(count)}")
+            : new ScoreReason(ScoreReasonKind.IssueBeyondCount, -100, $"Only {IssueCount(count)}, this is {shown}");
     }
+
+    private static string IssueCount(int count) => count == 1 ? "1 issue" : $"{count} issues";
 
     private static double? ParseIssueNumberForScoring(string? raw)
     {
@@ -105,27 +148,31 @@ public static class MatchScoreCalculator
         }
 
         string stripped = Regex.Replace(raw, @"[^0-9.\-]", string.Empty);
-        return double.TryParse(stripped, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double n) ? n : null;
+        return double.TryParse(stripped, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) ? n : null;
     }
 
-    private static double YearScore(int? bookYear, int? seriesYear, int currentYear)
+    private static ScoreReason? YearReason(int? bookYear, int? seriesYear, int currentYear)
     {
         bool IsValidYear(int y) => y > 1900 && y <= currentYear + 1;
 
-        int? validBookYear = bookYear is int by && IsValidYear(by) ? by : null;
-        int? validSeriesYear = seriesYear is int sy && IsValidYear(sy) ? sy : null;
-
-        if (!validBookYear.HasValue)
+        if (bookYear is not int book || !IsValidYear(book))
         {
-            return 0;
+            return null;
         }
 
-        if (!validSeriesYear.HasValue)
+        if (seriesYear is not int series || !IsValidYear(series))
         {
-            return -100;
+            return new ScoreReason(ScoreReasonKind.SeriesHasNoYear, -100, "No start year listed");
         }
 
-        return validSeriesYear.Value > validBookYear.Value ? -500 : 0;
+        if (series > book + CoverDateLeadYears)
+        {
+            return new ScoreReason(ScoreReasonKind.SeriesStartsAfterBook, -500, $"Starts {series}, after this book's {book}");
+        }
+
+        return series > book
+            ? new ScoreReason(ScoreReasonKind.CoverDateLead, 0, $"Starts {series}, a year after this book's {book}: allowed, cover dates run ahead")
+            : null;
     }
 
     private static double RecencyScore(int? seriesYear, int currentYear) =>

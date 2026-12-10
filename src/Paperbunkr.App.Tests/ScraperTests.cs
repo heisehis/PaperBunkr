@@ -411,8 +411,8 @@ public class ScraperTests : IDisposable
         Assert.NotNull(new ComicVineMatchReviewDialogView
         {
             DataContext = new ComicVineMatchReviewDialogViewModel(
-                "Batman #3", "Batman", new[] { (new ComicVineVolumeSearchResult(1, "Batman", "1990", "DC Comics", 50, null), 42.0) },
-                (_, _) => Task.FromResult<IReadOnlyList<(ComicVineVolumeSearchResult, double)>>(Array.Empty<(ComicVineVolumeSearchResult, double)>()), _ => { }, loadIssues: _ => Task.FromResult<IReadOnlyList<ComicVineIssueSummary>>(Array.Empty<ComicVineIssueSummary>())),
+                "Batman #3", "Batman", ScoredFixtures.Ranked((new ComicVineVolumeSearchResult(1, "Batman", "1990", "DC Comics", 50, null), 42.0)),
+                (_, _, _) => Task.FromResult(RankedSearch.Empty()), _ => { }, loadIssues: _ => Task.FromResult<IReadOnlyList<ComicVineIssueSummary>>(Array.Empty<ComicVineIssueSummary>())),
         }.Content);
         Assert.NotNull(new ScrapeBatchSummaryDialogView
         {

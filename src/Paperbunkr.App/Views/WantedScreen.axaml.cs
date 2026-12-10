@@ -30,7 +30,7 @@ public partial class WantedScreen : UserControl
         {
             [InputActionIds.TabNext] = () => TabStrip.Step(this, 1),
             [InputActionIds.TabPrevious] = () => TabStrip.Step(this, -1),
-            [InputActionIds.Refresh] = () => DataContext is WantedScreenViewModel vm && ScreenInput.Deferred(vm.Refresh),
+            [InputActionIds.Refresh] = () => DataContext is WantedScreenViewModel vm && ScreenInput.Deferred(vm.RefreshFromInput),
         });
         _focus = new FocusReclaimer(this, () => DataContext is WantedScreenViewModel, FocusFallback);
         KeyDown += (_, e) => e.Handled = FocusReclaimer.TryMoveDirectionally(this, e);

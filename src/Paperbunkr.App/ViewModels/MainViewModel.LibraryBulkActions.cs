@@ -23,6 +23,9 @@ public partial class MainViewModel
         PasteData = new PasteDataScreenViewModel(ClosePasteDataOverlay, (ids, fields) => Library.ApplyPastedData(ids, fields));
         MergeSeries = new MergeSeriesScreenViewModel(CloseMergeSeriesOverlay, (target, sources) => Library.ApplySeriesMerge(target, sources));
         Library.Dialogs = Dialogs;
+        Library.ShowToastRequest = ShowToast;
+        Books.Dialogs = Dialogs;
+        Books.ShowToastRequest = ShowToast;
         Library.OpenPasteData = OpenPasteDataOverlay;
         Library.OpenMergeSeries = OpenMergeSeriesOverlay;
         Library.GoReadingList = GoReadingWithList;

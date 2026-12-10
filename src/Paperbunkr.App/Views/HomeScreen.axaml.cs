@@ -70,7 +70,7 @@ public partial class HomeScreen : UserControl
         };
         AttachedToVisualTree += (_, _) =>
         {
-            _viewModel?.SetOnScreen(IsVisible);
+            _viewModel?.SetOnScreen(IsVisible && Paperbunkr.App.Controls.RouteHost.GetIsScreenShowing(this));
             TryStartFirstReadyEffects();
             _focus.Reclaim();
         };
@@ -79,11 +79,15 @@ public partial class HomeScreen : UserControl
         {
             if (e.Property == IsVisibleProperty && this.IsAttachedToVisualTree())
             {
-                _viewModel?.SetOnScreen(IsVisible);
+                _viewModel?.SetOnScreen(IsVisible && Paperbunkr.App.Controls.RouteHost.GetIsScreenShowing(this));
                 if (IsVisible)
                 {
                     _focus.Reclaim();
                 }
+            }
+            else if (e.Property == Paperbunkr.App.Controls.RouteHost.IsScreenShowingProperty && this.IsAttachedToVisualTree())
+            {
+                _viewModel?.SetOnScreen(IsVisible && e.NewValue is true);
             }
         };
     }

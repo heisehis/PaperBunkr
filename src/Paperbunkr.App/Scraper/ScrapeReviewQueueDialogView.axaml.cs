@@ -31,5 +31,10 @@ public partial class ScrapeReviewQueueDialogView : UserControl
             vm.SkipCommand.Execute(group);
             e.Handled = true;
         }
+        else if (e.Key == Key.Space)
+        {
+            group.IsTicked = !group.IsTicked;
+            e.Handled = true;
+        }
     }
 }

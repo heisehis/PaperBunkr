@@ -123,7 +123,7 @@ public class WantedScreenViewModelTests : IDisposable
         Assert.Equal("Upcoming", upcoming.StatusText);
         Assert.Equal(3, vm.QueueCount);
         Assert.Equal(3, Issues(vm).Single(r => r.Title == "Spawn #261").CandidateCount);
-        Assert.Equal(new[] { 3, 2, 1, 1, 0, 0, 0 }, vm.QueueChips.Select(c => c.Count));
+        Assert.Equal(new[] { 3, 2, 1, 1, 0, 0, 0, 0, 0 }, vm.QueueChips.Select(c => c.Count));
         Assert.False(vm.HasNoQueue);
     }
 
@@ -176,20 +176,28 @@ public class WantedScreenViewModelTests : IDisposable
         Assert.True(vm.HasNoQueue);
         Assert.True(vm.HasNoSeries);
         Assert.False(vm.IsEnabled);
-        Assert.True(vm.ShowSearchOffBanner);
+        Assert.True(vm.ShowDownloadHint);
+        Assert.Equal("Refresh releases", vm.PrimaryActionText);
 
-        vm.DismissSearchOffBannerCommand.Execute(null);
-        Assert.False(vm.ShowSearchOffBanner);
+        vm.DismissDownloadHintCommand.Execute(null);
+        Assert.False(vm.ShowDownloadHint);
+
+        var again = Create();
+        again.Refresh();
+        Assert.False(again.ShowDownloadHint);
     }
 
     [Fact]
-    public void Tabs_SwitchTheActiveTab()
+    public void Tabs_SwitchTheActiveTab_StartingOnThisWeek()
     {
         var vm = Create();
+        Assert.True(vm.IsThisWeekTab);
+
+        vm.GoQueueCommand.Execute(null);
         Assert.True(vm.IsQueueTab);
 
-        vm.GoSeriesCommand.Execute(null);
-        Assert.True(vm.IsSeriesTab);
+        vm.GoPullListCommand.Execute(null);
+        Assert.True(vm.IsPullListTab);
         Assert.False(vm.IsQueueTab);
 
         vm.GoReleasesCommand.Execute(null);
@@ -484,6 +492,7 @@ public class WantedScreenViewModelTests : IDisposable
     {
         TestAppBuilder.EnsureInitialized();
         var vm = Create();
+        vm.GoQueueCommand.Execute(null);
         for (int i = 0; i < 3000; i++)
         {
             vm.QueueItems.Add(new QueueIssueViewModel { Id = i, WatchedSeriesId = 1, SeriesName = "Series", IssueNumber = i.ToString(), StatusText = "Wanted" });

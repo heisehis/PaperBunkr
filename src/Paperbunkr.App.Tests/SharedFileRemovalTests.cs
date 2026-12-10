@@ -184,6 +184,33 @@ public sealed class SharedFileRemovalTests : IDisposable
         Assert.Equal(3, verify.ReadingListItems.Count(i => i.IssueId == first));
     }
 
+    [Theory]
+    [InlineData("Red Hulk 001.cbz", "RED HULK 001.CBZ")]
+    [InlineData("Élektra 100%_[x]! 001.cbz", "élektra 100%_[X]! 001.cbz")]
+    [InlineData("ワンピース 𝔸 001.cbz", "ワンピース 𝔸 001.CBZ")]
+    public void TheMerge_OfPathsThatDifferOnlyInCase_TreatsThemAsOneFile(string name, string otherCase)
+    {
+        using (var seed = NewContext())
+        {
+            var series = seed.Series.Add(new Series { Name = "Red Hulk" }).Entity;
+            seed.SaveChanges();
+            seed.Issues.Add(new Issue { SeriesId = series.Id, Number = "1", FilePath = Path.Combine(_root, name) });
+            seed.Issues.Add(new Issue { SeriesId = series.Id, Number = "1", FilePath = Path.Combine(_root, otherCase) });
+            seed.SaveChanges();
+        }
+
+        SamePathMergeResult result;
+        using (var context = NewContext())
+        {
+            result = SamePathEntryMerger.Merge(context);
+        }
+
+        Assert.Equal(new SamePathMergeResult(1, 1), result);
+        using var verify = NewContext();
+        Assert.Single(verify.Issues);
+        Assert.Empty(verify.RemovedFilePaths);
+    }
+
     [Fact]
     public void TheMerge_LeavesTwoEntriesForTwoDifferentFilesAlone()
     {

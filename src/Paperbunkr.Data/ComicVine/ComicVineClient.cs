@@ -10,6 +10,8 @@ public sealed record ComicVineVolume(int Id, string Name, string? Publisher, int
     public string? Status { get; init; }
 
     public string? Description { get; init; }
+
+    public int? EndYear { get; init; }
 }
 
 public sealed record ComicVineIssue(int Id, string IssueNumber, string? Name, DateTime? StoreDate, DateTime? CoverDate, string? ImageUrl, int? VolumeId, string? CoverHash = null)
@@ -84,7 +86,7 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
         int offset = 0;
         for (int page = 0; page < 3; page++)
         {
-            var url = Url("issues", $"filter=issue_number:{Uri.EscapeDataString(issueNumber)},cover_date:{y}-01-01|{y}-12-31&field_list=id,issue_number,volume&limit={PageSize}&offset={offset}");
+            var url = Url("issues", $"filter=issue_number:{Uri.EscapeDataString(issueNumber)},cover_date:{y}-01-01|{y + 1}-03-31&field_list=id,issue_number,volume&limit={PageSize}&offset={offset}");
             var root = await GetAsync(url, cancellationToken).ConfigureAwait(false);
             var results = root["results"] as JsonArray;
             if (results is null || results.Count == 0)

@@ -11,25 +11,17 @@
              x:DataType="vm:WantedScreenViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
 
         <Border Grid.Row="0" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,10,24,0">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Grid.Column="0" Classes="pbTextHeading" Text="Wanted" VerticalAlignment="Center" Margin="0,0,24,10" />
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="20" VerticalAlignment="Bottom">
-                    <Button Classes="tab" Classes.active="{Binding IsQueueTab}" Command="{Binding GoQueueCommand}"
-                            AutomationProperties.AutomationId="WantedTabQueue">
+                    <Button Classes="tab" Classes.active="{Binding IsThisWeekTab}" Command="{Binding GoThisWeekCommand}"
+                            AutomationProperties.AutomationId="WantedTabThisWeek">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="Queue" VerticalAlignment="Center" />
-                            <TextBlock Classes="tabCount" Text="{Binding QueueCount}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="tab" Classes.active="{Binding IsSeriesTab}" Command="{Binding GoSeriesCommand}"
-                            AutomationProperties.AutomationId="WantedTabSeries">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="Series" VerticalAlignment="Center" />
-                            <TextBlock Classes="tabCount" Text="{Binding SeriesRows.Count}" VerticalAlignment="Center" />
+                            <TextBlock Text="This week" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="tab" Classes.active="{Binding IsReleasesTab}" Command="{Binding GoReleasesCommand}"
@@ -39,23 +31,49 @@
                             <TextBlock Classes="tabCount" Text="{Binding ReleaseCount}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <Button Classes="tab" Classes.active="{Binding IsPullListTab}" Command="{Binding GoPullListCommand}"
+                            AutomationProperties.AutomationId="WantedTabPullList">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Pull list" VerticalAlignment="Center" />
+                            <TextBlock Classes="tabCount" Text="{Binding FollowingCount}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="tab" Classes.active="{Binding IsQueueTab}" Command="{Binding GoQueueCommand}"
+                            AutomationProperties.AutomationId="WantedTabQueue">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Queue" VerticalAlignment="Center" />
+                            <TextBlock Classes="tabCount" Text="{Binding QueueCount}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
-                <Button Grid.Column="2" Classes="primary" Command="{Binding SearchNowCommand}" VerticalAlignment="Center" Margin="0,0,0,10"
-                        AutomationProperties.AutomationId="WantedSearchNowButton">
+                <Button Grid.Column="2" Classes="primary" Command="{Binding PrimaryActionCommand}" VerticalAlignment="Center" Margin="0,0,0,10"
+                        AutomationProperties.AutomationId="WantedSearchNowButton" AutomationProperties.Name="{Binding PrimaryActionText}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" />
-                        <TextBlock Text="Search now" IsVisible="{Binding !IsSearching}" />
-                        <TextBlock Text="Searching…" IsVisible="{Binding IsSearching}" />
+                        <fi:SymbolIcon Symbol="{Binding PrimaryActionIcon}" FontSize="{StaticResource PbIconSizeXs}" />
+                        <TextBlock Text="{Binding PrimaryActionText}" />
                     </StackPanel>
                 </Button>
             </Grid>
         </Border>
 
-        <Panel Grid.Row="1">
-            <tabs:QueueView IsVisible="{Binding IsQueueTab}" controls:Replace.On="{Binding IsQueueTab}" />
-            <tabs:SeriesView IsVisible="{Binding IsSeriesTab}" controls:Replace.On="{Binding IsSeriesTab}" />
+        <Border Grid.Row="1" IsVisible="{Binding ShowDownloadHint}" Background="{DynamicResource PbSurface1Brush}"
+                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,6">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" MaxWidth="1100" HorizontalAlignment="Stretch">
+                <fi:SymbolIcon Grid.Column="0" Symbol="ArrowDownload" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding DownloadHintText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           ToolTip.Tip="{Binding DownloadHintText}" />
+                <Button Grid.Column="2" Classes="ghost sm" Content="Open Acquisition settings" Command="{Binding OpenAcquisitionSettingsCommand}" />
+                <Button Grid.Column="3" Classes="ghost sm" Content="Dismiss" Command="{Binding DismissDownloadHintCommand}"
+                        AutomationProperties.Name="Dismiss the download service hint" />
+            </Grid>
+        </Border>
+
+        <Panel Grid.Row="2">
+            <tabs:ThisWeekView IsVisible="{Binding IsThisWeekTab}" controls:Replace.On="{Binding IsThisWeekTab}" />
             <tabs:ReleasesView IsVisible="{Binding IsReleasesTab}" controls:Replace.On="{Binding IsReleasesTab}" />
+            <tabs:PullListView IsVisible="{Binding IsPullListTab}" controls:Replace.On="{Binding IsPullListTab}" />
+            <tabs:QueueView IsVisible="{Binding IsQueueTab}" controls:Replace.On="{Binding IsQueueTab}" />
         </Panel>
     </Grid>
 </UserControl>

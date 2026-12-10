@@ -47,6 +47,7 @@ public sealed class SmartLibraryReactions : IDisposable
 
         _events.LibraryScanCompleted += OnLibraryScanCompleted;
         _events.SeriesStatusChanged += OnSeriesStatusChanged;
+        _events.ScrapeCompleted += OnScrapeCompleted;
     }
 
     public void Dispose()
@@ -58,6 +59,28 @@ public sealed class SmartLibraryReactions : IDisposable
 
         _events.LibraryScanCompleted -= OnLibraryScanCompleted;
         _events.SeriesStatusChanged -= OnSeriesStatusChanged;
+        _events.ScrapeCompleted -= OnScrapeCompleted;
+    }
+
+    private void OnScrapeCompleted(ScrapeCompletedEvent scrape) => CheckWantedNowOwned();
+
+    private void CheckWantedNowOwned()
+    {
+        _ = _run(() =>
+        {
+            try
+            {
+                using var context = _contextFactory();
+                var closed = Paperbunkr.Data.Acquisition.WantedService.CloseOwnedDetailed(context).Closed;
+                WantedNotices.RaiseAcquired(closed, _activity.RaiseAlert);
+            }
+            catch (Exception ex)
+            {
+                DiagnosticsService.LogMilestone($"Wanted check after a scan or scrape failed ({ex.GetType().Name}: {ex.Message}).");
+            }
+
+            return Task.CompletedTask;
+        });
     }
 
     private void OnReadingFinished(ReadingEvent finished)
@@ -100,6 +123,11 @@ public sealed class SmartLibraryReactions : IDisposable
 
     private void OnLibraryScanCompleted(LibraryScanCompletedEvent scan)
     {
+        if (scan.AddedCount > 0 || scan.UpdatedCount > 0)
+        {
+            CheckWantedNowOwned();
+        }
+
         _ = _run(() =>
         {
             try
@@ -118,6 +146,24 @@ public sealed class SmartLibraryReactions : IDisposable
 
     private void OnSeriesStatusChanged(SeriesStatusChangedEvent change)
     {
+        if (change.NewStatus is SeriesStatus.Completed or SeriesStatus.Cancelled)
+        {
+            _ = _run(() =>
+            {
+                try
+                {
+                    using var context = _contextFactory();
+                    Paperbunkr.Data.Acquisition.FollowRules.Apply(context);
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticsService.LogMilestone($"Follow rules after a series status change failed ({ex.GetType().Name}: {ex.Message}).");
+                }
+
+                return Task.CompletedTask;
+            });
+        }
+
         if (change.NewStatus != SeriesStatus.Completed || change.OldStatus == SeriesStatus.Completed)
         {
             return;

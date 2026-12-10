@@ -9,20 +9,23 @@ public static class ReadingListTagGenerator
 {
     public sealed record GeneratedTag(string Value, string Category, string Key);
 
-    public static IReadOnlyList<GeneratedTag> Generate(ReadingList list)
+    public static IReadOnlyList<GeneratedTag> Generate(
+        string? source,
+        ReadingListType type,
+        string? storyEventName,
+        string? continuityName,
+        IEnumerable<(string Value, string? Category)> issueTags)
     {
         var result = new Dictionary<string, GeneratedTag>(StringComparer.OrdinalIgnoreCase);
 
-        AddMetadata(result, "metadata:source", "Source", list.Source is { Length: > 0 } source
+        AddMetadata(result, "metadata:source", "Source", source is { Length: > 0 }
             ? ReadingListSourceRegistry.GetDisplayName(source)
             : null);
-        AddMetadata(result, "metadata:type", "List type", list.Type.ToString());
-        AddMetadata(result, "metadata:event", "Story Event", list.StoryEvent?.Name);
-        AddMetadata(result, "metadata:continuity", "Continuity", list.Continuity?.Name);
+        AddMetadata(result, "metadata:type", "List type", type.ToString());
+        AddMetadata(result, "metadata:event", "Story Event", storyEventName);
+        AddMetadata(result, "metadata:continuity", "Continuity", continuityName);
 
-        foreach (var tag in list.Items
-                     .Where(item => item.Issue is not null)
-                     .SelectMany(item => item.Issue!.Tags))
+        foreach (var tag in issueTags)
         {
             string value = tag.Value.Trim();
             if (value.Length == 0)

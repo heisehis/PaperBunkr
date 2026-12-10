@@ -1181,7 +1181,7 @@
             </Button>
         </DataTemplate>
         <DataTemplate x:Key="CollectionTileTemplate" x:DataType="models:LibraryTile">
-            <Button Classes="card" Margin="0"
+            <Button Classes="card" Classes.selected="{Binding IsSelected}" Margin="0"
                     Width="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCardWidth}"
                     Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).SelectCollectionMemberCommand}"
                     CommandParameter="{Binding}">
@@ -1194,6 +1194,11 @@
                             <Image x:Name="CollectionTileCoverImage" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
                             <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
                             <Border Classes="libScrim" />
+                            <CheckBox Classes="tileSelect" Classes.forceVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasMemberSelection}"
+                                      IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                      Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleMemberSelectionCheckboxCommand}"
+                                      CommandParameter="{Binding}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
+                                      AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
                         </Grid>
                     </Border>
                     <StackPanel Grid.Row="1" Margin="0,8,0,0" Spacing="1" ClipToBounds="True"

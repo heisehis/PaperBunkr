@@ -134,7 +134,43 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
                 await Paperbunkr.Data.Acquisition.PullListService.FetchRangeAsync(context, source, from, to, cancellationToken);
                 return true;
+            },
+            refreshReleases: _ => Scheduler.RunNowAsync(Services.Scheduling.ScheduledTaskCatalog.WeeklyReleases),
+            openIssue: GoReaderForIssue,
+            promptText: (initial, heading, hint, onConfirm) =>
+            {
+                WorkspaceName.Begin(initial, value =>
+                {
+                    onConfirm(value);
+                    IsWorkspaceNameOverlayOpen = false;
+                }, heading, hint);
+                IsWorkspaceNameOverlayOpen = true;
+            },
+            openConnections: () =>
+            {
+                GoPreferencesCommand.Execute(null);
+                Preferences?.GoConnectionsCommand.Execute(null);
             });
+        Services.WantedNotices.Sink = Activity.RaiseAlert;
+        var weakSelf = new WeakReference<MainViewModel>(this);
+        Action? onWantedChanged = null;
+        onWantedChanged = () =>
+        {
+            if (!weakSelf.TryGetTarget(out var self))
+            {
+                Services.WantedNotices.WantedChanged -= onWantedChanged;
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (self.IsWanted)
+                {
+                    self.Wanted.Refresh();
+                }
+            });
+        };
+        Services.WantedNotices.WantedChanged += onWantedChanged;
         StatusBar = new StatusBarViewModel(Activity, QueryLibraryStats, () => ActivityCenter.TogglePeekCommand.Execute(null));
         Activity.CompletionToastRequested += ShowToast;
 
@@ -160,7 +196,8 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         }
         OnMatrixRainEnabledChanged();
         Home = new HomeScreenViewModel(GoDetailForSeries, GoReaderForIssue, GoLibraryWithSearch, GoReaderForIssueInReadingList, GoBookReaderForBook, GoLibraryWithCollection, themeService, loadOnConstruction: false,
-            toastHost: new DispatcherToastHost(ShowToast, CloseToast), goInsights: GoInsights, goPreferencesAnchor: GoPreferencesAnchor, goBookDetail: GoBookDetailForBook);
+            toastHost: new DispatcherToastHost(ShowToast, CloseToast), goInsights: GoInsights, goPreferencesAnchor: GoPreferencesAnchor, goBookDetail: GoBookDetailForBook,
+            goWanted: () => { GoWanted(); Wanted.GoThisWeekCommand.Execute(null); });
         Library = new LibraryScreenViewModel(GoDetailForSeries, GoReaderForIssue, GoNewIssuePropertiesForPlaceholder, OpenQuickRateOverlay, GoIssuePropertiesForIssue, GoBulkIssuePropertiesForIssues, ShowToast, GoBulkSeriesPropertiesForSeries, GoLibraryFoldersPreferences, OpenCollectionPropertiesOverlay, GoBookDetailForBook, promptForName: PromptWorkspaceName, enqueueMetadataWriteBack: EnqueueMetadataWriteBack, activity: Activity, loadOnConstruction: false, trackerAutoSync: TrackerAutoSync);
         Library.ViewScheduler = new Paperbunkr.App.Services.LibrarySearch.BackgroundLibraryViewScheduler();
         Books = new BooksScreenViewModel(GoBookDetailForBook, GoBookSeriesDetailForSeries, GoBookPropertiesForBook, GoBulkBookPropertiesForBooks, GoBookSeriesPropertiesForSeries, GoLibraryFoldersPreferences, ShowToast, promptForName: PromptWorkspaceName);
@@ -1189,8 +1226,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         if (NeedsLoad("reading"))
         {
             Reading.InvalidateForecast();
-            Reading.RefreshSidebar();
-            Reading.EnsureListLoaded();
+            Reading.RefreshForVisit();
         }
 
         CurrentScreen = "reading";

@@ -25,6 +25,12 @@ public class PullListRelease
     public DateTime FetchedAt { get; set; }
 
     public bool IsHidden { get; set; }
+
+    public decimal? Price { get; set; }
+
+    public string? PriceCurrency { get; set; }
+
+    public DateTime? PriceFetchedAt { get; set; }
 }
 
 public class ReleaseSeriesInfo
@@ -40,6 +46,10 @@ public class ReleaseSeriesInfo
     public int? YearBegan { get; set; }
 
     public int? ComicVineId { get; set; }
+
+    public string? SeriesType { get; set; }
+
+    public string? Status { get; set; }
 
     public DateTime FetchedAt { get; set; }
 }

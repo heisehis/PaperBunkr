@@ -182,6 +182,12 @@ public static class InputActionIds
     public const string CompareKeepA = "Compare.KeepA";
     public const string CompareKeepB = "Compare.KeepB";
 
+    public const string ScrapeMatchNext = "ScrapeMatch.Next";
+    public const string ScrapeMatchPrevious = "ScrapeMatch.Previous";
+    public const string ScrapeMatchExpand = "ScrapeMatch.Expand";
+    public const string ScrapeMatchCollapse = "ScrapeMatch.Collapse";
+    public const string ScrapeMatchAccept = "ScrapeMatch.Accept";
+
     public const string NavigateBack = "App.NavigateBack";
     public const string NavigateForward = "App.NavigateForward";
 

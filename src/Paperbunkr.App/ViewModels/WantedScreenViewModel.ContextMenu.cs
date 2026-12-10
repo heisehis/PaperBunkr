@@ -16,7 +16,18 @@ public sealed partial class WantedScreenViewModel : IContextMenuProvider
 
     private IReadOnlyList<ContextMenuEntry> SeriesMenu(WatchedSeriesRowViewModel row)
     {
-        var entries = new List<ContextMenuEntry>();
+        var entries = new List<ContextMenuEntry>
+        {
+            ContextMenuEntry.Item("Following", ToggleFollowCommand, row, isChecked: row.WatchFutureReleases),
+        };
+        if (row.WatchFutureReleases)
+        {
+            entries.Add(ContextMenuEntry.Item(row.IsPaused ? "Resume" : "Pause", TogglePauseCommand, row));
+            entries.Add(ContextMenuEntry.Item(row.StopAfterIssue is null ? "Stop after issue…" : $"Stop after issue… (#{row.StopAfterIssue})", StopAfterCommand, row));
+            entries.Add(ContextMenuEntry.Item("Pause when it ends", TogglePauseWhenEndedCommand, row, isChecked: row.PauseWhenEnded));
+        }
+
+        entries.Add(ContextMenuEntry.Separator);
         if (row.CanOpen)
         {
             entries.Add(ContextMenuEntry.Item("Open series", OpenSeriesCommand, row));
@@ -74,6 +85,17 @@ public sealed partial class WantedScreenViewModel : IContextMenuProvider
         if (issue.IsDownloading)
         {
             entries.Add(ContextMenuEntry.Item("Cancel download", CancelDownloadCommand, issue, isDanger: true));
+        }
+
+        if (issue.IsArrived && issue.LibraryIssueId is not null)
+        {
+            entries.Add(ContextMenuEntry.Item("Read", ReadArrivedCommand, issue));
+        }
+
+        if (issue.IsIgnored)
+        {
+            entries.Add(ContextMenuEntry.Item("Want this again", WantAgainCommand, issue));
+            entries.Add(ContextMenuEntry.Item("Stop wanting this", RemoveCommand, issue, isDanger: true));
         }
 
         return entries;

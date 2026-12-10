@@ -29,7 +29,7 @@ public partial class PreferencesScreenViewModel
     private Action<int>? _openSeries;
     private Action<int>? _openIssueEditor;
 
-    public CollectionGapsViewModel CollectionGaps => _collectionGaps ??= new CollectionGapsViewModel(_contextFactory) { OpenSeries = _openSeries };
+    public CollectionGapsViewModel CollectionGaps => _collectionGaps ??= new CollectionGapsViewModel(_contextFactory) { OpenSeries = _openSeries, Dialogs = _dialogService, ShowToast = _showToast };
 
     public MetadataConsistencyViewModel MetadataConsistency =>
         _metadataConsistency ??= new MetadataConsistencyViewModel(_contextFactory) { OpenSeries = _openSeries, OpenIssueEditor = _openIssueEditor };

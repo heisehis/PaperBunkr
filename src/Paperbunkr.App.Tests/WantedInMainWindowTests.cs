@@ -82,9 +82,14 @@ public class WantedInMainWindowTests : IDisposable
             window.Show();
             vm.GoWantedCommand.Execute(null);
             vm.Wanted.Refresh();
+            if (tab == "queue")
+            {
+                vm.Wanted.GoQueueCommand.Execute(null);
+            }
+
             if (tab == "series")
             {
-                vm.Wanted.GoSeriesCommand.Execute(null);
+                vm.Wanted.GoPullListCommand.Execute(null);
             }
 
             RunLayout(window);

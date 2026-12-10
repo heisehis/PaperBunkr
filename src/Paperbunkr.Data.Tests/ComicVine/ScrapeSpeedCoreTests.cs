@@ -126,7 +126,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         books[0].Year = 2026;
         var source = new IssueFirstSource();
         var orchestrator = new ScrapeOrchestrator(source, new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings { AutoChooseTopMatch = false, ConfirmIssueMatch = false });
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? offered = null;
+        IReadOnlyList<ScoredVolume>? offered = null;
 
         await orchestrator.ScrapeAsync(books, isInteractive: true,
             (label, query, candidates, search, ct) => { offered = candidates; return Task.FromResult<ComicVineVolumeSearchResult?>(null); },
@@ -183,7 +183,7 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
 
         var source = new SpecialSource();
         var orchestrator = new ScrapeOrchestrator(source, new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings { AutoChooseTopMatch = false, ConfirmIssueMatch = false });
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? offered = null;
+        IReadOnlyList<ScoredVolume>? offered = null;
 
         await orchestrator.ScrapeAsync(books, isInteractive: true,
             (label, query, candidates, search, ct) => { offered = candidates; return Task.FromResult<ComicVineVolumeSearchResult?>(null); },
@@ -220,6 +220,64 @@ public sealed class ScrapeSpeedCoreTests : IDisposable
         Assert.Equal(new[] { "The Punisher Showdowns: Black Widow", "Punisher Showdowns: Black Widow", "Punisher Showdowns", "Black Widow" },
             ScrapeComicVineAdapter.NameVariants("The Punisher Showdowns: Black Widow"));
         Assert.Equal(new[] { "X-Men" }, ScrapeComicVineAdapter.NameVariants("X-Men"));
+    }
+
+    [Fact]
+    public async Task Metron_with_no_series_of_that_name_searches_each_side_of_the_colon_and_skips_the_repeat_search()
+    {
+        var client = new MetronKindClient(new Dictionary<string, ComicVineVolume[]>
+        {
+            ["Miles Morales"] = new[] { new ComicVineVolume(1, "Miles Morales: Spider-Man", "Marvel", 2019, 42, null) },
+            ["Marvel Tales"] = new[] { new ComicVineVolume(2, "Marvel Tales", "Marvel", 1966, 291, null), new ComicVineVolume(1, "Miles Morales: Spider-Man", "Marvel", 2019, 42, null) },
+        });
+        var cache = new ProviderCache(Path.Combine(_root, "cache"));
+        var adapter = new ScrapeComicVineAdapter(client, client, cache, searchVolumesFirst: true);
+
+        var found = await adapter.SearchVolumesAsync("Miles Morales: Marvel Tales");
+
+        Assert.Equal(new[] { "Miles Morales: Marvel Tales", "Miles Morales", "Marvel Tales" }, client.Queries);
+        Assert.Equal(new[] { 1, 2 }, found.Select(f => f.Id));
+        Assert.Equal(0, client.FuzzySearches);
+
+        client.Queries.Clear();
+        await adapter.SearchVolumesAsync("Nothing At All");
+        await adapter.SearchVolumesAsync("Nothing At All");
+        Assert.Equal(2, client.Queries.Count);
+
+        client.Queries.Clear();
+        client.Answers["Miles Morales: Marvel Tales"] = new[] { new ComicVineVolume(3, "Miles Morales: Marvel Tales", "Marvel", 2021, 1, null) };
+        var exact = await new ScrapeComicVineAdapter(client, client, cache: null, searchVolumesFirst: true).SearchVolumesAsync("Miles Morales: Marvel Tales ");
+        Assert.Equal(3, Assert.Single(exact).Id);
+        Assert.Single(client.Queries);
+    }
+
+    private sealed class MetronKindClient(Dictionary<string, ComicVineVolume[]> answers) : IComicProvider
+    {
+        public Dictionary<string, ComicVineVolume[]> Answers { get; } = answers;
+        public List<string> Queries { get; } = new();
+        public int FuzzySearches;
+
+        public ComicProvider Kind => ComicProvider.Metron;
+
+        public Task<IReadOnlyList<ComicVineVolume>> SearchVolumesAsync(string query, int maxResults, CancellationToken cancellationToken)
+        {
+            Queries.Add(query);
+            return Task.FromResult<IReadOnlyList<ComicVineVolume>>(Answers.TryGetValue(query, out var hits) ? hits : Array.Empty<ComicVineVolume>());
+        }
+
+        public Task<IReadOnlyList<ComicVineVolume>> SearchVolumesAsync(string query, CancellationToken cancellationToken) => SearchVolumesAsync(query, 25, cancellationToken);
+
+        public Task<IReadOnlyList<ComicVineVolume>> SearchVolumesFuzzyAsync(string query, CancellationToken cancellationToken)
+        {
+            FuzzySearches++;
+            return SearchVolumesAsync(query, cancellationToken);
+        }
+
+        public Task<ComicVineVolume?> GetVolumeAsync(int volumeId, CancellationToken cancellationToken) => Task.FromResult<ComicVineVolume?>(null);
+
+        public Task<IReadOnlyList<ComicVineIssue>> GetVolumeIssuesAsync(int volumeId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ComicVineIssue>>(Array.Empty<ComicVineIssue>());
+
+        public Task<ComicVineIssueDetails?> GetIssueDetailsAsync(int issueId, CancellationToken cancellationToken) => Task.FromResult<ComicVineIssueDetails?>(null);
     }
 
     private sealed class ComicVineKindClient : IComicProvider

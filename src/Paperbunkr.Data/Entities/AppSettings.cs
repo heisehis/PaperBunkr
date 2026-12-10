@@ -324,6 +324,8 @@ public class AppSettings
 
     public bool MetronSyncEnabled { get; set; }
 
+    public bool WantedDownloadHintDismissed { get; set; }
+
     public bool MetronSyncPullList { get; set; }
 
     public bool MetronSyncReading { get; set; }

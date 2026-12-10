@@ -35,6 +35,7 @@ public static class ScheduledTaskCatalog
     public const string DetectAdPages = "detect-ad-pages";
     public const string GcdMatch = "gcd-match";
     public const string MetronSync = "metron-sync";
+    public const string WeeklyReleases = "weekly-releases";
     public const string SynopsisGenreSuggest = "synopsis-genre-suggest";
     public const string FindRelatedSeries = "find-related-series";
     public const string EntityIndexRebuild = "entity-index-rebuild";
@@ -75,15 +76,17 @@ public static class ScheduledTaskCatalog
 
         new ScheduledTaskDescriptor(
             EntityImageFill, "Fill character images",
-            "Looks up images and short bios for up to 20 characters, teams, creators and locations a day, from Metron or ComicVine, and for manga creators from AniList or MangaDex. Only ones linked to those sites are looked up.",
-            ActivityJobKind.Other, Priority: 26, SchedulerResourceClass.Network,
-            TimeSpan.FromDays(1), DefaultEnabled: true, ScheduleMode.Interval,
+            "Looks up images and short bios for characters, teams, creators and locations, 100 at a time, from Metron or ComicVine, and for manga creators from AniList or MangaDex. Only ones linked to those sites are looked up. Stays quiet when there is nothing left to look up.",
+            ActivityJobKind.Other, Priority: 26, SchedulerResourceClass.Pictures,
+            TimeSpan.FromMinutes(30), DefaultEnabled: true, ScheduleMode.Interval,
             static async (handle, ct) =>
             {
-                var result = await new EntityImageSweep().RunAsync(new Progress<string>(detail => handle.Report(detail)), ct);
+                var result = await new EntityImageSweep(retryListPath: EntityImageRetryList.DefaultPath).RunAsync(new Progress<string>(detail => handle.Report(detail)), ct);
                 return result.Describe();
             },
-            UsesHeavyJobLane: false),
+            UsesHeavyJobLane: false,
+            FixedInterval: TimeSpan.FromMinutes(30),
+            HasWork: EntityImageSweep.HasCandidates),
 
         new ScheduledTaskDescriptor(
             LibraryScan, "Scan comic library folders",
@@ -436,6 +439,18 @@ public static class ScheduledTaskCatalog
             ActivityJobKind.SyncMetadata, Priority: 19, SchedulerResourceClass.Network,
             TimeSpan.FromHours(1), DefaultEnabled: false, ScheduleMode.Interval,
             static (handle, ct) => Task.Run(() => MetronAccountSyncRunner.RunScheduledAsync(() => PaperbunkrDb.CreateContext(), handle, ct), ct),
+            UsesHeavyJobLane: false),
+
+        new ScheduledTaskDescriptor(
+            WeeklyReleases, "Fetch weekly releases",
+            "Fetches last week's, this week's and the next four weeks' new comics from Metron (or ComicVine when Metron is not connected) for Wanted → Releases, " +
+            "and adds new issues of series you follow to the Wanted queue. Needs only your Metron login; searching for downloads is separate, under Acquisition.",
+            ActivityJobKind.Acquisition, Priority: 27, SchedulerResourceClass.Network,
+            TimeSpan.FromDays(7), DefaultEnabled: true, ScheduleMode.Interval,
+            static (handle, ct) => Task.Run(() => WeeklyReleasesTask.RunAsync(
+                PaperbunkrDb.CreateContext,
+                context => Paperbunkr.Data.Acquisition.PullListSourceFactory.Create(context, Paperbunkr.Data.ComicVine.ComicVineRequestPriority.Low),
+                handle, DateTime.UtcNow.Date, ct), ct),
             UsesHeavyJobLane: false),
 
         new ScheduledTaskDescriptor(

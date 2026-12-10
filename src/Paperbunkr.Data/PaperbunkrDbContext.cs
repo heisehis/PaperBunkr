@@ -209,6 +209,10 @@ public partial class PaperbunkrDbContext : DbContext
 
     public DbSet<OpdsDownload> OpdsDownloads => Set<OpdsDownload>();
 
+    public DbSet<OpdsDownloadJob> OpdsDownloadJobs => Set<OpdsDownloadJob>();
+
+    public DbSet<OpdsStreamProgress> OpdsStreamProgresses => Set<OpdsStreamProgress>();
+
     public DbSet<PluginCommandState> PluginCommandStates => Set<PluginCommandState>();
 
     public DbSet<PluginSettingState> PluginSettingStates => Set<PluginSettingState>();
@@ -1994,6 +1998,7 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.BookReaderCustomFont).HasMaxLength(200);
             builder.Property(a => a.BookReaderLookUpOnline).HasDefaultValue(false);
             builder.Property(a => a.OpdsDownloadFolder).HasMaxLength(1000);
+            builder.Property(a => a.OpdsComicDownloadFolder).HasMaxLength(1000);
             builder.Property(a => a.BookReaderSpeechRate).HasDefaultValue(0);
             builder.Property(a => a.BookReaderSpeechVoice).HasMaxLength(200);
             builder.Property(a => a.BookReaderRulerEnabled).HasDefaultValue(false);
@@ -2207,6 +2212,28 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(d => d.EntryId).IsRequired().HasMaxLength(2000);
             builder.Property(d => d.Title).IsRequired().HasMaxLength(500);
             builder.HasIndex(d => new { d.CatalogId, d.EntryId });
+        });
+
+        modelBuilder.Entity<OpdsDownloadJob>(builder =>
+        {
+            builder.HasKey(j => j.Id);
+            builder.Property(j => j.EntryId).IsRequired().HasMaxLength(2000);
+            builder.Property(j => j.Title).IsRequired().HasMaxLength(500);
+            builder.Property(j => j.EntryJson).IsRequired();
+            builder.Property(j => j.LinkHref).IsRequired().HasMaxLength(4000);
+            builder.Property(j => j.LinkType).HasMaxLength(200);
+            builder.Property(j => j.Target).HasConversion<string>().HasMaxLength(16);
+            builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(16);
+            builder.HasIndex(j => new { j.CatalogId, j.EntryId });
+            builder.HasIndex(j => new { j.Status, j.SortOrder });
+        });
+
+        modelBuilder.Entity<OpdsStreamProgress>(builder =>
+        {
+            builder.HasKey(p => p.Id);
+            builder.Property(p => p.EntryId).IsRequired().HasMaxLength(2000);
+            builder.Property(p => p.Title).HasMaxLength(500);
+            builder.HasIndex(p => new { p.CatalogId, p.EntryId }).IsUnique();
         });
 
         modelBuilder.Entity<ActivityRun>(builder =>

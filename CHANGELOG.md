@@ -5,6 +5,13 @@ All notable changes to Paperbunkr are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **OPDS for comics (services only, no screens yet).** Comics (CBZ, CBR, CB7) can be downloaded from an OPDS
+  catalog such as Komga, Kavita or Calibre-Web into the comic library; one download queue for books and comics
+  that survives a restart, resumes half-finished files and retries failures; and page streaming (OPDS-PSE) with
+  reading progress saved locally and, for Komga, on the server. The screens for these come in a later change.
+
 ## [0.8.4-beta] - 2026-11-12
 
 ### Added

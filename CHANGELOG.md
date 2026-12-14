@@ -5,6 +5,13 @@ All notable changes to Paperbunkr are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.8.6-beta] - 2026-12-14
+
+A large redesign release: most screens have a new look. It has been checked with automated tests and headless renders but not yet on a
+full pass through the running app, so tell us what looks off. The Books section is not redesigned yet and comes next.
+
+Thanks to [@Drylee234](https://github.com/Drylee234) for the OPDS comics work (PR #114) that this release builds on.
+
 ### Themes and shell
 
 - Themes can now change more than colour: a `personality` block (schema 3) sets the nav rail (left or a top strip with labels), dialog frame, focus ring style, progress bar form, motion speed, one static ambient texture (halftone, scanlines, grid, grain, dots or letter rain) and more. Newsprint, Arcade, Blueprint, Matrix, Screentone, Kraft and eleven other themes use it.
@@ -99,7 +106,7 @@ All notable changes to Paperbunkr are documented here. Format follows
 
 ### Added
 
-- **OPDS for comics.** Comics (CBZ, CBR, CB7) can be downloaded from an OPDS
+- **OPDS for comics** (thanks @Drylee234). Comics (CBZ, CBR, CB7) can be downloaded from an OPDS
   catalog such as Komga, Kavita or Calibre-Web into the comic library; one download queue for books and comics
   that survives a restart, resumes half-finished files and retries failures; and page streaming (OPDS-PSE) with
   reading progress saved locally and, for Komga, on the server. The Catalogs dialog adds downloads to the queue

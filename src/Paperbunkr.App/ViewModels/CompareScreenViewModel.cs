@@ -153,6 +153,24 @@ public sealed partial class CompareScreenViewModel : ObservableObject, IDisposab
 
     public bool IsFlicker => Mode == CompareMode.Flicker;
 
+    [RelayCommand]
+    private void SetSideBySide()
+    {
+        if (!IsSideBySide)
+        {
+            ToggleModeCommand.Execute(null);
+        }
+    }
+
+    [RelayCommand]
+    private void SetFlicker()
+    {
+        if (!IsFlicker)
+        {
+            ToggleModeCommand.Execute(null);
+        }
+    }
+
     public bool IsSideBySide => Mode == CompareMode.SideBySide;
 
     public string ModeLabel => IsFlicker ? "Flicker" : "Side by side";

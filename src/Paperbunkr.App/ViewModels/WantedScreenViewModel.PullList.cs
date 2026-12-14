@@ -223,25 +223,7 @@ public sealed partial class WantedScreenViewModel
 
         SyncList(SeriesRows, desired);
 
-        var following = desired.Where(r => r.WatchFutureReleases).ToList();
-        var trackedOnly = desired.Where(r => !r.WatchFutureReleases).ToList();
-        FollowingCount = following.Count;
-        _followingHeader.Text = $"FOLLOWING · {following.Count}";
-        _trackedHeader.Text = $"TRACKED ONLY · {trackedOnly.Count}";
-        var items = new List<object>();
-        if (following.Count > 0)
-        {
-            items.Add(_followingHeader);
-            items.AddRange(following);
-        }
-
-        if (trackedOnly.Count > 0)
-        {
-            items.Add(_trackedHeader);
-            items.AddRange(trackedOnly);
-        }
-
-        SyncList(PullListItems, items);
+        RebuildPullItems();
         OnPropertyChanged(nameof(HasNoSeries));
     }
 

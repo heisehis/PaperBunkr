@@ -141,6 +141,7 @@ public partial class PreferencesScreenViewModel
     public void OpenLibraryHealth(LibraryHealthTab? tab = null, string? sectionKeyOrAnchor = null)
     {
         ActiveSection = PreferencesSection.Library;
+        LibraryTabs.Select(LibraryTabKeys.Health);
 
         var section = LibraryHealthSections.Find(sectionKeyOrAnchor);
         if (section is not null)
@@ -148,6 +149,7 @@ public partial class PreferencesScreenViewModel
             _libraryHealthTabChosen = true;
             ActiveLibraryHealthTab = section.Tab;
             section.IsOpen = true;
+            SyncHealthSelection(section);
         }
         else if (tab is { } explicitTab)
         {
@@ -167,8 +169,10 @@ public partial class PreferencesScreenViewModel
         }
 
         _libraryHealthTabChosen = true;
+        LibraryTabs.Select(LibraryTabKeys.Health);
         ActiveLibraryHealthTab = section.Tab;
         section.IsOpen = true;
+        SyncHealthSelection(section);
     }
 
     [RelayCommand]
@@ -181,6 +185,6 @@ public partial class PreferencesScreenViewModel
 
         ChooseLibraryHealthTab(section.Tab);
         section.IsOpen = true;
-        ScrollToAnchorRequested?.Invoke(section.Anchor);
+        SyncHealthSelection(section);
     }
 }

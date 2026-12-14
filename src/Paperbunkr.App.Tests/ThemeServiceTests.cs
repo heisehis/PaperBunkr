@@ -748,7 +748,7 @@ public class ThemeServiceTests : IDisposable
         service.ApplyTheme("default");
 
         var resolved = (Avalonia.Media.FontFamily)Avalonia.Application.Current!.Resources["PbFontFamily"]!;
-        Assert.Contains("Source Serif 4", resolved.Name);
+        Assert.Contains("Instrument Sans", resolved.Name);
     }
 
     [Fact]

@@ -10,8 +10,8 @@
     <DataTemplate x:Key="HomeSection.continueReading" DataType="home:ContinueReadingSectionViewModel">
         <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <fi:SymbolIcon Classes="sectionIcon" Symbol="{Binding Icon}" />
-                <controls:SplitText Classes="heading" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                <Border Classes="sectionMark" />
+                <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
             </StackPanel>
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="-8,-12,-8,0" IsVisible="{Binding Home.HasContinueReading}">
                 <ItemsControl ItemsSource="{Binding Home.ContinueReading}" Margin="2,2,2,6" AutomationProperties.AutomationId="HomeContinueReadingList"
@@ -29,6 +29,8 @@
                                 ShowBookGlyph="{Binding IsBook}"
                                 ShowProgress="{Binding ShowProgress}"
                                 ProgressFraction="{Binding ProgressFraction}"
+                                ActionText="{Binding ActionLabel}"
+                                ActionCommand="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenResumeCommand}"
                                 Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenResumeCommand}"
                                 CommandParameter="{Binding}" />
                         </DataTemplate>

@@ -76,7 +76,9 @@ public static class QuickOpenMatcher
                 .Take(PreTypeRecentCount);
 
             var screens = index.Where(e => e.Kind == QuickOpenKind.Screen);
-            return recent.Concat(screens).ToList();
+            recent = recent.Where(e => !e.Lead);
+            var contextual = index.Where(e => e.Lead || e.Key?.StartsWith("detail.", StringComparison.Ordinal) == true);
+            return contextual.Concat(recent).Concat(screens).ToList();
         }
 
         return index
@@ -104,6 +106,7 @@ public static class QuickOpenMatcher
         QuickOpenKind.Collection => 2,
         QuickOpenKind.StoryEvent => 2,
         QuickOpenKind.Continuity => 2,
+        QuickOpenKind.CastMember => 2,
         QuickOpenKind.Screen => 3,
         QuickOpenKind.Action => 4,
         _ => 5,

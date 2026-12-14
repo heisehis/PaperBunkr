@@ -16,6 +16,7 @@ public static class ThemeIconRegistry
         ["navigation.reading"] = "Bookmark",
         ["navigation.continuity"] = "Planet",
         ["navigation.wanted"] = "Search",
+        ["navigation.cast"] = "People",
         ["navigation.preferences"] = "Settings",
         ["navigation.pin"] = "Pin",
         ["action.search"] = "Search",

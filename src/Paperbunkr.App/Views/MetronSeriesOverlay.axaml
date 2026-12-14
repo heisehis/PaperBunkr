@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             x:Class="Paperbunkr.App.Views.MetronSeriesOverlay"
+             x:DataType="vm:ContinuityPageViewModel">
+
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
+    </UserControl.Styles>
+
+    <controls:OverlayShell IsOpen="{Binding IsMetronSeriesBrowserOpen}" CloseCommand="{Binding ToggleMetronSeriesBrowserCommand}">
+        <controls:DialogCard Title="FIND SERIES ON METRON" Subtitle="Every series Metron lists in this universe. Library matches use the exact series id; title similarity alone is never used." Size="Large">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="pbTextOverline" Text="METRON UNIVERSE" />
+                        <TextBlock Classes="pbTextBody slotName" Text="{Binding MetronUniverseLabel}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="secondary sm" Content="Refresh" Command="{Binding RefreshMetronUniverseSeriesCommand}" IsEnabled="{Binding !IsLoadingMetronSeries}" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Classes="pbTextMeta" Text="{Binding MetronSeriesBrowserMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                <ItemsControl ItemsSource="{Binding MetronUniverseSeries}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MetronContinuitySeriesRowViewModel">
+                            <Border Classes="hitRow">
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanAdd}" VerticalAlignment="Center"
+                                              AutomationProperties.Name="Select Metron series found in library" />
+                                    <Border Grid.Column="1" Width="32" Height="46" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
+                                            Background="{DynamicResource PbSurface3Brush}" IsVisible="{Binding HasCover}">
+                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="pbTextBody slotName" Text="{Binding Name}" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding Details}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="3" Classes="pbTextCaption" Text="{Binding LibraryStatus}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="4" Classes="secondary sm" Content="Add" IsVisible="{Binding CanAdd}" VerticalAlignment="Center"
+                                            AutomationProperties.Name="Add exact Metron series match to this continuity"
+                                            Command="{Binding $parent[ItemsControl].((vm:ContinuityPageViewModel)DataContext).AddMetronSeriesCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <controls:DialogCard.FooterStart>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="pbTextMeta" Text="{Binding SelectedMetronSeriesCount, StringFormat='{}{0} selected'}" VerticalAlignment="Center" />
+                    <Button Classes="ghost sm" Content="Select all found" Command="{Binding SelectAllExactMetronSeriesCommand}" />
+                    <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearMetronSeriesSelectionCommand}" />
+                </StackPanel>
+            </controls:DialogCard.FooterStart>
+            <controls:DialogCard.Footer>
+                <StackPanel>
+                    <Button Classes="ghost" Content="Close" Command="{Binding ToggleMetronSeriesBrowserCommand}" />
+                    <Button Classes="primary" Content="Apply selected" Command="{Binding ApplySelectedMetronSeriesCommand}" IsEnabled="{Binding HasSelectedMetronSeries}" />
+                </StackPanel>
+            </controls:DialogCard.Footer>
+        </controls:DialogCard>
+    </controls:OverlayShell>
+</UserControl>

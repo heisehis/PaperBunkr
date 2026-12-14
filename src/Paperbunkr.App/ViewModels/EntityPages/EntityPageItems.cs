@@ -29,7 +29,7 @@ public sealed record YearChartModel(IReadOnlyList<YearColumn> Columns, string Fi
     }
 }
 
-public sealed record EntityPosterItem(int Id, string Title, string Caption, string? CoverKey, double? Progress, ICommand OpenCommand, bool IsSeries = false)
+public sealed record EntityPosterItem(int Id, string Title, string Caption, string? CoverKey, double? Progress, ICommand OpenCommand, bool IsSeries = false, bool IsRead = false)
 {
     public bool HasProgress => Progress is not null;
     public double ProgressPercent => (Progress ?? 0) * 100;

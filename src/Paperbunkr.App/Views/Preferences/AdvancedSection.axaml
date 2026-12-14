@@ -21,18 +21,16 @@
 
     <ScrollViewer>
         <StackPanel Margin="24,20,24,40" Spacing="20">
-            <TextBlock Classes="pbTextHeading" Text="Advanced" />
 
-        <StackPanel Tag="advanced.rendering">
-            <TextBlock Classes="settingsGroupCaption" Text="RENDERING" />
-            <pref:SettingsRow Icon="DeveloperBoard" Title="Graphics backend"
+        <pref:SettingsGroup Tag="advanced.rendering" Header="RENDERING">
+            <pref:SettingsRow Tag="row.advanced.graphics-backend" Icon="DeveloperBoard" Title="Graphics backend"
                                Description="Auto uses the GPU with a software fallback (recommended). Gpu forces the GPU with no fallback — the app may fail to start on a broken driver. Software forces the CPU renderer, for broken GPUs, remote desktop, or VMs.">
                 <pref:SettingsRow.SettingsContent>
                     <controls:SuggestBox IsStrict="True" Text="{Binding RenderingBackendText}"
                                          Suggestions="{Binding RenderBackendNames}" Width="150" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="Cube" Title="Prefer native OpenGL over ANGLE"
+            <pref:SettingsRow Tag="row.advanced.prefer-native-opengl-over-angle" Icon="Cube" Title="Prefer native OpenGL over ANGLE"
                                Description="Only try this if the GPU renderer misbehaves — ANGLE (Direct3D) is the better default on Windows.">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding PreferNativeOpenGl}" OnContent="{x:Null}" OffContent="{x:Null}" />
@@ -40,15 +38,14 @@
             </pref:SettingsRow>
             <TextBlock Text="Changes take effect after restarting Paperbunkr." FontSize="12"
                        Foreground="{DynamicResource PbTextMutedBrush}" FontStyle="Italic" Margin="0,-6,0,0" />
-        </StackPanel>
+        </pref:SettingsGroup>
 
-        <StackPanel Tag="advanced.fileAssociation">
-            <TextBlock Classes="settingsGroupCaption" Text="FILE TYPES" />
+        <pref:SettingsGroup Tag="advanced.fileAssociation" Header="FILE TYPES">
             <Grid ColumnDefinitions="Auto,*,76,76" Margin="10,0,10,4">
                 <TextBlock Grid.Column="2" Text="Open with" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Center" />
                 <TextBlock Grid.Column="3" Text="Thumbnail" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Center" />
             </Grid>
-            <ItemsControl x:Name="FileAssociationsList" ItemsSource="{Binding FileAssociations}">
+            <ItemsControl Margin="18,6" x:Name="FileAssociationsList" ItemsSource="{Binding FileAssociations}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:FileAssociationSummary">
                         <Grid ColumnDefinitions="Auto,*,76,76" Margin="10,4">
@@ -82,60 +79,57 @@
             </ItemsControl>
             <TextBlock Margin="10,6,10,0" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}"
                        Text="Thumbnail shows each file's cover in File Explorer, even outside your library. Windows keeps thumbnails it has already made until a file changes; Disk Cleanup → Thumbnails refreshes them straight away." />
-        </StackPanel>
+        </pref:SettingsGroup>
 
-        <StackPanel Tag="advanced.fileMetadata">
-            <TextBlock Classes="settingsGroupCaption" Text="COMIC FILE METADATA" />
-            <pref:SettingsRow Icon="DocumentData" Title="Write metadata changes into comic files"
+        <pref:SettingsGroup Tag="advanced.fileMetadata" Header="COMIC FILE METADATA">
+            <pref:SettingsRow Tag="row.advanced.write-metadata-changes-into-comic-files" Icon="DocumentData" Title="Write metadata changes into comic files"
                                Description="When on, edits you make in Paperbunkr are written back into each comic's embedded ComicInfo.xml. This modifies your original files in place. CBZ, CB7, CBT and image folders can be written; CBR/RAR, PDF and DjVu can't.">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding WriteMetadataToFiles}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="ArrowSync" Title="Write automatically after every edit"
+            <pref:SettingsRow Tag="row.advanced.write-automatically-after-every-edit" Icon="ArrowSync" Title="Write automatically after every edit"
                                Description="Off: files are only written when you choose &quot;Write metadata to files&quot; from a comic's right-click menu or the button below."
                                IsEnabled="{Binding WriteMetadataToFiles}">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding WriteMetadataAutomatically}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="DocumentDatabase" Title="Also write a paperbunkr.json sidecar"
+            <pref:SettingsRow Tag="row.advanced.also-write-a-paperbunkr-json-sidecar" Icon="DocumentDatabase" Title="Also write a paperbunkr.json sidecar"
                                Description="Keeps Paperbunkr-specific details that ComicInfo.xml has no field for — tag categories and weights, your personal rating, review, and collection notes."
                                IsEnabled="{Binding WriteMetadataToFiles}">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding WriteNativeSidecar}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="DocumentData" Title="Also write a MetronInfo.xml"
+            <pref:SettingsRow Tag="row.advanced.also-write-a-metroninfo-xml" Icon="DocumentData" Title="Also write a MetronInfo.xml"
                                Description="A second metadata file that Metron-Tagger, Codex and Comicbox read. It keeps what ComicInfo.xml can't: Metron, Comic Vine and GCD ids, and one credit per creator. Off leaves any MetronInfo.xml a file already has untouched."
                                IsEnabled="{Binding WriteMetadataToFiles}">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding WriteMetronInfo}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="Save" Title="Write all library metadata to files now"
+            <pref:SettingsRow Tag="row.advanced.write-all-library-metadata-to-files-now" Icon="Save" Title="Write all library metadata to files now"
                                Description="{Binding WriteAllMetadataStatus}">
                 <pref:SettingsRow.SettingsContent>
                     <Button Classes="primary" Command="{Binding WriteAllMetadataToFilesCommand}"
                             IsEnabled="{Binding WriteMetadataToFiles}" Content="Write Now…" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-        </StackPanel>
+        </pref:SettingsGroup>
 
-        <StackPanel Tag="advanced.readingListExport">
-            <TextBlock Classes="settingsGroupCaption" Text="IMPORT &amp; EXPORT" />
-            <pref:SettingsRow Icon="DocumentArrowRight" Title="Exported reading lists contain filenames"
+        <pref:SettingsGroup Tag="advanced.readingListExport" Header="IMPORT &amp; EXPORT">
+            <pref:SettingsRow Tag="row.advanced.exported-reading-lists-contain-filenames" Icon="DocumentArrowRight" Title="Exported reading lists contain filenames"
                                Description="When on, a .cbl reading-list export also embeds each issue's file path, alongside its series/number/volume/year/format. Off (default): only the metadata identifiers are exported.">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding ExportedListsContainFilenames}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-        </StackPanel>
+        </pref:SettingsGroup>
 
-        <StackPanel Tag="advanced.backup">
-            <TextBlock Classes="settingsGroupCaption" Text="BACKUP" />
+        <pref:SettingsGroup Tag="advanced.backup" Header="BACKUP">
 
-            <pref:SettingsRow Icon="FolderOpen" Title="Backup location">
+            <pref:SettingsRow Tag="row.advanced.backup-location" Icon="FolderOpen" Title="Backup location">
                 <pref:SettingsRow.SettingsContent>
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <TextBox Text="{Binding BackupLocation}" Width="280" IsReadOnly="True" />
@@ -149,25 +143,25 @@
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
 
-            <pref:SettingsRow Icon="Archive" Title="Backups to keep">
+            <pref:SettingsRow Tag="row.advanced.backups-to-keep" Icon="Archive" Title="Backups to keep">
                 <pref:SettingsRow.SettingsContent>
                     <TextBox Text="{Binding BackupsToKeep}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="99" Width="120" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
 
-            <pref:SettingsRow Icon="History" Title="Automatically back up on startup and shutdown">
+            <pref:SettingsRow Tag="row.advanced.automatically-back-up-on-startup-and-shutdown" Icon="History" Title="Automatically back up on startup and shutdown">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding AutoBackupEnabled}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
 
-            <pref:SettingsRow Icon="Clock" Title="Minimum hours between automatic backups" IsVisible="{Binding AutoBackupEnabled}">
+            <pref:SettingsRow Tag="row.advanced.minimum-hours-between-automatic-backups" Icon="Clock" Title="Minimum hours between automatic backups" IsVisible="{Binding AutoBackupEnabled}">
                 <pref:SettingsRow.SettingsContent>
                     <TextBox Text="{Binding AutoBackupMinIntervalHours}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="1" beh:TextSpinner.Maximum="168" Width="120" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
 
-            <pref:SettingsRow Icon="Save" Title="Backup now" Description="{Binding BackupStatus}">
+            <pref:SettingsRow Tag="row.advanced.backup-now" Icon="Save" Title="Backup now" Description="{Binding BackupStatus}">
                 <pref:SettingsRow.SettingsContent>
                     <Button Classes="primary" Command="{Binding BackupNowCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -201,7 +195,7 @@
             <TextBlock Text="Restoring a backup requires restarting Paperbunkr to take effect."
                        FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,8,0,0"
                        IsVisible="{Binding HasBackups}" />
-        </StackPanel>
+        </pref:SettingsGroup>
     </StackPanel>
     </ScrollViewer>
 </UserControl>

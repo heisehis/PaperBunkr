@@ -1,4 +1,5 @@
 using System;
+using Paperbunkr.App.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -69,6 +70,8 @@ public sealed class OpdsDownloadQueue
     }
 
     public event EventHandler? Changed;
+
+    public event EventHandler<int>? RunFinished;
 
     public event EventHandler<OpdsJobProgress>? Progress;
 
@@ -215,6 +218,17 @@ public sealed class OpdsDownloadQueue
         }
 
         return changed;
+    }
+
+    public void ClearFinished()
+    {
+        using (var context = _contextFactory())
+        {
+            context.OpdsDownloadJobs.RemoveRange(context.OpdsDownloadJobs.Where(j => j.Status == OpdsDownloadJobStatus.Done || j.Status == OpdsDownloadJobStatus.Cancelled));
+            context.SaveChanges();
+        }
+
+        OnChanged();
     }
 
     public bool Resume(int jobId) => Requeue(jobId, OpdsDownloadJobStatus.Paused);
@@ -417,8 +431,13 @@ public sealed class OpdsDownloadQueue
             if (handle is not null)
             {
                 string summary = failed == 0 ? $"Downloaded {processed}" : $"Downloaded {processed}, {failed} failed";
-                handle.Succeed(summary, itemsProcessed: processed, itemsFailed: failed);
+                handle.Succeed(summary, new ActivityLink(ActivityLinkKind.WantedScreen), itemsProcessed: processed, itemsFailed: failed);
                 handle.Dispose();
+            }
+
+            if (processed > 0)
+            {
+                RunFinished?.Invoke(this, processed);
             }
         }
     }

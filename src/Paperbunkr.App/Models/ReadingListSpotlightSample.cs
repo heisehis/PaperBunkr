@@ -8,6 +8,8 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.Models;
 
+public sealed record ReadingListSpine(bool IsRead, bool IsNext);
+
 public sealed class ReadingListSpotlightSample
 {
     public int ReadingListId { get; init; }
@@ -15,6 +17,10 @@ public sealed class ReadingListSpotlightSample
     public required string Synopsis { get; init; }
     public required IReadOnlyList<string> Tags { get; init; }
     public int FirstUnreadIssueId { get; init; }
+
+    public IReadOnlyList<ReadingListSpine> Spines { get; init; } = new List<ReadingListSpine>();
+
+    public string ActionLabel { get; init; } = "Start the list";
     public required IBrush CoverBrush { get; init; }
     public Bitmap? CoverImage { get; init; }
 
@@ -53,8 +59,20 @@ public sealed class ReadingListSpotlightSample
             .Select(i => i.Issue)
             .FirstOrDefault(i => i is not null && i.IsUnread())?.Id ?? 0;
 
+        bool nextTaken = false;
+        var spines = new List<ReadingListSpine>();
+        foreach (var item in orderedItems)
+        {
+            bool read = item.Issue is not null && item.Issue.HasBeenRead();
+            bool next = !read && !nextTaken && item.Issue is not null && item.Issue.IsUnread();
+            nextTaken |= next;
+            spines.Add(new ReadingListSpine(read, next));
+        }
+
         return new ReadingListSpotlightSample
         {
+            Spines = spines,
+            ActionLabel = spines.Any(x => x.IsRead) ? "Continue the list" : "Start the list",
             ReadingListId = list.Id,
             Name = list.Name,
             Synopsis = synopsis,

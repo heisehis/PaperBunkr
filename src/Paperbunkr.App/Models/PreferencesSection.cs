@@ -28,7 +28,8 @@ public static class PreferencesSectionMeta
 
     public static string Label(PreferencesSection section) => section switch
     {
-        PreferencesSection.KeyboardShortcuts => "Keyboard Shortcuts",
+        PreferencesSection.KeyboardShortcuts => "Keyboard shortcuts",
+        PreferencesSection.OrganizeScrape => "Organize & scrape",
         _ => section.ToString(),
     };
 }

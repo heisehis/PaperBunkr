@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             x:Class="Paperbunkr.App.Views.DetailTabStrip"
+             ClipToBounds="False"
+             x:DataType="vm:DetailTabsViewModel">
+
+    <StackPanel Orientation="Horizontal" Spacing="20">
+        <Button Classes="tab" Classes.active="{Binding IsIssuesTab}" Command="{Binding GoIssuesCommand}" IsVisible="{Binding ShowIssuesTab}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Issues" VerticalAlignment="Center" />
+                <TextBlock Classes="pbTextCaption" Text="{Binding Issues.Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <Button Classes="tab" Classes.active="{Binding IsSpecialsTab}" Command="{Binding GoSpecialsCommand}" IsVisible="{Binding HasSpecials}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Specials" VerticalAlignment="Center" />
+                <TextBlock Classes="pbTextCaption" Text="{Binding Specials.Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <Button Classes="tab" Classes.active="{Binding IsRelatedTab}" Command="{Binding GoRelatedCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Related" VerticalAlignment="Center" />
+                <TextBlock Classes="pbTextCaption" Text="{Binding Related.Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <Button Classes="tab" Classes.active="{Binding IsDetailsTab}" Command="{Binding GoDetailsCommand}" Content="Details" />
+        <Button Classes="tab" Classes.active="{Binding IsSourcesTab}" Command="{Binding GoSourcesCommand}" Content="Sources"
+                AutomationProperties.AutomationId="DetailTab_Sources" />
+        <Button Classes="tab" Classes.active="{Binding IsActivityTab}" Command="{Binding GoActivityCommand}" Content="Activity" />
+        <Button Classes="tab" Classes.active="{Binding IsPluginsTab}" Command="{Binding GoPluginsCommand}" Content="Plugins"
+                IsVisible="{Binding HasComicInfoPluginCommands}" />
+    </StackPanel>
+</UserControl>

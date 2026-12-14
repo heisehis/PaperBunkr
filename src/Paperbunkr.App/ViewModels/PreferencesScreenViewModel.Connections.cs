@@ -175,6 +175,38 @@ public partial class PreferencesScreenViewModel
     }
 
     [RelayCommand]
+    private void OpenUsedBy(ConnectionProviderRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        CloseConnectionDialog();
+        ActiveSection = row.Id switch
+        {
+            "ComicVine" or "Metron" => PreferencesSection.OrganizeScrape,
+            "Prowlarr" or "qBittorrent" => PreferencesSection.Acquisition,
+            _ => PreferencesSection.Library,
+        };
+    }
+
+    [RelayCommand]
+    private async Task TestAllConnectionsAsync()
+    {
+        foreach (var row in AccountTiles.Where(r => r.Id is "Metron"))
+        {
+            await TestConnectionAsync(row);
+        }
+
+        if (Acquisition is not null)
+        {
+            await Acquisition.TestProwlarrCommand.ExecuteAsync(null);
+            await Acquisition.TestQBittorrentCommand.ExecuteAsync(null);
+        }
+    }
+
+    [RelayCommand]
     private void OpenAttentionRow()
     {
         if (AttentionRow is { } row)

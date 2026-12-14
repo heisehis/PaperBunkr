@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:fi="using:FluentIcons.Avalonia" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels" xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls" xmlns:entities="using:Paperbunkr.Data.Entities"
+             x:Class="Paperbunkr.App.Views.CastScreen" x:DataType="vm:CastScreenViewModel"
+             controls:ContextMenuHost.Provider="{Binding}"
+             Background="{DynamicResource PbBgBrush}">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
+    </UserControl.Styles>
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:CastCard">
+            <Button Classes="castCard" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Name}">
+                <Border Classes="castCardArt" Width="128" Height="170">
+                    <Panel>
+                        <TextBlock Classes="pbTextHeading entityMonogram" Text="{Binding Initials}" IsVisible="{Binding ShowInitials}" />
+                        <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                        <Border Classes="castPin" IsVisible="{Binding IsPinned}">
+                            <fi:SymbolIcon Symbol="Star" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" />
+                        </Border>
+                        <Border Classes="cardPlate">
+                            <StackPanel>
+                                <TextBlock Classes="cardPlateName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="cardLabel" Text="{Binding CountLabel}" />
+                            </StackPanel>
+                        </Border>
+                    </Panel>
+                </Border>
+            </Button>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Grid RowDefinitions="Auto,*">
+        <Border Classes="castHeader">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="16">
+                <Border Grid.Column="0" Classes="segGroup" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="segItem" Classes.active="{Binding ShowsCharacters}" Content="Characters" Command="{Binding ShowKindCommand}" CommandParameter="{x:Static entities:ComicMetadataEntityKind.Character}" />
+                        <Button Classes="segItem" Classes.active="{Binding ShowsTeams}" Content="Teams" Command="{Binding ShowKindCommand}" CommandParameter="{x:Static entities:ComicMetadataEntityKind.Team}" />
+                        <Button Classes="segItem" Classes.active="{Binding ShowsCreators}" Content="Creators" Command="{Binding ShowKindCommand}" CommandParameter="{x:Static entities:ComicMetadataEntityKind.Creator}" />
+                        <Button Classes="segItem" Classes.active="{Binding ShowsLocations}" Content="Locations" Command="{Binding ShowKindCommand}" CommandParameter="{x:Static entities:ComicMetadataEntityKind.Location}" />
+                    </StackPanel>
+                </Border>
+                <TextBox Grid.Column="2" x:Name="SearchBox" Width="220" Text="{Binding Search}" PlaceholderText="Find in the cast" AutomationProperties.Name="Find in the cast" VerticalAlignment="Center" />
+                <controls:SuggestBox Grid.Column="3" Width="180" Suggestions="{Binding SortNames}" Text="{Binding SortName, Mode=TwoWay}" IsStrict="True" AutomationProperties.Name="Sort the cast" VerticalAlignment="Center" />
+                <Button Grid.Column="4" Classes="iconButton" AutomationProperties.Name="Search or run a command" ToolTip.Tip="Search or run a command (Ctrl K)" Command="{Binding OpenCommandBoxCommand}">
+                    <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeSm}" />
+                </Button>
+            </Grid>
+        </Border>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="24,16,24,40" Spacing="12">
+                <StackPanel Spacing="12" IsVisible="{Binding HasPinned}">
+                    <TextBlock Classes="pbTextSection" Text="Pinned" />
+                    <ItemsControl ItemsSource="{Binding Pinned}" AutomationProperties.Name="Pinned">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="pbTextSection" Text="{Binding EveryoneHeading}" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding EveryoneCount}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="pbTextMeta" Text="Loading…" IsVisible="{Binding IsLoading}" />
+                <TextBlock Classes="pbTextBody" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" />
+                <ItemsControl x:Name="EveryoneGrid" ItemsSource="{Binding Everyone}" AutomationProperties.Name="Everyone">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><controls:VirtualizingWrapPanel ItemWidth="136" ItemHeight="180" ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

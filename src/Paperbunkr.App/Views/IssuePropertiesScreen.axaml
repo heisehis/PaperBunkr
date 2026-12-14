@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pbc="using:Paperbunkr.App.Controls"
              xmlns:fi="using:FluentIcons.Avalonia"
@@ -30,8 +30,7 @@
         </Style>
 
         <Style Selector="StackPanel.field">
-            <Setter Property="Width" Value="240" />
-            <Setter Property="Margin" Value="0,0,16,16" />
+            <Setter Property="Spacing" Value="4" />
         </Style>
 
         <Style Selector="Button.star">
@@ -54,47 +53,30 @@
         </Style>
     </UserControl.Styles>
 
-    <Border Width="920" MaxHeight="820" Classes="floatingPanel">
+    <pbc:DialogCard Title="EDIT ISSUE" Size="XLarge" IsBodyScrollable="False" Classes="longbox"
+                    CloseCommand="{Binding CancelCommand}">
+        <pbc:DialogCard.FooterStart>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="EditorPluginsButton" Classes="ghost"
+                        Command="{Binding ToggleEditorPluginMenuCommand}"
+                        IsVisible="{Binding HasEditorPluginCommands}" ToolTip.Tip="Plugin commands">
+                    <TextBlock Text="Plugins" />
+                </Button>
+                <Button Classes="ghost" Command="{Binding CopyFieldsCommand}" ToolTip.Tip="Copy every field on this screen">
+                    <TextBlock Text="Copy" />
+                </Button>
+                <Button Classes="ghost" Command="{Binding PasteFieldsCommand}" ToolTip.Tip="Paste the last copied fields">
+                    <TextBlock Text="Paste" />
+                </Button>
+            </StackPanel>
+        </pbc:DialogCard.FooterStart>
+        <pbc:DialogCard.Footer>
+            <StackPanel>
+                <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" AutomationProperties.AutomationId="IssuePropertiesSave" />
+            </StackPanel>
+        </pbc:DialogCard.Footer>
         <DockPanel LastChildFill="True">
-
-            <Grid DockPanel.Dock="Top" Margin="24,20,24,16" ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Bottom">
-                    <TextBlock Classes="pbTextHeading" Text="Edit Issue" />
-                    <TextBlock Text="{Binding HeaderLabel}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,4,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
-                    <Button x:Name="EditorPluginsButton" Classes="ghost"
-                            Command="{Binding ToggleEditorPluginMenuCommand}"
-                            IsVisible="{Binding HasEditorPluginCommands}" ToolTip.Tip="Plugin commands">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="Apps" Foreground="{DynamicResource PbTextMutedBrush}" />
-                            <TextBlock Text="Plugins" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="ghost" Command="{Binding CopyFieldsCommand}" ToolTip.Tip="Copy every field on this screen">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="Copy" Foreground="{DynamicResource PbTextMutedBrush}" />
-                            <TextBlock Text="Copy" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="ghost" Command="{Binding PasteFieldsCommand}" ToolTip.Tip="Paste the last copied fields">
-                        <TextBlock Text="Paste" />
-                    </Button>
-                    <Border Width="1" Height="24" Background="{DynamicResource PbBorderBrush}" />
-                    <Button Classes="ghost" Command="{Binding CancelCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="DismissCircle" Foreground="{DynamicResource PbTextMutedBrush}" />
-                            <TextBlock Text="Cancel" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="primary" Command="{Binding SaveCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="Save" Foreground="{DynamicResource PbBadgeTextBrush}" />
-                            <TextBlock Text="Save" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
 
             <Popup DockPanel.Dock="Top" PlacementTarget="{Binding #EditorPluginsButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
                    IsOpen="{Binding IsEditorPluginMenuOpen}" IsLightDismissEnabled="True" pbc:PopupFit.ToWindow="True">
@@ -112,8 +94,8 @@
                 </Border>
             </Popup>
 
-            <Border DockPanel.Dock="Top" IsVisible="{Binding IsInheritingFromSeries}" Margin="24,0,24,12" Padding="14,10"
-                    Background="{DynamicResource PbAccentSoftBrush}" CornerRadius="{DynamicResource PbRadius}">
+            <Border DockPanel.Dock="Top" IsVisible="{Binding IsInheritingFromSeries}" Margin="0,0,0,12" Padding="14,10"
+                    Background="{DynamicResource PbAccentSoftBrush}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}">
                 <StackPanel Spacing="8">
                     <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}"
                                Text="This chapter takes its publisher, credits, genres and tags from its series. Change one here and it becomes an exception that a series edit will not overwrite. To change it for every chapter, use Edit Series." />
@@ -134,7 +116,7 @@
 
             <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" />
 
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,0,24,0" Spacing="20">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="20">
                 <Button Classes="tab" Classes.active="{Binding IsSummaryTab}"
                         Command="{Binding GoSummaryCommand}" Content="Summary" />
                 <Button Classes="tab" Classes.active="{Binding IsDetailsTab}"
@@ -142,78 +124,64 @@
                 <Button Classes="tab" Classes.active="{Binding IsPlotNotesTab}"
                         Command="{Binding GoPlotNotesCommand}" Content="Plot &amp; Notes" />
             </StackPanel>
-            <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,24" />
+            <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,16" />
 
             <ScrollViewer>
                 <StackPanel>
 
-                    <StackPanel IsVisible="{Binding IsSummaryTab}" Margin="24,0,24,40" Spacing="20">
-
-                        <Border Classes="card">
+                    <StackPanel IsVisible="{Binding IsSummaryTab}" Margin="0,0,0,8" Spacing="20">
+                        <Border>
                             <StackPanel>
                                 <TextBlock Classes="cardCaption" Text="OVERVIEW" />
-                                <Grid ColumnDefinitions="120,*" Margin="0,12,0,0">
-                                    <Border Grid.Column="0" Width="120" Height="168" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{Binding CoverBrush}">
-                                        <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1" Margin="20,0,0,0" Spacing="10">
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Layer" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="TYPE" Margin="0" /></StackPanel>
-                                            <TextBlock Text="{Binding TypeLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                                        </StackPanel>
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Document" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="FILE PATH" Margin="0" /></StackPanel>
-                                            <TextBlock Text="{Binding FilePathLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" />
-                                        </StackPanel>
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="BookOpen" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="PAGE COUNT" Margin="0" /></StackPanel>
-                                            <TextBlock Text="{Binding PageCountLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
+                                <pbc:FormFlowPanel Margin="0,12,0,0">
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="TYPE" /><TextBox IsReadOnly="True" Text="{Binding TypeLabel, Mode=OneWay}" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="PAGE COUNT" /><TextBox IsReadOnly="True" Text="{Binding PageCountLabel, Mode=OneWay}" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="SIZE" /><TextBox IsReadOnly="True" Text="{Binding FileSizeLabel, Mode=OneWay}" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="4"><TextBlock Classes="fieldLabel" Text="FILE PATH" /><TextBox IsReadOnly="True" Text="{Binding FilePathLabel, Mode=OneWay}" /></StackPanel>
+                                </pbc:FormFlowPanel>
                             </StackPanel>
                         </Border>
 
-                        <Border Classes="card">
+                        <Border>
                             <StackPanel>
                                 <TextBlock Classes="cardCaption" Text="RATINGS" />
-                                <StackPanel Margin="0,12,0,0" Spacing="16">
-                                    <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Star" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="MY RATING" Margin="0" /></StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="2">
-                                            <Button AutomationProperties.Name="My rating: 1 star" Classes="star" Classes.filled="{Binding MyRatingStar1}" Command="{Binding SetMyRating1Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                            <Button AutomationProperties.Name="My rating: 2 stars" Classes="star" Classes.filled="{Binding MyRatingStar2}" Command="{Binding SetMyRating2Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                            <Button AutomationProperties.Name="My rating: 3 stars" Classes="star" Classes.filled="{Binding MyRatingStar3}" Command="{Binding SetMyRating3Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                            <Button AutomationProperties.Name="My rating: 4 stars" Classes="star" Classes.filled="{Binding MyRatingStar4}" Command="{Binding SetMyRating4Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                            <Button AutomationProperties.Name="My rating: 5 stars" Classes="star" Classes.filled="{Binding MyRatingStar5}" Command="{Binding SetMyRating5Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="PeopleStar" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="COMMUNITY RATING" Margin="0" /></StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="2">
-                                            <Button AutomationProperties.Name="Community rating: 1 star" Classes="star" Classes.filled="{Binding CommunityRatingStar1}" Command="{Binding SetCommunityRating1Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                            <Button AutomationProperties.Name="Community rating: 2 stars" Classes="star" Classes.filled="{Binding CommunityRatingStar2}" Command="{Binding SetCommunityRating2Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                            <Button AutomationProperties.Name="Community rating: 3 stars" Classes="star" Classes.filled="{Binding CommunityRatingStar3}" Command="{Binding SetCommunityRating3Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                            <Button AutomationProperties.Name="Community rating: 4 stars" Classes="star" Classes.filled="{Binding CommunityRatingStar4}" Command="{Binding SetCommunityRating4Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                            <Button AutomationProperties.Name="Community rating: 5 stars" Classes="star" Classes.filled="{Binding CommunityRatingStar5}" Command="{Binding SetCommunityRating5Command}"><fi:SymbolIcon Symbol="Star" /></Button>
-                                        </StackPanel>
-                                    </StackPanel>
+                                <pbc:FormFlowPanel Margin="0,12,0,0">
+                            <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
+                                <TextBlock Classes="fieldLabel" Text="MY RATING" />
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button AutomationProperties.Name="My rating: 1 star" Classes="star" Classes.filled="{Binding MyRatingStar1}" Command="{Binding SetMyRating1Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    <Button AutomationProperties.Name="My rating: 2 stars" Classes="star" Classes.filled="{Binding MyRatingStar2}" Command="{Binding SetMyRating2Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    <Button AutomationProperties.Name="My rating: 3 stars" Classes="star" Classes.filled="{Binding MyRatingStar3}" Command="{Binding SetMyRating3Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    <Button AutomationProperties.Name="My rating: 4 stars" Classes="star" Classes.filled="{Binding MyRatingStar4}" Command="{Binding SetMyRating4Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    <Button AutomationProperties.Name="My rating: 5 stars" Classes="star" Classes.filled="{Binding MyRatingStar5}" Command="{Binding SetMyRating5Command}"><fi:SymbolIcon Symbol="Star" /></Button>
                                 </StackPanel>
                             </StackPanel>
+                            <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
+                                <TextBlock Classes="fieldLabel" Text="COMMUNITY RATING" />
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button AutomationProperties.Name="Community rating: 1 star" Classes="star" Classes.filled="{Binding CommunityRatingStar1}" Command="{Binding SetCommunityRating1Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    <Button AutomationProperties.Name="Community rating: 2 stars" Classes="star" Classes.filled="{Binding CommunityRatingStar2}" Command="{Binding SetCommunityRating2Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    <Button AutomationProperties.Name="Community rating: 3 stars" Classes="star" Classes.filled="{Binding CommunityRatingStar3}" Command="{Binding SetCommunityRating3Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    <Button AutomationProperties.Name="Community rating: 4 stars" Classes="star" Classes.filled="{Binding CommunityRatingStar4}" Command="{Binding SetCommunityRating4Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    <Button AutomationProperties.Name="Community rating: 5 stars" Classes="star" Classes.filled="{Binding CommunityRatingStar5}" Command="{Binding SetCommunityRating5Command}"><fi:SymbolIcon Symbol="Star" /></Button>
+                                </StackPanel>
+                            </StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="4"><TextBlock Classes="fieldLabel" Text="SUMMARY" /><TextBox Text="{Binding Summary}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" /></StackPanel>
+                                </pbc:FormFlowPanel>
+                            </StackPanel>
                         </Border>
-
                     </StackPanel>
 
-                    <StackPanel IsVisible="{Binding IsDetailsTab}" Margin="24,0,24,40" Spacing="20">
-                        <Border Classes="card">
+                    <StackPanel IsVisible="{Binding IsDetailsTab}" Margin="0,0,0,8" Spacing="20">
+                        <Border>
                             <StackPanel>
                                 <TextBlock Classes="cardCaption" Text="CORE DETAILS" />
-                                <WrapPanel Margin="0,12,0,0">
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="NumberSymbol" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="NUMBER" Margin="0" /></StackPanel><TextBox Text="{Binding Number}" beh:TextSpinner.Enabled="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="BookNumber" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="VOLUME" Margin="0" /></StackPanel><TextBox Text="{Binding VolumeText}" beh:TextSpinner.Enabled="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="NumberSymbol" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="COUNT" Margin="0" /></StackPanel><TextBox HorizontalAlignment="Stretch" Text="{Binding CountText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" /></StackPanel>
+                                <pbc:FormFlowPanel Margin="0,12,0,0">
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="NUMBER" /><TextBox Text="{Binding Number}" beh:TextSpinner.Enabled="True" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="VOLUME" /><TextBox Text="{Binding VolumeText}" beh:TextSpinner.Enabled="True" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="COUNT" /><TextBox HorizontalAlignment="Stretch" Text="{Binding CountText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" /></StackPanel>
                                     <StackPanel Classes="field">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="TextAlignLeft" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="TITLE" Margin="0" /></StackPanel>
+                                        <TextBlock Classes="fieldLabel" Text="TITLE" />
                                         <Grid ColumnDefinitions="*,Auto">
                                             <pbc:SuggestBox Grid.Column="0" Text="{Binding Title}" Suggestions="{Binding TitleVocab}" />
                                             <Button x:Name="TitleTokenButton" Grid.Column="1" Classes="secondary" Content="{}{ }" Margin="4,0,0,0" ToolTip.Tip="Insert a token">
@@ -235,8 +203,8 @@
                                             </Button>
                                         </Grid>
                                     </StackPanel>
-                                    <StackPanel Classes="field">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="BookmarkMultiple" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="ALTERNATE SERIES" Margin="0" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
+                                        <TextBlock Classes="fieldLabel" Text="ALTERNATE SERIES" />
                                         <Grid ColumnDefinitions="*,Auto">
                                             <pbc:SuggestBox Grid.Column="0" Text="{Binding AlternateSeries}" Suggestions="{Binding AlternateSeriesVocab}" />
                                             <Button x:Name="AltSeriesTokenButton" Grid.Column="1" Classes="secondary" Content="{}{ }" Margin="4,0,0,0" ToolTip.Tip="Insert a token">
@@ -258,10 +226,10 @@
                                             </Button>
                                         </Grid>
                                     </StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="NumberSymbol" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="ALTERNATE NUMBER" Margin="0" /></StackPanel><TextBox Text="{Binding AlternateNumber}" beh:TextSpinner.Enabled="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="NumberSymbol" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="ALTERNATE COUNT" Margin="0" /></StackPanel><TextBox HorizontalAlignment="Stretch" Text="{Binding AlternateCountText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" /></StackPanel>
-                                    <StackPanel Classes="field">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="BookOpen" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="STORY ARC" Margin="0" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="ALTERNATE NUMBER" /><TextBox Text="{Binding AlternateNumber}" beh:TextSpinner.Enabled="True" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="ALTERNATE COUNT" /><TextBox HorizontalAlignment="Stretch" Text="{Binding AlternateCountText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
+                                        <TextBlock Classes="fieldLabel" Text="STORY ARC" />
                                         <Grid ColumnDefinitions="*,Auto,Auto">
                                             <pbc:SuggestBox Grid.Column="0" Text="{Binding StoryArc}" Suggestions="{Binding StoryArcVocab}" />
                                             <Button AutomationProperties.Name="Group this issue's saved Story Arc with the rest of your library and link/create a story event" Grid.Column="1" Classes="secondary" Margin="4,0,0,0" ToolTip.Tip="Group this issue's saved Story Arc with the rest of your library and link/create a story event"
@@ -287,9 +255,9 @@
                                             </Button>
                                         </Grid>
                                     </StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="NumberSymbol" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="STORY ARC NUMBER" Margin="0" /></StackPanel><TextBox Text="{Binding StoryArcNumber}" beh:TextSpinner.Enabled="True" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="STORY ARC NUMBER" /><TextBox Text="{Binding StoryArcNumber}" beh:TextSpinner.Enabled="True" /></StackPanel>
                                     <StackPanel Classes="field">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Layer" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="SERIES GROUP" Margin="0" /></StackPanel>
+                                        <TextBlock Classes="fieldLabel" Text="SERIES GROUP" />
                                         <Grid ColumnDefinitions="*,Auto">
                                             <pbc:SuggestBox Grid.Column="0" Text="{Binding SeriesGroup}" Suggestions="{Binding SeriesGroupVocab}" />
                                             <Button x:Name="SeriesGroupTokenButton" Grid.Column="1" Classes="secondary" Content="{}{ }" Margin="4,0,0,0" ToolTip.Tip="Insert a token">
@@ -311,12 +279,12 @@
                                             </Button>
                                         </Grid>
                                     </StackPanel>
-                                    <StackPanel Classes="field">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Building" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="PUBLISHER" Margin="0" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
+                                        <TextBlock Classes="fieldLabel" Text="PUBLISHER" />
                                         <pbc:SuggestBox HorizontalAlignment="Stretch" Text="{Binding Publisher}" Suggestions="{Binding PublisherVocab}" />
                                     </StackPanel>
-                                    <StackPanel Classes="field">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Building" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="IMPRINT" Margin="0" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
+                                        <TextBlock Classes="fieldLabel" Text="IMPRINT" />
                                         <pbc:SuggestBox HorizontalAlignment="Stretch" Text="{Binding Imprint}" Suggestions="{Binding ImprintVocab}" />
                                     </StackPanel>
                                     <StackPanel Classes="field">
@@ -327,14 +295,12 @@
                                         <pbc:SuggestBox HorizontalAlignment="Stretch" Text="{Binding Format}" Suggestions="{Binding FormatVocab}" />
                                     </StackPanel>
                                     <StackPanel Classes="field">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Calendar" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="BOOK AGE" Margin="0" /></StackPanel>
+                                        <TextBlock Classes="fieldLabel" Text="BOOK AGE" />
                                         <pbc:SuggestBox HorizontalAlignment="Stretch" Text="{Binding BookAge}" Suggestions="{Binding BookAgeVocab}" />
                                     </StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Calendar" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="YEAR" Margin="0" /></StackPanel><TextBox HorizontalAlignment="Stretch" Text="{Binding YearText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="9999" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Calendar" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="MONTH" Margin="0" /></StackPanel><TextBox HorizontalAlignment="Stretch" Text="{Binding MonthText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="1" beh:TextSpinner.Maximum="12" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Calendar" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="DAY" Margin="0" /></StackPanel><TextBox HorizontalAlignment="Stretch" Text="{Binding DayText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="1" beh:TextSpinner.Maximum="31" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Tag" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="GENRE" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Genre}" Suggestions="{Binding GenreVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="TagMultiple" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="TAGS" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Tags}" Suggestions="{Binding TagsVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="YEAR" /><TextBox HorizontalAlignment="Stretch" Text="{Binding YearText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="9999" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="MONTH" /><TextBox HorizontalAlignment="Stretch" Text="{Binding MonthText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="1" beh:TextSpinner.Maximum="12" /></StackPanel>
+                                    <StackPanel Classes="field"><TextBlock Classes="fieldLabel" Text="DAY" /><TextBox HorizontalAlignment="Stretch" Text="{Binding DayText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="1" beh:TextSpinner.Maximum="31" /></StackPanel>
                                     <StackPanel Classes="field">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock Grid.Column="0" Classes="fieldLabel" Text="AGE RATING" />
@@ -350,32 +316,31 @@
                                         <pbc:SuggestBox HorizontalAlignment="Stretch" Text="{Binding LanguageIso}" Suggestions="{Binding LanguageVocab}" />
                                     </StackPanel>
                                     <StackPanel Classes="field">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ColorBackground" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="COLOR MODE" Margin="0" /></StackPanel>
+                                        <TextBlock Classes="fieldLabel" Text="COLOR MODE" />
                                         <pbc:SuggestBox HorizontalAlignment="Stretch" IsStrict="True" Text="{Binding ColorModeText}" Suggestions="{Binding ColorModeOptions}" />
                                     </StackPanel>
-                                    <StackPanel Classes="field" VerticalAlignment="Bottom">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" /><TextBlock Text="Final issue" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}" Margin="0,0,8,0" /></StackPanel>
-                                            <CheckBox Grid.Column="1" IsThreeState="True" IsChecked="{Binding IsFinalIssue}" />
-                                        </Grid>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="GENRE" /><pbc:SuggestBox Text="{Binding Genre}" Suggestions="{Binding GenreVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="TAGS" /><pbc:SuggestBox Text="{Binding Tags}" Suggestions="{Binding TagsVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="4" VerticalAlignment="Bottom">
+                                        <CheckBox IsThreeState="True" Content="Final issue" IsChecked="{Binding IsFinalIssue}" />
                                     </StackPanel>
-                                </WrapPanel>
+                                </pbc:FormFlowPanel>
                             </StackPanel>
                         </Border>
 
-                        <Border Classes="card">
+                        <Border>
                             <StackPanel>
                                 <TextBlock Classes="cardCaption" Text="CREDITS" />
-                                <WrapPanel Margin="0,12,0,0">
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="PenSparkle" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="WRITER" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Writer}" Suggestions="{Binding WriterVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="PersonEdit" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="PENCILLER" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Penciller}" Suggestions="{Binding PencillerVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="InkingTool" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="INKER" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Inker}" Suggestions="{Binding InkerVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="PaintBrush" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="COLORIST" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Colorist}" Suggestions="{Binding ColoristVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Highlight" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="LETTERER" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Letterer}" Suggestions="{Binding LettererVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Image" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="COVER ARTIST" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding CoverArtist}" Suggestions="{Binding CoverArtistVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="PersonBoard" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="EDITOR" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Editor}" Suggestions="{Binding EditorVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Translate" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="TRANSLATOR" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Translator}" Suggestions="{Binding TranslatorVocab}" IsMultiValue="True" /></StackPanel>
-                                </WrapPanel>
+                                <pbc:FormFlowPanel Margin="0,12,0,0">
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="WRITER" /><pbc:SuggestBox Text="{Binding Writer}" Suggestions="{Binding WriterVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="PENCILLER" /><pbc:SuggestBox Text="{Binding Penciller}" Suggestions="{Binding PencillerVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="INKER" /><pbc:SuggestBox Text="{Binding Inker}" Suggestions="{Binding InkerVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="COLORIST" /><pbc:SuggestBox Text="{Binding Colorist}" Suggestions="{Binding ColoristVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="LETTERER" /><pbc:SuggestBox Text="{Binding Letterer}" Suggestions="{Binding LettererVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="COVER ARTIST" /><pbc:SuggestBox Text="{Binding CoverArtist}" Suggestions="{Binding CoverArtistVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="EDITOR" /><pbc:SuggestBox Text="{Binding Editor}" Suggestions="{Binding EditorVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="TRANSLATOR" /><pbc:SuggestBox Text="{Binding Translator}" Suggestions="{Binding TranslatorVocab}" IsMultiValue="True" /></StackPanel>
+                                </pbc:FormFlowPanel>
                             </StackPanel>
                         </Border>
 
@@ -438,35 +403,35 @@
                         </Border>
                     </StackPanel>
 
-                    <StackPanel IsVisible="{Binding IsPlotNotesTab}" Margin="24,0,24,40" Spacing="20">
-                        <Border Classes="card">
+                    <StackPanel IsVisible="{Binding IsPlotNotesTab}" Margin="0,0,0,8" Spacing="20">
+                        <Border>
                             <StackPanel>
                                 <TextBlock Classes="cardCaption" Text="PLOT" />
-                                <WrapPanel Margin="0,12,0,0">
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="People" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="CHARACTERS" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Characters}" Suggestions="{Binding CharactersVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="PeopleTeam" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="TEAMS" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Teams}" Suggestions="{Binding TeamsVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="PersonStar" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="MAIN CHARACTER OR TEAM" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding MainCharacterOrTeam}" Suggestions="{Binding MainCharacterOrTeamVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Globe" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="LOCATIONS" Margin="0" /></StackPanel><pbc:SuggestBox Text="{Binding Locations}" Suggestions="{Binding LocationsVocab}" IsMultiValue="True" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Globe" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="WEB" Margin="0" /></StackPanel><TextBox Text="{Binding Web}" /></StackPanel>
-                                    <StackPanel Classes="field"><StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Document" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="SCAN INFORMATION" Margin="0" /></StackPanel><TextBox Text="{Binding ScanInformation}" /></StackPanel>
-                                </WrapPanel>
+                                <pbc:FormFlowPanel Margin="0,12,0,0">
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="CHARACTERS" /><pbc:SuggestBox Text="{Binding Characters}" Suggestions="{Binding CharactersVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="TEAMS" /><pbc:SuggestBox Text="{Binding Teams}" Suggestions="{Binding TeamsVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="MAIN CHARACTER OR TEAM" /><pbc:SuggestBox Text="{Binding MainCharacterOrTeam}" Suggestions="{Binding MainCharacterOrTeamVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="LOCATIONS" /><pbc:SuggestBox Text="{Binding Locations}" Suggestions="{Binding LocationsVocab}" IsMultiValue="True" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="WEB" /><TextBox Text="{Binding Web}" /></StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2"><TextBlock Classes="fieldLabel" Text="SCAN INFORMATION" /><TextBox Text="{Binding ScanInformation}" /></StackPanel>
+                                </pbc:FormFlowPanel>
                             </StackPanel>
                         </Border>
 
-                        <Border Classes="card">
+                        <Border>
                             <StackPanel>
                                 <TextBlock Classes="cardCaption" Text="NOTES" />
                                 <StackPanel Margin="0,12,0,0" Spacing="14">
                                     <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="TextAlignLeft" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="SUMMARY" Margin="0" /></StackPanel>
+                                        <TextBlock Classes="fieldLabel" Text="SUMMARY" />
                                         <TextBox Text="{Binding Summary}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
                                     </StackPanel>
                                     <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="TextAlignLeft" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="NOTES" Margin="0" /></StackPanel>
+                                        <TextBlock Classes="fieldLabel" Text="NOTES" />
                                         <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
                                     </StackPanel>
                                     <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Edit" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" /><TextBlock Classes="fieldLabel" Text="REVIEW" Margin="0" /></StackPanel>
+                                        <TextBlock Classes="fieldLabel" Text="REVIEW" />
                                         <TextBox Text="{Binding Review}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
                                     </StackPanel>
                                 </StackPanel>
@@ -477,5 +442,5 @@
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>
-    </Border>
+    </pbc:DialogCard>
 </UserControl>

@@ -99,6 +99,7 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasSelectedContinuitySuggestions));
         OnPropertyChanged(nameof(TotalCount));
         OnPropertyChanged(nameof(IsEmpty));
+        RaiseReviewTabs();
         RaiseStoryEventSelectionState();
         _changed();
     }
@@ -152,6 +153,99 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         }
 
         RaiseCounts();
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNewTab), nameof(IsDuplicatesTab), nameof(IsUniversesTab),
+        nameof(ShowNewSection), nameof(ShowDuplicatesSection), nameof(ShowUniversesSection))]
+    private string _reviewTab = "new";
+
+    public bool IsNewTab => ReviewTab == "new";
+
+    public bool IsDuplicatesTab => ReviewTab == "duplicates";
+
+    public bool IsUniversesTab => ReviewTab == "universes";
+
+    public bool ShowNewSection => IsNewTab && !HasNoNewStoryEventCandidates;
+
+    public bool ShowDuplicatesSection => IsDuplicatesTab && HasPossibleDuplicates;
+
+    public bool ShowUniversesSection => IsUniversesTab && !HasNoNewContinuitySuggestions;
+
+    public string NewTabLabel => $"New events {NewStoryEventCandidates.Count}";
+
+    public string DuplicatesTabLabel => $"Possible duplicates {PossibleDuplicates.Count}";
+
+    public string UniversesTabLabel => $"Shared universes {NewContinuitySuggestions.Count}";
+
+    [RelayCommand]
+    private void ShowReviewTab(string tab) => ReviewTab = tab;
+
+    public void AcceptFirst()
+    {
+        if (ShowNewSection)
+        {
+            NewStoryEventCandidates[0].AcceptCommand.Execute(null);
+        }
+        else if (ShowDuplicatesSection && PossibleDuplicates[0].IsPair)
+        {
+            PossibleDuplicates[0].MergeCommand.Execute(null);
+        }
+        else if (ShowUniversesSection)
+        {
+            NewContinuitySuggestions[0].AcceptCommand.Execute(null);
+        }
+    }
+
+    public void DismissFirst()
+    {
+        if (ShowNewSection)
+        {
+            NewStoryEventCandidates[0].DismissCommand.Execute(null);
+        }
+        else if (ShowDuplicatesSection && PossibleDuplicates[0].IsPair)
+        {
+            PossibleDuplicates[0].NotTheSameCommand.Execute(null);
+        }
+        else if (ShowUniversesSection)
+        {
+            NewContinuitySuggestions[0].DismissCommand.Execute(null);
+        }
+    }
+
+    private void RaiseReviewTabs()
+    {
+        foreach (string name in new[]
+        {
+            nameof(ShowNewSection), nameof(ShowDuplicatesSection), nameof(ShowUniversesSection),
+            nameof(NewTabLabel), nameof(DuplicatesTabLabel), nameof(UniversesTabLabel),
+        })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
+    private static IReadOnlyList<string> EventCovers(int storyEventId)
+    {
+        using var context = PaperbunkrDb.CreateContext();
+        return context.EventMemberships.AsNoTracking().Where(m => m.StoryEventId == storyEventId && m.Issue != null)
+            .OrderBy(m => m.Position)
+            .Select(m => new { m.Issue!.Id, m.Issue.FilePath, m.Issue.FileSize })
+            .Take(10)
+            .ToList()
+            .Select(i => CoverFingerprint.Stem(i.Id, i.FilePath, i.FileSize))
+            .ToList();
+    }
+
+    private static IReadOnlyList<string> SeriesCovers(int seriesId)
+    {
+        using var context = PaperbunkrDb.CreateContext();
+        return context.Issues.AsNoTracking().Where(i => i.SeriesId == seriesId && !i.IsPlaceholder)
+            .Select(i => new { i.Id, i.FilePath, i.FileSize })
+            .Take(8)
+            .ToList()
+            .Select(i => CoverFingerprint.Stem(i.Id, i.FilePath, i.FileSize))
+            .ToList();
     }
 
     private async Task AcceptStoryEventCandidateAsync(StoryEventCandidateRowViewModel row)
@@ -211,7 +305,11 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         PossibleDuplicates.Clear();
         foreach (var item in StoryEventIdentityResolver.FindReviewItems(context))
         {
-            PossibleDuplicates.Add(new StoryEventDuplicateRowViewModel(item, MergeDuplicate, DismissDuplicate, CheckDuplicateAgain));
+            PossibleDuplicates.Add(new StoryEventDuplicateRowViewModel(item, MergeDuplicate, DismissDuplicate, CheckDuplicateAgain)
+            {
+                CoverKeysA = EventCovers(item.EventAId),
+                CoverKeysB = item.EventBId is int other ? EventCovers(other) : Array.Empty<string>(),
+            });
         }
 
         RaiseCounts();
@@ -324,7 +422,10 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         foreach (var suggestion in suggestions)
         {
             if (NewContinuitySuggestions.Any(row => row.Suggestion.Series.Id == suggestion.Series.Id && row.Suggestion.MetronUniverseId == suggestion.MetronUniverseId)) continue;
-            NewContinuitySuggestions.Add(new ContinuitySuggestionRowViewModel(suggestion, AcceptContinuitySuggestion, DismissContinuitySuggestion, RaiseCounts));
+            NewContinuitySuggestions.Add(new ContinuitySuggestionRowViewModel(suggestion, AcceptContinuitySuggestion, DismissContinuitySuggestion, RaiseCounts)
+            {
+                CoverKeys = SeriesCovers(suggestion.Series.Id),
+            });
         }
         RaiseCounts();
     }

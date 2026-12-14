@@ -232,7 +232,7 @@ public sealed class ScrapeCoordinator(
             }
 
             string? healing = RecheckChangedIdentities();
-            string cancelled = (record is null ? "Scrape cancelled." : $"Scrape cancelled - {record.Pending.Count} comics left, resume it from Preferences → Organize & Scrape.")
+            string cancelled = (record is null ? "Scrape cancelled." : $"Scrape cancelled - {record.Pending.Count} comics left, resume it from Preferences → Organize & scrape.")
                 + (healing is null ? string.Empty : $" {healing}");
             owned?.Fail(cancelled);
             return cancelled;

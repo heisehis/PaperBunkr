@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:beh="using:Paperbunkr.App.Behaviors"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:models="using:Paperbunkr.App.Models"
@@ -573,9 +574,9 @@
 
     <ScrollViewer>
         <StackPanel Margin="24,20,24,40" Spacing="20">
-            <TextBlock Classes="pbTextHeading" Text="Library" />
 
-            <Border Classes="card" Padding="0" Tag="library.health">
+            <Border Classes="card" Padding="0" Tag="library.health"
+                    IsVisible="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=health}">
                 <StackPanel>
                     <Border Classes="groupHeader">
                         <Grid ColumnDefinitions="*,Auto">
@@ -591,30 +592,53 @@
                             </Border>
                         </Grid>
                     </Border>
-                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="14,10,14,0">
-                        <Button Classes="segItem" Classes.active="{Binding IsLibraryHealthOverviewTab}" Content="Overview"
-                                Command="{Binding ShowLibraryHealthOverviewTabCommand}" AutomationProperties.AutomationId="LibraryHealthTabOverview" />
-                        <Button Classes="segItem" Classes.active="{Binding IsLibraryHealthReviewTab}"
-                                Command="{Binding ShowLibraryHealthReviewTabCommand}" AutomationProperties.AutomationId="LibraryHealthTabReview">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="Review" />
-                                <Border CornerRadius="{StaticResource PbRadiusChip}" Padding="6,1" Background="{DynamicResource PbAccentSoftBrush}" IsVisible="{Binding NeedsReview.HasPendingItems}">
-                                    <TextBlock Text="{Binding NeedsReview.PendingCountLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbAccentTextBrush}" />
-                                </Border>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="segItem" Classes.active="{Binding IsLibraryHealthFilesTab}"
-                                Command="{Binding ShowLibraryHealthFilesTabCommand}" AutomationProperties.AutomationId="LibraryHealthTabFiles">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="Files" />
-                                <Border CornerRadius="{StaticResource PbRadiusChip}" Padding="6,1" Background="{DynamicResource PbBadgeSoftBrush}" IsVisible="{Binding HasMissingFileItems}">
-                                    <TextBlock Text="{Binding MissingFileItems.Count}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbBadgeBrush}" />
-                                </Border>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
 
-                    <StackPanel Margin="14" Spacing="12">
+                    <Grid ColumnDefinitions="260,*">
+                        <Border Grid.Column="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,1,0">
+                            <ScrollViewer MaxHeight="640">
+                                <StackPanel Margin="0,6" AutomationProperties.Name="Library Health categories">
+                                    <Button Classes="prefNavItem" Classes.active="{Binding HealthOverviewRow.IsSelected}"
+                                            Command="{Binding SelectHealthCategoryCommand}" CommandParameter="{Binding HealthOverviewRow}"
+                                            AutomationProperties.AutomationId="LibraryHealthTabOverview">
+                                        <TextBlock Text="Overview" />
+                                    </Button>
+                                    <TextBlock Classes="pbTextOverline" Text="DECIDE" Margin="14,14,0,4" />
+                                    <ItemsControl ItemsSource="{Binding HealthDecideRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HealthCategoryRow">
+                                                <Button Classes="prefNavItem" Classes.active="{Binding IsSelected}"
+                                                        Command="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).SelectHealthCategoryCommand}" CommandParameter="{Binding}">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1" Classes="statusBadge accent" IsVisible="{Binding HasCount}">
+                                                            <TextBlock Text="{Binding CountText}" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="pbTextOverline" Text="FILES" Margin="14,14,0,4" />
+                                    <ItemsControl ItemsSource="{Binding HealthFileRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HealthCategoryRow">
+                                                <Button Classes="prefNavItem" Classes.active="{Binding IsSelected}"
+                                                        Command="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).SelectHealthCategoryCommand}" CommandParameter="{Binding}">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1" Classes="statusBadge accent" IsVisible="{Binding HasCount}">
+                                                            <TextBlock Text="{Binding CountText}" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                    <StackPanel Margin="14" Spacing="12" IsVisible="{Binding IsLibraryHealthOverviewTab}">
                         <Grid ColumnDefinitions="*,*,*,*">
                             <Border Grid.Column="0" Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="12,10" Margin="0,0,6,0">
                                 <StackPanel Spacing="8">
@@ -673,7 +697,7 @@
                         </StackPanel>
                         <controls:BusyIndicator Job="{Binding CurrentLibraryHealthJob}" IsVisible="{Binding IsVerifyingLibraryHealth}" />
 
-                        <pref:SettingsRow Icon="Warning" Title="Confirm missing after this many checks"
+                        <pref:SettingsRow Tag="row.library.confirm-missing-after-this-many-checks" Icon="Warning" Title="Confirm missing after this many checks"
                                            Description="How many consecutive Verify passes a file must be missing for before it's eligible for Remove All Confirmed Missing or unattended auto-remove during Scan.">
                             <pref:SettingsRow.SettingsContent>
                                 <TextBox Text="{Binding LibraryHealthConfirmedMissingThreshold}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="1" beh:TextSpinner.Maximum="5" Width="120"
@@ -759,7 +783,8 @@
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Margin="14,10,14,14" IsVisible="{Binding IsLibraryHealthReviewTab}">
+                    <StackPanel Margin="14,10,14,14">
+                        <Panel IsVisible="{Binding LibraryHealthSections.Duplicates.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthDuplicates">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -794,6 +819,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.SeriesConflicts.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthSeriesConflicts">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -826,6 +853,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.ContentType.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthContentType">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -864,6 +893,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.ContentType.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" IsVisible="{Binding NeedsReview.HasAutoClassifiedItems}" Tag="library.healthAutoClassified">
                             <StackPanel Spacing="8">
                                 <Button Classes="sideItemButton" HorizontalContentAlignment="Stretch"
@@ -881,6 +912,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.Proposals.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthProposals">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -960,6 +993,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.AdPages.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthAdPages">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -993,6 +1028,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.ReportedPages.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthReportedPages">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1020,6 +1057,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.SimilarSeries.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthSimilarSeries">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1053,7 +1092,9 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
 
+                        <Panel IsVisible="{Binding LibraryHealthSections.Publishers.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthPublishers">
                             <StackPanel Spacing="8" DataContext="{Binding PublisherGaps}" x:DataType="vm:PublisherGapsViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1149,6 +1190,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.ReadingLists.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthReadingLists">
                             <StackPanel Spacing="8" DataContext="{Binding ReadingListRepair}" x:DataType="vm:ReadingListRepairViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1221,6 +1264,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.CollectionGaps.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthCollectionGaps">
                             <StackPanel Spacing="8" DataContext="{Binding CollectionGaps}" x:DataType="vm:CollectionGapsViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1276,7 +1321,9 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
 
+                        <Panel IsVisible="{Binding LibraryHealthSections.BookDuplicates.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthBookDuplicates">
                             <StackPanel Spacing="8" DataContext="{Binding BookDuplicates}" x:DataType="vm:BookDuplicatesViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1339,7 +1386,9 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
 
+                        <Panel IsVisible="{Binding LibraryHealthSections.ChapterAlignment.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthChapterAlignment">
                             <StackPanel Spacing="8" DataContext="{Binding ChapterAlignment}" x:DataType="vm:ChapterAlignmentViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1398,7 +1447,9 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
 
+                        <Panel IsVisible="{Binding LibraryHealthSections.MetadataConsistency.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthMetadataConsistency">
                             <StackPanel Spacing="8" DataContext="{Binding MetadataConsistency}" x:DataType="vm:MetadataConsistencyViewModel">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1449,9 +1500,11 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
                     </StackPanel>
 
-                    <StackPanel Margin="14,10,14,14" IsVisible="{Binding IsLibraryHealthFilesTab}">
+                    <StackPanel Margin="14,10,14,14">
+                        <Panel IsVisible="{Binding LibraryHealthSections.Missing.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthMissing">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1504,6 +1557,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.EmptyRows.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthEmptyRows">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1555,6 +1610,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.RecentlyRemoved.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,4" Tag="library.healthRecentlyRemoved">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1583,6 +1640,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
+                        <Panel IsVisible="{Binding LibraryHealthSections.LeftoverFiles.IsSelected}">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,4" Tag="library.healthLeftoverFiles">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -1629,12 +1688,16 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </Panel>
                     </StackPanel>
+                        </StackPanel>
+                    </Grid>
 
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="0" Tag="library.relatedSeries">
+            <Border Classes="card" Padding="0" Tag="library.relatedSeries"
+                    IsVisible="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=scanning}">
                 <StackPanel>
                     <Border Classes="groupHeader">
                         <StackPanel>
@@ -1643,7 +1706,7 @@
                         </StackPanel>
                     </Border>
                     <StackPanel Margin="14" Spacing="4">
-                        <pref:SettingsRow Icon="Link" Title="Find related series automatically"
+                        <pref:SettingsRow Tag="row.library.find-related-series-automatically" Icon="Link" Title="Find related series automatically"
                                            Description="Links later volumes, annuals, team-ups and event tie-ins, and suggests other related series. Relations you made yourself are never changed.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding FindRelatedSeriesAutomatically}" OnContent="{x:Null}" OffContent="{x:Null}"
@@ -1654,7 +1717,8 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="0" Tag="library.scanning">
+            <Border Classes="card" Padding="0" Tag="library.scanning"
+                    IsVisible="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=scanning}">
                 <StackPanel>
                     <Border Classes="groupHeader">
                         <StackPanel>
@@ -1663,14 +1727,14 @@
                         </StackPanel>
                     </Border>
                     <StackPanel Margin="14" Spacing="4">
-                        <pref:SettingsRow Icon="Delete" Title="Automatically remove confirmed-missing files during Scan"
+                        <pref:SettingsRow Tag="row.library.automatically-remove-confirmed-missing-files-dur" Icon="Delete" Title="Automatically remove confirmed-missing files during Scan"
                                            Description="After a Scan Now, removes files missing on two consecutive checks without a confirmation dialog. Empty or unreadable archive checks remain in Verify Now.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding AutoRemoveMissingOnScan}" OnContent="{x:Null}" OffContent="{x:Null}"
                                               AutomationProperties.AutomationId="AutoRemoveMissingOnScanCheckBox" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                        <pref:SettingsRow Icon="Dismiss" Title="Don't re-add files that were manually removed"
+                        <pref:SettingsRow Tag="row.library.don-t-re-add-files-that-were-manually-removed" Icon="Dismiss" Title="Don't re-add files that were manually removed"
                                            Description="Files you remove from the library (from anywhere in the app) are remembered and skipped on future scans, so they won't silently come back.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding DontReimportRemovedFiles}" OnContent="{x:Null}" OffContent="{x:Null}"
@@ -1686,7 +1750,30 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="0" Tag="library.comicFolders">
+            <Border Classes="card" Padding="14" IsVisible="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=folders}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="pbTextTitle" Text="Library health" />
+                            <Border Classes="statusBadge accent" IsVisible="{Binding NeedsReview.HasPendingItems}">
+                                <TextBlock Text="{Binding NeedsReview.PendingCountLabel, StringFormat='{}{0} to review'}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}"
+                                   Text="Missing files, duplicates, series conflicts, content types and metadata proposals have their own tab." />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="primary" Command="{Binding ShowLibraryHealthTabCommand}" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="LibraryOpenHealthButton">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Open Library Health" />
+                            <fi:SymbolIcon Symbol="ChevronRight" FontSize="{StaticResource PbIconSizeXs}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <Border Classes="card" Padding="0" Tag="library.comicFolders"
+                    IsVisible="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=folders}">
                 <StackPanel>
                     <Border Classes="groupHeader">
                         <Grid ColumnDefinitions="*,Auto">
@@ -1820,7 +1907,8 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="0" Tag="library.bookFolders">
+            <Border Classes="card" Padding="0" Tag="library.bookFolders"
+                    IsVisible="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=folders}">
                 <StackPanel>
                     <Border Classes="groupHeader">
                         <Grid ColumnDefinitions="*,Auto">
@@ -1907,7 +1995,8 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="0" Tag="library.migration">
+            <Border Classes="card" Padding="0" Tag="library.migration"
+                    IsVisible="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=folders}">
                 <StackPanel>
                     <Border Classes="groupHeader">
                         <TextBlock Text="Migrate from ComicRack CE" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
@@ -1927,7 +2016,8 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="0" Tag="library.virtualTags">
+            <Border Classes="card" Padding="0" Tag="library.virtualTags"
+                    IsVisible="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=tags}">
                 <StackPanel>
                     <Border Classes="groupHeader">
                         <TextBlock Text="Virtual Tags" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />

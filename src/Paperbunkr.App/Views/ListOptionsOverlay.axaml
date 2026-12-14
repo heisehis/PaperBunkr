@@ -93,10 +93,22 @@
                     </Grid>
                 </StackPanel>
 
-                <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsTilesTab}">
+                <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto" IsVisible="{Binding IsTilesTab}">
+                    <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Width="140" Margin="14,0,0,0" VerticalAlignment="Top" Classes="card" Padding="8">
+                        <StackPanel Spacing="6">
+                            <Border Height="130" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface3Brush}" />
+                            <ItemsControl ItemsSource="{Binding TilePreviewLines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                     <TextBlock Classes="hint" Margin="0,0,0,8"
                                Text="The text beside each cover in the Tiles style. Title is the first line; everything else shares the second." />
-                    <ListBox Grid.Row="1" Classes="optionList" Height="290" ItemsSource="{Binding TileElements}"
+                    <ListBox Grid.Row="1" Grid.Column="0" Classes="optionList" Height="290" ItemsSource="{Binding TileElements}"
                              AutomationProperties.Name="Tile text" AutomationProperties.AutomationId="ListOptionsTileElements">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:TileElementOption">
@@ -104,7 +116,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <Button Grid.Row="2" Classes="ghost" Content="Default" HorizontalAlignment="Left" Margin="0,10,0,0"
+                    <Button Grid.Row="2" Grid.Column="0" Classes="ghost" Content="Default" HorizontalAlignment="Left" Margin="0,10,0,0"
                             Command="{Binding ResetTileElementsCommand}" AutomationProperties.AutomationId="ListOptionsTilesDefault" />
                 </Grid>
 

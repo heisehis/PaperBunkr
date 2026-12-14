@@ -120,9 +120,9 @@ public partial class PreferencesScreen : UserControl
 
         target.BringIntoView();
 
-        if (target is Border border && Paperbunkr.App.Theming.Motion.MotionPolicy.AllowsMotion(Paperbunkr.App.Theming.Motion.MotionRole.Reveal))
+        if (Paperbunkr.App.Theming.Motion.MotionPolicy.AllowsMotion(Paperbunkr.App.Theming.Motion.MotionRole.Reveal))
         {
-            Pulse(border);
+            Pulse(target);
         }
     }
 

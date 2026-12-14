@@ -119,7 +119,7 @@ public class SmartTemplateGalleryTests : IDisposable
         Assert.Equal(2, list.RootGroup.Conditions.Count);
         Assert.False(vm.Gallery.IsOpen);
         Assert.Equal("Almost finished", vm.ListName);
-        Assert.True(vm.CanSaveList);
+        Assert.True(vm.CanEditRules);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Paperbunkr.Data;
 using Paperbunkr.Data.ComicVine;
 using Paperbunkr.Data.Entities;
@@ -68,10 +69,22 @@ public sealed class EntityProfileCompletion
         using var context = _contextFactory();
         var entity = Find(context, kind, entityId);
         DateTime now = _utcNow();
-        if (entity is null || !IsDue(entity, now))
+        if (entity is null)
         {
             return EntityProfileOutcome.NotDue;
         }
+
+        var state = context.EntityPageStates.AsNoTracking().FirstOrDefault(s => s.Kind == kind && s.EntityId == entityId);
+        bool factsMissing = entity.ImageCheckedAt is not null && state?.FactsCheckedAt is null
+            && context.ComicMetadataExternalIds.Any(e => e.EntityKind == kind && e.EntityId == entityId);
+        factsMissing |= context.EntityFacts.Any(f => f.Kind == kind && f.EntityId == entityId && f.FactKind == EntityFactKind.Debut && f.Detail == null);
+        if (!IsDue(entity, now) && !factsMissing)
+        {
+            return EntityProfileOutcome.NotDue;
+        }
+
+        var edited = state?.Edited ?? EntityEditedFields.None;
+        var facts = new List<ProfileFact>();
 
         var ids = context.ComicMetadataExternalIds
             .Where(e => e.EntityKind == kind && e.EntityId == entityId)
@@ -144,17 +157,25 @@ public sealed class EntityProfileCompletion
                 continue;
             }
 
+            if (profile.Facts is { } found) facts.AddRange(found);
+            if (profile.ComicVineId is int comicVineId && !ids.Any(i => i.Provider == ComicProvider.ComicVine))
+            {
+                ComicMetadataExternalIdSync.AttachEntityId(context, kind, ComicProvider.ComicVine, entityId, comicVineId);
+                ids.Add(new { Provider = ComicProvider.ComicVine, ExternalId = comicVineId.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+                changed = true;
+            }
+
             if (!descriptionFilled && profile.Description is { } description)
             {
                 descriptionFilled = true;
-                if (entity.Description != description) { entity.Description = description; changed = true; }
+                if (!edited.HasFlag(EntityEditedFields.Description) && entity.Description != description) { entity.Description = description; changed = true; }
             }
 
             if (!aliasesFilled && profile.Aliases.Count > 0)
             {
                 aliasesFilled = true;
                 string aliases = string.Join(", ", profile.Aliases);
-                if (entity.Aliases != aliases)
+                if (!edited.HasFlag(EntityEditedFields.Aliases) && entity.Aliases != aliases)
                 {
                     entity.Aliases = aliases;
                     changed = true;
@@ -164,7 +185,6 @@ public sealed class EntityProfileCompletion
             if (imageFilled || profile.ImageUrl is not { } url)
             {
                 answered = true;
-                if (imageFilled && descriptionFilled && aliasesFilled) break;
                 continue;
             }
 
@@ -191,12 +211,17 @@ public sealed class EntityProfileCompletion
             entity.ImageUrl = url;
             entity.ImageSource = entity.CustomImagePath is not null ? EntityImageSource.Custom : attempt.Source;
             changed = true;
-            if (descriptionFilled && aliasesFilled) break;
+        }
+
+        if (EntityFactStore.Save(context, kind, entityId, facts))
+        {
+            changed = true;
         }
 
         if (answered && !failed)
         {
             entity.ImageCheckedAt = now;
+            EntityIdentity.State(context, kind, entityId).FactsCheckedAt = now;
             changed = true;
         }
 

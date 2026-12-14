@@ -352,6 +352,7 @@ public class ReadingGalleryAndPathTests : IDisposable
         int list = List("L", null, missing);
         var screen = NewScreen();
         screen.LoadReadingList(list);
+        screen.List.RequestReview = null;
 
         screen.List.Rows[0].LinkCommand.Execute(null);
         Assert.True(screen.List.IsDrawerOpen);

@@ -47,6 +47,11 @@ public partial class LibraryScreen : UserControl
         AttachDetailsHeaderDrag();
         _libraryInput = new AttachedInputRegistration(this, InputScope.Library, OnLibraryInputAction, service: InputServiceLocator.Current, focusRoot: () => this);
         AddHandler(TextInputEvent, OnLibraryScreenTextInput, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnPeekEscape, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnSpaceDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, OnSpaceUp, RoutingStrategies.Tunnel);
+        AttachedToVisualTree += (_, _) => ShowKeyHints();
+        DataContextChanged += (_, _) => WatchForGlide();
         Toolbar.FocusGridRequested += (_, _) => FocusFirstGridItem();
         DataContextChanged += OnDataContextChanged;
         ApplySelectionCheckboxSetting();
@@ -156,6 +161,7 @@ public partial class LibraryScreen : UserControl
     {
         UpdatePinnedGroupHeader();
         ReportBannerScroll(e);
+        UpdateSlimResume(e);
 
         if (DataContext is not LibraryScreenViewModel vm || !vm.ShowAlphabetIndex || e.Source is not ScrollViewer scrollViewer)
         {
@@ -357,6 +363,46 @@ public partial class LibraryScreen : UserControl
                 Toolbar.FocusSearchBox();
                 e.Handled = true;
                 return;
+            case InputActionIds.LibraryCommandBox:
+                vm.OpenCommandBoxCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case InputActionIds.LibraryReadFocused:
+                ScreenInput.Deferred(() => vm.ReadFocusedCommand.Execute(null));
+                e.Handled = true;
+                return;
+            case InputActionIds.LibraryMarkFocusedRead:
+                ScreenInput.Deferred(() => vm.MarkFocusedReadCommand.Execute(null));
+                e.Handled = true;
+                return;
+            case InputActionIds.LibrarySelectFocused:
+                vm.SelectFocusedCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case InputActionIds.LibraryToggleStage:
+                vm.ToggleStageCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case InputActionIds.LibraryCoverSize:
+                vm.ToggleCoverSizeCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case InputActionIds.LibraryNewsprint:
+                vm.ToggleNewsprintCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case InputActionIds.LibraryShortcutSheet:
+                vm.ShowShortcutSheetCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case InputActionIds.LibraryPeek:
+                vm.TogglePeekCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case InputActionIds.LibrarySurprise:
+                vm.SurpriseMeCommand.Execute(null);
+                e.Handled = true;
+                return;
             case InputActionIds.ToggleLibraryPreview:
                 vm.ToggleLibraryPreviewPanelCommand.Execute(null);
                 e.Handled = true;
@@ -444,6 +490,107 @@ public partial class LibraryScreen : UserControl
         }
     }
 
+    private const double SlimResumeOffset = 280;
+
+    private void UpdateSlimResume(ScrollChangedEventArgs e)
+    {
+        if (e.Source is not ScrollViewer viewer || DataContext is not LibraryScreenViewModel vm
+            || viewer.Content is not Panel host || !host.Children.OfType<LibraryContinueStrip>().Any())
+        {
+            return;
+        }
+
+        SlimResume.IsVisible = vm.ShowContinueStrip && viewer.Offset.Y > SlimResumeOffset;
+    }
+
+    private bool TryFocusStage()
+    {
+        var hero = this.GetVisualDescendants().OfType<LibraryContinueStrip>()
+            .Where(strip => strip.IsEffectivelyVisible)
+            .SelectMany(strip => strip.GetVisualDescendants().OfType<Button>())
+            .FirstOrDefault(button => button.Classes.Contains("clickCard") && button.IsEffectivelyVisible);
+        if (hero is null)
+        {
+            return false;
+        }
+
+        hero.Focus(NavigationMethod.Directional);
+        FocusReclaimer.BringIntoViewWithRing(hero);
+        return true;
+    }
+
+    private static bool s_hintsShown;
+
+    private void ShowKeyHints()
+    {
+        if (s_hintsShown)
+        {
+            return;
+        }
+
+        s_hintsShown = true;
+        KeyHints.IsVisible = true;
+        DispatcherTimer.RunOnce(() => KeyHints.IsVisible = false, TimeSpan.FromSeconds(8));
+    }
+
+    private LibraryScreenViewModel? _glideSource;
+
+    private void WatchForGlide()
+    {
+        if (_glideSource is not null)
+        {
+            _glideSource.PropertyChanged -= OnGlideTrigger;
+        }
+
+        _glideSource = DataContext as LibraryScreenViewModel;
+        if (_glideSource is not null)
+        {
+            _glideSource.PropertyChanged += OnGlideTrigger;
+        }
+    }
+
+    private void OnGlideTrigger(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(LibraryScreenViewModel.ActiveLens) or nameof(LibraryScreenViewModel.ResultSummary)
+            or nameof(LibraryScreenViewModel.ActiveSortLabel) or nameof(LibraryScreenViewModel.GridDensity))
+        {
+            CardGlide.Arm(this);
+        }
+    }
+
+    private static Button? CardFrom(object? source) =>
+        source is Button button && button.Classes.Contains("card") && button.DataContext is IssueListRow or SeriesCardSample ? button : null;
+
+    private void OnSpaceDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Space || e.KeyModifiers != KeyModifiers.None || CardFrom(e.Source) is not { } card
+            || DataContext is not LibraryScreenViewModel vm)
+        {
+            return;
+        }
+
+        vm.PeekAt(card.DataContext);
+        e.Handled = true;
+    }
+
+    private void OnSpaceUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Space && DataContext is LibraryScreenViewModel { IsPeeking: true } vm)
+        {
+            vm.ClosePeekCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void OnPeekEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && DataContext is LibraryScreenViewModel { IsPeeking: true } vm)
+        {
+            vm.ClosePeekCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
     private bool HandleTypeAhead(char typedChar, object? source)
     {
         if (DataContext is not LibraryScreenViewModel vm || source is not Control control ||
@@ -516,7 +663,7 @@ public partial class LibraryScreen : UserControl
             return;
         }
 
-        if ((item is IssueListRow or SeriesCardSample) && (e.Key == Key.Enter || e.Key == Key.Space))
+        if ((item is IssueListRow or SeriesCardSample) && e.Key == Key.Enter)
         {
             OpenCard(item);
             e.Handled = true;
@@ -661,15 +808,28 @@ public partial class LibraryScreen : UserControl
         }
 
         bool arrow = e.Key is Key.Left or Key.Right or Key.Up or Key.Down;
+        if (e.Key == Key.Down && e.KeyModifiers == KeyModifiers.None && e.Source is Button stage && stage.Classes.Contains("clickCard")
+            && stage.FindAncestorOfType<LibraryContinueStrip>() is not null)
+        {
+            FocusFirstGridItem();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Source is Button { DataContext: IssueListRow or SeriesCardSample } button && button.Classes.Contains("card"))
         {
-            if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Enter or Key.Space)
+            if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Enter)
             {
                 OnCardKeyDown(button, e);
             }
             else if (arrow)
             {
                 OnCardKeyDown(button, e);
+                if (!e.Handled && e.KeyModifiers == KeyModifiers.None && e.Key == Key.Up && TryFocusStage())
+                {
+                    e.Handled = true;
+                }
+
                 if (!e.Handled && e.KeyModifiers == KeyModifiers.None)
                 {
                     e.Handled = FocusReclaimer.TryMoveDirectionally(this, e);
@@ -689,6 +849,11 @@ public partial class LibraryScreen : UserControl
 
     private void OnCoverPointerEntered(object? sender, PointerEventArgs e)
     {
+        if (sender is Border { DataContext: SeriesCardSample fanned })
+        {
+            fanned.IsFanned = true;
+        }
+
         if (sender is not Border coverBorder || ResolvePeekRow(coverBorder.DataContext) is not { } row)
         {
             return;

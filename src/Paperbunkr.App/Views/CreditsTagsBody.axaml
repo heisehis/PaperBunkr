@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:sys="using:System"
+             x:Class="Paperbunkr.App.Views.CreditsTagsBody"
+             x:DataType="vm:DetailBandViewModel"
+             x:Name="Root"
+             ClipToBounds="False"
+             controls:ContextMenuHost.Provider="{Binding}">
+
+    <StackPanel Spacing="16" DataContext="{Binding Panel}" x:DataType="vm:CreditsTagsViewModel">
+        <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasTags}">
+            <Border Classes="segGroup" Margin="0,0,8,4" IsVisible="{Binding HasWeights}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="segItem" Classes.active="{Binding IsFilterAll}" Content="All"
+                            Command="{Binding SetFilterCommand}" CommandParameter="Unset" />
+                    <Button Classes="segItem" Classes.active="{Binding IsFilterRecurrent}" Content="Recurrent+"
+                            Command="{Binding SetFilterCommand}" CommandParameter="Recurrent" />
+                    <Button Classes="segItem" Classes.active="{Binding IsFilterDefining}" Content="Defining+"
+                            Command="{Binding SetFilterCommand}" CommandParameter="Defining" />
+                    <Button Classes="segItem" Classes.active="{Binding IsFilterCore}" Content="Core"
+                            Command="{Binding SetFilterCommand}" CommandParameter="Core" />
+                </StackPanel>
+            </Border>
+            <Button Classes="filterChip" Classes.active="{Binding ShowSpoilers}" Content="{Binding SpoilerLabel}" Margin="0,0,8,4"
+                    Command="{Binding ToggleSpoilersCommand}" IsVisible="{Binding HasSpoilers}"
+                    AutomationProperties.AutomationId="DetailSpoilerToggle" />
+        </WrapPanel>
+
+        <StackPanel x:Name="CreditsBlock">
+        <StackPanel Spacing="4" IsVisible="{Binding HasCredits}">
+            <TextBlock Classes="pbTextOverline" Text="CREDITS" />
+            <ItemsControl ItemsSource="{Binding AllCredits}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><controls:MasonryPanel MinColumnWidth="260" Gap="8" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CreditLine">
+                        <Grid ColumnDefinitions="80,*">
+                            <TextBlock Classes="pbTextMeta" Text="{Binding Label}" Margin="0,4,0,0" VerticalAlignment="Top" />
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Chips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip /></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        </StackPanel>
+
+            <ItemsControl ItemsSource="{Binding Categories}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><controls:MasonryPanel MinColumnWidth="260" MaxColumns="3" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TagCategoryBlock">
+                        <StackPanel Spacing="4" Margin="0,0,0,4">
+                            <TextBlock Classes="pbTextOverline" Text="{Binding Title}" />
+                            <ItemsControl ItemsSource="{Binding Chips}" IsVisible="{Binding HasChips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip ShowParent="{Binding HasParent}" /></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding SubGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TagSubGroup">
+                                        <Border Margin="0,4,0,0" Padding="8,0,0,0" BorderThickness="2,0,0,0" BorderBrush="{DynamicResource PbBorderBrush}">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding Title}" />
+                                                <ItemsControl ItemsSource="{Binding Chips}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip ShowParent="{Binding HasParent}" /></DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl ItemsSource="{Binding EntityBlocks}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><controls:MasonryPanel MinColumnWidth="260" MaxColumns="3" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TagCategoryBlock">
+                        <StackPanel Spacing="4" Margin="0,0,0,4">
+                            <TextBlock Classes="pbTextOverline" Text="{Binding Title}" />
+                            <ItemsControl ItemsSource="{Binding Chips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip /></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasMoreEntities}">
+            <Button Classes="moreLink" Content="{Binding MoreEntitiesLabel}" Command="{Binding ShowEveryEntityCommand}" />
+        </WrapPanel>
+
+        <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasHiddenTags}">
+            <ItemsControl ItemsSource="{Binding HiddenTags}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="moreLink" Content="{Binding HiddenLabel}" Command="{Binding ToggleHiddenCommand}" />
+        </WrapPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding #Root.((vm:DetailBandViewModel)DataContext).HasVirtualTags}">
+            <TextBlock Classes="pbTextOverline" Text="VIRTUAL TAGS" />
+            <ItemsControl ItemsSource="{Binding #Root.((vm:DetailBandViewModel)DataContext).VirtualTags}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="sys:String">
+                        <Border Classes="pbChip" Margin="0,0,4,4" BorderBrush="{DynamicResource PbAccentBrush}" Background="{DynamicResource PbAccentSoftBrush}">
+                            <TextBlock Text="{Binding}" Classes="pbTextMeta" Foreground="{DynamicResource PbAccentTextBrush}" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

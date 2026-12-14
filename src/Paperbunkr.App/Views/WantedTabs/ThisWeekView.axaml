@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:tabs="using:Paperbunkr.App.Views.WantedTabs"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
@@ -11,53 +13,17 @@
 
     <UserControl.DataTemplates>
         <DataTemplate DataType="vm:ReleaseRowViewModel" x:DataType="vm:ReleaseRowViewModel">
-            <StackPanel Width="124" Spacing="4" Margin="0,0,16,16">
-                <Panel>
-                    <Border Width="124" Height="186" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface2Brush}">
-                        <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
-                    </Border>
-                    <Border Classes="pbChip" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" IsVisible="{Binding HasStatus}"
-                            Background="{DynamicResource PbChromeBrush}">
-                        <StackPanel Orientation="Horizontal" Spacing="4"><fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbSuccessBrush}" IsVisible="{Binding ShowOwnedMark}" VerticalAlignment="Center" /><TextBlock Text="{Binding StatusText}" FontSize="10" Foreground="{DynamicResource PbAccentBrush}" VerticalAlignment="Center" /></StackPanel>
-                    </Border>
-                    <Border Classes="pbChip" Padding="8,1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" IsVisible="{Binding IsNewNumberOne}"
-                            Background="{DynamicResource PbBadgeBrush}" ToolTip.Tip="A new #1">
-                        <TextBlock Text="#1" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbBadgeTextBrush}" />
-                    </Border>
-                    <Border Classes="pbChip" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4" IsVisible="{Binding IsOnMetronPullList}"
-                            Background="{DynamicResource PbChromeBrush}" ToolTip.Tip="On your Metron pull list">
-                        <TextBlock Text="Metron" FontSize="10" Foreground="{DynamicResource PbAccentTextBrush}" />
-                    </Border>
-                </Panel>
-                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" MaxHeight="34"
-                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
-                <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis"
-                           IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2,0,0">
-                    <Button Grid.Column="0" Classes="primary" Content="Request" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            IsVisible="{Binding PrimaryIsRequest}"
-                            AutomationProperties.Name="{Binding Title, StringFormat='Request {0}'}"
-                            Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).RequestReleaseCommand}" CommandParameter="{Binding}" />
-                    <Button Grid.Column="0" Classes="ghost" Content="Follow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            IsVisible="{Binding PrimaryIsFollow}"
-                            AutomationProperties.Name="{Binding Title, StringFormat='Follow the series of {0}'}"
-                            Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).FollowReleaseSeriesCommand}" CommandParameter="{Binding}" />
-                    <Button Grid.Column="1" Classes="iconButton" Click="OnMoreClick"
-                            AutomationProperties.Name="{Binding Title, StringFormat='More actions for {0}'}">
-                        <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
-                    </Button>
-                </Grid>
-            </StackPanel>
+            <tabs:ReleaseTile />
         </DataTemplate>
     </UserControl.DataTemplates>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24,16,24,32" MaxWidth="1100" HorizontalAlignment="Stretch" Spacing="24">
+        <StackPanel Margin="24,16,24,32" HorizontalAlignment="Stretch" Spacing="24">
 
             <Border Classes="card" IsVisible="{Binding ShowMetronCard}" AutomationProperties.AutomationId="WantedConnectMetronCard">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                    <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource PbRadius}" Background="{DynamicResource PbAccentSoftBrush}" VerticalAlignment="Top">
-                        <fi:SymbolIcon Symbol="PlugConnected" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbAccentBrush}"
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{DynamicResource PbRadius}" Background="{DynamicResource PbAccentSoftBrush}" VerticalAlignment="Top">
+                        <fi:SymbolIcon Symbol="PlugConnected" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="4">
@@ -69,23 +35,71 @@
                 </Grid>
             </Border>
 
-            <StackPanel Spacing="12" IsVisible="{Binding ShowThisWeekContent}">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <TextBlock Grid.Column="0" Classes="pbTextSection" Text="{Binding ThisWeekPullHeading}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding ThisWeekPullMeta}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <Button Grid.Column="2" Classes="ghost sm" Content="See all" IsVisible="{Binding HasThisWeekPull}" Command="{Binding SeeAllPullCommand}"
-                            AutomationProperties.Name="See all of this week's releases from your pull list" />
-                </Grid>
-                <ItemsControl ItemsSource="{Binding ThisWeekPull}" IsVisible="{Binding HasThisWeekPull}" AutomationProperties.Name="This week's releases from your pull list">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" IsVisible="{Binding ShowNoPullThisWeek}"
-                           Text="Nothing from your pull list comes out this week." />
-                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" IsVisible="{Binding ShowFollowSomething}"
-                           Text="Follow series to build your pull list. New #1s below are a good place to start, or follow a series from Releases." />
-            </StackPanel>
+            <Border Classes="wantStage" IsVisible="{Binding ShowThisWeekContent}" AutomationProperties.AutomationId="WantedStage">
+                <Panel>
+                    <Border Classes="wantStageWash" />
+                    <Border Classes="wantStageGlow" />
+                    <StackPanel Margin="20,16,20,20" Spacing="12">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                <TextBlock Classes="pbTextHeading wantDisplay" Text="{Binding StageDay}" VerticalAlignment="Center" />
+                                <TextBlock Classes="pbTextHeading wantDisplay" Text="{Binding StageDate}" Foreground="{DynamicResource PbBadgeBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Classes="pbTextMeta" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" Text="{Binding StageLabel}" />
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding StageMeta}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Classes="pbTextMeta" Text="{Binding StageSub}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button Classes="secondary" Command="{Binding CopyPullSheetCommand}" IsVisible="{Binding HasThisWeekOrderBy}"
+                                        AutomationProperties.Name="Copy the pull sheet for your comic shop">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <fi:SymbolIcon Symbol="Copy" FontSize="{StaticResource PbIconSizeXs}" />
+                                        <TextBlock Text="Copy pull sheet" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="secondary" Command="{Binding SeeAllPullCommand}" AutomationProperties.Name="Open this week in Releases">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <fi:SymbolIcon Symbol="Calendar" FontSize="{StaticResource PbIconSizeXs}" />
+                                        <TextBlock Text="Open in Releases" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding StageDays}" AutomationProperties.Name="Pull list releases by day">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StageDayViewModel">
+                                    <Border Classes="wantDay" Classes.today="{Binding IsToday}" Classes.past="{Binding IsPast}" Margin="0,0,4,0">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="pbTextOverline" Text="{Binding Label}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="pbTextCaption" FontWeight="SemiBold" Foreground="{DynamicResource PbBadgeBrush}" Text="{Binding Count}"
+                                                       IsVisible="{Binding HasCount}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <ItemsControl ItemsSource="{Binding ThisWeekPull}" IsVisible="{Binding HasThisWeekPull}" Margin="0,8,0,0"
+                                      AutomationProperties.Name="This week's releases from your pull list">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <controls:EmptyState IsVisible="{Binding ShowNoPullThisWeek}" Kind="Calendar" Title="A quiet week"
+                                             Reason="Nothing from your pull list comes out this week." />
+                        <controls:EmptyState IsVisible="{Binding ShowFollowSomething}" Kind="Stack" Title="Your pull list is empty"
+                                             Reason="Follow series to build your pull list. New #1s below are a good place to start, or follow a series from Releases."
+                                             ActionText="Track a series" ActionCommand="{Binding GoPullListCommand}" />
+                    </StackPanel>
+                </Panel>
+            </Border>
 
             <StackPanel Spacing="12" IsVisible="{Binding HasThisWeekNumberOnes}">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
@@ -101,63 +115,78 @@
                 </ItemsControl>
             </StackPanel>
 
-            <Border Classes="card" IsVisible="{Binding HasThisWeekOrderBy}">
-                <StackPanel Spacing="8">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Classes="pbTextSection" Text="Order by" />
-                            <TextBlock Classes="pbTextMeta" Text="Final order cutoffs in the next 7 days, for your pull list" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Center" Command="{Binding CopyPullSheetCommand}"
-                                AutomationProperties.Name="Copy the pull sheet for your comic shop">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <fi:SymbolIcon Symbol="Copy" FontSize="{StaticResource PbIconSizeXs}" />
-                                <TextBlock Text="Copy pull sheet" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+                <Border Grid.Column="0" Classes="card" VerticalAlignment="Top" IsVisible="{Binding HasThisWeekOrderBy}">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Classes="pbTextSection" Text="Order by" />
+                                <TextBlock Classes="pbTextMeta" Text="Final order cutoffs in the next 7 days, for your pull list" TextWrapping="Wrap" />
                             </StackPanel>
-                        </Button>
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding ThisWeekOrderBy}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:OrderRowViewModel">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Classes="pbTextBody" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Classes="pbTextMeta" Text="{Binding Publisher}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding OrderByText}" VerticalAlignment="Center" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
+                            <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Center" Command="{Binding CopyPullSheetCommand}"
+                                    AutomationProperties.Name="Copy the pull sheet for your comic shop">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <fi:SymbolIcon Symbol="Copy" FontSize="{StaticResource PbIconSizeXs}" />
+                                    <TextBlock Text="Copy pull sheet" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding ThisWeekOrderBy}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:OrderRowViewModel">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,4">
+                                        <Border Grid.Column="0" Width="30" Height="45" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface2Brush}">
+                                            <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Classes="pbTextBody" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Publisher}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Classes="pbChip" Padding="8,2" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <fi:SymbolIcon Symbol="Clock" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding OrderByText}" Foreground="{DynamicResource PbTextBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
 
-            <Border Classes="card" IsVisible="{Binding HasThisWeekArrived}">
-                <StackPanel Spacing="8">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <TextBlock Grid.Column="0" Classes="pbTextSection" Text="In your library" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding ThisWeekArrivedMeta}" VerticalAlignment="Center" />
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding ThisWeekArrived}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ArrivedRowViewModel">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,4">
-                                    <Border Grid.Column="0" Width="28" Height="42" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface2Brush}">
-                                        <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Classes="pbTextBody" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Classes="pbTextMeta" Text="{Binding ArrivedText}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="2" Classes="ghost" Content="Read" VerticalAlignment="Center" IsVisible="{Binding CanRead}"
-                                            AutomationProperties.Name="{Binding Title, StringFormat='Read {0}'}"
-                                            Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).ReadArrivedRowCommand}" CommandParameter="{Binding}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
+                <Border Grid.Column="1" Classes="card" VerticalAlignment="Top" IsVisible="{Binding HasThisWeekArrived}">
+                    <StackPanel Spacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="pbTextSection" Text="In your library" />
+                            <TextBlock Classes="pbTextMeta" Text="{Binding ThisWeekArrivedMeta}" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding ThisWeekArrived}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ArrivedRowViewModel">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,4">
+                                        <Border Grid.Column="0" Width="30" Height="45" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface2Brush}">
+                                            <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Classes="pbTextBody" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding ArrivedText}" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="secondary sm" VerticalAlignment="Center" IsVisible="{Binding CanRead}"
+                                                AutomationProperties.Name="{Binding Title, StringFormat='Read {0}'}"
+                                                Command="{Binding #Root.((vm:WantedScreenViewModel)DataContext).ReadArrivedRowCommand}" CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <fi:SymbolIcon Symbol="BookOpen" FontSize="{StaticResource PbIconSizeXs}" />
+                                                <TextBlock Text="Read" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -268,7 +268,7 @@ public sealed partial class WantedScreenViewModel
         {
             foreach (var group in OrderedGroups())
             {
-                var listed = group.Issues.Where(i => Matches(QueueFilter, i))
+                var listed = group.Issues.Where(i => Matches(QueueFilter, i) && MatchesFind(group.Name + " " + i.IssueLabel))
                     .OrderBy(i => QueueIssueViewModel.SortKey(i.IssueNumber)).ThenBy(i => i.Id).ToList();
                 group.CanBulk = listed.Any(i => i.CanEdit);
                 if (listed.Count == 0)
@@ -302,6 +302,7 @@ public sealed partial class WantedScreenViewModel
         OnPropertyChanged(nameof(HasScrapeReview));
         OnPropertyChanged(nameof(ScrapeReviewHeading));
         OnPropertyChanged(nameof(HasNoQueue));
+        OnPropertyChanged(nameof(ShowQueueEmpty));
         OnPropertyChanged(nameof(HasNoQueueMatches));
     }
 

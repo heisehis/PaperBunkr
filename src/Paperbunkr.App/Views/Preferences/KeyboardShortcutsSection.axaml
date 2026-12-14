@@ -184,7 +184,6 @@
 
     <Grid RowDefinitions="Auto,*" Margin="24,20,24,20">
         <StackPanel Grid.Row="0" Tag="shortcuts.io" Spacing="12" Margin="0,0,0,14">
-            <TextBlock Classes="pbTextHeading" Text="Keyboard Shortcuts" />
 
             <WrapPanel>
                 <Border Classes="ksSearch" Width="280" Margin="0,0,10,8">

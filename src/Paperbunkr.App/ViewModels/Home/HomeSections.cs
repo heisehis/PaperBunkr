@@ -25,9 +25,9 @@ public abstract class HomeSectionViewModel : ObservableObject
     public string HeaderAutomationId { get; }
 }
 
-public sealed class SpotlightSectionViewModel : HomeSectionViewModel
+public sealed class TodaysPicksSectionViewModel : HomeSectionViewModel
 {
-    public SpotlightSectionViewModel(HomeScreenViewModel home)
+    public TodaysPicksSectionViewModel(HomeScreenViewModel home)
         : base(home, HomeSectionKey.Spotlight, Symbol.Sparkle, "HomeSpotlightSectionHeader") { }
 }
 
@@ -55,22 +55,16 @@ public sealed class PullListThisWeekSectionViewModel : HomeSectionViewModel
         : base(home, HomeSectionKey.PullListThisWeek, Symbol.Calendar, "HomePullListThisWeekHeader") { }
 }
 
-public sealed class RecentlyAddedSectionViewModel : HomeSectionViewModel
+public sealed class JustArrivedSectionViewModel : HomeSectionViewModel
 {
-    public RecentlyAddedSectionViewModel(HomeScreenViewModel home)
+    public JustArrivedSectionViewModel(HomeScreenViewModel home)
         : base(home, HomeSectionKey.RecentlyAdded, Symbol.New, "HomeRecentlyAddedHeader") { }
 }
 
-public sealed class BookUpNextSectionViewModel : HomeSectionViewModel
+public sealed class BookShelfSectionViewModel : HomeSectionViewModel
 {
-    public BookUpNextSectionViewModel(HomeScreenViewModel home)
-        : base(home, HomeSectionKey.BookUpNext, Symbol.ArrowRight, "HomeBookUpNextHeader") { }
-}
-
-public sealed class BookRecentlyAddedSectionViewModel : HomeSectionViewModel
-{
-    public BookRecentlyAddedSectionViewModel(HomeScreenViewModel home)
-        : base(home, HomeSectionKey.BookRecentlyAdded, Symbol.New, "HomeBookRecentlyAddedHeader") { }
+    public BookShelfSectionViewModel(HomeScreenViewModel home)
+        : base(home, HomeSectionKey.BookUpNext, Symbol.Book, "HomeBookShelfHeader") { }
 }
 
 public sealed class CollectionsSectionViewModel : HomeSectionViewModel

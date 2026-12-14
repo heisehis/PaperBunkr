@@ -122,15 +122,18 @@ public class ReaderPageContextMenuBuilderTests
         {
             Assert.NotNull(entries);
             Assert.Equal(
-                new[] { "Copy Page", "Add Note…", "Clip a Region…", "Pin this page as a reference", "Save Page as PNG…", "Save Page as JPEG…", "Auto-crop this page", "Report Bad Page…" },
+                new[] { "Toggle bookmark", "Copy Page", "Set as issue cover", "Add Note…", "Clip a Region…", "Pin this page as a reference", "Save Page as PNG…", "Save Page as JPEG…", "Auto-crop this page", "Report Bad Page…" },
                 entries!.Select(e => e.Header).ToArray());
-            Assert.Same(vm.CopyPageCommand, entries[0].Command);
-            Assert.Same(vm.NoteOnThisPageCommand, entries[1].Command);
-            Assert.Same(vm.ToggleClipModeCommand, entries[2].Command);
-            Assert.Same(vm.PinCurrentPageCommand, entries[3].Command);
-            Assert.Same(vm.SavePageAsPngCommand, entries[4].Command);
-            Assert.Same(vm.SavePageAsJpegCommand, entries[5].Command);
-            Assert.Same(vm.ReportBadPageCommand, entries[7].Command);
+            Assert.Same(vm.ToggleBookmarkCommand, entries[0].Command);
+            Assert.Same(vm.CopyPageCommand, entries[1].Command);
+            Assert.Same(vm.SetCurrentPageAsIssueCoverCommand, entries[2].Command);
+            Assert.Same(vm.NoteOnThisPageCommand, entries[3].Command);
+            Assert.Same(vm.ToggleClipModeCommand, entries[4].Command);
+            Assert.Same(vm.PinCurrentPageCommand, entries[5].Command);
+            Assert.Same(vm.SavePageAsPngCommand, entries[6].Command);
+            Assert.Same(vm.SavePageAsJpegCommand, entries[7].Command);
+            Assert.Same(vm.ReportBadPageCommand, entries[9].Command);
+            Assert.Equal(new[] { "Bookmark", "Copy", "Clip", "Pin" }, entries.Where(e => e.QuickLabel is not null).Select(e => e.QuickLabel));
         }
     }
 }

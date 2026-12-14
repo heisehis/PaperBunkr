@@ -73,6 +73,17 @@
                         <fi:SymbolIcon Symbol="Dismiss" FontSize="11" />
                     </Button>
 
+                    <Grid Classes="posterActions" ColumnDefinitions="*,Auto" ColumnSpacing="6" VerticalAlignment="Bottom" Margin="8,0,8,16"
+                          IsVisible="{Binding #ThisControl.ActionText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
+                        <Button Classes="primary sm" Content="{Binding #ThisControl.ActionText}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Focusable="False"
+                                Command="{Binding #ThisControl.ActionCommand}" CommandParameter="{Binding #ThisControl.CommandParameter}"
+                                AutomationProperties.AutomationId="PosterTileAction" />
+                        <Button Grid.Column="1" Classes="iconButton sm" Focusable="False" controls:ContextMenuHost.ShowOnClick="True"
+                                AutomationProperties.Name="More" AutomationProperties.AutomationId="PosterTileMenu">
+                            <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="12" />
+                        </Button>
+                    </Grid>
+
                     <Border x:Name="ProgressTrack" VerticalAlignment="Bottom" Margin="8,0,8,8" Height="3"
                             CornerRadius="{StaticResource PbRadiusChip}" ClipToBounds="True" Background="#59000000"
                             IsVisible="{Binding #ThisControl.ShowProgress}">

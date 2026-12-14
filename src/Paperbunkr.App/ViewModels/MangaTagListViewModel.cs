@@ -57,7 +57,7 @@ public sealed partial class MangaTagListViewModel : ViewModelBase
         Rows.Clear();
         foreach (var tag in tags)
         {
-            Rows.Add(new TagEditRowViewModel(tag.Value, tag.Category, tag.Weight));
+            Rows.Add(new TagEditRowViewModel(tag.Value, tag.Category, tag.Weight, tag.IsSpoiler));
         }
 
         AddText = string.Empty;
@@ -67,7 +67,7 @@ public sealed partial class MangaTagListViewModel : ViewModelBase
     }
 
     public List<MangaTagValue> ToValues() =>
-        Rows.Select(r => new MangaTagValue(r.Value, string.IsNullOrWhiteSpace(r.Category) ? DefaultCategory : r.Category.Trim(), r.Weight)).ToList();
+        Rows.Select(r => new MangaTagValue(r.Value, string.IsNullOrWhiteSpace(r.Category) ? DefaultCategory : r.Category.Trim(), r.Weight, r.IsSpoiler)).ToList();
 
     public string Signature => string.Join('␞', Rows.Select(r => $"{r.Value}␟{r.Category}␟{(int)r.Weight}")) + "␝" + AddText;
 

@@ -8,7 +8,6 @@
              x:DataType="vm:ScrapeReviewQueueDialogViewModel">
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
-        <TextBlock Grid.Row="0" Classes="dialogTitle" Text="Waiting for review" />
         <TextBlock Grid.Row="1" Classes="pbTextMeta" Text="{Binding Subtitle}" TextWrapping="Wrap" Margin="0,4,0,12" />
 
         <Border Grid.Row="2" Classes="card" Padding="12,8" Margin="0,0,0,8" IsVisible="{Binding HasTicked}">

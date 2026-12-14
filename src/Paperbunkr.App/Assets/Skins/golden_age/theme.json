@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.golden_age",
   "name": "Golden Age",
   "base": {
@@ -14,6 +14,34 @@
       },
       "display": {
         "family": "Impact"
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "masthead",
+        "stage": "front-page",
+        "dialog": "deco"
+      },
+      "cover": {
+        "frame": "gilt"
+      },
+      "grid": {
+        "columns": 6
+      },
+      "icon": {
+        "weight": 2.4
+      },
+      "motion": {
+        "character": "spring"
+      },
+      "ambient": {
+        "kind": "halftone"
+      },
+      "ring": {
+        "style": "double"
+      },
+      "progress": {
+        "form": "segmented"
       }
     }
   },
@@ -169,6 +197,34 @@
         "panel.floating": {
           "borderThickness": 2,
           "border": "#F2E6C8"
+        }
+      },
+      "personality": {
+        "chrome": {
+          "header": "masthead",
+          "stage": "front-page",
+          "dialog": "deco"
+        },
+        "cover": {
+          "frame": "gilt"
+        },
+        "grid": {
+          "columns": 6
+        },
+        "icon": {
+          "weight": 2.4
+        },
+        "motion": {
+          "character": "spring"
+        },
+        "ambient": {
+          "kind": "dots"
+        },
+        "ring": {
+          "style": "double"
+        },
+        "progress": {
+          "form": "segmented"
         }
       }
     }

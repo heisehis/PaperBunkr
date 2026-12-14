@@ -152,7 +152,7 @@ public class RealWindowKeyboardTests : IDisposable
                     window.KeyPress(Key.F, RawInputModifiers.Control, PhysicalKey.F, null); TestDispatcher.Drain(); RunLayout(window);
                     Assert.Same(search, window.FocusManager!.GetFocusedElement());
                     var candidates = review.FindControl<ListBox>("CandidateList")!;
-                    var buttons = candidates.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("menuRow")).ToList();
+                    var buttons = candidates.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("rlCand")).ToList();
                     Assert.Equal(2, buttons.Count);
                     buttons[0].Focus(NavigationMethod.Directional);
                     Press(window, Key.Down); TestDispatcher.Drain(); RunLayout(window);

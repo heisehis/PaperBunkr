@@ -1,95 +1,118 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Paperbunkr.App.Views"
              xmlns:fi="using:FluentIcons.Avalonia"
-             xmlns:controls="using:Paperbunkr.App.Controls"
-             xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:weave="using:Paperbunkr.App.Controls.EventWeave"
+             xmlns:em="using:Paperbunkr.App.Controls.EventMap"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="220"
              x:Class="Paperbunkr.App.Views.ContinuityHero"
              x:DataType="vm:ContinuityPageViewModel">
 
     <UserControl.Styles>
-        <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
     </UserControl.Styles>
 
-    <controls:HeroBand CoverKeys="{Binding CollageKeys}">
-        <StackPanel Spacing="6" Margin="0,0,250,0" MaxWidth="900" HorizontalAlignment="Left">
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <controls:BrandMark Family="Publisher" Value="{Binding Publisher}" MarkSize="24" MaxMarkWidth="80" ShowText="False" EnsureContrast="True" VerticalAlignment="Center">
-                    <controls:BrandMark.IsVisible>
-                        <MultiBinding Converter="{x:Static conv:BoolConverters.Or}">
-                            <Binding Path="IsImage" RelativeSource="{RelativeSource Self}" />
-                            <Binding Path="IsRaster" RelativeSource="{RelativeSource Self}" />
-                        </MultiBinding>
-                    </controls:BrandMark.IsVisible>
-                </controls:BrandMark>
-                <TextBlock Classes="pbTextHeading" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
-            </StackPanel>
+    <Border Classes="eventStage" Margin="24,16,24,0">
+        <Panel>
+            <Border em:EventMapLaneBrush.ColorIndex="{Binding StageColorIndex}" Opacity="0.34" IsHitTestVisible="False" />
+            <Border Classes="stageWash" />
+            <Border Classes="stageDots" />
+            <TextBlock Classes="stageYear" Text="{Binding Designation}" />
+            <Grid Classes="stripes" ColumnDefinitions="68*,26*,6*">
+                <Border Grid.Column="0" Background="{DynamicResource PbAccentBrush}" />
+                <Border Grid.Column="1" Background="{DynamicResource PbBadgeBrush}" />
+                <Border Grid.Column="2" Background="{DynamicResource PbTextBrush}" />
+            </Grid>
 
-            <WrapPanel>
-                <TextBlock Text="{Binding StatsLine}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center"
-                           Margin="0,0,8,0" />
-                <Border Classes="pbChip" IsVisible="{Binding HasDesignation}" ToolTip.Tip="This universe's designation, from Metron">
-                    <TextBlock Text="{Binding Designation}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbTextMutedBrush}" />
-                </Border>
-                <Border Classes="pbChip" IsVisible="{Binding ShowGcdChip}"
-                        ToolTip.Tip="Series continuity and on-sale dates from the Grand Comics Database™ (CC BY-SA 4.0)">
-                    <TextBlock Text="GCD" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbTextMutedBrush}" />
-                </Border>
-                <TextBlock Text="Working out the overview…" Classes="csFaint" VerticalAlignment="Center" IsVisible="{Binding IsOverviewLoading}" />
-            </WrapPanel>
+            <Grid ColumnDefinitions="136,*" ColumnSpacing="20" Margin="16,16,20,20">
+                <StackPanel Grid.Column="0" Spacing="8" VerticalAlignment="Top">
+                    <Button x:Name="SlotButton" Classes="coverSlot" Click="OnSlotClick" AutomationProperties.Name="Open this event">
+                        <Border Classes="slotArt">
+                            <Image x:Name="SlotImage" Stretch="UniformToFill" />
+                        </Border>
+                    </Button>
+                    <TextBlock x:Name="SlotLabel" Classes="pbTextMeta slotName" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="SlotState" Classes="pbTextOverline" />
+                </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasOverviewError}">
-                <TextBlock Text="{Binding OverviewError}" FontSize="12" Foreground="{DynamicResource PbDangerBrush}" VerticalAlignment="Center"
-                           TextWrapping="Wrap" MaxWidth="560" />
-                <Button Classes="secondary" Content="Retry" Command="{Binding RetryOverviewCommand}" />
-            </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="8">
+                    <WrapPanel>
+                        <TextBlock Classes="pbTextOverline" Text="{Binding StageEyebrow}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <TextBlock Classes="pbTextCaption" Text="Working out the overview…" VerticalAlignment="Center" IsVisible="{Binding IsOverviewLoading}" />
+                        <TextBlock Classes="pbTextCaption stageError" Text="{Binding OverviewError}" VerticalAlignment="Center" IsVisible="{Binding HasOverviewError}" Margin="0,0,8,0" />
+                        <Button Classes="secondary sm" Content="Retry" Command="{Binding RetryOverviewCommand}" IsVisible="{Binding HasOverviewError}" />
+                    </WrapPanel>
 
-            <StackPanel IsVisible="{Binding HasDescription}" Spacing="2">
-                <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                           MaxWidth="640" HorizontalAlignment="Left" MaxLines="3" TextTrimming="CharacterEllipsis"
-                           IsVisible="{Binding !IsDescriptionExpanded}" />
-                <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                           MaxWidth="640" HorizontalAlignment="Left" IsVisible="{Binding IsDescriptionExpanded}" />
-                <Button Classes="ghost sm" HorizontalAlignment="Left" Command="{Binding ToggleDescriptionCommand}">
-                    <Panel>
-                        <TextBlock Text="More" IsVisible="{Binding !IsDescriptionExpanded}" />
-                        <TextBlock Text="Less" IsVisible="{Binding IsDescriptionExpanded}" />
-                    </Panel>
-                </Button>
-            </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <Panel Grid.Column="0">
+                            <Button x:Name="NameButton" Classes="nameButton" Command="{Binding BeginRenameCommand}" IsVisible="{Binding !IsRenaming}"
+                                    ToolTip.Tip="Rename (F2)" AutomationProperties.Name="{Binding Name, StringFormat='Rename {0}'}">
+                                <TextBlock Classes="pbTextHero displayFace" Text="{Binding Name, Converter={x:Static views:UpperConverter.Instance}}" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                            <TextBox x:Name="NameBox" Text="{Binding RenameText}" IsVisible="{Binding IsRenaming}" MaxWidth="520" HorizontalAlignment="Stretch"
+                                     AutomationProperties.Name="Continuity name" />
+                        </Panel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding HasShelfEvents}">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                                <TextBlock Classes="pbTextHero displayFace stageScore" Text="{Binding TotalReadLabel}" />
+                                <TextBlock Classes="pbTextTitle displayFace" Text="{Binding TotalLabel}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                            </StackPanel>
+                            <TextBlock Classes="pbTextCaption" Text="read across its events" HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Grid>
 
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
-                <Button Classes="primary" Command="{Binding ContinueReadingCommand}" IsVisible="{Binding HasContinue}"
-                        ToolTip.Tip="Opens the first unread issue in the continuity map's order">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" />
-                        <TextBlock Text="{Binding ContinueLabel}" MaxWidth="320" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="secondary" Command="{Binding ToggleAddSeriesCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Add series" VerticalAlignment="Center" /></StackPanel></Button>
-                <Button Classes="secondary" Content="Find series on Metron" Command="{Binding ToggleMetronSeriesBrowserCommand}" />
-                <Button Classes="secondary" AutomationProperties.Name="Manage continuity"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Manage" VerticalAlignment="Center" /></StackPanel>
-                    <Button.Flyout>
-                        <MenuFlyout>
-                            <MenuItem Header="Edit details…"
-                                      Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenEditContinuityDialogCommand}" />
-                            <MenuItem Header="Continue setup…"
-                                      Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ResumeContinuitySetupCommand}" />
-                            <MenuItem Header="Compare &amp; merge…" Command="{Binding ToggleCompareCommand}"
-                                      IsEnabled="{Binding !HasNoOverlappingContinuities}" />
-                            <MenuItem Header="Create reading list">
-                                <MenuItem Header="Story order — as on the map" Command="{Binding CreateReadingListCommand}" CommandParameter="story" />
-                                <MenuItem Header="Publication order — by release date" Command="{Binding CreateReadingListCommand}" CommandParameter="publication" />
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem Header="{Binding DeleteConfirm.Label}" Command="{Binding DeleteConfirm.TriggerCommand}" />
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
-            </StackPanel>
-        </StackPanel>
-    </controls:HeroBand>
+                    <weave:RiverControl x:Name="River" Height="128" Continuity="{Binding ShelfItem}" AutomationProperties.Name="Series along the years, with events across them" />
+
+                    <WrapPanel>
+                        <Button Classes="primary" Command="{Binding ContinueReadingCommand}" IsVisible="{Binding HasContinue}" Margin="0,0,8,4"
+                                ToolTip.Tip="Opens the first unread issue in the continuity map's order">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="Play" IconVariant="Filled" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                <TextBlock Text="{Binding ContinueLabel}" MaxWidth="320" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary" Command="{Binding ToggleAddSeriesCommand}" Margin="0,0,8,4">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="Add" />
+                                <TextBlock Text="Add series" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary" Content="Find series on Metron" Command="{Binding ToggleMetronSeriesBrowserCommand}" Margin="0,0,8,4" />
+                        <Button Classes="iconButton" Margin="0,0,4,4" ToolTip.Tip="About this continuity" AutomationProperties.Name="About this continuity">
+                            <fi:SymbolIcon Symbol="Info" />
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <ScrollViewer MaxHeight="320" Width="380" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Classes="pbTextMeta" Text="{Binding StatsLine}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="pbTextBody" Text="{Binding Description}" TextWrapping="Wrap" IsVisible="{Binding HasDescription}" />
+                                            <TextBlock Classes="pbTextMeta" Text="No description yet." IsVisible="{Binding !HasDescription}" />
+                                            <TextBlock Classes="pbTextCaption" Text="Series continuity and on-sale dates from the Grand Comics Database™ (CC BY-SA 4.0)"
+                                                       TextWrapping="Wrap" IsVisible="{Binding ShowGcdChip}" />
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button Classes="iconButton" Margin="0,0,4,4" ToolTip.Tip="Manage" AutomationProperties.Name="Manage continuity">
+                            <fi:SymbolIcon Symbol="MoreHorizontal" />
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Header="Edit details…" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenEditContinuityDialogCommand}" />
+                                    <MenuItem Header="Continue setup…" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ResumeContinuitySetupCommand}" />
+                                    <MenuItem Header="Compare &amp; merge…" Command="{Binding ToggleCompareCommand}" IsEnabled="{Binding !HasNoOverlappingContinuities}" />
+                                    <MenuItem Header="Create reading list">
+                                        <MenuItem Header="Story order — as on the map" Command="{Binding CreateReadingListCommand}" CommandParameter="story" />
+                                        <MenuItem Header="Publication order — by release date" Command="{Binding CreateReadingListCommand}" CommandParameter="publication" />
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="Delete continuity" Command="{Binding RemoveContinuityCommand}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+            </Grid>
+        </Panel>
+    </Border>
 </UserControl>

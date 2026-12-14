@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pbc="using:Paperbunkr.App.Controls"
              xmlns:fi="using:FluentIcons.Avalonia"
@@ -97,7 +97,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <pbc:DialogCard Title="Edit series" Subtitle="{Binding HeaderLabel}" Size="XLarge" IsBodyScrollable="False" CloseCommand="{Binding CancelCommand}">
+    <pbc:DialogCard Classes="longbox" Title="EDIT SERIES" Size="XLarge" IsBodyScrollable="False" CloseCommand="{Binding CancelCommand}">
         <DockPanel LastChildFill="True">
             <Border DockPanel.Dock="Top" IsVisible="{Binding NeedsReview}" Margin="0,0,0,12" Padding="14,10"
                     Background="{DynamicResource PbAccentSoftBrush}" CornerRadius="{DynamicResource PbRadius}">

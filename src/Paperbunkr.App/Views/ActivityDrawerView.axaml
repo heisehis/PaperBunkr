@@ -54,11 +54,11 @@
             <Setter Property="RenderTransform" Value="translateY(20px)" />
             <Setter Property="Opacity" Value="0" />
         </Style>
-        <Style Selector="UserControl.open Border#DrawerRoot">
+        <Style Selector="Border#DrawerRoot.open">
             <Setter Property="RenderTransform" Value="none" />
             <Setter Property="Opacity" Value="1" />
         </Style>
-        <Style Selector="UserControl.closing Border#DrawerRoot">
+        <Style Selector="Border#DrawerRoot.closing">
             <Setter Property="Transitions">
                 <Transitions>
                     <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealExit}" Easing="{StaticResource PbMotionExitEase}" />
@@ -162,9 +162,7 @@
                         <ItemsControl ItemsSource="{Binding Alerts}" ItemTemplate="{StaticResource ActivityAlertRowTemplate}" />
                     </StackPanel>
 
-                    <TextBlock Text="No jobs running." FontSize="{DynamicResource PbFontSizeControl}"
-                               Foreground="{DynamicResource PbTextMutedBrush}" Margin="2,24" HorizontalAlignment="Center"
-                               IsVisible="{Binding !HasRunningJobs}" />
+                    <controls:EmptyState Kind="Done" Title="All quiet" Reason="No jobs are running." IsVisible="{Binding !HasRunningJobs}" />
                 </StackPanel>
             </ScrollViewer>
 
@@ -185,9 +183,7 @@
                 <ScrollViewer Grid.Row="1">
                     <StackPanel>
                         <ItemsControl ItemsSource="{Binding HistoryRows}" ItemTemplate="{StaticResource ActivityHistoryRowTemplate}" />
-                        <TextBlock Text="No matching history." FontSize="{DynamicResource PbFontSizeControl}"
-                                   Foreground="{DynamicResource PbTextMutedBrush}" Margin="14,24" HorizontalAlignment="Center"
-                                   IsVisible="{Binding HistoryIsEmpty}" />
+                        <controls:EmptyState Kind="Search" Title="No matching history" Reason="Try a wider age or clear the filters." IsVisible="{Binding HistoryIsEmpty}" />
                     </StackPanel>
                 </ScrollViewer>
 
@@ -213,9 +209,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="No tasks are enabled." FontSize="{DynamicResource PbFontSizeControl}"
-                                   Foreground="{DynamicResource PbTextMutedBrush}" Margin="2,20" HorizontalAlignment="Center"
-                                   IsVisible="{Binding !HasUpcoming}" />
+                        <controls:EmptyState Kind="Calendar" Title="No tasks are enabled" Reason="Turn one on under Preferences > Automation." IsVisible="{Binding !HasUpcoming}" />
                     </StackPanel>
                 </ScrollViewer>
                 <Button Grid.Row="1" Classes="activityLink" Content="Manage in Preferences →" Margin="14,8"

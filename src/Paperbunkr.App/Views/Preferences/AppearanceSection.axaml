@@ -46,15 +46,13 @@
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,Auto,*" Margin="28,20,0,0">
-        <TextBlock Grid.Row="0" Classes="pbTextHeading" Text="Appearance" Margin="0,0,0,14" />
-        <pref:SettingsTabStrip Grid.Row="1" Tabs="{Binding AppearanceTabs}" AutomationProperties.Name="Appearance tabs" />
 
         <Panel Grid.Row="2">
 
             <Grid IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=theme}"
                   ColumnDefinitions="*,24,380" Margin="0,16,0,0">
                 <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Tag="appearance.skin" Margin="0,0,12,40" Spacing="12">
+                    <StackPanel Tag="appearance.skin" Margin="6,8,12,40" Spacing="12">
                         <Grid ColumnDefinitions="*,Auto,Auto">
                             <Border Grid.Column="0" Classes="segGroup" HorizontalAlignment="Left">
                                 <ItemsControl ItemsSource="{Binding ThemeGallerySegments}" AutomationProperties.Name="Theme groups"
@@ -233,49 +231,47 @@
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="appearance.themeOptions">
-                        <TextBlock Classes="settingsGroupCaption" Text="THEME OPTIONS" />
-                        <pref:SettingsRow Icon="DarkTheme" Title="True black"
+                    <pref:SettingsGroup Tag="appearance.themeOptions" Header="THEME OPTIONS">
+                        <pref:SettingsRow Tag="row.appearance.true-black" Icon="DarkTheme" Title="True black"
                                            Description="Forces pure black backgrounds on dark themes - saves battery on OLED screens. Automatically suspended while reading."
                                            IsVisible="{Binding IsActiveThemeDarkMode}">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding TrueBlackDark}" OnContent="{x:Null}" OffContent="{x:Null}" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                        <pref:SettingsRow Icon="Sparkle" Title="Matrix rain"
+                        <pref:SettingsRow Tag="row.appearance.matrix-rain" Icon="Sparkle" Title="Matrix rain"
                                            Description="The falling-glyph background animation. Turn off for a static Matrix look (also saves GPU/battery)."
                                            IsVisible="{Binding IsActiveThemeMatrix}">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding MatrixRainEnabled}" OnContent="{x:Null}" OffContent="{x:Null}" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                    </StackPanel>
+                    </pref:SettingsGroup>
 
-                    <StackPanel Tag="appearance.autoSwitch">
-                        <TextBlock Classes="settingsGroupCaption" Text="AUTO SWITCH" />
-                        <pref:SettingsRow Icon="Clock" Title="Auto switch"
+                    <pref:SettingsGroup Tag="appearance.autoSwitch" Header="AUTO SWITCH">
+                        <pref:SettingsRow Tag="row.appearance.auto-switch" Icon="Clock" Title="Auto switch"
                                            Description="Follow the system Light/Dark preference, or switch on a schedule.">
                             <pref:SettingsRow.SettingsContent>
                                 <controls:SuggestBox IsStrict="True" Text="{Binding ThemeAutoModeText}" Suggestions="{Binding ThemeAutoModeOptionsList}" Width="160" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                        <pref:SettingsRow Icon="Clock" Title="Switch to dark at" IsVisible="{Binding IsThemeScheduledMode}">
+                        <pref:SettingsRow Tag="row.appearance.switch-to-dark-at" Icon="Clock" Title="Switch to dark at" IsVisible="{Binding IsThemeScheduledMode}">
                             <pref:SettingsRow.SettingsContent>
                                 <TextBox Text="{Binding ThemeScheduledDarkHour}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="23" Width="120" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                        <pref:SettingsRow Icon="Clock" Title="Switch to light at" IsVisible="{Binding IsThemeScheduledMode}">
+                        <pref:SettingsRow Tag="row.appearance.switch-to-light-at" Icon="Clock" Title="Switch to light at" IsVisible="{Binding IsThemeScheduledMode}">
                             <pref:SettingsRow.SettingsContent>
                                 <TextBox Text="{Binding ThemeScheduledLightHour}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="23" Width="120" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                        <pref:SettingsRow Icon="Clock" Title="Auto-enable true black at"
+                        <pref:SettingsRow Tag="row.appearance.auto-enable-true-black-at" Icon="Clock" Title="Auto-enable true black at"
                                            Description="Local hour (0-23), blank = manual toggle only.">
                             <pref:SettingsRow.SettingsContent>
                                 <TextBox Text="{Binding TrueBlackAutoHourText}" Width="80" PlaceholderText="e.g. 22" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                    </StackPanel>
+                    </pref:SettingsGroup>
 
                     </StackPanel>
                 </ScrollViewer>
@@ -296,7 +292,7 @@
                                         IsVisible="{Binding ThemeCustomization.HasOverridesInScope}" ToolTip.Tip="Remove every change in the scope chosen below"
                                         AutomationProperties.AutomationId="ThemeCustomizeReset" />
                             </Grid>
-                            <pref:SettingsRow Icon="Options" Title="Apply my changes to"
+                            <pref:SettingsRow Tag="row.appearance.apply-my-changes-to" Icon="Options" Title="Apply my changes to"
                                                Description="All themes, only this theme (every variant of it), or only this variant. A narrower choice wins over a wider one.">
                                 <pref:SettingsRow.SettingsContent>
                                     <controls:SuggestBox IsStrict="True" Text="{Binding ThemeCustomization.ScopeText}" Suggestions="{Binding ThemeCustomization.ScopeOptions}" Width="160"
@@ -329,7 +325,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <pref:SettingsRow Icon="Accessibility" Title="Boost contrast"
+                            <pref:SettingsRow Tag="row.appearance.boost-contrast" Icon="Accessibility" Title="Boost contrast"
                                                Description="Raises text colours until they read clearly on the background. A theme is never changed unless this is on.">
                                 <pref:SettingsRow.SettingsContent>
                                     <ToggleSwitch IsChecked="{Binding ThemeCustomization.BoostContrast}" OnContent="{x:Null}" OffContent="{x:Null}"
@@ -337,7 +333,7 @@
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
 
-                            <pref:SettingsRow Icon="Sparkle" Title="Effect quality"
+                            <pref:SettingsRow Tag="row.appearance.effect-quality" Icon="Sparkle" Title="Effect quality"
                                                Description="High draws everything a theme asks for. Balanced stops continuous motion. Performance uses plain fills and no theme motion.">
                                 <pref:SettingsRow.SettingsContent>
                                     <controls:SuggestBox IsStrict="True" Text="{Binding ThemeCustomization.EffectQualityText}" Suggestions="{Binding ThemeCustomization.EffectQualityOptions}" Width="160"
@@ -345,7 +341,7 @@
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
 
-                            <pref:SettingsRow Icon="Grid" Title="Theme layouts (experimental)"
+                            <pref:SettingsRow Tag="row.appearance.theme-layouts-experimental" Icon="Grid" Title="Theme layouts (experimental)"
                                                Description="Let a theme rearrange a screen. Colours, type and control styles always apply; layouts only when this is on. A layout that cannot be used falls back to the built-in one.">
                                 <pref:SettingsRow.SettingsContent>
                                     <ToggleSwitch IsChecked="{Binding ThemeCustomization.AllowThemeLayouts}" OnContent="{x:Null}" OffContent="{x:Null}"
@@ -390,215 +386,211 @@
                 </ScrollViewer>
             </Grid>
 
-            <ScrollViewer IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=covers}">
-                <StackPanel Margin="0,16,28,40" Spacing="20">
-        <StackPanel Tag="appearance.cosmetics">
-            <TextBlock Classes="settingsGroupCaption" Text="COVER COSMETICS" />
-            <pref:SettingsRow Icon="Book" Title="Binding spine"
-                               Description="A subtle spine shadow on the cover edge in the Poster and Panorama grids.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding BindingSpine}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Clock" Title="Read-progress bar"
-                               Description="A thin bar along the bottom of a cover showing how far through a series or issue you are while it's in progress.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding ProgressRing}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Image" Title="Fade in covers"
-                               Description="Covers fade in the first time they appear instead of popping in.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding FadeInThumbnails}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="CursorHover" Title="Cover tooltips"
-                               Description="A details card after resting the pointer on a cover in the Poster and Panorama grids.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding ShowToolTips}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Checkmark" Title="Selection checkbox on tiles"
-                               Description="Off: select several tiles with Ctrl+click (Shift+click for a range). A selected tile still shows its checked box.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding ShowSelectionCheckbox}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Library" Title="Reading-list cover mosaic"
-                               Description="Shows a 2×2 collage of a list's first covers when it has no cover of its own.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding ReadingListMosaic}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Library" Title="Collection progress ring"
-                               Description="A small ring beside each collection's count in the sidebar and on its Home card, showing how much of it you have read.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding ShowCollectionProgress}" OnContent="{x:Null}" OffContent="{x:Null}"
-                                  AutomationProperties.AutomationId="PrefShowCollectionProgress" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Library" Title="Collection row density"
-                               Description="Row height of the Collections list in the Library sidebar.">
-                <pref:SettingsRow.SettingsContent>
-                    <controls:SuggestBox IsStrict="True" Text="{Binding CollectionDensityText}" Suggestions="{Binding CollectionDensityOptionsList}" Width="160" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Library" Title="Collection marker shape"
-                               Description="The accent marker of a collection that has no icon: a circle or a rounded square.">
-                <pref:SettingsRow.SettingsContent>
-                    <controls:SuggestBox IsStrict="True" Text="{Binding CollectionDotShapeText}" Suggestions="{Binding CollectionDotShapeOptionsList}" Width="160" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Sparkle" Title="Splash ambient motion"
-                               Description="Slow drifting dots behind the startup splash. Applies at the next launch; off when Reduce motion is on.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding SplashAmbientMotion}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-        </StackPanel>
+            <Grid IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=covers}" ColumnDefinitions="*,24,380">
+                <ScrollViewer Grid.Column="0">
+                    <StackPanel Margin="0,16,28,40" Spacing="20">
+            <pref:SettingsGroup Tag="appearance.cosmetics" Header="COVER COSMETICS">
+                <pref:SettingsRow Tag="row.appearance.binding-spine" Icon="Book" Title="Binding spine"
+                                   Description="A subtle spine shadow on the cover edge in the Poster and Panorama grids.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding BindingSpine}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.read-progress-bar" Icon="Clock" Title="Read-progress bar"
+                                   Description="A thin bar along the bottom of a cover showing how far through a series or issue you are while it's in progress.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding ProgressRing}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.fade-in-covers" Icon="Image" Title="Fade in covers"
+                                   Description="Covers fade in the first time they appear instead of popping in.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding FadeInThumbnails}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.cover-tooltips" Icon="CursorHover" Title="Cover tooltips"
+                                   Description="A details card after resting the pointer on a cover in the Poster and Panorama grids.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding ShowToolTips}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.selection-checkbox-on-tiles" Icon="Checkmark" Title="Selection checkbox on tiles"
+                                   Description="Off: select several tiles with Ctrl+click (Shift+click for a range). A selected tile still shows its checked box.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding ShowSelectionCheckbox}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.reading-list-cover-mosaic" Icon="Library" Title="Reading-list cover mosaic"
+                                   Description="Shows a 2×2 collage of a list's first covers when it has no cover of its own.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding ReadingListMosaic}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.collection-progress-ring" Icon="Library" Title="Collection progress ring"
+                                   Description="A small ring beside each collection chip and on its Home card, showing how much of it you have read.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding ShowCollectionProgress}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                      AutomationProperties.AutomationId="PrefShowCollectionProgress" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.collection-marker-shape" Icon="Library" Title="Collection marker shape"
+                                   Description="The accent marker of a collection that has no icon: a circle or a rounded square.">
+                    <pref:SettingsRow.SettingsContent>
+                        <controls:SuggestBox IsStrict="True" Text="{Binding CollectionDotShapeText}" Suggestions="{Binding CollectionDotShapeOptionsList}" Width="160" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.splash-ambient-motion" Icon="Sparkle" Title="Splash ambient motion"
+                                   Description="Slow drifting dots behind the startup splash. Applies at the next launch; off when Reduce motion is on.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding SplashAmbientMotion}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+            </pref:SettingsGroup>
 
-        <StackPanel Tag="appearance.detail">
-            <TextBlock Classes="settingsGroupCaption" Text="DETAIL SCREENS" />
-            <pref:SettingsRow Icon="Image" Title="Hero backdrop"
-                               Description="A blurred copy of the cover behind the series header.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding HeroBackdrop}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Color" Title="Series accent color"
-                               Description="Tint a series page's chips, progress and buttons from its cover. Falls back to your skin's accent.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding SeriesAccentColor}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-        </StackPanel>
-                </StackPanel>
-            </ScrollViewer>
+            <pref:SettingsGroup Tag="appearance.detail" Header="DETAIL SCREENS">
+                <pref:SettingsRow Tag="row.appearance.hero-backdrop" Icon="Image" Title="Hero backdrop"
+                                   Description="A blurred copy of the cover behind the series header.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding HeroBackdrop}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.series-accent-color" Icon="Color" Title="Series accent color"
+                                   Description="Tint a series page's chips, progress and buttons from its cover. Falls back to your skin's accent.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding SeriesAccentColor}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+            </pref:SettingsGroup>
+                    </StackPanel>
+                </ScrollViewer>
+                <pref:PreferencePreview Grid.Column="2" Kind="covers" VerticalAlignment="Top" Margin="0,16,28,0" />
+            </Grid>
 
-            <ScrollViewer IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=interface}">
-                <StackPanel Margin="0,16,28,40" Spacing="20">
-        <StackPanel Tag="appearance.home" Spacing="8">
-            <TextBlock Classes="settingsGroupCaption" Text="HOME" />
-            <pref:SettingsRow Icon="Home" Title="Sections"
-                               Description="Drag to reorder, untick to hide. The greeting and search always stay at the top.">
-                <pref:SettingsRow.SettingsContent>
-                    <Button Content="Reset to default" Command="{Binding HomePrefs.ResetLayoutCommand}"
-                            AutomationProperties.AutomationId="HomeSectionsReset" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <ItemsControl ItemsSource="{Binding HomePrefs.Sections}" Margin="12,0,0,0" AutomationProperties.AutomationId="HomeSectionsList">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="homevm:HomeSectionRow">
-                        <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,4" Margin="0,2"
-                                homeviews:HomeSectionRowDrag.Owner="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).HomePrefs}">
-                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-                                <Border Grid.Column="0" Background="Transparent" Cursor="SizeAll" Padding="4" ToolTip.Tip="Drag to reorder"
-                                        homeviews:HomeSectionRowDrag.Handle="True">
-                                    <fi:SymbolIcon Symbol="ReOrderDotsVertical" FontSize="{StaticResource PbIconSizeSm}"
-                                                   Foreground="{DynamicResource PbTextFaintBrush}" />
-                                </Border>
-                                <CheckBox Grid.Column="1" IsChecked="{Binding IsVisible}" Margin="6,0" VerticalAlignment="Center"
-                                          AutomationProperties.Name="{Binding Name}" />
-                                <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource PbTextBrush}" />
-                                <Button Grid.Column="3" Classes="iconButton" ToolTip.Tip="Move up" AutomationProperties.Name="Move up"
-                                        Command="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).HomePrefs.MoveUpCommand}"
-                                        CommandParameter="{Binding}">
-                                    <fi:SymbolIcon Symbol="ArrowUp" FontSize="{StaticResource PbIconSizeXs}" />
-                                </Button>
-                                <Button Grid.Column="4" Classes="iconButton" ToolTip.Tip="Move down" AutomationProperties.Name="Move down"
-                                        Command="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).HomePrefs.MoveDownCommand}"
-                                        CommandParameter="{Binding}">
-                                    <fi:SymbolIcon Symbol="ArrowDown" FontSize="{StaticResource PbIconSizeXs}" />
-                                </Button>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <pref:SettingsRow Icon="Star" Title="Seasonal flourish"
-                               Description="A small icon and greeting tint on Free Comic Book Day, Halloween, the winter holidays and New Year.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding HomePrefs.SeasonalFlourish}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="EyeOff" Title="Hidden recommendations"
-                               Description="Series you marked &quot;Not interested&quot; on Home. Unhide one to see it recommended again." />
-            <TextBlock Text="Nothing hidden" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" Margin="12,0,0,0" IsVisible="{Binding !HomePrefs.HasHiddenRecommendations}" />
-            <ItemsControl ItemsSource="{Binding HomePrefs.HiddenRecommendations}" Margin="12,0,0,0"
-                          AutomationProperties.AutomationId="HomeHiddenRecommendationsList">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="homevm:HiddenRecommendationRow">
-                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
-                            <TextBlock Grid.Column="0" Text="{Binding SeriesName}" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}"
-                                       TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="1" Text="{Binding DismissedText}" VerticalAlignment="Center" Margin="12,0"
-                                       FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                            <Button Grid.Column="2" Content="Unhide"
-                                    Command="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).HomePrefs.UnhideCommand}"
-                                    CommandParameter="{Binding}" />
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-
-        <StackPanel Tag="appearance.interface">
-            <TextBlock Classes="settingsGroupCaption" Text="INTERFACE" />
-            <pref:SettingsRow Icon="TextLineSpacing" Title="Density"
-                               Description="How tightly list rows and sidebar items are spaced. Comfortable is the default.">
-                <pref:SettingsRow.SettingsContent>
-                    <controls:SuggestBox IsStrict="True" Text="{Binding DensityText}" Suggestions="{Binding DensityOptionsList}" Width="160" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <ItemsControl ItemsSource="{Binding DensitySamples}" Margin="12,6,0,8" AutomationProperties.AutomationId="DensitySamples">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="12" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="models:DensitySample">
-                        <StackPanel Spacing="4" Width="116" AutomationProperties.Name="{Binding Label}">
-                            <Border Classes="sampleBox" Classes.sampleActive="{Binding IsActive}" Padding="8">
-                                <StackPanel Spacing="3">
-                                    <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{Binding RowPadding}"><Border Height="4" Width="64" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource PbTextMutedBrush}" /></Border>
-                                    <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{Binding RowPadding}"><Border Height="4" Width="48" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource PbTextMutedBrush}" /></Border>
-                                    <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{Binding RowPadding}"><Border Height="4" Width="58" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource PbTextMutedBrush}" /></Border>
-                                </StackPanel>
+            <Grid IsVisible="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=interface}" ColumnDefinitions="*,24,380">
+                <ScrollViewer Grid.Column="0">
+                    <StackPanel Margin="0,16,28,40" Spacing="20">
+            <pref:SettingsGroup Tag="appearance.home" Header="HOME">
+                <pref:SettingsRow Tag="row.appearance.sections" Icon="Home" Title="Sections"
+                                   Description="Drag to reorder, untick to hide. The greeting and search always stay at the top.">
+                    <pref:SettingsRow.SettingsContent>
+                        <Button Content="Reset to default" Command="{Binding HomePrefs.ResetLayoutCommand}"
+                                AutomationProperties.AutomationId="HomeSectionsReset" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <ItemsControl ItemsSource="{Binding HomePrefs.Sections}" Margin="12,0,0,0" AutomationProperties.AutomationId="HomeSectionsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="homevm:HomeSectionRow">
+                            <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,4" Margin="0,2"
+                                    homeviews:HomeSectionRowDrag.Owner="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).HomePrefs}">
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                                    <Border Grid.Column="0" Background="Transparent" Cursor="SizeAll" Padding="4" ToolTip.Tip="Drag to reorder"
+                                            homeviews:HomeSectionRowDrag.Handle="True">
+                                        <fi:SymbolIcon Symbol="ReOrderDotsVertical" FontSize="{StaticResource PbIconSizeSm}"
+                                                       Foreground="{DynamicResource PbTextFaintBrush}" />
+                                    </Border>
+                                    <CheckBox Grid.Column="1" IsChecked="{Binding IsVisible}" Margin="6,0" VerticalAlignment="Center"
+                                              AutomationProperties.Name="{Binding Name}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource PbTextBrush}" />
+                                    <Button Grid.Column="3" Classes="iconButton" ToolTip.Tip="Move up" AutomationProperties.Name="Move up"
+                                            Command="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).HomePrefs.MoveUpCommand}"
+                                            CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="ArrowUp" FontSize="{StaticResource PbIconSizeXs}" />
+                                    </Button>
+                                    <Button Grid.Column="4" Classes="iconButton" ToolTip.Tip="Move down" AutomationProperties.Name="Move down"
+                                            Command="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).HomePrefs.MoveDownCommand}"
+                                            CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="ArrowDown" FontSize="{StaticResource PbIconSizeXs}" />
+                                    </Button>
+                                </Grid>
                             </Border>
-                            <TextBlock Text="{Binding Label}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <pref:SettingsRow Icon="Pulse" Title="Motion"
-                               Description="{Binding MotionPreferenceDescription}">
-                <pref:SettingsRow.SettingsContent>
-                    <controls:SuggestBox IsStrict="True" Text="{Binding MotionPreferenceText}"
-                                         Suggestions="{Binding MotionPreferenceModeNames}" Width="150" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="ArrowSort" Title="Smooth scrolling"
-                               Description="Each mouse-wheel notch glides to its place in the Library instead of jumping. Mouse wheel only.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding SmoothScrolling}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Navigation" Title="Expand nav rail on hover"
-                               Description="When off, the rail only expands while pinned open.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding NavRailHoverExpandEnabled}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-            <pref:SettingsRow Icon="Code" Title="Open the internal component/style showcase" IsVisible="{Binding IsDebugBuild}">
-                <pref:SettingsRow.SettingsContent>
-                    <Button Content="Open Design Showcase" Command="{Binding OpenDesignShowcaseCommand}" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
-        </StackPanel>
-                </StackPanel>
-            </ScrollViewer>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <pref:SettingsRow Tag="row.appearance.seasonal-flourish" Icon="Star" Title="Seasonal flourish"
+                                   Description="A small icon and greeting tint on Free Comic Book Day, Halloween, the winter holidays and New Year.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding HomePrefs.SeasonalFlourish}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.hidden-recommendations" Icon="EyeOff" Title="Hidden recommendations"
+                                   Description="Series you marked &quot;Not interested&quot; on Home. Unhide one to see it recommended again." />
+                <TextBlock Text="Nothing hidden" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" Margin="12,0,0,0" IsVisible="{Binding !HomePrefs.HasHiddenRecommendations}" />
+                <ItemsControl ItemsSource="{Binding HomePrefs.HiddenRecommendations}" Margin="12,0,0,0"
+                              AutomationProperties.AutomationId="HomeHiddenRecommendationsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="homevm:HiddenRecommendationRow">
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                                <TextBlock Grid.Column="0" Text="{Binding SeriesName}" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding DismissedText}" VerticalAlignment="Center" Margin="12,0"
+                                           FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                <Button Grid.Column="2" Content="Unhide"
+                                        Command="{Binding $parent[UserControl].((vm:PreferencesScreenViewModel)DataContext).HomePrefs.UnhideCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </pref:SettingsGroup>
+
+            <pref:SettingsGroup Tag="appearance.interface" Header="INTERFACE">
+                <pref:SettingsRow Tag="row.appearance.density" Icon="TextLineSpacing" Title="Density"
+                                   Description="How tightly list rows and sidebar items are spaced. Comfortable is the default.">
+                    <pref:SettingsRow.SettingsContent>
+                        <controls:SuggestBox IsStrict="True" Text="{Binding DensityText}" Suggestions="{Binding DensityOptionsList}" Width="160" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <ItemsControl ItemsSource="{Binding DensitySamples}" Margin="12,6,0,8" AutomationProperties.AutomationId="DensitySamples">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:DensitySample">
+                            <StackPanel Spacing="4" Width="116" AutomationProperties.Name="{Binding Label}">
+                                <Border Classes="sampleBox" Classes.sampleActive="{Binding IsActive}" Padding="8">
+                                    <StackPanel Spacing="3">
+                                        <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{Binding RowPadding}"><Border Height="4" Width="64" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource PbTextMutedBrush}" /></Border>
+                                        <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{Binding RowPadding}"><Border Height="4" Width="48" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource PbTextMutedBrush}" /></Border>
+                                        <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="{Binding RowPadding}"><Border Height="4" Width="58" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource PbTextMutedBrush}" /></Border>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="{Binding Label}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <pref:SettingsRow Tag="row.appearance.motion" Icon="Pulse" Title="Motion"
+                                   Description="{Binding MotionPreferenceDescription}">
+                    <pref:SettingsRow.SettingsContent>
+                        <controls:SuggestBox IsStrict="True" Text="{Binding MotionPreferenceText}"
+                                             Suggestions="{Binding MotionPreferenceModeNames}" Width="150" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.smooth-scrolling" Icon="ArrowSort" Title="Smooth scrolling"
+                                   Description="Each mouse-wheel notch glides to its place in the Library instead of jumping. Mouse wheel only.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding SmoothScrolling}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.expand-nav-rail-on-hover" Icon="Navigation" Title="Expand nav rail on hover"
+                                   Description="When off, the rail only expands while pinned open.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding NavRailHoverExpandEnabled}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+                <pref:SettingsRow Tag="row.appearance.open-the-internal-component-style-showcase" Icon="Code" Title="Open the internal component/style showcase" IsVisible="{Binding IsDebugBuild}">
+                    <pref:SettingsRow.SettingsContent>
+                        <Button Content="Open Design Showcase" Command="{Binding OpenDesignShowcaseCommand}" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+            </pref:SettingsGroup>
+                    </StackPanel>
+                </ScrollViewer>
+                <pref:PreferencePreview Grid.Column="2" Kind="home" VerticalAlignment="Top" Margin="0,16,28,0" />
+            </Grid>
         </Panel>
     </Grid>
 </UserControl>

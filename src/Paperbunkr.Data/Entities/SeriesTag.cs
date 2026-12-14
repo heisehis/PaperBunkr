@@ -15,4 +15,6 @@ public class SeriesTag
     public string? Category { get; set; }
 
     public IssueTagWeight Weight { get; set; } = IssueTagWeight.Unset;
+
+    public bool IsSpoiler { get; set; }
 }

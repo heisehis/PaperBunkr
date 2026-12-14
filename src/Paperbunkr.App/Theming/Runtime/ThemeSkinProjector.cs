@@ -10,7 +10,7 @@ namespace Paperbunkr.App.Theming.Runtime;
 
 public static class ThemeSkinProjector
 {
-    public const string DefaultDisplayFont = "avares://Paperbunkr.App/Assets/Fonts/#Bebas Neue";
+    public const string DefaultDisplayFont = "avares://Paperbunkr.App/Assets/Fonts/#Anton";
     public const string DefaultMonoFont = "Cascadia Code, Consolas, Courier New, monospace";
 
     private static readonly string[] SurfaceNames = { "canvas", "navigation", "recessed", "default", "raised", "overlay" };
@@ -290,7 +290,17 @@ public static class ThemeSkinProjector
 
         if (string.Equals(family.Trim(), "Bebas Neue", StringComparison.OrdinalIgnoreCase))
         {
+            return "avares://Paperbunkr.App/Assets/Fonts/#Bebas Neue";
+        }
+
+        if (string.Equals(family.Trim(), "Anton", StringComparison.OrdinalIgnoreCase))
+        {
             return DefaultDisplayFont;
+        }
+
+        if (string.Equals(family.Trim(), "Instrument Sans", StringComparison.OrdinalIgnoreCase))
+        {
+            return "avares://Paperbunkr.App/Assets/Fonts/#Instrument Sans, Segoe UI, sans-serif";
         }
 
         if (string.Equals(family.Trim(), "Source Serif 4", StringComparison.OrdinalIgnoreCase))
@@ -317,7 +327,7 @@ public static class ThemeSkinProjector
         try
         {
             s_installedFonts ??= new HashSet<string>(SKFontManager.Default.FontFamilies, StringComparer.OrdinalIgnoreCase);
-            return s_installedFonts.Contains(family.Trim()) || family.Trim() is "Source Serif 4" or "Bebas Neue";
+            return s_installedFonts.Contains(family.Trim()) || family.Trim() is "Source Serif 4" or "Bebas Neue" or "Anton" or "Instrument Sans";
         }
         catch (Exception ex) when (ex is InvalidOperationException or DllNotFoundException or TypeInitializationException)
         {

@@ -152,6 +152,16 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
 
     public string Title => $"{SeriesName} #{IssueNumber}";
     public string IssueLabel => $"#{IssueNumber}";
+    public string StageLabel => Stage switch
+    {
+        QueueStage.Wanted => "Wanted",
+        QueueStage.Upcoming => "Upcoming",
+        QueueStage.Downloading => "Downloading",
+        QueueStage.Failed => "Failed",
+        QueueStage.Arrived => "In your library",
+        _ => "Ignored",
+    };
+
     public bool IsFailed => Stage == QueueStage.Failed;
     public bool IsArrived => Stage == QueueStage.Arrived;
     public bool IsIgnored => Stage == QueueStage.Ignored;

@@ -13,6 +13,10 @@ public sealed partial class ProfileSelectRowViewModel : ObservableObject
 
     public string Name => Profile.Name;
 
+    public string ModeText => Profile.Mode.ToString();
+
+    public string PathText => string.IsNullOrWhiteSpace(Profile.BaseFolder) ? "no base folder set" : Profile.BaseFolder;
+
     public string Description => $"{Profile.Mode} - {(string.IsNullOrWhiteSpace(Profile.BaseFolder) ? "no base folder set" : Profile.BaseFolder)}";
 
     [ObservableProperty]

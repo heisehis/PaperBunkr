@@ -220,6 +220,9 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
                 Issues.Add(card);
             }
         }
+
+        ApplyNextUp();
+        RaiseLayoutLabels();
     }
 
     private static List<IssueCardSample> SortCards(IEnumerable<IssueCardSample> cards, Comparison<IssueListRow> comparer)
@@ -371,6 +374,8 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
         IssueGroups.Clear();
         Specials.Clear();
         _selection.Clear();
+        _isPicking = false;
+        RaiseSelectionState();
 
         using (var tagContext = _contextFactory())
         {
@@ -447,7 +452,6 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
         TrackerSyncErrorDetail = null;
 
         ActiveTab = ShowIssuesTab ? "issues" : "related";
-        ActiveDetailsSubTab = "info";
         _onSelectionChanged?.Invoke();
 
         RunAutomaticTrackerBehaviors(series.Id);
@@ -523,8 +527,7 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
             return;
         }
 
-        ActiveTab = "details";
-        ActiveDetailsSubTab = "linking";
+        ActiveTab = "sources";
         IsLinkingTracker = true;
         SelectedTrackerService = service2;
         TrackerSearchQuery = series.Name;
@@ -684,7 +687,7 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
         card.ShowPosterEdition = state.ShowEditionOverlay;
         card.ShowCardStatus = state.ShowCardStatus;
         (card.CardHeadline, card.CardSecondLine) = DetailLayoutRendering.CardText(state, card.Row, card.IsInProgress);
-        (card.PosterCoverWidth, card.PosterCoverHeight) = DetailLayoutRendering.CoverSize(state.CoverFit, 92, 131, card.CoverAspect);
+        (card.PosterCoverWidth, card.PosterCoverHeight) = DetailLayoutRendering.CoverSize(state.CoverFit, 132 * state.PosterScale, 188 * state.PosterScale, card.CoverAspect);
         (card.CardCoverWidth, card.CardCoverHeight) = DetailLayoutRendering.CoverSize(state.CoverFit, 54, 80, card.CoverAspect);
 
         card.ListCells.Clear();
@@ -2345,34 +2348,17 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
     public bool IsSpecialsTab => ActiveTab == "specials";
     public bool IsRelatedTab => ActiveTab == "related";
     public bool IsDetailsTab => ActiveTab == "details";
+    public bool IsSourcesTab => ActiveTab == "sources";
     public bool IsActivityTab => ActiveTab == "activity";
     public bool IsPluginsTab => ActiveTab == "plugins";
 
-    public bool ShowDefaultSeriesDetailUi => IsDetailsTab && !HasComicScraperDetailView;
+    public bool ShowDefaultSeriesDetailUi => IsSourcesTab && !HasComicScraperDetailView;
 
-    public bool ShowComicScraperDetailUi => IsDetailsTab && HasComicScraperDetailView;
+    public bool ShowComicScraperDetailUi => IsSourcesTab && HasComicScraperDetailView;
 
     public bool ShowCreditRoles => IsDetailsTab && HasCreditRoles;
 
     public bool ShowAdditionalDetails => IsDetailsTab && HasAdditionalDetails;
-
-    [ObservableProperty]
-    private string _activeDetailsSubTab = "info";
-
-    public bool IsInfoSubTab => ActiveDetailsSubTab == "info";
-    public bool IsLinkingSubTab => ActiveDetailsSubTab == "linking";
-
-    [RelayCommand]
-    private void GoInfoSubTab() => ActiveDetailsSubTab = "info";
-
-    [RelayCommand]
-    private void GoLinkingSubTab() => ActiveDetailsSubTab = "linking";
-
-    partial void OnActiveDetailsSubTabChanged(string value)
-    {
-        OnPropertyChanged(nameof(IsInfoSubTab));
-        OnPropertyChanged(nameof(IsLinkingSubTab));
-    }
 
     partial void OnActiveTabChanged(string value)
     {
@@ -2380,6 +2366,7 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
         OnPropertyChanged(nameof(IsSpecialsTab));
         OnPropertyChanged(nameof(IsRelatedTab));
         OnPropertyChanged(nameof(IsDetailsTab));
+        OnPropertyChanged(nameof(IsSourcesTab));
         OnPropertyChanged(nameof(IsActivityTab));
         OnPropertyChanged(nameof(IsPluginsTab));
         OnPropertyChanged(nameof(ShowDefaultSeriesDetailUi));
@@ -2411,6 +2398,9 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
 
     [RelayCommand]
     private void GoDetails() => ActiveTab = "details";
+
+    [RelayCommand]
+    private void GoSources() => ActiveTab = "sources";
 
     [RelayCommand]
     private void GoActivity() => ActiveTab = "activity";
@@ -2491,7 +2481,9 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
         }
 
         _selection.Toggle(list, issue, isShiftHeld);
+        _isPicking = true;
         NotifySelectionOnly();
+        RaiseSelectionState();
     }
 
     internal bool IsSelectionOnlyChange { get; private set; }
@@ -2517,7 +2509,9 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
         }
 
         _selection.ReplaceSelection(list, issue, new[] { (IEnumerable<IssueCardSample>)Issues, Specials });
+        _isPicking = false;
         NotifySelectionOnly();
+        RaiseSelectionState();
     }
 
     public void OpenIssue(IssueCardSample issue) => _openInReader(issue.Id);
@@ -2656,6 +2650,7 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
             IsSelected = old.IsSelected,
         };
         ConfigureIssueCard(replacement);
+        replacement.IsNextUp = old.IsNextUp;
         tiles[index] = replacement;
     }
 
@@ -2728,6 +2723,7 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
             IsSelected = old.IsSelected,
         };
         ConfigureIssueCard(replacement);
+        replacement.IsNextUp = old.IsNextUp;
         Issues[index] = replacement;
     }
 

@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Paperbunkr.App.Controls;
 using Paperbunkr.App.Models;
 using Paperbunkr.App.ViewModels;
 
@@ -60,8 +61,17 @@ public partial class DetailTabs : UserControl
             .Where(c => c.Focusable && c.DataContext is IssueCardSample && c.IsEffectivelyVisible && c.IsEffectivelyEnabled)
             .ToList();
         var target = tiles.FirstOrDefault(c => c.DataContext is IssueCardSample { IsSelected: true }) ?? tiles.FirstOrDefault();
+        var scroller = this.FindAncestorOfType<ScrollViewer>();
+        bool atTop = scroller is { Offset.Y: <= 0 };
         target?.Focus(NavigationMethod.Directional);
-        target?.BringIntoView();
+        if (atTop)
+        {
+            scroller!.Offset = default;
+        }
+        else
+        {
+            target?.BringIntoView();
+        }
     }
 
     private void OnIssueTilePointerPressed(object? sender, PointerPressedEventArgs e)
@@ -86,6 +96,55 @@ public partial class DetailTabs : UserControl
         else
         {
             viewModel.FocusIssue(issue);
+        }
+    }
+
+    private void OnTilePickClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: IssueCardSample issue } && DataContext is DetailTabsViewModel viewModel)
+        {
+            viewModel.ToggleIssueSelection(issue, isShiftHeld: false);
+        }
+    }
+
+    private void OnTileReadClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: IssueCardSample issue } && DataContext is DetailTabsViewModel viewModel)
+        {
+            viewModel.OpenIssue(issue);
+        }
+    }
+
+    private void OnTileMoreClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: IssueCardSample issue } button && DataContext is DetailTabsViewModel viewModel
+            && viewModel.MenuFor(issue) is { Count: > 0 } entries)
+        {
+            ContextMenuHost.ShowMenu(button, entries);
+        }
+    }
+
+    private void OnGroupClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control button && DataContext is DetailTabsViewModel viewModel)
+        {
+            ContextMenuHost.ShowMenu(button, viewModel.GroupMenu());
+        }
+    }
+
+    private void OnSortClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control button && DataContext is DetailTabsViewModel viewModel)
+        {
+            ContextMenuHost.ShowMenu(button, viewModel.SortMenu());
+        }
+    }
+
+    private void OnListOptionsClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is DetailTabsViewModel { ListLayouts: { } layouts })
+        {
+            layouts.ShowListOptionsCommand.Execute(null);
         }
     }
 

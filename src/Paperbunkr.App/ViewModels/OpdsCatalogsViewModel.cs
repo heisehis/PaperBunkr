@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.Services.Opds;
+using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
@@ -21,7 +22,7 @@ public sealed partial class OpdsEntryRow : ObservableObject
     public OpdsEntryRow(OpdsEntry entry)
     {
         Entry = entry;
-        FormatLabel = OpdsClient.ChooseAcquisition(entry.Acquisitions) is { } link
+        FormatLabel = OpdsClient.ChooseAcquisition(entry.Acquisitions, OpdsClient.TargetFor(entry)) is { } link
             ? (OpdsClient.ExtensionFor(link) ?? string.Empty).TrimStart('.').ToUpperInvariant()
             : string.Empty;
     }
@@ -74,14 +75,17 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
     private readonly OpdsCatalogStore _store;
     private readonly OpdsClient _client;
     private readonly OpdsDownloadService _downloads;
+    private readonly Func<OpdsDownloadQueue> _queue;
     private OpdsCredentials? _credentials;
     private OpdsFeed? _feed;
     private CancellationTokenSource? _loading;
 
     public OpdsCatalogsViewModel(
         Action close, Action<ToastRequest>? toast = null, IFilePickerService? picker = null,
-        OpdsCatalogStore? store = null, OpdsClient? client = null, OpdsDownloadService? downloads = null)
+        OpdsCatalogStore? store = null, OpdsClient? client = null, OpdsDownloadService? downloads = null,
+        Func<OpdsDownloadQueue>? queue = null)
     {
+        _queue = queue ?? (() => OpdsDownloadQueue.Shared);
         _close = close;
         _toast = toast;
         _picker = picker ?? new FilePickerService();
@@ -93,6 +97,11 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
     internal bool LoadThumbnails { get; set; } = true;
 
     internal Func<Task<string?>>? DownloadFolderProvider { get; set; }
+
+    public Action? ShowDownloads { get; set; }
+
+    [ObservableProperty]
+    private bool _canDownloadAll;
 
     public ObservableCollection<OpdsCatalog> Catalogs { get; } = new();
 
@@ -341,6 +350,7 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
 
         CanSearch = feed.Search is not null;
         HasMore = feed.Next is not null;
+        CanDownloadAll = Entries.Any(e => e.CanDownloadNow);
     }
 
     private async Task LoadThumbnailAsync(OpdsEntryRow row, OpdsLink link)
@@ -464,32 +474,50 @@ public sealed partial class OpdsCatalogsViewModel : ViewModelBase
             return;
         }
 
-        string? folder = await GetDownloadFolderAsync();
-        if (string.IsNullOrWhiteSpace(folder))
+        if (OpdsClient.TargetFor(row.Entry) == OpdsTarget.Books && string.IsNullOrWhiteSpace(await GetDownloadFolderAsync()))
         {
             return;
         }
 
+        bool added = _queue().Enqueue(SelectedCatalog, row.Entry) is not null;
+        row.Status = added ? "Added to downloads" : "Already in your downloads";
         row.IsDownloading = true;
-        row.Progress = 0;
-        row.Status = "Downloading…";
-        var progress = new Progress<double>(p => row.Progress = p);
+    }
+
+    [RelayCommand]
+    private async Task DownloadAllAsync()
+    {
+        if (SelectedCatalog is null || Breadcrumb.Count == 0)
+        {
+            return;
+        }
+
+        if (Entries.Any(e => e.CanDownloadNow && OpdsClient.TargetFor(e.Entry) == OpdsTarget.Books) && string.IsNullOrWhiteSpace(await GetDownloadFolderAsync()))
+        {
+            return;
+        }
+
+        CanDownloadAll = false;
         try
         {
-            var (_, bookId) = await _downloads.DownloadAsync(SelectedCatalog, row.Entry, folder, progress);
-            row.InLibrary = true;
-            row.Status = bookId is null ? "Downloaded" : "In library";
-            _toast?.Invoke(new ToastRequest("Downloaded", row.Title, ToastSeverity.Success));
+            int added = await _queue().EnqueueFeedAsync(SelectedCatalog, Breadcrumb[^1].Url);
+            foreach (var row in Entries.Where(e => e.CanDownloadNow))
+            {
+                row.Status = "Added to downloads";
+                row.IsDownloading = true;
+            }
+
+            Message = added == 0 ? "Nothing new to download." : $"Added {added} to your downloads.";
         }
         catch (Exception ex)
         {
-            row.Status = ex is UnauthorizedAccessException ? "Sign-in needed" : $"Failed: {ex.Message}";
-        }
-        finally
-        {
-            row.IsDownloading = false;
+            Message = Describe(ex);
+            CanDownloadAll = true;
         }
     }
+
+    [RelayCommand]
+    private void OpenDownloads() => ShowDownloads?.Invoke();
 
     private async Task<string?> GetDownloadFolderAsync()
     {

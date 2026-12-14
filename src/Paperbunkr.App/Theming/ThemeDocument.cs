@@ -83,7 +83,9 @@ public sealed class ThemeVariantDefinition
 
 public sealed class ThemeDocument
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
+
+    public const int MinimumSchemaVersion = 2;
 
     public const string DefaultVariantId = "default";
 
@@ -131,7 +133,7 @@ public static class ThemeDocumentParser
 
     private static readonly JsonSerializerOptions LegacyOptions = new() { PropertyNameCaseInsensitive = true, AllowTrailingCommas = true, ReadCommentHandling = JsonCommentHandling.Skip };
 
-    private static readonly string[] TokenSections = { "palette", "semantic", "metrics", "settings", "typography", "icons", "surfaces" };
+    private static readonly string[] TokenSections = { "palette", "semantic", "metrics", "settings", "typography", "icons", "surfaces", "personality" };
 
     public static ThemeDocument? Parse(string json, string key, List<ThemeDiagnostic> diagnostics, Func<string, string?>? readPackageFile = null)
     {
@@ -163,7 +165,7 @@ public static class ThemeDocumentParser
             return ParseLegacy(json, key, diagnostics);
         }
 
-        if (version != ThemeDocument.CurrentSchemaVersion)
+        if (version < ThemeDocument.MinimumSchemaVersion || version > ThemeDocument.CurrentSchemaVersion)
         {
             diagnostics.Add(new ThemeDiagnostic(
                 ThemeDiagnosticSeverity.Error, ThemeDiagnosticCodes.UnsupportedSchema,
@@ -172,7 +174,7 @@ public static class ThemeDocumentParser
             return null;
         }
 
-        return ParseV2(obj, key, diagnostics, readPackageFile);
+        return ParseV2(obj, key, diagnostics, readPackageFile, version);
     }
 
     private static ThemeDocument? ParseLegacy(string json, string key, List<ThemeDiagnostic> diagnostics)
@@ -195,7 +197,7 @@ public static class ThemeDocumentParser
         }
     }
 
-    private static ThemeDocument? ParseV2(JsonObject root, string key, List<ThemeDiagnostic> diagnostics, Func<string, string?>? readPackageFile)
+    private static ThemeDocument? ParseV2(JsonObject root, string key, List<ThemeDiagnostic> diagnostics, Func<string, string?>? readPackageFile, int schemaVersion)
     {
         string id = ReadString(root, "id") ?? $"local.{key}";
         string name = ReadString(root, "name") ?? key;
@@ -203,7 +205,7 @@ public static class ThemeDocumentParser
 
         var document = new ThemeDocument
         {
-            SchemaVersion = ThemeDocument.CurrentSchemaVersion,
+            SchemaVersion = schemaVersion,
             Id = id,
             Key = key,
             Name = name,

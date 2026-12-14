@@ -9,8 +9,8 @@
     <DataTemplate x:Key="HomeSection.upNext" DataType="home:UpNextSectionViewModel">
         <StackPanel Spacing="10" controls:ScrollReveal.Enabled="True">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <fi:SymbolIcon Classes="sectionIcon" Symbol="{Binding Icon}" />
-                <controls:SplitText Classes="heading" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                <Border Classes="sectionMark" />
+                <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
             </StackPanel>
             <ItemsControl ItemsSource="{Binding Home.UpNext}" AutomationProperties.AutomationId="HomeUpNextList">
                 <ItemsControl.ItemsPanel>

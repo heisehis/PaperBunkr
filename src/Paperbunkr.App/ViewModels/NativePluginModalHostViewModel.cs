@@ -22,6 +22,42 @@ public sealed partial class NativePluginModalHostViewModel : ViewModelBase
     [ObservableProperty]
     private Paperbunkr.App.Controls.DialogSize _hostedSize = Paperbunkr.App.Controls.DialogSize.Large;
 
+    [ObservableProperty]
+    private string? _hostedTitle;
+
+    [ObservableProperty]
+    private string? _hostedSubtitle;
+
+    [ObservableProperty]
+    private object? _hostedFooter;
+
+    [ObservableProperty]
+    private bool _hostedShowClose = true;
+
+    [ObservableProperty]
+    private bool _hostedBodyScrollable = true;
+
+    public bool ShowModal => IsOpen && HostedContent is not null;
+
+    public Control? ModalHeaderContent => HostedContent is not null ? HeaderContent : null;
+
+    public Control? StripHeaderContent => HostedContent is null ? HeaderContent : null;
+
+    partial void OnIsOpenChanged(bool value) => OnPropertyChanged(nameof(ShowModal));
+
+    partial void OnHostedContentChanged(Control? value)
+    {
+        OnPropertyChanged(nameof(ShowModal));
+        OnPropertyChanged(nameof(ModalHeaderContent));
+        OnPropertyChanged(nameof(StripHeaderContent));
+    }
+
+    partial void OnHeaderContentChanged(Control? value)
+    {
+        OnPropertyChanged(nameof(ModalHeaderContent));
+        OnPropertyChanged(nameof(StripHeaderContent));
+    }
+
     private bool _batchActive;
     private PendingModal? _current;
     private readonly Queue<PendingModal> _queue = new();
@@ -109,6 +145,23 @@ public sealed partial class NativePluginModalHostViewModel : ViewModelBase
     {
         _current = pending;
         HostedSize = pending.Size;
+        if (pending.Content is Paperbunkr.App.Controls.IModalChrome chrome)
+        {
+            HostedTitle = chrome.ModalTitle;
+            HostedSubtitle = chrome.ModalSubtitle;
+            HostedShowClose = chrome.ModalShowClose;
+            HostedBodyScrollable = chrome.ModalBodyScrolls;
+            HostedFooter = chrome.TakeModalFooter();
+        }
+        else
+        {
+            HostedTitle = null;
+            HostedSubtitle = null;
+            HostedShowClose = true;
+            HostedBodyScrollable = true;
+            HostedFooter = null;
+        }
+
         HostedContent = pending.Content;
         IsOpen = true;
     }

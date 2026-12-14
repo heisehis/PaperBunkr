@@ -33,6 +33,8 @@ public partial class QuickRateScreenViewModel : ViewModelBase
     [ObservableProperty] private int? _rating;
     [ObservableProperty] private string _review = string.Empty;
 
+    public string RatingText => Rating is { } r ? $"{r} of 5" : "Not rated";
+
     public bool Star1 => (Rating ?? 0) >= 1;
     public bool Star2 => (Rating ?? 0) >= 2;
     public bool Star3 => (Rating ?? 0) >= 3;
@@ -41,6 +43,7 @@ public partial class QuickRateScreenViewModel : ViewModelBase
 
     partial void OnRatingChanged(int? value)
     {
+        OnPropertyChanged(nameof(RatingText));
         OnPropertyChanged(nameof(Star1));
         OnPropertyChanged(nameof(Star2));
         OnPropertyChanged(nameof(Star3));

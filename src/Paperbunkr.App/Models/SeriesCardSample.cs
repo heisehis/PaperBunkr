@@ -12,6 +12,9 @@ namespace Paperbunkr.App.Models;
 
 public sealed partial class SeriesCardSample : ObservableObject, ISelectableCard, IVariableWidthTile, ICoverKeyProvider, ITileProgressSource, IPlaceholderCoverSource
 {
+    [ObservableProperty]
+    private bool _isPreviewed;
+
     double IVariableWidthTile.PreferredWidth => PanoramaCellWidth;
 
     int ISelectableCard.Id => SeriesId;
@@ -83,6 +86,8 @@ public sealed partial class SeriesCardSample : ObservableObject, ISelectableCard
 
     public string? ContinueReadingNumber { get; init; }
 
+    public bool HasNextTag => ContinueReadingNumber is not null && !IsAllRead && IssueCount > 0;
+
     public int? ContinueReadingPage { get; init; }
 
     public string ContinueLabel
@@ -140,6 +145,29 @@ public sealed partial class SeriesCardSample : ObservableObject, ISelectableCard
 
     public string? CoverKey { get; init; }
 
+    public string? FanKeyLeft { get; init; }
+
+    public string? FanKeyRight { get; init; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShownFanKeyLeft), nameof(ShownFanKeyRight))]
+    private bool _isFanned;
+
+    public string? ShownFanKeyLeft => IsFanned ? FanKeyLeft : null;
+
+    public string? ShownFanKeyRight => IsFanned ? FanKeyRight : null;
+
+    private static string?[] FanKeys(Series series, Issue? coverIssue)
+    {
+        var keys = series.Issues.OrderByNumber()
+            .Where(i => i.Id != coverIssue?.Id && !string.IsNullOrEmpty(i.FilePath))
+            .OrderBy(i => i.HasBeenRead())
+            .Take(2)
+            .Select(i => (string?)CoverFingerprint.Stem(i.Id, i.FilePath, i.FileSize))
+            .ToList();
+        return [keys.ElementAtOrDefault(0), keys.ElementAtOrDefault(1) ?? keys.ElementAtOrDefault(0)];
+    }
+
     public static IBrush Gradient(string fromHex, string toHex) => new LinearGradientBrush
     {
         StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
@@ -193,6 +221,12 @@ public sealed partial class SeriesCardSample : ObservableObject, ISelectableCard
     public static double ComputePanoramaWidth(double aspectRatio) =>
         Math.Clamp(aspectRatio * PanoramaHeight, PanoramaMinWidth, PanoramaMaxWidth);
 
+    internal static string ReadingCaption(int total, int unread) =>
+        unread <= 0 && total > 0 ? $"all {total} read"
+        : unread >= total ? FormatIssueCount(total)
+        : unread <= 3 ? $"only {unread} left"
+        : $"{total - unread} of {total} read";
+
     public static SeriesCardSample FromSeries(Series series)
     {
         int unreadCount = series.Issues.Count(i => i.LastPageRead is null or 0);
@@ -210,8 +244,12 @@ public sealed partial class SeriesCardSample : ObservableObject, ISelectableCard
         SeriesMetaFields metaFields = SeriesMetaFields.FromSeries(series);
         string? publisher = metaFields.Publisher;
 
+        string?[] fanKeys = FanKeys(series, coverIssue);
+
         return new SeriesCardSample
         {
+            FanKeyLeft = fanKeys[0],
+            FanKeyRight = fanKeys[1],
             SeriesId = series.Id,
             Title = series.Name.ToUpperInvariant(),
             Name = series.Name,
@@ -231,7 +269,7 @@ public sealed partial class SeriesCardSample : ObservableObject, ISelectableCard
                     PanoramaWidth = ComputePanoramaWidth(aspectRatio),
                 },
             Sub = series.RemoteSourceId is null
-                ? $"{series.ContentType} · {FormatIssueCount(series.Issues.Count)}"
+                ? $"{series.ContentType} · {ReadingCaption(series.Issues.Count, unreadCount)}"
                 : $"{series.ContentType} · {FormatIssueCount(series.Issues.Count)} · on {series.RemoteSource?.DisplayName ?? "remote library"}",
             IsRemote = series.RemoteSourceId is not null,
             RemoteSourceName = series.RemoteSource?.DisplayName,

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -42,6 +42,7 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
         Chapters = new ObservableCollection<ChapterRowSample>();
         ChapterGroups = new ObservableCollection<ChapterVolumeGroup>();
         ExternalLinks = new ObservableCollection<ExternalLinkSample>();
+        InitializeStage();
     }
 
     private readonly Action _goBack;
@@ -461,11 +462,11 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
         SourceLabel = distinctScanInfo.Count == 1 ? distinctScanInfo[0]! : "Unknown";
 
         var inProgress = series.Issues
-            .Where(i => i.LastPageRead is > 0 && i.PageCount is > 0 && i.LastPageRead < i.PageCount)
+            .Where(i => i.LastPageRead is > 0 && i.PageCount is > 0 && i.LastPageRead < i.PageCount && !i.HasBeenRead())
             .OrderByNumber()
             .FirstOrDefault();
         var nextUnread = series.Issues
-            .Where(i => i.LastPageRead is null or 0)
+            .Where(i => i.LastPageRead is null or 0 && !i.HasBeenRead())
             .OrderByNumber()
             .FirstOrDefault();
         var continueIssue = inProgress ?? nextUnread;
@@ -541,6 +542,7 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
         OnPropertyChanged(nameof(CanEdit));
         EditSeriesCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(Actions));
+        LoadStage(series);
     }
 
     private static ChapterRowSample ToChapterRow(Issue issue, Series series, IReadOnlyList<VirtualTagDefinition> virtualTags)
@@ -563,6 +565,8 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
             IsMissing = issue.FileIsMissing,
             ScanInformation = issue.ScanInformation,
             Date = date,
+            CoverKey = CoverFingerprint.Stem(issue.Id, issue.FilePath, issue.FileSize),
+            IsNextUp = false,
         };
     }
 
@@ -590,6 +594,7 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
         Chapters.Clear();
         foreach (var row in list)
         {
+            row.IsNextUp = row.Id == _continueIssueId;
             ConfigureChapterCells(row);
             Chapters.Add(row);
         }
@@ -632,6 +637,12 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
     }
 
     private void RebuildChapterGroups()
+    {
+        BuildChapterGroups();
+        FinishGroups();
+    }
+
+    private void BuildChapterGroups()
     {
         ChapterGroups.Clear();
         string groupBy = _detailLayoutState.ChapterGroupBy;
@@ -708,6 +719,7 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
     public bool IsChaptersTab => MangaActiveTab == "chapters";
     public bool IsRelatedTabActive => MangaActiveTab == "related";
     public bool IsDetailsTabActive => MangaActiveTab == "details";
+    public bool IsSourcesTabActive => MangaActiveTab == "sources";
     public bool IsActivityTabActive => MangaActiveTab == "activity";
 
     partial void OnMangaActiveTabChanged(string value)
@@ -715,6 +727,7 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
         OnPropertyChanged(nameof(IsChaptersTab));
         OnPropertyChanged(nameof(IsRelatedTabActive));
         OnPropertyChanged(nameof(IsDetailsTabActive));
+        OnPropertyChanged(nameof(IsSourcesTabActive));
         OnPropertyChanged(nameof(IsActivityTabActive));
     }
 
@@ -733,6 +746,13 @@ public partial class MangaDetailScreenViewModel : ViewModelBase, IDetailHeaderSo
     {
         MangaActiveTab = "details";
         Tabs.GoDetailsCommand.Execute(null);
+    }
+
+    [RelayCommand]
+    private void GoSourcesTab()
+    {
+        MangaActiveTab = "sources";
+        Tabs.GoSourcesCommand.Execute(null);
     }
 
     [RelayCommand]

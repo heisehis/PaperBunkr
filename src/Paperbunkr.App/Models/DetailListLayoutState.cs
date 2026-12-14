@@ -28,6 +28,7 @@ public sealed record DetailListLayoutState(
     SortDirection ChapterSortDirection = SortDirection.Ascending,
     int? ChapterSortVirtualTagId = null,
     string ChapterGroupBy = DetailGrouping.Volume,
+    double PosterScale = 1.0,
     [property: JsonPropertyName("PosterFields"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<string>? LegacyPosterFields = null,
     [property: JsonPropertyName("CardFields"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

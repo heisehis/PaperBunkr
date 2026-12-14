@@ -41,6 +41,12 @@ public sealed partial class ChapterHeaderItem : PathItem
 
     public string Caption => $"{(IsCollapsed ? "▸" : "▾")} {Label} · {Count} · {(IsComplete ? "all read" : $"{ReadCount} read")}";
 
+    public string CaptionText => $"{Label}";
+
+    public string CountText => IsComplete ? "all read" : $"{ReadCount} of {Count} read";
+
+    public double ReadFraction => Count == 0 ? 0 : (double)ReadCount / Count;
+
     [ObservableProperty]
     private bool _isRenaming;
 
@@ -48,8 +54,11 @@ public sealed partial class ChapterHeaderItem : PathItem
     private string _renameText = string.Empty;
 }
 
-public abstract class PathIssueItem : PathItem
+public abstract partial class PathIssueItem : PathItem
 {
+    [ObservableProperty]
+    private bool _isPeeked;
+
     public required ReadingListItemRowViewModel Row { get; init; }
 
     public bool DotRead => Row.IsRead;
@@ -61,16 +70,19 @@ public abstract class PathIssueItem : PathItem
     public string YearText => Row.Item.Issue?.EffectiveYear() is int y && y > 0 ? y.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
 }
 
-public sealed class PathRowItem : PathIssueItem
+public sealed partial class PathRowItem : PathIssueItem
 {
 }
 
-public sealed class PathEditRowItem : PathIssueItem
+public sealed partial class PathEditRowItem : PathIssueItem
 {
 }
 
-public sealed class UpNextItem : PathItem
+public sealed partial class UpNextItem : PathItem
 {
+    [ObservableProperty]
+    private bool _isPeeked;
+
     public required ReadingListItemRowViewModel Row { get; init; }
 
     public string Caption { get; init; } = string.Empty;

@@ -14,7 +14,8 @@ public sealed record SplashPalette(
     Color Accent,
     Color AccentText,
     Color AccentSoft,
-    double CornerRadius)
+    double CornerRadius,
+    string Effect = "dots")
 {
     public static SplashPalette Default { get; } = FromColors(new SkinColors(), isLight: false, cornerRadius: 14)!;
 

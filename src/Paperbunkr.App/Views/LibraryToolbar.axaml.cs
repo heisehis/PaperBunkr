@@ -9,7 +9,7 @@ namespace Paperbunkr.App.Views;
 
 public partial class LibraryToolbar : UserControl
 {
-    public const double CompactWidth = 1000;
+    public const double CompactWidth = 1200;
 
     public const double SearchCollapseWidth = 900;
 
@@ -18,7 +18,11 @@ public partial class LibraryToolbar : UserControl
         InitializeComponent();
         SizeChanged += (_, e) =>
         {
-            WorkspaceButton.Classes.Set("compact", e.NewSize.Width < CompactWidth);
+            bool compact = e.NewSize.Width < CompactWidth;
+            FiltersLabel.IsVisible = !compact;
+            ViewLabel.IsVisible = !compact;
+            AddLabel.IsVisible = !compact;
+            ScreenTitle.IsVisible = e.NewSize.Width >= SearchCollapseWidth;
             UpdateSearchCollapse();
         };
         SearchBox.PropertyChanged += (_, e) =>
@@ -49,6 +53,13 @@ public partial class LibraryToolbar : UserControl
     {
         ExpandSearch();
         SearchBox.Focus(NavigationMethod.Tab);
+    }
+
+    private void OnMoreCollectionsClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        double end = ChipScroller.Extent.Width - ChipScroller.Viewport.Width;
+        double next = ChipScroller.Offset.X >= end - 1 ? 0 : Math.Min(end, ChipScroller.Offset.X + 240);
+        ChipScroller.Offset = new Vector(next, 0);
     }
 
     public event EventHandler? FocusGridRequested;

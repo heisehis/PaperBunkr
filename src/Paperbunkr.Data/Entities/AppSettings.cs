@@ -368,6 +368,10 @@ public class AppSettings
 
     public string? ContinuitySidebarTab { get; set; }
 
+    public string? EventsLayout { get; set; }
+
+    public string? EventsCoverSize { get; set; }
+
     public string? ReadingListViewMode { get; set; }
 
     public string? PasteDataFields { get; set; }
@@ -433,4 +437,10 @@ public class AppSettings
     public bool HomeSeasonalFlourish { get; set; }
 
     public bool FindRelatedSeriesAutomatically { get; set; } = true;
+
+    public bool CastShowFactsRow { get; set; } = true;
+
+    public bool CastShowMissing { get; set; } = true;
+
+    public bool CastSpoilerSafeBio { get; set; }
 }

@@ -11,165 +11,210 @@
              Focusable="True">
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsChrome.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsLongbox.axaml" />
+        <Style Selector="Grid.narrow StackPanel.cmdText">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
     </UserControl.Styles>
 
-    <Grid ColumnDefinitions="60,*">
-        <Border Grid.Column="0" x:Name="CoverRail" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,1,0">
-            <ScrollViewer VerticalScrollBarVisibility="Hidden">
-                <StackPanel Spacing="12" Margin="0,14,0,14" HorizontalAlignment="Center">
-                    <Button Classes="iconButton" HorizontalAlignment="Center" Command="{Binding OpenGalleryHomeCommand}"
-                            ToolTip.Tip="All reading lists" AutomationProperties.Name="All reading lists">
-                        <fi:SymbolIcon Symbol="Home" FontSize="{StaticResource PbIconSizeSm}" />
-                    </Button>
+    <Grid x:Name="Root" RowDefinitions="Auto,Auto,*">
+
+        <Border Grid.Row="0" Padding="24,12" Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0" Classes="iconButton" Command="{Binding OpenGalleryHomeCommand}" ToolTip.Tip="All reading lists" AutomationProperties.Name="Back to all reading lists"
+                        AutomationProperties.AutomationId="ReadingBackButton">
+                    <fi:SymbolIcon Symbol="ArrowLeft" />
+                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Classes="ghost" Content="Reading Lists" Command="{Binding OpenGalleryHomeCommand}" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasFolder}">
+                        <fi:SymbolIcon Symbol="ChevronRight" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" />
+                        <Button Classes="ghost" Content="{Binding FolderName}" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Back to this folder" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="3" Classes="secondary" Command="{Binding OpenCommandBoxCommand}" ToolTip.Tip="Search or run a command (Ctrl+K)" AutomationProperties.Name="Open the command box">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Search" />
+                        <StackPanel Classes="cmdText" Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Search lists" VerticalAlignment="Center" />
+                            <TextBlock Classes="pbTextCaption" Text="Ctrl K" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="4" Classes="primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewReadingListDialogCommand}"
+                        ToolTip.Tip="New reading list (N)" AutomationProperties.Name="New reading list">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Add" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                        <TextBlock Text="New list" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="5" Classes="iconButton" Click="OnHelpClick" ToolTip.Tip="Keyboard shortcuts (?)" AutomationProperties.Name="Keyboard shortcuts">
+                    <fi:SymbolIcon Symbol="Question" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" x:Name="ChipRail" Padding="16,0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0" Classes="filterChip" Margin="8,0,0,0" Command="{Binding OpenGalleryHomeCommand}" ToolTip.Tip="All lists" AutomationProperties.Name="All lists">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Grid" />
+                        <TextBlock Text="All lists" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <ScrollViewer Grid.Column="1" x:Name="RailScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{Binding RailLists}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" Margin="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ReadingRailItem">
-                                <Button Classes="rlRail" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name}"
-                                        Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).OpenRailListCommand}"
-                                        CommandParameter="{Binding}">
-                                    <Panel>
-                                        <Border Classes="rlRailCover" Classes.active="{Binding IsActive}" Width="40" Height="56" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Button Classes="filterChip" Classes.on="{Binding IsActive}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Name}"
+                                        Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).OpenRailListCommand}" CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Width="16" Height="22" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}" VerticalAlignment="Center">
                                             <Panel>
-                                                <Image Source="{Binding ArcCover}" Stretch="UniformToFill"
-                                                       IsVisible="{Binding ArcCover, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                                                <Image Source="{Binding ArcCover}" Stretch="UniformToFill" IsVisible="{Binding ArcCover, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
                                                 <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding ShowCoverKey}" />
                                             </Panel>
                                         </Border>
-                                        <controls:ProgressRing Width="16" Height="16" Value="{Binding Progress}" StrokeThickness="2.5"
-                                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-5,-5"
-                                                               Foreground="{DynamicResource PbAccentBrush}" TrackBrush="{DynamicResource PbSurface3Brush}"
-                                                               Fill="{DynamicResource PbChromeBrush}" />
-                                    </Panel>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding PercentLabel}" VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </StackPanel>
-            </ScrollViewer>
+                </ScrollViewer>
+                <Button Grid.Column="2" Classes="iconButton sm" Click="OnRailMoreClick" ToolTip.Tip="Show more lists" AutomationProperties.Name="Show more lists">
+                    <fi:SymbolIcon Symbol="ChevronRight" />
+                </Button>
+            </Grid>
         </Border>
 
-        <Panel Grid.Column="1" x:Name="MainArea" DragDrop.AllowDrop="True">
+        <Panel Grid.Row="2" x:Name="MainArea" DragDrop.AllowDrop="True">
             <controls:SmoothScrollViewer x:Name="PageScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <Grid x:Name="PageContent" RowDefinitions="Auto,Auto,Auto">
-                <Border Grid.Row="0" x:Name="HeroRegion" ClipToBounds="True">
-                    <Grid>
-                        <controls:ParallaxBackdrop Source="{Binding HeroBackdrop}" IsHitTestVisible="False" />
-                    <Border>
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                                <GradientStop Offset="0.0" Color="{DynamicResource PbHeroGradientStartColor}" />
-                                <GradientStop Offset="0.35" Color="#55000000" />
-                                <GradientStop Offset="1.0" Color="{DynamicResource PbBgColor}" />
-                            </LinearGradientBrush>
-                        </Border.Background>
-                    <Panel>
-                    <controls:HeroWash Background="{DynamicResource PbBgBrush}" />
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" Margin="24,20,24,14">
-                        <Border Grid.Column="0" Width="84" Height="124" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" VerticalAlignment="Top"
-                                BoxShadow="{StaticResource PbElevationShadow}" Background="{DynamicResource PbSurface2Brush}"
-                                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1">
-                            <Panel>
-                                <fi:SymbolIcon Symbol="TextBulletListSquare" FontSize="26" Foreground="{DynamicResource PbTextFaintBrush}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowCoverGlyph}" />
-                                <ItemsControl ItemsSource="{Binding CoverMosaicKeys}" IsVisible="{Binding ShowCoverMosaic}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding CoverMosaicColumns}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="x:String"><Image views:AsyncCoverImage.SourceId="{Binding}" Stretch="UniformToFill" /></DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <Image Source="{Binding ArcCoverImage}" Stretch="UniformToFill"
-                                       IsVisible="{Binding ArcCoverImage, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
-                            </Panel>
-                        </Border>
+            <Grid x:Name="PageContent" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
 
-                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Top">
-                            <WrapPanel Orientation="Horizontal">
-                                <Button Classes="ghost sm" Content="{Binding FolderName}" IsVisible="{Binding HasFolder}"
-                                        Command="{Binding OpenFolderCommand}" ToolTip.Tip="Back to this folder" Margin="0,0,6,0" />
-                                <TextBlock Text="·" Classes="rlFaint" Margin="0,0,6,0" VerticalAlignment="Center" IsVisible="{Binding ShowFolderSeparator}" />
-                                <TextBlock Text="{Binding TypeCaption}" Classes="rlTypeCaption" Margin="0,0,6,0" IsVisible="{Binding HasTypeCaption}" />
-                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="{Binding IsArcLinked}">
-                                    <controls:BrandMark Family="Service" Value="{Binding ArcSourceMarkKey}" MarkSize="15" ShowText="False"
-                                                        IsVisible="{Binding HasArcSourceMark}" AutomationProperties.Name="{Binding ArcSourceName}" />
-                                    <TextBlock Text="{Binding ArcSourceLabel}" Classes="rlFaint" VerticalAlignment="Center" />
+                <Border Grid.Row="0" x:Name="HeroRegion" Classes="rlStage">
+                    <Panel>
+                        <Border Classes="rlStageWash" />
+                        <Border Classes="rlStageGlow" />
+                        <Border Classes="rlStageStripe" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="28" Margin="24,20,24,22">
+                            <Button Grid.Column="0" Classes="rlFanHost" Width="150" Height="170" VerticalAlignment="Top" Command="{Binding OpenPropertiesCommand}"
+                                    ToolTip.Tip="Change the cover or edit details" AutomationProperties.Name="Edit list details and cover">
+                                <Panel Width="130" Height="164">
+                                    <Border Classes="rlFanCover back" Width="100" Height="150" IsVisible="{Binding StageBackKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                        <Image views:AsyncCoverImage.SourceId="{Binding StageBackKey}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <Border Classes="rlFanCover middle" Width="100" Height="150" IsVisible="{Binding StageMidKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                        <Image views:AsyncCoverImage.SourceId="{Binding StageMidKey}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <Border Classes="rlFanCover front" Width="100" Height="150">
+                                        <Panel>
+                                            <fi:SymbolIcon Symbol="TextBulletListSquare" FontSize="30" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowCoverGlyph}" />
+                                            <Image views:AsyncCoverImage.SourceId="{Binding StageFrontKey}" Stretch="UniformToFill" />
+                                            <Image Source="{Binding ArcCoverImage}" Stretch="UniformToFill" IsVisible="{Binding ArcCoverImage, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                                        </Panel>
+                                    </Border>
+                                </Panel>
+                            </Button>
+
+                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Top">
+                                <WrapPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding StageEyebrow}" Classes="pbTextOverline" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,10,0" IsVisible="{Binding IsArcLinked}">
+                                        <controls:BrandMark Family="Service" Value="{Binding ArcSourceMarkKey}" MarkSize="15" ShowText="False"
+                                                            IsVisible="{Binding HasArcSourceMark}" AutomationProperties.Name="{Binding ArcSourceName}" />
+                                        <TextBlock Text="{Binding ArcSourceLabel}" Classes="pbTextMeta" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Button Classes="rlLink" Content="{Binding ContinuityLinkLabel}" Command="{Binding OpenLinkedContinuityCommand}" IsVisible="{Binding IsContinuityLinked}"
+                                            ToolTip.Tip="Open this continuity" Margin="0,0,10,0" />
+                                    <Button Classes="rlLink" Command="{Binding OpenFolderCommand}" IsVisible="{Binding HasFolder}" ToolTip.Tip="Back to this folder">
+                                        <TextBlock Text="{Binding FolderName, StringFormat='in {0}'}" />
+                                    </Button>
+                                </WrapPanel>
+
+                                <Button Classes="rlStageName" Command="{Binding BeginRenameListCommand}" IsVisible="{Binding !IsRenamingList}" ToolTip.Tip="Rename (F2)"
+                                        AutomationProperties.Name="{Binding ListName, StringFormat='Rename {0}'}" AutomationProperties.AutomationId="ReadingListName">
+                                    <TextBlock Classes="pbTextHero rlDisplay" Text="{Binding ListName}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                </Button>
+                                <TextBox x:Name="RenameBox" Text="{Binding RenameListText}" IsVisible="{Binding IsRenamingList}" MaxWidth="560" HorizontalAlignment="Left" Width="560"
+                                         FontSize="22" AutomationProperties.Name="List name" />
+
+                                <WrapPanel Orientation="Horizontal">
+                                    <ProgressBar Minimum="0" Maximum="{Binding TotalCount}" Value="{Binding ReadCount}" Width="220" Height="5" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                 IsVisible="{Binding TotalCount, Converter={x:Static conv:ObjectConverters.IsNotNull}}" AutomationProperties.Name="{Binding ProgressLabel}" />
+                                    <TextBlock Text="{Binding ProgressText}" Classes="pbTextBody" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <Button Classes="rlLink" Command="{Binding ReviewUnresolvedCommand}" IsVisible="{Binding HasMissing}" Margin="0,0,10,0" ToolTip.Tip="Match the missing entries"
+                                            AutomationProperties.AutomationId="ReadingListMissingLink">
+                                        <TextBlock Text="{Binding MissingLabel}" Foreground="{DynamicResource PbAccentTextBrush}" />
+                                    </Button>
+                                    <TextBlock Text="{Binding ForecastText}" Classes="pbTextMeta" IsVisible="{Binding HasForecastText}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <Button Classes="rlLink" IsVisible="{Binding HasGoalChip}" Command="{Binding OpenGoalInsightsCommand}" ToolTip.Tip="See this goal in Insights"
+                                            AutomationProperties.Name="Reading goal progress for this list">
+                                        <TextBlock Text="{Binding GoalChipText}" />
+                                    </Button>
+                                </WrapPanel>
+
+                                <StackPanel IsVisible="{Binding HasSynopsis}" MaxWidth="760" HorizontalAlignment="Left" Spacing="1">
+                                    <ScrollViewer MaxHeight="170" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <TextBlock Text="{Binding SynopsisText}" Classes="pbTextMeta" LineHeight="17" TextWrapping="Wrap" MaxLines="{Binding SynopsisMaxLines}" TextTrimming="CharacterEllipsis" />
+                                    </ScrollViewer>
+                                    <Button Classes="rlLink" HorizontalAlignment="Left" Content="{Binding SynopsisToggleLabel}" Command="{Binding ToggleSynopsisCommand}" IsVisible="{Binding IsSynopsisLong}"
+                                            AutomationProperties.Name="Show more or less of the description" />
                                 </StackPanel>
-                            </WrapPanel>
-                            <TextBlock Classes="pbTextHeading" FontSize="42" LineHeight="48" Text="{Binding ListName}" TextTrimming="CharacterEllipsis"
-                                       TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding ListName}" />
-                            <StackPanel Spacing="3" MaxWidth="360" HorizontalAlignment="Left" IsVisible="{Binding TotalCount, Converter={x:Static conv:ObjectConverters.IsNotNull}}" AutomationProperties.Name="{Binding ProgressLabel}">
-                                <ProgressBar Minimum="0" Maximum="{Binding TotalCount}" Value="{Binding ReadCount}" Height="5" />
-                            </StackPanel>
-                            <WrapPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding MetaLine}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                <Button Classes="ghost" IsVisible="{Binding HasGoalChip}"
-                                        Command="{Binding OpenGoalInsightsCommand}" ToolTip.Tip="See this goal in Insights"
-                                        AutomationProperties.Name="Reading goal progress for this list">
-                                    <TextBlock Text="{Binding GoalChipText, StringFormat='· {0}'}" />
-                                </Button>
-                                <Button Classes="ghost" Content="{Binding ContinuityLinkLabel}"
-                                        Command="{Binding OpenLinkedContinuityCommand}" IsVisible="{Binding IsContinuityLinked}" ToolTip.Tip="Open this continuity" />
-                                <Button Classes="ghost" IsVisible="{Binding HasLinkedStoryEvent}"
-                                        Command="{Binding UnlinkStoryEventCommand}" ToolTip.Tip="Unlink this story event">
-                                    <TextBlock Text="{Binding LinkedStoryEventName, StringFormat='· event: {0} ✕'}" />
-                                </Button>
-                            </WrapPanel>
-                            <StackPanel Margin="0,4,0,0" Spacing="3">
-                                <controls:CollapsibleTagWall x:Name="TagWall" ItemsSource="{Binding Tags}" IsExpanded="{Binding IsTagWallExpanded}" CollapsedRows="1">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:TagPillViewModel">
-                                            <Button Classes="filterChip" Margin="0,0,4,4" Command="{Binding SearchCommand}" ToolTip.Tip="{Binding Tooltip}">
+
+                                <StackPanel Margin="0,2,0,0" Spacing="3">
+                                    <controls:CollapsibleTagWall x:Name="TagWall" ItemsSource="{Binding Tags}" IsExpanded="{Binding IsTagWallExpanded}" CollapsedRows="1">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:TagPillViewModel">
+                                                <Button Classes="filterChip" Margin="0,0,4,4" Command="{Binding SearchCommand}" ToolTip.Tip="{Binding Tooltip}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                        <TextBlock Classes="tagPillText" Text="{Binding Value}" FontWeight="{Binding TextWeight}" Opacity="{Binding WeightOpacity}" />
+                                                        <TextBlock Text="AUTO" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding IsGenerated}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </controls:CollapsibleTagWall>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <WrapPanel Grid.Column="0" Orientation="Horizontal">
+                                            <Button Classes="filterChip rlAddTag" Margin="0,0,4,4" Command="{Binding BeginAddTagCommand}" IsVisible="{Binding !IsAddingTag}"
+                                                    ToolTip.Tip="Tag this list" AutomationProperties.Name="Add a tag">
                                                 <StackPanel Orientation="Horizontal" Spacing="4">
-                                                    <TextBlock Classes="tagPillText" Text="{Binding Value}" FontWeight="{Binding TextWeight}" Opacity="{Binding WeightOpacity}" />
-                                                    <TextBlock Text="AUTO" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding IsGenerated}" VerticalAlignment="Center" />
+                                                    <fi:SymbolIcon Symbol="Add" FontSize="10" />
+                                                    <TextBlock Classes="tagPillText" Text="Tag" />
                                                 </StackPanel>
                                             </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </controls:CollapsibleTagWall>
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <WrapPanel Grid.Column="0" Orientation="Horizontal">
-                                        <Button Classes="filterChip rlAddTag" Margin="0,0,4,4" Command="{Binding BeginAddTagCommand}" IsVisible="{Binding !IsAddingTag}"
-                                                ToolTip.Tip="Tag this list" AutomationProperties.Name="Add a tag">
+                                            <TextBox Classes="rlTagEntry" Text="{Binding NewTagText}" IsVisible="{Binding IsAddingTag}" Width="200" FontSize="11" Margin="0,0,4,4"
+                                                     MinHeight="0" Padding="8,4" PlaceholderText="Tag name (commas for several)" AutomationProperties.Name="New tag" />
+                                            <Button x:Name="EventButton" Classes="filterChip" Margin="0,0,4,4" Tag="EventPopup" Click="OnMenuButtonClick" IsVisible="{Binding HasLinkedStoryEvent}"
+                                                    AutomationProperties.Name="Linked story event" AutomationProperties.AutomationId="ReadingListEventButton">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <fi:SymbolIcon Symbol="Calendar" FontSize="10" />
+                                                    <TextBlock Classes="tagPillText" Text="{Binding LinkedStoryEventName, StringFormat='Event: {0}'}" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Button>
+                                        </WrapPanel>
+                                        <Button Grid.Column="1" Classes="ghost sm" IsVisible="{Binding #TagWall.HasOverflow}" Command="{Binding ToggleTagWallCommand}"
+                                                AutomationProperties.Name="{Binding TagWallToggleLabel}" AutomationProperties.AutomationId="ReadingListTagWallToggle">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <fi:SymbolIcon Symbol="Add" FontSize="10" />
-                                                <TextBlock Classes="tagPillText" Text="Tag" />
+                                                <TextBlock Text="Show all tags" IsVisible="{Binding !IsTagWallExpanded}" />
+                                                <TextBlock Text="{Binding #TagWall.HiddenItemCount, StringFormat='({0} more)'}" IsVisible="{Binding !IsTagWallExpanded}" />
+                                                <TextBlock Text="Show fewer tags" IsVisible="{Binding IsTagWallExpanded}" />
                                             </StackPanel>
                                         </Button>
-                                        <TextBox Classes="rlTagEntry" Text="{Binding NewTagText}" IsVisible="{Binding IsAddingTag}" Width="200" FontSize="11" Margin="0,0,4,4"
-                                                 MinHeight="0" Padding="8,4" PlaceholderText="Tag name (commas for several)" AutomationProperties.Name="New tag" />
-                                    </WrapPanel>
-                                    <Button Grid.Column="1" Classes="ghost sm" IsVisible="{Binding #TagWall.HasOverflow}"
-                                            Command="{Binding ToggleTagWallCommand}" AutomationProperties.Name="{Binding TagWallToggleLabel}"
-                                            AutomationProperties.AutomationId="ReadingListTagWallToggle">
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Text="Show all tags" IsVisible="{Binding !IsTagWallExpanded}" />
-                                            <TextBlock Text="{Binding #TagWall.HiddenItemCount, StringFormat='({0} more)'}" IsVisible="{Binding !IsTagWallExpanded}" />
-                                            <TextBlock Text="Show fewer tags" IsVisible="{Binding IsTagWallExpanded}" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
-                            </StackPanel>
+                                    </Grid>
+                                </StackPanel>
 
-                            <StackPanel IsVisible="{Binding HasSynopsis}" MaxWidth="760" HorizontalAlignment="Left" Spacing="1">
-                                <ScrollViewer MaxHeight="170" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                    <TextBlock Text="{Binding SynopsisText}" FontSize="12" LineHeight="17" Foreground="{DynamicResource PbTextMutedBrush}"
-                                               TextWrapping="Wrap" MaxLines="{Binding SynopsisMaxLines}" TextTrimming="CharacterEllipsis" />
-                                </ScrollViewer>
-                                <Button Classes="ghost sm" HorizontalAlignment="Left" Content="{Binding SynopsisToggleLabel}"
-                                        Command="{Binding ToggleSynopsisCommand}" IsVisible="{Binding IsSynopsisLong}" AutomationProperties.Name="Show more or less of the description" />
-                            </StackPanel>
-
-                            <Grid x:Name="HeroActions" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0" IsVisible="{Binding !IsEditing}">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                    <Button Classes="primary" Command="{Binding ContinueCommand}" IsVisible="{Binding HasContinueTarget}"
-                                            AutomationProperties.AutomationId="ReadingListContinueButton">
+                                <StackPanel x:Name="HeroActions" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding !IsEditing}">
+                                    <Button Classes="primary" Command="{Binding ContinueCommand}" IsVisible="{Binding HasContinueTarget}" AutomationProperties.AutomationId="ReadingListContinueButton">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
                                             <TextBlock Text="{Binding ContinueLabel}" MaxWidth="360" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="secondary" Command="{Binding ToggleAddIssuesCommand}">
+                                    <Button Classes="secondary" Command="{Binding ToggleAddIssuesCommand}" AutomationProperties.AutomationId="ReadingListAddIssuesButton">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" />
                                             <TextBlock Text="Add issues" />
@@ -178,199 +223,188 @@
                                     <Button Classes="secondary" Command="{Binding BeginEditCommand}" AutomationProperties.AutomationId="ReadingListEditButton">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <fi:SymbolIcon Symbol="Edit" FontSize="{StaticResource PbIconSizeXs}" />
-                                            <TextBlock Text="Edit list" />
+                                            <TextBlock Text="Edit order" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="secondary" ToolTip.Tip="Manage" AutomationProperties.Name="Manage this list">
-                                        <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
-                                        <Button.Flyout>
-                                            <MenuFlyout>
-                                                <MenuItem Header="Review unresolved…" Command="{Binding ReviewUnresolvedCommand}" />
-                                                <MenuItem Header="Review history…" Command="{Binding ReviewHistoryCommand}" />
-                                                <MenuItem Header="Import .CBL…" Command="{Binding ImportCblCommand}" />
-                                                <MenuItem Header="Import .CSV…" Command="{Binding ImportCsvCommand}" />
-                                                <MenuItem Header="Build from a story arc…" Command="{Binding ToggleArcSearchCommand}" />
-                                                <MenuItem Header="Link story event…" Command="{Binding ToggleLinkStoryEventCommand}" />
-                                                <MenuItem Header="Recheck library" Command="{Binding RecheckLibraryCommand}"
-                                                          ToolTip.Tip="Look again for the comics this list's missing entries are waiting for" />
-                                                <MenuItem Header="Refresh from source" Command="{Binding RefreshArcListCommand}" IsVisible="{Binding IsArcLinked}" />
-                                                <MenuItem Header="Follow this arc" ToggleType="CheckBox" IsChecked="{Binding FollowArc, Mode=TwoWay}" IsVisible="{Binding IsArcLinked}" />
-                                                <MenuItem Header="Rebuild from continuity" Command="{Binding RebuildFromContinuityCommand}" IsVisible="{Binding IsContinuityLinked}" />
-                                                <MenuItem Header="{Binding CheckCanonicalLabel}" Command="{Binding CheckCanonicalCommand}" IsVisible="{Binding CanCheckCanonical}" />
-                                                <Separator />
-                                                <MenuItem Header="Detect roles" Command="{Binding DetectRolesCommand}" />
-                                                <MenuItem Header="Request missing issues" Command="{Binding RequestMissingFromArcCommand}" IsVisible="{Binding IsArcLinked}" />
-                                                <Separator />
-                                                <MenuItem Header="Export">
-                                                    <MenuItem Header="As .CBL…" Command="{Binding ExportCblCommand}" />
-                                                    <MenuItem Header="As .CSV…" Command="{Binding ExportCsvCommand}" />
-                                                    <MenuItem Header="As plain text…" Command="{Binding ExportAsTextCommand}" />
-                                                    <MenuItem Header="Printable checklist (PDF)…" Command="{Binding ExportChecklistCommand}" />
-                                                    <MenuItem Header="Copy as text" Command="{Binding CopyAsTextCommand}" />
-                                                </MenuItem>
-                                                <Separator />
-                                                <MenuItem Header="Edit details…" Command="{Binding OpenPropertiesCommand}" />
-                                                <MenuItem Header="Set a goal…" Command="{Binding SetGoalForListCommand}" />
-                                            </MenuFlyout>
-                                        </Button.Flyout>
+                                    <Button x:Name="ExportButton" Classes="secondary" Tag="ExportPopup" Click="OnMenuButtonClick" AutomationProperties.Name="Export this list"
+                                            AutomationProperties.AutomationId="ReadingListExportButton">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <fi:SymbolIcon Symbol="ArrowExportUp" FontSize="{StaticResource PbIconSizeXs}" />
+                                            <TextBlock Text="Export" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="ManageButton" Classes="secondary" Tag="ManagePopup" Click="OnMenuButtonClick" AutomationProperties.Name="Manage this list"
+                                            AutomationProperties.AutomationId="ReadingListManageButton">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
+                                            <TextBlock Text="Manage" />
+                                        </StackPanel>
                                     </Button>
                                 </StackPanel>
-                                <Border Grid.Column="2" Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="2">
-                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                        <Button Classes="segItem segToggle" Classes.on="{Binding IsPathMode}" Command="{Binding SetViewModeCommand}" CommandParameter="Path"
-                                                AutomationProperties.Name="Show as a path">
-                                            <StackPanel Orientation="Horizontal" Spacing="5">
-                                                <fi:SymbolIcon Symbol="AppsList" FontSize="{StaticResource PbIconSizeXs}" />
-                                                <TextBlock Text="Path" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Classes="segItem segToggle" Classes.on="{Binding IsCoversMode}" Command="{Binding SetViewModeCommand}" CommandParameter="Covers"
-                                                AutomationProperties.Name="Show as covers">
-                                            <StackPanel Orientation="Horizontal" Spacing="5">
-                                                <fi:SymbolIcon Symbol="Grid" FontSize="{StaticResource PbIconSizeXs}" />
-                                                <TextBlock Text="Covers" />
-                                            </StackPanel>
-                                        </Button>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-
-                            <Border x:Name="EditBar" Classes="rlBar accent" Margin="0,6,0,0" IsVisible="{Binding IsEditing}">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                    <fi:SymbolIcon Grid.Column="0" Symbol="Edit" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding ListName, StringFormat='Editing {0}'}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="Drag ⠿ to reorder (Ctrl+↑/↓ with the keyboard) · select rows for bulk actions · Esc when done" Classes="rlFaint" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                                        <Button Classes="secondary" Command="{Binding ToggleAddIssuesCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Add issues" VerticalAlignment="Center" /></StackPanel></Button>
-                                        <Button Classes="secondary" Command="{Binding AddChapterCommand}"
-                                                ToolTip.Tip="The selected issues become a new chapter"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Chapter from selection" VerticalAlignment="Center" /></StackPanel></Button>
-                                        <Button Classes="primary" Content="Done" Command="{Binding EndEditCommand}" AutomationProperties.AutomationId="ReadingListDoneButton" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </StackPanel>
-                    </Grid>
+                            </StackPanel>
+                        </Grid>
                     </Panel>
-                    </Border>
+                </Border>
+
+                <Border Grid.Row="1" x:Name="EditBar" Classes="rlBar accent" Margin="24,12,24,0" IsVisible="{Binding IsEditing}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <fi:SymbolIcon Grid.Column="0" Symbol="Edit" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ListName, StringFormat='Editing the order of {0}'}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Drag the grip to move (Ctrl+Up/Down with the keyboard) · select rows for bulk actions · Esc when done" Classes="rlFaint" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="secondary" Command="{Binding ToggleAddIssuesCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Add issues" VerticalAlignment="Center" /></StackPanel>
+                            </Button>
+                            <Button Classes="secondary" Command="{Binding AddChapterCommand}" ToolTip.Tip="The selected issues become a new chapter">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Chapter from selection" VerticalAlignment="Center" /></StackPanel>
+                            </Button>
+                            <Button Classes="primary" Content="Done" Command="{Binding EndEditCommand}" AutomationProperties.AutomationId="ReadingListDoneButton" />
+                        </StackPanel>
                     </Grid>
                 </Border>
 
-                <StackPanel Grid.Row="1" x:Name="ChecksRegion" Margin="24,6,24,6" Spacing="8">
-                    <Border Classes="rlBar accent" IsVisible="{Binding AnyMembersSelected}" Padding="10,6">
-                        <WrapPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding MemberSelectionSummary}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                            <controls:SuggestBox IsStrict="True" Suggestions="{Binding BulkRoleNames}" Text="{Binding BulkRoleText}" FontSize="11" MinWidth="120"
-                                                 Watermark="Set role" Margin="0,0,4,0" />
-                            <Button Classes="ghost" Content="Apply role" Command="{Binding SetRoleForSelectedMembersCommand}" />
-                            <Button Classes="ghost" Content="Move to chapter ▾">
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedLeft">
-                                        <ItemsControl ItemsSource="{Binding MoveToChapterChoices}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="x:String">
-                                                    <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding}"
-                                                            Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).MoveSelectionToChapterCommand}"
-                                                            CommandParameter="{Binding}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                            <Button Classes="ghost" Content="Mark read" Command="{Binding MarkSelectedReadCommand}" />
-                            <Button Classes="ghost" Content="Mark unread" Command="{Binding MarkSelectedUnreadCommand}" />
-                            <Button Classes="danger" Content="Remove" Command="{Binding RemoveSelectedMembersCommand}" />
-                            <Button Classes="ghost" Content="Clear" Command="{Binding ClearMemberSelectionCommand}" />
-                        </WrapPanel>
+                <Border Grid.Row="2" x:Name="RunHost" Margin="24,12,24,0" IsVisible="{Binding !IsEditing}">
+                    <StackPanel IsVisible="{Binding HasRun}" Spacing="2" AutomationProperties.AutomationId="ReadingListRun">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Classes="pbTextOverline" Text="THE RUN" VerticalAlignment="Center" />
+                            <TextBlock Classes="pbTextCaption" Text="Every issue in order. Hover to look, click to jump." VerticalAlignment="Center" />
+                            <TextBlock Classes="pbTextCaption" Text="gold line = read · dashed = missing · ringed = up next" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </StackPanel>
+                        <ItemsControl x:Name="RunList" ItemsSource="{Binding RunSlices}" Height="64">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RunSlice">
+                                    <Button Classes="rlRunHit" Focusable="False" Margin="{Binding GapBefore, Converter={x:Static views:ReadingListPageView.RunGapMargin}}"
+                                            Width="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).RunSliceWidth}"
+                                            AutomationProperties.Name="{Binding Title}"
+                                            Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).JumpToSliceCommand}" CommandParameter="{Binding}">
+                                        <Border Classes="rlRunSlice" Classes.read="{Binding IsRead}" Classes.next="{Binding IsNext}" Classes.missing="{Binding IsMissing}" Height="46">
+                                            <Panel>
+                                                <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                                                <Border Classes="rlRunRead" IsVisible="{Binding IsRead}" />
+                                            </Panel>
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding RunChapters}" IsVisible="{Binding HasChapterLabels}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RunChapter">
+                                    <Button Classes="rlChapter" Width="{Binding Width}" Padding="0,2" HorizontalContentAlignment="Left" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).JumpToChapterCommand}"
+                                            CommandParameter="{Binding}" Focusable="False">
+                                        <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,2,0,0" Margin="{Binding Gap, Converter={x:Static views:ReadingListPageView.RunGapMargin}}" Padding="0,3,0,0">
+                                            <TextBlock Text="{Binding Label}" Classes="pbTextOverline" TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Row="3" x:Name="ChecksRegion" Margin="24,8,24,0" Spacing="8">
+                    <Border Classes="rlStrip" IsVisible="{Binding ShowChecksSummary}" AutomationProperties.AutomationId="ReadingListChecksSummary">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="12,8">
+                            <fi:SymbolIcon Grid.Column="0" Symbol="Warning" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbBadgeBrush}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding ChecksTitle}" />
+                                <TextBlock Classes="pbTextMeta" Text="{Binding ChecksSummaryText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Classes="secondary sm" Content="Show" Command="{Binding ToggleChecksCommand}" />
+                        </Grid>
                     </Border>
 
-                    <Border Classes="rlStrip" IsVisible="{Binding HasChecks}" AutomationProperties.AutomationId="ReadingListChecksStrip">
-                        <StackPanel>
-                            <Border Classes="rlStripLine first" IsVisible="{Binding HasOverlap}">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                    <fi:SymbolIcon Grid.Column="0" Symbol="CopySelect" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding OverlapText}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding OverlapText}" VerticalAlignment="Center" />
-                                        <Button Classes="ghost sm" Content="{Binding MoreOverlapsLabel}" IsVisible="{Binding HasMoreOverlaps}">
-                                            <Button.Flyout>
-                                                <Flyout Placement="BottomEdgeAlignedLeft">
-                                                    <ItemsControl ItemsSource="{Binding OverlapPartners}">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="vm:OverlapPartner">
-                                                                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding MenuLabel}"
-                                                                        Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).SelectOverlapPartnerCommand}"
-                                                                        CommandParameter="{Binding}" />
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                </Flyout>
-                                            </Button.Flyout>
-                                        </Button>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                                        <Button Classes="secondary sm" Content="Compare" Command="{Binding CompareOverlapCommand}" />
-                                        <Button Classes="secondary sm" Content="Merge…" Command="{Binding MergeOverlapCommand}" />
-                                        <Button Classes="ghost sm" Content="Not a duplicate" Command="{Binding DismissOverlapCommand}" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                            <Border Classes="rlStripLine" Classes.first="{Binding !HasOverlap}" IsVisible="{Binding HasCanonicalPanel}">
-                                <StackPanel Spacing="6">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowChecksCollapse}">
+                            <TextBlock Classes="pbTextOverline" Text="{Binding ChecksTitle}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Hide" Command="{Binding ToggleChecksCommand}" />
+                        </Grid>
+                        <Border Classes="rlStrip" IsVisible="{Binding ShowChecksBody}" AutomationProperties.AutomationId="ReadingListChecksStrip">
+                            <StackPanel>
+                                <Border Classes="rlStripLine first" IsVisible="{Binding HasOverlap}">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                        <fi:SymbolIcon Grid.Column="0" Symbol="ArrowSort" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding CanonicalSummary}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                                            <Button Classes="primary sm" Content="{Binding InsertMissingLabel}" Command="{Binding InsertCanonicalMissingCommand}"
-                                                    IsVisible="{Binding HasCanonicalMissing}" />
-                                            <Button Classes="secondary sm" Content="Reorder" Command="{Binding ReorderCanonicalCommand}" IsVisible="{Binding CanReorderToMatch}" />
-                                            <Button Classes="ghost sm" Content="Details" Command="{Binding ToggleCanonicalDetailsCommand}" IsVisible="{Binding HasCanonicalMissing}" />
-                                            <Button Classes="ghost sm" Content="{Binding SwitchCanonicalSourceLabel}" Command="{Binding SwitchCanonicalSourceCommand}"
-                                                    IsVisible="{Binding CanSwitchCanonicalSource}" />
-                                            <Button Classes="iconButton" Command="{Binding DismissCanonicalCommand}" ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss">
-                                                <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                                        <fi:SymbolIcon Grid.Column="0" Symbol="CopySelect" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding OverlapText}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding OverlapText}" VerticalAlignment="Center" />
+                                            <Button Classes="ghost sm" Content="{Binding MoreOverlapsLabel}" IsVisible="{Binding HasMoreOverlaps}">
+                                                <Button.Flyout>
+                                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                                        <ItemsControl ItemsSource="{Binding OverlapPartners}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:OverlapPartner">
+                                                                    <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding MenuLabel}"
+                                                                            Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).SelectOverlapPartnerCommand}"
+                                                                            CommandParameter="{Binding}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Flyout>
+                                                </Button.Flyout>
                                             </Button>
                                         </StackPanel>
-                                    </Grid>
-                                    <ItemsControl ItemsSource="{Binding CanonicalMissingLines}" IsVisible="{Binding CanonicalDetailsOpen}" Margin="28,0,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="rlFaint" Margin="0,1" /></DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-                            <Border Classes="rlStripLine" Classes.first="{Binding !HasOverlap}" IsVisible="{Binding HasRebuildNote}">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                    <fi:SymbolIcon Grid.Column="0" Symbol="ArrowSync" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding RebuildNote}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="2" Classes="iconButton" Command="{Binding DismissRebuildNoteCommand}" ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss">
-                                        <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
-                                    </Button>
-                                </Grid>
-                            </Border>
-                            <Border Classes="rlStripLine" Classes.first="{Binding IsChronologyFirstCheck}" IsVisible="{Binding HasChronologyCheck}"
-                                    AutomationProperties.AutomationId="ReadingListChronologyCheck">
-                                <StackPanel Spacing="6">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                        <fi:SymbolIcon Grid.Column="0" Symbol="ArrowSort" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding ChronologySummary}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                                            <Button Classes="secondary sm" Content="Reorder to story order" Command="{Binding ReorderToChronologyCommand}"
-                                                    IsVisible="{Binding CanReorderToChronology}" ToolTip.Tip="Moves only the entries that belong to linked story events; everything else stays where it is." />
-                                            <Button Classes="ghost sm" Content="Order is intended" Command="{Binding DismissChronologyCommand}"
-                                                    ToolTip.Tip="Stop checking this list against story order" />
+                                            <Button Classes="secondary sm" Content="Compare" Command="{Binding CompareOverlapCommand}" />
+                                            <Button Classes="secondary sm" Content="Merge…" Command="{Binding MergeOverlapCommand}" />
+                                            <Button Classes="ghost sm" Content="Not a duplicate" Command="{Binding DismissOverlapCommand}" />
                                         </StackPanel>
                                     </Grid>
-                                    <ItemsControl ItemsSource="{Binding ChronologyLines}" Margin="28,0,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="rlFaint" Margin="0,1" TextWrapping="Wrap" /></DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
+                                </Border>
+                                <Border Classes="rlStripLine" Classes.first="{Binding !HasOverlap}" IsVisible="{Binding HasCanonicalPanel}">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                            <fi:SymbolIcon Grid.Column="0" Symbol="ArrowSort" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CanonicalSummary}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                                <Button Classes="primary sm" Content="{Binding InsertMissingLabel}" Command="{Binding InsertCanonicalMissingCommand}" IsVisible="{Binding HasCanonicalMissing}" />
+                                                <Button Classes="secondary sm" Content="Reorder" Command="{Binding ReorderCanonicalCommand}" IsVisible="{Binding CanReorderToMatch}" />
+                                                <Button Classes="ghost sm" Content="Details" Command="{Binding ToggleCanonicalDetailsCommand}" IsVisible="{Binding HasCanonicalMissing}" />
+                                                <Button Classes="ghost sm" Content="{Binding SwitchCanonicalSourceLabel}" Command="{Binding SwitchCanonicalSourceCommand}" IsVisible="{Binding CanSwitchCanonicalSource}" />
+                                                <Button Classes="iconButton" Command="{Binding DismissCanonicalCommand}" ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss">
+                                                    <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding CanonicalMissingLines}" IsVisible="{Binding CanonicalDetailsOpen}" Margin="28,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="rlFaint" Margin="0,1" /></DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="rlStripLine" Classes.first="{Binding !HasOverlap}" IsVisible="{Binding HasRebuildNote}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <fi:SymbolIcon Grid.Column="0" Symbol="ArrowSync" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding RebuildNote}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Classes="iconButton" Command="{Binding DismissRebuildNoteCommand}" ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss">
+                                            <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <Border Classes="rlStripLine" Classes.first="{Binding IsChronologyFirstCheck}" IsVisible="{Binding HasChronologyCheck}" AutomationProperties.AutomationId="ReadingListChronologyCheck">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                            <fi:SymbolIcon Grid.Column="0" Symbol="ArrowSort" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding ChronologySummary}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                                <Button Classes="secondary sm" Content="Reorder to story order" Command="{Binding ReorderToChronologyCommand}" IsVisible="{Binding CanReorderToChronology}"
+                                                        ToolTip.Tip="Moves only the entries that belong to linked story events; everything else stays where it is." />
+                                                <Button Classes="ghost sm" Content="Order is intended" Command="{Binding DismissChronologyCommand}" ToolTip.Tip="Stop checking this list against story order" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding ChronologyLines}" Margin="28,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="rlFaint" Margin="0,1" TextWrapping="Wrap" /></DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
 
                     <Border Classes="rlBar" IsVisible="{Binding IsLinkingStoryEvent}">
                         <StackPanel Spacing="8">
@@ -381,9 +415,8 @@
                             <ItemsControl ItemsSource="{Binding StoryEventSearchResults}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:StoryEventSearchResult">
-                                        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding Name}"
-                                                Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).LinkStoryEventCommand}"
-                                                CommandParameter="{Binding}" />
+                                        <Button Classes="menuRow" HorizontalAlignment="Stretch" Content="{Binding Name}"
+                                                Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).LinkStoryEventCommand}" CommandParameter="{Binding}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -401,7 +434,25 @@
                     </Border>
                 </StackPanel>
 
-                <ItemsControl Grid.Row="2" x:Name="PathList" ItemsSource="{Binding PathItems}" IsVisible="{Binding IsPathMode}" controls:Replace.On="{Binding IsPathMode}" Padding="20,4,28,40"
+                <Grid Grid.Row="4" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10" Margin="24,18,24,8">
+                    <Border Grid.Column="0" Classes="rlSectionStripe" />
+                    <TextBlock Grid.Column="1" Classes="pbTextSection rlDisplay" Text="Reading order" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding MetaLine}" VerticalAlignment="Center" />
+                    <Button Grid.Column="3" Classes="ghost sm" Content="Jump to up next" Click="OnJumpToNextClick" IsVisible="{Binding !IsEditing}" />
+                    <Border Grid.Column="4" Classes="segGroup" IsVisible="{Binding !IsEditing}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="segItem segToggle" Classes.on="{Binding IsPathMode}" Command="{Binding SetViewModeCommand}" CommandParameter="Path" AutomationProperties.Name="Show as a path">
+                                <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="AppsList" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Path" /></StackPanel>
+                            </Button>
+                            <Button Classes="segItem segToggle" Classes.on="{Binding IsCoversMode}" Command="{Binding SetViewModeCommand}" CommandParameter="Covers" AutomationProperties.Name="Show as covers">
+                                <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Grid" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Covers" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Panel Grid.Row="5">
+                <ItemsControl x:Name="PathList" ItemsSource="{Binding PathItems}" IsVisible="{Binding IsPathMode}" controls:Replace.On="{Binding IsPathMode}" Padding="20,4,28,40"
                               controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}">
                     <ItemsControl.Template>
                         <ControlTemplate>
@@ -416,17 +467,20 @@
                                     <Border Classes="rlSpine" Classes.lit="{Binding SpineLit}" />
                                     <Border Classes="rlDiamond" Classes.lit="{Binding SpineLit}" />
                                 </Panel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="4,8,0,4" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="4,8,0,4" VerticalAlignment="Center">
                                     <Button Classes="rlChapter" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleChapterCommand}"
                                             CommandParameter="{Binding}" IsVisible="{Binding !IsRenaming}" ToolTip.Tip="Collapse or expand this chapter">
-                                        <TextBlock Text="{Binding Caption}" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding !IsCollapsed}" FontSize="{StaticResource PbIconSizeXs}" />
+                                            <TextBlock Text="{Binding CaptionText}" Classes="pbTextOverline" VerticalAlignment="Center" />
+                                        </StackPanel>
                                     </Button>
-                                    <TextBox Classes="rlChapterRename" Text="{Binding RenameText}" IsVisible="{Binding IsRenaming}" MinWidth="220" FontSize="12"
-                                             AutomationProperties.Name="Chapter name" />
+                                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding ReadFraction}" Width="90" Height="4" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}" />
+                                    <TextBlock Text="{Binding CountText}" Classes="pbTextCaption" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}" />
+                                    <TextBox Classes="rlChapterRename" Text="{Binding RenameText}" IsVisible="{Binding IsRenaming}" MinWidth="220" FontSize="12" AutomationProperties.Name="Chapter name" />
                                     <Button Classes="iconButton" ToolTip.Tip="Rename this chapter" AutomationProperties.Name="Rename chapter"
                                             IsVisible="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).IsEditing}"
-                                            Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).BeginChapterRenameCommand}"
-                                            CommandParameter="{Binding}">
+                                            Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).BeginChapterRenameCommand}" CommandParameter="{Binding}">
                                         <fi:SymbolIcon Symbol="Rename" FontSize="{StaticResource PbIconSizeXs}" />
                                     </Button>
                                 </StackPanel>
@@ -439,45 +493,76 @@
                                     <Border Classes="rlSpine" Classes.lit="{Binding SpineLit}" />
                                     <Border Classes="rlDot" Classes.read="{Binding DotRead}" Classes.missing="{Binding DotMissing}" />
                                 </Panel>
-                                <Button Grid.Column="1" Classes="rlCard" AutomationProperties.Name="{Binding Row.TitleLine}">
-                                <Border Classes="rlRow pathRow" Classes.read="{Binding Row.IsRead}" Padding="4,4">
-                                    <StackPanel>
-                                        <Grid ColumnDefinitions="34,32,*,96,48,190,34">
-                                            <TextBlock Grid.Column="0" Text="{Binding Row.Position}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                            <Border Grid.Column="1" Width="22" Height="33" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}" VerticalAlignment="Center">
-                                                <Panel>
-                                                    <Image views:AsyncCoverImage.SourceId="{Binding Row.CoverKey}" Stretch="UniformToFill" IsVisible="{Binding !Row.IsMissing}" />
-                                                    <Rectangle Stroke="{DynamicResource PbTextFaintBrush}" StrokeThickness="1" StrokeDashArray="3,2" IsVisible="{Binding Row.IsMissing}" />
-                                                </Panel>
-                                            </Border>
-                                            <StackPanel Grid.Column="2" Margin="10,0,8,0" VerticalAlignment="Center">
-                                                <TextBlock Classes="rlTitle" Text="{Binding Row.TitleLine}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Row.SeriesLine}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="1">
+                                    <Button Classes="rlCard" AutomationProperties.Name="{Binding Row.TitleLine}"
+                                            Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).TogglePeekCommand}" CommandParameter="{Binding}">
+                                        <Border Classes="rlRow pathRow" Classes.read="{Binding Row.IsRead}" Padding="4,4">
+                                            <StackPanel>
+                                                <Grid ColumnDefinitions="34,40,*,Auto,48,Auto,Auto,34">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Row.Position}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                                    <Border Grid.Column="1" Width="32" Height="48" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}" VerticalAlignment="Center">
+                                                        <Panel>
+                                                            <Image views:AsyncCoverImage.SourceId="{Binding Row.CoverKey}" Stretch="UniformToFill" IsVisible="{Binding !Row.IsMissing}" />
+                                                            <Rectangle Stroke="{DynamicResource PbTextFaintBrush}" StrokeThickness="1" StrokeDashArray="3,2" IsVisible="{Binding Row.IsMissing}" />
+                                                        </Panel>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="2" Margin="10,0,8,0" VerticalAlignment="Center">
+                                                        <TextBlock Classes="rlTitle" Text="{Binding Row.TitleLine}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Row.SeriesLine}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="3" Classes="pbChip" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="{Binding Row.HasRole}"
+                                                            ToolTip.Tip="{Binding Row.RoleReasonText}">
+                                                        <TextBlock Text="{Binding Row.RoleChipLabel}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="4" Text="{Binding YearText}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" IsVisible="{Binding Row.IsMissing}">
+                                                        <TextBlock Text="{Binding Row.MissingLabel}" Classes="rlFaint" VerticalAlignment="Center" />
+                                                        <Button Classes="secondary sm" Content="Choose" Command="{Binding Row.LinkCommand}" IsVisible="{Binding Row.NeedsChoice}" Focusable="False" />
+                                                        <Button Classes="secondary sm" Content="Find &amp; link" Command="{Binding Row.LinkCommand}" IsVisible="{Binding !Row.NeedsChoice}" Focusable="False" />
+                                                        <Button Classes="ghost sm" Content="Request" Command="{Binding Row.RequestCommand}" IsVisible="{Binding Row.CanRequest}" Focusable="False"
+                                                                AutomationProperties.Name="Request this missing issue" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Classes="rlHover" IsVisible="{Binding !Row.IsMissing}">
+                                                        <Button Classes="iconButton sm" Command="{Binding Row.OpenCommand}" ToolTip.Tip="Read" AutomationProperties.Name="Read" Focusable="False">
+                                                            <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" />
+                                                        </Button>
+                                                        <Button Classes="iconButton sm" Command="{Binding Row.ToggleReadCommand}" ToolTip.Tip="{Binding Row.ReadToggleLabel}" AutomationProperties.Name="{Binding Row.ReadToggleLabel}" Focusable="False">
+                                                            <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                    <Panel Grid.Column="6" Width="24" VerticalAlignment="Center" Margin="4,0,0,0">
+                                                        <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbSuccessBrush}" IsVisible="{Binding Row.IsRead}" HorizontalAlignment="Center" />
+                                                    </Panel>
+                                                    <Button Grid.Column="7" Classes="iconButton rlHover rlMore" VerticalAlignment="Center" ToolTip.Tip="More" AutomationProperties.Name="More" Focusable="False">
+                                                        <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
+                                                    </Button>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Row.Notes}" FontSize="11" FontStyle="Italic" Margin="84,0,0,2" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
                                             </StackPanel>
-                                            <Border Grid.Column="3" Classes="pbChip" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding Row.HasRole}"
-                                                    ToolTip.Tip="{Binding Row.RoleReasonText}">
-                                                <TextBlock Text="{Binding Row.RoleChipLabel}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                        </Border>
+                                    </Button>
+                                    <Border Classes="rlPeek" IsVisible="{Binding IsPeeked}" AutomationProperties.AutomationId="ReadingListPeek">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                            <Border Width="96" Height="144" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}" VerticalAlignment="Top">
+                                                <Image views:AsyncCoverImage.SourceId="{Binding Row.CoverKey}" Stretch="UniformToFill" IsVisible="{Binding !Row.IsMissing}" />
                                             </Border>
-                                            <TextBlock Grid.Column="4" Text="{Binding YearText}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                            <Panel Grid.Column="5" VerticalAlignment="Center" Margin="4,0,4,0">
-                                                <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbSuccessBrush}" IsVisible="{Binding Row.IsRead}"
-                                                               HorizontalAlignment="Left" />
-                                                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Row.IsMissing}">
-                                                    <TextBlock Text="{Binding Row.MissingLabel}" Classes="rlFaint" VerticalAlignment="Center" />
-                                                    <Button Classes="ghost sm" Content="Find &amp; link" Command="{Binding Row.LinkCommand}" />
-                                                    <Button Classes="ghost sm" Content="Request" Command="{Binding Row.RequestCommand}" IsVisible="{Binding Row.CanRequest}"
-                                                            AutomationProperties.Name="Request this missing issue" />
+                                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Top">
+                                                <TextBlock Classes="pbTextSection" Text="{Binding Row.TitleLine}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="pbTextMeta" Text="{Binding Row.PageLabel}" IsVisible="{Binding !Row.IsMissing}" />
+                                                <TextBlock Classes="pbTextBody" Foreground="{DynamicResource PbTextMutedBrush}" Text="{Binding Row.Summary}" TextWrapping="Wrap" MaxLines="5" TextTrimming="CharacterEllipsis" IsVisible="{Binding Row.HasSummary}" />
+                                                <TextBlock Classes="pbTextMeta" Text="No summary on file." IsVisible="{Binding !Row.HasSummary}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                                    <Button Classes="primary sm" Command="{Binding Row.OpenCommand}" IsVisible="{Binding !Row.IsMissing}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4"><fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" /><TextBlock Text="Read" /></StackPanel>
+                                                    </Button>
+                                                    <Button Classes="secondary sm" Content="{Binding Row.ReadToggleLabel}" Command="{Binding Row.ToggleReadCommand}" IsVisible="{Binding !Row.IsMissing}" />
+                                                    <Button Classes="secondary sm" Content="Open details" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).OpenRowDetailsCommand}" CommandParameter="{Binding Row}" IsVisible="{Binding !Row.IsMissing}" />
+                                                    <Button Classes="ghost sm" Content="Add a note" Command="{Binding Row.BeginNoteCommand}" />
                                                 </StackPanel>
-                                            </Panel>
-                                            <Button Grid.Column="6" Classes="iconButton rlHover rlMore" VerticalAlignment="Center" ToolTip.Tip="More" AutomationProperties.Name="More">
-                                                <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
-                                            </Button>
+                                            </StackPanel>
                                         </Grid>
-                                        <TextBlock Text="{Binding Row.Notes}" FontSize="11" FontStyle="Italic" Margin="76,0,0,2" Foreground="{DynamicResource PbTextMutedBrush}"
-                                                   TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
-                                    </StackPanel>
-                                </Border>
-                                </Button>
+                                    </Border>
+                                </StackPanel>
                             </Grid>
                         </DataTemplate>
 
@@ -491,14 +576,14 @@
                                     <Border Classes="rlInsertLine" />
                                     <Border Classes="rlRow pathRow" Classes.read="{Binding Row.IsRead}" Classes.selected="{Binding Row.IsSelected}" DragDrop.AllowDrop="True" Padding="4,4">
                                         <StackPanel>
-                                            <Grid ColumnDefinitions="Auto,Auto,34,32,*,48,34,34">
+                                            <Grid ColumnDefinitions="Auto,Auto,34,40,*,48,34,34">
                                                 <fi:SymbolIcon Grid.Column="0" Classes="rlHandle" Symbol="ReOrderDotsVertical" FontSize="{StaticResource PbIconSizeSm}" Margin="2,0,6,0" VerticalAlignment="Center" Cursor="SizeAll"
-                                                           Foreground="{DynamicResource PbTextMutedBrush}" ToolTip.Tip="Drag to reorder (or Ctrl+↑/↓)" />
+                                                               Foreground="{DynamicResource PbTextMutedBrush}" ToolTip.Tip="Drag to reorder (or Ctrl+↑/↓)" />
                                                 <CheckBox Grid.Column="1" IsChecked="{Binding Row.IsSelected}" MinWidth="0" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center"
                                                           Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleMemberSelectionCommand}"
                                                           CommandParameter="{Binding Row}" AutomationProperties.Name="{Binding Row.TitleLine}" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Row.Position}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0" />
-                                                <Border Grid.Column="3" Width="22" Height="33" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}" VerticalAlignment="Center">
+                                                <Border Grid.Column="3" Width="32" Height="48" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}" VerticalAlignment="Center">
                                                     <Panel>
                                                         <Image views:AsyncCoverImage.SourceId="{Binding Row.CoverKey}" Stretch="UniformToFill" IsVisible="{Binding !Row.IsMissing}" />
                                                         <Rectangle Stroke="{DynamicResource PbTextFaintBrush}" StrokeThickness="1" StrokeDashArray="3,2" IsVisible="{Binding Row.IsMissing}" />
@@ -506,7 +591,7 @@
                                                 </Border>
                                                 <StackPanel Grid.Column="4" Margin="10,0,8,0" VerticalAlignment="Center">
                                                     <TextBlock Classes="rlTitle" Text="{Binding Row.TitleLine}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Row.SeriesLine}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Row.SeriesLine}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                                 <TextBlock Grid.Column="5" Text="{Binding YearText}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                                                 <Button Grid.Column="6" Classes="iconButton" Command="{Binding Row.BeginNoteCommand}" ToolTip.Tip="Note" AutomationProperties.Name="Edit note">
@@ -516,22 +601,36 @@
                                                     <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
                                                 </Button>
                                             </Grid>
-                                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="76,4,0,2">
-                                                <controls:SuggestBox IsStrict="True" Suggestions="{Binding Row.RoleOptionNames}" Text="{Binding Row.SelectedRoleOptionText}"
-                                                                     FontSize="10" MinWidth="110" Watermark="Role" />
+                                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="84,4,0,2">
+                                                <Button Classes="secondary sm" AutomationProperties.Name="Set role">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                        <TextBlock Text="{Binding Row.SelectedRoleOptionText}" IsVisible="{Binding Row.HasRole}" />
+                                                        <TextBlock Text="Set role" IsVisible="{Binding !Row.HasRole}" />
+                                                        <fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
+                                                    </StackPanel>
+                                                    <Button.Flyout>
+                                                        <Flyout Placement="BottomEdgeAlignedLeft">
+                                                            <ItemsControl ItemsSource="{x:Static vm:ReadingListItemRowViewModel.RoleOptions}" Width="170">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="models:EventMembershipRoleOption">
+                                                                        <Button Classes="menuRow" Content="{Binding Label}" Command="{Binding $parent[ItemsControl].((vm:ReadingListItemRowViewModel)DataContext).SetRoleCommand}" CommandParameter="{Binding}" />
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </Flyout>
+                                                    </Button.Flyout>
+                                                </Button>
                                                 <Border Classes="pbChip" Padding="8,2" IsVisible="{Binding Row.HasRoleSuggestion}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <TextBlock Text="{Binding Row.SuggestionText}" FontSize="10" FontStyle="Italic" MaxWidth="260" TextTrimming="CharacterEllipsis"
-                                                                   VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" ToolTip.Tip="{Binding Row.SuggestionText}" />
+                                                        <TextBlock Text="{Binding Row.SuggestionText}" FontSize="11" FontStyle="Italic" MaxWidth="260" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource PbTextMutedBrush}" ToolTip.Tip="{Binding Row.SuggestionText}" />
                                                         <Button Classes="ghost sm" Content="Accept" Command="{Binding Row.AcceptSuggestionCommand}" />
                                                         <Button Classes="ghost sm" Content="Dismiss" Command="{Binding Row.DismissSuggestionCommand}" />
                                                     </StackPanel>
                                                 </Border>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Row.Notes}" FontSize="11" FontStyle="Italic" Margin="76,0,0,2" Foreground="{DynamicResource PbTextMutedBrush}"
-                                                       TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
-                                            <TextBox Text="{Binding Row.Notes}" PlaceholderText="Add a note…" FontSize="11" Margin="76,2,0,2" IsVisible="{Binding Row.NoteEditing}"
-                                                     AutomationProperties.Name="Note" />
+                                            <TextBlock Text="{Binding Row.Notes}" FontSize="11" FontStyle="Italic" Margin="84,0,0,2" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
+                                            <TextBox Text="{Binding Row.Notes}" PlaceholderText="Add a note…" FontSize="11" Margin="84,2,0,2" IsVisible="{Binding Row.NoteEditing}" AutomationProperties.Name="Note" />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -546,27 +645,25 @@
                                     <Border Grid.RowSpan="2" Classes="rlDot current" />
                                 </Grid>
                                 <Button Grid.Column="1" Classes="rlCard" AutomationProperties.Name="{Binding Row.TitleLine, StringFormat='Up next: {0}'}">
-                                <Border Classes="rlUpNext" Margin="4,6,4,6">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                                        <Border Grid.Column="0" Width="56" Height="84" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
-                                            <Image views:AsyncCoverImage.SourceId="{Binding Row.CoverKey}" Stretch="UniformToFill" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Caption}" FontSize="10" FontWeight="Bold" LetterSpacing="0.6" Foreground="{DynamicResource PbAccentTextBrush}" />
-                                            <TextBlock Text="{Binding Row.TitleLine}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxLines="2"
-                                                       TextTrimming="CharacterEllipsis" MaxWidth="640" HorizontalAlignment="Left" IsVisible="{Binding HasSummary}" />
-                                            <TextBlock Text="{Binding Row.Notes}" FontSize="11" FontStyle="Italic" Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding HasNote}" />
-                                        </StackPanel>
-                                        <Button Grid.Column="2" Classes="primary" VerticalAlignment="Center" Command="{Binding Row.OpenCommand}"
-                                                AutomationProperties.Name="Read the next issue">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
-                                                <TextBlock Text="Read" />
+                                    <Border Classes="rlUpNext" Margin="4,6,4,6">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                            <Border Grid.Column="0" Width="64" Height="96" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                                <Image views:AsyncCoverImage.SourceId="{Binding Row.CoverKey}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Caption}" Classes="pbTextOverline" Foreground="{DynamicResource PbAccentTextBrush}" />
+                                                <TextBlock Text="{Binding Row.TitleLine}" Classes="pbTextTitle" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Summary}" Classes="pbTextMeta" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" MaxWidth="640" HorizontalAlignment="Left" IsVisible="{Binding HasSummary}" />
+                                                <TextBlock Text="{Binding Row.Notes}" FontSize="11" FontStyle="Italic" Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding HasNote}" />
                                             </StackPanel>
-                                        </Button>
-                                    </Grid>
-                                </Border>
+                                            <Button Grid.Column="2" Classes="primary" VerticalAlignment="Center" Command="{Binding Row.OpenCommand}" AutomationProperties.Name="Read the next issue">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                                    <TextBlock Text="Read" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
                                 </Button>
                             </Grid>
                         </DataTemplate>
@@ -575,14 +672,15 @@
                             <Border Margin="40,20,0,0" Padding="28" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}">
                                 <StackPanel HorizontalAlignment="Center" Spacing="12">
                                     <controls:EmptyIllustration Kind="List" HorizontalAlignment="Center" />
-                                    <TextBlock Text="Add issues to get started" FontSize="15" Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Put the first issue in" Classes="pbTextTitle rlDisplay" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Add comics from your library, bring in a file, or let a published arc fill the order. You can also drop comics or a .CBL anywhere on this page."
+                                               Classes="pbTextMeta" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="460" HorizontalAlignment="Center" />
                                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                        <Button Classes="primary"
-                                                Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleAddIssuesCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Add issues" VerticalAlignment="Center" /></StackPanel></Button>
-                                        <Button Classes="secondary" Content="Import .CBL"
-                                                Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ImportCblCommand}" />
-                                        <Button Classes="secondary" Content="Build from a story arc"
-                                                Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleArcSearchCommand}" />
+                                        <Button Classes="primary" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleAddIssuesCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" /><TextBlock Text="Add issues" VerticalAlignment="Center" /></StackPanel>
+                                        </Button>
+                                        <Button Classes="secondary" Content="Import .CBL" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ImportCblCommand}" />
+                                        <Button Classes="secondary" Content="Build from a story arc" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleArcSearchCommand}" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -590,7 +688,7 @@
                     </ItemsControl.DataTemplates>
                 </ItemsControl>
 
-                <ItemsControl Grid.Row="2" x:Name="CoverWall" ItemsSource="{Binding CoverTiles}" IsVisible="{Binding IsCoversMode}" controls:Replace.On="{Binding IsCoversMode}" Padding="24,4,24,40">
+                <ItemsControl x:Name="CoverWall" ItemsSource="{Binding CoverTiles}" IsVisible="{Binding IsCoversMode}" controls:Replace.On="{Binding IsCoversMode}" Padding="24,4,24,40">
                     <ItemsControl.Template>
                         <ControlTemplate>
                             <ItemsPresenter Margin="{TemplateBinding Padding}" ItemsPanel="{TemplateBinding ItemsPanel}" />
@@ -603,14 +701,20 @@
                         <DataTemplate x:DataType="vm:CoverTileItem">
                             <Button Classes="rlCard" AutomationProperties.Name="{Binding Row.TitleLine}" ToolTip.Tip="{Binding Row.TitleLine}">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="{Binding ChapterCaption}" Height="15" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PbAccentTextBrush}"
-                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding ChapterCaption}" Height="15" Classes="pbTextOverline" Foreground="{DynamicResource PbAccentTextBrush}" TextTrimming="CharacterEllipsis" />
                                     <Panel Width="100" Height="150">
                                         <Border Classes="rlCoverArt" Background="{DynamicResource PbSurface3Brush}" Opacity="{Binding CoverOpacity}">
                                             <Image views:AsyncCoverImage.SourceId="{Binding Row.CoverKey}" Stretch="UniformToFill" IsVisible="{Binding !Row.IsMissing}" />
                                         </Border>
                                         <Rectangle RadiusX="4" RadiusY="4" Stroke="{DynamicResource PbTextFaintBrush}" StrokeThickness="1.5" StrokeDashArray="4,3" IsVisible="{Binding Row.IsMissing}" />
                                         <Border CornerRadius="{DynamicResource PbRadiusSm}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="3" IsVisible="{Binding IsNextUp}" />
+                                        <Button Classes="primary sm rlCoverRead" VerticalAlignment="Bottom" Margin="6" Focusable="False" Command="{Binding Row.OpenCommand}" IsVisible="{Binding !Row.IsMissing}"
+                                                AutomationProperties.Name="Read">
+                                            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                                                <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                                <TextBlock Text="Read" />
+                                            </StackPanel>
+                                        </Button>
                                     </Panel>
                                     <TextBlock Text="{Binding Caption}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
@@ -618,22 +722,71 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </Panel>
             </Grid>
             </controls:SmoothScrollViewer>
 
-            <Border Classes="rlDrawer" controls:Reveal.IsOpen="{Binding IsDrawerOpen}" Width="380" HorizontalAlignment="Right">
+            <Border x:Name="SlimBar" Classes="rlSlim">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+                    <Border Grid.Column="0" Width="22" Height="32" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                        <Image views:AsyncCoverImage.SourceId="{Binding StageFrontKey}" Stretch="UniformToFill" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding ListName}" VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                    <ProgressBar Grid.Column="2" Minimum="0" Maximum="{Binding TotalCount}" Value="{Binding ReadCount}" Width="140" Height="5" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="pbTextMeta" Text="{Binding ProgressText}" VerticalAlignment="Center" />
+                    <Button Grid.Column="5" Classes="primary sm" Command="{Binding ContinueCommand}" IsVisible="{Binding HasContinueTarget}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                            <TextBlock Text="{Binding ContinueLabel}" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="6" Classes="secondary sm" Command="{Binding ToggleAddIssuesCommand}" Content="Add issues" />
+                    <Button Grid.Column="7" Classes="secondary sm" Tag="ManagePopup" Click="OnMenuButtonClick" AutomationProperties.Name="Manage this list">
+                        <StackPanel Orientation="Horizontal" Spacing="4"><fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" /><TextBlock Text="Manage" /></StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <Border x:Name="SelectionDock" Classes="rlDock" controls:Reveal.IsOpen="{Binding AnyMembersSelected}" AutomationProperties.AutomationId="ReadingListSelectionDock">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding MemberSelectionSummary}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" Margin="6,0,6,0" />
+                    <Button Classes="secondary sm">
+                        <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="Set role" /><fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" /></StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="TopEdgeAlignedLeft">
+                                <ItemsControl ItemsSource="{x:Static vm:ReadingListItemRowViewModel.RoleOptions}" Width="170">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:EventMembershipRoleOption">
+                                            <Button Classes="menuRow" Content="{Binding Label}" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).SetBulkRoleCommand}" CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Classes="secondary sm" Tag="MoveChapterPopup" Click="OnMenuButtonClick" x:Name="MoveChapterButton">
+                        <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="Move to chapter" /><fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" /></StackPanel>
+                    </Button>
+                    <Button Classes="secondary sm" Content="Mark read" Command="{Binding MarkSelectedReadCommand}" />
+                    <Button Classes="secondary sm" Content="Mark unread" Command="{Binding MarkSelectedUnreadCommand}" />
+                    <Button Classes="danger sm" Command="{Binding RemoveSelectedMembersCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4"><fi:SymbolIcon Symbol="Delete" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Remove" /></StackPanel>
+                    </Button>
+                    <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearMemberSelectionCommand}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="rlDrawer" controls:Reveal.IsOpen="{Binding IsDrawerOpen}" Width="400" HorizontalAlignment="Right">
                 <Grid RowDefinitions="Auto,Auto,*" Margin="16,16,16,12" RowSpacing="12">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                        <TextBlock Classes="pbTextHeading" FontSize="22" LineHeight="28" Text="Add issues" IsVisible="{Binding !IsLinking}" />
-                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="{Binding LinkingBannerText}" TextWrapping="Wrap" IsVisible="{Binding IsLinking}"
-                                   Foreground="{DynamicResource PbTextBrush}" />
+                        <TextBlock Classes="pbTextHeading rlDisplay" Text="Add issues" IsVisible="{Binding !IsLinking}" />
+                        <TextBlock Classes="pbTextSection" Text="{Binding LinkingBannerText}" TextWrapping="Wrap" IsVisible="{Binding IsLinking}" />
                         <Button Grid.Column="1" Classes="iconButton" Command="{Binding CloseDrawerCommand}" ToolTip.Tip="Close" AutomationProperties.Name="Close">
                             <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeSm}" />
                         </Button>
                     </Grid>
-                    <Border Grid.Row="1" Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="2" HorizontalAlignment="Left"
-                            IsVisible="{Binding !IsLinking}">
-                        <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Border Grid.Row="1" Classes="segGroup" HorizontalAlignment="Left" IsVisible="{Binding !IsLinking}">
+                        <StackPanel Orientation="Horizontal">
                             <Button Classes="segItem segToggle" Classes.on="{Binding IsLibraryTab}" Content="Library" Command="{Binding OpenDrawerCommand}" CommandParameter="Library" />
                             <Button Classes="segItem segToggle" Classes.on="{Binding IsArcTab}" Content="Story arc" Command="{Binding OpenDrawerCommand}" CommandParameter="Arc" />
                         </StackPanel>
@@ -646,54 +799,56 @@
                             </TextBox.InnerLeftContent>
                         </TextBox>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding AnySearchSelected}">
-                            <Button Classes="primary" Content="{Binding AddSelectedLabel}" Command="{Binding AddSelectedIssuesCommand}" IsEnabled="{Binding !IsLinking}" />
-                            <Button Classes="ghost" Content="Clear" Command="{Binding ClearSearchSelectionCommand}" />
+                            <Button Classes="primary sm" Content="{Binding AddSelectedLabel}" Command="{Binding AddSelectedIssuesCommand}" IsEnabled="{Binding !IsLinking}" />
+                            <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearSearchSelectionCommand}" />
                         </StackPanel>
                         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-                          <StackPanel Spacing="8">
-                            <StackPanel Spacing="4" IsVisible="{Binding HasSuggestedMatches}">
-                                <TextBlock Text="SUGGESTED" FontSize="10" FontWeight="Bold" LetterSpacing="0.6" Foreground="{DynamicResource PbAccentTextBrush}" />
-                                <ItemsControl ItemsSource="{Binding SuggestedMatches}">
+                            <StackPanel Spacing="8">
+                                <StackPanel Spacing="4" IsVisible="{Binding HasSuggestedMatches}">
+                                    <TextBlock Text="SUGGESTED" Classes="pbTextOverline" Foreground="{DynamicResource PbAccentTextBrush}" />
+                                    <ItemsControl ItemsSource="{Binding SuggestedMatches}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ReadingListPageViewModel+SuggestedMatch">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,3">
+                                                    <Border Grid.Column="0" Width="32" Height="48" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Label}" Classes="pbTextBody" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                                                        <TextBlock Text="{Binding Reason}" Classes="pbTextCaption" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2" Classes="primary sm" Content="Link" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label, StringFormat='Link to {0}'}"
+                                                            Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).LinkSuggestionCommand}" CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding SearchResults}">
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:ReadingListPageViewModel+SuggestedMatch">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2">
-                                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
-                                                    <TextBlock Text="{Binding Reason}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
-                                                </StackPanel>
-                                                <Button Grid.Column="1" Classes="primary sm" Content="Link" VerticalAlignment="Center"
-                                                        AutomationProperties.Name="{Binding Label, StringFormat='Link to {0}'}"
-                                                        Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).LinkSuggestionCommand}"
-                                                        CommandParameter="{Binding}" />
+                                        <DataTemplate x:DataType="models:IssueSearchResult">
+                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,3">
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"
+                                                          IsVisible="{Binding !$parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).IsLinking}"
+                                                          Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleSearchSelectionCommand}"
+                                                          CommandParameter="{Binding}" AutomationProperties.Name="Select" />
+                                                <Border Grid.Column="1" Width="32" Height="48" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                                    <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                                </Border>
+                                                <TextBlock Grid.Column="2" Text="{Binding DisplayLabel}" Classes="pbTextBody" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <Button Grid.Column="3" Classes="iconButton sm" ToolTip.Tip="Add every issue of this series" AutomationProperties.Name="Add every issue of this series"
+                                                        IsVisible="{Binding !$parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).IsLinking}"
+                                                        Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).AddAllOfSeriesCommand}" CommandParameter="{Binding}">
+                                                    <fi:SymbolIcon Symbol="Library" FontSize="{StaticResource PbIconSizeXs}" />
+                                                </Button>
+                                                <Button Grid.Column="4" Classes="secondary sm" Content="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).AddResultButtonLabel}"
+                                                        Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).AddIssueCommand}" CommandParameter="{Binding}" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <ItemsControl ItemsSource="{Binding SearchResults}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:IssueSearchResult">
-                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" Margin="0,2">
-                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"
-                                                      IsVisible="{Binding !$parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).IsLinking}"
-                                                      Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleSearchSelectionCommand}"
-                                                      CommandParameter="{Binding}" AutomationProperties.Name="Select" />
-                                            <TextBlock Grid.Column="1" Text="{Binding DisplayLabel}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}"
-                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            <Button Grid.Column="2" Classes="ghost sm" ToolTip.Tip="Add every issue of this series"
-                                                    IsVisible="{Binding !$parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).IsLinking}"
-                                                    Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).AddAllOfSeriesCommand}"
-                                                    CommandParameter="{Binding}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="series" VerticalAlignment="Center" /></StackPanel></Button>
-                                            <Button Grid.Column="3" Classes="secondary sm"
-                                                    Content="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).AddResultButtonLabel}"
-                                                    Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).AddIssueCommand}"
-                                                    CommandParameter="{Binding}" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                          </StackPanel>
                         </ScrollViewer>
                     </Grid>
 
@@ -705,21 +860,20 @@
                             </TextBox>
                             <Button Grid.Column="1" Classes="primary" Content="Search" Command="{Binding SearchArcCommand}" />
                         </Grid>
-                        <TextBlock Grid.Row="2" Text="{Binding ArcSearchStatus}" Classes="rlFaint" TextWrapping="Wrap"
-                                   IsVisible="{Binding ArcSearchStatus, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                        <TextBlock Grid.Row="2" Text="{Binding ArcSearchStatus}" Classes="rlFaint" TextWrapping="Wrap" IsVisible="{Binding ArcSearchStatus, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
                         <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding ArcSearchResults}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:ArcSearchResultRow">
                                         <Border Classes="issueRow" Background="{DynamicResource PbSurface2Brush}" Margin="0,0,0,6">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                <StackPanel Grid.Column="0">
-                                                    <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" />
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <controls:BrandMark Grid.Column="0" Family="Service" Value="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ArcSourceMarkKeyForSearch}" MarkSize="18" ShowText="False" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Name}" Classes="pbTextBody" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding Summary}" Classes="rlFaint" TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <Button Grid.Column="1" Classes="primary" Content="Use" VerticalAlignment="Center"
-                                                        Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).UseArcCommand}"
-                                                        CommandParameter="{Binding}" />
+                                                <Button Grid.Column="2" Classes="primary sm" Content="Use" VerticalAlignment="Center"
+                                                        Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).UseArcCommand}" CommandParameter="{Binding}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -731,38 +885,212 @@
             </Border>
 
             <controls:OverlayShell IsOpen="{Binding IsComparing}" CloseCommand="{Binding CloseCompareCommand}">
-                <Border Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
-                        CornerRadius="{DynamicResource PbRadius}" Padding="20" Margin="40" MaxWidth="980" MaxHeight="680"
-                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" DataContext="{Binding Compare}" x:DataType="vm:ReadingListCompareViewModel">
-                        <TextBlock Grid.Row="0" Classes="pbTextHeading" FontSize="22" LineHeight="26" Text="Compare reading lists" />
-                        <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="14">
-                            <DockPanel Grid.Column="0">
-                                <TextBlock DockPanel.Dock="Top" Classes="rlCaption" Text="{Binding OnlyHereHeader}" Margin="0,0,0,6" TextTrimming="CharacterEllipsis" />
-                                <ScrollViewer><ItemsControl ItemsSource="{Binding OnlyHere}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String">
-                                    <TextBlock Text="{Binding}" FontSize="12" Margin="0,2" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
+                <controls:DialogCard Title="Compare lists" Size="XLarge" DataContext="{Binding Compare}" x:DataType="vm:ReadingListCompareViewModel">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                        <Border Grid.Column="0" Classes="rlFormat" Padding="10">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Classes="pbTextOverline" Text="{Binding OnlyHereHeader}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
+                                <ScrollViewer MaxHeight="420"><ItemsControl ItemsSource="{Binding OnlyHereRows}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:CompareRow">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,2"><Border Width="24" Height="36" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}"><Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" /></Border><TextBlock Grid.Column="1" Text="{Binding Label}" Classes="pbTextMeta" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></Grid>
                                 </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
                             </DockPanel>
-                            <DockPanel Grid.Column="1">
-                                <TextBlock DockPanel.Dock="Top" Classes="rlCaption" Text="{Binding InBothHeader}" Margin="0,0,0,6" />
-                                <ScrollViewer><ItemsControl ItemsSource="{Binding InBoth}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String">
-                                    <TextBlock Text="{Binding}" FontSize="12" Margin="0,2" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                        </Border>
+                        <Border Grid.Column="1" Classes="rlFormat" Padding="10">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Classes="pbTextOverline" Text="{Binding InBothHeader}" Margin="0,0,0,8" />
+                                <ScrollViewer MaxHeight="420"><ItemsControl ItemsSource="{Binding InBothRows}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:CompareRow">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,2"><Border Width="24" Height="36" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}"><Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" /></Border><TextBlock Grid.Column="1" Text="{Binding Label}" Classes="pbTextMeta" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></Grid>
                                 </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
                             </DockPanel>
-                            <DockPanel Grid.Column="2">
-                                <TextBlock DockPanel.Dock="Top" Classes="rlCaption" Text="{Binding OnlyThereHeader}" Margin="0,0,0,6" TextTrimming="CharacterEllipsis" />
-                                <ScrollViewer><ItemsControl ItemsSource="{Binding OnlyThere}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String">
-                                    <TextBlock Text="{Binding}" FontSize="12" Margin="0,2" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
+                        </Border>
+                        <Border Grid.Column="2" Classes="rlFormat" Padding="10">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Classes="pbTextOverline" Text="{Binding OnlyThereHeader}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
+                                <ScrollViewer MaxHeight="420"><ItemsControl ItemsSource="{Binding OnlyThereRows}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:CompareRow">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,2"><Border Width="24" Height="36" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}"><Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" /></Border><TextBlock Grid.Column="1" Text="{Binding Label}" Classes="pbTextMeta" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></Grid>
                                 </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
                             </DockPanel>
-                        </Grid>
-                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        </Border>
+                    </Grid>
+                    <controls:DialogCard.Footer>
+                        <StackPanel>
                             <Button Classes="ghost" Content="Close" Command="{Binding CloseCommand}" />
                             <Button Classes="primary" Content="Merge…" Command="{Binding MergeCommand}" />
                         </StackPanel>
-                    </Grid>
-                </Border>
+                    </controls:DialogCard.Footer>
+                </controls:DialogCard>
             </controls:OverlayShell>
         </Panel>
+
+        <controls:OverlayShell x:Name="HelpShell" Grid.RowSpan="3" CloseButtonAutomationId="ReadingShortcutsClose">
+            <controls:DialogCard Title="Hands on the keys" Subtitle="Change any of them in Preferences, Keyboard Shortcuts." Size="Small">
+                <TextBlock Classes="pbTextBody" LineHeight="24" Text="N  New reading list&#10;Enter  Read the focused issue or open the list&#10;Space  Peek at the focused issue&#10;E  Edit the order&#10;A  Add issues&#10;V  Path or covers&#10;U  Jump to up next&#10;[ ]  Previous and next list&#10;F2  Rename&#10;Delete  Remove the selection&#10;Ctrl Up or Down  Move in edit mode&#10;F5  Refresh&#10;Ctrl K  Search and commands&#10;Esc  Back out" />
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Done" Click="OnHelpDoneClick" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+
+        <Popup x:Name="RunPeek" Grid.Row="2" Placement="Bottom" VerticalOffset="6" IsLightDismissEnabled="False" IsHitTestVisible="False" controls:PopupFit.ToWindow="True">
+            <Border x:Name="RunPeekCard" Classes="dropdown" Padding="6" Width="156" x:DataType="vm:RunSlice">
+                <StackPanel Spacing="4">
+                    <Border Width="144" Height="216" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                        <Panel>
+                            <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                            <Rectangle Stroke="{DynamicResource PbTextFaintBrush}" StrokeThickness="1.5" StrokeDashArray="4,3" IsVisible="{Binding IsMissing}" Margin="2" />
+                        </Panel>
+                    </Border>
+                    <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding State}" />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="ExportPopup" Grid.Row="2" PlacementTarget="{Binding #ExportButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Padding="10">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="menuHeader" Margin="2,0" Text="EXPORT THIS LIST" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="rlFormatBtn" Command="{Binding ExportCblCommand}" Width="132" AutomationProperties.Name="Export as .CBL">
+                            <Border Classes="rlFormat"><StackPanel Spacing="6"><TextBlock Classes="pbTextCaption" FontFamily="Consolas, monospace" Height="64" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" Text="&lt;Book Series=&quot;…&quot; Number=&quot;12&quot; Year=&quot;2026&quot;/&gt;" />
+                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text=".CBL" /><TextBlock Classes="pbTextCaption" Text="Opens in ComicRack and others" TextWrapping="Wrap" /></StackPanel></Border>
+                        </Button>
+                        <Button Classes="rlFormatBtn" Command="{Binding ExportCsvCommand}" Width="132" AutomationProperties.Name="Export as .CSV">
+                            <Border Classes="rlFormat"><StackPanel Spacing="6"><TextBlock Classes="pbTextCaption" FontFamily="Consolas, monospace" Height="64" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" Text="pos,series,no&#10;1,Armageddon,1&#10;2,Captain,12" />
+                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text=".CSV" /><TextBlock Classes="pbTextCaption" Text="For a spreadsheet" TextWrapping="Wrap" /></StackPanel></Border>
+                        </Button>
+                        <Button Classes="rlFormatBtn" Command="{Binding ExportAsTextCommand}" Width="132" AutomationProperties.Name="Export as plain text">
+                            <Border Classes="rlFormat"><StackPanel Spacing="6"><TextBlock Classes="pbTextCaption" FontFamily="Consolas, monospace" Height="64" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" Text="1. Armageddon #1&#10;2. Captain #12&#10;3. Captain #13" />
+                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="Text" /><TextBlock Classes="pbTextCaption" Text="Plain numbered list" TextWrapping="Wrap" /></StackPanel></Border>
+                        </Button>
+                        <Button Classes="rlFormatBtn" Command="{Binding ExportChecklistCommand}" Width="132" AutomationProperties.Name="Export a printable checklist">
+                            <Border Classes="rlFormat"><StackPanel Spacing="6"><TextBlock Classes="pbTextCaption" FontFamily="Consolas, monospace" Height="64" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" Text="CHECKLIST&#10;[x] 1 Armageddon&#10;[ ] 3 Captain #14" />
+                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="PDF" /><TextBlock Classes="pbTextCaption" Text="Checklist to print" TextWrapping="Wrap" /></StackPanel></Border>
+                        </Button>
+                        <Button Classes="rlFormatBtn" Command="{Binding CopyAsTextCommand}" Width="132" AutomationProperties.Name="Copy as text" Margin="0">
+                            <Border Classes="rlFormat"><StackPanel Spacing="6"><TextBlock Classes="pbTextCaption" FontFamily="Consolas, monospace" Height="64" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" Text="1. Armageddon #1&#10;2. Captain #12&#10;…" />
+                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="Copy" /><TextBlock Classes="pbTextCaption" Text="Text to the clipboard" TextWrapping="Wrap" /></StackPanel></Border>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="ManagePopup" Grid.Row="2" PlacementTarget="{Binding #ManageButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Padding="8" Width="660">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="520">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="1">
+                            <TextBlock Classes="menuHeader" Text="KEEP IT CURRENT" />
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding RefreshArcListCommand}" IsVisible="{Binding IsArcLinked}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="ArrowSync" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Refresh from source" /><TextBlock Classes="pbTextCaption" Text="Pull new issues of the arc" /></StackPanel></Grid>
+                            </Button>
+                            <Button Classes="menuRow rlMenuRow" Classes.active="{Binding FollowArc}" Command="{Binding ToggleFollowArcCommand}" IsVisible="{Binding IsArcLinked}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Bookmark" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Follow this arc" /><TextBlock Classes="pbTextCaption" Text="Refresh by itself" /></StackPanel>
+                                    <fi:SymbolIcon Grid.Column="2" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                            </Button>
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding RequestMissingFromArcCommand}" IsVisible="{Binding IsArcLinked}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="ArrowDownload" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Request missing issues" /></StackPanel><TextBlock Grid.Column="2" Classes="menuCount" Text="{Binding MissingCount}" /></Grid>
+                            </Button>
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding RebuildFromContinuityCommand}" IsVisible="{Binding IsContinuityLinked}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="ArrowSync" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Rebuild from continuity" /><TextBlock Classes="pbTextCaption" Text="Follow the story order" /></StackPanel></Grid>
+                            </Button>
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding CheckCanonicalCommand}" IsVisible="{Binding CanCheckCanonical}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Globe" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding CheckCanonicalLabel}" /><TextBlock Classes="pbTextCaption" Text="Compare issues and order" /></StackPanel></Grid>
+                            </Button>
+                            <TextBlock Classes="menuHeader" Text="ENTRIES" Margin="10,10,10,4" />
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding ReviewUnresolvedCommand}" AutomationProperties.AutomationId="ReadingListMatchMenu">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Link" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Match missing entries" /></StackPanel><TextBlock Grid.Column="2" Classes="menuCount" Text="{Binding MissingCount}" /></Grid>
+                            </Button>
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding RecheckLibraryCommand}" ToolTip.Tip="Look again for the comics this list's missing entries are waiting for">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Search" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Look in the library again" /><TextBlock Classes="pbTextCaption" Text="For comics added since" /></StackPanel></Grid>
+                            </Button>
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding DetectRolesCommand}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Person" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Detect roles" /><TextBlock Classes="pbTextCaption" Text="Main, tie-in, prelude" /></StackPanel></Grid>
+                            </Button>
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding ReviewHistoryCommand}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="History" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Match history" /></StackPanel></Grid>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock Classes="menuHeader" Text="ADD FROM" />
+                            <Button Classes="menuRow" Command="{Binding ImportCblCommand}"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="ArrowImport" Classes="menuIcon" /><TextBlock Text="Import .CBL…" /></StackPanel></Button>
+                            <Button Classes="menuRow" Command="{Binding ImportCsvCommand}"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="ArrowImport" Classes="menuIcon" /><TextBlock Text="Import .CSV…" /></StackPanel></Button>
+                            <Button Classes="menuRow" Command="{Binding ToggleArcSearchCommand}"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="Globe" Classes="menuIcon" /><TextBlock Text="Build from a story arc…" /></StackPanel></Button>
+                            <TextBlock Classes="menuHeader" Text="THIS LIST" Margin="10,10,10,4" />
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding OpenPropertiesCommand}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Edit" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Edit details…" /><TextBlock Classes="pbTextCaption" Text="Name, cover, type, tags, source" /></StackPanel></Grid>
+                            </Button>
+                            <Button Classes="menuRow" Command="{Binding SetGoalForListCommand}"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="Target" Classes="menuIcon" /><TextBlock Text="Set a reading goal…" /></StackPanel></Button>
+                            <Button Classes="menuRow" Command="{Binding ToggleLinkStoryEventCommand}"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="Calendar" Classes="menuIcon" /><TextBlock Text="Link story event…" /></StackPanel></Button>
+                            <Button Classes="menuRow" Tag="MovePopup" Click="OnMenuButtonClick" AutomationProperties.AutomationId="ReadingListMoveMenu">
+                                <Grid ColumnDefinitions="*,Auto"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="FolderArrowRight" Classes="menuIcon" /><TextBlock Text="Move to folder" /></StackPanel><fi:SymbolIcon Grid.Column="1" Symbol="ChevronRight" Classes="menuIcon" /></Grid>
+                            </Button>
+                            <Button Classes="menuRow" Command="{Binding DuplicateListCommand}" AutomationProperties.AutomationId="ReadingListDuplicate"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="Copy" Classes="menuIcon" /><TextBlock Text="Duplicate list" /></StackPanel></Button>
+                            <Border Classes="menuDivider" />
+                            <Button Classes="menuRow rlMenuRow" Command="{Binding DeleteListCommand}" AutomationProperties.AutomationId="ReadingListDelete">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"><Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Delete" Classes="menuIcon" HorizontalAlignment="Center" Foreground="{DynamicResource PbDangerBrush}" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Delete list" Foreground="{DynamicResource PbDangerBrush}" /><TextBlock Classes="pbTextCaption" Text="The comics stay in your library" /></StackPanel></Grid>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="MovePopup" Grid.Row="2" PlacementTarget="{Binding #ManageButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="260">
+                <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="1">
+                        <TextBlock Classes="menuHeader" Text="MOVE TO FOLDER" />
+                        <ItemsControl ItemsSource="{Binding MoveFolderChoices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MoveFolderChoice">
+                                    <Button Classes="menuRow" Classes.active="{Binding IsCurrent}" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).MoveToFolderChoiceCommand}" CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="EventPopup" Grid.Row="2" PlacementTarget="{Binding #EventButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="240">
+                <StackPanel Spacing="1">
+                    <TextBlock Classes="menuHeader" Text="LINKED STORY EVENT" />
+                    <Button Classes="menuRow" Command="{Binding OpenLinkedStoryEventCommand}"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="Open" Classes="menuIcon" /><TextBlock Text="Open the event" /></StackPanel></Button>
+                    <Button Classes="menuRow" Command="{Binding ToggleLinkStoryEventCommand}"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="Link" Classes="menuIcon" /><TextBlock Text="Link a different event…" /></StackPanel></Button>
+                    <Button Classes="menuRow" Command="{Binding UnlinkStoryEventCommand}" AutomationProperties.AutomationId="ReadingListUnlinkEvent"><StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="Dismiss" Classes="menuIcon" /><TextBlock Text="Unlink…" /></StackPanel></Button>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="MoveChapterPopup" Grid.Row="2" PlacementTarget="{Binding #MoveChapterButton}" Placement="TopEdgeAlignedLeft" VerticalOffset="-6" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="220">
+                <StackPanel Spacing="1">
+                    <TextBlock Classes="menuHeader" Text="MOVE SELECTION TO" />
+                    <ItemsControl ItemsSource="{Binding MoveToChapterChoices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Classes="menuRow" Content="{Binding}" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).MoveSelectionToChapterCommand}" CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Popup>
     </Grid>
 </UserControl>

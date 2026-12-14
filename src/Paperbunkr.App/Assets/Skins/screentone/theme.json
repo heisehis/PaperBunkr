@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.screentone",
   "name": "Screentone",
   "base": {
@@ -16,6 +16,35 @@
       "display": {
         "family": "Arial",
         "weight": "Black"
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "ruled",
+        "stage": "panel",
+        "dialog": "speech"
+      },
+      "cover": {
+        "frame": "outline-shadow",
+        "artFilter": "grayscale"
+      },
+      "icon": {
+        "weight": 2.6
+      },
+      "type": {
+        "caps": "upper"
+      },
+      "motion": {
+        "character": "slam"
+      },
+      "ambient": {
+        "kind": "dots"
+      },
+      "ring": {
+        "style": "hard"
+      },
+      "progress": {
+        "form": "thick"
       }
     }
   },

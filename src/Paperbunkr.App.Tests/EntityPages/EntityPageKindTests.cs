@@ -15,11 +15,11 @@ public class EntityPageKindTests
     }
 
     [Theory]
-    [InlineData(ComicMetadataEntityKind.Character, "Character", EntityPrimaryAction.Continue, EntityFilterMode.Continuity, EntityImageShape.Portrait, "overview,appearances,series,events")]
-    [InlineData(ComicMetadataEntityKind.Team, "Team", EntityPrimaryAction.Continue, EntityFilterMode.Continuity, EntityImageShape.Portrait, "overview,appearances,series,events")]
-    [InlineData(ComicMetadataEntityKind.Location, "Location", EntityPrimaryAction.ReadInOrder, EntityFilterMode.Continuity, EntityImageShape.Wide, "overview,appearances,series")]
-    [InlineData(ComicMetadataEntityKind.Creator, "Creator", EntityPrimaryAction.ReadInOrder, EntityFilterMode.Roles, EntityImageShape.Squircle, "career,credits,series")]
-    [InlineData(ComicMetadataEntityKind.Publisher, "Publisher", EntityPrimaryAction.ShowInLibrary, EntityFilterMode.Imprints, EntityImageShape.BrandMark, "series,continuities,characters")]
+    [InlineData(ComicMetadataEntityKind.Character, "Character", EntityPrimaryAction.Continue, EntityFilterMode.Continuity, EntityImageShape.Portrait, "overview,appearances,connections,series,events,missing")]
+    [InlineData(ComicMetadataEntityKind.Team, "Team", EntityPrimaryAction.Continue, EntityFilterMode.Continuity, EntityImageShape.Portrait, "overview,appearances,connections,series,events,missing")]
+    [InlineData(ComicMetadataEntityKind.Location, "Location", EntityPrimaryAction.ReadInOrder, EntityFilterMode.Continuity, EntityImageShape.Wide, "overview,appearances,connections,series,events,missing")]
+    [InlineData(ComicMetadataEntityKind.Creator, "Creator", EntityPrimaryAction.ReadInOrder, EntityFilterMode.Roles, EntityImageShape.Squircle, "career,credits,connections,series,missing")]
+    [InlineData(ComicMetadataEntityKind.Publisher, "Publisher", EntityPrimaryAction.ShowInLibrary, EntityFilterMode.Imprints, EntityImageShape.BrandMark, "series,continuities,characters,years")]
     public void EachKind_HasItsVariation(ComicMetadataEntityKind kind, string overline, EntityPrimaryAction action, EntityFilterMode filter, EntityImageShape shape, string tabs)
     {
         var profile = EntityPageKinds.For(kind);

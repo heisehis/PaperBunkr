@@ -73,7 +73,7 @@ public partial class StatsScreenViewModel : ViewModelBase
         }
     }
 
-    partial void OnGrowthMeasureChanged(GrowthMeasure value) => RaiseChartsChangedIfReady();
+    partial void OnGrowthMeasureChanged(GrowthMeasure value) => OnPropertyChanged(nameof(GrowthLine));
 
     [ObservableProperty]
     private BacklogScope _burnDownScope = BacklogScope.Comics;
@@ -99,19 +99,11 @@ public partial class StatsScreenViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(HasBurnDownData));
         OnPropertyChanged(nameof(BurnDownStatusText));
-        RaiseChartsChangedIfReady();
+        OnPropertyChanged(nameof(BurnDownLine));
     }
 
     public BurnDownData? BurnDownFor(StatsSnapshot? snapshot) =>
         snapshot?.BurnDownByScope is { } byScope && byScope.TryGetValue(BurnDownScope, out var scoped) ? scoped : snapshot?.BurnDown;
-
-    private void RaiseChartsChangedIfReady()
-    {
-        if (Snapshot is { } snap)
-        {
-            ChartsChanged?.Invoke(snap);
-        }
-    }
 
     public IReadOnlyList<RangeOption> RangeOptions { get; } = new[]
     {
@@ -215,6 +207,8 @@ public partial class StatsScreenViewModel : ViewModelBase
         FinishedTrend = ToDisplay(snap.Trend?.FinishedItems);
         PaceTrend = ToDisplay(snap.Trend?.AvgIssuesPerDay);
         AvgToFinishTrend = ToDisplay(snap.Trend?.AvgDaysToComplete);
+        RefreshRecords(snap);
+        RaiseChartData();
 
         foreach (var name in new[]
         {
@@ -225,11 +219,7 @@ public partial class StatsScreenViewModel : ViewModelBase
         {
             OnPropertyChanged(name);
         }
-
-        ChartsChanged?.Invoke(snap);
     }
-
-    public event Action<StatsSnapshot>? ChartsChanged;
 
     [RelayCommand]
     private void OpenLibraryFilter(string? value)

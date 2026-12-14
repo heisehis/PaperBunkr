@@ -10,8 +10,18 @@ using Paperbunkr.App.Services.Input;
 
 namespace Paperbunkr.App.Scraper;
 
-public partial class ComicVineMatchReviewDialogView : UserControl
+public partial class ComicVineMatchReviewDialogView : UserControl, Paperbunkr.App.Controls.IModalChrome
 {
+    public string? ModalTitle => (DataContext as ComicVineMatchReviewDialogViewModel)?.Title;
+
+    public string? ModalSubtitle => null;
+
+    public bool ModalShowClose => false;
+
+    public bool ModalBodyScrolls => false;
+
+    public object? TakeModalFooter() => Paperbunkr.App.Controls.ModalChrome.Detach(ModalFooterPanel, DataContext);
+
     private readonly AttachedInputRegistration _input;
     private ComicVineMatchReviewDialogViewModel? _viewModel;
 

@@ -58,11 +58,34 @@ public partial class GoalEditorViewModel : ViewModelBase
         {
             OnPropertyChanged(nameof(WholeLibrary));
             OnPropertyChanged(nameof(CanCreate));
+            OnPropertyChanged(nameof(SummaryLine));
         };
         Reset();
     }
 
     public bool WholeLibrary => ScopeRows.Count == 0;
+
+    public string SummaryLine => BuildSummary(Kind, Metric, TargetText, PeriodKind, WholeLibrary, ScopeRows.Count);
+
+    public static string BuildSummary(GoalKind kind, GoalMetric metric, string target, GoalPeriodKind period, bool wholeLibrary, int scopeCount)
+    {
+        string where = wholeLibrary ? "anywhere in your library" : scopeCount == 1 ? "within 1 chosen scope" : $"within {scopeCount} chosen scopes";
+        if (kind == GoalKind.Finish)
+        {
+            return wholeLibrary ? "Finish everything you pick as scope." : $"Finish everything {where}.";
+        }
+
+        string unit = metric == GoalMetric.Pages ? "pages" : "issues";
+        string when = period switch
+        {
+            GoalPeriodKind.ThisYear => "this year",
+            GoalPeriodKind.ThisMonth => "this month",
+            GoalPeriodKind.NoDeadline => "with no deadline",
+            _ => "in your chosen dates",
+        };
+        string count = int.TryParse(target, out int n) && n > 0 ? n.ToString() : "a number of";
+        return $"Read {count} {unit} {when}, {where}.";
+    }
 
     private void LoadIdKind(GoalScopeKind kind, List<KeyValuePair<int, string>> rows)
     {
@@ -79,8 +102,14 @@ public partial class GoalEditorViewModel : ViewModelBase
         _names[kind] = byName.Keys.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    private bool _isRenewing;
+
+    public string DialogTitle => _isRenewing ? "Renew reading goal" : "New reading goal";
+
     public void Reset()
     {
+        _isRenewing = false;
+        OnPropertyChanged(nameof(DialogTitle));
         Kind = GoalKind.Count;
         Metric = GoalMetric.Items;
         TargetText = string.Empty;
@@ -122,6 +151,8 @@ public partial class GoalEditorViewModel : ViewModelBase
             return false;
         }
 
+        _isRenewing = true;
+        OnPropertyChanged(nameof(DialogTitle));
         SetKind(goal.Kind);
         ScopeRows.Clear();
         SetMetric(goal.Metric);
@@ -325,9 +356,11 @@ public partial class GoalEditorViewModel : ViewModelBase
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SummaryLine))]
     private GoalKind _kind;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SummaryLine))]
     private GoalMetric _metric;
 
     [ObservableProperty]
@@ -335,11 +368,13 @@ public partial class GoalEditorViewModel : ViewModelBase
 
     partial void OnTargetTextChanged(string value)
     {
+        OnPropertyChanged(nameof(SummaryLine));
         OnPropertyChanged(nameof(CanCreate));
         UpdateSuggestedTitle();
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SummaryLine))]
     private GoalPeriodKind _periodKind;
 
     [ObservableProperty]

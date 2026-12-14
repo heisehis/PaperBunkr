@@ -31,6 +31,13 @@ public partial class PreferencesScreenViewModel
             return;
         }
 
+        if (anchorKey.StartsWith("library.", StringComparison.Ordinal))
+        {
+            LibraryTabs.Select(LibraryTabForAnchor(anchorKey));
+            RevealLibraryHealthAnchor(anchorKey);
+            return;
+        }
+
         var entry = PreferenceIndex.Find(anchorKey);
         if (entry?.SubTab is not { } tab)
         {
@@ -47,6 +54,9 @@ public partial class PreferencesScreenViewModel
                 break;
             case PreferencesSection.OrganizeScrape:
                 OrganizeScrape.Tabs.Select(tab);
+                break;
+            case PreferencesSection.Library:
+                LibraryTabs.Select(tab);
                 break;
             case PreferencesSection.About:
                 AboutTabs.Select(tab);

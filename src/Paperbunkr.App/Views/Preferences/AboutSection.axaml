@@ -65,38 +65,35 @@
                 </Button>
             </Grid>
 
-            <pref:SettingsTabStrip Grid.Row="1" Margin="0,0,28,0" Tabs="{Binding AboutTabs}" AutomationProperties.Name="About tabs" />
 
             <Panel Grid.Row="2">
 
                 <ScrollViewer IsVisible="{Binding AboutTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=overview}">
                     <StackPanel Margin="0,16,28,40" Spacing="20">
 
-                        <StackPanel Tag="about.updates">
-                            <TextBlock Classes="settingsGroupCaption" Text="UPDATES" />
-                            <pref:SettingsRow Icon="Sparkle" Title="What's new" Description="Highlights from this release">
+                        <pref:SettingsGroup Tag="about.updates" Header="UPDATES">
+                            <pref:SettingsRow Tag="row.about.what-s-new" Icon="Sparkle" Title="What's new" Description="Highlights from this release">
                                 <pref:SettingsRow.SettingsContent>
                                     <Button Classes="ghost" Command="{Binding OpenWhatsNewCommand}" Content="View"
                                             AutomationProperties.AutomationId="AboutWhatsNew" />
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                            <pref:SettingsRow Icon="ArrowSync" Title="Check for updates"
+                            <pref:SettingsRow Tag="row.about.check-for-updates" Icon="ArrowSync" Title="Check for updates"
                                               Description="{Binding UpdateCheckResultText, TargetNullValue='New versions are published as GitHub releases.'}">
                                 <pref:SettingsRow.SettingsContent>
                                     <Button Classes="primary" Command="{Binding CheckForUpdatesCommand}" Content="Check now" />
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                            <pref:SettingsRow Icon="ArrowClockwise" Title="Check for updates on startup"
+                            <pref:SettingsRow Tag="row.about.check-for-updates-on-startup" Icon="ArrowClockwise" Title="Check for updates on startup"
                                               Description="Asks GitHub whether a newer version exists. Nothing is downloaded without asking.">
                                 <pref:SettingsRow.SettingsContent>
                                     <ToggleSwitch IsChecked="{Binding CheckForUpdatesOnStartup}" OnContent="{x:Null}" OffContent="{x:Null}" />
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                        </StackPanel>
+                        </pref:SettingsGroup>
 
-                        <StackPanel Tag="about.project">
-                            <TextBlock Classes="settingsGroupCaption" Text="PROJECT" />
-                            <pref:SettingsRow Icon="Code" Title="Source code" Description="Paperbunkr on GitHub">
+                        <pref:SettingsGroup Tag="about.project" Header="PROJECT">
+                            <pref:SettingsRow Tag="row.about.source-code" Icon="Code" Title="Source code" Description="Paperbunkr on GitHub">
                                 <pref:SettingsRow.SettingsContent>
                                     <Button Classes="ghost" Command="{Binding OpenProjectLinkCommand}"
                                             CommandParameter="{x:Static services:ProjectLinks.Repository}" ToolTip.Tip="{x:Static services:ProjectLinks.Repository}">
@@ -107,7 +104,7 @@
                                     </Button>
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                            <pref:SettingsRow Icon="BookQuestionMark" Title="Wiki" Description="How-to guides for every screen">
+                            <pref:SettingsRow Tag="row.about.wiki" Icon="BookQuestionMark" Title="Wiki" Description="How-to guides for every screen">
                                 <pref:SettingsRow.SettingsContent>
                                     <Button Classes="ghost" Command="{Binding OpenProjectLinkCommand}"
                                             CommandParameter="{x:Static services:ProjectLinks.Wiki}" ToolTip.Tip="{x:Static services:ProjectLinks.Wiki}">
@@ -118,7 +115,7 @@
                                     </Button>
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                            <pref:SettingsRow Icon="Bug" Title="Report an issue"
+                            <pref:SettingsRow Tag="row.about.report-an-issue" Icon="Bug" Title="Report an issue"
                                               Description="Opens a bug report or feature request on GitHub. Copy version info above first.">
                                 <pref:SettingsRow.SettingsContent>
                                     <Button Classes="ghost" Command="{Binding OpenProjectLinkCommand}"
@@ -130,7 +127,7 @@
                                     </Button>
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                            <pref:SettingsRow Icon="Tag" Title="Releases" Description="Every version, with installers and release notes">
+                            <pref:SettingsRow Tag="row.about.releases" Icon="Tag" Title="Releases" Description="Every version, with installers and release notes">
                                 <pref:SettingsRow.SettingsContent>
                                     <Button Classes="ghost" Command="{Binding OpenProjectLinkCommand}"
                                             CommandParameter="{x:Static services:ProjectLinks.Releases}" ToolTip.Tip="{x:Static services:ProjectLinks.Releases}">
@@ -141,7 +138,7 @@
                                     </Button>
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                            <pref:SettingsRow Icon="Folder" Title="Logs and data"
+                            <pref:SettingsRow Tag="row.about.logs-and-data" Icon="Folder" Title="Logs and data"
                                               Description="Logs holds startup and crash logs. Data holds your database, covers, backups and plugins.">
                                 <pref:SettingsRow.SettingsContent>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -152,7 +149,7 @@
                                     </StackPanel>
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
-                        </StackPanel>
+                        </pref:SettingsGroup>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -172,9 +169,8 @@
 
                 <ScrollViewer IsVisible="{Binding AboutTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=legal}">
                     <StackPanel Margin="0,16,28,40" Spacing="20">
-                        <StackPanel Tag="about.legal">
-                            <TextBlock Classes="settingsGroupCaption" Text="DOCUMENTS" />
-                            <ItemsControl ItemsSource="{Binding LegalDocumentList}">
+                        <pref:SettingsGroup Tag="about.legal" Header="DOCUMENTS">
+                            <ItemsControl Margin="18,6" ItemsSource="{Binding LegalDocumentList}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="services:LegalDocument">
                                         <pref:SettingsRow Icon="{Binding Icon}" Title="{Binding Title}" Description="{Binding Description}">
@@ -188,12 +184,12 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </StackPanel>
+                        </pref:SettingsGroup>
 
                         <StackPanel Spacing="6">
                             <TextBlock Classes="settingsGroupCaption" Text="BUILT WITH" />
                             <TextBlock FontSize="13" TextWrapping="Wrap" LineHeight="19" Foreground="{DynamicResource PbTextMutedBrush}"
-                                       Text="Avalonia, FluentAvalonia, CommunityToolkit.Mvvm, Entity Framework Core and SQLite, Fluent System Icons, ScottPlot, Svg.Skia and NetSparkle, among others listed in Open-source notices." />
+                                       Text="Avalonia, FluentAvalonia, CommunityToolkit.Mvvm, Entity Framework Core and SQLite, Fluent System Icons, Svg.Skia and NetSparkle, among others listed in Open-source notices." />
                             <TextBlock FontSize="13" TextWrapping="Wrap" LineHeight="19" Foreground="{DynamicResource PbTextMutedBrush}"
                                        Text="Metadata comes from ComicVine, Metron, AniList, MangaDex, MangaBaka and Wikidata, each under its own terms." />
                             <TextBlock FontSize="13" TextWrapping="Wrap" LineHeight="19" Foreground="{DynamicResource PbTextMutedBrush}"

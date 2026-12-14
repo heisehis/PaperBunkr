@@ -51,19 +51,23 @@ public class LibraryRailAndScrollbarTests
         Assert.True(bytes.AsSpan().IndexOf(needle) >= 0, $"{key} is no longer in {Path.GetFileName(path)} - update the Library's scrollbar tint");
     }
 
+    private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+
     [Fact]
-    public void LibraryScreenXaml_DeclaresTheAccentTintedThumbOverrides_AsDynamicAccentBrushes()
+    public void ScrollBars_HaveOneAppWideTheme_ThatTurnsAccentWhileDragged()
     {
-        string? dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "src", "Paperbunkr.App", "Views", "LibraryScreen.axaml")))
+        string? dir = Path.GetDirectoryName(ThisFile());
+        while (dir is not null && !File.Exists(Path.Combine(dir, "src", "Paperbunkr.App", "Styles", "ScrollBars.axaml")))
         {
             dir = Path.GetDirectoryName(dir);
         }
 
         Assert.NotNull(dir);
-        string xaml = File.ReadAllText(Path.Combine(dir!, "src", "Paperbunkr.App", "Views", "LibraryScreen.axaml"));
+        string theme = File.ReadAllText(Path.Combine(dir!, "src", "Paperbunkr.App", "Styles", "ScrollBars.axaml"));
+        string app = File.ReadAllText(Path.Combine(dir!, "src", "Paperbunkr.App", "App.axaml"));
 
-        Assert.Contains("x:Key=\"ScrollBarThumbFillPointerOver\" Color=\"{DynamicResource PbAccentColor}\"", xaml);
-        Assert.Contains("x:Key=\"ScrollBarThumbFillPressed\" Color=\"{DynamicResource PbAccentColor}\"", xaml);
+        Assert.Contains("x:Key=\"{x:Type ScrollBar}\"", theme);
+        Assert.Contains("PbAccentBrush", theme);
+        Assert.Contains("Styles/ScrollBars.axaml", app);
     }
 }

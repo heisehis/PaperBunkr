@@ -6,10 +6,10 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata;
 
-public sealed record EntityPageIssue(int Id, int SeriesId, string Label, int? Year, bool IsRead, string SeriesName = "");
+public sealed record EntityPageIssue(int Id, int SeriesId, string Label, int? Year, bool IsRead, string SeriesName = "", double Progress = 0, bool IsStarring = false, string Number = "");
 public sealed record EntityPageSeries(int Id, string Name, int Count, int ReadCount);
 public sealed record EntityPageContinuity(int Id, string Name, int Count);
-public sealed record EntityPageEvent(int Id, string Name, string? CoverUrl, int? Year, string Continuity, int Count);
+public sealed record EntityPageEvent(int Id, string Name, string? CoverUrl, int? Year, string Continuity, int Count, int ReadCount = 0);
 public sealed record EntityPageYear(int? Year, int Count);
 public sealed record EntityPageRole(string? Role, int Count);
 public sealed record EntityPage(
@@ -89,9 +89,15 @@ public static class EntityPageResolver
             .ThenBy(i => i.Series!.SortName ?? i.Series.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(i => i.NumberSortKey() ?? float.MaxValue).ThenBy(i => i.Number, StringComparer.OrdinalIgnoreCase).ThenBy(i => i.Id).ToList();
         var issueIds = issues.Select(i => i.Id).ToList();
+        var starringNames = kind is ComicMetadataEntityKind.Character or ComicMetadataEntityKind.Team
+            ? EntityIdentity.MergedNames(context, kind, id).Append(name).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>();
         var appearances = issues.Select(i => new EntityPageIssue(i.Id, i.SeriesId,
             string.IsNullOrWhiteSpace(i.EffectiveNumber()) ? i.Series!.Name : $"{i.Series!.Name} #{i.EffectiveNumber()}",
-            i.EffectiveYear(), i.HasBeenRead(), i.Series.Name)).ToList();
+            i.EffectiveYear(), i.HasBeenRead(), i.Series.Name,
+            i.HasBeenRead() ? 1 : i.IsInProgress() ? i.ReadPercentage() / 100.0 : 0,
+            CharacterResolver.ParseNames(i.MainCharacterOrTeam).Any(starringNames.Contains),
+            i.EffectiveNumber() ?? string.Empty)).ToList();
         var series = issues.GroupBy(i => i.SeriesId).Select(g => new EntityPageSeries(g.Key, g.First().Series!.Name,
             g.Count(), g.Count(i => i.HasBeenRead()))).OrderByDescending(s => s.Count).ThenBy(s => s.Name).ToList();
         if (kind == ComicMetadataEntityKind.Publisher)
@@ -114,7 +120,9 @@ public static class EntityPageResolver
             var memberSeries = issues.Where(i => members.Any(m => m.IssueId == i.Id)).Select(i => i.SeriesId).ToHashSet();
             string continuity = string.Join(" · ", memberships.Where(m => memberSeries.Contains(m.SeriesId) &&
                 (continuityId == null || m.ContinuityId == continuityId)).Select(m => m.Continuity.Name).Distinct().OrderBy(n => n));
-            return new EntityPageEvent(e.Id, e.Name, e.CoverImageUrl, spans[eventId].Start / 100, continuity, members.Select(m => m.IssueId).Distinct().Count());
+            var memberIds = members.Select(m => m.IssueId).Distinct().ToHashSet();
+            return new EntityPageEvent(e.Id, e.Name, e.CoverImageUrl, spans[eventId].Start / 100, continuity, memberIds.Count,
+                issues.Count(i => memberIds.Contains(i.Id) && i.HasBeenRead()));
         }).ToList();
         return new EntityPage(name, profile?.Aliases, profile?.Description, profile?.CustomImagePath, profile?.ImageUrl,
             appearances, continuities, events, series,

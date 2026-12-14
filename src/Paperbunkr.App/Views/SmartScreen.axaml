@@ -7,375 +7,785 @@
              xmlns:models="using:Paperbunkr.App.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+             mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="768"
              x:Class="Paperbunkr.App.Views.SmartScreen"
              x:DataType="vm:SmartScreenViewModel">
 
+    <UserControl.Resources>
+        <DrawingBrush x:Key="SmartStageDots" TileMode="Tile" Stretch="None" DestinationRect="0,0,9,9" SourceRect="0,0,9,9">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H9 V9 H0 Z" />
+                    <GeometryDrawing Brush="{DynamicResource PbTextBrush}">
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="3,3" RadiusX="1.2" RadiusY="1.2" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+
     <UserControl.Styles>
+        <Style Selector="TextBlock.smartDisplay">
+            <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="TextBlock.ruleZero">
+            <Setter Property="Foreground" Value="{DynamicResource PbDangerBrush}" />
+        </Style>
 
-        <Style Selector="controls|SuggestBox.conditionPicker">
-            <Setter Property="Background" Value="{DynamicResource PbChromeBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Style Selector="Border.kindThumb">
+            <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="MinWidth" Value="120" />
-        </Style>
-        <Style Selector="controls|SuggestBox.conditionPicker /template/ TextBox#PART_TextBox">
-            <Setter Property="Padding" Value="10,4" />
-        </Style>
-        <Style Selector="TextBox.conditionValue">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="MinWidth" Value="120" />
+            <Setter Property="Width" Value="64" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionAcknowledgeMove}" Easing="{StaticResource PbMotionMoveEase}" />
+                </Transitions>
+            </Setter>
         </Style>
 
-        <Style Selector="ToggleButton.conditionFlag">
-            <Setter Property="Background" Value="{DynamicResource PbChromeBrush}" />
+        <Style Selector="Border.chipSwatch">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.filterChip.on Border.chipSwatch">
+            <Setter Property="RenderTransform" Value="rotate(45deg) scale(1.3)" />
+        </Style>
+        <Style Selector="Ellipse.unsaved">
+            <Setter Property="Width" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="Fill" Value="{DynamicResource PbBadgeBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="Button.token">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Padding" Value="8,4" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.token.value">
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+        </Style>
+        <Style Selector="Button.token.quiet">
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
         </Style>
-        <Style Selector="ToggleButton.conditionFlag:checked">
-            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Style Selector="Button.token:pointerover /template/ ContentPresenter">
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
+        </Style>
+        <Style Selector="Button.token:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        </Style>
+        <Style Selector="TextBlock.sentenceWord">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+            <Setter Property="Margin" Value="0,4,4,4" />
         </Style>
 
-        <Style Selector="Button.resultCard">
+        <Style Selector="Button.nameButton">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="Ibeam" />
+        </Style>
+        <Style Selector="Button.nameButton:pointerover /template/ ContentPresenter, Button.nameButton:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <Style Selector="Border.resultTile">
-            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Style Selector="Button.stageFan">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ClipToBounds" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.stageFan:pointerover /template/ ContentPresenter, Button.stageFan:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.stageFan Border.fanCover">
+            <Setter Property="Width" Value="112" />
             <Setter Property="Height" Value="168" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
             <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+            <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.stageFan Border.fanCover.back">
+            <Setter Property="RenderTransform" Value="translate(-12px, 0px) rotate(-9deg)" />
+        </Style>
+        <Style Selector="Button.stageFan Border.fanCover.middle">
+            <Setter Property="RenderTransform" Value="translate(12px, 0px) rotate(7deg)" />
+        </Style>
+        <Style Selector="Button.stageFan Border.fanCover.front">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <Style Selector="Button.stageFan:pointerover Border.fanCover.back">
+            <Setter Property="RenderTransform" Value="translate(-24px, 0px) rotate(-16deg)" />
+        </Style>
+        <Style Selector="Button.stageFan:pointerover Border.fanCover.middle">
+            <Setter Property="RenderTransform" Value="translate(24px, 0px) rotate(14deg)" />
+        </Style>
+        <Style Selector="Button.stageFan:pointerover Border.fanCover.front">
+            <Setter Property="RenderTransform" Value="translate(0px, -8px)" />
+        </Style>
+
+        <Style Selector="Button.smartTile">
+            <Setter Property="ClipToBounds" Value="False" />
+        </Style>
+        <Style Selector="Button.smartTile.newTile">
+            <Setter Property="Opacity" Value="0.8" />
+        </Style>
+        <Style Selector="Border.tileFan">
+            <Setter Property="Width" Value="60" />
+            <Setter Property="Height" Value="90" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+            <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.tileFan.back">
+            <Setter Property="RenderTransform" Value="translate(-6px, 0px) rotate(-8deg)" />
+        </Style>
+        <Style Selector="Border.tileFan.middle">
+            <Setter Property="RenderTransform" Value="translate(6px, 0px) rotate(7deg)" />
+        </Style>
+        <Style Selector="Border.tileFan.front">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <Style Selector="Button.smartTile:pointerover Border.tileFan.back">
+            <Setter Property="RenderTransform" Value="translate(-12px, 0px) rotate(-16deg)" />
+        </Style>
+        <Style Selector="Button.smartTile:pointerover Border.tileFan.middle">
+            <Setter Property="RenderTransform" Value="translate(12px, 0px) rotate(15deg)" />
+        </Style>
+
+        <Style Selector="Button.card.smartCard">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ClipToBounds" Value="False" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.card.smartCard /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="ClipToBounds" Value="False" />
+        </Style>
+        <Style Selector="Button.card.smartCard Border.cover">
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.card.smartCard:pointerover Border.cover">
+            <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbElevationShadow}" />
+        </Style>
+        <Style Selector="Window.motionReduced Button.card.smartCard:pointerover Border.cover">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <Style Selector="Button.card.smartCard.selected Border.cover">
+            <Setter Property="RenderTransform" Value="scale(0.95)" />
+        </Style>
+        <Style Selector="Border.cardRing">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Button.card.smartCard.selected Border.cardRing">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
+        <Style Selector="Button.card.smartCard.spotlit Border.cardRing">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+        <Style Selector="Button.card.smartCard:focus-visible Border.cardRing">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
+
+        <Style Selector="Grid.cardActions, Button.cardPick">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.card.smartCard:pointerover Grid.cardActions, Button.card.smartCard:pointerover Button.cardPick, Button.card.smartCard.selected Button.cardPick, ItemsControl.selecting Button.cardPick">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+        <Style Selector="Button.card.smartCard:pointerover Border.cardWhy">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.coverRead, Button.coverRound">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.coverRead">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Button.coverRound">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+        <Style Selector="Button.coverRead:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
+        </Style>
+        <Style Selector="Button.coverRound:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        </Style>
+        <Style Selector="Button.cardPick">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.card.smartCard.selected Button.cardPick /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
+        <Style Selector="Border.finishedStamp">
+            <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBadgeTextBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="RenderTransform" Value="rotate(-14deg)" />
+        </Style>
+
+        <Style Selector="Border.floatBar">
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="24,0,24,20" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbElevationShadow}" />
+        </Style>
+        <Style Selector="Border.stageShine">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Opacity" Value="0.55" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="views:Shift.X" Value="-60" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Color="Transparent" Offset="0" />
+                    <GradientStop Color="{DynamicResource PbTextColor}" Offset="0.5" />
+                    <GradientStop Color="Transparent" Offset="1" />
+                </LinearGradientBrush>
+            </Setter>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionAmbient}" Easing="{StaticResource PbMotionMoveEase}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.readNext:pointerover Border.stageShine">
+            <Setter Property="views:Shift.X" Value="160" />
         </Style>
     </UserControl.Styles>
 
-    <UserControl.Resources>
-        <DataTemplate x:Key="GroupCardTemplate" x:DataType="vm:SmartListGroupViewModel">
-            <Border Classes="card" Margin="0,0,0,10">
-                <StackPanel Spacing="10">
+    <Grid x:Name="Root" RowDefinitions="Auto,Auto,*">
 
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Button Grid.Column="0" Classes="segItem" Command="{Binding ToggleModeCommand}"
-                                Content="{Binding ModeLabel}" IsEnabled="{Binding !IsReadOnly}"
-                                ToolTip.Tip="Switch between matching ALL and ANY of the rows below" />
-                        <TextBlock Grid.Column="1" Text="{Binding MatchSummary}" FontSize="12" FontWeight="Bold"
-                                   Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
-                        <Button AutomationProperties.Name="Remove this group" Grid.Column="2" Classes="iconButton" Command="{Binding RemoveCommand}"
-                                IsVisible="{Binding CanRemove}" ToolTip.Tip="Remove this group"><fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" /></Button>
+        <Border Grid.Row="0" Padding="24,12" Background="{DynamicResource PbSurface1Brush}"
+                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Classes="pbTextHeading" Text="Smart Lists" VerticalAlignment="Center" />
+
+                <Border Grid.Column="1" Classes="segGroup" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="64,64,64,64">
+                        <Border x:Name="KindThumb" Grid.ColumnSpan="4" Classes="kindThumb" IsHitTestVisible="False" />
+                        <Button Grid.Column="0" Classes="segItem slide" Classes.active="{Binding IsKindAll}" Content="All" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding SetKindCommand}" CommandParameter="All" AutomationProperties.AutomationId="SmartKind_All" />
+                        <Button Grid.Column="1" Classes="segItem slide" Classes.active="{Binding IsKindIssue}" Content="Issues" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding SetKindCommand}" CommandParameter="Issue" AutomationProperties.AutomationId="SmartKind_Issue" />
+                        <Button Grid.Column="2" Classes="segItem slide" Classes.active="{Binding IsKindSeries}" Content="Series" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding SetKindCommand}" CommandParameter="Series" AutomationProperties.AutomationId="SmartKind_Series" />
+                        <Button Grid.Column="3" Classes="segItem slide" Classes.active="{Binding IsKindNovel}" Content="Novels" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding SetKindCommand}" CommandParameter="Novel" AutomationProperties.AutomationId="SmartKind_Novel" />
                     </Grid>
-
-                    <ItemsControl ItemsSource="{Binding Conditions}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SmartListConditionViewModel">
-                                <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                        <ToggleButton Classes="conditionFlag" Content="NOT" IsChecked="{Binding Not}"
-                                                      ToolTip.Tip="Negate this condition"
-                                                      IsEnabled="{Binding !$parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-
-                                        <controls:SuggestBox Classes="conditionPicker" IsStrict="True" Width="160" Suggestions="{Binding FieldNames}"
-                                                  Text="{Binding SelectedFieldText}"
-                                                  IsEnabled="{Binding !$parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-
-                                        <controls:SuggestBox Classes="conditionPicker" IsStrict="True" Width="140" Watermark="search in"
-                                                  Suggestions="{Binding SearchModeNames}" Text="{Binding SelectedSearchModeText}"
-                                                  IsVisible="{Binding IsAllPropertiesField}"
-                                                  IsEnabled="{Binding !$parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-
-                                        <TextBox Classes="conditionValue" Width="150" PlaceholderText="value name"
-                                                 Text="{Binding CustomValueName}" IsVisible="{Binding IsCustomValueField}"
-                                                 IsReadOnly="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-
-                                        <controls:SuggestBox Classes="conditionPicker" IsStrict="True" Width="150" Watermark="virtual tag"
-                                                  Suggestions="{Binding VirtualTagNames}" Text="{Binding SelectedVirtualTagText}"
-                                                  IsVisible="{Binding IsVirtualTagField}"
-                                                  IsEnabled="{Binding !$parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-
-                                        <controls:SuggestBox Classes="conditionPicker" IsStrict="True" Width="150" Suggestions="{Binding OperatorNames}"
-                                                  Text="{Binding SelectedOperatorText}" IsVisible="{Binding ShowOperator}"
-                                                  IsEnabled="{Binding !$parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-
-                                        <ToggleButton Classes="conditionFlag" Content="Aa" IsChecked="{Binding IgnoreCase}"
-                                                      IsVisible="{Binding ShowCaseToggle}"
-                                                      ToolTip.Tip="Ignore case (on) / match case exactly (off)"
-                                                      IsEnabled="{Binding !$parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-
-                                        <TextBox Classes="conditionValue" Text="{Binding Value}" PlaceholderText="{Binding ValueWatermark}" IsVisible="{Binding !IsDuplicateField}"
-                                                  IsReadOnly="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-
-                                        <TextBlock Text="and" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}"
-                                                   VerticalAlignment="Center" IsVisible="{Binding ShowValue2}" />
-                                        <TextBox Classes="conditionValue" Width="90" Text="{Binding Value2}" PlaceholderText="{Binding Value2Watermark}" IsVisible="{Binding ShowValue2}"
-                                                  IsReadOnly="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}" />
-                                    </StackPanel>
-
-                                        <Button Grid.Column="1" AutomationProperties.Name="Remove condition" Classes="iconButton" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                Command="{Binding RemoveCommand}" ToolTip.Tip="Remove condition"
-                                                IsVisible="{Binding !$parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}">
-                                            <fi:SymbolIcon Symbol="SubtractCircle" FontSize="{StaticResource PbIconSizeSm}" />
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <ItemsControl ItemsSource="{Binding ChildGroups}" Margin="16,0,0,0"
-                                  ItemTemplate="{StaticResource GroupCardTemplate}" />
-
-                    <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,4,0,0"
-                                IsVisible="{Binding !IsReadOnly}">
-                        <Button Classes="ghost" Command="{Binding AddConditionCommand}"
-                                Foreground="{DynamicResource PbAccentTextBrush}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Grid Width="10" Height="10" VerticalAlignment="Center">
-                                    <Rectangle Width="10" Height="1.6" Fill="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
-                                    <Rectangle Width="1.6" Height="10" Fill="{DynamicResource PbAccentTextBrush}" HorizontalAlignment="Center" />
-                                </Grid>
-                                <TextBlock Text="Add condition" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="ghost" Command="{Binding AddGroupCommand}"
-                                Foreground="{DynamicResource PbTextMutedBrush}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Grid Width="10" Height="10" VerticalAlignment="Center">
-                                    <Rectangle Width="10" Height="1.6" Fill="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                    <Rectangle Width="1.6" Height="10" Fill="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Center" />
-                                </Grid>
-                                <TextBlock Text="Add group" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-        </DataTemplate>
-    </UserControl.Resources>
-
-    <Grid RowDefinitions="Auto,Auto,*">
-
-        <StackPanel Grid.Row="0">
-            <Grid ColumnDefinitions="*,Auto" Margin="24,20,24,16">
-                <StackPanel Grid.Column="0" VerticalAlignment="Bottom">
-                    <TextBlock Classes="pbTextHeading" Text="{Binding ListName}" />
-                    <TextBlock Text="{Binding Subtitle}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,4,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
-                    <Button Classes="ghost" Command="{Binding DuplicateCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <fi:SymbolIcon Symbol="Copy" FontSize="{StaticResource PbIconSizeXs}" />
-                            <TextBlock Text="Duplicate" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="primary" Command="{Binding SaveCommand}" IsVisible="{Binding !IsReadOnly}">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <fi:SymbolIcon Symbol="Save" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
-                            <TextBlock Text="Save" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
-            <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" />
-        </StackPanel>
-
-        <StackPanel Grid.Row="1">
-            <Border Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
-                    BorderThickness="1" CornerRadius="{StaticResource PbRadiusChip}" Padding="12,6" HorizontalAlignment="Left" Margin="24,16,24,16">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                    <Ellipse Width="7" Height="7" Fill="{DynamicResource PbSuccessBrush}" VerticalAlignment="Center" />
-                    <TextBlock FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}">
-                        <Run Text="Currently matches " />
-                        <Run Text="{Binding MatchCountLabel}" FontFamily="Consolas,monospace" FontWeight="Bold" Foreground="{DynamicResource PbTextBrush}" />
-                        <Run Text=" issues" />
-                    </TextBlock>
-                </StackPanel>
-            </Border>
-            <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" />
-        </StackPanel>
-
-        <ScrollViewer Grid.Row="2">
-        <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="24,24,24,40">
-
-                <ContentControl Content="{Binding RootGroup}" ContentTemplate="{StaticResource GroupCardTemplate}" />
-
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="9" Margin="0,20,0,0" IsVisible="{Binding !IsReadOnly}">
-                    <Button Classes="ghost" Command="{Binding CancelCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <fi:SymbolIcon Symbol="DismissCircle" FontSize="{StaticResource PbIconSizeXs}" />
-                            <TextBlock Text="Cancel" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="primary" Command="{Binding SaveCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <fi:SymbolIcon Symbol="Save" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
-                            <TextBlock Text="Apply" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,32,0,0" IsVisible="{Binding !HasResults}">
-                    <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeSm}" />
-                    <TextBlock Text="{Binding NoResultsMessage}" FontSize="13"
-                               Foreground="{DynamicResource PbTextMutedBrush}" />
-                </StackPanel>
-
-                <ItemsControl x:Name="ResultsList" ItemsSource="{Binding Results}" Margin="0,32,0,0"
-                              controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}"
-                              IsVisible="{Binding HasIssueResults}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <controls:VirtualizingWrapPanel ItemWidth="120" ItemHeight="168" ItemSpacing="16" LineSpacing="16" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:IssueCardSample">
-                            <Button Classes="resultCard" Width="120"
-                                    Command="{Binding #ResultsList.((vm:SmartScreenViewModel)DataContext).SelectResultCommand}"
-                                    CommandParameter="{Binding}" KeyDown="OnResultCardKeyDown">
-                                <Border Classes="resultTile" Background="{Binding CoverBrush}">
-                                    <Grid>
-                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Black" Foreground="#FFFFF8EC"
-                                                   VerticalAlignment="Bottom" Margin="8" />
-                                    </Grid>
-                                </Border>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <ItemsControl x:Name="SeriesResultsList" ItemsSource="{Binding SeriesResults}" Margin="0,32,0,0"
-                              controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}"
-                              IsVisible="{Binding HasSeriesResults}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <controls:VirtualizingWrapPanel ItemWidth="120" ItemHeight="168" ItemSpacing="16" LineSpacing="16" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:SeriesCardSample">
-                            <Button Classes="resultCard" Width="120"
-                                    Command="{Binding #SeriesResultsList.((vm:SmartScreenViewModel)DataContext).SelectSeriesResultCommand}"
-                                    CommandParameter="{Binding}" KeyDown="OnResultCardKeyDown">
-                                <Border Classes="resultTile" Background="{Binding CoverBrush}">
-                                    <Grid>
-                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Black" Foreground="#FFFFF8EC"
-                                                   VerticalAlignment="Bottom" Margin="8" TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </Border>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <ItemsControl x:Name="NovelResultsList" ItemsSource="{Binding NovelResults}" Margin="0,32,0,0"
-                              controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}"
-                              IsVisible="{Binding HasNovelResults}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <controls:VirtualizingWrapPanel ItemWidth="120" ItemHeight="168" ItemSpacing="16" LineSpacing="16" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:BookCardSample">
-                            <Button Classes="resultCard" Width="120"
-                                    Command="{Binding #NovelResultsList.((vm:SmartScreenViewModel)DataContext).SelectNovelResultCommand}"
-                                    CommandParameter="{Binding}" KeyDown="OnResultCardKeyDown">
-                                <Border Classes="resultTile" Background="{Binding CoverBrush}">
-                                    <Grid>
-                                        <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
-                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Black" Foreground="#FFFFF8EC"
-                                                   VerticalAlignment="Bottom" Margin="8" TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </Border>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-        </StackPanel>
-        </ScrollViewer>
-
-        <Border Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding IsGroupedReviewOpen}" Background="#B0000000"
-                PointerPressed="OnGroupedReviewBackdropPressed" />
-        <Border x:Name="GroupedReviewPanel" Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding IsGroupedReviewOpen}" Classes="floatingPanel"
-                Width="620" MaxHeight="720" Padding="0" KeyboardNavigation.TabNavigation="Cycle" KeyDown="OnGroupedReviewKeyDown">
-            <DockPanel LastChildFill="True">
-                <Grid DockPanel.Dock="Top" Margin="24,20,24,12" ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0" Text="Review duplicates" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PbTextBrush}" />
-                    <Button Grid.Column="1" Classes="ghost" Content="Close" Command="{Binding CloseGroupedReviewCommand}" />
-                </Grid>
-                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" />
-
-                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="24,14">
-                    <Button Classes="primary" HorizontalAlignment="Right" Content="{Binding ResolveAllLabel}"
-                            Command="{Binding ResolveAllCommand}" IsEnabled="{Binding HasGroupedReviewDeletions}" />
                 </Border>
 
-                <ScrollViewer>
-                    <ItemsControl ItemsSource="{Binding GroupedReviewRows}" Margin="24,4,24,16">
+                <Button Grid.Column="3" Classes="secondary" Click="OnCommandBoxClick" ToolTip.Tip="Search lists or run a command (Ctrl+K)"
+                        AutomationProperties.Name="Open the command box" AutomationProperties.AutomationId="SmartCommandBoxButton">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Search" />
+                        <TextBlock Text="Search lists" VerticalAlignment="Center" />
+                        <TextBlock Classes="pbTextCaption" Text="Ctrl K" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="4" x:Name="ViewButton" Classes="secondary" Click="OnViewClick" AutomationProperties.Name="View options">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Grid" />
+                        <TextBlock Text="View" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="5" Classes="primary" Command="{Binding OpenGalleryCommand}" ToolTip.Tip="New smart list (N)"
+                        AutomationProperties.Name="New smart list" AutomationProperties.AutomationId="SmartNewListButton">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Add" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                        <TextBlock Text="New list" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="6" x:Name="MoreButton" Classes="iconButton" Click="OnMoreClick" ToolTip.Tip="More"
+                        AutomationProperties.Name="More smart list actions" AutomationProperties.AutomationId="SmartMoreButton">
+                    <fi:SymbolIcon Symbol="MoreHorizontal" />
+                </Button>
+                <Button Grid.Column="7" Classes="iconButton" Click="OnHelpClick" ToolTip.Tip="Keyboard shortcuts (?)"
+                        AutomationProperties.Name="Keyboard shortcuts" AutomationProperties.AutomationId="SmartShortcutsButton">
+                    <fi:SymbolIcon Symbol="Question" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Padding="16,0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0" Classes="filterChip" Classes.on="{Binding IsWallOpen}" Margin="8,0,0,0" Command="{Binding ToggleWallCommand}"
+                        ToolTip.Tip="All lists (L)" AutomationProperties.AutomationId="SmartAllListsButton">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Grid" />
+                        <TextBlock Text="All lists" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <ScrollViewer Grid.Column="1" x:Name="RailScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="Rail" ItemsSource="{Binding RailLists}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" Margin="8" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:PluginGroupRowViewModel">
-                                <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="14" Margin="0,0,0,10">
-                                    <StackPanel Spacing="10">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Text="Skip" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}" />
-                                                <ToggleSwitch IsChecked="{Binding IsSkipped}" OnContent="{x:Null}" OffContent="{x:Null}" />
-                                            </StackPanel>
-                                        </Grid>
-                                        <ItemsControl ItemsSource="{Binding Books}" IsEnabled="{Binding !IsSkipped}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Orientation="Horizontal" Spacing="10" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="models:IssueCardSample">
-                                                    <Button Width="88" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand"
-                                                            Command="{Binding $parent[ItemsControl].((vm:PluginGroupRowViewModel)DataContext).SelectKeepCommand}"
-                                                            CommandParameter="{Binding}">
-                                                        <StackPanel Spacing="4">
-                                                            <Border CornerRadius="{DynamicResource PbRadiusSm}" Height="120" Background="{Binding CoverBrush}" ClipToBounds="True">
-                                                                <Grid>
-                                                                    <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                                                                    <Border IsVisible="{Binding IsSelected}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="3" CornerRadius="{DynamicResource PbRadiusSm}" />
-                                                                    <Border IsVisible="{Binding IsSelected}" Classes="pbChip" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4"
-                                                                            Background="{DynamicResource PbAccentBrush}">
-                                                                        <TextBlock Text="Keep" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PbAccentTextBrush}" />
-                                                                    </Border>
-                                                                </Grid>
-                                                            </Border>
-                                                            <TextBlock Text="{Binding Title}" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                                        </StackPanel>
-                                                    </Button>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                            <DataTemplate x:DataType="models:SmartListSummary">
+                                <Button Classes="filterChip" Classes.on="{Binding IsActive}"
+                                        Command="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).SelectListCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Smart list {0}'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Classes="chipSwatch" Background="{Binding ChipBrush}" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="240" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding MatchCount}" VerticalAlignment="Center" IsVisible="{Binding !IsPlugin}" />
+                                        <Ellipse Classes="unsaved" IsVisible="{Binding IsDirty}" />
                                     </StackPanel>
-                                </Border>
+                                </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-            </DockPanel>
+                <Button Grid.Column="2" Classes="iconButton sm" Click="OnRailMoreClick" ToolTip.Tip="Show more lists" AutomationProperties.Name="Show more lists">
+                    <fi:SymbolIcon Symbol="ChevronRight" />
+                </Button>
+            </Grid>
         </Border>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+            <Panel Grid.Column="0">
+                <ScrollViewer x:Name="Main" HorizontalScrollBarVisibility="Disabled">
+                    <Panel>
+                        <views:SmartWallView IsVisible="{Binding IsWallOpen}" />
+
+                        <StackPanel IsVisible="{Binding IsListOpen}">
+                            <Border x:Name="Stage" Margin="24,16,24,0" MinHeight="224" CornerRadius="{DynamicResource PbRadiusLg}" ClipToBounds="True"
+                                    Background="{DynamicResource PbSurface2Brush}">
+                                <Panel>
+                                    <Border Background="{Binding ListBrush}" Opacity="0.35" IsHitTestVisible="False" />
+                                    <Border IsHitTestVisible="False">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                                <GradientStop Color="Transparent" Offset="0" />
+                                                <GradientStop Color="{DynamicResource PbSurface2Color}" Offset="0.68" />
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <Border x:Name="StageDotsLayer" Background="{StaticResource SmartStageDots}" Opacity="0.09" Width="270" Margin="-9"
+                                            HorizontalAlignment="Right" IsHitTestVisible="False" />
+                                    <Border IsHitTestVisible="False" Opacity="0.2">
+                                        <Border.Background>
+                                            <RadialGradientBrush Center="100%,100%" GradientOrigin="100%,100%" RadiusX="70%" RadiusY="120%">
+                                                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                                                <GradientStop Color="Transparent" Offset="1" />
+                                            </RadialGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <Grid Height="4" VerticalAlignment="Bottom" ColumnDefinitions="68*,26*,6*" IsHitTestVisible="False">
+                                        <Border Grid.Column="0" Background="{DynamicResource PbAccentBrush}" />
+                                        <Border Grid.Column="1" Background="{DynamicResource PbBadgeBrush}" />
+                                        <Border Grid.Column="2" Background="{DynamicResource PbTextBrush}" />
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="32" Margin="24,20,24,24">
+                                        <Button Grid.Column="0" x:Name="Fan" Classes="stageFan" Width="152" Height="184" VerticalAlignment="Center"
+                                                Command="{Binding ReadNextCommand}" Focusable="False" ToolTip.Tip="Read the next one"
+                                                AutomationProperties.Name="Read the next one" IsVisible="{Binding HasResults}">
+                                            <Panel>
+                                                <Border Classes="fanCover back" IsVisible="{Binding FanBack, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                    <views:SmartCover DataContext="{Binding FanBack}" />
+                                                </Border>
+                                                <Border Classes="fanCover middle" IsVisible="{Binding FanMiddle, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                    <views:SmartCover DataContext="{Binding FanMiddle}" />
+                                                </Border>
+                                                <Border Classes="fanCover front" IsVisible="{Binding FanFront, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                    <views:SmartCover DataContext="{Binding FanFront}" />
+                                                </Border>
+                                            </Panel>
+                                        </Button>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                                            <TextBlock Classes="pbTextOverline" Text="{Binding Eyebrow}" />
+                                            <Button x:Name="NameButton" Classes="nameButton" Command="{Binding BeginRenameCommand}" IsVisible="{Binding !IsRenaming}"
+                                                    ToolTip.Tip="Rename (F2)" AutomationProperties.Name="{Binding ListName, StringFormat='Rename {0}'}"
+                                                    AutomationProperties.AutomationId="SmartListName">
+                                                <TextBlock Classes="pbTextHero smartDisplay" Text="{Binding ListName}" TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                            <TextBox x:Name="NameBox" Text="{Binding RenameText}" IsVisible="{Binding IsRenaming}" MaxWidth="520" HorizontalAlignment="Stretch"
+                                                     FontSize="22" AutomationProperties.Name="List name" />
+
+                                            <ItemsControl x:Name="SentenceList" ItemsSource="{Binding Sentence}" MaxWidth="760" HorizontalAlignment="Left">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:SentenceToken">
+                                                        <Panel>
+                                                            <TextBlock Classes="sentenceWord" Text="{Binding Text}" IsVisible="{Binding IsWord}" />
+                                                            <Button Classes="token" Classes.value="{Binding IsValue}" Classes.quiet="{Binding IsQuiet}" Content="{Binding Text}"
+                                                                    IsVisible="{Binding IsButton}" IsEnabled="{Binding CanEdit}" Click="OnTokenClick"
+                                                                    AutomationProperties.Name="{Binding AccessibleName}" />
+                                                        </Panel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <WrapPanel>
+                                                <Button Classes="primary readNext" Command="{Binding ReadNextCommand}" Margin="0,0,8,4" ClipToBounds="True"
+                                                        AutomationProperties.AutomationId="SmartReadNextButton">
+                                                    <Panel>
+                                                        <Border Classes="stageShine" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <fi:SymbolIcon Symbol="Play" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                                            <TextBlock Text="Read next" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Panel>
+                                                </Button>
+                                                <Button Classes="secondary" Command="{Binding ToggleRulesCommand}" Margin="0,0,8,4" IsVisible="{Binding !IsPluginList}"
+                                                        ToolTip.Tip="Edit rules (E)" AutomationProperties.AutomationId="SmartEditRulesButton">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <fi:SymbolIcon Symbol="Options" />
+                                                        <TextBlock Text="Edit rules" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="secondary" Command="{Binding SurpriseCommand}" Margin="0,0,8,4">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <fi:SymbolIcon Symbol="ArrowShuffle" />
+                                                        <TextBlock Text="Surprise me" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="secondary" Command="{Binding DuplicateCommand}" Margin="0,0,8,4" IsVisible="{Binding !IsPluginList}"
+                                                        ToolTip.Tip="Duplicate (Ctrl+D)" AutomationProperties.AutomationId="SmartDuplicateButton">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <fi:SymbolIcon Symbol="Copy" />
+                                                        <TextBlock Text="{Binding DuplicateLabel}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="iconButton" Command="{Binding DeleteListCommand}" Margin="0,0,8,4" IsVisible="{Binding CanDeleteList}"
+                                                        ToolTip.Tip="Delete this list" AutomationProperties.Name="Delete this list" AutomationProperties.AutomationId="SmartDeleteButton">
+                                                    <fi:SymbolIcon Symbol="Delete" />
+                                                </Button>
+                                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4" VerticalAlignment="Center"
+                                                            IsVisible="{Binding IsReadOnly}">
+                                                    <fi:SymbolIcon Symbol="LockClosed" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                                    <TextBlock Classes="pbTextMeta" Text="Read-only" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </WrapPanel>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2" x:Name="Tally" VerticalAlignment="Center" MinWidth="128">
+                                            <TextBlock x:Name="TallyNumber" Classes="pbTextHero smartDisplay" Text="{Binding MatchCountLabel}" HorizontalAlignment="Right"
+                                                       Foreground="{DynamicResource PbAccentTextBrush}" AutomationProperties.AutomationId="SmartMatchCount" />
+                                            <TextBlock Classes="pbTextBody" Text="{Binding MatchNoun}" HorizontalAlignment="Right" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding TotalLabel}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Panel>
+                            </Border>
+
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12" Margin="24,16,24,12">
+                                <Grid Grid.Column="0" Width="14" Height="16" RowDefinitions="5*,6*,5*" VerticalAlignment="Center">
+                                    <Border Grid.Row="0" Background="{DynamicResource PbAccentBrush}" />
+                                    <Border Grid.Row="1" Background="{DynamicResource PbBadgeBrush}" Margin="0,1" />
+                                    <Border Grid.Row="2" Background="{DynamicResource PbAccentBrush}" />
+                                    <Grid.RenderTransform>
+                                        <SkewTransform AngleY="-24" />
+                                    </Grid.RenderTransform>
+                                </Grid>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                                    <TextBlock Classes="pbTextTitle smartDisplay" Text="{Binding HeaderTitle}" VerticalAlignment="Center" />
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding HeaderCount}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button Grid.Column="3" Classes="secondary sm" Content="{Binding WhyLabel}" Command="{Binding ToggleWhyCommand}"
+                                        IsVisible="{Binding !IsPluginList}" AutomationProperties.AutomationId="SmartWhyButton" />
+                                <Button Grid.Column="4" x:Name="SortButton" Classes="secondary sm" Content="{Binding SortLabel}" Click="OnSortClick"
+                                        AutomationProperties.AutomationId="SmartSortButton" />
+                            </Grid>
+
+                            <Border Margin="24,0,24,24" Padding="24" CornerRadius="{DynamicResource PbRadiusLg}" BorderThickness="1"
+                                    BorderBrush="{DynamicResource PbBorderBrush}" IsVisible="{Binding IsEmpty}">
+                                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                                    <TextBlock Classes="pbTextTitle smartDisplay" Text="Nothing matches yet" HorizontalAlignment="Center" />
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding EmptyHint}" TextWrapping="Wrap" MaxWidth="480" TextAlignment="Center" />
+                                    <Button Classes="primary" Content="Remove that rule" Command="{Binding DropBlockingRuleCommand}" HorizontalAlignment="Center"
+                                            IsVisible="{Binding CanDropBlockingRule}" />
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl x:Name="CardList" ItemsSource="{Binding Cards}" Margin="24,0,24,96" Classes.selecting="{Binding HasSelection}"
+                                          controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <controls:VirtualizingWrapPanel ItemWidth="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).CardWidth}"
+                                                                        ItemHeight="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).CardHeight}"
+                                                                        ItemSpacing="16" LineSpacing="16" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:SmartResultCard">
+                                        <Button Classes="card smartCard" Classes.selected="{Binding IsSelected}" Classes.spotlit="{Binding IsSpotlit}"
+                                                Command="{Binding $parent[ItemsControl].((vm:SmartScreenViewModel)DataContext).OpenCardCommand}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="{Binding AccessibleName}">
+                                            <StackPanel>
+                                                <Panel Height="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).CoverHeight}">
+                                                    <Border Classes="cover" Background="{Binding CoverBrush}">
+                                                        <Grid>
+                                                            <views:SmartCover />
+                                                            <views:TileCosmeticsOverlay />
+                                                            <Border Classes="countPill" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
+                                                                    IsVisible="{Binding HasBadge}">
+                                                                <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="Bold" />
+                                                            </Border>
+                                                            <Border Classes="finishedStamp" IsVisible="{Binding IsFinished}">
+                                                                <TextBlock Classes="smartDisplay" Text="FINISHED" FontSize="15" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                                            </Border>
+                                                            <Border Classes="cardWhy countPill" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8,8,8,12"
+                                                                    IsVisible="{Binding HasWhy}">
+                                                                <TextBlock Text="{Binding Why}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PbAccentTextBrush}"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </Border>
+                                                            <Border Classes="cardRing" />
+                                                            <Grid Classes="cardActions" ColumnDefinitions="*,Auto" ColumnSpacing="4" VerticalAlignment="Bottom" Margin="8,0,8,12">
+                                                                <Button Grid.Column="0" Classes="coverRead" Focusable="False"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:SmartScreenViewModel)DataContext).ReadCardCommand}"
+                                                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding ReadLabel}">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                        <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="12" VerticalAlignment="Center" />
+                                                                        <TextBlock Text="{Binding ReadLabel}" VerticalAlignment="Center" />
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <Button Grid.Column="1" Classes="coverRound" Focusable="False"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:SmartScreenViewModel)DataContext).ShowDetailsCommand}"
+                                                                        CommandParameter="{Binding}" ToolTip.Tip="Details" AutomationProperties.Name="Details">
+                                                                    <fi:SymbolIcon Symbol="Info" />
+                                                                </Button>
+                                                            </Grid>
+                                                            <Button Classes="cardPick" Focusable="False" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:SmartScreenViewModel)DataContext).ToggleSelectCommand}"
+                                                                    CommandParameter="{Binding}" AutomationProperties.Name="Select">
+                                                                <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsSelected}" />
+                                                            </Button>
+                                                        </Grid>
+                                                    </Border>
+                                                </Panel>
+                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,0"
+                                                           Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Panel>
+                </ScrollViewer>
+
+                <Border x:Name="SlimBar" VerticalAlignment="Top" IsVisible="False" Height="48" Padding="24,0" views:SlideIn.From="0,-12"
+                        Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Classes="pbTextTitle smartDisplay" Text="{Binding ListName}" VerticalAlignment="Center" MaxWidth="360"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding HeaderCount}" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Classes="secondary" Content="Edit rules" Command="{Binding ToggleRulesCommand}" IsVisible="{Binding !IsPluginList}" />
+                        <Button Grid.Column="3" Classes="primary" Content="Read next" Command="{Binding ReadNextCommand}" />
+                    </Grid>
+                </Border>
+
+                <Border Classes="floatBar" IsVisible="{Binding ShowDraftBar}" views:SlideIn.From="0,20" AutomationProperties.AutomationId="SmartDraftBar">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Ellipse Classes="unsaved" />
+                        <TextBlock Classes="pbTextBody" Text="Unsaved changes" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)" AutomationProperties.AutomationId="SmartSaveButton" />
+                        <Button Classes="secondary" Content="Save as new" Command="{Binding SaveAsNewCommand}" />
+                        <Button Classes="ghost" Content="Discard" Command="{Binding DiscardCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="floatBar" IsVisible="{Binding ShowSelectionBar}" views:SlideIn.From="0,20" AutomationProperties.AutomationId="SmartSelectionBar">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="pbTextBody" Text="{Binding SelectionLabel}" VerticalAlignment="Center" Margin="8,0" />
+                        <Button Classes="primary" Content="Read" Command="{Binding ReadSelectionCommand}" />
+                        <Button Classes="secondary" Content="Mark read" Command="{Binding MarkSelectionReadCommand}" />
+                        <Button x:Name="AddToListButton" Classes="secondary" Content="Reading list" Click="OnAddToReadingListClick" IsVisible="{Binding CanAddToReadingList}" />
+                        <Button x:Name="AddToCollectionButton" Classes="secondary" Content="Collection" Click="OnAddToCollectionClick" />
+                        <Button Classes="secondary" Content="Edit info" Command="{Binding EditSelectionCommand}" />
+                        <Button Classes="ghost" Content="Clear" Command="{Binding ClearSelectionCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="KeyHints" IsVisible="False" IsHitTestVisible="False" views:SlideIn.From="0,12" Classes="floatBar" Padding="12,8">
+                    <TextBlock Classes="pbTextCaption" Text="E edit rules · N new list · R read · X select · hold Space peek · [ ] previous and next list · ? all keys" />
+                </Border>
+            </Panel>
+
+            <views:SmartRulesPanel Grid.Column="1" x:Name="RulesPanel" controls:Reveal.IsOpen="{Binding ShowRulesPanel}" />
+        </Grid>
+
+        <Popup x:Name="MenuPopup" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="260" x:Name="MenuHost">
+                <views:SmartMenuView x:Name="MenuView" />
+            </Border>
+        </Popup>
+
+        <Border x:Name="Peek" Grid.RowSpan="3" IsVisible="False" Background="{DynamicResource PbReaderScrimBrush}" PointerPressed="OnPeekPressed">
+            <Border Width="320" Height="480" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="{DynamicResource PbElevationShadow}"
+                    CornerRadius="{DynamicResource PbRadiusLg}" ClipToBounds="True">
+                <views:SmartCover x:Name="PeekCover" />
+            </Border>
+        </Border>
+
+        <controls:OverlayShell x:Name="HelpShell" Grid.RowSpan="3" CloseButtonAutomationId="SmartShortcutsClose">
+            <controls:DialogCard Title="Hands on the keys" Subtitle="Change any of them in Preferences, Keyboard Shortcuts." Size="Small">
+                <TextBlock Classes="pbTextBody" LineHeight="24"
+                           Text="N  New smart list&#10;E  Rules panel&#10;L  All lists&#10;[ ]  Previous and next list&#10;F2  Rename&#10;Ctrl S  Save&#10;Ctrl D  Duplicate&#10;R  Read&#10;X  Select&#10;M  Mark read, with Undo&#10;Space (hold)  Peek at the cover&#10;Ctrl K  Search and commands&#10;Esc  Back out" />
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Done" Click="OnHelpDoneClick" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+
+        <controls:OverlayShell Grid.RowSpan="3" IsOpen="{Binding IsGroupedReviewOpen}" CloseCommand="{Binding CloseGroupedReviewCommand}">
+            <controls:DialogCard x:Name="GroupedReviewPanel" Title="Review duplicates" Size="Medium" KeyboardNavigation.TabNavigation="Cycle">
+                <ItemsControl ItemsSource="{Binding GroupedReviewRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PluginGroupRowViewModel">
+                            <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="12" Margin="0,0,0,12">
+                                <StackPanel Spacing="12">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="pbTextBody" Text="Skip" VerticalAlignment="Center" />
+                                            <ToggleSwitch IsChecked="{Binding IsSkipped}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Skip this group" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Books}" IsEnabled="{Binding !IsSkipped}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:IssueCardSample">
+                                                <Button Width="88" Margin="0,0,12,8" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand"
+                                                        Command="{Binding $parent[ItemsControl].((vm:PluginGroupRowViewModel)DataContext).SelectKeepCommand}"
+                                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title, StringFormat='Keep {0}'}">
+                                                    <StackPanel Spacing="4">
+                                                        <Border CornerRadius="{DynamicResource PbRadiusSm}" Height="120" Width="88" Background="{Binding CoverBrush}" ClipToBounds="True">
+                                                            <Grid>
+                                                                <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                                                <Border IsVisible="{Binding IsSelected}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="2" CornerRadius="{DynamicResource PbRadiusSm}" />
+                                                                <Border IsVisible="{Binding IsSelected}" Classes="countPill" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4">
+                                                                    <TextBlock Text="Keep" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PbAccentTextBrush}" />
+                                                                </Border>
+                                                            </Grid>
+                                                        </Border>
+                                                        <TextBlock Classes="pbTextCaption" Text="{Binding Title}" HorizontalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <controls:DialogCard.Footer>
+                    <Button Classes="primary" Content="{Binding ResolveAllLabel}" Command="{Binding ResolveAllCommand}" IsEnabled="{Binding HasGroupedReviewDeletions}" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
 
         <views:SmartTemplateGallery Grid.Row="0" Grid.RowSpan="3" DataContext="{Binding Gallery}" />
     </Grid>

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:models="using:Paperbunkr.App.Models"
              xmlns:views="using:Paperbunkr.App.Views"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:svc="using:Paperbunkr.App.Services"
@@ -13,6 +14,25 @@
              Classes.slim="{Binding IsBannerSlim}">
 
     <UserControl.Styles>
+        <Style Selector="Border.fanCover">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel.bannerDetail:pointerover ContentPresenter:nth-child(1) Border.fanCover">
+            <Setter Property="RenderTransform" Value="rotate(-16deg) translateX(-12px)" />
+        </Style>
+        <Style Selector="StackPanel.bannerDetail:pointerover ContentPresenter:nth-child(3) Border.fanCover">
+            <Setter Property="RenderTransform" Value="rotate(16deg) translateX(12px)" />
+        </Style>
+        <Style Selector="ItemsControl ContentPresenter:nth-child(1) Border.fanCover">
+            <Setter Property="RenderTransform" Value="rotate(-9deg)" />
+        </Style>
+        <Style Selector="ItemsControl ContentPresenter:nth-child(3) Border.fanCover">
+            <Setter Property="RenderTransform" Value="rotate(9deg)" />
+        </Style>
         <Style Selector="controls|MarkdownView.capped">
             <Setter Property="MaxHeight" Value="40" />
             <Setter Property="ClipToBounds" Value="True" />
@@ -60,7 +80,7 @@
                         <controls:CollectionGlyphView Value="{Binding ActiveCollectionBanner.IconGlyph}" IconSize="{StaticResource PbIconSizeLg}"
                                                       IsVisible="{Binding ActiveCollectionBanner.HasGlyph}" VerticalAlignment="Center"
                                                       Accent="{Binding ActiveCollectionBanner.AccentColor, Converter={x:Static views:AccentColorToBrushConverter.Instance}}" />
-                        <TextBlock Classes="pbTextHeading" Text="{Binding ActiveCollectionBanner.Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Classes="pbTextHeading" Text="{Binding ActiveCollectionBanner.Name, Converter={x:Static views:TextConverters.Upper}}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <fi:SymbolIcon Symbol="Pin" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding ActiveCollectionBanner.IsPinned}"
                                        Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" ToolTip.Tip="Pinned" />
                         <fi:SymbolIcon Symbol="Wand" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding ActiveCollectionBanner.IsSmart}"
@@ -97,7 +117,8 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                <StackPanel Grid.Column="1" Spacing="12" HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                     <Button Classes="iconButton" Command="{Binding ToggleBannerSlimCommand}"
                             AutomationProperties.Name="Keep the banner slim" ToolTip.Tip="Keep the banner slim, or show it in full at the top">
                         <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding !IsBannerSlimPinned}" FontSize="{StaticResource PbIconSizeSm}" />
@@ -108,6 +129,24 @@
                             AutomationProperties.Name="Pin or unpin this collection" ToolTip.Tip="Pin or unpin">
                         <fi:SymbolIcon Symbol="Pin" FontSize="{StaticResource PbIconSizeXs}" />
                     </Button>
+                </StackPanel>
+                <StackPanel Classes="bannerDetail" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Right">
+                    <Button Classes="primary" Content="{Binding ReadNextLabel}" VerticalAlignment="Bottom" Command="{Binding ReadNextInCollectionCommand}"
+                            AutomationProperties.AutomationId="LibraryBannerReadNext" />
+                    <ItemsControl ItemsSource="{Binding BannerFan}" Margin="0,0,12,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="-24" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:SeriesCardSample">
+                                <Border Classes="fanCover" Width="72" Height="108" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
+                                        Background="{Binding CoverBrush}" BoxShadow="{DynamicResource PbCoverShadow}">
+                                    <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
                 </StackPanel>
             </Grid></Border>
         </Grid>

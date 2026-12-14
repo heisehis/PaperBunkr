@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.abyss",
   "name": "Abyss",
   "base": {
@@ -33,6 +33,14 @@
       },
       "chip": {
         "radius": 10
+      }
+    },
+    "personality": {
+      "motion": {
+        "character": "draw"
+      },
+      "ambient": {
+        "kind": "dots"
       }
     }
   },

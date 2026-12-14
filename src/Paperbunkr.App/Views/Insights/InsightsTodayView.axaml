@@ -1,0 +1,394 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:stats="using:Paperbunkr.App.Views.Stats"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:plugins="using:Paperbunkr.App.Plugins"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             x:Class="Paperbunkr.App.Views.Insights.InsightsTodayView"
+             x:DataType="vm:InsightsScreenViewModel">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="ShelfSeries" x:DataType="vm:AttentionRow">
+            <Button Classes="coverTile" Margin="0,0,12,0" ToolTip.Tip="{Binding Subtitle}" AutomationProperties.Name="{Binding Title}"
+                    Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).OpenSeriesCommand}" CommandParameter="{Binding SeriesId}">
+                <StackPanel Width="88" Spacing="4">
+                    <views:CoverThumb Width="88" Height="132" HorizontalAlignment="Left" CoverKey="{Binding CoverKey}" />
+                    <TextBlock Classes="pbTextMeta" Foreground="{DynamicResource PbTextBrush}" FontWeight="SemiBold" Text="{Binding Title}"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding ShortSubtitle}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="ShelfResume" x:DataType="vm:AttentionRow">
+            <Button Classes="coverTile" Margin="0,0,12,0" ToolTip.Tip="{Binding Subtitle}" AutomationProperties.Name="{Binding Title}"
+                    Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).OpenContinueCommand}" CommandParameter="{Binding}">
+                <StackPanel Width="88" Spacing="4">
+                    <views:CoverThumb Width="88" Height="132" HorizontalAlignment="Left" CoverKey="{Binding CoverKey}" />
+                    <TextBlock Classes="pbTextMeta" Foreground="{DynamicResource PbTextBrush}" FontWeight="SemiBold" Text="{Binding Title}"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding ShortSubtitle}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="SmallResume" x:DataType="vm:AttentionRow">
+            <Button Classes="coverTile" Margin="0,0,12,0" AutomationProperties.Name="{Binding Title}"
+                    Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).OpenContinueCommand}" CommandParameter="{Binding}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" />
+                        <TextBlock Classes="pbTextCaption" Text="{Binding Subtitle}" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <StackPanel Width="64" Spacing="4">
+                    <views:CoverThumb Width="64" Height="96" HorizontalAlignment="Left" CoverKey="{Binding CoverKey}" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding ShortSubtitle}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="ShelfRecommendation" x:DataType="vm:InsightsRecommendationCard">
+            <Button Classes="coverTile" Margin="0,0,12,0" ToolTip.Tip="{Binding Explanation}" AutomationProperties.Name="{Binding Card.Name}"
+                    Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).OpenSeriesCommand}" CommandParameter="{Binding Card.SeriesId}">
+                <StackPanel Width="88" Spacing="4">
+                    <views:CoverThumb Width="88" Height="132" HorizontalAlignment="Left" CoverKey="{Binding Card.CoverKey}" />
+                    <TextBlock Classes="pbTextMeta" Foreground="{DynamicResource PbTextBrush}" FontWeight="SemiBold" Text="{Binding Card.Name}"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,16,24,32" Spacing="16">
+
+            <Border Classes="insightStage" IsVisible="{Binding IsStageBlank}">
+                <Panel>
+                    <Border Classes="stageGlow" />
+                    <StackPanel Margin="24,32" Spacing="8">
+                        <TextBlock Classes="pbTextOverline" Text="INSIGHTS" />
+                        <TextBlock Classes="pbTextHero" Text="Your shelf is waiting" TextWrapping="Wrap" />
+                        <TextBlock Classes="pbTextBody" Text="Nothing to highlight yet — add a reading goal, or start something from the Library." TextWrapping="Wrap" />
+                        <Button Classes="primary" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding AddGoalCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" />
+                                <TextBlock Text="Add goal" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <Border Classes="stageStripe" />
+                </Panel>
+            </Border>
+
+            <Border Classes="insightStage" IsVisible="{Binding !IsStageBlank}">
+                <Panel>
+                    <Border Classes="stageGlow" />
+                    <Grid RowDefinitions="Auto,Auto,Auto" Margin="24,16,24,16" RowSpacing="8">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="pbTextOverline" Text="{Binding MonthEyebrow}" />
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <TextBlock Classes="pbTextHero accentInk" Text="{Binding MonthPagesText}" />
+                                    <TextBlock Classes="pbTextHero" Text="{Binding MonthUnitText}" />
+                                </StackPanel>
+                                <TextBlock Classes="pbTextMeta" Text="{Binding MonthSentence}" TextWrapping="Wrap" />
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="24" Margin="0,4,0,0">
+                                    <StackPanel>
+                                        <TextBlock Classes="pbTextHeading" Text="{Binding StreakValue}" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding StreakCaption}" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Classes="pbTextHeading" Text="{Binding FinishedValue}" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding FinishedCaption}" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Classes="pbTextHeading" Text="{Binding PagesPerDayValue}" />
+                                        <TextBlock Classes="pbTextCaption" Text="pages a day" />
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                            <Border Grid.Column="1" Classes="card" Width="312" VerticalAlignment="Top" IsVisible="{Binding Goals.HasGoals}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <stats:GoalRing Width="84" Height="84" Percent="{Binding Goals.HeroGoal.Percent}"
+                                                    Outcome="{Binding Goals.HeroGoal.Outcome}" IsBehind="{Binding Goals.HeroGoal.IsBehind}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="pbTextOverline" Text="YOUR GOAL" />
+                                        <TextBlock Classes="pbTextHeading">
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0:N0} / {1:N0}">
+                                                    <Binding Path="Goals.HeroGoal.CurrentValue" />
+                                                    <Binding Path="Goals.HeroGoal.Target" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                        <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Goals.HeroGoal.Title}" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Goals.HeroGoal.Title}" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding Goals.HeroGoal.StatusText}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <stats:DayShelf Grid.Row="1" x:Name="Shelf" Height="104" Days="{Binding ShelfDays}" OpenCommand="{Binding OpenDayCommand}" />
+
+                        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="16">
+                            <TextBlock Classes="pbTextCaption" Text="{Binding ShelfStartText}" VerticalAlignment="Center" />
+                            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" ItemSpacing="16" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Border Classes="swatch accent" />
+                                    <TextBlock Classes="pbTextCaption" Text="finished something" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Border Classes="swatch gold" />
+                                    <TextBlock Classes="pbTextCaption" Text="read" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Border Classes="swatch idle" />
+                                    <TextBlock Classes="pbTextCaption" Text="nothing" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <Border Grid.Column="2" Classes="segGroup" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="segItem sm" Classes.active="{Binding IsShelfShort}" Content="60 days" Command="{Binding SetShelfSpanCommand}" CommandParameter="60" />
+                                    <Button Classes="segItem sm" Classes.active="{Binding IsShelfMedium}" Content="120 days" Command="{Binding SetShelfSpanCommand}" CommandParameter="120" />
+                                    <Button Classes="segItem sm" Classes.active="{Binding IsShelfYear}" Content="Year" Command="{Binding SetShelfSpanCommand}" CommandParameter="365" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="3" Classes="pbTextCaption" Text="Today" VerticalAlignment="Center" />
+                        </Grid>
+                    </Grid>
+                    <Border Classes="stageStripe" />
+                </Panel>
+            </Border>
+
+            <Grid ColumnDefinitions="4*,3*" ColumnSpacing="16">
+                <Border Classes="card" VerticalAlignment="Top">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                            <Border Classes="mark" />
+                            <TextBlock Grid.Column="1" Classes="pbTextTitle displayFace" Text="CONTINUE" />
+                            <Button Grid.Column="3" Classes="ghost sm" Content="History" Command="{Binding SelectHistoryTabCommand}" />
+                        </Grid>
+
+                        <TextBlock Classes="pbTextBody" Text="Nothing to continue — start something from the Library." TextWrapping="Wrap"
+                                   IsVisible="{Binding !HasSpotlight}" />
+
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" IsVisible="{Binding HasSpotlight}">
+                            <views:CoverThumb Width="108" Height="162" CoverKey="{Binding SpotlightCoverKey}" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                                <TextBlock Classes="pbTextOverline" Text="{Binding SpotlightHeading}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="pbTextHeading" Text="{Binding SpotlightTitle}" TextWrapping="Wrap" MaxLines="2"
+                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SpotlightTitle}" />
+                                <TextBlock Classes="pbTextMeta" Text="{Binding SpotlightSubtitle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                                <ProgressBar Classes="slim gold" Maximum="1" Value="{Binding SpotlightProgress}" Width="320" HorizontalAlignment="Left"
+                                             IsVisible="{Binding SpotlightIsContinue}" />
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                                    <Button Classes="primary" Command="{Binding OpenSpotlightCommand}" AutomationProperties.AutomationId="InsightsSpotlightButton">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}"
+                                                           IsVisible="{Binding SpotlightIsContinue}" />
+                                            <TextBlock Text="{Binding SpotlightActionLabel}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="secondary" Content="Series" Command="{Binding OpenSeriesCommand}" CommandParameter="{Binding SpotlightSeriesId}"
+                                            IsVisible="{Binding SpotlightIsContinue}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <controls:CollapsibleTagWall CollapsedRows="1" ItemsSource="{Binding OtherContinueRows}" ItemTemplate="{StaticResource SmallResume}"
+                                                     IsVisible="{Binding HasOtherContinueRows}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card" VerticalAlignment="Top">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                            <Border Classes="mark" />
+                            <TextBlock Grid.Column="1" Classes="pbTextTitle displayFace" Text="GOALS" />
+                            <Button Grid.Column="3" Classes="secondary sm" Command="{Binding AddGoalCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" />
+                                    <TextBlock Text="Add goal" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Classes="pbTextBody" Text="No active goals." IsVisible="{Binding !Goals.ActiveCards.Count}" />
+
+                        <ItemsControl ItemsSource="{Binding Goals.ActiveCards}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GoalCardViewModel">
+                                    <Border Classes="goalLine">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <stats:GoalRing Width="48" Height="48" Percent="{Binding Percent}" Outcome="{Binding Outcome}" IsBehind="{Binding IsBehind}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding Title}" />
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding StatusText}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Classes="iconButton sm" AutomationProperties.Name="Delete goal" ToolTip.Tip="Delete goal"
+                                                    Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).Goals.DeleteGoalCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <fi:SymbolIcon Symbol="Delete" FontSize="{StaticResource PbIconSizeXs}" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Spacing="4" IsVisible="{Binding Goals.HasPastGoals}">
+                            <Button Classes="ghost sm" HorizontalAlignment="Left" Command="{Binding Goals.TogglePastGoalsCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding Goals.PastGoalsOpen}"
+                                                   FontSize="{StaticResource PbIconSizeXs}" />
+                                    <TextBlock Text="{Binding Goals.PastCards.Count, StringFormat='Past goals ({0})'}" />
+                                </StackPanel>
+                            </Button>
+                            <ItemsControl ItemsSource="{Binding Goals.PastCards}" IsVisible="{Binding Goals.PastGoalsOpen}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GoalCardViewModel">
+                                        <Border Classes="goalLine">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                                <stats:GoalRing Width="40" Height="40" Percent="{Binding Percent}" Outcome="{Binding Outcome}" IsBehind="{Binding IsBehind}" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                                               ToolTip.Tip="{Binding Title}" />
+                                                    <TextBlock Classes="pbTextCaption" Text="{Binding StatusText}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Classes="secondary sm" VerticalAlignment="Center"
+                                                        Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).Goals.RenewGoalCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                        <fi:SymbolIcon Symbol="ArrowClockwise" FontSize="{StaticResource PbIconSizeXs}" />
+                                                        <TextBlock Text="Renew" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Grid.Column="3" Classes="iconButton sm" AutomationProperties.Name="Delete goal" ToolTip.Tip="Delete goal"
+                                                        Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).Goals.DeleteGoalCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <fi:SymbolIcon Symbol="Delete" FontSize="{StaticResource PbIconSizeXs}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Classes="card" IsVisible="{Binding ReadingSectionEmpty}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <fi:SymbolIcon Symbol="CheckmarkCircle" Foreground="{DynamicResource PbSuccessBrush}" />
+                    <TextBlock Classes="pbTextBody" Text="Nothing else needs attention — check Continue above, or start anything from the Library."
+                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <controls:ResponsiveColumnsPanel MinColumnWidth="440" MaxColumns="2" Gap="16">
+                <Border Classes="card" IsVisible="{Binding !AlmostDoneEmpty}">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Classes="mark" />
+                            <TextBlock Classes="pbTextTitle displayFace" Text="ALMOST DONE" />
+                            <TextBlock Classes="pbTextMeta" Text="{Binding AlmostDoneCount, StringFormat='· {0}'}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Classes="pbTextMeta" Text="A couple of issues from finishing." />
+                        <controls:CollapsibleTagWall CollapsedRows="1" ItemsSource="{Binding AlmostDoneRows}" ItemTemplate="{StaticResource ShelfSeries}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" IsVisible="{Binding !DiveInEmpty}">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Classes="mark" />
+                            <TextBlock Classes="pbTextTitle displayFace" Text="DIVE IN" />
+                            <TextBlock Classes="pbTextMeta" Text="{Binding DiveInCount, StringFormat='· {0}'}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Classes="pbTextMeta" Text="Full runs you own and haven't started." />
+                        <controls:CollapsibleTagWall CollapsedRows="1" ItemsSource="{Binding DiveInRows}" ItemTemplate="{StaticResource ShelfSeries}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" IsVisible="{Binding HasRecommendations}">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Border Classes="mark" />
+                            <TextBlock Grid.Column="1" Classes="pbTextTitle displayFace" Text="{Binding RecommendationsHeading}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                        <TextBlock Classes="pbTextMeta" Text="More from the same collection." />
+                        <controls:CollapsibleTagWall CollapsedRows="1" ItemsSource="{Binding Recommendations}" ItemTemplate="{StaticResource ShelfRecommendation}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" IsVisible="{Binding HasDropOff}" AutomationProperties.AutomationId="InsightsDropOffCard">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Classes="mark" />
+                            <TextBlock Classes="pbTextTitle displayFace" Text="DROP-OFF WATCH" />
+                        </StackPanel>
+                        <TextBlock Classes="pbTextMeta" Text="{Binding DropOffHeadline}" TextWrapping="Wrap" />
+                        <controls:CollapsibleTagWall CollapsedRows="1" ItemsSource="{Binding DropOffRows}" ItemTemplate="{StaticResource ShelfResume}" />
+                    </StackPanel>
+                </Border>
+            </controls:ResponsiveColumnsPanel>
+
+            <Border Classes="card">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                        <Border Classes="mark" />
+                        <TextBlock Grid.Column="1" Classes="pbTextTitle displayFace" Text="COLLECTION HEALTH" />
+                        <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding GapLine}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="3" Classes="pbTextHeading" Text="{Binding GapCount}" IsVisible="{Binding !GapEmpty}" />
+                    </Grid>
+                    <TextBlock Classes="pbTextMeta accentInk" Text="{Binding HealthStatus}" IsVisible="{Binding HasHealthStatus}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <ItemsControl ItemsSource="{Binding GapRows}" IsVisible="{Binding !GapEmpty}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GapRow">
+                                <Border Classes="goalLine">
+                                    <Grid ColumnDefinitions="Auto,200,*,Auto,Auto" ColumnSpacing="12">
+                                        <views:CoverThumb Width="32" Height="48" CoverKey="{Binding CoverKey}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Missing, StringFormat='missing {0}'}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <stats:SlotStrip Grid.Column="2" Height="24" Slots="{Binding Slots}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="3" Classes="secondary sm" Content="{Binding ActionLabel}" IsEnabled="{Binding CanAct}"
+                                                ToolTip.Tip="{Binding ActionTip}"
+                                                Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).WantCommand}" CommandParameter="{Binding}" />
+                                        <Button Grid.Column="4" Classes="ghost sm" Content="Series"
+                                                Command="{Binding $parent[UserControl].((vm:InsightsScreenViewModel)DataContext).OpenSeriesCommand}"
+                                                CommandParameter="{Binding SeriesId}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding PluginWidgets}" IsVisible="{Binding HasPluginWidgets}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="16" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="plugins:PluginView">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="pbTextTitle" Text="{Binding PluginName}" />
+                                <ContentControl Content="{Binding View}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

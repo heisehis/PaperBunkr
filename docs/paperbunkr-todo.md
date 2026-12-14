@@ -9,6 +9,50 @@ tracked separately in that document and not repeated here.*
 Priority order below is suggested — highest-risk / release-blocking first, then polish ordered by
 user-facing impact.
 
+## Home "Longbox" (2026-12-13)
+
+Built, uncommitted, not yet seen on the user's screen. Spec `docs/superpowers/specs/2026-12-12-home-longbox-redesign-design.md`, parity list
+`...-home-longbox-parity.md` (mock https://claude.ai/artifact/LVEupXFfrGg8YRxCwteaNH). One header row (bold greeting, counts, refresh, Customise, search
+bubble), Today's picks (a longbox of up to seven reasoned picks; Not today hides one until midnight), Just arrived by day, Book shelf, a Because you
+read seed switcher and a Customise panel with a live page map. Continue reading, Up next and Needs attention start off (one-time `HomeLayoutUpgrade`).
+The old cover-wall banner, wordmark, light-theme sky, accordion rotation and `CoverWallRenderer`/`AtmosphereBackdrop` are removed. No migration.
+Verified headless: 198 of 198 Home, lint, layout and input tests (before the final default-order change), 42 of 42 data tests, renders at 1366x768
+(default, Daylight, Customise, full page with every section). Four `ThemeSkinTests` fail on the default theme colours changed by another session.
+Not verified: real cover art, hover and motion, Quick open from Home, narrow widths, the Arcade and Newsprint skins on screen.
+
+## Insights "Longbox" (2026-12-11)
+
+Built, **uncommitted, not yet seen on screen by the user**. Spec and parity list:
+[design](superpowers/specs/2026-12-11-insights-longbox-redesign-design.md) ·
+[parity](superpowers/specs/2026-12-11-insights-longbox-parity.md). ScottPlot is removed; every Insights chart is now an own control.
+Verified by targeted tests and headless renders of every tab at 1296x730 in default and Daylight, filled and empty, with no cover art.
+
+## Comic reader "Longbox" (2026-12-11)
+
+Built, uncommitted, not yet seen in the running app. Spec and parity list `docs/superpowers/specs/2026-12-11-reader-longbox-*.md`.
+Verified: build, reader/lint/input/compare tests, headless renders of the chrome at 1366x768 in the dark theme. Zoom and pan
+were slow on the user's i3 because plain pages were resized on the CPU every frame (`ReaderPageVisualHandler` took no Skia lease unless a
+filter or transition needed one); fixed, render time 15.6 s to 0.2 s per 20 s of zooming (dotnet-trace), user confirmed smooth. The
+thumbnail rail is now virtualized. Headless renders
+cannot draw the page itself, and Daylight did not apply in the render harness. Not in scope: the EPUB/PDF book reader.
+
+## Character pages and the Cast "Longbox" (2026-12-11)
+
+Built, uncommitted, not yet seen on a real screen. Spec and parity list `docs/superpowers/specs/2026-12-10-character-longbox-*.md`.
+Migration `AddCastData` (entity pin/edit state, remembered names, facts, appearance lists, three view settings). New input scope `Cast`.
+Live check (2026-12-11, real ComicVine and Metron on a copy of the library): character facts, debut, appearance lists, covers and
+the story timeline for Hal Jordan and Spider-Man; `/issues` filtered by ids works, so location lists do too. It led to fixes: the
+debut comes from the ComicVine issue (series and date, not story title), a Metron character's ComicVine id is picked up from
+Metron, long lists load without stalling the page, and the timeline opens at your next issue. Not seen live: a location page
+(the library has none).
+
+## Comic and manga detail screens "Longbox" (2026-12-11)
+
+Built, uncommitted. Spec and parity list: `docs/superpowers/specs/2026-12-10-detail-longbox-redesign-design.md` and
+`...-detail-longbox-parity.md`. Migration `AddTagSpoiler`. Verified: build, the detail, input and XAML lint tests, 425 of 426 migration and
+manga data tests, headless renders at 1366x768. Not seen in the running app. One data test, `EventSmartFillMigrationTests`, fails on the Events
+work's `StoryEvents.IsPinned` column. Next: character page overhaul.
+
 ## Live tracker
 
 This file is the authoritative, human-written record — commit refs, rationale, sub-item detail.
@@ -28,6 +72,8 @@ this file itself already did once (see the note below).
 
 > **2026-12-09 — OPDS for comics: downloads, queue and page streaming, services only (branch `claude/blissful-rubin-v8hfl4`, commits `db2a8cc`, `c31edb1`, `3188a0f`; spec [2026-12-09-opds-comics-download-stream-design.md](superpowers/specs/2026-12-09-opds-comics-download-stream-design.md)):** OPDS downloads were books-only (CBZ/CBR had no download button). Now `OpdsClient` knows the comic types and ranks per `OpdsTarget`; `OpdsDownloadService.ImportAndRecordAsync` imports comics through `LibraryFolderScanner` and fills only empty fields; `OpdsDownloadQueue` runs every OPDS download from the persistent `OpdsDownloadJobs` table (Range resume, pause/cancel, 30 s/2 min/10 min retries, permanent errors fail at once, restart-safe, one Activity Centre job per run), started from `MainViewModel`; `OpdsStreamSession` streams OPDS-PSE pages with prefetch and stores progress in `OpdsStreamProgresses`, carried into the issue on download. Komga facts were checked in its source: stream page numbers count from 0, `pse:lastRead` and read-progress from 1, and page fetches do not record progress, so `KomgaProgressPusher` PATCHes `/api/v1/books/{id}/read-progress`. Migration `AddOpdsQueueAndStreaming`, tested on synthetic databases only.
 > **Verified (Linux, .NET 10):** OPDS tests 50/52, the two failures pre-existing and Windows-only (DPAPI, `:` in file names); a real CBZ through the real importer; Data migration tests 204/204; App lint 30/30. **Not verified:** a live Komga/Kavita (no server could be run in the cloud container), the Windows build, and any UI. **Open (UI round):** whether streamed comics show beside downloaded ones, whether the catalog browser also opens from Comics, a queue view, and opening the reader on a stream.
+
+> **2026-12-10 — OPDS comics: queue fixes and first screens (local branch `feat/opds-comics-wanted`, UI uncommitted).** Fixed: resume of a complete or unusable part file, re-download after removal, unreadable files shown as failed, stalled servers, folder watcher race, pause and wake-up races, series read from ComicInfo. UI: Catalogs dialog queues downloads, "Download all" and "Show downloads"; Wanted > Queue has a Catalog downloads card. Run `py tools/OpdsTestServer/server.py` for a made-up catalog and use a throwaway `PAPERBUNKR_DATA_DIR`. **Verified (Windows):** related tests and a real download, resume and stream run against that server. **Not verified:** on screen, a real Komga or Kavita server. Streaming has no screen.
 
 > **2026-11-12 — Continuity map M4 Completeness and M5 Structure links implemented, pending on-screen review (working tree; base HEAD `28e60a1`, no new commit; built on the still-uncommitted Smart fill and Series structure D1–D3 code at the user's request):** M4 saves each event's provider issue list (new `EventArcSnapshots` table, written by Smart fill runs, guided event creation and a new **Check for missing issues** action), shows the issues you don't own as dashed "Not in your library" / "In your library" cards with **Show missing** (remembered, default off), adds them to Wanted (one confirmation when new series would be tracked, **Undo add to Wanted**), offers **Add to event** for owned non-members, and runs a **Possible gaps** check when there's no provider list; ghosts never count as read and never open in the reader. M5 adds **Featuring** (dim or hide everything without a character or team), character faces on cards, **Colour by** writer / artist / read state with a legend, creator-run and story-arc brackets under lanes, and **Open on map** from character and team pages and the continuity Overview's Key characters/teams. Migration `AddEventArcSnapshots` was tested on synthetic databases only. New tests: Data `EventMissingDataTests` (11), App `EventMissingTests` (9) and `EventMapStructureTests` (10), all passing. Not verified: a live provider fetch, a real Add to Wanted, the entry points and the look on screen. Specs: [M4](superpowers/specs/2026-11-11-continuity-map-completeness-design.md), [M5](superpowers/specs/2026-11-11-continuity-map-structure-links-design.md).
 
@@ -4803,3 +4849,71 @@ Specs `docs/superpowers/specs/2026-12-05-delete-confirmation-design.md` and `202
   `BooksScreenViewModelTests`, `CollectionRemovalTests`, `ScreenInputTests`). The full App suite was not run.
 - **Not verified:** the dialog on screen and keyboard focus after it closes.
 - **Open:** a file that cannot be recycled still loses its entry; design `2026-12-05-recycle-failure-design.md` awaits review.
+
+## Library redesign "Longbox" (2026-12-10)
+
+Spec: [superpowers/specs/2026-12-10-library-longbox-redesign-design.md](superpowers/specs/2026-12-10-library-longbox-redesign-design.md).
+Mock parity: [superpowers/specs/2026-12-10-library-longbox-parity.md](superpowers/specs/2026-12-10-library-longbox-parity.md).
+All slices are built and **not committed**. The user confirmed the cover tilt on screen. The fanned pages and the details-panel ring
+were checked in a headless render, not yet by the user. Last targeted Library run: 66 of 67 passed; the one failure is
+`LibraryLensTests.RenderToolbar`, a render helper that only does anything when `PB_RENDER_OUT` is set.
+
+Next: Events, then Home, Books and Preferences.
+
+## Smart Lists redesign "Longbox" (2026-12-10)
+
+Spec: [superpowers/specs/2026-12-10-smart-lists-longbox-design.md](superpowers/specs/2026-12-10-smart-lists-longbox-design.md).
+Mock parity: [superpowers/specs/2026-12-10-smart-lists-longbox-parity.md](superpowers/specs/2026-12-10-smart-lists-longbox-parity.md).
+Built and **not committed**. The sidebar is gone; lists are reached by a chip rail and an All lists wall. Rules read as an
+editable sentence with a side panel, edits are a draft until saved, results have Library's actions, and deleting offers Undo.
+New migration `AddSmartListPinned` (adds `SmartLists.IsPinned`).
+
+Verified by headless renders of the real window at 1366x768 (default and Daylight), a headless key and click drive, and
+targeted App and `SmartList` Data tests. The full App suite was not run. **Not verified:** the screen in the running app,
+animation feel, plugin list wall tiles, ComicRack import through the new dialog.
+
+`InputModelTests.CoreActionIds_AreUniqueNonEmptyAndNamespaced` fails on the `Continuity.` and `ScrapeMatch.` action ids; those
+ids were not touched here.
+
+## 2026-12-10 - Events redesign "Longbox"
+
+Spec [events-longbox-redesign](superpowers/specs/2026-12-10-events-longbox-redesign-design.md), item-by-item status in
+[events-longbox-parity](superpowers/specs/2026-12-10-events-longbox-parity.md). Mock: https://claude.ai/artifact/K6KgcEtHdG9Z64MawmgMBB.
+Built, uncommitted, not yet seen on a real screen. Migration `AddEventsLongbox` (`StoryEvent.IsPinned`, `AppSettings.EventsLayout`,
+`AppSettings.EventsCoverSize`). The contextual sidebar now has no content on any screen; its shell and the Preferences "Sidebar style"
+setting remain and are an open decision. `EventsCardContextMenuBuilderTests.Build_EventRow_ReturnsOpenEditDeleteEntries` fails and
+was not changed by this work (the builder has had two Smart fill entries the test does not expect).
+
+## 2026-12-11 - Continuity keeps its name; Cast moves inside it
+
+User decision: no extra rail pages and the screen stays "Continuity". Switch order Continuities | Events | Cast, Continuities default.
+The Cast rail item is removed; `CurrentScreen` "cast" still exists and renders the Continuity screen with the Cast showing, so the
+command box, history and breadcrumbs are unchanged. Uncommitted, not yet seen on a real screen.
+
+## 2026-12-13 - Preferences Longbox redesign built
+
+Spec `docs/superpowers/specs/2026-12-12-preferences-longbox-redesign-design.md` (see its "As built"), parity list `2026-12-12-preferences-longbox-parity.md`.
+Built: You/Library/Connect/App rail, header section tabs, needs-you strip, per-setting search (132 row entries), SettingsGroup cards, Library
+tabs + Health inbox, Connections hub + drawer, four-step Scrape pipeline with the merged fields matrix, chip-list editors, live previews,
+sticky save bar (Acquisition, Organize & scrape). Removed: Sidebar selection, Collection row density.
+Verified headless at 1366x768 (default + daylight) and by the Preferences test classes; not seen on a real screen.
+Open: Sharing keeps its Apply button; no stepper/rate meters in the Connections drawer; scrape match/check/complete dialogs, Compare and the
+migration overlay not restyled; reader profile cards have no summary chips; Ctrl+K settings entries missing; parity boxes not ticked.
+`EnsureLoaded_PopulatesThemesAndFontsOnce` fails on a stale theme count (43 vs 28) from another session's theme work.
+
+## 2026-12-13 - App-wide redesign (outside the screens): partly built
+
+Specs and parity tables: `docs/superpowers/specs/2026-12-13-*.md`; master plan `2026-12-13-app-wide-redesign-plan.md`; honest per-item status in
+`2026-12-13-app-wide-redesign-status.md`. Built and unit-tested, rendered headless at 1366x768 for the items marked so in the status file, none seen
+on a real screen. Built: theme personality vocabulary (schema 3, 14 settings, `ThemePersonality`, `PersonalityRuntime`, window classes), `personality`
+blocks in 17 theme families, progress token `PbProgress*` and global progress bar styles, ring styles (focus ring shadows), motion character (duration
+scale), ambient layer (halftone, scanlines, grid, grain, dots, rain), dialog frame presets, nav rail top strip, empty sidebar removed, 1024x640 minimum
+size, status bar progress line and chip ring, Wanted rail dot, themed title bar + `ui-settings.json` (title bar, tray notifications, hold toasts), toast
+hover pause, "+N more" and reading quiet mode, F1 shortcut sheet, shortcut hints in context menus and `Hint` tooltips, danger menu tokens, splash
+per-theme effects (ticker, arcade, compass, rain, speed lines), crash and recovery windows in a fixed brand palette, Welcome look picker, tray status line
+and Scan library now, scrape match dialog table height.
+Later the same day: theme cover frames, Quick rate stars, organizer conflict/profile-select/preview restyle, EmptyState in Books, Pull list, Activity drawer, OPDS and Sharing, tray toasts for alerts (hidden PowerShell call, labelled Windows PowerShell), Ctrl+K opens Quick open on screens with no box of their own.
+Not built: header/stage/art-filter/grid-density/icon-weight/caps consumers, a true command-box merge, the three-tab profile manager, organizer result window, most editor-overlay extras, skeleton placement, tray Continue reading and Pause, installer asset refresh, Update dialog
+inline notes, tour anchoring, Tier C theme personalities.
+Failing tests not from this work: `ThemeApplyTransactionTests`/`ThemeSkinTests` (seven, expect the old default colours), `EnsureLoaded_PopulatesThemesAndFontsOnce`
+(43 vs 28 themes), `EventsCardContextMenuBuilderTests.Build_EventRow_ReturnsOpenEditDeleteEntries` (Smart fill entries), `ScreenInputTests.Home_BumpersAndCtrlPageKeys...`.

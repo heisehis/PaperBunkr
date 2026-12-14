@@ -191,6 +191,17 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Opacity" Value="0" />
     </Style>
+    <Style Selector="Grid.posterActions">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.posterTile:pointerover Grid.posterActions, Border.posterTile:focus-within Grid.posterActions">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
     <Style Selector="Border.posterTile:pointerover Button.posterDismiss, Border.posterTile:focus-within Button.posterDismiss">
         <Setter Property="Opacity" Value="1" />
     </Style>

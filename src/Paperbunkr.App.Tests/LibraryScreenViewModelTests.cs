@@ -178,6 +178,14 @@ public class LibraryScreenViewModelTests : IDisposable
                 goDetail: _ => { }, goReaderForIssue: _ => { }, goToNewIssueProperties: (_, _, _) => { },
                 showToast: (title, message) => toast = (title, message));
 
+            var dialogs = new ResyncDialogs();
+            vm.Dialogs = dialogs;
+
+            dialogs.Answer = false;
+            await vm.ResyncSeriesFromFileCommand.ExecuteAsync(null);
+            Assert.Null(toast);
+
+            dialogs.Answer = true;
             await vm.ResyncSeriesFromFileCommand.ExecuteAsync(null);
 
             Assert.False(vm.IsResyncingSeries);
@@ -193,6 +201,16 @@ public class LibraryScreenViewModelTests : IDisposable
         {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    private sealed class ResyncDialogs : IDialogService
+    {
+        public bool Answer { get; set; }
+
+        public Task<int> ShowAsync(ConfirmDialogRequest request) => Task.FromResult(Answer ? 0 : 1);
+
+        public Task<bool> ConfirmAsync(string message, string? title = null, string confirmLabel = "Confirm", string cancelLabel = "Cancel", bool isDestructive = false)
+            => Task.FromResult(Answer);
     }
 
     [Fact]

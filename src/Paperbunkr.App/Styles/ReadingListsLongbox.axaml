@@ -1,0 +1,386 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fi="using:FluentIcons.Avalonia"
+        xmlns:controls="using:Paperbunkr.App.Controls">
+
+    <Style Selector="Border.rlFanCover">
+        <Setter Property="Width" Value="68" />
+        <Setter Property="Height" Value="102" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+        <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.rlFanCover.back">
+        <Setter Property="RenderTransform" Value="translate(8px, 0px) rotate(7deg)" />
+    </Style>
+    <Style Selector="Border.rlFanCover.middle">
+        <Setter Property="RenderTransform" Value="translate(4px, 0px) rotate(3deg)" />
+    </Style>
+    <Style Selector="Border.rlFanCover.front">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Button.rlTile:pointerover Border.rlFanCover.back, Button.rlTile:focus-within Border.rlFanCover.back, Button.rlFanHost:pointerover Border.rlFanCover.back">
+        <Setter Property="RenderTransform" Value="translate(24px, 0px) rotate(15deg)" />
+    </Style>
+    <Style Selector="Button.rlTile:pointerover Border.rlFanCover.middle, Button.rlTile:focus-within Border.rlFanCover.middle, Button.rlFanHost:pointerover Border.rlFanCover.middle">
+        <Setter Property="RenderTransform" Value="translate(12px, 0px) rotate(7deg)" />
+    </Style>
+    <Style Selector="Button.rlTile:pointerover Border.rlFanCover.front, Button.rlTile:focus-within Border.rlFanCover.front, Button.rlFanHost:pointerover Border.rlFanCover.front">
+        <Setter Property="RenderTransform" Value="translate(-3px, -4px) rotate(-4deg)" />
+    </Style>
+    <Style Selector="Window.motionReduced Border.rlFanCover">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+
+    <Style Selector="Button.rlFanHost">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.rlFanHost:pointerover /template/ ContentPresenter, Button.rlFanHost:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Border.rlStage">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Margin" Value="24,16,24,0" />
+    </Style>
+    <Style Selector="Border.rlStageWash">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Opacity" Value="0.3" />
+        <Setter Property="Background">
+            <RadialGradientBrush Center="0%,0%" GradientOrigin="0%,0%" RadiusX="90%" RadiusY="160%">
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                <GradientStop Color="Transparent" Offset="1" />
+            </RadialGradientBrush>
+        </Setter>
+    </Style>
+    <Style Selector="Border.rlStageGlow">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Opacity" Value="0.2" />
+        <Setter Property="Background">
+            <RadialGradientBrush Center="100%,100%" GradientOrigin="100%,100%" RadiusX="70%" RadiusY="120%">
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                <GradientStop Color="Transparent" Offset="1" />
+            </RadialGradientBrush>
+        </Setter>
+    </Style>
+    <Style Selector="Border.rlStageStripe">
+        <Setter Property="Height" Value="3" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="0.72" />
+                <GradientStop Color="{DynamicResource PbTextColor}" Offset="0.9" />
+                <GradientStop Color="Transparent" Offset="1" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.rlStageName">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Cursor" Value="Ibeam" />
+    </Style>
+    <Style Selector="Button.rlStageName:pointerover /template/ ContentPresenter, Button.rlStageName:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBlock.rlDisplay">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style Selector="Button.rlLink">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.rlLink:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+    </Style>
+
+    <Style Selector="Border.rlWallCard">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="MinHeight" Value="156" />
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Button.rlTile:pointerover Border.rlWallCard, Button.rlTile:focus-within Border.rlWallCard">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.rlTileHost.dropInto Border.rlWallCard">
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Button.rlCardRead">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.rlTile:pointerover Button.rlCardRead, Button.rlTile:focus-within Button.rlCardRead">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.rlStamp">
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="RenderTransform" Value="rotate(-12deg)" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
+    <Style Selector="Button.rlQueue">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.rlQueue:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+
+    <Style Selector="Border.rlSectionStripe">
+        <Setter Property="Width" Value="5" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="1" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.rlMeter">
+        <Setter Property="Height" Value="5" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+    </Style>
+
+    <Style Selector="Border.rlRunSlice">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Opacity" Value="0.5" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.rlRunSlice.read">
+        <Setter Property="Opacity" Value="0.95" />
+    </Style>
+    <Style Selector="Border.rlRunSlice.next">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Border.rlRunSlice.missing">
+        <Setter Property="Opacity" Value="0.8" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextFaintBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.rlRunHit:pointerover Border.rlRunSlice">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Height" Value="56" />
+    </Style>
+    <Style Selector="Button.rlRunHit">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="60" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="VerticalContentAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="Button.rlRunHit:pointerover /template/ ContentPresenter, Button.rlRunHit:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.rlRunRead">
+        <Setter Property="Height" Value="3" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+    </Style>
+
+    <Style Selector="Border.rlPeek">
+        <Setter Property="Margin" Value="44,0,0,8" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="Border.rlDock">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="24,0,24,20" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbElevationShadow}" />
+        <Setter Property="RenderTransform" Value="translateY(20px)" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealMove}" Easing="{StaticResource PbMotionSpring}" />
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionRevealFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.rlDock.open">
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.rlDock.closing">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealExit}" Easing="{StaticResource PbMotionExitEase}" />
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionRevealExit}" Easing="{StaticResource PbMotionExitEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.rlSlim">
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="24,6" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="RenderTransform" Value="translateY(-12px)" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealMove}" Easing="{StaticResource PbMotionSpring}" />
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionRevealFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.rlSlim.open">
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.rlSlim.closing">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealExit}" Easing="{StaticResource PbMotionExitEase}" />
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionRevealExit}" Easing="{StaticResource PbMotionExitEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.rlCoverRead">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.rlCard:pointerover Button.rlCoverRead, Button.rlCard:focus-within Button.rlCoverRead">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Border.rlMenuIcon">
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.menuRow:pointerover Border.rlMenuIcon">
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+    </Style>
+    <Style Selector="Button.rlMenuRow">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+
+    <Style Selector="Border.rlFormat">
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+    <Style Selector="Button.rlFormatBtn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.rlFormatBtn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.rlFormatBtn:pointerover Border.rlFormat">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.rlCand">
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="Margin" Value="0,0,12,12" />
+        <Setter Property="Width" Value="148" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.rlCand:pointerover /template/ ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextFaintBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+    </Style>
+    <Style Selector="Button.rlCand.on /template/ ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+    </Style>
+    <Style Selector="Border.rlStatusDot">
+        <Setter Property="Width" Value="10" />
+        <Setter Property="Height" Value="10" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+</Styles>

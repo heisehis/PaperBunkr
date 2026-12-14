@@ -36,6 +36,41 @@ public partial class BulkSeriesPropertiesScreenViewModel : ViewModelBase
     [ObservableProperty]
     private string _headerLabel = string.Empty;
 
+    public int ChangeCount => Fields.Count(f => f.IsStaged);
+
+    public bool HasChanges => ChangeCount > 0;
+
+    public string ChangeText => ChangeCount switch
+    {
+        0 => "Nothing to change yet",
+        1 => "1 field will change",
+        var n => $"{n} fields will change",
+    };
+
+    public string ApplyLabel => ChangeCount switch
+    {
+        0 => "Apply",
+        1 => "Apply 1 change",
+        var n => $"Apply {n} changes",
+    };
+
+    [RelayCommand]
+    private void ClearStaged()
+    {
+        foreach (var field in Fields.Where(f => f.IsStaged))
+        {
+            field.IsStaged = false;
+        }
+    }
+
+    private void RaiseChangeCounts()
+    {
+        OnPropertyChanged(nameof(ChangeCount));
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(ChangeText));
+        OnPropertyChanged(nameof(ApplyLabel));
+    }
+
     public void Load(IReadOnlyList<int> seriesIds)
     {
         _seriesIds = seriesIds.ToList();
@@ -58,8 +93,17 @@ public partial class BulkSeriesPropertiesScreenViewModel : ViewModelBase
             field.Value = allSame ? (values[0] ?? string.Empty) : string.Empty;
 
             field.IsStaged = false;
+            field.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SeriesBulkFieldViewModel.IsStaged))
+                {
+                    RaiseChangeCounts();
+                }
+            };
             Fields.Add(field);
         }
+
+        RaiseChangeCounts();
     }
 
     [RelayCommand]

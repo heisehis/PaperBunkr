@@ -16,7 +16,7 @@ public static class PreferenceIndex
     public static PreferenceIndexEntry? Find(string? anchorKey)
         => anchorKey is null ? null : Entries.FirstOrDefault(e => e.AnchorKey == anchorKey);
 
-    public static IReadOnlyList<PreferenceIndexEntry> Entries { get; } = new PreferenceIndexEntry[]
+    private static IReadOnlyList<PreferenceIndexEntry> GroupEntries { get; } = new PreferenceIndexEntry[]
     {
         new(PreferencesSection.General, "Startup", "Startup",
             new[] { "startup", "launch", "reopen", "last session", "restore screen", "scan on startup", "rescan folders" },
@@ -41,7 +41,7 @@ public static class PreferenceIndex
             new[] { "auto switch", "follow system", "system theme", "schedule", "switch to dark", "switch to light", "sunset", "night mode", "auto true black" },
             "appearance.autoSwitch", "theme"),
         new(PreferencesSection.Appearance, "Personalize", "Looks, accent, corners, fonts, text size and more",
-            new[] { "personalize", "accent", "accent color", "accent colour", "accent override", "colour picker", "corners", "rounded", "square", "text size", "font size", "scale", "bigger text", "heading font", "title font", "card depth", "shadow", "elevation", "flat", "lifted", "sidebar", "selection", "pill", "focus ring", "focus", "keyboard ring", "ring strength", "accent glow", "glow", "hover glow", "font", "body font", "typeface", "font family", "preset", "presets", "look", "looks", "quiet", "collector", "vivid", "export look", "import look", "export my look", "share look", "reset personalization" },
+            new[] { "personalize", "accent", "accent color", "accent colour", "accent override", "colour picker", "corners", "rounded", "square", "text size", "font size", "scale", "bigger text", "heading font", "title font", "card depth", "shadow", "elevation", "flat", "lifted", "focus ring", "focus", "keyboard ring", "ring strength", "accent glow", "glow", "hover glow", "font", "body font", "typeface", "font family", "preset", "presets", "look", "looks", "quiet", "collector", "vivid", "export look", "import look", "export my look", "share look", "reset personalization" },
             "appearance.personalize", "personalize"),
         new(PreferencesSection.Appearance, "Customize", "Your own colours and corners",
             new[] { "customize", "override", "my colors", "background color", "text color", "border color", "corner radius", "rounded", "boost contrast", "high contrast", "accessibility", "reset to theme", "this theme", "all themes", "variant", "effect quality", "performance", "theme layouts", "layout", "rearrange", "export theme", "export customizations", "import customizations", "crpck" },
@@ -219,6 +219,24 @@ public static class PreferenceIndex
         new(PreferencesSection.KeyboardShortcuts, "Smart lists", "Smart List Shortcuts",
             new[] { "smart list", "duplicate" },
             "shortcuts.smartLists"),
+        new(PreferencesSection.KeyboardShortcuts, "Insights", "Insights Shortcuts",
+            new[] { "insights", "today", "trends", "history", "recap", "reading goal", "year in review" },
+            "shortcuts.insights"),
+        new(PreferencesSection.KeyboardShortcuts, "Cast pages", "Cast Page Shortcuts",
+            new[] { "cast", "character", "flip the card", "pin", "wanted" },
+            "shortcuts.castPages"),
+        new(PreferencesSection.KeyboardShortcuts, "Map", "Event Map Shortcuts",
+            new[] { "map", "zoom map", "maximize map" },
+            "shortcuts.map"),
+        new(PreferencesSection.KeyboardShortcuts, "Continuity", "Continuity Shortcuts",
+            new[] { "continuity", "events", "review suggestions" },
+            "shortcuts.continuity"),
+        new(PreferencesSection.KeyboardShortcuts, "Home", "Home Shortcuts",
+            new[] { "home", "greeting", "picks", "spotlight", "customise home", "refresh home" },
+            "shortcuts.home"),
+        new(PreferencesSection.KeyboardShortcuts, "Reading lists", "Reading List Shortcuts",
+            new[] { "reading list", "reading lists", "order", "arc" },
+            "shortcuts.readingLists"),
 
         new(PreferencesSection.Connections, "Reading List Sources", "Reading List Sources",
             new[] { "comicvine", "api key", "metron", "reading list source", "arc lookup" },
@@ -304,4 +322,6 @@ public static class PreferenceIndex
             new[] { "license", "agpl", "privacy", "terms", "comicvine", "metron", "api key", "open source", "third party", "notices", "credits", "acknowledgements" },
             "about.legal", SubTab: "legal"),
     };
+
+    public static IReadOnlyList<PreferenceIndexEntry> Entries { get; } = GroupEntries.Concat(PreferenceRowIndex.Entries).ToList();
 }

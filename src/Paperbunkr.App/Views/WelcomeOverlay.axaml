@@ -36,6 +36,30 @@
                              Subtitle="Let's point it at your library — you can add more any time.">
 
         <StackPanel>
+            <TextBlock Classes="pbTextOverline" Text="PICK A LOOK" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding Looks}" Margin="0,0,0,16">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WelcomeOverlayViewModel+Look">
+                        <Panel Width="116">
+                        <Button Classes="clickCard" Padding="8" HorizontalAlignment="Stretch" Margin="0"
+                                Command="{Binding Apply}" AutomationProperties.Name="{Binding Name}">
+                            <StackPanel Spacing="6">
+                                <Border Height="40" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding Surface}" Padding="8">
+                                    <Border Height="6" Width="36" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding Accent}" />
+                                </Border>
+                                <TextBlock Classes="pbTextMeta" Text="{Binding Name}" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        </Panel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <Button Classes="clickCard" Padding="16,16" Command="{Binding AddComicFolderCommand}"
                     AutomationProperties.AutomationId="WelcomeAddComicFolder">
                 <Grid ColumnDefinitions="Auto,*">

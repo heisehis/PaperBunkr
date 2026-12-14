@@ -5,8 +5,18 @@ using Avalonia.Threading;
 
 namespace Paperbunkr.App.Scraper;
 
-public partial class ComicVineIssueReviewDialogView : UserControl
+public partial class ComicVineIssueReviewDialogView : UserControl, Paperbunkr.App.Controls.IModalChrome
 {
+    public string? ModalTitle => "Which issue is this?";
+
+    public string? ModalSubtitle => null;
+
+    public bool ModalShowClose => false;
+
+    public bool ModalBodyScrolls => true;
+
+    public object? TakeModalFooter() => null;
+
     public ComicVineIssueReviewDialogView()
     {
         InitializeComponent();

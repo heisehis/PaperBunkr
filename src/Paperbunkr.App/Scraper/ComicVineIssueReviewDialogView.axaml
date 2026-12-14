@@ -21,7 +21,6 @@
     </UserControl.Styles>
 
     <StackPanel Spacing="14" Width="640">
-        <TextBlock Classes="dialogTitle" Text="Which issue is this?" />
         <TextBlock Text="{Binding BookLabel}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
 
         <Grid ColumnDefinitions="*,160">

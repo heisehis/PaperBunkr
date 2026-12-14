@@ -13,6 +13,11 @@ public static class LocationResolver
     public static Location GetOrCreate(PaperbunkrDbContext context, string name)
     {
         string trimmed = name.Trim();
+        if (EntityIdentity.FindByAlias(context, ComicMetadataEntityKind.Location, trimmed) is int aliased && context.Locations.FirstOrDefault(e => e.Id == aliased) is { } target)
+        {
+            return target;
+        }
+
         var existing = context.Locations.FirstOrDefault(l => l.Name.ToLower() == trimmed.ToLower());
         if (existing is not null)
         {
@@ -33,7 +38,7 @@ public static class LocationResolver
             return;
         }
 
-        var wanted = ParseNames(issue.Locations);
+        var wanted = EntityIdentity.Canonical(context, ComicMetadataEntityKind.Location, ParseNames(issue.Locations));
         var existing = context.LocationAppearances.Include(a => a.Location).Where(a => a.IssueId == issueId).ToList();
 
         foreach (var stale in existing.Where(a => !wanted.Contains(a.Location!.Name, StringComparer.OrdinalIgnoreCase)))
@@ -67,7 +72,8 @@ public static class LocationResolver
 
     private static void PruneOrphans(PaperbunkrDbContext context)
     {
-        var orphans = context.Locations.Where(l => !l.Appearances.Any() && l.CustomImagePath == null).ToList();
+        var kept = EntityIdentity.Protected(context, ComicMetadataEntityKind.Location);
+        var orphans = context.Locations.Where(l => !l.Appearances.Any() && l.CustomImagePath == null).ToList().Where(l => !kept.Contains(l.Id)).ToList();
         if (orphans.Count > 0)
         {
             context.Locations.RemoveRange(orphans);

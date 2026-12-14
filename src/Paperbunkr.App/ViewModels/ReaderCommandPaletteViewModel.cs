@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia.Threading;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Paperbunkr.App.Services.Reader;
@@ -13,9 +14,11 @@ public sealed partial class ReaderPaletteRow : ObservableObject
 {
     private readonly Action<ReaderPaletteRow>? _execute;
 
-    public ReaderPaletteRow(ReaderPaletteEntry entry, Action<ReaderPaletteRow>? execute = null)
+    public ReaderPaletteRow(ReaderPaletteEntry entry, Action<ReaderPaletteRow>? execute = null, string? groupHeader = null, Bitmap? preview = null)
     {
         Entry = entry;
+        GroupHeader = groupHeader;
+        Preview = preview;
         _execute = execute;
     }
 
@@ -23,6 +26,10 @@ public sealed partial class ReaderPaletteRow : ObservableObject
     private void Execute() => _execute?.Invoke(this);
 
     public ReaderPaletteEntry Entry { get; }
+
+    public string? GroupHeader { get; }
+
+    public Bitmap? Preview { get; }
 
     public string Title => Entry.Title;
 
@@ -129,15 +136,24 @@ public sealed partial class ReaderCommandPaletteViewModel : ObservableObject
         }
 
         Results.Clear();
-        foreach (var entry in rows)
+        bool grouped = !IsGoToPageMode && string.IsNullOrWhiteSpace(Query);
+        string? group = null;
+        int previewPage = ReaderPaletteCatalog.TryParsePageNumber(Query, out int typed) && _pageCount() is int total and > 0 ? Math.Clamp(typed, 1, total) - 1 : -1;
+        for (int i = 0; i < rows.Count; i++)
         {
-            Results.Add(new ReaderPaletteRow(entry, Execute));
+            var entry = rows[i];
+            string? header = grouped && entry.Group != group ? entry.Group.ToUpperInvariant() : null;
+            group = entry.Group;
+            var preview = i == 0 && previewPage >= 0 ? PreviewFor?.Invoke(previewPage) : null;
+            Results.Add(new ReaderPaletteRow(entry, Execute, header, preview));
         }
 
         OnPropertyChanged(nameof(HasResults));
         SelectedIndex = Results.Count > 0 ? 0 : -1;
         OnSelectedIndexChanged(SelectedIndex);
     }
+
+    public Func<int, Bitmap?>? PreviewFor { get; set; }
 
     public void MoveSelection(int delta)
     {

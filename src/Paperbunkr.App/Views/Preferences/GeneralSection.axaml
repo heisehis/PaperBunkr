@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:pref="using:Paperbunkr.App.Views.Preferences"
@@ -11,66 +12,85 @@
 
     <ScrollViewer>
         <StackPanel Margin="24,20,24,40" Spacing="20">
-            <TextBlock Classes="pbTextHeading" Text="General" />
 
-        <StackPanel Tag="general.startup">
-            <TextBlock Classes="settingsGroupCaption" Text="STARTUP" />
-            <pref:SettingsRow Icon="Play" Title="Reopen the screen I was on last time"
+        <pref:SettingsGroup Tag="general.startup" Header="STARTUP">
+            <pref:SettingsRow Tag="row.general.reopen-the-screen-i-was-on-last-time" Icon="Play" Title="Reopen the screen I was on last time"
                                Description="Scanning folders for new files at startup is now a scheduled task — set it up under Automation.">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding RestoreSessionOnStartup}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-        </StackPanel>
+        </pref:SettingsGroup>
 
-        <StackPanel Tag="general.reading">
-            <TextBlock Classes="settingsGroupCaption" Text="READING" />
-            <pref:SettingsRow Icon="Book" Title="Resume issues where you left off">
+        <pref:SettingsGroup Tag="general.reading" Header="READING">
+            <pref:SettingsRow Tag="row.general.resume-issues-where-you-left-off" Icon="Book" Title="Resume issues where you left off">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding OpenLastPage}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="ArrowNext" Title="Reading past the last page opens the next issue">
+            <pref:SettingsRow Tag="row.general.reading-past-the-last-page-opens-the-next-issue" Icon="ArrowNext" Title="Reading past the last page opens the next issue">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding AutoNavigateComics}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="Star" Title="Ask me to rate a comic when I finish it">
+            <pref:SettingsRow Tag="row.general.ask-me-to-rate-a-comic-when-i-finish-it" Icon="Star" Title="Ask me to rate a comic when I finish it">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding PromptReviewOnFinish}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-        </StackPanel>
+        </pref:SettingsGroup>
 
-        <StackPanel Tag="general.library">
-            <TextBlock Classes="settingsGroupCaption" Text="LIBRARY" />
-            <pref:SettingsRow Icon="ArrowUpload" Title="Allow importing files by dragging them into the window">
+        <pref:SettingsGroup Tag="general.library" Header="LIBRARY">
+            <pref:SettingsRow Tag="row.general.allow-importing-files-by-dragging-them-into-the-" Icon="ArrowUpload" Title="Allow importing files by dragging them into the window">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding EnableDragDropImport}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-        </StackPanel>
+        </pref:SettingsGroup>
 
-        <StackPanel Tag="general.window">
-            <TextBlock Classes="settingsGroupCaption" Text="WINDOW" />
-            <pref:SettingsRow Icon="WindowArrowUp" Title="Minimize to tray"
+        <pref:SettingsGroup Tag="general.window" Header="WINDOW">
+            <pref:SettingsRow Tag="row.general.minimize-to-tray" Icon="WindowArrowUp" Title="Minimize to tray"
                                Description="Closing the window also minimizes to tray while this is on.">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding MinimizeToTray}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="Alert" Title="Taskbar badge"
+            <pref:SettingsRow Tag="row.general.taskbar-badge" Icon="Alert" Title="Taskbar badge"
                                Description="Shows how many Activity Center alerts are waiting on the taskbar button, and dots the tray icon.">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding ShowTaskbarBadge}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-            <pref:SettingsRow Icon="Dismiss" Title="Confirm before closing">
+            <pref:SettingsRow Tag="row.general.themed-title-bar" Icon="WindowHeaderHorizontal" Title="Themed title bar"
+                               Description="Draws the title bar in the app's theme. Turn off for the standard Windows title bar.">
+                <pref:SettingsRow.SettingsContent>
+                    <ToggleSwitch IsChecked="{Binding ThemedTitleBar}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                </pref:SettingsRow.SettingsContent>
+            </pref:SettingsRow>
+            <pref:SettingsRow Tag="row.general.tile-size" Icon="Grid" Title="Tile size"
+                               Description="One size for the cover tiles on every screen. Theme default lets the active theme choose.">
+                <pref:SettingsRow.SettingsContent>
+                    <controls:SuggestBox IsStrict="True" Text="{Binding TileSizeText}" Suggestions="{Binding TileSizeOptions}" Width="160" />
+                </pref:SettingsRow.SettingsContent>
+            </pref:SettingsRow>
+            <pref:SettingsRow Tag="row.general.notify-when-in-tray" Icon="Alert" Title="Windows notifications from the tray"
+                               Description="While Paperbunkr is hidden in the tray, show a Windows notification for errors and warnings.">
+                <pref:SettingsRow.SettingsContent>
+                    <ToggleSwitch IsChecked="{Binding NotifyWhenInTray}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                </pref:SettingsRow.SettingsContent>
+            </pref:SettingsRow>
+            <pref:SettingsRow Tag="row.general.hold-notifications-while-reading" Icon="BookOpen" Title="Hold notifications while reading"
+                               Description="Toasts wait until you leave the reader. Errors still show at once.">
+                <pref:SettingsRow.SettingsContent>
+                    <ToggleSwitch IsChecked="{Binding HoldToastsWhileReading}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                </pref:SettingsRow.SettingsContent>
+            </pref:SettingsRow>
+            <pref:SettingsRow Tag="row.general.confirm-before-closing" Icon="Dismiss" Title="Confirm before closing">
                 <pref:SettingsRow.SettingsContent>
                     <ToggleSwitch IsChecked="{Binding ConfirmBeforeClose}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
-        </StackPanel>
+        </pref:SettingsGroup>
     </StackPanel>
     </ScrollViewer>
 </UserControl>

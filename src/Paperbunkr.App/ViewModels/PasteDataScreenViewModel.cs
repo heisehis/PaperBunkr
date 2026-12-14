@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
 using Paperbunkr.Data;
+using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
@@ -15,6 +16,14 @@ public sealed partial class PasteDataFieldOption : ObservableObject
     public required string Label { get; init; }
 
     public required bool HasValue { get; init; }
+
+    public string? OldValue { get; init; }
+
+    public string? NewValue { get; init; }
+
+    public string ChangeText => HasValue ? string.IsNullOrEmpty(OldValue) ? $"→ {NewValue}" : $"{OldValue} → {NewValue}" : string.Empty;
+
+    public bool HasChangeText => ChangeText.Length > 0;
 
     [ObservableProperty]
     private bool _isChecked;
@@ -64,9 +73,34 @@ public sealed partial class PasteDataScreenViewModel : ViewModelBase
         Subtitle = $"From {content.SourceCaption}. Bold fields have a value in the copied book. Ticked fields are overwritten, and an empty value clears the field.";
 
         HashSet<string> remembered;
+        Issue? single = null;
         using (var context = _contextFactory())
         {
             remembered = ParseFields(context.GetOrCreateAppSettings().PasteDataFields);
+            if (targetIds.Count == 1)
+            {
+                try
+                {
+                    single = context.Issues.Find(targetIds[0]);
+                }
+                catch (Exception)
+                {
+                    single = null;
+                }
+            }
+        }
+
+        static string? Short(string? value) => value is { Length: > 36 } ? value[..36] + "…" : value;
+        string? OldOf(BulkFieldDescriptor field)
+        {
+            try
+            {
+                return single is null ? null : Short(field.Get(single));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         foreach (var field in AllFields)
@@ -81,6 +115,8 @@ public sealed partial class PasteDataScreenViewModel : ViewModelBase
             {
                 Label = f.Label,
                 HasValue = content.Fields.TryGetValue(f.Label, out var v) && !string.IsNullOrWhiteSpace(v),
+                OldValue = OldOf(f),
+                NewValue = content.Fields.TryGetValue(f.Label, out var nv) ? Short(nv) : null,
                 IsChecked = remembered.Contains(f.Label),
             }).ToList();
             foreach (var option in options)

@@ -265,6 +265,34 @@ public partial class ThemeService
 
     public static int NormalizeGlowTier(int tier) => tier is >= GlowTierOff and <= GlowTierVivid ? tier : GlowTierNormal;
 
+    private static string _ringStyle = "glow";
+
+    public static BoxShadows BuildStyledRing(Color glowColor, int tier, double thickness, string style)
+    {
+        if (NormalizeGlowTier(tier) == GlowTierOff)
+        {
+            return default;
+        }
+
+        BoxShadow Solid(byte alpha, double spread, double x = 0, double y = 0, double blur = 0) => new()
+        {
+            OffsetX = x,
+            OffsetY = y,
+            Blur = blur,
+            Spread = spread * thickness,
+            Color = Color.FromArgb(alpha, glowColor.R, glowColor.G, glowColor.B),
+        };
+
+        return style switch
+        {
+            "double" => new BoxShadows(Solid(0xFF, 2), new[] { Solid(0x66, 5) }),
+            "pixel" => new BoxShadows(Solid(0xFF, 2), new[] { Solid(0x99, 4), Solid(0x44, 6) }),
+            "hard" => new BoxShadows(Solid(0xFF, 1), new[] { Solid(0xFF, 0, 4, 4) }),
+            "dashed" or "outline" => new BoxShadows(Solid(0xFF, 2)),
+            _ => BuildGlowRing(glowColor, tier, thickness),
+        };
+    }
+
     public static BoxShadows BuildGlowRing(Color glowColor, int tier, double thickness = 1)
     {
         BoxShadow Ring(Color c, byte alpha, double spread, double blur = 0) => new()
@@ -327,7 +355,7 @@ public partial class ThemeService
         _glowTier = NormalizeGlowTier(tier);
         if (_glowColor is { } color && Application.Current is not null)
         {
-            Application.Current.Resources["PbGlowRing"] = BuildGlowRing(color, _glowTier, FocusThicknessFactor);
+            Application.Current.Resources["PbGlowRing"] = BuildStyledRing(color, _glowTier, FocusThicknessFactor, _ringStyle);
             Application.Current.Resources["PbGlowRingInset"] = BuildGlowRingInset(color, _glowTier, FocusThicknessFactor);
         }
 
@@ -391,7 +419,7 @@ public partial class ThemeService
     }
 
     private static readonly FontFamily DefaultFontFamily =
-        new("avares://Paperbunkr.App/Assets/Fonts/#Source Serif 4, Georgia, serif");
+        new("avares://Paperbunkr.App/Assets/Fonts/#Instrument Sans, Segoe UI, sans-serif");
 
     private static void ApplyFontResource(string? explicitOverride, string? themeDefaultFontFamily)
     {

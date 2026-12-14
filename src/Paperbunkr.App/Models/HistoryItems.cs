@@ -14,7 +14,7 @@ public enum HistoryTypeFilter
     Books,
 }
 
-public sealed record HistoryDayHeader(string Label);
+public sealed record HistoryDayHeader(string Label, string CountText = "");
 
 public enum HistoryTagKind
 {

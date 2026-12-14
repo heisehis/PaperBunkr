@@ -2,34 +2,175 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:homevm="using:Paperbunkr.App.ViewModels.Home"
              xmlns:views="using:Paperbunkr.App.Views"
              xmlns:controls="using:Paperbunkr.App.Controls"
-             xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:home="using:Paperbunkr.App.Views.Home"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="900"
+             mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="700"
              x:Class="Paperbunkr.App.Views.HomeScreen"
              x:Name="Root"
-             x:DataType="vm:HomeScreenViewModel">
+             x:DataType="vm:HomeScreenViewModel"
+             Background="{DynamicResource PbBgBrush}"
+             Foreground="{DynamicResource PbTextBrush}">
 
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Views/Home/HomeStyles.axaml" />
     </UserControl.Styles>
 
-    <controls:ThemeLayoutHost x:Name="LayoutHost" Screen="Home">
-        <ScrollViewer x:Name="PageScroller">
-            <Panel>
-                <controls:AtmosphereBackdrop x:Name="Atmosphere" Classes="homeAtmosphere" Classes.light="{Binding IsLightTheme}"
-                                             VerticalAlignment="Top" Height="760"
-                                             Source="{Binding CurrentSpotlight.BackdropImage}" />
+    <Panel>
+        <controls:ThemeLayoutHost x:Name="LayoutHost" Screen="Home">
+            <Grid RowDefinitions="Auto,*">
+                <home:HomeHeader />
+                <ScrollViewer x:Name="PageScroller" Grid.Row="1">
+                    <Panel>
+                        <home:HomeSections HorizontalAlignment="Center" MaxWidth="1228" Margin="24,20,24,48" />
+                    </Panel>
+                </ScrollViewer>
+            </Grid>
+        </controls:ThemeLayoutHost>
 
-                <StackPanel Margin="0,0,0,48">
-                    <home:HomeMasthead />
+        <controls:OverlayShell IsOpen="{Binding IsCustomizeOpen}" CloseCommand="{Binding CloseCustomizeCommand}" ShowCloseButton="False"
+                               ContentHorizontalAlignment="Right" ContentVerticalAlignment="Top">
+            <controls:DialogCard Title="Customise Home" Subtitle="Drag to reorder. The map updates as you go." Size="Large"
+                                 CloseCommand="{Binding CloseCustomizeCommand}" AutomationProperties.AutomationId="HomeCustomizeCard">
+                <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="176,*" ColumnSpacing="16">
+                    <Border Classes="homeMap" VerticalAlignment="Top" AutomationProperties.AutomationId="HomeMap">
+                        <StackPanel Spacing="4">
+                            <Border Height="34" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface3Brush}">
+                                <TextBlock Classes="pbTextCaption" Text="greeting and search" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PbTextMutedBrush}" />
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Customize.Map}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="homevm:HomeMapBlock">
+                                        <StackPanel Spacing="4">
+                                            <Border Classes="mapBlock" Classes.highlight="{Binding IsHighlighted}" Height="{Binding Height}">
+                                                <ItemsControl ItemsSource="{Binding Columns}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="x:Int32">
+                                                            <Border Classes="mapCell" Margin="1,0" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Border>
+                                            <Border Classes="mapFold" IsVisible="{Binding FoldAfter}">
+                                                <TextBlock Classes="pbTextCaption" Text="first screen ends" HorizontalAlignment="Right"
+                                                           Foreground="{DynamicResource PbAccentTextBrush}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
 
-                    <home:HomeSections HorizontalAlignment="Center" MaxWidth="1180" Margin="24,20,24,0" />
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Customize.Sections}" AutomationProperties.AutomationId="HomeSectionsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="homevm:HomeSectionRow">
+                                <Border Classes="customizeRow" Classes.off="{Binding !IsVisible}"
+                                        home:HomeSectionRowDrag.Owner="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).Customize}"
+                                        Tag="{Binding Key}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                                        <Border Background="Transparent" Cursor="SizeAll" Padding="4" ToolTip.Tip="Drag to reorder"
+                                                home:HomeSectionRowDrag.Handle="True">
+                                            <fi:SymbolIcon Symbol="ReOrderDotsVertical" FontSize="{StaticResource PbIconSizeSm}"
+                                                           Foreground="{DynamicResource PbTextFaintBrush}" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Description}" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource PbTextMutedBrush}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="iconButton sm" ToolTip.Tip="Move up" AutomationProperties.Name="{Binding Name, StringFormat='Move {0} up'}"
+                                                Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).Customize.MoveUpCommand}" CommandParameter="{Binding}">
+                                            <fi:SymbolIcon Symbol="ArrowUp" FontSize="{StaticResource PbIconSizeXs}" />
+                                        </Button>
+                                        <Button Grid.Column="3" Classes="iconButton sm" ToolTip.Tip="Move down" AutomationProperties.Name="{Binding Name, StringFormat='Move {0} down'}"
+                                                Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).Customize.MoveDownCommand}" CommandParameter="{Binding}">
+                                            <fi:SymbolIcon Symbol="ArrowDown" FontSize="{StaticResource PbIconSizeXs}" />
+                                        </Button>
+                                        <ToggleSwitch Grid.Column="4" IsChecked="{Binding IsVisible}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                                      AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+                <StackPanel Spacing="4" IsVisible="{Binding Customize.ShowHidden}" AutomationProperties.AutomationId="HomeHiddenList">
+                    <TextBlock Classes="pbTextCaption" Text="Nothing hidden" IsVisible="{Binding !Customize.HasHiddenRecommendations}"
+                               Foreground="{DynamicResource PbTextMutedBrush}" />
+                    <ItemsControl ItemsSource="{Binding Customize.HiddenRecommendations}" AutomationProperties.AutomationId="HomeHiddenRecommendationsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="homevm:HiddenRecommendationRow">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,2">
+                                    <TextBlock Classes="pbTextBody" Text="{Binding SeriesName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding DismissedText}" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource PbTextMutedBrush}" />
+                                    <Button Grid.Column="2" Classes="secondary sm" Content="Show again"
+                                            Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).Customize.UnhideCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
-            </Panel>
-        </ScrollViewer>
-    </controls:ThemeLayoutHost>
+                </StackPanel>
+
+                <controls:DialogCard.FooterStart>
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <ToggleSwitch IsChecked="{Binding Customize.SeasonalFlourish}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                          AutomationProperties.Name="Seasonal flourish" />
+                            <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="Seasonal flourish" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button Classes="ghost" Command="{Binding Customize.ToggleHiddenCommand}" AutomationProperties.AutomationId="HomeHiddenToggle">
+                            <TextBlock Text="{Binding Customize.HiddenLabel}" />
+                        </Button>
+                    </StackPanel>
+                </controls:DialogCard.FooterStart>
+                <controls:DialogCard.Footer>
+                    <Button Classes="secondary" Content="Reset to default" Command="{Binding Customize.ResetLayoutCommand}"
+                            AutomationProperties.AutomationId="HomeSectionsReset" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+
+        <controls:OverlayShell IsOpen="{Binding IsHelpOpen}" CloseCommand="{Binding CloseHelpCommand}" ShowCloseButton="False">
+            <controls:DialogCard Title="Home shortcuts" Size="Small" CloseCommand="{Binding CloseHelpCommand}">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="8">
+                    <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="Ctrl F" />
+                    <TextBlock Grid.Column="1" Classes="pbTextBody" Text="Search the library" />
+                    <TextBlock Grid.Row="1" Classes="pbTextBody" FontWeight="SemiBold" Text="Left Right" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="pbTextBody" Text="Flip through today's picks" />
+                    <TextBlock Grid.Row="2" Classes="pbTextBody" FontWeight="SemiBold" Text="Ctrl PgUp / PgDn" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="pbTextBody" Text="Previous or next pick" />
+                    <TextBlock Grid.Row="3" Classes="pbTextBody" FontWeight="SemiBold" Text="Enter" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="pbTextBody" Text="Read the open pick" />
+                    <TextBlock Grid.Row="4" Classes="pbTextBody" FontWeight="SemiBold" Text="D" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="pbTextBody" Text="Open its details" />
+                    <TextBlock Grid.Row="5" Classes="pbTextBody" FontWeight="SemiBold" Text="S" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Classes="pbTextBody" Text="Not today" />
+                    <TextBlock Grid.Row="6" Classes="pbTextBody" FontWeight="SemiBold" Text="C" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Classes="pbTextBody" Text="Customise Home" />
+                    <TextBlock Grid.Row="7" Classes="pbTextBody" FontWeight="SemiBold" Text="Shift F10" />
+                    <TextBlock Grid.Row="7" Grid.Column="1" Classes="pbTextBody" Text="Menu for the focused item" />
+                    <TextBlock Grid.Row="8" Classes="pbTextBody" FontWeight="SemiBold" Text="F5" />
+                    <TextBlock Grid.Row="8" Grid.Column="1" Classes="pbTextBody" Text="Refresh" />
+                    <TextBlock Grid.Row="9" Classes="pbTextBody" FontWeight="SemiBold" Text="Ctrl K" />
+                    <TextBlock Grid.Row="9" Grid.Column="1" Classes="pbTextBody" Text="Command box" />
+                </Grid>
+                <controls:DialogCard.Footer>
+                    <StackPanel>
+                        <Button Classes="primary" Content="Done" Command="{Binding CloseHelpCommand}" />
+                    </StackPanel>
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+    </Panel>
 </UserControl>

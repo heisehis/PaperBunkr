@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia.Threading;
@@ -25,6 +26,8 @@ public sealed partial class HomeSectionRow : ObservableObject
 
     public string Name => HomeSectionKey.DisplayName(Key);
 
+    public string Description => HomeSectionKey.Description(Key);
+
     [ObservableProperty]
     private bool _isVisible;
 
@@ -32,6 +35,28 @@ public sealed partial class HomeSectionRow : ObservableObject
 }
 
 public sealed record HiddenRecommendationRow(int SeriesId, string SeriesName, string DismissedText);
+
+public sealed partial class HomeMapBlock : ObservableObject
+{
+    public HomeMapBlock(string key, int height, int columns, bool foldAfter)
+    {
+        Key = key;
+        Height = height;
+        Columns = Enumerable.Range(0, columns).ToList();
+        FoldAfter = foldAfter;
+    }
+
+    public string Key { get; }
+
+    public int Height { get; }
+
+    public IReadOnlyList<int> Columns { get; }
+
+    public bool FoldAfter { get; }
+
+    [ObservableProperty]
+    private bool _isHighlighted;
+}
 
 public sealed partial class HomePreferencesViewModel : ObservableObject
 {
@@ -42,9 +67,66 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
 
     public ObservableCollection<HomeSectionRow> Sections { get; } = new();
 
+    public ObservableCollection<HomeMapBlock> Map { get; } = new();
+
+    public event Action<bool>? LayoutChanged;
+
+    private static readonly IReadOnlyDictionary<string, (int Height, int Columns)> MapShapes = new Dictionary<string, (int, int)>
+    {
+        [HomeSectionKey.Spotlight] = (46, 7),
+        [HomeSectionKey.NeedsAttention] = (14, 1),
+        [HomeSectionKey.ContinueReading] = (26, 6),
+        [HomeSectionKey.UpNext] = (22, 3),
+        [HomeSectionKey.PullListThisWeek] = (26, 3),
+        [HomeSectionKey.RecentlyAdded] = (26, 6),
+        [HomeSectionKey.BookUpNext] = (24, 5),
+        [HomeSectionKey.Collections] = (24, 6),
+        [HomeSectionKey.BecauseYouRead] = (34, 6),
+        [HomeSectionKey.ReadingList] = (22, 4),
+    };
+
+    public const int MapFirstScreenHeight = 78;
+
+    public void RebuildMap()
+    {
+        var blocks = new List<HomeMapBlock>();
+        int y = 34;
+        bool folded = false;
+        foreach (var row in Sections.Where(r => r.IsVisible))
+        {
+            var (height, columns) = MapShapes.TryGetValue(row.Key, out var shape) ? shape : (24, 5);
+            y += height;
+            bool fold = !folded && y > MapFirstScreenHeight;
+            folded |= fold;
+            blocks.Add(new HomeMapBlock(row.Key, height, columns, fold));
+        }
+
+        Map.Clear();
+        foreach (var block in blocks)
+        {
+            Map.Add(block);
+        }
+    }
+
+    public void Highlight(string? key)
+    {
+        foreach (var block in Map)
+        {
+            block.IsHighlighted = key is not null && block.Key == key;
+        }
+    }
+
     public ObservableCollection<HiddenRecommendationRow> HiddenRecommendations { get; } = new();
 
     public bool HasHiddenRecommendations => HiddenRecommendations.Count > 0;
+
+    public string HiddenLabel => $"Hidden recommendations ({HiddenRecommendations.Count})";
+
+    [ObservableProperty]
+    private bool _showHidden;
+
+    [RelayCommand]
+    private void ToggleHidden() => ShowHidden = !ShowHidden;
 
     [ObservableProperty]
     private bool _seasonalFlourish;
@@ -60,7 +142,7 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
             Sections.Clear();
             foreach (string key in layout.Order)
             {
-                Sections.Add(new HomeSectionRow(key, !layout.Hidden.Contains(key), SaveLayout));
+                Sections.Add(new HomeSectionRow(key, !layout.Hidden.Contains(key), () => SaveLayout(true)));
             }
 
             SeasonalFlourish = settings.HomeSeasonalFlourish;
@@ -73,6 +155,8 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
             }
 
             OnPropertyChanged(nameof(HasHiddenRecommendations));
+            OnPropertyChanged(nameof(HiddenLabel));
+            RebuildMap();
         }
         finally
         {
@@ -115,7 +199,7 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
         Dispatcher.UIThread.Post(() =>
         {
             Sections.Move(from, to);
-            SaveLayout();
+            SaveLayout(false);
         });
     }
 
@@ -131,7 +215,7 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
         Dispatcher.UIThread.Post(() =>
         {
             Sections.Move(from, to);
-            SaveLayout();
+            SaveLayout(false);
         });
     }
 
@@ -144,7 +228,7 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
             Sections.Clear();
             foreach (string key in HomeSectionKey.Default)
             {
-                Sections.Add(new HomeSectionRow(key, true, SaveLayout));
+                Sections.Add(new HomeSectionRow(key, !HomeSectionKey.DefaultHidden.Contains(key), () => SaveLayout(true)));
             }
         }
         finally
@@ -152,10 +236,10 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
             _loading = false;
         }
 
-        SaveLayout();
+        SaveLayout(true);
     }
 
-    private void SaveLayout()
+    private void SaveLayout(bool visibilityChanged)
     {
         if (_loading)
         {
@@ -168,6 +252,8 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
         settings.HomeSectionOrder = orderCsv;
         settings.HomeHiddenSections = hiddenCsv;
         context.SaveChanges();
+        RebuildMap();
+        LayoutChanged?.Invoke(visibilityChanged);
     }
 
     [RelayCommand]
@@ -187,6 +273,7 @@ public sealed partial class HomePreferencesViewModel : ObservableObject
         {
             HiddenRecommendations.Remove(row);
             OnPropertyChanged(nameof(HasHiddenRecommendations));
+            OnPropertyChanged(nameof(HiddenLabel));
         });
     }
 }

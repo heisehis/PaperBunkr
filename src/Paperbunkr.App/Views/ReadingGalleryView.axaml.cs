@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -21,7 +22,7 @@ public partial class ReadingGalleryView : UserControl
 {
     public static readonly IValueConverter TileGlyph = new FuncValueConverter<bool, Symbol>(isFolder => isFolder ? Symbol.Folder : Symbol.TextBulletListSquare);
 
-    public const double MinCardWidth = 460;
+    public const double MinCardWidth = 300;
 
     public const double CardGap = 12;
 
@@ -71,6 +72,25 @@ public partial class ReadingGalleryView : UserControl
     public ReadingGalleryView()
     {
         InitializeComponent();
+        HelpShell.CloseCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() => HelpShell.IsOpen = false);
+        foreach (var popup in new[] { ViewPopup, ImportPopup, MorePopup, TagsPopup })
+        {
+            popup.Child?.AddHandler(Button.ClickEvent, (_, e) =>
+            {
+                if (e.Source is Button { } button && button.Classes.Contains("menuRow"))
+                {
+                    Dispatcher.UIThread.Post(() => popup.IsOpen = false);
+                }
+            }, RoutingStrategies.Bubble, handledEventsToo: true);
+        }
+
+        Root.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty)
+            {
+                Root.Classes.Set("narrow", Root.Bounds.Width < 1180);
+            }
+        };
         _focus = new FocusReclaimer(this, () => Vm is { } vm && vm.Tiles.Count > 0,
             () => ReadingListKeyboard.FocusIndex(TileGrid, _lastTileIndex ?? 0, 1));
         TileGrid.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -144,6 +164,20 @@ public partial class ReadingGalleryView : UserControl
     private void OnTilesChanged(object? sender, NotifyCollectionChangedEventArgs e) => _focus.Reclaim();
 
     private ReadingGalleryViewModel? Vm => DataContext as ReadingGalleryViewModel;
+
+    private void OnMenuButtonClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string name } && this.FindControl<Popup>(name) is { } popup)
+        {
+            popup.IsOpen = !popup.IsOpen;
+        }
+    }
+
+    private void OnCommandBoxClick(object? sender, RoutedEventArgs e) => Vm?.CommandBoxRequested?.Invoke();
+
+    private void OnHelpClick(object? sender, RoutedEventArgs e) => HelpShell.IsOpen = true;
+
+    private void OnHelpDoneClick(object? sender, RoutedEventArgs e) => HelpShell.IsOpen = false;
 
     private static Border? HostAt(object? source) =>
         source is Visual visual

@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:reader="using:Paperbunkr.App.Views.Reader"
+             xmlns:entities="using:Paperbunkr.Data.Entities"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="Paperbunkr.App.Views.Reader.ReaderDock"
+             x:Name="Root"
+             x:DataType="vm:ReaderScreenViewModel">
+
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="16,0,16,12" VerticalAlignment="Bottom">
+
+        <Border x:Name="ViewGroup" Grid.Column="0" Classes="readerGroup" VerticalAlignment="Bottom">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Classes="readerPill" ToolTip.Tip="Reading mode" AutomationProperties.Name="Reading mode">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon FontSize="{StaticResource PbIconSizeXs}" Symbol="{Binding EffectiveReadingMode, Converter={x:Static views:ReadingModeIconConverter.Instance}}" />
+                        <TextBlock Text="{Binding ReadingModeLabel}" VerticalAlignment="Center" IsVisible="{Binding !IsDockCompact}" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="TopEdgeAlignedLeft">
+                            <StackPanel Width="232">
+                                <Button Classes="menuRow" Content="Left to Right" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.LeftToRight}" />
+                                <Button Classes="menuRow" Content="Right to Left" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.RightToLeft}" />
+                                <Button Classes="menuRow" Content="Top to Bottom" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.TopToBottom}" />
+                                <Button Classes="menuRow" Content="Long Strip" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.Webtoon}" />
+                                <Button Classes="menuRow" Content="Longstrip (gapped)" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.VerticalContinuous}" />
+                                <Button Classes="menuRow" Content="Horizontal Long Strip" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.HorizontalContinuous}" />
+                                <Button Classes="menuRow" Content="Horizontal Long Strip (RTL)" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.HorizontalContinuousRightToLeft}" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+
+                <Button Classes="readerPill" ToolTip.Tip="Fit mode" AutomationProperties.Name="Fit mode" IsVisible="{Binding !IsContinuousMode}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="AutoFit" FontSize="{StaticResource PbIconSizeXs}" />
+                        <TextBlock Text="{Binding FitModeLabel}" VerticalAlignment="Center" IsVisible="{Binding !IsDockCompact}" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="TopEdgeAlignedLeft">
+                            <StackPanel Width="200">
+                                <Button Classes="menuRow" Content="Original" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Original}" />
+                                <Button Classes="menuRow" Content="Fit Page" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Fit}" />
+                                <Button Classes="menuRow" Content="Fit Width" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitWidth}" />
+                                <Button Classes="menuRow" Content="Fit Height" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitHeight}" />
+                                <Button Classes="menuRow" Content="Best Fit" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.BestFit}" />
+                                <Border Height="1" Margin="0,4" Background="{DynamicResource PbBorderBrush}" />
+                                <Button Classes="menuRow" Content="Apply to series" Command="{Binding ApplyFitModeToSeriesCommand}" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+
+                <Button Classes="readerPill" Classes.on="{Binding IsAutoScrolling}" IsVisible="{Binding IsContinuousMode}"
+                        Command="{Binding ToggleAutoScrollCommand}" ToolTip.Tip="{Binding AutoScrollHint}" AutomationProperties.Name="Auto-scroll">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" />
+                        <TextBlock Text="Auto-scroll" VerticalAlignment="Center" IsVisible="{Binding !IsDockCompact}" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="readerPill" ToolTip.Tip="Zoom" AutomationProperties.Name="Zoom">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="ZoomIn" FontSize="{StaticResource PbIconSizeXs}" />
+                        <TextBlock Text="{Binding ZoomLevel, StringFormat={}{0:P0}}" VerticalAlignment="Center" IsVisible="{Binding !IsDockCompact}" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="TopEdgeAlignedLeft">
+                            <StackPanel Width="200" Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                    <Button Grid.Column="0" Classes="iconButton" Command="{Binding ZoomOutCommand}" ToolTip.Tip="{Binding ZoomOutHint}" AutomationProperties.Name="Zoom out">
+                                        <fi:SymbolIcon Symbol="Subtract" />
+                                    </Button>
+                                    <Slider Grid.Column="1" Minimum="-2" Maximum="2" SmallChange="0.01" LargeChange="0.25" Value="{Binding ZoomSlider}" VerticalAlignment="Center" AutomationProperties.Name="Zoom" />
+                                    <Button Grid.Column="2" Classes="iconButton" Command="{Binding ZoomInCommand}" ToolTip.Tip="{Binding ZoomInHint}" AutomationProperties.Name="Zoom in">
+                                        <fi:SymbolIcon Symbol="Add" />
+                                    </Button>
+                                </Grid>
+                                <Button Classes="menuRow" Content="Fit (100%)" Command="{Binding ResetZoomCommand}" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <reader:ReaderScrubber x:Name="Scrubber" Grid.Column="1" VerticalAlignment="Bottom" />
+
+        <StackPanel x:Name="TurnGroup" Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom">
+            <Button Classes="iconButton" Command="{Binding PreviousChapterCommand}" ToolTip.Tip="Previous issue" AutomationProperties.Name="Previous issue">
+                <fi:SymbolIcon Symbol="ChevronDoubleLeft" />
+            </Button>
+            <Button Classes="iconButton" Command="{Binding GoLeftCommand}" ToolTip.Tip="{Binding PageTurnLeftHint}" AutomationProperties.Name="{Binding PageTurnLeftHint}">
+                <fi:SymbolIcon Symbol="ChevronLeft" />
+            </Button>
+            <Button Classes="readerPill" Command="{Binding OpenGoToPageCommand}" ToolTip.Tip="Go to page (Ctrl+G)" MinWidth="88"
+                    AutomationProperties.Name="{Binding PageLabel}" HorizontalContentAlignment="Center">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                        <TextBlock Classes="pbTextHeading" Text="{Binding CounterCurrentPage}" VerticalAlignment="Bottom" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding CounterTotalPages, StringFormat='/ {0}'}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                    </StackPanel>
+                    <TextBlock x:Name="PartLabelText" Classes="readerHeader" Text="{Binding #Root.PartLabel}" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource PbAccentTextBrush}"
+                               IsVisible="{Binding #Root.PartLabel, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </Button>
+            <Button Classes="iconButton" Command="{Binding GoRightCommand}" ToolTip.Tip="{Binding PageTurnRightHint}" AutomationProperties.Name="{Binding PageTurnRightHint}">
+                <fi:SymbolIcon Symbol="ChevronRight" />
+            </Button>
+            <Button Classes="iconButton" Command="{Binding NextChapterCommand}" ToolTip.Tip="Next issue" AutomationProperties.Name="Next issue">
+                <fi:SymbolIcon Symbol="ChevronDoubleRight" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

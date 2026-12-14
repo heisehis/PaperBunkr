@@ -37,7 +37,7 @@
             </StackPanel>
 
             <TextBlock Classes="pbTextMeta"
-                       Text="{Binding StatusMessage, TargetNullValue='Fills in credits, summary, characters and dates from ComicVine or Metron. The source it starts on is set under Preferences → Organize &amp; Scrape.'}"
+                       Text="{Binding StatusMessage, TargetNullValue='Fills in credits, summary, characters and dates from ComicVine or Metron. The source it starts on is set under Preferences → Organize &amp; scrape.'}"
                        TextWrapping="Wrap" />
         </StackPanel>
     </Border>

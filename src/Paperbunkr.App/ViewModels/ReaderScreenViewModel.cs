@@ -96,6 +96,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         _goBack = goBack;
         Input = input ?? InputServiceLocator.Current;
         HookPinToInfoPanel();
+        HookPanelToInfo();
         HookNotes();
         _batteryStatusService = batteryStatusService;
         _readingEventRecorder = readingEventRecorder;
@@ -325,32 +326,6 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     [ObservableProperty]
     private int _pageCount;
 
-    private const double DotStripTargetWidth = 280.0;
-    private const double DotStripBaseWidth = 5.0;
-    private const double DotStripBaseSpacing = 3.0;
-    private const double DotStripActiveGrowRatio = 12.0 / DotStripBaseWidth;
-
-    private bool DotStripNeedsShrink => PageCount > 0 &&
-        PageCount * (DotStripBaseWidth + DotStripBaseSpacing) - DotStripBaseSpacing > DotStripTargetWidth;
-
-    public double DotStripItemWidth => DotStripNeedsShrink
-        ? Math.Max(DotStripTargetWidth / PageCount * (DotStripBaseWidth / (DotStripBaseWidth + DotStripBaseSpacing)), 1.0)
-        : DotStripBaseWidth;
-
-    public double DotStripActiveItemWidth => DotStripItemWidth * DotStripActiveGrowRatio;
-
-    public double DotStripSpacing => DotStripNeedsShrink
-        ? Math.Max(DotStripTargetWidth / PageCount * (DotStripBaseSpacing / (DotStripBaseWidth + DotStripBaseSpacing)), 0.5)
-        : DotStripBaseSpacing;
-
-    partial void OnPageCountChanged(int value)
-    {
-        OnPropertyChanged(nameof(DotStripItemWidth));
-        OnPropertyChanged(nameof(DotStripActiveItemWidth));
-        OnPropertyChanged(nameof(DotStripSpacing));
-    }
-
-
     [ObservableProperty]
     private ImageFitMode _fitMode = ImageFitMode.FitWidth;
 
@@ -453,15 +428,18 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         var series = _loadedSeriesId is int seriesId ? context.Series.Find(seriesId) : null;
         var issue = _loadedIssueId is int issueId ? context.Issues.Find(issueId) : null;
         _profile = ReaderProfileSelector.Resolve(context, series, appSettings, _sessionProfileId);
-        var effective = _profile.Effective;
+        var effective = ApplyVisitOverrides(_profile.Effective);
         NotifyProfileChanged();
 
         CanvasBackgroundBrush = ComputeCanvasBackgroundBrush(effective.ImageBackgroundMode, effective.BackgroundColor, effective.BackgroundTexture);
         SetAmbientActive(effective.ImageBackgroundMode == ImageBackgroundMode.Ambient);
         AmbientMotionEnabled = appSettings.ReaderAmbientMotion && effective.ImageBackgroundMode == ImageBackgroundMode.Ambient;
         BookLook = effective.ReaderBookLook;
-        PageFrameStyle = appSettings.ReaderPageFrameStyle;
-        ShowPageShadow = appSettings.ReaderPageFrameStyle == ReaderPageFrameStyle.SoftShadow && !IsContinuousMode;
+        PageFrameStyle = effective.ReaderPageFrameStyle;
+        ShowPageShadow = effective.ReaderPageFrameStyle == ReaderPageFrameStyle.SoftShadow && !IsContinuousMode;
+        IsPageMarginOn = effective.PageMarginEnabled;
+        _autoHideChromeEnabled = effective.ReaderAutoHideChrome;
+        OnPropertyChanged(nameof(IsToolbarKept));
         PageMarginMultiplier = effective.PageMarginEnabled ? 1.0 - effective.PageMarginPercentWidth : 1.0;
         _preOpenNextIssue = appSettings.PreOpenNextIssue;
         _readerMemoryLimitMb = appSettings.ReaderMemoryLimitMb;
@@ -666,14 +644,16 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         context.SaveChanges();
 
         CoverBrush = SeriesCardSample.CoverBrushFor(series.Name);
+        LoadHeader(issue, series);
         BreadcrumbSeries = $"Library / {series.Name} /";
         IssueTitle = string.IsNullOrWhiteSpace(issue.Title)
             ? $"Issue #{issue.EffectiveNumber()}"
             : $"Issue #{issue.EffectiveNumber()} — {issue.Title}";
+        OnPropertyChanged(nameof(SeriesName));
 
         var appSettings = context.GetOrCreateAppSettings();
         _profile = ReaderProfileSelector.Resolve(context, series, appSettings, _sessionProfileId);
-        var effective = _profile.Effective;
+        var effective = ApplyVisitOverrides(_profile.Effective);
         _seriesProfileId = series.ReaderProfileId;
         OnPropertyChanged(nameof(HasSeriesProfile));
         RefreshProfiles();
@@ -1034,9 +1014,6 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     public bool IsActionsClusterVisible => ShowChrome || IsActionsClusterHovered;
     public bool IsViewClusterVisible => ShowChrome || IsViewClusterHovered;
     public bool IsPageTurnClusterVisible => ShowChrome || IsPageTurnClusterHovered;
-
-    [ObservableProperty]
-    private bool _isDrawerOpen;
 
     [ObservableProperty]
     private bool _isRailOpen;
@@ -2421,6 +2398,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         CanContextStripNext = strip?.NextIssueId is not null;
         ContextStripLabel = strip is null ? null : $"{strip.Label} \u00b7 {strip.Position} of {strip.Total}";
         HasContextStrip = strip is not null;
+        RefreshNextInOrder(context, strip?.NextIssueId);
 
         _contextStripFlashTimer?.Stop();
         IsContextStripFlashing = false;
@@ -2505,6 +2483,12 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         EndCardNextLabel = step is null ? "That's the last issue" : $"#{step.To.EffectiveNumber() ?? "?"}";
         EndCardSourceLabel = step is null ? null : $"{step.SourceLabel} \u00b7 {step.ToPosition} of {step.Total}";
         EndCardCoverImage = step is null ? null : CoverImageCache.Get(step.To.Id, step.To.FilePath, step.To.FileSize);
+        string? nextSeries = step is null ? null : context.Series.Where(s => s.Id == step.To.SeriesId).Select(s => s.Name).FirstOrDefault();
+        EndCardNextTitle = step is null ? "You are all caught up" : $"{nextSeries} #{step.To.EffectiveNumber() ?? "?"}";
+        FinishedTitle = $"{SeriesName} #{current?.EffectiveNumber() ?? "?"}";
+        FinishedDetail = $"{PageCount} {(PageCount == 1 ? "page" : "pages")}";
+        IssueRating = current?.Rating is float rating ? (int)rating : 0;
+        PanelTab = ReaderPanelTab.None;
         EndCardMarkedRead = false;
 
         if (step is null || !autoNavigate)

@@ -23,7 +23,7 @@
             <StackPanel Grid.Row="1" Margin="0,40,0,60" Spacing="8"
                         DataContext="{Binding Headline}" x:DataType="vm:RecapTile">
                 <TextBlock Text="{Binding Label}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource PbAccentBrush}" />
-                <TextBlock Text="{Binding Value}" FontSize="180" FontWeight="Black" Foreground="{DynamicResource PbTextBrush}" />
+                <TextBlock Text="{Binding Value}" FontSize="220" FontFamily="{DynamicResource PbDisplayFontFamily}" Foreground="{DynamicResource PbBadgeBrush}" />
             </StackPanel>
 
             <ItemsControl Grid.Row="2" ItemsSource="{Binding GridTiles}">
@@ -41,7 +41,7 @@
                                                    IsVisible="{Binding CoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
                                 <StackPanel Spacing="6">
                                     <TextBlock Text="{Binding Label}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                    <TextBlock Text="{Binding Value}" FontSize="40" FontWeight="Bold" Foreground="{DynamicResource PbTextBrush}"
+                                    <TextBlock Text="{Binding Value}" FontSize="44" FontFamily="{DynamicResource PbDisplayFontFamily}" MaxWidth="320" Foreground="{DynamicResource PbTextBrush}"
                                                TextWrapping="Wrap" />
                                 </StackPanel>
                             </StackPanel>

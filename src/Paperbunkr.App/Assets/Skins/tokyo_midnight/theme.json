@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.tokyo_midnight",
   "name": "Tokyo Midnight",
   "base": {
@@ -63,6 +63,34 @@
             "scale": 1
           }
         ]
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "terminal",
+        "stage": "cabinet",
+        "dialog": "neon"
+      },
+      "cover": {
+        "frame": "neon"
+      },
+      "grid": {
+        "columns": 7
+      },
+      "icon": {
+        "weight": 2.0
+      },
+      "motion": {
+        "character": "slam"
+      },
+      "ambient": {
+        "kind": "drizzle"
+      },
+      "ring": {
+        "style": "glow"
+      },
+      "progress": {
+        "form": "segmented"
       }
     }
   },
@@ -215,6 +243,34 @@
               "background": "#D63A82"
             }
           }
+        }
+      },
+      "personality": {
+        "chrome": {
+          "header": "ruled",
+          "stage": "drawing",
+          "dialog": "sheet"
+        },
+        "cover": {
+          "frame": "dashed-marks"
+        },
+        "grid": {
+          "columns": 7
+        },
+        "icon": {
+          "weight": 1.75
+        },
+        "motion": {
+          "character": "slam"
+        },
+        "ambient": {
+          "kind": "dots"
+        },
+        "ring": {
+          "style": "outline"
+        },
+        "progress": {
+          "form": "segmented"
         }
       }
     }

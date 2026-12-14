@@ -11,9 +11,6 @@
     </UserControl.Styles>
 
     <StackPanel Spacing="14" Width="420">
-        <TextBlock Classes="dialogTitle" Text="Which profiles should this run use?"
-                   TextWrapping="Wrap" />
-
         <ItemsControl ItemsSource="{Binding Profiles}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -22,12 +19,15 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ProfileSelectRowViewModel">
-                    <CheckBox IsChecked="{Binding IsSelected}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                    </CheckBox>
+                    <Border Classes="card" Padding="12,10">
+                        <CheckBox IsChecked="{Binding IsSelected}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                                <TextBlock Grid.Column="0" Classes="pbTextBody" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding ModeText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="pbTextMeta" Text="{Binding PathText}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </CheckBox>
+                    </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -35,7 +35,7 @@
         <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
 
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Classes="secondary" Content="Cancel" Command="{Binding CancelCommand}" />
             <Button Content="Run" Classes="primary" Command="{Binding RunCommand}" />
         </StackPanel>
     </StackPanel>

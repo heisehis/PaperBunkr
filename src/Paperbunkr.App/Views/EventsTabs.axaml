@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:models="using:Paperbunkr.App.Models"
+             x:Class="Paperbunkr.App.Views.EventsTabs"
+             x:DataType="vm:ContinuityScreenViewModel" ClipToBounds="False">
+    <Border Padding="24,0" Margin="0,8,0,0" ClipToBounds="False" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+            <WrapPanel Grid.Column="1" IsVisible="{Binding ShowOrderTools}" VerticalAlignment="Center">
+                <Button Classes="filterChip" Classes.on="{Binding EventPage.IsAllFilter}" Content="{Binding EventPage.AllFilterLabel}" Margin="0,4,4,4"
+                        Command="{Binding EventPage.SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.All}" />
+                <Button Classes="filterChip" Classes.on="{Binding EventPage.IsCoreFilter}" Content="{Binding EventPage.CoreFilterLabel}" Margin="0,4,4,4"
+                        Command="{Binding EventPage.SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.Core}" />
+                <Button Classes="filterChip" Classes.on="{Binding EventPage.IsHideOptionalFilter}" Content="Hide optional" Margin="0,4,4,4"
+                        Command="{Binding EventPage.SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.HideOptional}" />
+                <Button Classes="filterChip" Classes.on="{Binding EventPage.IsUnreadFilter}" Content="{Binding EventPage.UnreadFilterLabel}" Margin="0,4,4,4"
+                        Command="{Binding EventPage.SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.Unread}" />
+                <Button Classes="filterChip" Classes.on="{Binding EventPage.IsNeedsReviewFilter}" Content="{Binding EventPage.NeedsReviewFilterLabel}" Margin="0,4,4,4" IsVisible="{Binding EventPage.HasRoleSuggestions}"
+                        Command="{Binding EventPage.SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.NeedsReview}" />
+            </WrapPanel>
+            <Border Grid.Column="2" Classes="segGroup" VerticalAlignment="Center" IsVisible="{Binding ShowOrderTools}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="segItem" Classes.active="{Binding EventPage.IsCoversLayout}" Content="Covers" Command="{Binding EventPage.SetLayoutCommand}" CommandParameter="Covers" />
+                    <Button Classes="segItem" Classes.active="{Binding EventPage.IsBeatsLayout}" Content="Beats" Command="{Binding EventPage.SetLayoutCommand}" CommandParameter="Beats" />
+                    <Button Classes="segItem" Classes.active="{Binding EventPage.IsRowsLayout}" Content="Rows" Command="{Binding EventPage.SetLayoutCommand}" CommandParameter="Rows" />
+                </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="20" IsVisible="{Binding IsEventSelected}">
+                <Button Classes="tab" Classes.active="{Binding IsOverviewView}" Content="Reading order" Command="{Binding ShowTabCommand}" CommandParameter="order" />
+                <Button Classes="tab" Classes.active="{Binding IsMapView}" Content="Map" Command="{Binding ShowTabCommand}" CommandParameter="map" />
+                <Button Classes="tab" Classes.active="{Binding IsTimelineView}" Content="Timeline" Command="{Binding ShowTabCommand}" CommandParameter="timeline" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="20" IsVisible="{Binding IsContinuitySelected}">
+                <Button Classes="tab" Classes.active="{Binding IsStoryTab}" Content="Story" Command="{Binding ShowTabCommand}" CommandParameter="story" />
+                <Button Classes="tab" Classes.active="{Binding IsSeriesTab}" Content="Series" Command="{Binding ShowTabCommand}" CommandParameter="series" />
+                <Button Classes="tab" Classes.active="{Binding IsMapView}" Content="Map" Command="{Binding ShowTabCommand}" CommandParameter="map" />
+                <Button Classes="tab" Classes.active="{Binding IsTimelineView}" Content="Timeline" Command="{Binding ShowTabCommand}" CommandParameter="timeline" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

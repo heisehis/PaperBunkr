@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
@@ -38,18 +38,38 @@
         <Style Selector="Button.menuRow">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
+        <Style Selector="Border.bulkField">
+            <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="BorderBrush" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
+                    <BrushTransition Property="Background" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.bulkField:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbTextFaintBrush}" />
+        </Style>
+        <Style Selector="Border.bulkField.staged">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="FormFlowItems"><pbc:FormFlowPanel Columns="3" MinColumnWidth="210" ColumnGap="12" RowGap="12" /></ItemsPanelTemplate>
         <DataTemplate x:Key="FieldRowTemplate" x:DataType="vm:BulkFieldViewModel">
-            <Grid ColumnDefinitions="Auto,160,*" Margin="0,0,0,10" IsVisible="{Binding IsRowVisible}">
-                <CheckBox Grid.Column="0" IsChecked="{Binding IsStaged}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <fi:SymbolIcon Symbol="{Binding IconGlyph}" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
-                </StackPanel>
+            <Border Classes="bulkField" Classes.staged="{Binding IsStaged}" IsVisible="{Binding IsRowShown}" pbc:FormFlowPanel.Span="{Binding IsTextKind, Converter={x:Static v:BulkSpanConverter.Instance}}">
+            <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+                <CheckBox Grid.Row="0" IsChecked="{Binding IsStaged}" HorizontalAlignment="Left">
+                    <TextBlock Classes="fieldLabel" Text="{Binding Label}" Margin="0" VerticalAlignment="Center" />
+                </CheckBox>
 
-                <Grid Grid.Column="2" ColumnDefinitions="*,Auto" IsVisible="{Binding IsTextKind}">
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" IsVisible="{Binding IsTextKind}">
                     <TextBox Grid.Column="0" Text="{Binding Value}" IsVisible="{Binding IsPlainTextKind}" />
                     <pbc:SuggestBox Grid.Column="0" Text="{Binding Value}" Suggestions="{Binding AutocompleteOptions}"
                                     IsVisible="{Binding HasAutocomplete}"
@@ -73,10 +93,10 @@
                     </Button>
                 </Grid>
 
-                <CheckBox Grid.Column="2" IsChecked="{Binding BoolValue}" IsVisible="{Binding IsBooleanKind}"
+                <CheckBox Grid.Row="1" IsChecked="{Binding BoolValue}" IsVisible="{Binding IsBooleanKind}"
                           Content="Yes" Foreground="{DynamicResource PbTextBrush}" FontSize="13" />
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsRatingKind}">
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsRatingKind}">
                     <Button AutomationProperties.Name="Rate 1 star" Classes="star" Classes.filled="{Binding Star1}" Command="{Binding SetStar1Command}"><fi:SymbolIcon Symbol="Star" /></Button>
                     <Button AutomationProperties.Name="Rate 2 stars" Classes="star" Classes.filled="{Binding Star2}" Command="{Binding SetStar2Command}"><fi:SymbolIcon Symbol="Star" /></Button>
                     <Button AutomationProperties.Name="Rate 3 stars" Classes="star" Classes.filled="{Binding Star3}" Command="{Binding SetStar3Command}"><fi:SymbolIcon Symbol="Star" /></Button>
@@ -84,7 +104,7 @@
                     <Button AutomationProperties.Name="Rate 5 stars" Classes="star" Classes.filled="{Binding Star5}" Command="{Binding SetStar5Command}"><fi:SymbolIcon Symbol="Star" /></Button>
                 </StackPanel>
 
-                <Button x:Name="EnumPickerButton" Grid.Column="2" Classes="secondary" Content="{Binding Value}" HorizontalAlignment="Left"
+                <Button x:Name="EnumPickerButton" Grid.Row="1" Classes="secondary" Content="{Binding Value}" HorizontalAlignment="Left"
                         IsVisible="{Binding IsEnumKind}">
                     <Button.Flyout>
                         <Flyout Placement="Bottom">
@@ -103,49 +123,69 @@
                     </Button.Flyout>
                 </Button>
 
-                <TextBox Grid.Column="2" HorizontalAlignment="Left" Width="160" Text="{Binding Value}"
+                <TextBox Grid.Row="1" HorizontalAlignment="Left" Width="160" Text="{Binding Value}"
                          IsVisible="{Binding IsNumericSpinnerKind}"
                          beh:TextSpinner.Enabled="{Binding IsNumericSpinnerKind}" beh:TextSpinner.ClampTyped="True"
                          beh:TextSpinner.Minimum="{Binding NumericMin}" beh:TextSpinner.Maximum="{Binding NumericMax}" />
-                <TextBox Grid.Column="2" HorizontalAlignment="Left" Width="160" Text="{Binding Value}"
+                <TextBox Grid.Row="1" HorizontalAlignment="Left" Width="160" Text="{Binding Value}"
                          IsVisible="{Binding IsNumericTextKind}"
                          beh:TextSpinner.Enabled="{Binding IsNumericTextKind}" />
             </Grid>
+            </Border>
         </DataTemplate>
     </UserControl.Resources>
 
-    <Border Width="900" MaxHeight="780" Classes="floatingPanel">
+    <pbc:DialogCard Title="EDIT ISSUES" Size="XLarge" IsBodyScrollable="False" Classes="longbox"
+                    CloseCommand="{Binding CancelCommand}">
+        <pbc:DialogCard.FooterStart>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="BulkEditorPluginsButton" Classes="ghost"
+                        Command="{Binding ToggleEditorPluginMenuCommand}"
+                        IsVisible="{Binding HasEditorPluginCommands}" ToolTip.Tip="Plugin commands">
+                    <TextBlock Text="Plugins" />
+                </Button>
+                <TextBlock Classes="pbTextMeta" Text="{Binding ChangeText}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PbTextMutedBrush}" />
+                <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearStagedCommand}" IsVisible="{Binding HasChanges}" />
+            </StackPanel>
+        </pbc:DialogCard.FooterStart>
+        <pbc:DialogCard.Footer>
+            <StackPanel>
+                <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Classes="primary" Content="{Binding ApplyLabel}" Command="{Binding SaveCommand}" IsEnabled="{Binding HasChanges}"
+                        AutomationProperties.AutomationId="BulkIssuePropertiesApply" />
+            </StackPanel>
+        </pbc:DialogCard.Footer>
         <DockPanel LastChildFill="True">
 
-            <Grid DockPanel.Dock="Top" Margin="24,20,24,16" ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Bottom">
-                    <TextBlock Classes="pbTextHeading" Text="Edit Issues" />
-                    <TextBlock Text="{Binding HeaderLabel}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,4,0,0" />
-                    <TextBlock Text="Only checked fields are applied - leave a field unchecked to keep every issue's own value."
-                               FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,4,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
-                    <Button x:Name="BulkEditorPluginsButton" Classes="ghost"
-                            Command="{Binding ToggleEditorPluginMenuCommand}"
-                            IsVisible="{Binding HasEditorPluginCommands}" ToolTip.Tip="Plugin commands">
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12" Spacing="2">
+                <TextBlock Classes="pbTextBody" Text="{Binding HeaderLabel}" />
+                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" Text="Tick a field to change it on every selected issue. Unticked fields keep each issue's own value." />
+            </StackPanel>
+
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,260" ColumnSpacing="12" Margin="0,0,0,12">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
+                    <Button Classes="tab" Classes.active="{Binding IsMainTab}" Command="{Binding ShowGroupCommand}" CommandParameter="main">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="Apps" />
-                            <TextBlock Text="Plugins" />
+                            <TextBlock Text="Main" />
+                            <Border Classes="pbChip" IsVisible="{Binding HasMainChanges}"><TextBlock Text="{Binding MainChangeCount}" /></Border>
                         </StackPanel>
                     </Button>
-                    <Button Classes="ghost" Command="{Binding CancelCommand}">
+                    <Button Classes="tab" Classes.active="{Binding IsArtistsTab}" Command="{Binding ShowGroupCommand}" CommandParameter="artists">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="DismissCircle" />
-                            <TextBlock Text="Cancel" />
+                            <TextBlock Text="Artists" />
+                            <Border Classes="pbChip" IsVisible="{Binding HasArtistsChanges}"><TextBlock Text="{Binding ArtistsChangeCount}" /></Border>
                         </StackPanel>
                     </Button>
-                    <Button Classes="primary" Command="{Binding SaveCommand}">
+                    <Button Classes="tab" Classes.active="{Binding IsPlotTab}" Command="{Binding ShowGroupCommand}" CommandParameter="plot">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="Save" Foreground="{DynamicResource PbBadgeTextBrush}" />
-                            <TextBlock Text="Apply" />
+                            <TextBlock Text="Plot &amp; notes" />
+                            <Border Classes="pbChip" IsVisible="{Binding HasPlotChanges}"><TextBlock Text="{Binding PlotChangeCount}" /></Border>
                         </StackPanel>
                     </Button>
                 </StackPanel>
+                <TextBox Grid.Column="2" Classes="searchBox" Text="{Binding FieldFilter}" PlaceholderText="Find a field…"
+                         AutomationProperties.Name="Find a field" />
             </Grid>
 
             <Popup DockPanel.Dock="Top" PlacementTarget="{Binding #BulkEditorPluginsButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
@@ -164,37 +204,27 @@
                 </Border>
             </Popup>
 
-            <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,24" />
+            <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,16" />
 
-            <ScrollViewer>
-                <StackPanel Margin="24,0,24,40" Spacing="20">
-
-                    <Border Classes="card">
-                        <StackPanel>
-                            <TextBlock Classes="cardCaption" Text="MAIN" />
-                            <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding MainFields}" ItemTemplate="{StaticResource FieldRowTemplate}" />
-                            <TextBlock Margin="0,0,0,4" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
-                                       IsVisible="{Binding HasSeriesAffected}"
-                                       Text="{Binding SeriesAffectedCount, StringFormat='{}{0} series will be affected.'}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Classes="card">
-                        <StackPanel>
-                            <TextBlock Classes="cardCaption" Text="ARTISTS" />
-                            <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding ArtistFields}" ItemTemplate="{StaticResource FieldRowTemplate}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Classes="card">
-                        <StackPanel>
-                            <TextBlock Classes="cardCaption" Text="PLOT &amp; NOTES" />
-                            <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding PlotNotesFields}" ItemTemplate="{StaticResource FieldRowTemplate}" />
-                        </StackPanel>
-                    </Border>
-
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,14,8" Spacing="16">
+                    <StackPanel IsVisible="{Binding ShowMainGroup}" Spacing="10">
+                        <TextBlock Classes="pbTextOverline" Text="MAIN" IsVisible="{Binding IsFiltering}" />
+                        <ItemsControl ItemsSource="{Binding MainFields}" ItemTemplate="{StaticResource FieldRowTemplate}" ItemsPanel="{StaticResource FormFlowItems}" />
+                        <TextBlock Classes="pbTextMeta" IsVisible="{Binding HasSeriesAffected}"
+                                   Text="{Binding SeriesAffectedCount, StringFormat='{}{0} series will be affected.'}" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding ShowArtistsGroup}" Spacing="10">
+                        <TextBlock Classes="pbTextOverline" Text="ARTISTS" IsVisible="{Binding IsFiltering}" />
+                        <ItemsControl ItemsSource="{Binding ArtistFields}" ItemTemplate="{StaticResource FieldRowTemplate}" ItemsPanel="{StaticResource FormFlowItems}" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding ShowPlotGroup}" Spacing="10">
+                        <TextBlock Classes="pbTextOverline" Text="PLOT &amp; NOTES" IsVisible="{Binding IsFiltering}" />
+                        <ItemsControl ItemsSource="{Binding PlotNotesFields}" ItemTemplate="{StaticResource FieldRowTemplate}" ItemsPanel="{StaticResource FormFlowItems}" />
+                    </StackPanel>
+                    <pbc:EmptyState Kind="Search" Title="No field matches" Reason="Try another word, or clear the search." IsVisible="{Binding NoFieldMatches}" />
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>
-    </Border>
+    </pbc:DialogCard>
 </UserControl>

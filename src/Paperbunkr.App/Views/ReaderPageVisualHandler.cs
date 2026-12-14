@@ -315,9 +315,7 @@ public sealed class ReaderPageVisualHandler : CompositionCustomVisualHandler
             foreach (var page in shadowedContinuous.Pages) DrawPageShadow(context, page.Rect);
         }
 
-        bool needsLease = NeedsPaint(colorFilter) || _transitionData is not null || _continuousGaps.Count > 0 || _continuousReveals.Count > 0
-            || _pagedData is { BookLook: true, SecondaryBitmap: not null };
-        using ISkiaSharpApiLease? lease = needsLease && context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is { } leaseFeature
+        using ISkiaSharpApiLease? lease = context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is { } leaseFeature
             ? leaseFeature.Lease()
             : null;
 
@@ -451,13 +449,13 @@ public sealed class ReaderPageVisualHandler : CompositionCustomVisualHandler
             var plan = ComputeDrawPlan(data.Bounds, pixelSize, data.Zoom, data.PanOffsetX, data.PanOffsetY, data.FitMode, data.FitOnlyIfOversized, data.RotationDegrees);
 
             DrawBitmap(context, data.Bitmap, pixelSize, plan, data.RotationDegrees, data.HighQuality, lease, colorFilter, alpha: 1.0,
-                skImageResolver: NeedsPaint(colorFilter) ? GetOrCreateSkImage : null);
+                skImageResolver: lease is not null ? GetOrCreateSkImage : null);
             return;
         }
 
         RenderSpread(context, data.Bounds, data.Bitmap, data.SecondaryBitmap, data.Zoom, data.PanOffsetX, data.PanOffsetY,
             data.FitMode, data.FitOnlyIfOversized, data.HighQuality, data.IsRightToLeft, lease, colorFilter, offset: default, alpha: 1.0,
-            skImageResolver: NeedsPaint(colorFilter) ? GetOrCreateSkImage : null, bookLook: data.BookLook, bookProgress: data.BookProgress);
+            skImageResolver: lease is not null ? GetOrCreateSkImage : null, bookLook: data.BookLook, bookProgress: data.BookProgress);
     }
 
     private static void DrawPagedShadowsOnly(ImmediateDrawingContext context, ReaderPageVisualData data)
@@ -1091,7 +1089,7 @@ public sealed class ReaderPageVisualHandler : CompositionCustomVisualHandler
 
     private void DrawOneContinuousBitmap(ImmediateDrawingContext context, Bitmap bitmap, Rect rect, BitmapInterpolationMode mode, ISkiaSharpApiLease? lease, SKColorFilter? colorFilter, double alpha = 1)
     {
-        if (lease is not null && (NeedsPaint(colorFilter) || alpha < 1))
+        if (lease is not null)
         {
             var pixelSize = bitmap.PixelSize;
             var skImage = GetOrCreateSkImage(bitmap);

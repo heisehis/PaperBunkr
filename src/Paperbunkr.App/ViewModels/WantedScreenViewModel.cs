@@ -66,6 +66,14 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
     {
         _openConnections = openConnections ?? (() => { });
         _createContext = createContext;
+        CatalogDownloads = new CatalogDownloadsViewModel(createContext);
+        CatalogDownloads.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CatalogDownloadsViewModel.HasRows))
+            {
+                OnPropertyChanged(nameof(ShowQueueEmpty));
+            }
+        };
         _searchNow = searchNow;
         _openSeries = openSeries;
         _openAcquisitionSettings = openAcquisitionSettings;
@@ -94,6 +102,10 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
     private WantedTab _activeTab = WantedTab.ThisWeek;
 
     public bool IsThisWeekTab => ActiveTab == WantedTab.ThisWeek;
+    public CatalogDownloadsViewModel CatalogDownloads { get; }
+
+    public bool ShowQueueEmpty => HasNoQueue && !CatalogDownloads.HasRows;
+
     public bool IsQueueTab => ActiveTab == WantedTab.Queue;
     public bool IsPullListTab => ActiveTab == WantedTab.PullList;
     public bool IsReleasesTab => ActiveTab == WantedTab.Releases;
@@ -108,19 +120,19 @@ public sealed partial class WantedScreenViewModel : ViewModelBase
 
     [ObservableProperty] private bool _hasDownloadClient;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(PrimaryActionText))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PrimaryActionText), nameof(StatusChipText))]
     private bool _isSearching;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(PrimaryActionText), nameof(PrimaryActionIcon), nameof(ShowDownloadHint))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PrimaryActionText), nameof(PrimaryActionIcon), nameof(ShowDownloadHint), nameof(IsStatusWarn))]
     private bool _hasDownloadService;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DownloadHintText))]
     private bool _isDownloadServiceConfigured;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowMetronCard), nameof(ShowThisWeekContent))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowMetronCard), nameof(ShowThisWeekContent), nameof(StatusChipText), nameof(IsStatusBad), nameof(IsStatusWarn))]
     private bool _hasReleaseSource = true;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowDownloadHint))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowDownloadHint), nameof(IsStatusWarn))]
     private bool _downloadHintDismissed = true;
 
     public bool ShowDownloadHint => !HasDownloadService && !DownloadHintDismissed;

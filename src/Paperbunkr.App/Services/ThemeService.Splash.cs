@@ -87,5 +87,15 @@ public partial class ThemeService
     }
 
     private static SplashPalette? PaletteFor(ResolvedTheme? theme) =>
-        theme is null ? null : SplashPalette.FromTheme(LegacyThemeAdapter.FromResolved(theme));
+        theme is null ? null : SplashPalette.FromTheme(LegacyThemeAdapter.FromResolved(theme)) is { } palette ? palette with { Effect = EffectFor(ThemePersonality.FromResolved(theme)) } : null;
+
+    public static string EffectFor(ThemePersonality personality) => personality.Stage switch
+    {
+        "front-page" => "ticker",
+        "cabinet" => "arcade",
+        "drawing" => "compass",
+        "terminal" => "rain",
+        "panel" => "speed",
+        _ => "dots",
+    };
 }

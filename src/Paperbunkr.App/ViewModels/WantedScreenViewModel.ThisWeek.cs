@@ -19,6 +19,8 @@ public sealed class OrderRowViewModel
     public required string Title { get; init; }
     public string? Publisher { get; init; }
     public required string OrderByText { get; init; }
+    public RemoteCoverSource Cover { get; init; } = new(null);
+    public bool IsToday { get; init; }
 }
 
 public sealed class ArrivedRowViewModel
@@ -82,6 +84,7 @@ public sealed partial class WantedScreenViewModel
         ThisWeekNumberOnesMeta = digest.NewNumberOnes.Count == 1 ? "1 new series" : $"{digest.NewNumberOnes.Count} new series";
         ThisWeekArrivedMeta = digest.Arrived.Count == 1 ? "1 issue" : $"{digest.Arrived.Count} issues";
         _orderBy = digest.OrderBy;
+        BuildStage(context, digest, today);
 
         string signature = string.Join("|",
             string.Join(",", digest.PullList.Select(d => $"{d.Release.Id}:{d.IsRequested}:{d.IsFollowed}")),
@@ -102,6 +105,8 @@ public sealed partial class WantedScreenViewModel
                 Title = $"{d.Release.SeriesName} #{d.Release.IssueNumber}",
                 Publisher = d.Series?.Publisher,
                 OrderByText = d.Release.FocDate is DateTime foc ? (foc.Date == today.Date ? "Order today" : $"Order by {foc.ToString("ddd MMM d", culture)}") : string.Empty,
+                Cover = new RemoteCoverSource(d.Release.CoverImageUrl),
+                IsToday = d.Release.FocDate is DateTime due && due.Date == today.Date,
             }));
             Fill(ThisWeekArrived, digest.Arrived.Select(w => new ArrivedRowViewModel
             {

@@ -320,6 +320,7 @@ public sealed class AsyncCoverImage
 
     private static void Paint(Image image, string stem, Bitmap? source)
     {
+        source = CoverArtFilterer.Filter(source);
         image.Transitions = null;
 
         bool fadeOn = CosmeticThumbnailSettings.FadeInThumbnails

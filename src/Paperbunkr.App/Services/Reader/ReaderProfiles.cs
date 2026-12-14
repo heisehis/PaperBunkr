@@ -52,6 +52,7 @@ public static class ReaderProfileOverlay
         if (profile.AutoLevels is { } autoLevels) copy.DefaultAutoLevels = autoLevels;
         if (profile.Sharpen is { } sharpen) copy.DefaultSharpen = sharpen;
         if (profile.AutoCrop is { } autoCrop) copy.AutoCropMargins = autoCrop;
+        if (profile.PageFrameStyle is { } frame) copy.ReaderPageFrameStyle = frame;
         return copy;
     }
 

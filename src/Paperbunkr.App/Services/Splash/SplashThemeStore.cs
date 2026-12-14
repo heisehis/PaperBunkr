@@ -111,6 +111,7 @@ public sealed class SplashThemeStore
         ["accentText"] = Hex(p.AccentText),
         ["accentSoft"] = Hex(p.AccentSoft),
         ["cornerRadius"] = p.CornerRadius,
+        ["effect"] = p.Effect,
     };
 
     private static SplashPalette? Read(JsonNode? node)
@@ -124,7 +125,8 @@ public sealed class SplashThemeStore
         return new SplashPalette(
             o["isLight"]?.GetValue<bool>() ?? false,
             C("surface"), C("text"), C("textMuted"), C("textFaint"), C("border"), C("accent"), C("accentText"), C("accentSoft"),
-            o["cornerRadius"]?.GetValue<double>() ?? 14);
+            o["cornerRadius"]?.GetValue<double>() ?? 14,
+            o["effect"]?.GetValue<string>() ?? "dots");
     }
 
     private static string Hex(Color c) => string.Create(CultureInfo.InvariantCulture, $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}");

@@ -37,7 +37,7 @@ public interface IComicVineClient
     Task<IReadOnlyList<ComicVineIssue>> GetVolumeIssuesAsync(int volumeId, CancellationToken cancellationToken);
 }
 
-public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIssueFirstSeriesSearch, IPullListSource, Scraping.IStoryArcSource
+public sealed class ComicVineClient : IEntityProfileSource, IEntityCatalogSource, IComicProvider, IIssueFirstSeriesSearch, IPullListSource, Scraping.IStoryArcSource
 {
     private const string BaseUrl = "https://comicvine.gamespot.com/api";
     private const int PageSize = 100;
@@ -183,14 +183,69 @@ public sealed class ComicVineClient : IEntityProfileSource, IComicProvider, IIss
 
         try
         {
-            var root = await GetAsync(Url($"{resource.Resource}/{resource.Prefix}-{id}", "field_list=name,image,deck,aliases"), cancellationToken).ConfigureAwait(false);
-            return EntityProfileParser.FromComicVine(root);
+            var root = await GetAsync(Url($"{resource.Resource}/{resource.Prefix}-{id}", $"field_list={ProfileFields(kind)}"), cancellationToken).ConfigureAwait(false);
+            var profile = EntityProfileParser.FromComicVine(root);
+            if (profile?.FirstIssueId is not int first)
+            {
+                return profile;
+            }
+
+            var issue = await GetAsync(Url($"issue/4000-{first}", "field_list=volume,cover_date,issue_number"), cancellationToken).ConfigureAwait(false);
+            return EntityProfileParser.DebutFromComicVine(issue) is { } debut
+                ? profile with { Facts = (profile.Facts ?? Array.Empty<ProfileFact>()).Append(debut).ToList() }
+                : profile;
         }
         catch (ComicVineException ex) when (ex.ApiStatusCode == 101 ||
             ex.InnerException is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound })
         {
             return null;
         }
+    }
+
+    private (int Id, List<int> Ids)? _locationCredits;
+
+    private static string ProfileFields(Paperbunkr.Data.Entities.ComicMetadataEntityKind kind) => "name,image,deck,aliases,site_detail_url" + kind switch
+    {
+        Paperbunkr.Data.Entities.ComicMetadataEntityKind.Character => ",real_name,origin,powers,creators,teams,character_friends,character_enemies,first_appeared_in_issue,birth",
+        Paperbunkr.Data.Entities.ComicMetadataEntityKind.Team => ",characters,first_appeared_in_issue",
+        Paperbunkr.Data.Entities.ComicMetadataEntityKind.Creator => ",birth",
+        Paperbunkr.Data.Entities.ComicMetadataEntityKind.Location => ",first_appeared_in_issue",
+        _ => string.Empty,
+    };
+
+    public async Task<CatalogPage> GetEntityIssuesAsync(Paperbunkr.Data.Entities.ComicMetadataEntityKind kind, string externalId, string? page, CancellationToken cancellationToken)
+    {
+        var empty = new CatalogPage(Array.Empty<CatalogItem>(), 0, null);
+        if (kind != Paperbunkr.Data.Entities.ComicMetadataEntityKind.Location || !int.TryParse(externalId, out int id))
+        {
+            return empty;
+        }
+
+        if (_locationCredits is not { } cached || cached.Id != id)
+        {
+            var root = await GetAsync(Url($"location/4020-{id}", "field_list=issue_credits"), cancellationToken).ConfigureAwait(false);
+            _locationCredits = cached = (id, ((root["results"]?["issue_credits"] as JsonArray) ?? new JsonArray())
+                .Select(n => int.TryParse(n?["id"]?.ToString(), out int issue) ? issue : 0).Where(i => i > 0).Distinct().ToList());
+        }
+
+        var ids = cached.Ids;
+        int offset = int.TryParse(page, out int from) ? from : 0;
+        var batch = ids.Skip(offset).Take(PageSize).ToList();
+        if (batch.Count == 0)
+        {
+            return empty with { Total = ids.Count };
+        }
+
+        var wanted = batch.ToHashSet();
+        var found = await GetAsync(Url("issues", $"filter=id:{string.Join("|", batch)}&field_list={IssueFields}&limit={PageSize}"), cancellationToken).ConfigureAwait(false);
+        var items = ((found["results"] as JsonArray) ?? new JsonArray())
+            .OfType<JsonObject>()
+            .Select(o => (Issue: ParseIssue(o), Series: o["volume"]?["name"]?.GetValue<string>()))
+            .Where(p => p.Issue is not null && wanted.Contains(p.Issue.Id))
+            .Select(p => new CatalogItem(p.Issue!.Id, p.Issue.VolumeId, p.Series ?? string.Empty, null, p.Issue.IssueNumber, p.Issue.CoverDate, p.Issue.StoreDate, p.Issue.ImageUrl))
+            .ToList();
+        int next = offset + batch.Count;
+        return new CatalogPage(items, ids.Count, next < ids.Count ? next.ToString() : null);
     }
 
     public async Task<ComicVineVolume?> GetVolumeAsync(int volumeId, CancellationToken cancellationToken)

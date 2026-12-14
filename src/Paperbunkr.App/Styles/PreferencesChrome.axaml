@@ -1,0 +1,47 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pref="using:Paperbunkr.App.Views.Preferences">
+
+    <Style Selector="pref|SettingsGroup">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <StackPanel />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="Margin" Value="0,0,0,16" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Classes="card" Padding="0" ClipToBounds="True" x:Name="PART_Card">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="18,14,18,6">
+                            <StackPanel Spacing="1" VerticalAlignment="Center" RenderTransform="skewY(-24deg)">
+                                <Border Width="12" Height="4" Background="{DynamicResource PbAccentBrush}" />
+                                <Border Width="12" Height="5" Background="{DynamicResource PbBadgeBrush}" />
+                                <Border Width="12" Height="4" Background="{DynamicResource PbAccentBrush}" />
+                            </StackPanel>
+                            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource PbAccentBrush}" VerticalAlignment="Center"
+                                    IsVisible="{TemplateBinding Step, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Classes="pbTextBody" Text="{TemplateBinding Step}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PbButtonPrimaryForeground}" />
+                            </Border>
+                            <TextBlock Classes="pbTextSection" Text="{TemplateBinding Header}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="pref|SettingsGroup.searchPulse /template/ Border#PART_Card">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+
+    <Style Selector="pref|SettingsRow.searchPulse > Border">
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+    </Style>
+
+    <Style Selector="pref|SettingsRow">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+</Styles>

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "legacy.windows_11",
   "name": "Windows 11",
   "base": {
@@ -56,6 +56,34 @@
     },
     "settings": {
       "windowBackdrop": "Mica"
+    },
+    "personality": {
+      "chrome": {
+        "header": "flat",
+        "stage": "flat",
+        "dialog": "frosted"
+      },
+      "cover": {
+        "frame": "bare"
+      },
+      "grid": {
+        "columns": 8
+      },
+      "icon": {
+        "weight": 1.5
+      },
+      "motion": {
+        "character": "linear"
+      },
+      "ambient": {
+        "kind": "none"
+      },
+      "ring": {
+        "style": "double"
+      },
+      "progress": {
+        "form": "smooth"
+      }
     }
   },
   "variants": {

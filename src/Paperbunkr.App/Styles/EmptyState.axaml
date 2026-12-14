@@ -1,0 +1,49 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Paperbunkr.App.Controls">
+
+    <Styles.Resources>
+        <ControlTheme x:Key="{x:Type controls:EmptyState}" TargetType="controls:EmptyState">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel Spacing="6" MaxWidth="320" HorizontalAlignment="Center" Margin="0,16">
+                        <controls:EmptyIllustration Kind="{TemplateBinding Kind}" HorizontalAlignment="Center" />
+                        <TextBlock Classes="pbTextSection" Text="{TemplateBinding Title}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                   IsVisible="{TemplateBinding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="pbTextMeta" Text="{TemplateBinding Reason}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                   IsVisible="{TemplateBinding Reason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <Button Classes="primary" Content="{TemplateBinding ActionText}" Command="{TemplateBinding ActionCommand}"
+                                HorizontalAlignment="Center" Margin="0,8,0,0"
+                                IsVisible="{TemplateBinding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <Style Selector="Border.skeleton">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+    </Style>
+    <Style Selector="Border.skeletonLine">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Height" Value="8" />
+    </Style>
+    <Style Selector="Window:not(.motionReduced) Border.skeleton, Window:not(.motionReduced) Border.skeletonLine">
+        <Style.Animations>
+            <Animation Duration="0:0:1.4" IterationCount="Infinite">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0.55" />
+                </KeyFrame>
+                <KeyFrame Cue="50%">
+                    <Setter Property="Opacity" Value="1" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="0.55" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+</Styles>

@@ -195,6 +195,7 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         ITrackerAutoSyncService? trackerAutoSync = null,
         ListLayoutService? listLayoutService = null)
     {
+        _tileScaleSubscription = Services.TileScale.Subscribe(this, () => Avalonia.Threading.Dispatcher.UIThread.Post(RaiseTileSizes));
         _trackerAutoSync = trackerAutoSync ?? NoOpTrackerAutoSyncService.Instance;
         _activity = activity ?? new ActivityService();
         _enqueueMetadataWriteBack = enqueueMetadataWriteBack ?? ((_, _) => { });
@@ -685,6 +686,8 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
 
     public bool HasCollections => Collections.Count > 0;
 
+    public bool ShowChipsRow => HasCollections || ShowSearchScopeChip;
+
     public BulkObservableCollection<SeriesCardSample> Covers { get; }
 
     public event Action<int>? ScrollToIndexRequested;
@@ -1142,6 +1145,10 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         OnPropertyChanged(nameof(ShowClearChip));
         OnPropertyChanged(nameof(ShowContinueStrip));
         OnPropertyChanged(nameof(HasCollections));
+        OnPropertyChanged(nameof(ShowChipsRow));
+        RaiseFilterCount();
+        RaiseShelf();
+        OnPropertyChanged(nameof(ShelfCaption));
     }
 
     private void RebuildView(ViewTrigger trigger = ViewTrigger.Full)
@@ -2168,14 +2175,25 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         OnPropertyChanged(nameof(IsLensUnreadEmpty));
         OnPropertyChanged(nameof(IsLensReadEmpty));
         OnPropertyChanged(nameof(ResultSummary));
+        RaiseFilterCount();
+        RaiseShelf();
+        OnPropertyChanged(nameof(ShelfCaption));
     }
 
     internal const int ContinueStripLimit = 6;
 
+    internal const int ContinueQueueLimit = 3;
+
     public BulkObservableCollection<SeriesCardSample> ContinueStrip { get; } = new();
 
+    public SeriesCardSample? ContinueHero => ContinueStrip.FirstOrDefault(c => c.SeriesId == _stageSeriesId) ?? ContinueStrip.FirstOrDefault();
+
+    public IReadOnlyList<SeriesCardSample> ContinueQueue => ContinueStrip.Where(c => !ReferenceEquals(c, ContinueHero)).Take(ContinueQueueLimit).ToList();
+
+    public bool HasContinueQueue => ContinueStrip.Count > 1;
+
     public bool ShowContinueStrip =>
-        ContinueStrip.Count > 0 && ActiveLens == LibraryLens.All && !HasActiveFilters && IsAllSeriesActive
+        !IsStageHidden && ContinueStrip.Count > 0 && ActiveLens == LibraryLens.All && !HasActiveFilters && IsAllSeriesActive
         && string.IsNullOrWhiteSpace(SearchQuery) && !IsCollectionView;
 
     private void RefreshContinueStrip()
@@ -2192,6 +2210,10 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         if (!cards.SequenceEqual(ContinueStrip))
         {
             ContinueStrip.ReplaceAll(cards);
+            OnPropertyChanged(nameof(ContinueHero));
+            OnPropertyChanged(nameof(ContinueQueue));
+            OnPropertyChanged(nameof(HasContinueQueue));
+            OnPropertyChanged(nameof(HeroTimeLeft));
         }
 
         OnPropertyChanged(nameof(ShowContinueStrip));
@@ -2346,6 +2368,9 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         OnPropertyChanged(nameof(IsSourceChipOpen));
         OnPropertyChanged(nameof(IsAddToListOpen));
         OnPropertyChanged(nameof(IsWorkspaceOpen));
+        OnPropertyChanged(nameof(IsFiltersOpen));
+        OnPropertyChanged(nameof(IsAddMenuOpen));
+        OnPropertyChanged(nameof(IsMoreOpen));
     }
 
     [RelayCommand]
@@ -2645,7 +2670,14 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
     [RelayCommand]
     private async Task ResyncSeriesFromFile()
     {
-        if (IsResyncingSeries)
+        if (IsResyncingSeries || _dialogs is null)
+        {
+            return;
+        }
+
+        if (!await _dialogs.ConfirmAsync(
+                "Paperbunkr will check the details stored inside every file. An issue whose file names a different series is moved to that series, which can undo changes you made by hand.",
+                title: "Re-read series from files?", confirmLabel: "Re-read series"))
         {
             return;
         }
@@ -2676,14 +2708,17 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         }
     }
 
-    public async Task ImportDroppedPathsAsync(IReadOnlyList<string> paths)
+    public Task ImportDroppedPathsAsync(IReadOnlyList<string> paths) =>
+        DragDropImportEnabled ? ImportPathsAsync(paths, "Importing dropped files") : Task.CompletedTask;
+
+    internal async Task ImportPathsAsync(IReadOnlyList<string> paths, string jobName)
     {
-        if (paths.Count == 0 || !DragDropImportEnabled)
+        if (paths.Count == 0)
         {
             return;
         }
 
-        using var job = _activity.StartJob(ActivityJobKind.Import, "Importing dropped files");
+        using var job = _activity.StartJob(ActivityJobKind.Import, jobName);
         var result = await new DragImportService(previewReadingLists: RequestReadingListImportReview is not null).ImportAsync(paths);
         if (result.PendingReadingLists is { } pending && RequestReadingListImportReview is not null) await RequestReadingListImportReview(pending);
         ReloadAfterChange();
@@ -2791,6 +2826,7 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         OnPropertyChanged(nameof(IsGroupNonDefault));
         OnPropertyChanged(nameof(HasVisibleChips));
         OnPropertyChanged(nameof(ShowSearchScopeChip));
+        OnPropertyChanged(nameof(ShowChipsRow));
         OnPropertyChanged(nameof(SearchScopeChipLabel));
         OnPropertyChanged(nameof(ShowEmptyState));
         OnPropertyChanged(nameof(EmptyStateMessage));
@@ -3219,6 +3255,7 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
         using var context = PaperbunkrDb.CreateContext(includeRemote: true);
         int marked = 0;
         var seriesIds = new HashSet<int>();
+        var before = new Dictionary<int, int?>();
         foreach (int issueId in issueIds)
         {
             var issue = context.Issues.Find(issueId);
@@ -3227,17 +3264,19 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
                 continue;
             }
 
+            before[issue.Id] = issue.LastPageRead;
             IssueReadStateResolver.MarkAsRead(issue);
             seriesIds.Add(issue.SeriesId);
             marked++;
         }
 
         context.SaveChanges();
+        bool offered = OfferUndoRead(before, seriesIds);
         ReloadAfterChange();
 
         _ = _trackerAutoSync.OnIssuesMarkedReadAsync(seriesIds);
 
-        if (marked > 1)
+        if (marked > 1 && !offered)
         {
             _showToast("Marked as read", $"Marked {marked} issues as read.");
         }
@@ -3984,11 +4023,20 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
     partial void OnIsLibraryPreviewPanelVisibleChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowPreviewPanelColumn));
+        MarkPreviewed();
         SaveLibrarySettings();
     }
 
     [RelayCommand]
-    private void ToggleLibraryPreviewPanel() => IsLibraryPreviewPanelVisible = !IsLibraryPreviewPanelVisible;
+    private void ToggleLibraryPreviewPanel()
+    {
+        if (!IsLibraryPreviewPanelVisible && IsSeriesGranularity && PreviewSeries is null)
+        {
+            PreviewSeries = ContinueHero ?? Covers.FirstOrDefault();
+        }
+
+        IsLibraryPreviewPanelVisible = !IsLibraryPreviewPanelVisible;
+    }
 
     [ObservableProperty]
     private double _libraryPreviewPanelWidth = 320;
@@ -4361,17 +4409,33 @@ public partial class LibraryScreenViewModel : ViewModelBase, IContextMenuProvide
 
     private const double PosterTitleHideThreshold = 108;
 
-    public double PosterCardWidth => 150 * GridDensity;
+    private double EffectiveDensity => GridDensity * Services.TileScale.Factor;
 
-    public double PosterCoverHeight => 216 * GridDensity;
+    private void RaiseTileSizes()
+    {
+        OnPropertyChanged(nameof(PosterCardWidth));
+        OnPropertyChanged(nameof(PosterCoverHeight));
+        OnPropertyChanged(nameof(PosterCardHeight));
+        OnPropertyChanged(nameof(EffectiveShowTileTitles));
+        OnPropertyChanged(nameof(TilesThumbWidth));
+        OnPropertyChanged(nameof(TilesThumbHeight));
+        OnPropertyChanged(nameof(TilesCardWidth));
+        OnPropertyChanged(nameof(TilesCardHeight));
+    }
+
+    private IDisposable? _tileScaleSubscription;
+
+    public double PosterCardWidth => 150 * EffectiveDensity;
+
+    public double PosterCoverHeight => 216 * EffectiveDensity;
 
     public double PosterCardHeight => PosterCoverHeight + PosterCoverGutterVertical + (EffectiveShowTileTitles ? PosterTitleRowHeight : 0);
 
     private const double TilesRingGutterTotal = 8;
 
-    public double TilesThumbWidth => 48 * GridDensity;
-    public double TilesThumbHeight => 68 * GridDensity;
-    public double TilesCardWidth => (260 * GridDensity) + TilesRingGutterTotal;
+    public double TilesThumbWidth => 48 * EffectiveDensity;
+    public double TilesThumbHeight => 68 * EffectiveDensity;
+    public double TilesCardWidth => (260 * EffectiveDensity) + TilesRingGutterTotal;
 
     public double TilesCardHeight => TilesThumbHeight + 18 + TilesRingGutterTotal;
 

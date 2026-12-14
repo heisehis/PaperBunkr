@@ -9,6 +9,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="460" d:DesignHeight="560"
              xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:views="using:Paperbunkr.App.Views"
              x:Class="Paperbunkr.App.Views.NewReadingListOverlay"
              x:DataType="vm:NewReadingListViewModel">
 
@@ -38,9 +39,37 @@
             <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         </Style>
+        <Style Selector="Border.methodArt">
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+            <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ItemsControl.fanArt > ContentPresenter:nth-child(1) Border.methodArt"><Setter Property="RenderTransform" Value="translate(-12px, 0px) rotate(-8deg)" /></Style>
+        <Style Selector="ItemsControl.fanArt > ContentPresenter:nth-child(3) Border.methodArt"><Setter Property="RenderTransform" Value="translate(12px, 0px) rotate(8deg)" /></Style>
+        <Style Selector="Button.method:pointerover ItemsControl.fanArt > ContentPresenter:nth-child(1) Border.methodArt"><Setter Property="RenderTransform" Value="translate(-24px, 0px) rotate(-14deg)" /></Style>
+        <Style Selector="Button.method:pointerover ItemsControl.fanArt > ContentPresenter:nth-child(3) Border.methodArt"><Setter Property="RenderTransform" Value="translate(24px, 0px) rotate(14deg)" /></Style>
+        <Style Selector="Button.method:pointerover ItemsControl.fanArt > ContentPresenter:nth-child(2) Border.methodArt"><Setter Property="RenderTransform" Value="translate(0px, -4px)" /></Style>
+        <Style Selector="Button.drop">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbTextFaintBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.drop:pointerover /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
         <Style Selector="Border.methodIcon">
-            <Setter Property="Width" Value="32" />
-            <Setter Property="Height" Value="32" />
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
             <Setter Property="HorizontalAlignment" Value="Left" />
@@ -48,6 +77,16 @@
         </Style>
         <Style Selector="Button.method.active Border.methodIcon">
             <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
+        <Style Selector="Button.method:pointerover Border.methodIcon">
+            <Setter Property="RenderTransform" Value="translateY(-2px)" />
+        </Style>
+        <Style Selector="Border.methodIcon">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
         </Style>
     </UserControl.Styles>
 
@@ -60,41 +99,89 @@
 
             <StackPanel>
                 <TextBlock Classes="fieldLabel" Text="BUILD IT FROM…" />
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
-                    <Button Grid.Row="0" Grid.Column="0" Classes="method" Classes.active="{Binding IsBlankMethod}"
-                            Command="{Binding SelectMethodCommand}" CommandParameter="Blank">
-                        <StackPanel>
-                            <Border Classes="methodIcon"><fi:SymbolIcon Symbol="DocumentAdd" FontSize="{StaticResource PbIconSizeSm}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                            <TextBlock Text="Start blank" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                <UniformGrid Columns="4" ColumnSpacing="10">
+                    <Button Classes="method" Classes.active="{Binding IsBlankMethod}" Command="{Binding SelectMethodCommand}" CommandParameter="Blank" AutomationProperties.Name="Blank">
+                        <StackPanel Spacing="6">
+                            <Panel Height="68" Margin="0,0,0,2">
+                                <ItemsControl Classes="fanArt" ItemsSource="{Binding BlankCovers}" HorizontalAlignment="Center">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><Panel Width="86" Height="68" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Border Classes="methodArt" Width="44" Height="64" HorizontalAlignment="Left" Margin="21,2,0,0">
+                                                <Image views:AsyncCoverImage.SourceId="{Binding}" Stretch="UniformToFill" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Panel>
+                            <TextBlock Text="Blank" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
                             <TextBlock Text="Add issues yourself, one at a time." FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Row="0" Grid.Column="1" Classes="method" Classes.active="{Binding IsImportMethod}"
-                            Command="{Binding SelectMethodCommand}" CommandParameter="Import">
-                        <StackPanel>
-                            <Border Classes="methodIcon"><fi:SymbolIcon Symbol="ArrowImport" FontSize="{StaticResource PbIconSizeSm}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                            <TextBlock Text="Import a file" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                    <Button Classes="method" Classes.active="{Binding IsImportMethod}" Command="{Binding SelectMethodCommand}" CommandParameter="Import" AutomationProperties.Name="From a file">
+                        <StackPanel Spacing="6">
+                            <Panel Height="68" Margin="0,0,0,2">
+                                <ItemsControl Classes="fanArt" ItemsSource="{Binding ImportCovers}" HorizontalAlignment="Center">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><Panel Width="86" Height="68" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Border Classes="methodArt" Width="44" Height="64" HorizontalAlignment="Left" Margin="21,2,0,0">
+                                                <Image views:AsyncCoverImage.SourceId="{Binding}" Stretch="UniformToFill" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Panel>
+                            <TextBlock Text="From a file" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
                             <TextBlock Text="A .CBL or .CSV reading list." FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Row="1" Grid.Column="0" Classes="method" Classes.active="{Binding IsArcMethod}"
-                            Command="{Binding SelectMethodCommand}" CommandParameter="Arc">
-                        <StackPanel>
-                            <Border Classes="methodIcon"><fi:SymbolIcon Symbol="Globe" FontSize="{StaticResource PbIconSizeSm}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                            <TextBlock Text="A published story arc" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBlock Text="Search ComicVine, Metron &amp; reading-order sites; matched to your library." FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
+                    <Button Classes="method" Classes.active="{Binding IsArcMethod}" Command="{Binding SelectMethodCommand}" CommandParameter="Arc" AutomationProperties.Name="Story arc">
+                        <StackPanel Spacing="6">
+                            <Panel Height="68" Margin="0,0,0,2">
+                                <ItemsControl Classes="fanArt" ItemsSource="{Binding ArcCovers}" HorizontalAlignment="Center">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><Panel Width="86" Height="68" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Border Classes="methodArt" Width="44" Height="64" HorizontalAlignment="Left" Margin="21,2,0,0">
+                                                <Image views:AsyncCoverImage.SourceId="{Binding}" Stretch="UniformToFill" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Panel>
+                            <TextBlock Text="Story arc" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                            <TextBlock Text="Published orders, matched to your library." FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Row="1" Grid.Column="1" Classes="method" Classes.active="{Binding IsEventMethod}"
-                            Command="{Binding SelectMethodCommand}" CommandParameter="Event">
-                        <StackPanel>
-                            <Border Classes="methodIcon"><fi:SymbolIcon Symbol="BookOpen" FontSize="{StaticResource PbIconSizeSm}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                            <TextBlock Text="An existing story event" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBlock Text="Pull in every issue tied to one of your Story Events." FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
+                    <Button Classes="method" Classes.active="{Binding IsEventMethod}" Command="{Binding SelectMethodCommand}" CommandParameter="Event" AutomationProperties.Name="Story event">
+                        <StackPanel Spacing="6">
+                            <Panel Height="68" Margin="0,0,0,2">
+                                <ItemsControl Classes="fanArt" ItemsSource="{Binding EventCovers}" HorizontalAlignment="Center">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><Panel Width="86" Height="68" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Border Classes="methodArt" Width="44" Height="64" HorizontalAlignment="Left" Margin="21,2,0,0">
+                                                <Image views:AsyncCoverImage.SourceId="{Binding}" Stretch="UniformToFill" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Panel>
+                            <TextBlock Text="Story event" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                            <TextBlock Text="Every issue tied to one of your events." FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Button>
-                </Grid>
+                </UniformGrid>
             </StackPanel>
+
+            <Button Classes="drop" IsVisible="{Binding IsImportMethod}" Command="{Binding CreateCommand}" HorizontalAlignment="Stretch" AutomationProperties.Name="Choose a .CBL or .CSV file">
+                <StackPanel Spacing="4" HorizontalAlignment="Center" Margin="0,12">
+                    <fi:SymbolIcon Symbol="ArrowImport" FontSize="{StaticResource PbIconSizeLg}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Drop a .CBL or .CSV here, or click to choose" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Text="You will see every match before anything is saved." Classes="pbTextCaption" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Button>
 
             <StackPanel Spacing="8" IsVisible="{Binding IsArcMethod}">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
@@ -107,8 +194,14 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:ArcSearchResultRow">
                             <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                <Button Grid.Column="1" Classes="primary" Content="Use"
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <pbc:BrandMark Family="Service" Value="{Binding $parent[ItemsControl].((vm:NewReadingListViewModel)DataContext).ArcSourceMarkKey}" MarkSize="18" ShowText="False" VerticalAlignment="Center" />
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" Classes="pbTextBody" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Summary}" Classes="pbTextCaption" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="primary sm" Content="Use"
                                         Command="{Binding $parent[ItemsControl].((vm:NewReadingListViewModel)DataContext).UseArcCommand}"
                                         CommandParameter="{Binding}" />
                             </Grid>
@@ -119,10 +212,26 @@
 
             <StackPanel Spacing="6" IsVisible="{Binding IsEventMethod}">
                 <TextBlock Classes="fieldLabel" Text="STORY EVENT" />
-                <pbc:SuggestBox IsStrict="True" Suggestions="{Binding StoryEventNames}" Text="{Binding SelectedStoryEventText}"
-                                HorizontalAlignment="Stretch" Watermark="Pick an event…" />
-                <TextBlock Text="No story events yet." FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}"
-                           IsVisible="{Binding !StoryEventOptions.Count}" />
+                <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding StoryEventRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NewReadingListViewModel+StoryEventRow">
+                                <Button Classes="method" Classes.active="{Binding IsChosen}" MinHeight="0" Margin="0,0,0,6" Padding="12,8"
+                                        Command="{Binding $parent[ItemsControl].((vm:NewReadingListViewModel)DataContext).SelectEventRowCommand}" CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <fi:SymbolIcon Symbol="BookOpen" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding TypeLabel}" Classes="pbTextCaption" />
+                                        </StackPanel>
+                                        <fi:SymbolIcon Grid.Column="2" Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsChosen}" Foreground="{DynamicResource PbAccentBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Text="No story events yet." FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding !StoryEventOptions.Count}" />
             </StackPanel>
 
             <TextBlock Text="{Binding StatusMessage}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}"
@@ -132,7 +241,7 @@
         <controls:DialogCard.Footer>
             <StackPanel>
                 <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
-                <Button Classes="primary" Content="Create" Command="{Binding CreateCommand}" IsEnabled="{Binding CanCreate}" />
+                <Button Classes="primary" Content="{Binding CreateLabel}" Command="{Binding CreateCommand}" IsEnabled="{Binding CanCreate}" />
 
             </StackPanel>
         </controls:DialogCard.Footer>

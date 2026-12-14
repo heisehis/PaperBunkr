@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Paperbunkr.App.Controls;
 using Paperbunkr.App.ViewModels;
@@ -16,6 +17,14 @@ public partial class PullListView : UserControl
             && vm.BuildContextMenu(row) is { Count: > 0 } entries)
         {
             ContextMenuHost.ShowMenu(button, entries);
+        }
+    }
+
+    private void OnMenuButtonClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string name } && this.FindControl<Popup>(name) is { } popup)
+        {
+            popup.IsOpen = !popup.IsOpen;
         }
     }
 }

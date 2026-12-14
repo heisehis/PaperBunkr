@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             x:Class="Paperbunkr.App.Views.MangaDetailTabStrip"
+             ClipToBounds="False"
+             x:DataType="vm:MangaDetailScreenViewModel">
+
+    <StackPanel Orientation="Horizontal" Spacing="20">
+        <Button Classes="tab" Classes.active="{Binding IsChaptersTab}" Command="{Binding GoChaptersTabCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Chapters" VerticalAlignment="Center" />
+                <TextBlock Classes="pbTextCaption" Text="{Binding Chapters.Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <Button Classes="tab" Classes.active="{Binding IsRelatedTabActive}" Command="{Binding GoRelatedTabCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Related" VerticalAlignment="Center" />
+                <TextBlock Classes="pbTextCaption" Text="{Binding Tabs.Related.Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <Button Classes="tab" Classes.active="{Binding IsDetailsTabActive}" Command="{Binding GoDetailsTabCommand}" Content="Details" />
+        <Button Classes="tab" Classes.active="{Binding IsSourcesTabActive}" Command="{Binding GoSourcesTabCommand}" Content="Sources"
+                AutomationProperties.AutomationId="DetailTab_Sources" />
+        <Button Classes="tab" Classes.active="{Binding IsActivityTabActive}" Command="{Binding GoActivityTabCommand}" Content="Activity" />
+    </StackPanel>
+</UserControl>

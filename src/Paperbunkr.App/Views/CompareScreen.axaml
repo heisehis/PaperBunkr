@@ -11,53 +11,52 @@
 
     <Grid Background="{DynamicResource PbSurface1Brush}" RowDefinitions="Auto,*,Auto">
 
-        <Border Grid.Row="0" Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+        <Border Grid.Row="0" Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="16,12">
             <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <Button Grid.Column="0" Classes="clusterPill" Command="{Binding CloseCommand}" ToolTip.Tip="Back without changing anything (Esc)"
-                            AutomationProperties.Name="Back">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeXs}" />
-                            <TextBlock Text="Back" />
-                        </StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Button Grid.Column="0" Classes="iconButton" Command="{Binding CloseCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="Back without changing anything (Esc)" AutomationProperties.Name="Back">
+                        <fi:SymbolIcon Symbol="ArrowLeft" />
                     </Button>
-                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PbTextBrush}">
-                            <Run Text="A  " Foreground="{DynamicResource PbAccentTextBrush}" /><Run Text="{Binding TitleA}" />
-                        </TextBlock>
-                        <TextBlock FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PbTextBrush}">
-                            <Run Text="B  " Foreground="{DynamicResource PbAccentTextBrush}" /><Run Text="{Binding TitleB}" />
-                        </TextBlock>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                        <Button Classes="clusterPill" Content="Keep A" Command="{Binding KeepACommand}" ToolTip.Tip="Keep A and move B to the Recycle Bin (1)" />
-                        <Button Classes="clusterPill" Content="Keep B" Command="{Binding KeepBCommand}" ToolTip.Tip="Keep B and move A to the Recycle Bin (2)" />
-                        <Button Classes="clusterPill" Content="Not a duplicate" Command="{Binding NotADuplicateCommand}" ToolTip.Tip="Keep both and stop listing them as duplicates" />
+                    <Grid Grid.Column="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4" VerticalAlignment="Center">
+                        <Border Grid.Row="0" Grid.Column="0" Width="24" Height="20" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbAccentSoftBrush}">
+                            <TextBlock Text="A" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PbAccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="pbTextBody" Text="{Binding TitleA}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <Border Grid.Row="1" Grid.Column="0" Width="24" Height="20" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbAccentSoftBrush}">
+                            <TextBlock Text="B" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PbAccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="pbTextBody" Text="{Binding TitleB}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="primary" Content="Keep A (1)" Command="{Binding KeepACommand}" ToolTip.Tip="Keep A and move B to the Recycle Bin (1)" />
+                        <Button Classes="secondary" Content="Keep B (2)" Command="{Binding KeepBCommand}" ToolTip.Tip="Keep B and move A to the Recycle Bin (2)" />
+                        <Button Classes="ghost" Content="Not a duplicate" Command="{Binding NotADuplicateCommand}" ToolTip.Tip="Keep both and stop listing them as duplicates" />
                     </StackPanel>
                 </Grid>
                 <WrapPanel Orientation="Horizontal">
-                    <Button Classes="clusterPill" Command="{Binding ToggleModeCommand}" ToolTip.Tip="Switch between side by side and flicker (M)" Margin="0,0,8,4">
-                        <TextBlock Text="{Binding ModeLabel, StringFormat='Mode: {0}'}" />
-                    </Button>
-                    <Button Classes="clusterPill" Command="{Binding FlipCommand}" IsVisible="{Binding IsFlicker}" ToolTip.Tip="Show the other edition in the same place (Space)" Margin="0,0,8,4">
-                        <TextBlock Text="{Binding FlickerLabel, StringFormat='Showing {0} - flip (Space)'}" />
-                    </Button>
-                    <TextBlock Text="{Binding PageLabel}" FontFamily="Consolas,monospace" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,4"
-                               Foreground="{DynamicResource PbTextMutedBrush}" />
+                    <Border Classes="segGroup" Margin="0,0,12,4" ToolTip.Tip="Switch between side by side and flicker (M)">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="segItem" Classes.on="{Binding IsSideBySide}" Content="Side by side" Command="{Binding SetSideBySideCommand}" />
+                            <Button Classes="segItem" Classes.on="{Binding IsFlicker}" Content="Flicker" Command="{Binding SetFlickerCommand}" />
+                        </StackPanel>
+                    </Border>
+                    <Button Classes="secondary" Command="{Binding FlipCommand}" IsVisible="{Binding IsFlicker}" ToolTip.Tip="Show the other edition in the same place (Space)" Margin="0,0,12,4"
+                            Content="{Binding FlickerLabel, StringFormat='Showing {0}, flip (Space)'}" />
+                    <TextBlock Classes="pbTextMeta" Text="{Binding PageLabel}" VerticalAlignment="Center" Margin="0,0,12,4" />
                     <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,4">
-                        <Button Classes="clusterIcon" Command="{Binding OffsetMinusCommand}" ToolTip.Tip="Pair B one page earlier" AutomationProperties.Name="Offset minus one">
+                        <Button Classes="iconButton" Command="{Binding OffsetMinusCommand}" ToolTip.Tip="Pair B one page earlier" AutomationProperties.Name="Offset minus one">
                             <fi:SymbolIcon Symbol="Subtract" FontSize="{StaticResource PbIconSizeXs}" />
                         </Button>
-                        <TextBlock Text="{Binding OffsetText}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                        <Button Classes="clusterIcon" Command="{Binding OffsetPlusCommand}" ToolTip.Tip="Pair B one page later" AutomationProperties.Name="Offset plus one">
+                        <TextBlock Classes="pbTextMeta" Text="{Binding OffsetText}" VerticalAlignment="Center" />
+                        <Button Classes="iconButton" Command="{Binding OffsetPlusCommand}" ToolTip.Tip="Pair B one page later" AutomationProperties.Name="Offset plus one">
                             <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" />
                         </Button>
-                        <Button Classes="clusterPill" Content="Reset" Command="{Binding OffsetResetCommand}" />
+                        <Button Classes="ghost" Content="Reset" Command="{Binding OffsetResetCommand}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding MatchText}" VerticalAlignment="Center" FontSize="12" Margin="0,0,12,4"
-                               Foreground="{DynamicResource PbTextBrush}" />
-                    <Button Classes="clusterPill" Content="Reset view (0)" Command="{Binding ResetViewCommand}" Margin="0,0,8,4" />
-                    <Button Classes="clusterPill" Content="Next copy" Command="{Binding NextCandidateCommand}" IsVisible="{Binding HasSecondCandidate}"
+                    <TextBlock Classes="pbTextMeta" Text="{Binding MatchText}" VerticalAlignment="Center" Margin="0,0,12,4" Foreground="{DynamicResource PbTextBrush}" />
+                    <Button Classes="ghost" Content="Reset view (0)" Command="{Binding ResetViewCommand}" Margin="0,0,8,4" />
+                    <Button Classes="ghost" Content="Next copy" Command="{Binding NextCandidateCommand}" IsVisible="{Binding HasSecondCandidate}"
                             ToolTip.Tip="This group has more than two copies: compare A with the next one" Margin="0,0,8,4" />
                 </WrapPanel>
             </StackPanel>

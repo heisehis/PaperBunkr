@@ -50,7 +50,7 @@ public static class MetronHttp
     public static HttpClient Client { get; } = new(Handler) { Timeout = Timeout.InfiniteTimeSpan };
 }
 
-public sealed class MetronClient : IEntityProfileSource, IComicProvider, IIssueFirstSeriesSearch, IPullListSource, Scraping.IStoryArcSource, IComicIssueLookup, IComicSeriesLookup, ISeriesChangeSource, Metadata.IMetronEventLists, Metadata.IMetronUniverses, Metadata.SeriesConnector.IMetronSeriesLinks
+public sealed class MetronClient : IEntityProfileSource, IEntityCatalogSource, IComicProvider, IIssueFirstSeriesSearch, IPullListSource, Scraping.IStoryArcSource, IComicIssueLookup, IComicSeriesLookup, ISeriesChangeSource, Metadata.IMetronEventLists, Metadata.IMetronUniverses, Metadata.SeriesConnector.IMetronSeriesLinks
 {
     private const string BaseUrl = "https://metron.cloud/api";
     private const int MaxPages = 30;
@@ -333,6 +333,37 @@ public sealed class MetronClient : IEntityProfileSource, IComicProvider, IIssueF
         catch (ComicVineException ex) when (ex.ApiStatusCode == 101)
         {
             return null;
+        }
+    }
+
+    public async Task<CatalogPage> GetEntityIssuesAsync(ComicMetadataEntityKind kind, string externalId, string? page, CancellationToken cancellationToken)
+    {
+        var empty = new CatalogPage(Array.Empty<CatalogItem>(), 0, null);
+        if (!int.TryParse(externalId, out int id))
+        {
+            return empty;
+        }
+
+        string? first = kind switch
+        {
+            ComicMetadataEntityKind.Character => $"{BaseUrl}/character/{id}/issue_list/",
+            ComicMetadataEntityKind.Team => $"{BaseUrl}/team/{id}/issue_list/",
+            ComicMetadataEntityKind.Creator => $"{BaseUrl}/issue/?creator_id={id}",
+            _ => null,
+        };
+        if (first is null)
+        {
+            return empty;
+        }
+
+        string url = page is not null && page.StartsWith(BaseUrl, StringComparison.OrdinalIgnoreCase) ? page : first;
+        try
+        {
+            return EntityProfileParser.CatalogFromMetron(await GetAsync(url, cancellationToken).ConfigureAwait(false));
+        }
+        catch (ComicVineException ex) when (ex.ApiStatusCode == 101)
+        {
+            return empty;
         }
     }
 

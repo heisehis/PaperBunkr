@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:svc="using:Paperbunkr.App.Services"
              x:Class="Paperbunkr.App.Views.Preferences.PersonalizePreview">
 
     <UserControl.Styles>
@@ -12,22 +11,49 @@
     <Border Classes="card" VerticalAlignment="Top" IsHitTestVisible="False"
             AutomationProperties.AccessibilityView="Raw" AutomationProperties.AutomationId="PersonalizeSample">
         <StackPanel Spacing="12">
-            <TextBlock Classes="pbTextOverline" Text="PREVIEW" />
-            <Border Classes="sampleCover" Width="96" Height="136" HorizontalAlignment="Left"
-                    CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface3Brush}"
-                    BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
-            <TextBlock Classes="pbTextHeading" Text="Heading" />
-            <TextBlock Classes="pbTextBody" Text="Body text reads like this." TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Classes="primary" Content="Button" />
-                <Border Classes="pbChip"><TextBlock Classes="pbTextCaption" Text="Chip" /></Border>
+            <TextBlock Classes="pbTextOverline" Text="LIVE PREVIEW" />
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <TextBlock Classes="pbTextHeading" Text="LIBRARY" />
+                <TextBlock Classes="pbTextBody" Text="Reading" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Classes="pbTextBody" Text="Unread" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
             </StackPanel>
-            <Border Classes.sidebarPill="{Binding IsSidebarPill, Source={x:Static svc:PersonalizationRuntime.Instance}}"
-                    Classes.sidebarTint="{Binding IsSidebarTint, Source={x:Static svc:PersonalizationRuntime.Instance}}">
-                <Button Classes="sideItemButton active" HorizontalContentAlignment="Stretch">
-                    <TextBlock Classes="sideItemLabel" Text="Selected row" />
-                </Button>
+
+            <Border Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
+                    CornerRadius="{DynamicResource PbRadiusLg}" Padding="12">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border Classes="sampleCover" Width="48" Height="72" CornerRadius="{DynamicResource PbRadiusSm}"
+                            Background="{DynamicResource PbAccentBrush}" />
+                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Classes="pbTextTitle" Text="Saga" />
+                        <TextBlock Classes="pbTextMeta" Text="Issue 54 of 54 · page 12" Foreground="{DynamicResource PbTextMutedBrush}" />
+                        <Button Classes="primary" Content="Continue" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Grid>
             </Border>
+
+            <UniformGrid Columns="4">
+                <Border Classes="sampleCover" Height="84" Margin="0,0,8,0" CornerRadius="{DynamicResource PbRadiusSm}"
+                        Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                <Border Classes="sampleCover" Height="84" Margin="0,0,8,0" CornerRadius="{DynamicResource PbRadiusSm}"
+                        Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="2" />
+                <Border Classes="sampleCover" Height="84" Margin="0,0,8,0" CornerRadius="{DynamicResource PbRadiusSm}"
+                        Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                <Border Classes="sampleCover" Height="84" CornerRadius="{DynamicResource PbRadiusSm}"
+                        Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+            </UniformGrid>
+
+            <TextBlock Classes="pbTextBody" Text="Body text reads like this." TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Classes="pbChip"><TextBlock Classes="pbTextCaption" Text="Favourites" /></Border>
+                <Border Classes="pbChip"><TextBlock Classes="pbTextCaption" Text="Manga" /></Border>
+                <Border Classes="pbChip"><TextBlock Classes="pbTextCaption" Text="Unread" /></Border>
+            </StackPanel>
+
+            <Button Classes="sideItemButton active" HorizontalContentAlignment="Stretch">
+                <TextBlock Classes="sideItemLabel" Text="Selected row" />
+            </Button>
         </StackPanel>
     </Border>
 </UserControl>

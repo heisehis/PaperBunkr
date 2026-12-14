@@ -1,7 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using Paperbunkr.App.Controls;
-using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views.WantedTabs;
 
@@ -9,13 +8,11 @@ public partial class ReleasesView : UserControl
 {
     public ReleasesView() => InitializeComponent();
 
-    private void OnMoreClick(object? sender, RoutedEventArgs e)
+    private void OnMenuButtonClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: ReleaseRowViewModel row } button
-            && DataContext is WantedScreenViewModel vm
-            && vm.BuildContextMenu(row) is { Count: > 0 } entries)
+        if (sender is Button { Tag: string name } && this.FindControl<Popup>(name) is { } popup)
         {
-            ContextMenuHost.ShowMenu(button, entries);
+            popup.IsOpen = !popup.IsOpen;
         }
     }
 }

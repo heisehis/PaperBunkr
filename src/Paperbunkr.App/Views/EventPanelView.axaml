@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:models="using:Paperbunkr.App.Models"
+             xmlns:views="using:Paperbunkr.App.Views"
+             x:Class="Paperbunkr.App.Views.EventPanelView"
+             x:DataType="vm:EventPageViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
+    </UserControl.Styles>
+
+    <Border Width="360" Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1,0,0,0">
+        <Panel>
+            <ScrollViewer IsVisible="{Binding IsAddingIssues}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="16" Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="pbTextTitle displayFace" Text="Add issues" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="iconButton" Command="{Binding ToggleAddIssuesCommand}" AutomationProperties.Name="Close" ToolTip.Tip="Close (Esc)">
+                            <fi:SymbolIcon Symbol="Dismiss" />
+                        </Button>
+                    </Grid>
+                    <TextBox x:Name="SearchBox" Classes="searchBox" PlaceholderText="Search by series or number" Text="{Binding SearchQuery}" />
+                    <TextBlock Classes="fieldLabel" Text="ADD AS" />
+                    <controls:SuggestBox IsStrict="True" Suggestions="{Binding RoleNames}" Text="{Binding SelectedRoleOptionText}" AutomationProperties.Name="Role to add as" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding AnySearchSelected}">
+                        <TextBlock Classes="pbTextBody" Text="{Binding SearchSelectionSummary}" VerticalAlignment="Center" />
+                        <Button Classes="primary sm" Content="Add selected" Command="{Binding AddSelectedMembersCommand}" />
+                        <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearSearchSelectionCommand}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding SearchResults}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:IssueSearchResult">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,2">
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=OneWay}" MinWidth="0" Padding="0" AutomationProperties.Name="{Binding DisplayLabel}"
+                                              Command="{Binding $parent[views:EventPanelView].((vm:EventPageViewModel)DataContext).ToggleSearchSelectionCommand}" CommandParameter="{Binding}" />
+                                    <TextBlock Grid.Column="1" Classes="pbTextBody" Text="{Binding DisplayLabel}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    <Button Grid.Column="2" Classes="ghost sm" Content="Series" ToolTip.Tip="Add every issue of this series"
+                                            Command="{Binding $parent[views:EventPanelView].((vm:EventPageViewModel)DataContext).AddAllOfSeriesCommand}" CommandParameter="{Binding}" />
+                                    <Button Grid.Column="3" Classes="secondary sm" Content="Add"
+                                            Command="{Binding $parent[views:EventPanelView].((vm:EventPageViewModel)DataContext).AddIssueCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer IsVisible="{Binding HasPanelCard}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="16" Spacing="12" IsVisible="{Binding !IsAddingIssues}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="pbTextOverline" Text="{Binding PanelPosition}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="iconButton" Command="{Binding ClosePanelCommand}" AutomationProperties.Name="Close details" ToolTip.Tip="Close (Esc)">
+                            <fi:SymbolIcon Symbol="Dismiss" />
+                        </Button>
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" DataContext="{Binding PanelCard}" x:DataType="vm:EventCard">
+                        <Border Classes="slotArt" Width="112" Height="168">
+                            <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="4">
+                            <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Label}" TextWrapping="Wrap" />
+                            <TextBlock Classes="pbTextMeta" Text="{Binding StateLine}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <WrapPanel>
+                        <Button Classes="primary" Content="Read from here" Margin="0,0,8,4" IsVisible="{Binding PanelCard.IsOwned, FallbackValue=False}"
+                                Command="{Binding ReadCardCommand}" CommandParameter="{Binding PanelCard}" />
+                        <Button Classes="secondary" Content="{Binding PanelCard.MarkReadLabel}" Margin="0,0,8,4" IsVisible="{Binding PanelCard.IsOwned, FallbackValue=False}"
+                                Command="{Binding ToggleCardReadCommand}" CommandParameter="{Binding PanelCard}" />
+                        <Button Classes="primary" Content="{Binding PanelCard.WantLabel}" Margin="0,0,8,4" IsVisible="{Binding PanelCard.IsGhost, FallbackValue=False}"
+                                Command="{Binding WantCardCommand}" CommandParameter="{Binding PanelCard}" />
+                    </WrapPanel>
+
+                    <StackPanel Spacing="8" IsVisible="{Binding PanelCard.IsOwned, FallbackValue=False}">
+                        <TextBlock Classes="fieldLabel" Text="ROLE IN THIS EVENT" />
+                        <WrapPanel>
+                            <Button Classes="filterChip" Content="Prologue" Margin="0,0,4,4" Command="{Binding SetPanelRoleCommand}" CommandParameter="Prologue" />
+                            <Button Classes="filterChip" Content="Core" Margin="0,0,4,4" Command="{Binding SetPanelRoleCommand}" CommandParameter="Core" />
+                            <Button Classes="filterChip" Content="Tie-in" Margin="0,0,4,4" Command="{Binding SetPanelRoleCommand}" CommandParameter="TieIn" />
+                            <Button Classes="filterChip" Content="Epilogue" Margin="0,0,4,4" Command="{Binding SetPanelRoleCommand}" CommandParameter="Epilogue" />
+                            <Button Classes="filterChip" Content="Optional" Margin="0,0,4,4" Command="{Binding SetPanelRoleCommand}" CommandParameter="Optional" />
+                            <Button Classes="filterChip" Content="Aftermath" Margin="0,0,4,4" Command="{Binding SetPanelRoleCommand}" CommandParameter="Aftermath" />
+                        </WrapPanel>
+                        <TextBlock Classes="pbTextCaption" Text="{Binding PanelCard.RoleLabel, StringFormat='Now: {0}'}" />
+                        <TextBlock Classes="fieldLabel" Text="WHY THIS ROLE" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding PanelCard.WhyRole}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding PanelCard.HasSuggestion, FallbackValue=False}">
+                            <Button Classes="needChip" Content="{Binding PanelCard.SuggestionChip}" Command="{Binding AcceptCardRoleCommand}" CommandParameter="{Binding PanelCard}" />
+                            <Button Classes="ghost sm" Content="Dismiss" Command="{Binding DismissCardRoleCommand}" CommandParameter="{Binding PanelCard}" />
+                        </StackPanel>
+                        <TextBlock Classes="fieldLabel" Text="POSITION" />
+                        <WrapPanel>
+                            <Button Classes="secondary sm" Content="Move earlier" Margin="0,0,8,4" Command="{Binding MoveCardEarlierCommand}" CommandParameter="{Binding PanelCard}" />
+                            <Button Classes="secondary sm" Content="Move later" Margin="0,0,8,4" Command="{Binding MoveCardLaterCommand}" CommandParameter="{Binding PanelCard}" />
+                            <Button Classes="secondary sm" Content="Remove from event" Margin="0,0,8,4" Command="{Binding RemoveCardCommand}" CommandParameter="{Binding PanelCard}" />
+                        </WrapPanel>
+                        <TextBlock Classes="fieldLabel" Text="ALSO" />
+                        <Button Classes="secondary sm" Content="Series page" HorizontalAlignment="Left" Command="{Binding OpenCardSeriesCommand}" CommandParameter="{Binding PanelCard}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+    </Border>
+</UserControl>

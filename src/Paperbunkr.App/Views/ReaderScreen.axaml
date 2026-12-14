@@ -3,18 +3,21 @@
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:reader="using:Paperbunkr.App.Views.Reader"
              xmlns:models="using:Paperbunkr.App.Models"
              xmlns:entities="using:Paperbunkr.Data.Entities"
              xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             mc:Ignorable="d" d:DesignWidth="1366" d:DesignHeight="768"
              x:Class="Paperbunkr.App.Views.ReaderScreen"
              x:DataType="vm:ReaderScreenViewModel"
              controls:ContextMenuHost.Provider="{Binding}">
 
     <UserControl.Styles>
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/ReaderLongbox.axaml" />
+
         <Style Selector="Border.thumb">
             <Setter Property="Width" Value="80" />
             <Setter Property="Height" Value="112" />
@@ -36,97 +39,26 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
 
-        <Style Selector="Button.clusterPill">
-            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="MinHeight" Value="{DynamicResource PbControlHeight}" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.clusterPill.active">
-            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-        </Style>
-        <Style Selector="Button.clusterIcon">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Width" Value="{DynamicResource PbControlHeight}" />
-            <Setter Property="Height" Value="{DynamicResource PbControlHeight}" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.drawerRow">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="Padding" Value="12,7" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.pageDot">
-            <Setter Property="Width" Value="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).DotStripItemWidth}" />
-            <Setter Property="Height" Value="5" />
-            <Setter Property="CornerRadius" Value="{StaticResource PbRadiusChip}" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="0,8" />
-            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,1" />
-            <!-- motion: reflow -->
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Width" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
-                    <BrushTransition Property="Background" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button.pageDot:pointerover">
-            <Setter Property="Background" Value="{DynamicResource PbTextFaintBrush}" />
-        </Style>
-        <Style Selector="Button.pageDot.noted">
-            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
-        </Style>
-        <Style Selector="Button.pageDot.active">
-            <Setter Property="Width" Value="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).DotStripActiveItemWidth}" />
-            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
-        </Style>
-
-        <Style Selector="Button.drawerRow.active">
-            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-
         <Style Selector="Border.chromeCluster">
-            <Setter Property="Padding" Value="8" />
-        </Style>
-
-        <Style Selector="Border.railOverlay">
-            <Setter Property="Opacity" Value="0.92" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="none" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
+                    <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionRevealFade}" Easing="{StaticResource PbMotionEase}" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealMove}" Easing="{StaticResource PbMotionEase}" />
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Border.railOverlay.hidden">
+        <Style Selector="Border.chromeCluster.hidden">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+        </Style>
+        <Style Selector="Border.chromeCluster.fromTop.hidden">
+            <Setter Property="RenderTransform" Value="translateY(-12px)" />
+        </Style>
+        <Style Selector="Border.chromeCluster.fromBottom.hidden">
+            <Setter Property="RenderTransform" Value="translateY(12px)" />
         </Style>
 
         <Style Selector="Border.bookmarkGlow">
@@ -141,55 +73,6 @@
         </Style>
         <Style Selector="Panel.bookmarkGlowHost.pulsing Border.bookmarkGlow">
             <Setter Property="Opacity" Value="1" />
-        </Style>
-
-        <Style Selector="TextBlock.drawerSectionHeader">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
-            <Setter Property="Margin" Value="0,14,0,6" />
-        </Style>
-
-        <Style Selector="Button.secondary">
-            <Setter Property="Margin" Value="0,0,4,4" />
-        </Style>
-
-        <Style Selector="Border.floatingPanel.chromeCluster">
-            <Setter Property="Opacity" Value="0.92" />
-        </Style>
-
-        <Style Selector="Border.chromeCluster.hidden">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-            <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
-        </Style>
-
-        <Style Selector="Border.readerDrawer">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionRevealFade}" Easing="{StaticResource PbMotionEase}" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealMove}" Easing="{StaticResource PbMotionSpring}" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border.readerDrawer.fromRight">
-            <Setter Property="RenderTransform" Value="translateX(20px)" />
-        </Style>
-        <Style Selector="Border.readerDrawer.fromLeft">
-            <Setter Property="RenderTransform" Value="translateX(-20px)" />
-        </Style>
-        <Style Selector="Border.readerDrawer.open">
-            <Setter Property="Opacity" Value="0.92" />
-            <Setter Property="RenderTransform" Value="none" />
-        </Style>
-        <Style Selector="Border.readerDrawer.closing">
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionRevealExit}" Easing="{StaticResource PbMotionExitEase}" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealExit}" Easing="{StaticResource PbMotionExitEase}" />
-                </Transitions>
-            </Setter>
         </Style>
 
         <Style Selector="Border.chapterCard">
@@ -215,979 +98,374 @@
         </Style>
     </UserControl.Styles>
 
-    <UserControl.Resources>
-        <DataTemplate x:Key="InfoEntityChipTemplate" x:DataType="vm:TagPillViewModel">
-            <Button Classes="filterChip" Content="{Binding Value}" Command="{Binding SearchCommand}" Margin="0,0,4,4" />
-        </DataTemplate>
-        <DataTemplate x:Key="InfoChipTemplate">
-            <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{StaticResource PbRadiusChip}" Padding="8,3" Margin="0,0,4,4">
-                <TextBlock Text="{Binding}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
-            </Border>
-        </DataTemplate>
-    </UserControl.Resources>
+    <Grid x:Name="Root" Background="{DynamicResource PbSurface1Brush}" PointerMoved="OnReaderPointerMoved" SizeChanged="OnReaderSizeChanged">
 
-    <Grid Background="{DynamicResource PbSurface1Brush}" PointerMoved="OnReaderPointerMoved" SizeChanged="OnReaderSizeChanged">
+        <Grid ColumnDefinitions="Auto,*,Auto">
 
-        <Border ZIndex="1000" IsHitTestVisible="False" IsVisible="{Binding PerfOverlayVisible}"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"
-                Background="#CC000000" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,5">
-            <TextBlock Text="{Binding PerfOverlayText}" Foreground="#E6FFFFFF"
-                       FontFamily="Consolas,monospace" FontSize="11" />
-        </Border>
-
-        <Grid Background="Transparent">
-            <controls:AmbientBackdrop x:Name="Backdrop" Brush="{Binding CanvasBackgroundBrush}" MotionEnabled="{Binding AmbientMotionEnabled}" />
-
-            <Border x:Name="RailOverlay" Classes="railOverlay" Classes.hidden="{Binding !IsRailOpen}"
-                    Width="96" HorizontalAlignment="Left" VerticalAlignment="Stretch"
-                    Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
-                    BorderThickness="0,0,1,0" BoxShadow="4 0 16 0 #66000000">
-                <ScrollViewer Padding="8,10">
-                    <ItemsControl x:Name="ThumbnailsItemsControl" ItemsSource="{Binding Thumbnails}">
-                        <ItemsControl.ItemTemplate>
+            <Border x:Name="RailOverlay" Grid.Column="0" controls:Reveal.IsOpen="{Binding IsRailOpen}" Width="112"
+                    Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,1,0">
+                <ItemsControl x:Name="ThumbnailsItemsControl" ItemsSource="{Binding Thumbnails}">
+                    <ItemsControl.Template>
+                        <ControlTemplate>
+                            <ScrollViewer x:Name="ThumbnailsScroll" Padding="16,12">
+                                <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <controls:TidyVirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:ReaderThumbnailSample">
                                 <Border Classes="thumb" Classes.selected="{Binding IsSelected}" Background="{Binding CoverBrush}"
                                         AutomationProperties.Name="{Binding AccessiblePageLabel}" ToolTip.Tip="{Binding AccessiblePageLabel}"
                                         Cursor="Hand" PointerPressed="OnThumbnailPointerPressed">
                                     <Grid>
                                         <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
-                                        <Polygon IsVisible="{Binding IsBookmarked}" Fill="{DynamicResource PbBadgeBrush}" Stretch="Fill"
-                                                 Points="0,0 10,0 10,14 5,9 0,14" Width="10" Height="14"
-                                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,3,0" />
-                                        <Border IsVisible="{Binding HasPageTypeBadge}" Background="#3A6EA5" CornerRadius="{DynamicResource PbRadiusSm}"
-                                                Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="3,0,0,2">
-                                            <TextBlock Text="{Binding PageTypeBadgeText}" FontSize="10" FontWeight="Bold"
-                                                       Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Border Classes="readerBadge" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                                            <TextBlock Text="{Binding PageNumber}" />
                                         </Border>
-                                        <fi:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="{StaticResource PbIconSizeXs}" Foreground="White" IsVisible="{Binding IsRotated}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,2" />
-                                        <fi:SymbolIcon Symbol="CaretLeft" FontSize="{StaticResource PbIconSizeXs}" Foreground="White" IsVisible="{Binding IsNearHint}"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2"
-                                                       ToolTip.Tip="Near side (leading)" AutomationProperties.Name="Leading page" />
-                                        <fi:SymbolIcon Symbol="CaretRight" FontSize="{StaticResource PbIconSizeXs}" Foreground="White" IsVisible="{Binding IsFarHint}"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2"
-                                                       ToolTip.Tip="Far side (trailing)" AutomationProperties.Name="Trailing page" />
+                                        <Border Classes="readerBadge" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsBookmarked}">
+                                            <fi:SymbolIcon Symbol="Bookmark" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeBrush}" />
+                                        </Border>
+                                        <Border Classes="readerBadge" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding HasPageTypeBadge}">
+                                            <TextBlock Text="{Binding PageTypeBadgeText}" />
+                                        </Border>
+                                        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4">
+                                            <fi:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsRotated}" />
+                                            <fi:SymbolIcon Symbol="CaretLeft" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsNearHint}"
+                                                           ToolTip.Tip="Near side (leading)" AutomationProperties.Name="Leading page" />
+                                            <fi:SymbolIcon Symbol="CaretRight" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsFarHint}"
+                                                           ToolTip.Tip="Far side (trailing)" AutomationProperties.Name="Trailing page" />
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Border>
 
-            <views:PageCanvas x:Name="PageCanvasControl"
-                              FocusAdorner="{x:Null}"
-                              controls:SharedElement.Key="{Binding SharedElementKey}"
-                              controls:SharedElement.ImageSource="{Binding CurrentPage}"
-                              Page="{Binding CurrentPage}"
-                              SecondaryPage="{Binding CurrentPageSecondary}"
-                              LeftCommand="{Binding GoLeftCommand}"
-                              RightCommand="{Binding GoRightCommand}"
-                              HighQualityDisplay="{Binding HighQualityPageDisplay}"
-                              ShowPageShadow="{Binding ShowPageShadow}"
-                              PageFrameStyle="{Binding PageFrameStyle}" PageFrameColor="{DynamicResource PbBorderColor}"
-                              BookLook="{Binding BookLook}" BookProgress="{Binding BookProgress}"
-                              InputService="{Binding Input}"
-                              ReadingOrderTurnsEnabled="True"
-                              ToggleAutoScrollCommand="{Binding ToggleAutoScrollCommand}"
-                              ChapterBoundaryOverscrollCommand="{Binding ChapterBoundaryOverscrollCommand}"
-                              ToggleChromeCommand="{Binding ToggleChromeCommand}"
-                              RotateClockwiseCommand="{Binding RotateClockwiseCommand}"
-                              RotateCounterClockwiseCommand="{Binding RotateCounterClockwiseCommand}"
-                              PreviousBookmarkCommand="{Binding PreviousBookmarkCommand}"
-                              NextBookmarkCommand="{Binding NextBookmarkCommand}"
-                              JumpBackCommand="{Binding JumpBackCommand}"
-                              CommandPaletteCommand="{Binding ToggleCommandPaletteCommand}"
-                              NextProfileCommand="{Binding NextProfileCommand}"
-                              ToggleSessionHudCommand="{Binding ToggleSessionHudCommand}"
-                              ToggleWarmShiftCommand="{Binding ToggleWarmShiftCommand}"
-                              GuidedView="{Binding IsGuidedView}"
-                              Panels="{Binding CurrentPagePanels}"
-                              SmartDoubleClickZoom="{Binding SmartDoubleClickZoom}"
-                              EnsurePanelsCommand="{Binding EnsurePanelsCommand}"
-                              ToggleGuidedViewCommand="{Binding ToggleGuidedViewCommand}"
-                              CopyPageCommand="{Binding CopyWhatYouSeeCommand}"
-                              Warmth="{Binding Warmth}"
-                              Sharpen="{Binding Sharpen}"
-                              ProcessingVersion="{Binding ImageProcessingVersion}"
-                              GoToPageCommand="{Binding OpenGoToPageCommand}"
-                              SpatialTurnsFlipped="{Binding IsSpatialFlipped}"
-                              ExtraMouseButtonsTurnPages="{Binding ExtraMouseButtonsTurnPages}"
-                              PagedTapZoneLayout="{Binding PagedTapZoneLayout}"
-                              PagedTapZoneInvert="{Binding PagedTapZoneInvert}"
-                              ContinuousTapZoneLayout="{Binding ContinuousTapZoneLayout}"
-                              ContinuousTapZoneInvert="{Binding ContinuousTapZoneInvert}"
-                              TapZonesForMouse="{Binding TapZonesForMouse}"
-                              ReportBadPageCommand="{Binding ReportBadPageCommand}"
-                              ZoomInCommand="{Binding ZoomInCommand}"
-                              ZoomOutCommand="{Binding ZoomOutCommand}"
-                              SetFitModeCommand="{Binding SetFitModeCommand}"
-                              ZoomLevel="{Binding ZoomLevel}"
-                              MinZoomLevel="0.25"
-                              PanOffsetX="{Binding PanOffsetX}"
-                              PanOffsetY="{Binding PanOffsetY}"
-                              FitMode="{Binding FitMode}"
-                              FitOnlyIfOversized="True"
-                              ManualRotationDegrees="{Binding ManualRotationDegrees}"
-                              PageRotationOverrideDegrees="{Binding PageRotationOverrideDegrees}"
-                              AutoRotate="{Binding AutoRotate}"
-                              WheelPanStep="{Binding MouseWheelSpeed}"
-                              PageTransitionStyle="{Binding PageTransitionStyle}"
-                              PageTransitionDurationMs="{Binding PageTransitionDurationMs}"
-                              ReadingMode="{Binding EffectiveReadingMode}"
-                              Decoder="{Binding Decoder}"
-                              PageCount="{Binding PageCount}"
-                              ScrollOffset="{Binding ScrollOffset}"
-                              CurrentContinuousPageIndex="{Binding CurrentContinuousPageIndex}"
-                              FullscreenToggleCommand="{Binding ToggleFullscreenCommand}"
-                              Brightness="{Binding Brightness}"
-                              Contrast="{Binding Contrast}"
-                              Saturation="{Binding Saturation}"
-                              Gamma="{Binding Gamma}"
-                              PageMarginMultiplier="{Binding PageMarginMultiplier}"
-                              IsVisible="{Binding !HasError}" />
+            <Grid x:Name="Stage" Grid.Column="1" Background="Transparent" ClipToBounds="True">
+                <controls:AmbientBackdrop x:Name="Backdrop" Brush="{Binding CanvasBackgroundBrush}" MotionEnabled="{Binding AmbientMotionEnabled}" />
 
-            <views:CaptureOverlay x:Name="ClipOverlay" IsCaptureMode="{Binding IsClipMode}" IsHitTestVisible="{Binding IsClipMode}" Cursor="Cross" ZIndex="12" />
+                <views:PageCanvas x:Name="PageCanvasControl"
+                                  FocusAdorner="{x:Null}"
+                                  controls:SharedElement.Key="{Binding SharedElementKey}"
+                                  controls:SharedElement.ImageSource="{Binding CurrentPage}"
+                                  Page="{Binding CurrentPage}"
+                                  SecondaryPage="{Binding CurrentPageSecondary}"
+                                  LeftCommand="{Binding GoLeftCommand}"
+                                  RightCommand="{Binding GoRightCommand}"
+                                  HighQualityDisplay="{Binding HighQualityPageDisplay}"
+                                  ShowPageShadow="{Binding ShowPageShadow}"
+                                  PageFrameStyle="{Binding PageFrameStyle}" PageFrameColor="{DynamicResource PbBorderColor}"
+                                  BookLook="{Binding BookLook}" BookProgress="{Binding BookProgress}"
+                                  InputService="{Binding Input}"
+                                  ReadingOrderTurnsEnabled="True"
+                                  ToggleAutoScrollCommand="{Binding ToggleAutoScrollCommand}"
+                                  ChapterBoundaryOverscrollCommand="{Binding ChapterBoundaryOverscrollCommand}"
+                                  ToggleChromeCommand="{Binding ToggleChromeCommand}"
+                                  RotateClockwiseCommand="{Binding RotateClockwiseCommand}"
+                                  RotateCounterClockwiseCommand="{Binding RotateCounterClockwiseCommand}"
+                                  PreviousBookmarkCommand="{Binding PreviousBookmarkCommand}"
+                                  NextBookmarkCommand="{Binding NextBookmarkCommand}"
+                                  JumpBackCommand="{Binding JumpBackCommand}"
+                                  CommandPaletteCommand="{Binding ToggleCommandPaletteCommand}"
+                                  NextProfileCommand="{Binding NextProfileCommand}"
+                                  ToggleSessionHudCommand="{Binding ToggleSessionHudCommand}"
+                                  ToggleWarmShiftCommand="{Binding ToggleWarmShiftCommand}"
+                                  GuidedView="{Binding IsGuidedView}"
+                                  Panels="{Binding CurrentPagePanels}"
+                                  SmartDoubleClickZoom="{Binding SmartDoubleClickZoom}"
+                                  EnsurePanelsCommand="{Binding EnsurePanelsCommand}"
+                                  ToggleGuidedViewCommand="{Binding ToggleGuidedViewCommand}"
+                                  CopyPageCommand="{Binding CopyWhatYouSeeCommand}"
+                                  Warmth="{Binding Warmth}"
+                                  Sharpen="{Binding Sharpen}"
+                                  ProcessingVersion="{Binding ImageProcessingVersion}"
+                                  GoToPageCommand="{Binding OpenGoToPageCommand}"
+                                  SpatialTurnsFlipped="{Binding IsSpatialFlipped}"
+                                  ExtraMouseButtonsTurnPages="{Binding ExtraMouseButtonsTurnPages}"
+                                  PagedTapZoneLayout="{Binding PagedTapZoneLayout}"
+                                  PagedTapZoneInvert="{Binding PagedTapZoneInvert}"
+                                  ContinuousTapZoneLayout="{Binding ContinuousTapZoneLayout}"
+                                  ContinuousTapZoneInvert="{Binding ContinuousTapZoneInvert}"
+                                  TapZonesForMouse="{Binding TapZonesForMouse}"
+                                  ReportBadPageCommand="{Binding ReportBadPageCommand}"
+                                  ZoomInCommand="{Binding ZoomInCommand}"
+                                  ZoomOutCommand="{Binding ZoomOutCommand}"
+                                  SetFitModeCommand="{Binding SetFitModeCommand}"
+                                  ZoomLevel="{Binding ZoomLevel}"
+                                  MinZoomLevel="0.25"
+                                  PanOffsetX="{Binding PanOffsetX}"
+                                  PanOffsetY="{Binding PanOffsetY}"
+                                  FitMode="{Binding FitMode}"
+                                  FitOnlyIfOversized="True"
+                                  ManualRotationDegrees="{Binding ManualRotationDegrees}"
+                                  PageRotationOverrideDegrees="{Binding PageRotationOverrideDegrees}"
+                                  AutoRotate="{Binding AutoRotate}"
+                                  WheelPanStep="{Binding MouseWheelSpeed}"
+                                  PageTransitionStyle="{Binding PageTransitionStyle}"
+                                  PageTransitionDurationMs="{Binding PageTransitionDurationMs}"
+                                  ReadingMode="{Binding EffectiveReadingMode}"
+                                  Decoder="{Binding Decoder}"
+                                  PageCount="{Binding PageCount}"
+                                  ScrollOffset="{Binding ScrollOffset}"
+                                  CurrentContinuousPageIndex="{Binding CurrentContinuousPageIndex}"
+                                  FullscreenToggleCommand="{Binding ToggleFullscreenCommand}"
+                                  Brightness="{Binding Brightness}"
+                                  Contrast="{Binding Contrast}"
+                                  Saturation="{Binding Saturation}"
+                                  Gamma="{Binding Gamma}"
+                                  PageMarginMultiplier="{Binding PageMarginMultiplier}"
+                                  IsVisible="{Binding !HasError}" />
 
-            <Border IsVisible="{Binding HasError}" Width="400" CornerRadius="{DynamicResource PbRadiusLg}"
-                    Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
-                    BorderThickness="1" Padding="20" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="{Binding ErrorMessage}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}"
-                           TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center" />
-            </Border>
+                <views:CaptureOverlay x:Name="ClipOverlay" IsCaptureMode="{Binding IsClipMode}" IsHitTestVisible="{Binding IsClipMode}" Cursor="Cross" ZIndex="12" />
 
-            <Border Classes="chapterCard" controls:Reveal.IsOpen="{Binding ChapterTransitionState, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterTransitionState.Loading}}"
-                    Width="200" Height="200" CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
-                    BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
-                    HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="Loading…" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-
-            <Border Classes="chapterCard" controls:Reveal.IsOpen="{Binding ChapterTransitionState, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterTransitionState.Card}}"
-                    Width="240" CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
-                    BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="18"
-                    HorizontalAlignment="Center" VerticalAlignment="Center">
-                <StackPanel Spacing="12" HorizontalAlignment="Center">
-                    <Border Width="120" Height="168" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" HorizontalAlignment="Center"
-                            BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1">
-                        <Image Source="{Binding ChapterTransitionCoverImage}" Stretch="UniformToFill" />
-                    </Border>
-                    <StackPanel Spacing="2" HorizontalAlignment="Center">
-                        <TextBlock Text="{Binding ChapterTransitionFromLabel, StringFormat='Previous: {0}'}" FontSize="12"
-                                   Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding ChapterTransitionToLabel, StringFormat='Current: {0}'}" FontSize="15" FontWeight="Bold"
-                                   Foreground="{DynamicResource PbTextBrush}" HorizontalAlignment="Center" />
+                <Border IsVisible="{Binding HasError}" Classes="floatingPanel" Width="440" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="pbTextHeading" Text="This issue will not open" HorizontalAlignment="Center" TextWrapping="Wrap" />
+                        <TextBlock Classes="pbTextBody" Text="{Binding ErrorMessage}" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center" />
+                        <Button Classes="primary" Content="Back to library" Command="{Binding GoBackCommand}" HorizontalAlignment="Center" />
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <Border IsVisible="{Binding HasJumpBack}" Classes="floatingPanel" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,84">
-                <Button Classes="clusterPill" Command="{Binding JumpBackCommand}" ToolTip.Tip="{Binding JumpBackHint}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <fi:SymbolIcon Symbol="ArrowUndo" FontSize="{StaticResource PbIconSizeXs}" />
-                        <TextBlock Text="{Binding JumpBackLabel}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding JumpBackHint}" VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
+                <Border Classes="chapterCard" controls:Reveal.IsOpen="{Binding ChapterTransitionState, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterTransitionState.Loading}}"
+                        Width="200" CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
+                        BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="16"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel Spacing="12">
+                        <Border Width="128" Height="192" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                            <Image Source="{Binding LoadedCoverImage}" Stretch="UniformToFill" />
+                        </Border>
+                        <TextBlock Classes="pbTextBody" Text="Loading…" HorizontalAlignment="Center" />
                     </StackPanel>
-                </Button>
-            </Border>
+                </Border>
 
-            <Border IsHitTestVisible="False" Classes="floatingPanel" Padding="10,5" Opacity="0.75"
-                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16"
-                    AutomationProperties.Name="Reading stats">
-                <Border.IsVisible>
-                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <Binding Path="IsSessionHudVisible" />
-                        <Binding Path="!IsDrawerOpen" />
-                        <Binding Path="!Info.IsOpen" />
-                    </MultiBinding>
-                </Border.IsVisible>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <fi:SymbolIcon Symbol="Gauge" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" />
-                    <TextBlock Text="{Binding SessionHudText}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
-                </StackPanel>
-            </Border>
-
-            <controls:TapZoneOverlay IsVisible="{Binding IsTapZoneFlashVisible}" IsHitTestVisible="False"
-                                     Layout="{Binding TapZoneFlashLayout}" Invert="{Binding TapZoneFlashInvert}"
-                                     IsRightToLeft="{Binding TapZoneFlashIsRightToLeft}" IsContinuous="{Binding IsContinuousMode}" />
-
-            <controls:PanelDebugOverlay x:Name="PanelFlashOverlay" IsVisible="{Binding IsPanelFlashVisible}" IsHitTestVisible="False" />
-
-            <Border x:Name="CommandPalette" IsVisible="{Binding Palette.IsOpen}" Classes="floatingPanel" Padding="12"
-                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,72,0,0" Width="520"
-                    AutomationProperties.Name="Reader command palette">
-                <StackPanel Spacing="8">
-                    <TextBox x:Name="PaletteQueryBox" Text="{Binding Palette.Query, Mode=TwoWay}" PlaceholderText="{Binding Palette.Placeholder}"
-                             AutomationProperties.Name="Command or page number" />
-                    <ScrollViewer MaxHeight="360" IsVisible="{Binding Palette.HasResults}">
-                        <ItemsControl ItemsSource="{Binding Palette.Results}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:ReaderPaletteRow">
-                                    <Button Classes="secondary" Classes.active="{Binding IsSelected}" HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Stretch" Command="{Binding ExecuteCommand}">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Group}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Shortcut}" IsVisible="{Binding HasShortcut}" MinWidth="48" TextAlignment="Right"
-                                                       Foreground="{DynamicResource PbTextMutedBrush}" />
-                                        </Grid>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                    <TextBlock Text="No matching command" IsVisible="{Binding !Palette.HasResults}" Foreground="{DynamicResource PbTextMutedBrush}" />
-                </StackPanel>
-            </Border>
-
-            <Border x:Name="ReportPicker" IsVisible="{Binding IsReportPickerOpen}" Classes="floatingPanel" Padding="16"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                    AutomationProperties.Name="Report a bad page">
-                <StackPanel Spacing="10" MinWidth="240">
-                    <TextBlock Text="{Binding ReportPickerTitle}" FontWeight="SemiBold" />
-                    <Button Classes="clusterPill" HorizontalAlignment="Stretch" Command="{Binding ReportPageReasonCommand}"
-                            CommandParameter="{x:Static entities:PageReportReason.Corrupt}">
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Corrupt or unreadable" /><TextBlock Grid.Column="1" Text="1" Foreground="{DynamicResource PbTextMutedBrush}" /></Grid>
-                    </Button>
-                    <Button Classes="clusterPill" HorizontalAlignment="Stretch" Command="{Binding ReportPageReasonCommand}"
-                            CommandParameter="{x:Static entities:PageReportReason.Blank}">
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Blank page" /><TextBlock Grid.Column="1" Text="2" Foreground="{DynamicResource PbTextMutedBrush}" /></Grid>
-                    </Button>
-                    <Button Classes="clusterPill" HorizontalAlignment="Stretch" Command="{Binding ReportPageReasonCommand}"
-                            CommandParameter="{x:Static entities:PageReportReason.LowRes}">
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Low resolution" /><TextBlock Grid.Column="1" Text="3" Foreground="{DynamicResource PbTextMutedBrush}" /></Grid>
-                    </Button>
-                    <Button Classes="clusterPill" HorizontalAlignment="Stretch" Command="{Binding ReportPageReasonCommand}"
-                            CommandParameter="{x:Static entities:PageReportReason.Other}">
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Something else" /><TextBlock Grid.Column="1" Text="4" Foreground="{DynamicResource PbTextMutedBrush}" /></Grid>
-                    </Button>
-                    <Button Classes="clusterPill" HorizontalAlignment="Stretch" Command="{Binding CancelReportPickerCommand}">
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Cancel" /><TextBlock Grid.Column="1" Text="Esc" Foreground="{DynamicResource PbTextMutedBrush}" /></Grid>
-                    </Button>
-                </StackPanel>
-            </Border>
-
-            <Border IsVisible="{Binding HasPageReportChip}" Classes="floatingPanel" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,84">
-                <Button Classes="clusterPill" Command="{Binding UndoPageReportCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <fi:SymbolIcon Symbol="Flag" FontSize="{StaticResource PbIconSizeXs}" />
-                        <TextBlock Text="{Binding PageReportChipLabel}" VerticalAlignment="Center" />
-                        <TextBlock Text="Undo" VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
-                    </StackPanel>
-                </Button>
-            </Border>
-
-            <Border IsVisible="{Binding HasSkippedPagesHint}" IsHitTestVisible="False" Classes="floatingPanel" Padding="12,8"
-                    HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,84">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <fi:SymbolIcon Symbol="ArrowNext" FontSize="{StaticResource PbIconSizeXs}" />
-                    <TextBlock Text="{Binding SkippedPagesHint}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Border>
-
-            <Border Classes="chapterCard" controls:Reveal.IsOpen="{Binding ChapterTransitionState, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterTransitionState.EndCard}}"
-                    Width="460" CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
-                    BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="20"
-                    HorizontalAlignment="Center" VerticalAlignment="Center">
-                <StackPanel Spacing="14">
-                    <TextBlock Text="{Binding EndCardFinishedLabel}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
-                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding EndCardHasNext}">
-                        <Border Grid.Column="0" Width="78" Height="110" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
-                                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Margin="0,0,14,0">
-                            <Image Source="{Binding EndCardCoverImage}" Stretch="UniformToFill" />
+                <Border Classes="chapterCard" controls:Reveal.IsOpen="{Binding ChapterTransitionState, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterTransitionState.Card}}"
+                        MaxWidth="400" CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
+                        BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="16"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                        <Border Grid.Column="0" Width="96" Height="144" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                            <Image Source="{Binding ChapterTransitionCoverImage}" Stretch="UniformToFill" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                            <TextBlock Text="UP NEXT" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
-                            <TextBlock Text="{Binding EndCardNextLabel}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBlock Text="{Binding EndCardSourceLabel}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
-                                <Button Classes="clusterPill" Command="{Binding EndCardContinueCommand}"
-                                        Background="{DynamicResource PbAccentBrush}" Foreground="{DynamicResource PbBadgeTextBrush}" BorderThickness="0" Content="Continue" />
-                                <TextBlock Text="{Binding EndCardCountdownText}" IsVisible="{Binding EndCardCountdownText, Converter={x:Static conv:ObjectConverters.IsNotNull}}"
-                                           FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <TextBlock Classes="pbTextMeta" Text="{Binding ChapterTransitionFromLabel, StringFormat='Previous: {0}'}" TextWrapping="Wrap" />
+                            <TextBlock Classes="pbTextHeading" Text="{Binding ChapterTransitionToLabel}" TextWrapping="Wrap" />
+                            <TextBlock Classes="pbTextMeta" Text="Now reading" />
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="{Binding EndCardNextLabel}" IsVisible="{Binding !EndCardHasNext}" FontSize="18" FontWeight="Bold"
-                               Foreground="{DynamicResource PbTextBrush}" />
-                    <Border Height="1" Background="{DynamicResource PbBorderBrush}" />
-                    <WrapPanel Orientation="Horizontal">
-                        <Button Classes="clusterPill" Command="{Binding EndCardMarkReadCommand}" Margin="0,0,8,0" IsEnabled="{Binding !EndCardMarkedRead}"
-                                Content="Mark read" />
-                        <Button Classes="clusterPill" Command="{Binding EndCardRateCommand}" Margin="0,0,8,0" Content="Rate" />
-                        <Button Classes="clusterPill" Command="{Binding DismissEndCardCommand}" Margin="0,0,8,0" Content="Keep reading" />
-                        <Button Classes="clusterPill" Command="{Binding GoBackCommand}" Content="Back to library" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <Grid HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="16"
-                  ColumnDefinitions="*,Auto,*" ColumnSpacing="12" ClipToBounds="True">
-                <Border Grid.Column="0" Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsNavigateClusterVisible}"
-                        HorizontalAlignment="Left" MaxWidth="560" ClipToBounds="True">
-                    <Button Command="{Binding GoBackCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-                            <fi:SymbolIcon Grid.Column="0" Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource PbTextMutedBrush}" />
-                            <TextBlock Grid.Column="1" Text="{Binding BreadcrumbSeries}" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="2" Text="{Binding IssueTitle}" FontSize="12" FontWeight="Bold" MaxWidth="220" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
-                        </Grid>
+                <Border IsVisible="{Binding HasJumpBack}" Classes="floatingPanel" Padding="4" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,80">
+                    <Button Classes="readerPill" Command="{Binding JumpBackCommand}" ToolTip.Tip="{Binding JumpBackHint}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <fi:SymbolIcon Symbol="ArrowUndo" FontSize="{StaticResource PbIconSizeXs}" />
+                            <TextBlock Text="{Binding JumpBackLabel}" VerticalAlignment="Center" />
+                            <TextBlock Classes="pbTextMeta" Text="{Binding JumpBackHint}" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                 </Border>
 
-                <Border Grid.Column="1" x:Name="ContextStrip" Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsContextStripVisible}"
-                        IsVisible="{Binding HasContextStrip}" HorizontalAlignment="Center" MaxWidth="360">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                        <Button Grid.Column="0" Classes="clusterPill"
-                                AutomationProperties.Name="Previous in this order" Command="{Binding ContextStripPreviousCommand}"
-                                ToolTip.Tip="Previous in this order">
-                            <fi:SymbolIcon Symbol="ChevronLeft" FontSize="{StaticResource PbIconSizeXs}" />
-                        </Button>
-                        <TextBlock Grid.Column="1" Text="{Binding ContextStripLabel}" FontSize="12"
-                                   Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center"
-                                   TextAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        <Button Grid.Column="2" Classes="clusterPill"
-                                AutomationProperties.Name="Next in this order" Command="{Binding ContextStripNextCommand}"
-                                ToolTip.Tip="Next in this order">
-                            <fi:SymbolIcon Symbol="ChevronRight" FontSize="{StaticResource PbIconSizeXs}" />
-                        </Button>
-                    </Grid>
+                <Border IsVisible="{Binding HasPageReportChip}" Classes="floatingPanel" Padding="4" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,80">
+                    <Button Classes="readerPill" Command="{Binding UndoPageReportCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <fi:SymbolIcon Symbol="Flag" FontSize="{StaticResource PbIconSizeXs}" />
+                            <TextBlock Text="{Binding PageReportChipLabel}" VerticalAlignment="Center" />
+                            <TextBlock Classes="pbTextMeta" Text="Undo" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </Border>
 
-                <Border Grid.Column="2" Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsActionsClusterVisible}"
-                        HorizontalAlignment="Right">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <TextBlock Text="{Binding CurrentTimeLabel}" FontFamily="Consolas,monospace" FontSize="12"
-                                   Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBlock Text="{Binding BatteryStatusLabel}" FontFamily="Consolas,monospace" FontSize="12"
-                                   Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"
-                                   IsVisible="{Binding BatteryStatusLabel, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                        <Panel Classes="bookmarkGlowHost" Classes.pulsing="{Binding BookmarkJustToggled}">
-                            <Border Classes="bookmarkGlow" CornerRadius="{DynamicResource PbRadiusSm}" />
-                            <Button AutomationProperties.Name="Toggle bookmark" Classes="clusterIcon" Classes.active="{Binding IsCurrentPageBookmarked}"
-                                    Command="{Binding ToggleBookmarkCommand}" ToolTip.Tip="Toggle bookmark">
-                                <fi:SymbolIcon Symbol="Bookmark" />
-                            </Button>
-                        </Panel>
-                        <Button x:Name="MoreToolsButton" AutomationProperties.Name="More tools" Classes="clusterIcon" Classes.active="{Binding IsDrawerOpen}"
-                                Command="{Binding ToggleDrawerCommand}" ToolTip.Tip="More tools">
-                            <fi:SymbolIcon Symbol="MoreVertical" />
-                        </Button>
-                        <Button AutomationProperties.Name="Fullscreen (F)" Classes="clusterIcon" Classes.active="{Binding IsFullscreen}"
-                                Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="Fullscreen (F)">
-                            <fi:SymbolIcon Symbol="FullScreenMaximize" />
-                        </Button>
+                <Border IsVisible="{Binding HasSkippedPagesHint}" IsHitTestVisible="False" Classes="floatingPanel" Padding="12,8"
+                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,80">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="ArrowNext" FontSize="{StaticResource PbIconSizeXs}" />
+                        <TextBlock Classes="pbTextBody" Text="{Binding SkippedPagesHint}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <Border IsHitTestVisible="False" Classes="floatingPanel" Padding="12,4"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,72"
+                        IsVisible="{Binding IsSessionHudVisible}" AutomationProperties.Name="Reading stats">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Gauge" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding SessionHudText}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <controls:TapZoneOverlay IsVisible="{Binding IsTapZoneFlashVisible}" IsHitTestVisible="False"
+                                         Layout="{Binding TapZoneFlashLayout}" Invert="{Binding TapZoneFlashInvert}"
+                                         IsRightToLeft="{Binding TapZoneFlashIsRightToLeft}" IsContinuous="{Binding IsContinuousMode}" />
+
+                <controls:PanelDebugOverlay x:Name="PanelFlashOverlay" IsVisible="{Binding IsPanelFlashVisible}" IsHitTestVisible="False" />
+
+                <Border x:Name="MiniMap" IsVisible="False" IsHitTestVisible="False" Classes="readerGroup" ZIndex="14"
+                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,72">
+                    <Canvas x:Name="MiniMapCanvas" Width="88" Height="132">
+                        <Image x:Name="MiniMapImage" Width="88" Stretch="Fill" />
+                        <Border x:Name="MiniMapWindow" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="2" CornerRadius="2" />
+                    </Canvas>
+                </Border>
+
+                <ProgressBar x:Name="HiddenProgress" Height="3" MinHeight="3" MinWidth="0" Minimum="0" Maximum="1" Value="{Binding ProgressFraction}"
+                             VerticalAlignment="Bottom" HorizontalAlignment="Stretch" CornerRadius="0" IsHitTestVisible="False"
+                             Foreground="{DynamicResource PbBadgeBrush}" Background="{DynamicResource PbSurface3Brush}"
+                             IsVisible="{Binding !IsDockVisible}" />
+
+                <Border x:Name="TopChrome" Classes="chromeCluster fromTop" Classes.hidden="{Binding !IsTopChromeVisible}" VerticalAlignment="Top" ZIndex="16">
+                    <Panel>
+                        <Border Classes="readerTopScrim" Background="{DynamicResource PbSurface1Brush}" Opacity="0.9">
+                            <Border.OpacityMask>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                    <GradientStop Offset="0" Color="Black" />
+                                    <GradientStop Offset="0.65" Color="Black" />
+                                    <GradientStop Offset="1" Color="Transparent" />
+                                </LinearGradientBrush>
+                            </Border.OpacityMask>
+                        </Border>
+                        <reader:ReaderTopBar x:Name="TopBar" />
+                    </Panel>
+                </Border>
+
+                <Border x:Name="DockChrome" Classes="chromeCluster fromBottom" Classes.hidden="{Binding !IsDockVisible}" VerticalAlignment="Bottom" ZIndex="16">
+                    <Panel>
+                        <Border Height="92" IsHitTestVisible="False" Background="{DynamicResource PbSurface1Brush}" Opacity="0.92">
+                            <Border.OpacityMask>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                    <GradientStop Offset="0" Color="Transparent" />
+                                    <GradientStop Offset="0.45" Color="Black" />
+                                </LinearGradientBrush>
+                            </Border.OpacityMask>
+                        </Border>
+                        <reader:ReaderDock x:Name="Dock" PartLabel="{Binding #PageCanvasControl.PartLabel}" />
+                    </Panel>
+                </Border>
+
+                <Border x:Name="PinPanel" Classes="floatingPanel" ZIndex="18" IsVisible="{Binding IsPinShown}" Width="{Binding PinWidth}"
+                        HorizontalAlignment="{Binding PinHorizontalAlignment}" VerticalAlignment="{Binding PinVerticalAlignment}" Margin="{Binding PinMargin}"
+                        Padding="4" Cursor="SizeAll" AutomationProperties.Name="Pinned reference page">
+                    <StackPanel Spacing="4">
+                        <Grid>
+                            <Image Source="{Binding PinnedImage}" Stretch="Uniform" />
+                            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4">
+                                <Button Classes="iconButton sm" Command="{Binding CyclePinSizeCommand}" ToolTip.Tip="Change size (or use the mouse wheel)"
+                                        AutomationProperties.Name="Change the pinned page size">
+                                    <fi:SymbolIcon Symbol="ArrowMaximize" FontSize="{StaticResource PbIconSizeXs}" />
+                                </Button>
+                                <Button Classes="iconButton sm" Command="{Binding UnpinPageCommand}" ToolTip.Tip="Unpin"
+                                        AutomationProperties.Name="Unpin the reference page">
+                                    <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="pbTextCaption" Text="{Binding PinnedCaption}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
             </Grid>
 
-            <Border Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsViewClusterVisible}"
-                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Button Classes="clusterPill">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon FontSize="{StaticResource PbIconSizeXs}"
-                                  Symbol="{Binding EffectiveReadingMode, Converter={x:Static views:ReadingModeIconConverter.Instance}}" />
-                            <TextBlock Text="{Binding ReadingModeLabel}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <Button.Flyout>
-                            <Flyout Placement="Top">
-                                <WrapPanel Width="230" Orientation="Horizontal">
-                                    <Button Classes="secondary" Classes.active="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.LeftToRight}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.LeftToRight}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowRight" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Left to Right" VerticalAlignment="Center" /></StackPanel>
-                                    </Button>
-                                    <Button Classes="secondary" Classes.active="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.RightToLeft}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.RightToLeft}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Right to Left" VerticalAlignment="Center" /></StackPanel>
-                                    </Button>
-                                    <Button Classes="secondary" Classes.active="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.TopToBottom}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.TopToBottom}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowDown" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Top to Bottom" VerticalAlignment="Center" /></StackPanel>
-                                    </Button>
-                                    <Button Classes="secondary" Classes.active="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.VerticalContinuous}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.VerticalContinuous}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowDown" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Longstrip (gapped)" VerticalAlignment="Center" /></StackPanel>
-                                    </Button>
-                                    <Button Classes="secondary" Classes.active="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.HorizontalContinuous}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.HorizontalContinuous}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowRight" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Horizontal Long Strip" VerticalAlignment="Center" /></StackPanel>
-                                    </Button>
-                                    <Button Classes="secondary" Classes.active="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.HorizontalContinuousRightToLeft}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.HorizontalContinuousRightToLeft}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Horizontal Long Strip (RTL)" VerticalAlignment="Center" /></StackPanel>
-                                    </Button>
-                                    <Button Classes="secondary" Classes.active="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.Webtoon}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.Webtoon}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowDown" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Long Strip" VerticalAlignment="Center" /></StackPanel>
-                                    </Button>
-                                </WrapPanel>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
+            <reader:ReaderSidePanel x:Name="SidePanel" Grid.Column="2" Width="356" controls:Reveal.IsOpen="{Binding IsPanelOpen}" />
+        </Grid>
 
-                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsViewClusterCollapsed}">
-                        <Button Classes="clusterPill" ToolTip.Tip="Fit mode"
-                                IsVisible="{Binding !IsContinuousMode}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <fi:SymbolIcon Symbol="AutoFit" FontSize="{StaticResource PbIconSizeXs}" />
-                                <TextBlock Text="{Binding FitModeLabel}" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <Button.Flyout>
-                                <Flyout Placement="Top">
-                                    <WrapPanel Width="170" Orientation="Horizontal">
-                                        <Button Classes="secondary" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.Original}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Original}">
-                                            <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Image" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Original" VerticalAlignment="Center" /></StackPanel>
-                                        </Button>
-                                        <Button Classes="secondary" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.Fit}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Fit}">
-                                            <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="AutoFit" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Fit Page" VerticalAlignment="Center" /></StackPanel>
-                                        </Button>
-                                        <Button Classes="secondary" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.FitWidth}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitWidth}">
-                                            <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowAutofitWidth" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Fit Width" VerticalAlignment="Center" /></StackPanel>
-                                        </Button>
-                                        <Button Classes="secondary" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.FitHeight}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitHeight}">
-                                            <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="ArrowAutofitHeight" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Fit Height" VerticalAlignment="Center" /></StackPanel>
-                                        </Button>
-                                        <Button Classes="secondary" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.BestFit}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.BestFit}">
-                                            <StackPanel Orientation="Horizontal" Spacing="5"><fi:SymbolIcon Symbol="Star" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Best Fit" VerticalAlignment="Center" /></StackPanel>
-                                        </Button>
-                                    </WrapPanel>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
+        <reader:ReaderFinishStage x:Name="FinishStage" ZIndex="30"
+                                  controls:Reveal.IsOpen="{Binding ChapterTransitionState, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterTransitionState.EndCard}}" />
 
-                        <Button Classes="clusterPill" ToolTip.Tip="Zoom">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" />
-                                <TextBlock Text="{Binding ZoomLevel, StringFormat={}{0:P0}}" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <Button.Flyout>
-                                <Flyout Placement="Top">
-                                    <StackPanel Width="140" Spacing="8">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                            <Button Classes="clusterIcon" Command="{Binding ZoomOutCommand}" ToolTip.Tip="{Binding ZoomOutHint}">
-                                                <fi:SymbolIcon Symbol="Subtract" />
-                                            </Button>
-                                            <Slider Width="80" Minimum="-2" Maximum="2" SmallChange="0.01" LargeChange="0.25" Value="{Binding ZoomSlider}" VerticalAlignment="Center"
-                                                    AutomationProperties.Name="Zoom" />
-                                            <Button AutomationProperties.Name="{Binding ZoomInHint}" Classes="clusterIcon" Command="{Binding ZoomInCommand}" ToolTip.Tip="{Binding ZoomInHint}">
-                                                <fi:SymbolIcon Symbol="Add" />
-                                            </Button>
-                                        </StackPanel>
-                                        <Button Classes="drawerRow" Content="Fit (100%)" Command="{Binding ResetZoomCommand}" />
-                                    </StackPanel>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+        <reader:ReaderAllPages x:Name="AllPages" ZIndex="40" controls:Reveal.IsOpen="{Binding IsAllPagesOpen}" />
 
-            <Border Classes="floatingPanel chromeCluster" Classes.hidden="{Binding !IsPageTurnClusterVisible}"
-                    HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16" MinWidth="260">
-                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
-                    <Button AutomationProperties.Name="Page thumbnails" Grid.Column="0" Classes="clusterIcon" Classes.active="{Binding IsRailOpen}"
-                            Command="{Binding ToggleRailCommand}" Margin="0,0,6,0" ToolTip.Tip="Page thumbnails"
-                            IsVisible="{Binding !IsContinuousMode}">
-                        <fi:SymbolIcon Symbol="Grid" FontSize="{StaticResource PbIconSizeSm}" />
-                    </Button>
-                    <Button AutomationProperties.Name="Previous chapter" Grid.Column="1" Classes="clusterIcon" Command="{Binding PreviousChapterCommand}" ToolTip.Tip="Previous chapter">
-                        <fi:SymbolIcon Symbol="ChevronDoubleLeft" />
-                    </Button>
-                    <Button AutomationProperties.Name="{Binding PageTurnLeftHint}" Grid.Column="2" Classes="clusterIcon" Command="{Binding GoLeftCommand}" Margin="0,0,10,0"
-                            ToolTip.Tip="{Binding PageTurnLeftHint}">
-                        <fi:SymbolIcon Symbol="Previous" FontSize="{StaticResource PbIconSizeSm}" />
-                    </Button>
-                    <ScrollViewer Grid.Column="3" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"
-                                  VerticalAlignment="Center" MinWidth="100" MaxWidth="300">
-                        <ItemsControl x:Name="PageDotsItemsControl" ItemsSource="{Binding Thumbnails}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{Binding DotStripSpacing}" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:ReaderThumbnailSample">
-                                    <Button Classes="pageDot" Classes.active="{Binding IsSelected}" Classes.noted="{Binding HasNote}"
-                                            AutomationProperties.Name="{Binding AccessiblePageLabel}" ToolTip.Tip="{Binding AccessiblePageLabel}"
-                                            Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).SelectThumbnailCommand}"
-                                            CommandParameter="{Binding}"
-                                            ToolTip.Placement="Top" ToolTip.VerticalOffset="6">
-                                        <ToolTip.Tip>
-                                            <StackPanel Spacing="4" HorizontalAlignment="Center">
-                                                <Border Width="90" Height="126" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
-                                                        Background="{DynamicResource PbSurface3Brush}">
-                                                    <Grid>
-                                                        <TextBlock Text="{Binding PageNumber}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center"
-                                                                   VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                                        <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
-                                                    </Grid>
-                                                </Border>
-                                                <TextBlock Text="{Binding PageNumberText}" FontSize="11" HorizontalAlignment="Center"
-                                                           Foreground="{DynamicResource PbTextMutedBrush}" />
-                                            </StackPanel>
-                                        </ToolTip.Tip>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                    <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="52" IsHitTestVisible="False"
-                                AutomationProperties.Name="{Binding PageLabel}">
-                        <TextBlock HorizontalAlignment="Center" FontFamily="Consolas,monospace" FontSize="12">
-                            <Run Text="{Binding CounterCurrentPage}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" /><Run
-                                 Text=" / " Foreground="{DynamicResource PbTextMutedBrush}" /><Run
-                                 Text="{Binding CounterTotalPages}" Foreground="{DynamicResource PbTextMutedBrush}" />
-                        </TextBlock>
-                        <TextBlock Text="{Binding #PageCanvasControl.PartLabel}" HorizontalAlignment="Center" FontSize="10" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PbAccentBrush}" Margin="0,1,0,0"
-                                   IsVisible="{Binding #PageCanvasControl.PartLabel, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                    <Button AutomationProperties.Name="{Binding PageTurnRightHint}" Grid.Column="5" Classes="clusterIcon" Command="{Binding GoRightCommand}" Margin="8,0,0,0"
-                            ToolTip.Tip="{Binding PageTurnRightHint}">
-                        <fi:SymbolIcon Symbol="Next" FontSize="{StaticResource PbIconSizeSm}" />
-                    </Button>
-                    <Button AutomationProperties.Name="Next chapter" Grid.Column="6" Classes="clusterIcon" Command="{Binding NextChapterCommand}" ToolTip.Tip="Next chapter">
-                        <fi:SymbolIcon Symbol="ChevronDoubleRight" />
-                    </Button>
-                </Grid>
-            </Border>
-
-            <Border Classes="floatingPanel readerDrawer fromLeft" controls:Reveal.IsOpen="{Binding Info.IsOpen}"
-                    controls:Reveal.ReturnFocusTo="{Binding #InfoPanelButton}" ZIndex="20"
-                    HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="16,64,16,90" Width="330" Padding="14"
-                    AutomationProperties.Name="Issue information">
-                <Grid RowDefinitions="Auto,*,Auto">
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                        <TextBlock Grid.Column="0" Text="Info" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PbTextBrush}" />
-                        <Button Grid.Column="1" Classes="clusterIcon" Command="{Binding Info.CloseCommand}" ToolTip.Tip="Close (Esc)"
-                                AutomationProperties.Name="Close info panel">
+        <Grid ZIndex="45" IsVisible="{Binding IsShortcutListOpen}">
+            <Border x:Name="ShortcutScrim" Background="{DynamicResource PbReaderScrimBrush}" />
+            <Border Classes="floatingPanel" Padding="24" Width="520" MaxHeight="640" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    AutomationProperties.Name="Keyboard shortcuts">
+                <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="pbTextHeading" Text="Keyboard" VerticalAlignment="Center" />
+                        <Button x:Name="ShortcutCloseButton" Grid.Column="1" Classes="iconButton" Command="{Binding ToggleShortcutListCommand}" ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close shortcuts">
                             <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
                         </Button>
                     </Grid>
                     <ScrollViewer Grid.Row="1">
-                        <StackPanel Margin="0,0,10,0" Spacing="8">
-                            <TextBlock Text="{Binding Info.Model.SeriesLine}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBlock Text="{Binding Info.Model.Title}" TextWrapping="Wrap" Foreground="{DynamicResource PbTextBrush}"
-                                       IsVisible="{Binding Info.Model.Title, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Text="{Binding Info.Model.PublisherLine}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                                       IsVisible="{Binding Info.Model.PublisherLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Text="{Binding Info.Model.RatingLine}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
-                                       IsVisible="{Binding Info.Model.RatingLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-
-                            <StackPanel Spacing="4" IsVisible="{Binding Info.Model.ContextLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
-                                <TextBlock Text="{Binding Info.Model.ContextLine}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Button Classes="secondary sm" Content="Previous" Command="{Binding ContextStripPreviousCommand}" />
-                                    <Button Classes="secondary sm" Content="Next" Command="{Binding ContextStripNextCommand}" />
-                                </StackPanel>
-                            </StackPanel>
-                            <TextBlock Text="{Binding Info.Model.StoryArc, StringFormat='Story arc: {0}'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource PbTextBrush}"
-                                       IsVisible="{Binding Info.Model.StoryArc, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-
-                            <StackPanel Spacing="4" IsVisible="{Binding Info.Model.HasSummary}">
-                                <TextBlock Text="SUMMARY" Classes="drawerSectionHeader" />
-                                <Button Classes="linkText" Content="Show summary" HorizontalAlignment="Left"
-                                        Command="{Binding Info.ShowSummaryCommand}" IsVisible="{Binding Info.IsSummaryCollapsed}" />
-                                <TextBlock Text="{Binding Info.Model.Summary}" TextWrapping="Wrap" Foreground="{DynamicResource PbTextBrush}"
-                                           IsVisible="{Binding Info.IsSummaryExpanded}" />
-                            </StackPanel>
-
-                            <StackPanel Spacing="3" IsVisible="{Binding Info.Model.HasCredits}">
-                                <TextBlock Text="CREDITS" Classes="drawerSectionHeader" />
-                                <ItemsControl ItemsSource="{Binding Info.CreditLinks}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:ReaderCreditLinks">
-                                            <StackPanel Spacing="4" Margin="0,0,0,8">
-                                                <TextBlock Classes="pbTextCaption" Text="{Binding Role}" />
-                                                <ItemsControl ItemsSource="{Binding People}" ItemTemplate="{StaticResource InfoEntityChipTemplate}">
-                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                </ItemsControl>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-
-                            <StackPanel Spacing="3" IsVisible="{Binding Info.Model.HasCharacters}">
-                                <TextBlock Text="CHARACTERS" Classes="drawerSectionHeader" />
-                                <ItemsControl ItemsSource="{Binding Info.CharacterLinks}" ItemTemplate="{StaticResource InfoEntityChipTemplate}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </StackPanel>
-                            <StackPanel Spacing="3" IsVisible="{Binding Info.Model.HasTeams}">
-                                <TextBlock Text="TEAMS" Classes="drawerSectionHeader" />
-                                <ItemsControl ItemsSource="{Binding Info.TeamLinks}" ItemTemplate="{StaticResource InfoEntityChipTemplate}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </StackPanel>
-                            <StackPanel Spacing="3" IsVisible="{Binding Info.Model.HasLocations}">
-                                <TextBlock Text="LOCATIONS" Classes="drawerSectionHeader" />
-                                <ItemsControl ItemsSource="{Binding Info.LocationLinks}" ItemTemplate="{StaticResource InfoEntityChipTemplate}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </StackPanel>
-                            <StackPanel Spacing="3" IsVisible="{Binding Info.Model.HasGenres}">
-                                <TextBlock Text="GENRES" Classes="drawerSectionHeader" />
-                                <ItemsControl ItemsSource="{Binding Info.Model.Genres}" ItemTemplate="{StaticResource InfoChipTemplate}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </StackPanel>
-                            <StackPanel Spacing="3" IsVisible="{Binding Info.Model.HasTags}">
-                                <TextBlock Text="TAGS" Classes="drawerSectionHeader" />
-                                <ItemsControl ItemsSource="{Binding Info.Model.Tags}" ItemTemplate="{StaticResource InfoChipTemplate}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </StackPanel>
-                        </StackPanel>
-                    </ScrollViewer>
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="0,8,0,0">
-                        <Button Classes="secondary sm" Content="Open details" Command="{Binding OpenInfoDetailsCommand}" />
-                        <Button Classes="secondary sm" Content="Edit properties" Command="{Binding EditInfoPropertiesCommand}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Border x:Name="PinPanel" Classes="floatingPanel" ZIndex="15" IsVisible="{Binding IsPinShown}" Width="{Binding PinWidth}"
-                    HorizontalAlignment="{Binding PinHorizontalAlignment}" VerticalAlignment="{Binding PinVerticalAlignment}" Margin="{Binding PinMargin}"
-                    Padding="4" Cursor="SizeAll" AutomationProperties.Name="Pinned reference page">
-                <StackPanel Spacing="3">
-                    <Grid>
-                        <Image Source="{Binding PinnedImage}" Stretch="Uniform" />
-                        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="2">
-                            <Button Classes="clusterIcon" Command="{Binding CyclePinSizeCommand}" ToolTip.Tip="Change size (or use the mouse wheel)"
-                                    AutomationProperties.Name="Change the pinned page size">
-                                <fi:SymbolIcon Symbol="ArrowMaximize" FontSize="{StaticResource PbIconSizeXs}" />
-                            </Button>
-                            <Button Classes="clusterIcon" Command="{Binding UnpinPageCommand}" ToolTip.Tip="Unpin"
-                                    AutomationProperties.Name="Unpin the reference page">
-                                <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-                    <TextBlock Text="{Binding PinnedCaption}" FontSize="10" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PbTextMutedBrush}" />
-                </StackPanel>
-            </Border>
-
-            <Border Classes="floatingPanel readerDrawer fromRight" controls:Reveal.IsOpen="{Binding IsDrawerOpen}"
-                    controls:Reveal.ReturnFocusTo="{Binding #MoreToolsButton}"
-                    HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="16,72,16,16" Width="280" Padding="14">
-                <Grid RowDefinitions="Auto,*,Auto">
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                        <TextBlock Grid.Column="0" Text="Reader Tools" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource PbTextBrush}" />
-                        <Button AutomationProperties.Name="Close" Grid.Column="1" Classes="clusterIcon"
-                                Command="{Binding ToggleDrawerCommand}" ToolTip.Tip="Close">
-                            <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
-                        </Button>
-                    </Grid>
-                    <ScrollViewer Grid.Row="1">
-                    <StackPanel Margin="0,0,10,0">
-                        <TextBlock Classes="drawerSectionHeader" Text="PROFILE" />
-                        <Button Classes="clusterPill" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,6"
-                                ToolTip.Tip="Switch reader profile" AutomationProperties.Name="Reader profile">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                <TextBlock Text="{Binding ActiveProfileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                <fi:SymbolIcon Grid.Column="1" Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
-                            </Grid>
-                            <Button.Flyout>
-                                <Flyout Placement="Left">
-                                    <StackPanel Width="210" Spacing="4">
-                                        <ItemsControl ItemsSource="{Binding Profiles}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ReaderProfileRow">
-                                                    <Button Classes="drawerRow" Classes.active="{Binding IsActive}" Command="{Binding SelectCommand}"
-                                                            HorizontalContentAlignment="Left" Content="{Binding Name}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <Border Height="1" Margin="0,4" Background="{DynamicResource PbBorderBrush}" />
-                                        <Button Classes="drawerRow" HorizontalContentAlignment="Left" Content="Save current look as new profile…" Command="{Binding SaveCurrentAsProfileCommand}" />
-                                        <Button Classes="drawerRow" HorizontalContentAlignment="Left" IsVisible="{Binding CanUpdateActiveProfile}"
-                                                Content="{Binding ActiveProfileName, StringFormat='Update “{0}” with current look'}" Command="{Binding UpdateActiveProfileCommand}" />
-                                        <Button Classes="drawerRow" HorizontalContentAlignment="Left" Content="Use for this series" Command="{Binding UseProfileForSeriesCommand}"
-                                                ToolTip.Tip="Open every issue of this series with the profile shown above" />
-                                        <Button Classes="drawerRow" HorizontalContentAlignment="Left" Content="Use as my default" Command="{Binding UseProfileAsDefaultCommand}"
-                                                ToolTip.Tip="Open every series that has no profile of its own with the profile shown above" />
-                                        <Button Classes="drawerRow" HorizontalContentAlignment="Left" Content="Clear this series' profile" IsVisible="{Binding HasSeriesProfile}"
-                                                Command="{Binding ClearSeriesProfileCommand}" />
-                                    </StackPanel>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-
-                        <StackPanel IsVisible="{Binding IsViewClusterCollapsed}">
-                            <TextBlock Classes="drawerSectionHeader" Text="VIEW" />
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4" IsVisible="{Binding !IsContinuousMode}">
-                                <TextBlock Grid.Column="0" Text="Fit mode" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}" />
-                                <Button Grid.Column="1" Classes="clusterPill">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <fi:SymbolIcon Symbol="AutoFit" FontSize="{StaticResource PbIconSizeXs}" />
-                                        <TextBlock Text="{Binding FitModeLabel}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                    <Button.Flyout>
-                                        <Flyout Placement="Left">
-                                            <StackPanel Width="170" Spacing="6">
-                                            <WrapPanel Orientation="Horizontal">
-                                                <Button Classes="secondary" Content="Original" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.Original}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Original}" />
-                                                <Button Classes="secondary" Content="Fit Page" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.Fit}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Fit}" />
-                                                <Button Classes="secondary" Content="Fit Width" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.FitWidth}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitWidth}" />
-                                                <Button Classes="secondary" Content="Fit Height" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.FitHeight}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitHeight}" />
-                                                <Button Classes="secondary" Content="Best Fit" Classes.active="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.BestFit}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.BestFit}" />
-                                            </WrapPanel>
-                                            <Button Classes="secondary" HorizontalAlignment="Stretch" Content="Apply to series"
-                                                    Command="{Binding ApplyFitModeToSeriesCommand}"
-                                                    ToolTip.Tip="Use this fit mode for every issue in the series that has no fit mode of its own" />
-                                            </StackPanel>
-                                        </Flyout>
-                                    </Button.Flyout>
-                                </Button>
-                            </Grid>
-                            <Button Classes="clusterPill" Margin="0,0,0,4" ToolTip.Tip="Zoom">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="{Binding ZoomLevel, StringFormat={}{0:P0}}" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <Button.Flyout>
-                                    <Flyout Placement="Left">
-                                        <StackPanel Width="140" Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                                                <Button Classes="clusterIcon" Command="{Binding ZoomOutCommand}">
-                                                    <fi:SymbolIcon Symbol="Subtract" />
-                                                </Button>
-                                                <Slider Width="80" Minimum="-2" Maximum="2" SmallChange="0.01" LargeChange="0.25" Value="{Binding ZoomSlider}" VerticalAlignment="Center"
-                                                        AutomationProperties.Name="Zoom" />
-                                                <Button AutomationProperties.Name="Zoom in" Classes="clusterIcon" Command="{Binding ZoomInCommand}">
-                                                    <fi:SymbolIcon Symbol="Add" />
-                                                </Button>
-                                            </StackPanel>
-                                            <Button Classes="drawerRow" Content="Fit (100%)" Command="{Binding ResetZoomCommand}" />
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                        </StackPanel>
-
-                        <TextBlock Classes="drawerSectionHeader" Text="PAGE" />
-                        <StackPanel Margin="0,0,0,6" Spacing="2">
-                            <Button Classes="drawerRow" Command="{Binding RotateClockwiseCommand}" ToolTip.Tip="{Binding RotateClockwiseHint}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Rotate CW" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="drawerRow" Command="{Binding RotateCounterClockwiseCommand}" ToolTip.Tip="{Binding RotateCounterClockwiseHint}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="ArrowRotateCounterclockwise" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Rotate CCW" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="drawerRow" Classes.active="{Binding AutoRotate}" Command="{Binding ToggleAutoRotateCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Auto-rotate" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="drawerRow" Command="{Binding ApplyAutoRotateToSeriesCommand}"
-                                    ToolTip.Tip="Use the current auto-rotate setting for every issue in the series that has none of its own">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="Library" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Auto-rotate to series" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="drawerRow" Classes.active="{Binding IsGuidedView}"
-                                    Command="{Binding ToggleGuidedViewCommand}" IsVisible="{Binding !IsContinuousMode}"
-                                    ToolTip.Tip="Step through the page panel by panel (G)">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="Grid" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Guided view" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="InfoPanelButton" Classes="drawerRow" Classes.active="{Binding Info.IsOpen}"
-                                    Command="{Binding ToggleInfoPanelCommand}" ToolTip.Tip="Summary, credits, characters and story arc (I)">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="Info" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Info" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="drawerRow" Classes.active="{Binding HasPin}"
-                                    Command="{Binding PinCurrentPageCommand}" ToolTip.Tip="Keep this page as a small reference while you read on (Shift+P)">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="Pin" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Pin page" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="drawerRow" Classes.active="{Binding IsDoublePageMode}"
-                                    Command="{Binding ToggleDoublePageModeCommand}" IsVisible="{Binding !IsContinuousMode}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="BookOpen" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Double-page" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                        <StackPanel IsVisible="{Binding IsContinuousMode}">
-                            <Button Classes="drawerRow" Classes.active="{Binding IsAutoScrolling}"
-                                    Command="{Binding ToggleAutoScrollCommand}" ToolTip.Tip="{Binding AutoScrollHint}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <fi:SymbolIcon Symbol="Play" />
-                                    <TextBlock Text="Auto-scroll" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-                            <StackPanel Margin="12,4,12,0" Spacing="2" IsVisible="{Binding IsAutoScrolling}">
-                                <TextBlock Text="{Binding AutoScrollSpeed, StringFormat='Speed: {0:F0} px/s'}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                <Slider Minimum="20" Maximum="300" Value="{Binding AutoScrollSpeed}" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <Button Classes="drawerRow" Command="{Binding ToggleAdjustSectionCommand}" Padding="0" Margin="0,14,0,0">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IsAdjustSectionExpanded}" FontSize="{StaticResource PbIconSizeXs}" />
-                                <TextBlock Text="ADJUST" Classes="drawerSectionHeader" Margin="0" />
-                            </StackPanel>
-                        </Button>
-                        <StackPanel Spacing="8" IsVisible="{Binding IsAdjustSectionExpanded}" Margin="0,6,0,0">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{Binding Brightness, StringFormat='Brightness: {0:F0}'}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}" />
-                            </StackPanel>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{Binding Contrast, StringFormat='Contrast: {0:F0}'}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                <Slider Minimum="-100" Maximum="100" Value="{Binding Contrast}" />
-                            </StackPanel>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{Binding Saturation, StringFormat='Saturation: {0:F0}'}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                <Slider Minimum="-100" Maximum="100" Value="{Binding Saturation}" />
-                            </StackPanel>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{Binding Gamma, StringFormat='Gamma: {0:F0}'}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                <Slider Minimum="-100" Maximum="100" Value="{Binding Gamma}" />
-                            </StackPanel>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{Binding Sharpen, StringFormat='Sharpen: {0}'}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                <Slider Minimum="0" Maximum="3" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Sharpen}" AutomationProperties.Name="Sharpen" />
-                            </StackPanel>
-                            <Button Classes="drawerRow" Classes.active="{Binding AutoLevels}" Command="{Binding ToggleAutoLevelsCommand}"
-                                    Content="Auto levels (washed-out scans)" HorizontalContentAlignment="Center" />
-                            <Button Classes="drawerRow" Content="Reset to defaults" Command="{Binding ResetAdjustmentCommand}"
-                                    HorizontalContentAlignment="Center" />
-                        </StackPanel>
-
-                        <Button Classes="drawerRow" Command="{Binding ToggleNotesSectionCommand}" Padding="0" Margin="0,14,0,0">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IsNotesSectionExpanded}" FontSize="{StaticResource PbIconSizeXs}" />
-                                <TextBlock Text="NOTES" Classes="drawerSectionHeader" Margin="0" />
-                            </StackPanel>
-                        </Button>
-                        <StackPanel Spacing="8" IsVisible="{Binding IsNotesSectionExpanded}" Margin="0,6,0,0">
-                            <TextBox x:Name="NoteBox" Text="{Binding NoteDraft}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="2000" MinHeight="64" MaxHeight="140"
-                                     PlaceholderText="A note for this page" AutomationProperties.Name="Note for this page" />
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Button Classes="secondary sm" Content="Save note" Command="{Binding SaveNoteCommand}" />
-                                <Button Classes="secondary sm" Content="Delete" Command="{Binding DeleteNoteCommand}" IsVisible="{Binding HasCurrentNote}" />
-                            </StackPanel>
-                            <Button Classes="drawerRow" Classes.active="{Binding IsClipMode}" Command="{Binding ToggleClipModeCommand}"
-                                    ToolTip.Tip="Drag a rectangle over the page to keep it as a picture (Ctrl+Shift+C)">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="Crop" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Clip a region" VerticalAlignment="Center" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <ItemsControl ItemsSource="{Binding NoteItems}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:NoteListItem">
-                                        <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="6" Margin="0,0,0,4">
-                                            <StackPanel Spacing="3">
-                                                <Button Classes="drawerRow" Padding="2" HorizontalContentAlignment="Left"
-                                                        Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).GoToNoteItemCommand}" CommandParameter="{Binding}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <TextBlock Text="{Binding PageLabel}" FontWeight="SemiBold" FontSize="12" />
-                                                        <TextBlock Text="{Binding KindLabel}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                                    </StackPanel>
-                                                </Button>
-                                                <Image Source="{Binding Thumbnail}" IsVisible="{Binding IsClip}" MaxHeight="90" Stretch="Uniform" />
-                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource PbTextBrush}"
-                                                           IsVisible="{Binding !IsClip}" />
-                                                <TextBox Text="{Binding Text}" IsVisible="{Binding IsClip}" PlaceholderText="Caption" FontSize="12" MaxLength="200"
-                                                         LostFocus="OnClipCaptionLostFocus" AutomationProperties.Name="Clip caption" />
-                                                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsClip}">
-                                                    <Button Classes="secondary sm" Content="Copy" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).CopyClipCommand}" CommandParameter="{Binding}" />
-                                                    <Button Classes="secondary sm" Content="Save…" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).SaveClipCommand}" CommandParameter="{Binding}" />
-                                                    <Button Classes="secondary sm" Content="Delete" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).DeleteClipCommand}" CommandParameter="{Binding}" />
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Button Classes="drawerRow" Content="Export notes and clips…" Command="{Binding ExportNotesCommand}" IsVisible="{Binding HasNoteItems}" HorizontalContentAlignment="Left" />
-                        </StackPanel>
-
-                        <Grid ColumnDefinitions="Auto,*" Margin="0,14,0,6">
-                            <TextBlock Grid.Column="0" Text="Transition" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}" />
-                            <Button Grid.Column="1" Classes="drawerRow" Content="{Binding PageTransitionStyle}"
-                                    HorizontalContentAlignment="Right" Padding="0">
-                                <Button.Flyout>
-                                    <Flyout Placement="Left">
-                                        <StackPanel Width="140">
-                                            <Button Classes="drawerRow" Content="None" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.None}" />
-                                            <Button Classes="drawerRow" Content="Slide" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Slide}" />
-                                            <Button Classes="drawerRow" Content="Crossfade" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Crossfade}" />
-                                            <Button Classes="drawerRow" Content="Vertical" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Vertical}" />
-                                            <Button Classes="drawerRow" Content="Book" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Book}" />
-                                            <Button Classes="drawerRow" Content="Curl" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Curl}" />
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                        </Grid>
-                    </StackPanel>
-                    </ScrollViewer>
-
-                    <Border Grid.Row="2" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,10,10,0">
-                    <StackPanel>
-                        <TextBlock Classes="drawerSectionHeader" Text="BOOKMARKS" Margin="0" />
-                        <ItemsControl ItemsSource="{Binding Bookmarks}">
+                        <ItemsControl ItemsSource="{Binding ShortcutRows}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:IssueBookmarkSummary">
-                                    <Panel Margin="0,2">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding !IsEditing}">
-                                            <Button Grid.Column="0" Classes="drawerRow"
-                                                    Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).GoToBookmarkCommand}"
-                                                    CommandParameter="{Binding}" Content="{Binding Label}" HorizontalContentAlignment="Left" />
-                                            <Button Grid.Column="1" Classes="clusterIcon"
-                                                    Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).BeginRenameBookmarkCommand}"
-                                                    CommandParameter="{Binding}" ToolTip.Tip="Rename bookmark">
-                                                <fi:SymbolIcon Symbol="Edit" FontSize="{StaticResource PbIconSizeXs}" />
-                                            </Button>
-                                            <Button AutomationProperties.Name="Remove bookmark" Grid.Column="2" Classes="clusterIcon"
-                                                    Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).DeleteBookmarkCommand}"
-                                                    CommandParameter="{Binding}" ToolTip.Tip="Remove bookmark">
-                                                <fi:SymbolIcon Symbol="Delete" FontSize="{StaticResource PbIconSizeXs}" />
-                                            </Button>
-                                        </Grid>
-                                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsEditing}">
-                                            <TextBox Grid.Column="0" Text="{Binding EditText}" FontSize="13" />
-                                            <Button AutomationProperties.Name="Save name" Grid.Column="1" Classes="clusterIcon" Margin="4,0,0,0"
-                                                    Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).CommitRenameBookmarkCommand}"
-                                                    CommandParameter="{Binding}" ToolTip.Tip="Save name">
-                                                <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" />
-                                            </Button>
-                                        </Grid>
-                                    </Panel>
+                                <DataTemplate x:DataType="vm:ReaderShortcutRow">
+                                    <Grid ColumnDefinitions="128,*" ColumnSpacing="12" Margin="0,4">
+                                        <TextBlock Classes="pbTextMeta" Text="{Binding Keys}" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextBody" Text="{Binding Label}" TextWrapping="Wrap" />
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="No bookmarks yet" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
-                                   IsVisible="{Binding !Bookmarks.Count}" Margin="0,4,0,0" />
-                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8,0,0" IsVisible="{Binding Bookmarks.Count}">
-                            <Button Classes="drawerRow" Command="{Binding PreviousBookmarkCommand}" ToolTip.Tip="{Binding PreviousBookmarkHint}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <fi:SymbolIcon Symbol="ChevronLeft" FontSize="{StaticResource PbIconSizeXs}" />
-                                    <TextBlock Text="Prev" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="drawerRow" Command="{Binding NextBookmarkCommand}" ToolTip.Tip="{Binding NextBookmarkHint}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="Next" VerticalAlignment="Center" />
-                                    <fi:SymbolIcon Symbol="ChevronRight" FontSize="{StaticResource PbIconSizeXs}" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-                    </Border>
+                    </ScrollViewer>
                 </Grid>
             </Border>
         </Grid>
+
+        <Border x:Name="CommandPalette" ZIndex="50" IsVisible="{Binding Palette.IsOpen}" Classes="floatingPanel" Padding="8"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24,80,24,24" Width="620"
+                AutomationProperties.Name="Reader command palette">
+            <StackPanel Spacing="8">
+                <TextBox x:Name="PaletteQueryBox" Text="{Binding Palette.Query, Mode=TwoWay}" PlaceholderText="{Binding Palette.Placeholder}"
+                         AutomationProperties.Name="Command or page number" />
+                <ScrollViewer MaxHeight="416" IsVisible="{Binding Palette.HasResults}">
+                    <ItemsControl ItemsSource="{Binding Palette.Results}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReaderPaletteRow">
+                                <StackPanel>
+                                    <TextBlock Classes="readerHeader" Text="{Binding GroupHeader}" Margin="12,12,12,4"
+                                               IsVisible="{Binding GroupHeader, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                                    <Button Classes="menuRow" Classes.active="{Binding IsSelected}" Command="{Binding ExecuteCommand}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <Border Grid.Column="0" Width="32" Height="48" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
+                                                    IsVisible="{Binding Preview, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                                <Image Source="{Binding Preview}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                            <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding Shortcut}" IsVisible="{Binding HasShortcut}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Classes="pbTextMeta" Text="No matching command" Margin="12,8" IsVisible="{Binding !Palette.HasResults}" />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="ReportPicker" ZIndex="50" IsVisible="{Binding IsReportPickerOpen}" Classes="floatingPanel" Padding="16"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                AutomationProperties.Name="Report a bad page">
+            <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="16">
+                <Border Grid.Column="0" Width="104" Height="156" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}" VerticalAlignment="Top">
+                    <Image Source="{Binding CurrentPage}" Stretch="UniformToFill" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="4" Width="240">
+                    <TextBlock Classes="pbTextTitle" Text="{Binding ReportPickerTitle}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <Button Classes="menuRow" Command="{Binding ReportPageReasonCommand}" CommandParameter="{x:Static entities:PageReportReason.Corrupt}">
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Corrupt or unreadable" /><TextBlock Grid.Column="1" Classes="pbTextMeta" Text="1" /></Grid>
+                    </Button>
+                    <Button Classes="menuRow" Command="{Binding ReportPageReasonCommand}" CommandParameter="{x:Static entities:PageReportReason.Blank}">
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Blank page" /><TextBlock Grid.Column="1" Classes="pbTextMeta" Text="2" /></Grid>
+                    </Button>
+                    <Button Classes="menuRow" Command="{Binding ReportPageReasonCommand}" CommandParameter="{x:Static entities:PageReportReason.LowRes}">
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Low resolution" /><TextBlock Grid.Column="1" Classes="pbTextMeta" Text="3" /></Grid>
+                    </Button>
+                    <Button Classes="menuRow" Command="{Binding ReportPageReasonCommand}" CommandParameter="{x:Static entities:PageReportReason.Other}">
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Something else" /><TextBlock Grid.Column="1" Classes="pbTextMeta" Text="4" /></Grid>
+                    </Button>
+                    <Button Classes="menuRow" Command="{Binding CancelReportPickerCommand}">
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Cancel" /><TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Esc" /></Grid>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border ZIndex="1000" IsHitTestVisible="False" IsVisible="{Binding PerfOverlayVisible}"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,80,12,12"
+                Background="{DynamicResource PbSurface0Brush}" Opacity="0.85" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,4">
+            <TextBlock Classes="pbTextCaption" Text="{Binding PerfOverlayText}" Foreground="{DynamicResource PbTextBrush}" FontFamily="Consolas,monospace" />
+        </Border>
     </Grid>
 </UserControl>

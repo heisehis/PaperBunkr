@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="Paperbunkr.App.Views.Reader.ReaderFinishStage"
+             x:DataType="vm:ReaderScreenViewModel">
+
+    <Grid Background="{DynamicResource PbSurface1Brush}">
+        <Grid.Styles>
+            <Style Selector="Border.finishedStamp">
+                <Setter Property="RenderTransform" Value="rotate(-13deg)" />
+                <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+                <Setter Property="Padding" Value="16,4" />
+            </Style>
+        </Grid.Styles>
+
+        <StackPanel Orientation="Horizontal" Spacing="48" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+            <StackPanel Width="176" Spacing="8" VerticalAlignment="Center">
+                <Panel>
+                    <Border Width="176" Height="264" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                        <Image Source="{Binding LoadedCoverImage}" Stretch="UniformToFill" Opacity="0.7" />
+                    </Border>
+                    <Border Classes="finishedStamp" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Classes="pbTextHeading" Text="FINISHED" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                    </Border>
+                </Panel>
+                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding FinishedTitle}" TextWrapping="Wrap" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding FinishedDetail}" />
+            </StackPanel>
+
+            <Border Width="256" Height="384" CornerRadius="{DynamicResource PbRadiusLg}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}"
+                    IsVisible="{Binding EndCardHasNext}" VerticalAlignment="Center">
+                <Image Source="{Binding EndCardCoverImage}" Stretch="UniformToFill" />
+            </Border>
+
+            <StackPanel Width="400" Spacing="12" VerticalAlignment="Center">
+                <TextBlock Classes="readerHeader" Text="{Binding EndCardSourceLabel, StringFormat='UP NEXT · {0}'}" IsVisible="{Binding EndCardHasNext}" TextWrapping="Wrap" />
+                <TextBlock Classes="readerHeader" Text="END OF THE SERIES" IsVisible="{Binding !EndCardHasNext}" />
+                <TextBlock Classes="pbTextHero" Text="{Binding EndCardNextTitle}" TextWrapping="Wrap" MaxLines="3" />
+                <TextBlock Classes="pbTextBody" Text="{Binding EndCardNextLabel}" IsVisible="{Binding !EndCardHasNext}" />
+                <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding EndCardHasNext}">
+                    <Button x:Name="ContinueButton" Classes="primary" Command="{Binding EndCardContinueCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" />
+                            <TextBlock Text="Continue" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="pbTextMeta" Text="{Binding EndCardCountdownText}" VerticalAlignment="Center"
+                               IsVisible="{Binding EndCardCountdownText, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4" Margin="0,8,0,0">
+                    <TextBlock Classes="readerHeader" Text="RATE THIS ONE" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="readerStar" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" AutomationProperties.Name="Rate 1 star"><fi:SymbolIcon Symbol="Star" /></Button>
+                            <Button Classes="readerStar" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" AutomationProperties.Name="Rate 2 stars"><fi:SymbolIcon Symbol="Star" /></Button>
+                            <Button Classes="readerStar" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" AutomationProperties.Name="Rate 3 stars"><fi:SymbolIcon Symbol="Star" /></Button>
+                            <Button Classes="readerStar" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" AutomationProperties.Name="Rate 4 stars"><fi:SymbolIcon Symbol="Star" /></Button>
+                            <Button Classes="readerStar" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" AutomationProperties.Name="Rate 5 stars"><fi:SymbolIcon Symbol="Star" /></Button>
+                        </StackPanel>
+                        <Button Classes="secondary sm" Content="Add a review…" Command="{Binding EndCardRateCommand}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Classes="secondary" Margin="0,0,8,8" Content="Mark read" Command="{Binding EndCardMarkReadCommand}" IsEnabled="{Binding !EndCardMarkedRead}" />
+                    <Button Classes="secondary" Margin="0,0,8,8" Content="Keep reading" Command="{Binding DismissEndCardCommand}" />
+                    <Button Classes="secondary" Margin="0,0,8,8" Content="Back to library" Command="{Binding GoBackCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -477,35 +477,41 @@ public class WantedScreenViewModelTests : IDisposable
     [Fact]
     public void TheScreenView_Constructs_AndBindsToTheViewModel()
     {
-        TestAppBuilder.EnsureInitialized();
-        Seed();
-        var vm = Create();
-        vm.Refresh();
-
-        var view = new WantedScreen { DataContext = vm };
-
-        Assert.NotNull(view.Content);
+        FocusTestHarness.WithThemeAndTokens(() =>
+        {
+            TestAppBuilder.EnsureInitialized();
+            Seed();
+            var vm = Create();
+            vm.Refresh();
+    
+            var view = new WantedScreen { DataContext = vm };
+    
+            Assert.NotNull(view.Content);
+        });
     }
 
     [Fact]
     public void TheQueueList_VirtualizesLongLists()
     {
-        TestAppBuilder.EnsureInitialized();
-        var vm = Create();
-        vm.GoQueueCommand.Execute(null);
-        for (int i = 0; i < 3000; i++)
+        FocusTestHarness.WithThemeAndTokens(() =>
         {
-            vm.QueueItems.Add(new QueueIssueViewModel { Id = i, WatchedSeriesId = 1, SeriesName = "Series", IssueNumber = i.ToString(), StatusText = "Wanted" });
-        }
-
-        var view = new WantedScreen { DataContext = vm };
-        var window = new Avalonia.Controls.Window { Content = view, Width = 1000, Height = 700 };
-        window.Show();
-        window.GetLayoutManager()?.ExecuteLayoutPass();
-
-        int RealizedRows() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
-            .OfType<Avalonia.Controls.TextBlock>().Count(t => t.IsEffectivelyVisible && t.Text is { } x && x.StartsWith('#'));
-
-        Assert.InRange(RealizedRows(), 1, 100);
+            TestAppBuilder.EnsureInitialized();
+            var vm = Create();
+            vm.GoQueueCommand.Execute(null);
+            for (int i = 0; i < 3000; i++)
+            {
+                vm.QueueItems.Add(new QueueIssueViewModel { Id = i, WatchedSeriesId = 1, SeriesName = "Series", IssueNumber = i.ToString(), StatusText = "Wanted" });
+            }
+    
+            var view = new WantedScreen { DataContext = vm };
+            var window = new Avalonia.Controls.Window { Content = view, Width = 1000, Height = 700 };
+            window.Show();
+            window.GetLayoutManager()?.ExecuteLayoutPass();
+    
+            int RealizedRows() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
+                .OfType<Avalonia.Controls.TextBlock>().Count(t => t.IsEffectivelyVisible && t.Text is { } x && x.StartsWith('#'));
+    
+            Assert.InRange(RealizedRows(), 1, 100);
+        });
     }
 }

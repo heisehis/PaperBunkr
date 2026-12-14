@@ -144,6 +144,14 @@ public partial class PaperbunkrDbContext : DbContext
 
     public DbSet<ComicMetadataExternalId> ComicMetadataExternalIds => Set<ComicMetadataExternalId>();
 
+    public DbSet<EntityPageState> EntityPageStates => Set<EntityPageState>();
+
+    public DbSet<EntityAlias> EntityAliases => Set<EntityAlias>();
+
+    public DbSet<EntityFact> EntityFacts => Set<EntityFact>();
+
+    public DbSet<EntityCatalogIssue> EntityCatalogIssues => Set<EntityCatalogIssue>();
+
     public DbSet<MetronSyncLink> MetronSyncLinks => Set<MetronSyncLink>();
 
     public DbSet<SeriesAssociation> SeriesAssociations => Set<SeriesAssociation>();
@@ -1017,6 +1025,7 @@ public partial class PaperbunkrDbContext : DbContext
         {
             builder.HasKey(s => s.Id);
             builder.Property(s => s.Name).IsRequired();
+            builder.Property(s => s.IsPinned).HasDefaultValue(false);
             builder.Property(s => s.TargetKind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(SmartListTargetKind.Issue);
 
             builder.HasOne(s => s.RootGroup)
@@ -1331,6 +1340,7 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(e => e.Id);
             builder.Property(e => e.Name).IsRequired();
             builder.HasIndex(e => e.Name);
+            builder.Property(e => e.IsPinned).HasDefaultValue(false);
 
             builder.Property(e => e.Origin).HasConversion<string>().HasMaxLength(16);
             builder.Property(e => e.IdentityMemberKey).HasMaxLength(64);
@@ -1647,6 +1657,32 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
+        modelBuilder.Entity<EntityPageState>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.HasIndex(e => new { e.Kind, e.EntityId }).IsUnique();
+        });
+
+        modelBuilder.Entity<EntityAlias>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.Property(e => e.Name).IsRequired();
+            builder.HasIndex(e => new { e.Kind, e.Name }).IsUnique();
+            builder.HasIndex(e => new { e.Kind, e.EntityId });
+        });
+
+        modelBuilder.Entity<EntityFact>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.HasIndex(e => new { e.Kind, e.EntityId });
+        });
+
+        modelBuilder.Entity<EntityCatalogIssue>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.HasIndex(e => new { e.Kind, e.EntityId, e.Provider, e.ExternalIssueId }).IsUnique();
+        });
+
         modelBuilder.Entity<ComicMetadataExternalId>(builder =>
         {
             builder.HasKey(e => e.Id);
@@ -1835,6 +1871,8 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.ThemeScheduledDarkHour).HasDefaultValue(20);
             builder.Property(a => a.ThemeScheduledLightHour).HasDefaultValue(7);
             builder.Property(a => a.OpenLastPage).HasDefaultValue(true);
+            builder.Property(a => a.CastShowFactsRow).HasDefaultValue(true).HasSentinel(true);
+            builder.Property(a => a.CastShowMissing).HasDefaultValue(true).HasSentinel(true);
             builder.Property(a => a.AutoNavigateComics).HasDefaultValue(true);
             builder.Property(a => a.BackupsToKeep).HasDefaultValue(5);
             builder.Property(a => a.AutoBackupEnabled).HasDefaultValue(true);

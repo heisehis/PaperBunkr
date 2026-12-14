@@ -27,6 +27,8 @@ public sealed partial class ReviewListOption : ObservableObject
 public sealed record ReviewCandidate(LibraryIssue Issue, string Identity, string Reason)
 {
     public string Label => $"{Issue.SeriesName} #{Issue.Number}";
+    public string CoverKey => Paperbunkr.App.Services.CoverFingerprint.Stem(Issue.Id, null, null);
+    public bool IsMissingFile => Issue.FileIsMissing;
     public string Details => $"Year: {Issue.Year?.ToString() ?? "unknown"} · Volume: {Issue.Volume ?? "unknown"} · Format: {Issue.Format ?? "unknown"}"
         + (Issue.FileIsMissing ? " · File missing" : "");
 }
@@ -46,15 +48,104 @@ public sealed partial class ReviewRow : ObservableObject
     public bool IsDuplicate => Imported?.Outcome == EntryOutcome.Duplicate;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
+    [NotifyPropertyChangedFor(nameof(Kind))]
+    [NotifyPropertyChangedFor(nameof(IsOk))]
+    [NotifyPropertyChangedFor(nameof(IsNeedChoice))]
+    [NotifyPropertyChangedFor(nameof(IsMissingKind))]
+    [NotifyPropertyChangedFor(nameof(HasChoice))]
     private ReviewCandidate? _choice;
+    public string Kind => IsDuplicate ? "dup" : Choice is not null || Imported?.IssueId is not null ? "ok" : Match.NeedsChoice ? "choice" : "missing";
+    public bool IsOk => Kind == "ok";
+    public bool IsNeedChoice => Kind == "choice";
+    public bool IsMissingKind => Kind == "missing";
+    public bool IsDup => Kind == "dup";
+    public bool HasChoice => Choice is not null;
     public string Status => Choice is { } c ? $"Chosen: {c.Label}" : IsDuplicate ? "Duplicate source entry — excluded"
         : Imported?.IssueId is not null ? "Matched" : Match.NeedsChoice ? "Needs a choice" : "Missing";
 }
 
 public sealed record ReviewHistoryRow(ReadingListReviewBatch Batch, string Details);
 
+public sealed partial class CandidateTile : ObservableObject
+{
+    public CandidateTile(ReviewCandidate candidate, int number, bool isChosen)
+    {
+        Candidate = candidate;
+        Number = number;
+        _isChosen = isChosen;
+    }
+
+    public ReviewCandidate Candidate { get; }
+
+    public int Number { get; }
+
+    public string NumberLabel => Number <= 9 ? Number.ToString() : string.Empty;
+
+    [ObservableProperty]
+    private bool _isChosen;
+}
+
 public sealed partial class ReadingListReviewViewModel : ViewModelBase
 {
+    public Action? CommandBoxRequested { get; set; }
+    [RelayCommand] private void OpenCommandBox() => CommandBoxRequested?.Invoke();
+    public ObservableCollection<ReviewRow> VisibleRows { get; } = new();
+    public ObservableCollection<CandidateTile> CandidateTiles { get; } = new();
+    [ObservableProperty] private string _statusFilter = "all";
+    public int AllCount => Rows.Count;
+    public int MatchedCount => Rows.Count(r => r.Kind == "ok");
+    public int NeedChoiceCount => Rows.Count(r => r.Kind == "choice");
+    public int MissingKindCount => Rows.Count(r => r.Kind == "missing");
+    public int DuplicateCount => Rows.Count(r => r.Kind == "dup");
+    public int ChosenCount => Rows.Count(r => r.Choice is not null);
+    public string ChosenLabel => ChosenCount == 1 ? "1 chosen, not yet applied" : $"{ChosenCount} chosen, not yet applied";
+    public string WantedDetails => SelectedRow is { } r ? r.Details : string.Empty;
+    partial void OnStatusFilterChanged(string value) => RebuildVisible();
+    [RelayCommand] private void SetStatusFilter(string? filter) => StatusFilter = filter ?? "all";
+    private void OnRowChanged()
+    {
+        OnPropertyChanged(nameof(Summary));
+        RaiseCounts();
+    }
+    private void RaiseCounts()
+    {
+        OnPropertyChanged(nameof(AllCount)); OnPropertyChanged(nameof(MatchedCount)); OnPropertyChanged(nameof(NeedChoiceCount));
+        OnPropertyChanged(nameof(MissingKindCount)); OnPropertyChanged(nameof(DuplicateCount)); OnPropertyChanged(nameof(ChosenCount));
+        OnPropertyChanged(nameof(ChosenLabel));
+    }
+    private void RebuildVisible()
+    {
+        var keep = SelectedRow;
+        VisibleRows.Clear();
+        foreach (var row in Rows.Where(r => StatusFilter == "all" || r.Kind == StatusFilter)) VisibleRows.Add(row);
+        RaiseCounts();
+        if (keep is not null && !VisibleRows.Contains(keep)) SelectedRow = VisibleRows.FirstOrDefault();
+    }
+    private void RebuildTiles()
+    {
+        CandidateTiles.Clear();
+        int n = 1;
+        foreach (var c in Candidates) CandidateTiles.Add(new CandidateTile(c, n++, SelectedRow?.Choice is { } chosen && chosen == c));
+        OnPropertyChanged(nameof(WantedDetails));
+    }
+    [RelayCommand] private void ChooseTile(CandidateTile? tile)
+    {
+        if (tile is null) return;
+        Choose(tile.Candidate);
+    }
+    public bool ChooseNumber(int number)
+    {
+        if (CandidateTiles.FirstOrDefault(t => t.Number == number) is not { } tile) return false;
+        Choose(tile.Candidate);
+        return true;
+    }
+    public bool StepSelection(int delta)
+    {
+        if (VisibleRows.Count == 0) return false;
+        int at = SelectedRow is null ? -1 : VisibleRows.IndexOf(SelectedRow);
+        SelectedRow = VisibleRows[Math.Clamp(at + delta, 0, VisibleRows.Count - 1)];
+        return true;
+    }
     private readonly Func<PaperbunkrDbContext> _context;
     private readonly IDialogService? _dialogs;
     private readonly Action _back;
@@ -71,7 +162,11 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
     private int? _reportedCount;
     private IReadOnlyList<string> _importFailures = Array.Empty<string>();
     public ReadingListReviewViewModel(IDialogService? dialogs, Action back, Action changed, Func<PaperbunkrDbContext>? context = null)
-    { _dialogs = dialogs; _back = back; _changed = changed; _context = context ?? PaperbunkrDb.CreateContext; }
+    {
+        _dialogs = dialogs; _back = back; _changed = changed; _context = context ?? PaperbunkrDb.CreateContext;
+        Rows.CollectionChanged += (_, _) => { if (!_settingRows) RebuildVisible(); };
+    }
+    private bool _settingRows;
 
     public ObservableCollection<ReviewRow> Rows { get; } = new();
     public ObservableCollection<ReviewCandidate> Candidates { get; } = new();
@@ -129,7 +224,7 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
             {
                 if (SelectedRow != row || request != _candidateRequest) return;
                 Candidates.Clear(); foreach (var c in candidates) Candidates.Add(c);
-                OnPropertyChanged(nameof(NoCandidates));
+                OnPropertyChanged(nameof(NoCandidates)); RebuildTiles();
             }
         }
         catch (Exception ex) { Status = ex.Message; }
@@ -190,13 +285,16 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
             ? new[] { $"{l.Input.Name}: source reports {reported} entries; {l.Input.References.Count} parsed and {l.Input.Skipped.Count} skipped." } : Array.Empty<string>()))));
     private void SetRows(IEnumerable<ReviewRow> rows)
     {
+        _settingRows = true;
         SelectedRow = null; Rows.Clear();
         foreach (var row in rows)
         {
-            row.PropertyChanged += (_, _) => OnPropertyChanged(nameof(Summary));
+            row.PropertyChanged += (_, _) => OnRowChanged();
             Rows.Add(row);
         }
-        SelectedRow = Rows.FirstOrDefault(); OnPropertyChanged(nameof(Summary));
+        _settingRows = false;
+        RebuildVisible();
+        SelectedRow = VisibleRows.FirstOrDefault(); OnPropertyChanged(nameof(Summary));
     }
     [RelayCommand] private async Task Search()
     {
@@ -215,7 +313,7 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
             {
                 if (SelectedRow != row || request != _candidateRequest) return;
                 Candidates.Clear(); foreach (var c in found) Candidates.Add(c);
-                OnPropertyChanged(nameof(NoCandidates));
+                OnPropertyChanged(nameof(NoCandidates)); RebuildTiles();
             }
             Status = $"{found.Count} results (up to 100).";
         });
@@ -223,13 +321,13 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
     [RelayCommand] private void Choose(ReviewCandidate? candidate)
     {
         if (SelectedRow is not { IsDuplicate: false } row || candidate is null || IsBusy) return;
-        row.Choice = candidate; OnPropertyChanged(nameof(HasDraft));
+        row.Choice = candidate; OnPropertyChanged(nameof(HasDraft)); RebuildTiles();
     }
     [RelayCommand] private void ClearChoice()
-    { if (SelectedRow is { } row) row.Choice = null; OnPropertyChanged(nameof(HasDraft)); }
+    { if (SelectedRow is { } row) row.Choice = null; OnPropertyChanged(nameof(HasDraft)); RebuildTiles(); }
     [RelayCommand] private void Step(string? direction)
     {
-        Dispatcher.UIThread.Post(() => { int n = Rows.IndexOf(SelectedRow!); SelectedRow = Rows.ElementAtOrDefault(Math.Clamp(n + (direction == "previous" ? -1 : 1), 0, Math.Max(0, Rows.Count - 1))); });
+        Dispatcher.UIThread.Post(() => StepSelection(direction == "previous" ? -1 : 1));
     }
     [RelayCommand] private void ShowQueue() => ShowDetail = false;
     [RelayCommand] private void Back() => Dispatcher.UIThread.Post(_back);
@@ -290,7 +388,7 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
             foreach (var e in entries)
             {
                 var row = Rows.FirstOrDefault(r => r.Entry?.ItemId == e.ItemId);
-                if (row is null) { row = new ReviewRow { Entry = e, ListName = e.ListName }; row.PropertyChanged += (_, _) => OnPropertyChanged(nameof(Summary)); Rows.Add(row); }
+                if (row is null) { row = new ReviewRow { Entry = e, ListName = e.ListName }; row.PropertyChanged += (_, _) => OnRowChanged(); Rows.Add(row); }
                 row.Choice = choice;
             }
             OnPropertyChanged(nameof(Summary)); OnPropertyChanged(nameof(HasDraft));
@@ -323,7 +421,7 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
                 if (row is null && entry is not null)
                 {
                     row = new ReviewRow { Entry = entry, ListName = entry.ListName };
-                    row.PropertyChanged += (_, _) => OnPropertyChanged(nameof(Summary)); Rows.Add(row);
+                    row.PropertyChanged += (_, _) => OnRowChanged(); Rows.Add(row);
                 }
                 if (row is null && old.Entry is not null) { row = old; Rows.Add(row); }
                 if (row is not null) row.Choice = candidate;
@@ -375,7 +473,7 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
     }
     private void Reset()
     {
-        SelectedRow = null; Rows.Clear(); Candidates.Clear(); Lists.Clear(); _manifest = null;
+        SelectedRow = null; Rows.Clear(); VisibleRows.Clear(); Candidates.Clear(); CandidateTiles.Clear(); Lists.Clear(); _manifest = null; StatusFilter = "all"; RaiseCounts();
         _skippedCount = _failedCount = 0; _reportedCount = null;
         _importFailures = Array.Empty<string>();
         IsImport = IsSelector = IsHistory = false; KeepUnresolved = true; Status = ""; SearchQuery = "";

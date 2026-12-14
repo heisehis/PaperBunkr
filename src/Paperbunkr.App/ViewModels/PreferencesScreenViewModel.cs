@@ -206,6 +206,7 @@ public partial class PreferencesScreenViewModel : ViewModelBase
         MangaDexRow.DisconnectCommand = DisconnectMangaDexCommand;
 
         InitConnectionTiles();
+        InitShell();
 
         ClearComicCoverCacheConfirm = new TwoStepConfirm(
             onConfirmed: () => _ = ClearComicCoverCacheAsync(),
@@ -900,7 +901,6 @@ public partial class PreferencesScreenViewModel : ViewModelBase
         SmoothScrolling = settings.SmoothScrolling;
         ReadingListMosaic = settings.ReadingListMosaic;
         ShowCollectionProgress = settings.ShowCollectionProgress;
-        CollectionDensityText = CollectionDensityOptions[(int)settings.CollectionRowDensity == 1 ? 1 : 0];
         CollectionDotShapeText = CollectionDotShapeOptions[(int)settings.CollectionDotShape == 1 ? 1 : 0];
         SplashAmbientMotion = settings.SplashAmbientMotion;
         ShowSelectionCheckbox = settings.ShowSelectionCheckbox;
@@ -1137,19 +1137,6 @@ public partial class PreferencesScreenViewModel : ViewModelBase
 
     partial void OnShowCollectionProgressChanged(bool value) => PersistBehaviorSetting(s => s.ShowCollectionProgress = value);
 
-    private static readonly string[] CollectionDensityOptions = { "Comfortable", "Compact" };
-
-    public IReadOnlyList<string> CollectionDensityOptionsList => CollectionDensityOptions;
-
-    [ObservableProperty]
-    private string _collectionDensityText = CollectionDensityOptions[0];
-
-    partial void OnCollectionDensityTextChanged(string value)
-    {
-        var density = value == CollectionDensityOptions[1] ? CollectionRowDensity.Compact : CollectionRowDensity.Comfortable;
-        PersistBehaviorSetting(s => s.CollectionRowDensity = density);
-    }
-
     private static readonly string[] CollectionDotShapeOptions = { "Circle", "Squircle" };
 
     public IReadOnlyList<string> CollectionDotShapeOptionsList => CollectionDotShapeOptions;
@@ -1350,6 +1337,34 @@ public partial class PreferencesScreenViewModel : ViewModelBase
     partial void OnCheckForUpdatesOnStartupChanged(bool value) => PersistBehaviorSetting(s => s.CheckForUpdatesOnStartup = value);
 
     partial void OnShowTaskbarBadgeChanged(bool value) => PersistBehaviorSetting(s => s.ShowTaskbarBadge = value);
+
+    [ObservableProperty]
+    private bool _themedTitleBar = UiSettingsStore.Current.ThemedTitleBar;
+
+    partial void OnThemedTitleBarChanged(bool value) => UiSettingsStore.Update(s => s with { ThemedTitleBar = value });
+
+    [ObservableProperty]
+    private string _tileSizeText = UiSettingsStore.Current.TileSize;
+
+    public IReadOnlyList<string> TileSizeOptions => TileScale.Choices;
+
+    partial void OnTileSizeTextChanged(string value)
+    {
+        if (TileScale.Choices.Contains(value))
+        {
+            UiSettingsStore.Update(s => s with { TileSize = value });
+        }
+    }
+
+    [ObservableProperty]
+    private bool _notifyWhenInTray = UiSettingsStore.Current.NotifyWhenInTray;
+
+    partial void OnNotifyWhenInTrayChanged(bool value) => UiSettingsStore.Update(s => s with { NotifyWhenInTray = value });
+
+    [ObservableProperty]
+    private bool _holdToastsWhileReading = UiSettingsStore.Current.HoldToastsWhileReading;
+
+    partial void OnHoldToastsWhileReadingChanged(bool value) => UiSettingsStore.Update(s => s with { HoldToastsWhileReading = value });
 
     partial void OnMinimizeToTrayChanged(bool value) => PersistBehaviorSetting(s => s.MinimizeToTray = value);
 

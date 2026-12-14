@@ -509,6 +509,19 @@ namespace Paperbunkr.Data.Migrations
                     b.Property<int>("CardElevation")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("CastShowFactsRow")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CastShowMissing")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CastSpoilerSafeBio")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("CheckForUpdatesOnStartup")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -638,6 +651,12 @@ namespace Paperbunkr.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
+
+                    b.Property<string>("EventsCoverSize")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EventsLayout")
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("ExportedListsContainFilenames")
                         .ValueGeneratedOnAdd()
@@ -2202,6 +2221,151 @@ namespace Paperbunkr.Data.Migrations
                     b.ToTable("DismissedRecommendations");
                 });
 
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityAlias", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "EntityId");
+
+                    b.HasIndex("Kind", "Name")
+                        .IsUnique();
+
+                    b.ToTable("EntityAliases");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityCatalogIssue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CoverDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExternalIssueId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ExternalSeriesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SeriesName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SeriesStartYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("StoreDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "EntityId", "Provider", "ExternalIssueId")
+                        .IsUnique();
+
+                    b.ToTable("EntityCatalogIssues");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityFact", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Detail")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FactKind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "EntityId");
+
+                    b.ToTable("EntityFacts");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityPageState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CatalogCheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CatalogNextPage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CatalogTotal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Edited")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("FactsCheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "EntityId")
+                        .IsUnique();
+
+                    b.ToTable("EntityPageStates");
+                });
+
             modelBuilder.Entity("Paperbunkr.Data.Entities.EventArcSnapshot", b =>
                 {
                     b.Property<int>("Id")
@@ -3222,6 +3386,9 @@ namespace Paperbunkr.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsSpoiler")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("IssueId")
                         .HasColumnType("INTEGER");
@@ -5203,6 +5370,9 @@ namespace Paperbunkr.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsSpoiler")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("SeriesId")
                         .HasColumnType("INTEGER");
 
@@ -5252,6 +5422,11 @@ namespace Paperbunkr.Data.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPinned")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsSystem")
                         .HasColumnType("INTEGER");
@@ -5407,6 +5582,11 @@ namespace Paperbunkr.Data.Migrations
                     b.Property<string>("IdentityMemberKey")
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsPinned")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("MetronArcId")
                         .HasColumnType("TEXT");

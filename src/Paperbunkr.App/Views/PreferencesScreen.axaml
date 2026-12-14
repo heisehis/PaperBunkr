@@ -3,6 +3,7 @@
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:pref="using:Paperbunkr.App.Views.Preferences"
+             xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="760"
@@ -19,11 +20,12 @@
         </Style>
 
         <Style Selector="Border.prefSearchBox">
-            <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
-            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Height" Value="{DynamicResource PbControlHeight}" />
         </Style>
         <Style Selector="Border.prefSearchBox TextBox">
             <Setter Property="Background" Value="Transparent" />
@@ -56,35 +58,129 @@
             <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
-
+        <Style Selector="TextBlock.railGroup">
+            <Setter Property="Margin" Value="10,16,0,4" />
+        </Style>
+        <Style Selector="Border.railDot">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.railDot.bad">
+            <Setter Property="Background" Value="{DynamicResource PbDangerBrush}" />
+        </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
 
-        <StackPanel Grid.Row="0" Margin="24,20,24,14" Spacing="12">
-            <TextBlock Classes="pbTextHeading" Text="PREFERENCES" />
-            <Border Classes="prefSearchBox" MaxWidth="360" HorizontalAlignment="Left">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <fi:SymbolIcon Grid.Column="0" Symbol="Search" Margin="0,0,8,0" />
-                    <TextBox Grid.Column="1" Classes="bare" Text="{Binding SearchQuery}" PlaceholderText="Search settings…"
-                             AutomationProperties.AutomationId="PreferencesSearchBox">
-                        <TextBox.KeyBindings>
-                            <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
-                        </TextBox.KeyBindings>
-                    </TextBox>
-                    <Button Grid.Column="2" Classes="ghost sm"
-                            IsVisible="{Binding IsSearching}" Content="Clear" Command="{Binding ClearSearchCommand}" />
-                </Grid>
-            </Border>
-        </StackPanel>
-        <Border Grid.Row="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" />
+        <Border Grid.Row="0" Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1"
+                Height="60" Padding="24,0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Grid.Column="0" Classes="pbTextHeading" Text="PREFERENCES" VerticalAlignment="Center" Margin="0,0,24,0" />
 
-        <Grid Grid.Row="1" ColumnDefinitions="220,*">
+                <Panel Grid.Column="1" VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" Spacing="20" IsVisible="{Binding IsReaderSection}" AutomationProperties.Name="Reader tabs">
+                        <Button Classes="tab" Content="Pages" Command="{Binding ReaderTabs.ChooseCommand}" CommandParameter="pages"
+                                Classes.active="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=pages}" />
+                        <Button Classes="tab" Content="Controls" Command="{Binding ReaderTabs.ChooseCommand}" CommandParameter="controls"
+                                Classes.active="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=controls}" />
+                        <Button Classes="tab" Content="Image" Command="{Binding ReaderTabs.ChooseCommand}" CommandParameter="image"
+                                Classes.active="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=image}" />
+                        <Button Classes="tab" Content="Comfort" Command="{Binding ReaderTabs.ChooseCommand}" CommandParameter="comfort"
+                                Classes.active="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=comfort}" />
+                        <Button Classes="tab" Content="Profiles" Command="{Binding ReaderTabs.ChooseCommand}" CommandParameter="profiles"
+                                Classes.active="{Binding ReaderTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=profiles}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="20" IsVisible="{Binding IsAppearanceSection}" AutomationProperties.Name="Appearance tabs">
+                        <Button Classes="tab" Content="Theme" Command="{Binding AppearanceTabs.ChooseCommand}" CommandParameter="theme"
+                                Classes.active="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=theme}" />
+                        <Button Classes="tab" Content="Personalize" Command="{Binding AppearanceTabs.ChooseCommand}" CommandParameter="personalize"
+                                Classes.active="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=personalize}" />
+                        <Button Classes="tab" Content="Covers &amp; Detail" Command="{Binding AppearanceTabs.ChooseCommand}" CommandParameter="covers"
+                                Classes.active="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=covers}" />
+                        <Button Classes="tab" Content="Home &amp; Interface" Command="{Binding AppearanceTabs.ChooseCommand}" CommandParameter="interface"
+                                Classes.active="{Binding AppearanceTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=interface}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="20" IsVisible="{Binding IsLibrarySection}" AutomationProperties.Name="Library tabs">
+                        <Button Classes="tab" Content="Folders" Command="{Binding LibraryTabs.ChooseCommand}" CommandParameter="folders"
+                                Classes.active="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=folders}" />
+                        <Button Classes="tab" Content="Health" Command="{Binding LibraryTabs.ChooseCommand}" CommandParameter="health"
+                                Classes.active="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=health}" />
+                        <Button Classes="tab" Content="Scanning" Command="{Binding LibraryTabs.ChooseCommand}" CommandParameter="scanning"
+                                Classes.active="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=scanning}" />
+                        <Button Classes="tab" Content="Virtual tags" Command="{Binding LibraryTabs.ChooseCommand}" CommandParameter="tags"
+                                Classes.active="{Binding LibraryTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=tags}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="20" IsVisible="{Binding IsOrganizeScrapeSection}" AutomationProperties.Name="Organize and scrape tabs">
+                        <Button Classes="tab" Content="Scrape" Command="{Binding OrganizeScrape.Tabs.ChooseCommand}" CommandParameter="scrape"
+                                Classes.active="{Binding OrganizeScrape.Tabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=scrape}" />
+                        <Button Classes="tab" Content="Filters &amp; names" Command="{Binding OrganizeScrape.Tabs.ChooseCommand}" CommandParameter="filters"
+                                Classes.active="{Binding OrganizeScrape.Tabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=filters}" />
+                        <Button Classes="tab" Content="Organize" Command="{Binding OrganizeScrape.Tabs.ChooseCommand}" CommandParameter="organize"
+                                Classes.active="{Binding OrganizeScrape.Tabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=organize}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="20" IsVisible="{Binding IsAboutSection}" AutomationProperties.Name="About tabs">
+                        <Button Classes="tab" Content="Overview" Command="{Binding AboutTabs.ChooseCommand}" CommandParameter="overview"
+                                Classes.active="{Binding AboutTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=overview}" />
+                        <Button Classes="tab" Content="Changelog" Command="{Binding AboutTabs.ChooseCommand}" CommandParameter="changelog"
+                                Classes.active="{Binding AboutTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=changelog}" />
+                        <Button Classes="tab" Content="Legal &amp; notices" Command="{Binding AboutTabs.ChooseCommand}" CommandParameter="legal"
+                                Classes.active="{Binding AboutTabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=legal}" />
+                    </StackPanel>
+                </Panel>
 
-            <Border Grid.Column="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,1,0">
+                <Border Grid.Column="2" Classes="prefSearchBox" Width="280" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <fi:SymbolIcon Grid.Column="0" Symbol="Search" Margin="0,0,8,0" Foreground="{DynamicResource PbTextMutedBrush}" />
+                        <TextBox Grid.Column="1" Classes="bare" Text="{Binding SearchQuery}" PlaceholderText="Search settings…"
+                                 AutomationProperties.AutomationId="PreferencesSearchBox">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="2" Classes="ghost sm"
+                                IsVisible="{Binding IsSearching}" Content="Clear" Command="{Binding ClearSearchCommand}" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,10"
+                IsVisible="{Binding HasNeedsYou}" AutomationProperties.AutomationId="PreferencesNeedsYouStrip">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Classes="pbTextOverline" Text="NEEDS YOU" VerticalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding NeedsYouItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:NeedsYouItem">
+                            <Button Classes="secondary sm"
+                                    Command="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).OpenNeedsYouCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border Classes="railDot" Classes.bad="{Binding IsBad}" />
+                                    <TextBlock Classes="pbTextBody" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding Detail}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="2" ColumnDefinitions="240,*">
+
+            <Border Grid.Column="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,1,0" Background="{DynamicResource PbSurface2Brush}">
                 <Panel>
                     <ScrollViewer IsVisible="{Binding !IsSearching}">
-                        <StackPanel Margin="0,10">
+                        <StackPanel Margin="12,10">
+                            <TextBlock Classes="pbTextOverline railGroup" Text="YOU" Margin="10,4,0,4" />
                             <Button Classes="prefNavItem" Classes.active="{Binding IsGeneralSection}"
                                     Command="{Binding GoGeneralCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -99,26 +195,6 @@
                                     <TextBlock Text="Appearance" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <Button Classes="prefNavItem" Classes.active="{Binding IsLibrarySection}"
-                                    Command="{Binding GoLibraryCommand}"
-                                    AutomationProperties.AutomationId="PreferencesLibraryNavButton">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <fi:SymbolIcon Symbol="Folder" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Library" VerticalAlignment="Center" />
-                                    <Border Width="8" Height="8" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbAccentBrush}" VerticalAlignment="Center"
-                                            IsVisible="{Binding NeedsReview.HasPendingItems}"
-                                            ToolTip.Tip="Library Health has items to review"
-                                            AutomationProperties.AutomationId="PreferencesLibraryNeedsReviewDot" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="prefNavItem" Classes.active="{Binding IsAutomationSection}"
-                                    Command="{Binding GoAutomationCommand}"
-                                    AutomationProperties.AutomationId="PreferencesAutomationNavButton">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <fi:SymbolIcon Symbol="Clock" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Automation" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
                             <Button Classes="prefNavItem" Classes.active="{Binding IsReaderSection}"
                                     Command="{Binding GoReaderCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -130,14 +206,21 @@
                                     Command="{Binding GoKeyboardShortcutsCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <fi:SymbolIcon Symbol="Keyboard" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Keyboard Shortcuts" VerticalAlignment="Center" />
+                                    <TextBlock Text="Keyboard shortcuts" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <Button Classes="prefNavItem" Classes.active="{Binding IsConnectionsSection}"
-                                    Command="{Binding GoConnectionsCommand}">
+
+                            <TextBlock Classes="pbTextOverline railGroup" Text="LIBRARY" />
+                            <Button Classes="prefNavItem" Classes.active="{Binding IsLibrarySection}"
+                                    Command="{Binding GoLibraryCommand}"
+                                    AutomationProperties.AutomationId="PreferencesLibraryNavButton">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <fi:SymbolIcon Symbol="Link" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Connections" VerticalAlignment="Center" />
+                                    <fi:SymbolIcon Symbol="Folder" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Library" VerticalAlignment="Center" />
+                                    <Border Classes="railDot"
+                                            IsVisible="{Binding NeedsReview.HasPendingItems}"
+                                            ToolTip.Tip="Library Health has items to review"
+                                            AutomationProperties.AutomationId="PreferencesLibraryNeedsReviewDot" />
                                 </StackPanel>
                             </Button>
                             <Button Classes="prefNavItem" Classes.active="{Binding IsOrganizeScrapeSection}"
@@ -145,7 +228,27 @@
                                     AutomationProperties.AutomationId="PreferencesOrganizeScrapeNavButton">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <fi:SymbolIcon Symbol="ArrowDownload" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Organize &amp; Scrape" VerticalAlignment="Center" />
+                                    <TextBlock Text="Organize &amp; scrape" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="prefNavItem" Classes.active="{Binding IsAutomationSection}"
+                                    Command="{Binding GoAutomationCommand}"
+                                    AutomationProperties.AutomationId="PreferencesAutomationNavButton">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <fi:SymbolIcon Symbol="Clock" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Automation" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <TextBlock Classes="pbTextOverline railGroup" Text="CONNECT" />
+                            <Button Classes="prefNavItem" Classes.active="{Binding IsConnectionsSection}"
+                                    Command="{Binding GoConnectionsCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <fi:SymbolIcon Symbol="Link" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Connections" VerticalAlignment="Center" />
+                                    <Border Classes="railDot" IsVisible="{Binding HasConnectionsAttention}"
+                                            ToolTip.Tip="A connection needs attention"
+                                            AutomationProperties.AutomationId="PreferencesConnectionsAttentionDot" />
                                 </StackPanel>
                             </Button>
                             <Button Classes="prefNavItem" Classes.active="{Binding IsAcquisitionSection}"
@@ -169,8 +272,13 @@
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <fi:SymbolIcon Symbol="PuzzlePiece" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
                                     <TextBlock Text="Plugins" VerticalAlignment="Center" />
+                                    <Border Classes="railDot" IsVisible="{Binding HasPluginsAttention}"
+                                            ToolTip.Tip="A plugin change needs a restart"
+                                            AutomationProperties.AutomationId="PreferencesPluginsRestartDot" />
                                 </StackPanel>
                             </Button>
+
+                            <TextBlock Classes="pbTextOverline railGroup" Text="APP" />
                             <Button Classes="prefNavItem" Classes.active="{Binding IsAdvancedSection}"
                                     Command="{Binding GoAdvancedCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -183,6 +291,9 @@
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <fi:SymbolIcon Symbol="Info" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
                                     <TextBlock Text="About" VerticalAlignment="Center" />
+                                    <Border Classes="railDot" IsVisible="{Binding HasUpdateAttention}"
+                                            ToolTip.Tip="An update is available"
+                                            AutomationProperties.AutomationId="PreferencesAboutUpdateDot" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>

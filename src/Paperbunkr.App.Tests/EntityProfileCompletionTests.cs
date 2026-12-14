@@ -38,13 +38,34 @@ public class EntityProfileCompletionTests : IDisposable
     private static IEntityProfileSource Failure() => new Source(_ => Task.FromException<EntityProfile?>(new HttpRequestException("Offline")));
 
     [Fact]
+    public async Task MetronsComicVineId_IsKept_SoComicVineIsAskedInTheSamePass()
+    {
+        using (var context = Context())
+        {
+            context.ComicMetadataExternalIds.RemoveRange(context.ComicMetadataExternalIds.Where(e => e.Provider == ComicProvider.ComicVine));
+            context.SaveChanges();
+        }
+
+        var calls = new List<ComicProvider>();
+        await Completion(p =>
+        {
+            calls.Add(p);
+            return new Source(_ => Task.FromResult<EntityProfile?>(new(null, "Bio", new[] { "Ororo" }, ComicVineId: p == ComicProvider.Metron ? 4242 : null)));
+        }).CompleteAsync(ComicMetadataEntityKind.Character, 1, default);
+
+        Assert.Equal(new[] { ComicProvider.Metron, ComicProvider.ComicVine }, calls);
+        using var verify = Context();
+        Assert.Equal("4242", verify.ComicMetadataExternalIds.Single(e => e.Provider == ComicProvider.ComicVine && e.EntityKind == ComicMetadataEntityKind.Character).ExternalId);
+    }
+
+    [Fact]
     public async Task PrefersMetron_AndKeepsCustomImage()
     {
         using (var context = Context()) { context.Characters.Single().CustomImagePath = "storm.jpg"; context.SaveChanges(); }
         var calls = new List<ComicProvider>();
         var result = await Completion(p => { calls.Add(p); return Profile("https://image"); }).CompleteAsync(ComicMetadataEntityKind.Character, 1, default);
         Assert.Equal(EntityProfileOutcome.Checked, result);
-        Assert.Equal(new[] { ComicProvider.Metron }, calls);
+        Assert.Equal(new[] { ComicProvider.Metron, ComicProvider.ComicVine }, calls);
         using var verify = Context();
         var character = verify.Characters.Single();
         Assert.Equal(Now, character.ImageCheckedAt);
@@ -102,7 +123,12 @@ public class EntityProfileCompletionTests : IDisposable
     [Fact]
     public async Task ThirtyDayRecheck_AndNoCredentialsDoesNotStamp()
     {
-        using (var context = Context()) { context.Characters.Single().ImageCheckedAt = Now.AddDays(-29); context.SaveChanges(); }
+        using (var context = Context())
+        {
+            context.Characters.Single().ImageCheckedAt = Now.AddDays(-29);
+            context.EntityPageStates.Add(new EntityPageState { Kind = ComicMetadataEntityKind.Character, EntityId = 1, FactsCheckedAt = Now.AddDays(-29) });
+            context.SaveChanges();
+        }
         var completion = Completion(_ => throw new Exception("Should not fetch"));
         Assert.Equal(EntityProfileOutcome.NotDue, await completion.CompleteAsync(ComicMetadataEntityKind.Character, 1, default));
         using (var context = Context()) { context.Characters.Single().ImageCheckedAt = Now.AddDays(-31); context.SaveChanges(); }

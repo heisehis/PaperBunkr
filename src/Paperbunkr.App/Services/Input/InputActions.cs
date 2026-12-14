@@ -18,8 +18,14 @@ public static class InputActions
     public const string AllScreensGroup = "All screens";
     public const string BooksGroup = "Books";
     public const string SmartListsGroup = "Smart lists";
+    public const string ReadingListsGroup = "Reading lists";
     public const string DetailGroup = "Detail screens";
+    public const string CastGroup = "Cast pages";
+    public const string WantedGroup = "Wanted";
     public const string MapGroup = "Map";
+    public const string EventsGroup = "Continuity";
+    public const string InsightsGroup = "Insights";
+    public const string HomeGroup = "Home";
 
     public static IReadOnlyList<InputActionInfo> Core { get; } = Build();
 
@@ -53,9 +59,41 @@ public static class InputActions
 
         return new List<InputActionInfo>
         {
+            App(InputActionIds.InsightsToday, InsightsGroup, "Today tab", InputScope.Insights, false, K(Key.D1)),
+            App(InputActionIds.InsightsTrends, InsightsGroup, "Trends tab", InputScope.Insights, false, K(Key.D2)),
+            App(InputActionIds.InsightsHistory, InsightsGroup, "History tab", InputScope.Insights, false, K(Key.D3)),
+            App(InputActionIds.InsightsRecap, InsightsGroup, "Recap tab", InputScope.Insights, false, K(Key.D4)),
+            App(InputActionIds.InsightsPreviousSection, InsightsGroup, "Previous Trends section", InputScope.Insights, false, K(Key.OemOpenBrackets)),
+            App(InputActionIds.InsightsNextSection, InsightsGroup, "Next Trends section", InputScope.Insights, false, K(Key.OemCloseBrackets)),
+            App(InputActionIds.InsightsAddGoal, InsightsGroup, "Add a reading goal", InputScope.Insights, false, K(Key.G)),
+            App(InputActionIds.InsightsSearchHistory, InsightsGroup, "Search history", InputScope.Insights, false, K(Key.OemQuestion)),
+            App(InputActionIds.InsightsCommandBox, InsightsGroup, "Command box", InputScope.Insights, false, K(Key.K, Ctrl)),
+            App(InputActionIds.HomeCommandBox, HomeGroup, "Command box", InputScope.Home, false, K(Key.K, Ctrl)),
+            App(InputActionIds.HomeNotToday, HomeGroup, "Not today (put the open pick back until tomorrow)", InputScope.Home, false, K(Key.S)),
+            App(InputActionIds.HomeOpenDetails, HomeGroup, "Open the open pick's details", InputScope.Home, false, K(Key.D)),
+            App(InputActionIds.HomeCustomize, HomeGroup, "Customise Home", InputScope.Home, false, K(Key.C)),
+            App(InputActionIds.HomeHelp, HomeGroup, "Home shortcuts", InputScope.Home, false, K(Key.OemQuestion, Shift)),
             App(InputActionIds.ContinuityToggleMapMaximize, MapGroup, "Maximize map", InputScope.Continuity, false, K(Key.F11)),
             App(InputActionIds.ContinuityMapZoomIn, MapGroup, "Zoom map in", InputScope.Continuity, false, Wheel(WheelDirection.Up, Ctrl)),
             App(InputActionIds.ContinuityMapZoomOut, MapGroup, "Zoom map out", InputScope.Continuity, false, Wheel(WheelDirection.Down, Ctrl)),
+            App(InputActionIds.EventsNew, EventsGroup, "New event or continuity", InputScope.Continuity, false, K(Key.N)),
+            App(InputActionIds.EventsAddIssues, EventsGroup, "Add issues or series", InputScope.Continuity, false, K(Key.E)),
+            App(InputActionIds.EventsShowAll, EventsGroup, "Show everything", InputScope.Continuity, false, K(Key.L)),
+            App(InputActionIds.EventsReview, EventsGroup, "Review suggestions", InputScope.Continuity, false, K(Key.I)),
+            App(InputActionIds.EventsPrevious, EventsGroup, "Previous event or continuity", InputScope.Continuity, false, K(Key.OemOpenBrackets)),
+            App(InputActionIds.EventsNext, EventsGroup, "Next event or continuity", InputScope.Continuity, false, K(Key.OemCloseBrackets)),
+            App(InputActionIds.EventsReadingOrderTab, EventsGroup, "First tab", InputScope.Continuity, false, K(Key.D1)),
+            App(InputActionIds.EventsMapTab, EventsGroup, "Second tab", InputScope.Continuity, false, K(Key.D2)),
+            App(InputActionIds.EventsTimelineTab, EventsGroup, "Third tab", InputScope.Continuity, false, K(Key.D3)),
+            App(InputActionIds.EventsRead, EventsGroup, "Read next or the focused cover", InputScope.Continuity, false, K(Key.R)),
+            App(InputActionIds.EventsSelect, EventsGroup, "Select the focused cover", InputScope.Continuity, false, K(Key.X)),
+            App(InputActionIds.EventsMarkRead, EventsGroup, "Mark read", InputScope.Continuity, false, K(Key.M)),
+            App(InputActionIds.EventsReplay, EventsGroup, "Replay the story", InputScope.Continuity, false, K(Key.P)),
+            App(InputActionIds.EventsMaximize, EventsGroup, "Maximize the map (letter)", InputScope.Continuity, false, K(Key.F)),
+            App(InputActionIds.EventsRename, EventsGroup, "Rename", InputScope.Continuity, false, K(Key.F2)),
+            App(InputActionIds.EventsMoveEarlier, EventsGroup, "Move the issue earlier", InputScope.Continuity, false, K(Key.Left, Alt)),
+            App(InputActionIds.EventsMoveLater, EventsGroup, "Move the issue later", InputScope.Continuity, false, K(Key.Right, Alt)),
+            App(InputActionIds.EventsHelp, EventsGroup, "Show the shortcut sheet", InputScope.Continuity, false, K(Key.OemQuestion, Shift)),
             Reader(InputActionIds.PageTurnLeft, NavigationGroup, "Page back (spatial left)", Unzoomed, K(Key.Left), Pad(GamepadInput.DPadLeft), Pad(GamepadInput.LeftStickLeft)),
             Reader(InputActionIds.PageTurnRight, NavigationGroup, "Page forward (spatial right)", Unzoomed, K(Key.Right), Pad(GamepadInput.DPadRight), Pad(GamepadInput.LeftStickRight)),
             Reader(InputActionIds.PageTurnUp, NavigationGroup, "Page back (vertical paging)", Unzoomed, K(Key.Up), Pad(GamepadInput.DPadUp), Pad(GamepadInput.LeftStickUp)),
@@ -95,6 +133,10 @@ public static class InputActions
             Reader(InputActionIds.LeaveReader, NavigationGroup, "Close the reader", Always, Pad(GamepadInput.Back)),
             Reader(InputActionIds.ReportBadPage, NavigationGroup, "Report a bad page", Always, K(Key.X)),
             Reader(InputActionIds.CommandPalette, NavigationGroup, "Reader command palette", Always, K(Key.K, Ctrl), Pad(GamepadInput.Start)),
+            Reader(InputActionIds.ToggleBookmark, NavigationGroup, "Bookmark this page", Always, K(Key.B)),
+            Reader(InputActionIds.AllPages, NavigationGroup, "All pages", Always, K(Key.T)),
+            Reader(InputActionIds.ReaderSettings, DisplayGroup, "Reading settings", Paged, K(Key.S)),
+            Reader(InputActionIds.ShortcutList, DisplayGroup, "List the keyboard shortcuts", Always, K(Key.OemQuestion, Shift)),
 
             Reader(InputActionIds.ZoomIn, ZoomFitGroup, "Zoom in", Always, K(Key.Z), Wheel(WheelDirection.Up, Ctrl)),
             Reader(InputActionIds.ZoomOut, ZoomFitGroup, "Zoom out", Always, K(Key.Z, Shift), Wheel(WheelDirection.Down, Ctrl)),
@@ -129,7 +171,8 @@ public static class InputActions
             App(InputActionIds.CloseCurrentView, GeneralGroup, "Close the current overlay or view", InputScope.Global, true, K(Key.Escape), Pad(GamepadInput.B)),
             App(InputActionIds.NavigateBack, GeneralGroup, "Navigate back", InputScope.Global, true, K(Key.BrowserBack), Mouse(MouseButton.XButton1), Wheel(WheelDirection.Left)),
             App(InputActionIds.NavigateForward, GeneralGroup, "Navigate forward", InputScope.Global, false, K(Key.BrowserForward), Mouse(MouseButton.XButton2), Wheel(WheelDirection.Right)),
-            App(InputActionIds.OpenQuickOpen, GeneralGroup, "Quick open", InputScope.Global, true, K(Key.P, Ctrl), Pad(GamepadInput.Start)),
+            App(InputActionIds.OpenQuickOpen, GeneralGroup, "Quick open", InputScope.Global, true, K(Key.P, Ctrl), K(Key.K, Ctrl), Pad(GamepadInput.Start)),
+            App(InputActionIds.OpenShortcutSheet, GeneralGroup, "Keyboard shortcuts", InputScope.Global, false, K(Key.F1)),
             App(InputActionIds.OpenSettings, GeneralGroup, "Open Preferences", InputScope.Global, false, K(Key.OemComma, Ctrl)),
             App(InputActionIds.CycleScreenForward, GeneralGroup, "Next screen", InputScope.Global, false, K(Key.Tab, Ctrl)),
             App(InputActionIds.CycleScreenBackward, GeneralGroup, "Previous screen", InputScope.Global, false, K(Key.Tab, Ctrl | Shift)),
@@ -195,11 +238,62 @@ public static class InputActions
             App(InputActionIds.BooksEditSelection, BooksGroup, "Edit properties of the selection", InputScope.Books, false, K(Key.I, Ctrl)),
             App(InputActionIds.BooksDeleteSelection, BooksGroup, "Remove the selection", InputScope.Books, false, K(Key.Delete)),
 
+            App(InputActionIds.CastContinue, CastGroup, "Continue reading", InputScope.Cast, false, K(Key.R)),
+            App(InputActionIds.CastFlip, CastGroup, "Flip the card", InputScope.Cast, false, K(Key.F)),
+            App(InputActionIds.CastPin, CastGroup, "Pin or unpin", InputScope.Cast, false, K(Key.P)),
+            App(InputActionIds.CastEdit, CastGroup, "Edit details", InputScope.Cast, false, K(Key.E)),
+            App(InputActionIds.CastUnreadOnly, CastGroup, "Show unread only", InputScope.Cast, false, K(Key.U)),
+            App(InputActionIds.CastPrevious, CastGroup, "Previous in the cast", InputScope.Cast, false, K(Key.OemOpenBrackets)),
+            App(InputActionIds.CastNext, CastGroup, "Next in the cast", InputScope.Cast, false, K(Key.OemCloseBrackets)),
+            App(InputActionIds.CastOpenIndex, CastGroup, "Open the cast", InputScope.Cast, false, K(Key.C)),
+            App(InputActionIds.WantedRequest, WantedGroup, "Request the focused release", InputScope.Wanted, false, K(Key.R)),
+            App(InputActionIds.WantedFollow, WantedGroup, "Follow the focused release's series", InputScope.Wanted, false, K(Key.F)),
+            App(InputActionIds.WantedHide, WantedGroup, "Hide the focused release", InputScope.Wanted, false, K(Key.H)),
+            App(InputActionIds.WantedTabPrevious, WantedGroup, "Previous Wanted tab", InputScope.Wanted, false, K(Key.OemOpenBrackets)),
+            App(InputActionIds.WantedTabNext, WantedGroup, "Next Wanted tab", InputScope.Wanted, false, K(Key.OemCloseBrackets)),
+            App(InputActionIds.CastWant, CastGroup, "Add or remove the focused issue from Wanted", InputScope.Cast, false, K(Key.W)),
+            App(InputActionIds.CastTab1, CastGroup, "Tab 1", InputScope.Cast, false, K(Key.D1)),
+            App(InputActionIds.CastTab2, CastGroup, "Tab 2", InputScope.Cast, false, K(Key.D2)),
+            App(InputActionIds.CastTab3, CastGroup, "Tab 3", InputScope.Cast, false, K(Key.D3)),
+            App(InputActionIds.CastTab4, CastGroup, "Tab 4", InputScope.Cast, false, K(Key.D4)),
+            App(InputActionIds.CastTab5, CastGroup, "Tab 5", InputScope.Cast, false, K(Key.D5)),
+            App(InputActionIds.CastTab6, CastGroup, "Tab 6", InputScope.Cast, false, K(Key.D6)),
+
             App(InputActionIds.DetailBack, DetailGroup, "Back to the previous screen", InputScope.Detail, false, K(Key.Back)),
             App(InputActionIds.DetailContinue, DetailGroup, "Continue reading", InputScope.Detail, false, K(Key.Enter, Ctrl)),
-            App(InputActionIds.DetailEdit, DetailGroup, "Edit properties of the selected issues", InputScope.Detail, false, K(Key.I, Ctrl)),
+            App(InputActionIds.DetailEdit, DetailGroup, "Edit properties of the selected issues", InputScope.Detail, false, K(Key.I, Ctrl), K(Key.E)),
+            App(InputActionIds.DetailRead, DetailGroup, "Read the picked issue or chapter", InputScope.Detail, false, K(Key.R)),
+            App(InputActionIds.DetailToggleRead, DetailGroup, "Mark the picked issue read or unread", InputScope.Detail, false, K(Key.M)),
+            App(InputActionIds.DetailSelect, DetailGroup, "Select the focused issue", InputScope.Detail, false, K(Key.X)),
+            App(InputActionIds.DetailNextView, DetailGroup, "Next view of the issue list", InputScope.Detail, false, K(Key.V)),
+            App(InputActionIds.DetailTab1, DetailGroup, "First tab", InputScope.Detail, false, K(Key.D1)),
+            App(InputActionIds.DetailTab2, DetailGroup, "Second tab", InputScope.Detail, false, K(Key.D2)),
+            App(InputActionIds.DetailTab3, DetailGroup, "Third tab", InputScope.Detail, false, K(Key.D3)),
+            App(InputActionIds.DetailTab4, DetailGroup, "Fourth tab", InputScope.Detail, false, K(Key.D4)),
+            App(InputActionIds.DetailTab5, DetailGroup, "Fifth tab", InputScope.Detail, false, K(Key.D5)),
+            App(InputActionIds.DetailTab6, DetailGroup, "Sixth tab", InputScope.Detail, false, K(Key.D6)),
+            App(InputActionIds.DetailTab7, DetailGroup, "Seventh tab", InputScope.Detail, false, K(Key.D7)),
 
             App(InputActionIds.SmartDuplicate, SmartListsGroup, "Duplicate the smart list", InputScope.SmartLists, false, K(Key.D, Ctrl)),
+            App(InputActionIds.SmartNew, SmartListsGroup, "New smart list", InputScope.SmartLists, false, K(Key.N)),
+            App(InputActionIds.SmartEditRules, SmartListsGroup, "Show or hide the rules panel", InputScope.SmartLists, false, K(Key.E)),
+            App(InputActionIds.SmartAllLists, SmartListsGroup, "Show all lists", InputScope.SmartLists, false, K(Key.L)),
+            App(InputActionIds.SmartPrevList, SmartListsGroup, "Previous list", InputScope.SmartLists, false, K(Key.OemOpenBrackets)),
+            App(InputActionIds.SmartNextList, SmartListsGroup, "Next list", InputScope.SmartLists, false, K(Key.OemCloseBrackets)),
+            App(InputActionIds.SmartRename, SmartListsGroup, "Rename the smart list", InputScope.SmartLists, false, K(Key.F2)),
+            App(InputActionIds.SmartRead, SmartListsGroup, "Read the focused cover", InputScope.SmartLists, false, K(Key.R)),
+            App(InputActionIds.SmartSelect, SmartListsGroup, "Select the focused cover", InputScope.SmartLists, false, K(Key.X)),
+            App(InputActionIds.SmartMarkRead, SmartListsGroup, "Mark read", InputScope.SmartLists, false, K(Key.M)),
+            App(InputActionIds.SmartTheme, SmartListsGroup, "Ink or newsprint theme", InputScope.SmartLists, false, K(Key.T)),
+            App(InputActionIds.SmartHelp, SmartListsGroup, "Show the shortcut sheet", InputScope.SmartLists, false, K(Key.OemQuestion, Shift)),
+
+            App(InputActionIds.ReadingEditOrder, ReadingListsGroup, "Edit the order of the list", InputScope.ReadingLists, false, K(Key.E)),
+            App(InputActionIds.ReadingAddIssues, ReadingListsGroup, "Add issues to the list", InputScope.ReadingLists, false, K(Key.A)),
+            App(InputActionIds.ReadingToggleView, ReadingListsGroup, "Path or covers", InputScope.ReadingLists, false, K(Key.V)),
+            App(InputActionIds.ReadingJumpNext, ReadingListsGroup, "Jump to the up next issue", InputScope.ReadingLists, false, K(Key.U)),
+            App(InputActionIds.ReadingPrevList, ReadingListsGroup, "Previous list", InputScope.ReadingLists, false, K(Key.OemOpenBrackets)),
+            App(InputActionIds.ReadingNextList, ReadingListsGroup, "Next list", InputScope.ReadingLists, false, K(Key.OemCloseBrackets)),
+            App(InputActionIds.ReadingRename, ReadingListsGroup, "Rename the list", InputScope.ReadingLists, false, K(Key.F2)),
 
             App(InputActionIds.ToggleLibraryPreview, LibraryGroup, "Toggle the preview panel", InputScope.Library, false, K(Key.B, Ctrl)),
 
@@ -220,6 +314,16 @@ public static class InputActions
             App(InputActionIds.LibraryCopyData, LibraryGroup, "Copy data", InputScope.Library, false, K(Key.C, Ctrl)),
             App(InputActionIds.LibraryPasteData, LibraryGroup, "Paste data", InputScope.Library, false, K(Key.V, Ctrl)),
             App(InputActionIds.LibraryCopyPaths, LibraryGroup, "Copy file paths", InputScope.Library, false, K(Key.C, Ctrl | Shift)),
+            App(InputActionIds.LibraryPeek, LibraryGroup, "Peek at the focused cover", InputScope.Library, false, K(Key.Space, Ctrl)),
+            App(InputActionIds.LibraryCommandBox, LibraryGroup, "Command box", InputScope.Library, false, K(Key.K, Ctrl), K(Key.OemQuestion)),
+            App(InputActionIds.LibraryReadFocused, LibraryGroup, "Read the focused cover", InputScope.Library, false, K(Key.R)),
+            App(InputActionIds.LibraryMarkFocusedRead, LibraryGroup, "Mark the focused cover read", InputScope.Library, false, K(Key.M)),
+            App(InputActionIds.LibrarySelectFocused, LibraryGroup, "Select the focused cover", InputScope.Library, false, K(Key.X)),
+            App(InputActionIds.LibraryToggleStage, LibraryGroup, "Hide or show the stage", InputScope.Library, false, K(Key.S)),
+            App(InputActionIds.LibraryCoverSize, LibraryGroup, "Bigger or smaller covers", InputScope.Library, false, K(Key.D)),
+            App(InputActionIds.LibraryNewsprint, LibraryGroup, "Ink or newsprint theme", InputScope.Library, false, K(Key.T)),
+            App(InputActionIds.LibraryShortcutSheet, LibraryGroup, "Show the shortcut sheet", InputScope.Library, false, K(Key.OemQuestion, Shift)),
+            App(InputActionIds.LibrarySurprise, LibraryGroup, "Surprise me with something unread", InputScope.Library, false, K(Key.G), K(Key.G, Ctrl | Shift)),
             App(InputActionIds.LibrarySelectAll, LibraryGroup, "Select all", InputScope.Library, false, K(Key.A, Ctrl)),
             App(InputActionIds.LibraryDeleteSelection, LibraryGroup, "Delete the selection", InputScope.Library, false, K(Key.Delete)),
         };

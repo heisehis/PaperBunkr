@@ -51,6 +51,12 @@ public partial class PosterTile : UserControl
     public static readonly StyledProperty<ICommand?> DismissCommandProperty =
         AvaloniaProperty.Register<PosterTile, ICommand?>(nameof(DismissCommand));
 
+    public static readonly StyledProperty<string?> ActionTextProperty =
+        AvaloniaProperty.Register<PosterTile, string?>(nameof(ActionText));
+
+    public static readonly StyledProperty<ICommand?> ActionCommandProperty =
+        AvaloniaProperty.Register<PosterTile, ICommand?>(nameof(ActionCommand));
+
     public static readonly StyledProperty<bool> OutlinedProperty =
         AvaloniaProperty.Register<PosterTile, bool>(nameof(Outlined));
 
@@ -80,6 +86,18 @@ public partial class PosterTile : UserControl
         InitializeComponent();
         PointerPressed += OnPointerPressed;
         KeyDown += OnKeyDown;
+    }
+
+    public string? ActionText
+    {
+        get => GetValue(ActionTextProperty);
+        set => SetValue(ActionTextProperty, value);
+    }
+
+    public ICommand? ActionCommand
+    {
+        get => GetValue(ActionCommandProperty);
+        set => SetValue(ActionCommandProperty, value);
     }
 
     public bool ShowNewRibbon

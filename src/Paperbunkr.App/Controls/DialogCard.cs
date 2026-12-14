@@ -39,6 +39,9 @@ public class DialogCard : ContentControl
     public static readonly StyledProperty<bool> IsBodyScrollableProperty =
         AvaloniaProperty.Register<DialogCard, bool>(nameof(IsBodyScrollable), defaultValue: true);
 
+    public static readonly StyledProperty<bool> ShowCloseButtonProperty =
+        AvaloniaProperty.Register<DialogCard, bool>(nameof(ShowCloseButton), defaultValue: true);
+
     public static readonly DirectProperty<DialogCard, bool> HasFooterProperty =
         AvaloniaProperty.RegisterDirect<DialogCard, bool>(nameof(HasFooter), o => o.HasFooter);
 
@@ -57,6 +60,7 @@ public class DialogCard : ContentControl
         FooterProperty.Changed.AddClassHandler<DialogCard>((card, _) => card.UpdateFooter());
         FooterStartProperty.Changed.AddClassHandler<DialogCard>((card, _) => card.UpdateFooter());
         CloseCommandProperty.Changed.AddClassHandler<DialogCard>((card, _) => card.UpdateCloseCommand());
+        ShowCloseButtonProperty.Changed.AddClassHandler<DialogCard>((card, _) => card.UpdateCloseCommand());
     }
 
     public DialogCard() => ApplySize();
@@ -72,6 +76,8 @@ public class DialogCard : ContentControl
     public object? FooterStart { get => GetValue(FooterStartProperty); set => SetValue(FooterStartProperty, value); }
 
     public ICommand? CloseCommand { get => GetValue(CloseCommandProperty); set => SetValue(CloseCommandProperty, value); }
+
+    public bool ShowCloseButton { get => GetValue(ShowCloseButtonProperty); set => SetValue(ShowCloseButtonProperty, value); }
 
     public bool IsBodyScrollable { get => GetValue(IsBodyScrollableProperty); set => SetValue(IsBodyScrollableProperty, value); }
 
@@ -127,7 +133,7 @@ public class DialogCard : ContentControl
 
     private void UpdateFooter() => HasFooter = Footer is not null || FooterStart is not null;
 
-    private void UpdateCloseCommand() => EffectiveCloseCommand = CloseCommand ?? _shell?.CloseCommand;
+    private void UpdateCloseCommand() => EffectiveCloseCommand = ShowCloseButton ? CloseCommand ?? _shell?.CloseCommand : null;
 
     private sealed class SizeObserver(Action<Size> onNext) : IObserver<Size>
     {

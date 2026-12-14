@@ -39,3 +39,9 @@ public sealed class DetailsSortGlyphConverter : IMultiValueConverter
         return direction == SortDirection.Ascending ? " ↑" : " ↓";
     }
 }
+
+public static class DetailsCellConverters
+{
+    public static readonly IValueConverter NextUpThickness =
+        new FuncValueConverter<bool, Avalonia.Thickness>(next => new Avalonia.Thickness(next ? 2 : 0));
+}

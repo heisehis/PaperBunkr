@@ -68,6 +68,42 @@ public class QuickOpenServiceTests : IDisposable
     }
 
     [Fact]
+    public void BuildIndex_GivesASeriesItsCover_EvenWithSeveralIssues()
+    {
+        Seed();
+        using (var context = new PaperbunkrDbContext(_dbOptions))
+        {
+            var series = context.Series.Single();
+            var second = new Issue { SeriesId = series.Id, Number = "405", FilePath = @"C:\c\405.cbz", FileSize = 10 };
+            context.Issues.Add(second);
+            context.SaveChanges();
+            series.CoverIssueId = second.Id;
+            context.SaveChanges();
+        }
+
+        var entry = Assert.Single(_service.BuildIndex(), e => e.Kind == QuickOpenKind.Series);
+
+        Assert.True(entry.HasCover);
+    }
+
+    [Fact]
+    public void BuildIndex_ListsTheCastByNameAndKind()
+    {
+        Seed();
+        using (var context = new PaperbunkrDbContext(_dbOptions))
+        {
+            context.Characters.Add(new Character { Name = "Jun" });
+            context.Teams.Add(new Team { Name = "Night Route" });
+            context.SaveChanges();
+        }
+
+        var cast = _service.BuildIndex().Where(e => e.Kind == QuickOpenKind.CastMember).ToList();
+
+        Assert.Equal(new[] { ("Jun", "character"), ("Night Route", "team") }, cast.Select(e => (e.Primary, e.KindLabel)));
+        Assert.Contains(_service.BuildIndex(), e => e.Kind == QuickOpenKind.Screen && e.Primary == "The cast");
+    }
+
+    [Fact]
     public void BuildIndex_ProducesOneEntryPerEntity_PlusScreensAndActions()
     {
         Seed();

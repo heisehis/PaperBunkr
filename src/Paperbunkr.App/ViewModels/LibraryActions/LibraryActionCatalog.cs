@@ -33,6 +33,8 @@ public sealed record LibraryBarItem(ContextMenuEntry? Entry, bool IsSeparator, b
 
     public string Label => Entry?.Header ?? string.Empty;
 
+    public bool ShowsLabel => ActionId is "bar-mark-read" or "add-to" or "delete";
+
     public Symbol Icon => Entry?.Icon ?? Symbol.Circle;
 
     public bool IsEnabled => Entry?.IsEnabled ?? false;

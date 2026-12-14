@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 
@@ -17,6 +19,17 @@ public sealed class FocusRingAdorner : Border
     private void UpdateClip()
     {
         if (AdornerLayer.GetAdornedElement(this) is not { } adorned)
+        {
+            return;
+        }
+
+        bool covered = IsCovered(adorned);
+        if (covered == IsVisible)
+        {
+            IsVisible = !covered;
+        }
+
+        if (covered)
         {
             return;
         }
@@ -38,6 +51,28 @@ public sealed class FocusRingAdorner : Border
         {
             Clip = clip;
         }
+    }
+
+    private bool IsCovered(Visual adorned)
+    {
+        if (TopLevel.GetTopLevel(adorned) is not { } root || adorned.Bounds.Width < 1 || adorned.Bounds.Height < 1)
+        {
+            return false;
+        }
+
+        var centre = new Point(adorned.Bounds.Width / 2, adorned.Bounds.Height / 2);
+        if (adorned.TranslatePoint(centre, root) is not { } point)
+        {
+            return false;
+        }
+
+        var hit = root.GetVisualAt(point, visual => visual.IsVisible && (visual is not InputElement input || input.IsHitTestVisible) && !ReferenceEquals(visual, this) && !visual.GetVisualAncestors().Contains(this));
+        if (hit is null)
+        {
+            return false;
+        }
+
+        return !ReferenceEquals(hit, adorned) && !hit.GetVisualAncestors().Contains(adorned) && !adorned.GetVisualAncestors().Contains(hit);
     }
 
     private static bool SameClip(RectangleGeometry? a, RectangleGeometry? b) =>

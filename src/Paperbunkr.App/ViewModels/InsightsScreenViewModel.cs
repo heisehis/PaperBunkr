@@ -17,6 +17,7 @@ public partial class InsightsScreenViewModel : ViewModelBase
 {
     private readonly Action<int> _goReaderForIssue;
     private readonly Action<int> _goDetailForSeries;
+    private readonly Action<int, BookFormat> _goReaderForBook;
     private readonly Func<DateTime> _nowUtc;
     private InsightsSnapshot? _cache;
 
@@ -39,6 +40,7 @@ public partial class InsightsScreenViewModel : ViewModelBase
     {
         _goReaderForIssue = goReaderForIssue;
         _goDetailForSeries = goDetailForSeries;
+        _goReaderForBook = goReaderForBook ?? ((_, _) => { });
         _nowUtc = nowUtc ?? (() => DateTime.UtcNow);
         _openNewGoalDialog = openNewGoalDialog;
         Activity = activity;
@@ -182,7 +184,7 @@ public partial class InsightsScreenViewModel : ViewModelBase
     internal static bool IsWithinYearEndWindow(DateTime nowUtc)
     {
         var local = nowUtc.ToLocalTime();
-        return local.Month == 12 && local.Day >= 29;
+        return local.Month == 12;
     }
 
     [ObservableProperty]
@@ -236,6 +238,14 @@ public partial class InsightsScreenViewModel : ViewModelBase
 
     public string? SpotlightCoverKey => PrimaryContinueRow?.CoverKey ?? PrimaryRecommendation?.Card.CoverKey;
 
+    public int SpotlightSeriesId => PrimaryContinueRow?.SeriesId ?? PrimaryRecommendation?.Card.SeriesId ?? 0;
+
+    public double SpotlightProgress => PrimaryContinueRow is { } row ? _progressBySeriesId.GetValueOrDefault(row.SeriesId) : 0;
+
+    private Dictionary<int, double> _progressBySeriesId = new();
+
+    public string RecommendationsHeading => $"Because you finished {RecommendationsSeedName}".ToUpper(System.Globalization.CultureInfo.CurrentCulture);
+
     public string SpotlightActionLabel => PrimaryContinueRow is not null ? "Continue reading" : "View series";
 
     [RelayCommand]
@@ -288,7 +298,10 @@ public partial class InsightsScreenViewModel : ViewModelBase
         DropOffWatch? DropOff,
         Dictionary<int, string?> CoverKeys,
         string? RecommendationsSeedName,
-        IReadOnlyList<InsightsRecommendationCard> Recommendations);
+        IReadOnlyList<InsightsRecommendationCard> Recommendations,
+        IReadOnlyList<ReadingDay> Days,
+        HashSet<int> TrackedSeriesIds,
+        Dictionary<int, double> Progress);
 
     private int _refreshGeneration;
 
@@ -350,13 +363,15 @@ public partial class InsightsScreenViewModel : ViewModelBase
             .Concat(dropOff?.AtRisk.Select(s => s.SeriesId) ?? Enumerable.Empty<int>())
             .Distinct()
             .ToList();
-        coverKeys = seriesIds.Count == 0
-            ? new Dictionary<int, string?>()
+        var shownSeries = seriesIds.Count == 0
+            ? new List<Series>()
             : context.Series
                 .AsNoTracking()
                 .Include(s => s.Issues)
                 .Where(s => seriesIds.Contains(s.Id))
-                .ToDictionary(s => s.Id, s => SeriesCardSample.FromSeries(s).CoverKey);
+                .ToList();
+        coverKeys = shownSeries.ToDictionary(s => s.Id, s => SeriesCardSample.FromSeries(s).CoverKey);
+        var progress = shownSeries.ToDictionary(s => s.Id, s => s.Issues.Count == 0 ? 0 : s.Issues.Count(i => i.HasBeenRead()) / (double)s.Issues.Count);
 
         var cards = new List<InsightsRecommendationCard>();
         string? seedName = null;
@@ -380,7 +395,14 @@ public partial class InsightsScreenViewModel : ViewModelBase
             seedName = cards.Count > 0 ? seed.SeedSeriesName : null;
         }
 
-        return new TodayLoad(snapshot, dropOff, coverKeys, seedName, cards);
+        var days = ReadingDaysResolver.Build(context, nowUtc);
+        var gapSeriesIds = snapshot.Gaps.Select(g => g.SeriesId).ToList();
+        var tracked = context.WatchedSeries.AsNoTracking()
+            .Where(w => w.SeriesId != null && gapSeriesIds.Contains(w.SeriesId.Value))
+            .Select(w => w.SeriesId!.Value)
+            .ToHashSet();
+
+        return new TodayLoad(snapshot, dropOff, coverKeys, seedName, cards, days, tracked, progress);
     }
 
     private void ApplyToday(TodayLoad load)
@@ -401,6 +423,8 @@ public partial class InsightsScreenViewModel : ViewModelBase
         }
 
         RecommendationsSeedName = load.RecommendationsSeedName;
+        _progressBySeriesId = load.Progress;
+        ApplyDays(load.Days);
 
         foreach (var name in new[]
         {
@@ -409,7 +433,7 @@ public partial class InsightsScreenViewModel : ViewModelBase
             nameof(ContinueEmpty), nameof(AlmostDoneEmpty), nameof(DiveInEmpty), nameof(GapEmpty),
             nameof(ReadingAllClear), nameof(ReadingSectionEmpty), nameof(GapLine), nameof(PrimaryContinueRow), nameof(HeroRowEmpty),
             nameof(HasSpotlight), nameof(SpotlightIsContinue), nameof(SpotlightHeading), nameof(SpotlightTitle), nameof(SpotlightSubtitle),
-            nameof(SpotlightCoverKey), nameof(SpotlightActionLabel),
+            nameof(SpotlightCoverKey), nameof(SpotlightActionLabel), nameof(SpotlightSeriesId), nameof(SpotlightProgress), nameof(RecommendationsHeading),
         })
         {
             OnPropertyChanged(name);
@@ -457,7 +481,7 @@ public partial class InsightsScreenViewModel : ViewModelBase
         GapRows.Clear();
         foreach (var g in snap.Gaps)
         {
-            GapRows.Add(new GapRow(g.SeriesName, FormatMissing(g.MissingNumbers), g.SeriesId, coverKeyBySeriesId.GetValueOrDefault(g.SeriesId)));
+            GapRows.Add(BuildGapRow(g, coverKeyBySeriesId.GetValueOrDefault(g.SeriesId), load.TrackedSeriesIds.Contains(g.SeriesId)));
         }
     }
 
@@ -497,6 +521,42 @@ public sealed record AttentionRow(string Title, string Subtitle, int? ResumeIssu
     }
 }
 
-public sealed record GapRow(string Title, string Missing, int SeriesId, string? CoverKey);
+public sealed partial class GapRow : ObservableObject
+{
+    public GapRow(string title, string missing, int seriesId, string? coverKey)
+    {
+        Title = title;
+        Missing = missing;
+        SeriesId = seriesId;
+        CoverKey = coverKey;
+    }
+
+    public string Title { get; }
+
+    public string Missing { get; }
+
+    public int SeriesId { get; }
+
+    public string? CoverKey { get; }
+
+    public IReadOnlyList<int> MissingNumbers { get; init; } = Array.Empty<int>();
+
+    public IReadOnlyList<GapSlot> Slots { get; init; } = Array.Empty<GapSlot>();
+
+    public bool IsTracked { get; init; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActionLabel))]
+    [NotifyPropertyChangedFor(nameof(CanAct))]
+    private bool _isRequested;
+
+    public string ActionLabel => IsRequested ? "Wanted" : IsTracked ? $"Want {MissingNumbers.Count}" : "Track…";
+
+    public string ActionTip => IsTracked
+        ? $"Add the missing issues of {Title} to Wanted"
+        : $"Open {Title} and match it with a provider under Missing issues";
+
+    public bool CanAct => !IsRequested;
+}
 
 public sealed record InsightsRecommendationCard(SeriesCardSample Card, string Explanation);

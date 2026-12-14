@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             x:Class="Paperbunkr.App.Views.CreditsTagsPanel"
+             x:DataType="vm:DetailBandViewModel"
+             x:Name="Root"
+             ClipToBounds="False"
+             controls:ContextMenuHost.Provider="{Binding}">
+
+    <Border Classes="card" IsVisible="{Binding Panel.HasContent}" ClipToBounds="False"
+            controls:Replace.On="{Binding Panel.IsOpen}">
+        <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Classes="pbTextOverline" Text="CREDITS &amp; TAGS" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="ghost sm" MinWidth="112" Command="{Binding Panel.ToggleOpenCommand}"
+                        AutomationProperties.AutomationId="DetailCreditsToggle">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Panel.OpenLabel}" VerticalAlignment="Center" />
+                        <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding Panel.IsOpen}" Width="12" Height="12"
+                                       FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="ghost sm" Content="See all in Details"
+                        Command="{Binding OpenDetailsCommand}" AutomationProperties.AutomationId="DetailSeeAll" />
+            </Grid>
+
+            <controls:ResponsiveColumnsPanel MinColumnWidth="230" MaxColumns="4" Gap="20" IsVisible="{Binding !Panel.IsOpen}">
+                <StackPanel Spacing="4" IsVisible="{Binding Panel.HasCredits}">
+                    <TextBlock Classes="pbTextOverline" Text="CREDITS" />
+                    <ItemsControl ItemsSource="{Binding Panel.ShortCredits}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CreditLine">
+                                <Grid ColumnDefinitions="48,*">
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding Label}" Margin="0,4,0,0" VerticalAlignment="Top" />
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Chips}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip /></DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="4" IsVisible="{Binding Panel.HasTags}">
+                    <TextBlock Classes="pbTextOverline" Text="GENRES &amp; THEMES" />
+                    <WrapPanel>
+                        <ItemsControl ItemsSource="{Binding Panel.ShortTags}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="moreLink" Content="{Binding Panel.MoreTagsLabel}" IsVisible="{Binding Panel.HasMoreTags}"
+                                Command="{Binding Panel.ToggleOpenCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="4" IsVisible="{Binding Panel.HasCharacters}">
+                    <TextBlock Classes="pbTextOverline" Text="CHARACTERS" />
+                    <WrapPanel>
+                        <ItemsControl ItemsSource="{Binding Panel.ShortCharacters}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="moreLink" Content="{Binding Panel.MoreCharactersLabel}" IsVisible="{Binding Panel.HasMoreCharacters}"
+                                Command="{Binding Panel.ToggleOpenCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="4" IsVisible="{Binding Panel.HasPlaces}">
+                    <TextBlock Classes="pbTextOverline" Text="TEAMS &amp; PLACES" />
+                    <WrapPanel>
+                        <ItemsControl ItemsSource="{Binding Panel.ShortPlaces}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TagPillViewModel"><views:TagChip /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="moreLink" Content="{Binding Panel.MorePlacesLabel}" IsVisible="{Binding Panel.HasMorePlaces}"
+                                Command="{Binding Panel.ToggleOpenCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </controls:ResponsiveColumnsPanel>
+
+            <views:CreditsTagsBody DataContext="{Binding}" IsVisible="{Binding Panel.IsOpen}" />
+        </StackPanel>
+    </Border>
+</UserControl>

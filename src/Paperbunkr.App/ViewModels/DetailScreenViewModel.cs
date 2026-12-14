@@ -30,6 +30,8 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         CoverBrush = SeriesCardSample.Gradient("#442a1c", "#c9803f");
         Tabs = new DetailTabsViewModel(goToProperties, goToBulkProperties, RefreshForSelection, onQuickRate, _goDetailForSeries, goToReader, goLibraryWithCollection, goLibraryWithSearch, trackerAutoSync, ReloadCurrentSeries);
         Band = new DetailBandViewModel(goLibraryWithSearch, () => Tabs.GoDetailsCommand.Execute(null), ReweightTag);
+        _trackerAutoSync = trackerAutoSync ?? NoOpTrackerAutoSyncService.Instance;
+        InitializeStage(onQuickRate);
     }
 
     private readonly Action _goBack;
@@ -38,6 +40,7 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
     private readonly Action<IReadOnlyList<int>> _goToBulkProperties;
     private readonly Action<int> _goDetailForSeries;
     private readonly Action<int>? _enqueueMetadataWriteBack;
+    private readonly ITrackerAutoSyncService _trackerAutoSync;
     private int? _continueIssueId;
     private int? _focusedIssueId;
     private string _focusedIssueLabel = "Read Issue";
@@ -60,7 +63,7 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
     [ObservableProperty]
     private string _metaLine = string.Empty;
 
-    public string HeaderTitle => SeriesTitle;
+    public string HeaderTitle => _focusedTitle ?? SeriesTitle;
     string? IDetailHeaderSource.SecondaryTitle => null;
     DetailHeroProgress? IDetailHeaderSource.TrackerProgress => null;
     string? IDetailHeaderSource.SharedElementKey => _seriesId is int seriesId ? $"series-cover:{seriesId}" : null;
@@ -301,11 +304,11 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
         Band.IsSynopsisExpanded = false;
 
         var inProgress = series.Issues
-            .Where(i => i.LastPageRead is > 0 && i.PageCount is > 0 && i.LastPageRead < i.PageCount)
+            .Where(i => i.LastPageRead is > 0 && i.PageCount is > 0 && i.LastPageRead < i.PageCount && !i.HasBeenRead())
             .OrderByNumber()
             .FirstOrDefault();
         var nextUnread = series.Issues
-            .Where(i => i.LastPageRead is null or 0)
+            .Where(i => i.LastPageRead is null or 0 && !i.HasBeenRead())
             .OrderByNumber()
             .FirstOrDefault();
         var continueIssue = inProgress ?? nextUnread;
@@ -327,6 +330,7 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
 
         _isLoadingSeries = false;
         RaiseEditStateChanged();
+        LoadStage(series);
     }
 
     public void ReloadCurrentSeries()
@@ -403,6 +407,7 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
             Band.IsSynopsisExpanded = false;
             Band.LoadIssue(issue, enabledVirtualTags);
             UpdateBandIssueMarks(issue, issueFocused: true);
+            RefreshStageFocus(issue);
         }
         else
         {
@@ -423,6 +428,11 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
             Band.IsSynopsisExpanded = false;
             Band.LoadSeries(series, enabledVirtualTags);
             UpdateBandIssueMarks(series.Issues.FirstOrDefault(i => i.Id == _coverIssueId) ?? series.Issues.FirstOrDefault());
+            var owned = series.Issues.Where(i => !i.IsPlaceholder).ToList();
+            int read = owned.Count(i => i.HasBeenRead());
+            _allRead = owned.Count > 0 && read == owned.Count;
+            Stage.SetProgress(read, owned.Count);
+            RefreshStageFocus(null);
         }
 
         RaiseEditStateChanged();
@@ -527,7 +537,7 @@ public partial class DetailScreenViewModel : ViewModelBase, IDetailHeaderSource
 
     private static string FocusedIssueLabelFor(Issue issue)
     {
-        bool inProgress = issue.LastPageRead is int lpr && lpr > 0
+        bool inProgress = !issue.HasBeenRead() && issue.LastPageRead is int lpr && lpr > 0
             && issue.PageCount is int pc && pc > 0 && lpr < pc;
         string verb = inProgress ? "Continue" : issue.HasBeenRead() ? "Re-read" : "Read";
         string? number = issue.EffectiveNumber();

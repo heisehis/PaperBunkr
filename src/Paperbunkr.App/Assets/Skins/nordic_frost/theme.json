@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.nordic_frost",
   "name": "Nordic Frost",
   "base": {
@@ -29,6 +29,34 @@
     "components": {
       "chip": {
         "radius": 4
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "ruled",
+        "stage": "drawing",
+        "dialog": "frosted"
+      },
+      "cover": {
+        "frame": "frost"
+      },
+      "grid": {
+        "columns": 7
+      },
+      "icon": {
+        "weight": 1.5
+      },
+      "motion": {
+        "character": "draw"
+      },
+      "ambient": {
+        "kind": "aurora"
+      },
+      "ring": {
+        "style": "double"
+      },
+      "progress": {
+        "form": "smooth"
       }
     }
   },
@@ -74,6 +102,34 @@
           "danger": "#B5414E",
           "warning": "#8F6A12",
           "info": "#3B6E8F"
+        }
+      },
+      "personality": {
+        "chrome": {
+          "header": "ruled",
+          "stage": "drawing",
+          "dialog": "frosted"
+        },
+        "cover": {
+          "frame": "frost"
+        },
+        "grid": {
+          "columns": 7
+        },
+        "icon": {
+          "weight": 1.5
+        },
+        "motion": {
+          "character": "draw"
+        },
+        "ambient": {
+          "kind": "snow"
+        },
+        "ring": {
+          "style": "double"
+        },
+        "progress": {
+          "form": "smooth"
         }
       }
     }

@@ -13,7 +13,7 @@
 
     <UserControl.Styles>
         <Style Selector="Button.clickCard">
-            <Setter Property="Width" Value="156" />
+            <Setter Property="Width" Value="272" />
             <Setter Property="Margin" Value="0,0,8,8" />
         </Style>
 
@@ -31,22 +31,38 @@
 
     <UserControl.Resources>
         <DataTemplate x:Key="ConnectionTileTemplate" x:DataType="models:ConnectionProviderRow">
-            <Button Classes="clickCard" Padding="12,8" Classes.connConnected="{Binding StatusIsGood}" Classes.active="{Binding IsSelected}"
+            <Button Classes="clickCard" Padding="14" Classes.connConnected="{Binding StatusIsGood}" Classes.active="{Binding IsSelected}"
                     Command="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).OpenConnectionDialogCommand}"
                     CommandParameter="{Binding}" AutomationProperties.Name="{Binding DisplayName}">
-                <StackPanel Spacing="7">
-                    <Panel>
-                        <pbc:BrandMark Family="Service" Value="{Binding DisplayName}" MarkSize="15" MaxMarkWidth="40" ShowText="True" IsVisible="{Binding IsBrandTile}" HorizontalAlignment="Left" />
-                        <StackPanel Orientation="Horizontal" Spacing="7" IsVisible="{Binding !IsBrandTile}">
-                            <fi:SymbolIcon Symbol="Options" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" />
-                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Panel Grid.Column="0" HorizontalAlignment="Left">
+                            <pbc:BrandMark Family="Service" Value="{Binding DisplayName}" MarkSize="16" MaxMarkWidth="44" ShowText="True" IsVisible="{Binding IsBrandTile}" HorizontalAlignment="Left" />
+                            <StackPanel Orientation="Horizontal" Spacing="7" IsVisible="{Binding !IsBrandTile}">
+                                <fi:SymbolIcon Symbol="Options" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                            </StackPanel>
+                        </Panel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Border Classes="statusDot" Classes.good="{Binding StatusIsGood}" Classes.warn="{Binding StatusIsWarn}" Classes.err="{Binding StatusIsError}" />
+                            <TextBlock Classes="pbTextMeta" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
                         </StackPanel>
-                    </Panel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="statusDot" Classes.good="{Binding StatusIsGood}" Classes.warn="{Binding StatusIsWarn}" Classes.err="{Binding StatusIsError}" />
-                        <TextBlock Text="{Binding StatusText}" FontSize="12" TextTrimming="CharacterEllipsis"
-                                   Foreground="{DynamicResource PbTextMutedBrush}" AutomationProperties.LiveSetting="Polite" />
-                    </StackPanel>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Powers}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border Classes="pbChip" Margin="0,0,6,4"><TextBlock Classes="pbTextCaption" Text="{Binding}" /></Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="pbTextCaption" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Classes="pbTextCaption" Text="{Binding ActivityText}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding ActionLabel}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
+                    </Grid>
                 </StackPanel>
             </Button>
         </DataTemplate>
@@ -55,11 +71,17 @@
     <Grid x:Name="Root">
         <ScrollViewer>
             <StackPanel Margin="24,20,24,40" Spacing="20">
-                <StackPanel Spacing="2">
-                    <TextBlock Classes="pbTextHeading" Text="Connections" />
-                    <TextBlock Text="{Binding ConnectionSummaryText}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="pbTextMeta" Text="{Binding ConnectionSummaryText}" VerticalAlignment="Center"
                                AutomationProperties.LiveSetting="Polite" />
-                </StackPanel>
+                    <Button Grid.Column="1" Classes="secondary" Command="{Binding TestAllConnectionsCommand}"
+                            AutomationProperties.AutomationId="ConnectionsTestAll">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <fi:SymbolIcon Symbol="PlugConnected" FontSize="{StaticResource PbIconSizeXs}" />
+                            <TextBlock Text="Test all" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
 
                 <Border IsVisible="{Binding HasAttention}" Background="{DynamicResource PbBadgeSoftBrush}" BorderBrush="{DynamicResource PbBadgeBrush}"
                         BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,8">
@@ -75,29 +97,42 @@
                 </Border>
 
                 <StackPanel Tag="connections.metadataSources" Spacing="8">
-                    <TextBlock Classes="settingsGroupCaption" Text="METADATA" Margin="0" />
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="pbTextSection" Text="Look things up" />
+                        <TextBlock Classes="pbTextMeta" Text="Where scrapes and Smart fill get their data" />
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding MetadataTiles}" ItemTemplate="{StaticResource ConnectionTileTemplate}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </StackPanel>
 
                 <StackPanel Tag="connections.trackers" Spacing="8">
-                    <TextBlock Classes="settingsGroupCaption" Text="TRACKERS" Margin="0" />
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="pbTextSection" Text="Keep reading progress in sync" />
+                        <TextBlock Classes="pbTextMeta" Text="Tracker accounts that follow what you read" />
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding TrackerTiles}" ItemTemplate="{StaticResource ConnectionTileTemplate}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </StackPanel>
 
                 <StackPanel Tag="connections.downloadAutomation" Spacing="8">
-                    <TextBlock Classes="settingsGroupCaption" Text="DOWNLOADS" Margin="0" />
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="pbTextSection" Text="Find and download" />
+                        <TextBlock Classes="pbTextMeta" Text="The Wanted screen uses these two together" />
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding DownloadTiles}" ItemTemplate="{StaticResource ConnectionTileTemplate}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </StackPanel>
 
-                <Border IsVisible="{Binding IsConnectionDialogOpen}" Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
-                        BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="18" AutomationProperties.Name="Connection settings">
-                    <StackPanel Spacing="14">
+            </StackPanel>
+        </ScrollViewer>
+            <Border pbc:Reveal.IsOpen="{Binding IsConnectionDialogOpen}" HorizontalAlignment="Right" Width="460"
+                    Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1,0,0,0"
+                    AutomationProperties.Name="Connection settings" AutomationProperties.AutomationId="ConnectionDrawer">
+                <ScrollViewer>
+                <StackPanel Margin="20" Spacing="14">
 
                         <StackPanel Spacing="12" DataContext="{Binding SelectedConnectionProvider}" x:DataType="models:ConnectionProviderRow">
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
@@ -140,6 +175,18 @@
                                 </Button>
                             </Grid>
 
+                            <ItemsControl ItemsSource="{Binding Powers}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Border Classes="pbChip" Margin="0,0,6,4"><TextBlock Classes="pbTextCaption" Text="{Binding}" /></Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Classes="ghost sm" HorizontalAlignment="Left" IsVisible="{Binding HasUsedBy}" Content="{Binding UsedByLabel}"
+                                    Command="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).OpenUsedByCommand}" CommandParameter="{Binding}"
+                                    AutomationProperties.AutomationId="ConnectionUsedBy" />
+                            <pref:SettingsTabStrip Tabs="{Binding #Root.((vm:PreferencesScreenViewModel)DataContext).MetronTabs}" IsVisible="{Binding IsMetron}" AutomationProperties.Name="Metron tabs" />
                             <TextBlock Text="{Binding HelpText}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
 
                             <StackPanel Spacing="10" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ConnectionDialogKind.OAuth}}">
@@ -261,8 +308,6 @@
                                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource PbTextBrush}" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                         </StackPanel>
-
-                        <pref:SettingsTabStrip Tabs="{Binding MetronTabs}" IsVisible="{Binding IsMetronSelected}" AutomationProperties.Name="Metron tabs" />
 
                         <StackPanel Tag="connections.gcdData" IsVisible="{Binding ShowGcdBody}">
                             <StackPanel Margin="0" Spacing="6" DataContext="{Binding GcdData}" x:DataType="vm:GcdDataSettingsViewModel">
@@ -453,9 +498,8 @@
 
                         <TextBlock Text="{Binding ConnectionDialogStatus}" FontSize="12"
                                    Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </StackPanel>
+                </ScrollViewer>
+            </Border>
     </Grid>
 </UserControl>

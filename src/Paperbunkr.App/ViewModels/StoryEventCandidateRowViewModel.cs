@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -31,6 +33,12 @@ public partial class StoryEventCandidateRowViewModel : ViewModelBase
     public bool IsStrong => Candidate.Strength == FormatSignalStrength.Strong;
 
     public int MemberCount => Candidate.Members.Count;
+
+    public IReadOnlyList<string> CoverKeys => Candidate.Members.Take(12)
+        .Select(m => Services.CoverFingerprint.Stem(m.Issue.Id, m.Issue.FilePath, m.Issue.FileSize))
+        .ToList();
+
+    public string MoreLabel => MemberCount > 12 ? $"+{MemberCount - 12}" : string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAct))]

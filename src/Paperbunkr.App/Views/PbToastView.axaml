@@ -9,7 +9,7 @@
              x:Class="Paperbunkr.App.Views.PbToastView"
              x:DataType="models:ToastRequest">
 
-    <Border Width="300" Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
+    <Border Classes="toastCard" Width="300" Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
             BorderThickness="1,1,1,1" CornerRadius="{DynamicResource PbRadius}" Padding="12,10">
         <Border.Styles>
             <Style Selector="Border.severityStripe">

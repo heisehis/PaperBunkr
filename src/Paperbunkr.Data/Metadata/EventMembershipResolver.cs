@@ -87,4 +87,30 @@ internal static class EventMembershipResolver
         (ordered[index].Position, ordered[swapWith].Position) = (ordered[swapWith].Position, ordered[index].Position);
         context.SaveChanges();
     }
+
+    public static void Move(PaperbunkrDbContext context, int eventMembershipId, int beforeMembershipId)
+    {
+        var member = context.EventMemberships.Find(eventMembershipId);
+        if (member is null || eventMembershipId == beforeMembershipId)
+        {
+            return;
+        }
+
+        var ordered = context.EventMemberships.Where(m => m.StoryEventId == member.StoryEventId).OrderBy(m => m.Position).ToList();
+        int from = ordered.FindIndex(m => m.Id == eventMembershipId);
+        int to = ordered.FindIndex(m => m.Id == beforeMembershipId);
+        if (from < 0 || to < 0)
+        {
+            return;
+        }
+
+        ordered.RemoveAt(from);
+        ordered.Insert(to, member);
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            ordered[i].Position = i;
+        }
+
+        context.SaveChanges();
+    }
 }

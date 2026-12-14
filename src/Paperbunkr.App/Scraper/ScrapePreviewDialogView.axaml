@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Paperbunkr.App.Scraper"
+             xmlns:views="using:Paperbunkr.App.Views"
              mc:Ignorable="d" d:DesignWidth="912" d:DesignHeight="560"
              x:Class="Paperbunkr.App.Scraper.ScrapePreviewDialogView"
              x:DataType="vm:ScrapePreviewDialogViewModel">
@@ -23,7 +24,6 @@
     <Grid RowDefinitions="Auto,Auto,Auto" VerticalAlignment="Top">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock Classes="dialogTitle" Text="Check the changes" />
                 <TextBlock Classes="pbTextMeta" Text="{Binding Subtitle}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
@@ -40,14 +40,18 @@
                          AutomationProperties.Name="Matched comics" AutomationProperties.HelpText="Space keeps or drops the selected comic">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ScrapePreviewRow">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
                                 <CheckBox Grid.Column="0" IsChecked="{Binding IsKept}" Focusable="False" VerticalAlignment="Center"
                                           AutomationProperties.Name="{Binding BookLabel, StringFormat='Keep {0}'}" />
-                                <StackPanel Grid.Column="1" Spacing="2">
+                                <Border Grid.Column="1" Width="28" Height="40" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
+                                        Background="{DynamicResource PbSurface3Brush}">
+                                    <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="2" Spacing="2">
                                     <TextBlock Classes="pbTextBody" Text="{Binding BookLabel}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Classes="pbTextCaption" Text="{Binding MatchText}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <StackPanel Grid.Column="3" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Right">
                                     <TextBlock Classes="pbTextCaption" Text="{Binding ChangeCountText}" HorizontalAlignment="Right" />
                                     <Border Classes="statusBadge warning" IsVisible="{Binding IsSeriesOnly}" HorizontalAlignment="Right">
                                         <TextBlock Text="series only" />

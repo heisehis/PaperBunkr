@@ -53,9 +53,8 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
         <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,12">
-            <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
             <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsEditingFacts}">
                 <TextBlock Classes="pbTextMeta" Text="{Binding ScoredAsText}" VerticalAlignment="Center"
                            AutomationProperties.AutomationId="ScrapeMatchScoredAs" />
@@ -202,7 +201,7 @@
         <TextBlock Grid.Row="3" Classes="pbTextMeta" Text="{Binding SearchStatus}" TextWrapping="Wrap" Margin="0,0,0,8"
                    IsVisible="{Binding SearchStatus, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
 
-        <Grid Grid.Row="4" ColumnDefinitions="*,240" Height="360">
+        <Grid Grid.Row="4" ColumnDefinitions="*,240" MinHeight="170">
             <Border Grid.Column="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True">
                 <Panel>
                     <DataGrid x:Name="CandidateGrid" IsVisible="{Binding IsListView}"
@@ -229,12 +228,12 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Header="Series" Binding="{Binding Volume.Name}" Width="2*" MinWidth="100" />
-                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Years" Header="Years" Binding="{Binding YearsText}" Width="100" />
-                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Issues" Header="Issues" Binding="{Binding IssueCountText}" Width="76" SortMemberPath="Volume.CountOfIssues" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Years" Header="Years" Binding="{Binding YearsText}" MinWidth="72" Width="100" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Issues" Header="Issues" Binding="{Binding IssueCountText}" MinWidth="72" Width="76" SortMemberPath="Volume.CountOfIssues" />
                             <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Publisher" Header="Publisher" Binding="{Binding PublisherText}" Width="*" MinWidth="96" />
-                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Format" Header="Format" Binding="{Binding FormatText}" Width="92" />
-                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Status" Header="Status" Binding="{Binding StatusText}" Width="Auto" />
-                            <DataGridTemplateColumn Tag="Cover" Header="Cover" Width="76" SortMemberPath="CoverMatch">
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Format" Header="Format" Binding="{Binding FormatText}" MinWidth="72" Width="92" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Status" Header="Status" Binding="{Binding StatusText}" MinWidth="72" Width="Auto" />
+                            <DataGridTemplateColumn Tag="Cover" Header="Cover" MinWidth="72" Width="76" SortMemberPath="CoverMatch">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate x:DataType="vm:ComicVineMatchCandidateViewModel">
                                         <TextBlock Classes="coverMatch" Classes.strong="{Binding IsStrongCoverMatch}" Text="{Binding CoverMatchText}"
@@ -242,7 +241,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Tag="Match" Header="Match" Width="84" SortMemberPath="Score">
+                            <DataGridTemplateColumn Tag="Match" Header="Match" MinWidth="72" Width="84" SortMemberPath="Score">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate x:DataType="vm:ComicVineMatchCandidateViewModel">
                                         <StackPanel Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
@@ -252,8 +251,8 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Score" Header="Score" Binding="{Binding ScoreText}" Width="Auto" SortMemberPath="Score" />
-                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Id" Header="ID" Binding="{Binding Volume.Id}" Width="Auto" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Score" Header="Score" Binding="{Binding ScoreText}" MinWidth="72" Width="Auto" SortMemberPath="Score" />
+                            <DataGridTextColumn x:DataType="vm:ComicVineMatchCandidateViewModel" Tag="Id" Header="ID" Binding="{Binding Volume.Id}" MinWidth="72" Width="Auto" />
                         </DataGrid.Columns>
                         <DataGrid.RowDetailsTemplate>
                             <DataTemplate x:DataType="vm:ComicVineMatchCandidateViewModel">
@@ -356,7 +355,7 @@
             </Grid>
         </Grid>
 
-        <Grid Grid.Row="5" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,16,0,0">
+        <Grid x:Name="ModalFooterPanel" Grid.Row="4" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MinWidth="720">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <TextBlock Classes="pbTextCaption" Text="{Binding CountsText}" VerticalAlignment="Center" />
                 <TextBlock Classes="pbTextCaption" Text="J / K move · → reasons · Enter use" VerticalAlignment="Center" />

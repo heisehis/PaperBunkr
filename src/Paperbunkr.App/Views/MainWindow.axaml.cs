@@ -13,6 +13,7 @@ using Paperbunkr.App.Controls;
 using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.Services.Input;
+using Paperbunkr.App.Theming;
 using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
@@ -29,12 +30,9 @@ public partial class MainWindow : Window
 
     private bool _allowRealClose;
 
+    private readonly IDisposable _personalityClasses;
+
     private readonly DispatcherTimer _railCollapseTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
-
-    private readonly FocusReclaimer _sidebarFocus;
-
-    private bool _sidebarHadFocus;
-    private int _sidebarLastRowIndex;
 
     private readonly IInputService _input;
 
@@ -45,20 +43,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-
-        _sidebarFocus = new FocusReclaimer(ContextualSidebar, () => DataContext is MainViewModel { ShowContextualSidebar: true }, FocusSidebarRow);
-        AddHandler(GotFocusEvent, OnAnyGotFocus);
-        foreach (var name in new[]
-                 {
-                     "LibraryCollections", "BuiltInSmartLists", "CustomSmartLists", "MaintenanceSmartLists",
-                     "SeriesSmartLists", "NovelSmartLists", "PluginSmartLists", "ContinuityList", "StoryEvents",
-                 })
-        {
-            if (this.FindControl<ItemsControl>(name) is { } list)
-            {
-                WatchSidebarList(list);
-            }
-        }
+        _personalityClasses = PersonalityClassSync.Attach(this);
+        ApplyTitleBar(UiSettingsStore.Current.ThemedTitleBar);
+        UiSettingsStore.Changed += OnUiSettingsChanged;
+        TitleStrip.PointerPressed += OnTitleStripPointerPressed;
 
         SharedElementTransitionService.Shared.RegisterOverlayHost(TransitionOverlay);
 
@@ -70,6 +58,36 @@ public partial class MainWindow : Window
         Opened += (_, _) => RefreshTaskbarBadge();
         Activated += (_, _) => RefreshTaskbarBadge();
         _trayIconService.RestoreRequested += RestoreFromTray;
+        _trayIconService.ContinueRequested += () =>
+        {
+            RestoreFromTray();
+            if (DataContext is not MainViewModel continueViewModel)
+            {
+                return;
+            }
+
+            int? issueId = null;
+            try
+            {
+                using var context = PaperbunkrDb.CreateContext();
+                issueId = Paperbunkr.Data.Metadata.HomeFeedResolver.GetContinueReadingMixed(context, 1).FirstOrDefault(c => c.ResumeIssue is not null)?.ResumeIssue?.Id;
+            }
+            catch
+            {
+            }
+
+            if (issueId is { } id)
+            {
+                continueViewModel.OpenReaderForPlugin(id);
+            }
+        };
+        _trayIconService.ScanRequested += () =>
+        {
+            if (DataContext is MainViewModel scanViewModel)
+            {
+                scanViewModel.Library.ScanLibraryCommand.Execute(null);
+            }
+        };
         _trayIconService.ExitRequested += ExitFromTray;
         PropertyChanged += OnWindowPropertyChanged;
         Closing += OnWindowClosing;
@@ -90,15 +108,6 @@ public partial class MainWindow : Window
         _globalInput = _input.Register(InputScope.Global, OnGlobalInputAction);
 
         AddHandler(KeyDownEvent, OnArrowKeyFallback, RoutingStrategies.Bubble);
-        ContextualSidebar.AddHandler(KeyDownEvent, (_, e) =>
-        {
-            if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Enter or Key.Space && e.Source is Button { Classes: var rowClasses } && rowClasses.Contains("sideItemButton"))
-            {
-                _sidebarKeyActivated = true;
-            }
-        }, RoutingStrategies.Tunnel);
-        ContextualSidebar.AddHandler(Button.ClickEvent, OnSidebarClick, RoutingStrategies.Bubble, handledEventsToo: true);
-        ContextualSidebar.AddHandler(KeyUpEvent, (_, _) => Dispatcher.UIThread.Post(() => _sidebarKeyActivated = false, DispatcherPriority.Background), RoutingStrategies.Bubble, handledEventsToo: true);
 
         _gamepadHost = new AppGamepadHost(this, _input, new XInputSource());
     }
@@ -114,6 +123,16 @@ public partial class MainWindow : Window
         {
             case InputActionIds.CloseCurrentView:
                 viewModel.EscapeCommand.Execute(null);
+                e.Handled = true;
+                break;
+
+            case InputActionIds.NavigateBack when viewModel.IsLibrary && viewModel.Library.CanBrowsePrevious:
+                viewModel.Library.BrowsePreviousCommand.Execute(null);
+                e.Handled = true;
+                break;
+
+            case InputActionIds.NavigateForward when viewModel.IsLibrary && viewModel.Library.CanBrowseNext:
+                viewModel.Library.BrowseNextCommand.Execute(null);
                 e.Handled = true;
                 break;
 
@@ -162,6 +181,11 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
 
+            case InputActionIds.OpenShortcutSheet:
+                viewModel.OpenShortcutSheet();
+                e.Handled = true;
+                break;
+
             case InputActionIds.ToggleSidebar:
                 viewModel.ToggleNavRailPinCommand.Execute(null);
                 e.Handled = true;
@@ -192,6 +216,11 @@ public partial class MainWindow : Window
 
     private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
     {
+        if (e.Property == BoundsProperty)
+        {
+            ApplyWidthClasses(Bounds.Width);
+        }
+
         if (e.Property == WindowStateProperty)
         {
             SharedElementTransitionService.Shared.Cancel();
@@ -200,6 +229,65 @@ public partial class MainWindow : Window
         if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized && IsMinimizeToTrayEnabled())
         {
             MinimizeToTray();
+        }
+    }
+
+    public const double TitleBarHeight = 32;
+
+    private void OnTitleStripPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (e.ClickCount == 2)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            return;
+        }
+
+        BeginMoveDrag(e);
+    }
+
+    private void OnUiSettingsChanged(UiSettings settings)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            ApplyTitleBar(settings.ThemedTitleBar);
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => ApplyTitleBar(settings.ThemedTitleBar));
+        }
+    }
+
+    private void OnCaptionMinimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnCaptionMaximize(object? sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnCaptionClose(object? sender, RoutedEventArgs e) => Close();
+
+    private void ApplyTitleBar(bool themed)
+    {
+        WindowDecorations = themed ? Avalonia.Controls.WindowDecorations.BorderOnly : Avalonia.Controls.WindowDecorations.Full;
+        ExtendClientAreaToDecorationsHint = themed;
+        ExtendClientAreaTitleBarHeightHint = themed ? TitleBarHeight : -1;
+        TitleStrip.IsVisible = themed;
+    }
+
+    public const double NarrowWidth = 1200;
+
+    public const double TightWidth = 1100;
+
+    private void ApplyWidthClasses(double width)
+    {
+        Classes.Set("narrow", width < NarrowWidth);
+        Classes.Set("tight", width < TightWidth);
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.IsTightWindow = width < TightWidth;
         }
     }
 
@@ -312,7 +400,7 @@ public partial class MainWindow : Window
     private Control? FirstScreenControl() =>
         this.GetVisualDescendants().OfType<Control>()
             .Where(c => c.Focusable && c.IsTabStop && c is not TextBox && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Bounds.Width > 0
-                        && !NavRail.IsVisualAncestorOf(c) && !ContextualSidebar.IsVisualAncestorOf(c))
+                        && !NavRail.IsVisualAncestorOf(c))
             .Select(c => (Control: c, Origin: c.TranslatePoint(default, this)))
             .Where(x => x.Origin is not null && x.Origin.Value.X > NavRail.Bounds.Right - 1)
             .OrderBy(x => Math.Round(x.Origin!.Value.Y / 8))
@@ -364,15 +452,7 @@ public partial class MainWindow : Window
                     e.Handled = true;
                     break;
                 case Key.Right:
-                    if (ContextualSidebar.Bounds.Width > 0 && ContextualSidebar.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("sideItemButton") && b.IsEffectivelyVisible && b.IsEffectivelyEnabled) is { } side)
-                    {
-                        side.Focus(NavigationMethod.Directional);
-                    }
-                    else
-                    {
-                        EnterScreen();
-                    }
-
+                    EnterScreen();
                     e.Handled = true;
                     break;
             }
@@ -387,8 +467,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private bool _sidebarKeyActivated;
-
     private void EnterScreen()
     {
         if (DataContext is MainViewModel { IsEvents: true } && this.GetVisualDescendants().OfType<ContinuityScreen>().FirstOrDefault(s => s.IsEffectivelyVisible) is { } continuity)
@@ -398,127 +476,6 @@ public partial class MainWindow : Window
         }
 
         FirstScreenControl()?.Focus(NavigationMethod.Directional);
-    }
-
-    private void OnSidebarClick(object? sender, RoutedEventArgs e)
-    {
-        if (!_sidebarKeyActivated)
-        {
-            return;
-        }
-
-        _sidebarKeyActivated = false;
-        if (DataContext is MainViewModel { IsEvents: true })
-        {
-            Dispatcher.UIThread.Post(EnterScreen, DispatcherPriority.Background);
-        }
-    }
-
-    private void OnSidebarKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.KeyModifiers == KeyModifiers.None && e.Source is Button { Classes: var sideClasses } && sideClasses.Contains("sideItemButton"))
-        {
-            if (e.Key == Key.Right)
-            {
-                EnterScreen();
-                e.Handled = true;
-                return;
-            }
-        }
-
-        GridNavigationDirection? direction = e.Key switch
-        {
-            Key.Up => GridNavigationDirection.Up,
-            Key.Down => GridNavigationDirection.Down,
-            Key.Home => GridNavigationDirection.Home,
-            Key.End => GridNavigationDirection.End,
-            _ => null,
-        };
-
-        if (direction is null || sender is not Border sidebarBorder ||
-            e.Source is not Button { Classes: var classes } focusedButton || !classes.Contains("sideItemButton"))
-        {
-            return;
-        }
-
-        if (sidebarBorder.Bounds.Width <= 0)
-        {
-            return;
-        }
-
-        var rows = sidebarBorder.GetVisualDescendants()
-            .OfType<Button>()
-            .Where(b => b.Classes.Contains("sideItemButton") && b.IsEffectivelyVisible && b.IsEffectivelyEnabled)
-            .Select(b => new GridKeyboardNavigation.GridItem<Button>(b, BoundsRelativeTo(b, sidebarBorder)))
-            .ToList();
-
-        if (rows.Count == 0)
-        {
-            return;
-        }
-
-        GridKeyboardNavigation.Navigate(rows, focusedButton, direction.Value).Focus();
-        e.Handled = true;
-    }
-
-    private System.Collections.Generic.List<Button> SidebarRows() =>
-        ContextualSidebar.GetVisualDescendants().OfType<Button>()
-            .Where(b => b.Classes.Contains("sideItemButton") && b.IsEffectivelyVisible && b.IsEffectivelyEnabled && b.Focusable)
-            .ToList();
-
-    private void OnAnyGotFocus(object? sender, RoutedEventArgs e)
-    {
-        var inSidebar = e.Source is Visual v && v.GetSelfAndVisualAncestors().Any(a => ReferenceEquals(a, ContextualSidebar));
-        _sidebarHadFocus = inSidebar;
-        if (inSidebar && e.Source is Button button && SidebarRows().IndexOf(button) is var index and >= 0)
-        {
-            _sidebarLastRowIndex = index;
-        }
-    }
-
-    private void FocusSidebarRow()
-    {
-        var rows = SidebarRows();
-        if (rows.Count > 0)
-        {
-            rows[Math.Min(_sidebarLastRowIndex, rows.Count - 1)].Focus(NavigationMethod.Directional);
-        }
-    }
-
-    private void WatchSidebarList(ItemsControl list)
-    {
-        System.Collections.Specialized.INotifyCollectionChanged? current = null;
-        void OnChanged(object? s, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-        {
-            if (_sidebarHadFocus)
-            {
-                _sidebarFocus.ReclaimIfFocusLost();
-            }
-        }
-
-        void Attach()
-        {
-            if (current is not null)
-            {
-                current.CollectionChanged -= OnChanged;
-            }
-
-            current = list.ItemsSource as System.Collections.Specialized.INotifyCollectionChanged;
-            if (current is not null)
-            {
-                current.CollectionChanged += OnChanged;
-            }
-        }
-
-        list.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == ItemsControl.ItemsSourceProperty)
-            {
-                Attach();
-                OnChanged(list, null!);
-            }
-        };
-        Attach();
     }
 
     private static Rect BoundsRelativeTo(Control control, Visual ancestor)
@@ -585,11 +542,35 @@ public partial class MainWindow : Window
             return;
         }
 
-        viewModel.ActivityCenter.Alerts.CollectionChanged += (_, _) => Dispatcher.UIThread.Post(() => RefreshTaskbarBadge(), DispatcherPriority.Background);
+        ApplyWidthClasses(Bounds.Width);
+        void RefreshTrayStatus()
+        {
+            string? title = viewModel.Activity.ActiveJobs.FirstOrDefault(j => !j.IsUpkeep && j.IsRunning)?.Title;
+            _trayIconService.UpdateStatus(TrayIconService.ComposeStatus(viewModel.StatusBar.HasActiveJobs, title, viewModel.StatusBar.SingleJobPercentText, viewModel.ActivityCenter.Alerts.Count));
+        }
+
+        viewModel.Activity.Changed += (_, _) => Dispatcher.UIThread.Post(RefreshTrayStatus);
+        RefreshTrayStatus();
+
+        viewModel.ActivityCenter.Alerts.CollectionChanged += (_, args) =>
+        {
+            Dispatcher.UIThread.Post(() => RefreshTaskbarBadge(), DispatcherPriority.Background);
+            if (args.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add && !IsVisible && UiSettingsStore.Current.NotifyWhenInTray)
+            {
+                foreach (var added in args.NewItems?.OfType<ActivityAlert>() ?? Enumerable.Empty<ActivityAlert>())
+                {
+                    if (added.Severity != ActivityAlertSeverity.Info)
+                    {
+                        TrayToastService.Show(added.Title, added.Detail ?? string.Empty);
+                    }
+                }
+            }
+        };
 
         if (_toastPresenter is null)
         {
             _toastPresenter = new ToastPresenter(this.FindControl<Panel>("ToastStack")!);
+            _toastPresenter.MoreRequested += () => viewModel.ActivityCenter.TogglePeekCommand.Execute(null);
             _toastPresenter.Closed += view =>
             {
                 foreach (var entry in _persistentToasts)
@@ -606,13 +587,13 @@ public partial class MainWindow : Window
         viewModel.ToastRequested += request =>
         {
             var view = new PbToastView { DataContext = request };
-            bool persistent = request.Actions is not null;
-            if (persistent)
+            bool persistent = request.Actions is not null && !request.Expires;
+            if (request.Actions is not null)
             {
                 _persistentToasts[request] = view;
             }
 
-            _toastPresenter.Show(view, expiration: persistent ? System.TimeSpan.Zero : System.TimeSpan.FromSeconds(5));
+            _toastPresenter.Show(view, expiration: persistent ? System.TimeSpan.Zero : System.TimeSpan.FromSeconds(request.Expires ? 8 : 5));
         };
         viewModel.ToastCloseRequested += request =>
         {

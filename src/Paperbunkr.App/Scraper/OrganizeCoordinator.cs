@@ -22,7 +22,8 @@ public sealed class OrganizeCoordinator(
     IActivityService activity,
     Action<int>? enqueueWriteBack = null,
     Func<OrganizePlanSummary, IReadOnlyList<OrganizerProfile>, Task<bool>>? confirmPlan = null,
-    string? reportFolder = null)
+    string? reportFolder = null,
+    Func<IReadOnlyList<ProfileResult>, Task>? showResult = null)
 {
     private readonly LibraryOrganizerService _service = CreateService(createContext);
 
@@ -44,7 +45,7 @@ public sealed class OrganizeCoordinator(
         }
     }
 
-    public const string NoProfilesMessage = "Create an organizer profile under Preferences → Organize & Scrape first.";
+    public const string NoProfilesMessage = "Create an organizer profile under Preferences → Organize & scrape first.";
 
     public async Task<string> OrganizeIssuesAsync(IReadOnlyList<int> issueIds, CancellationToken cancellationToken = default)
     {
@@ -188,6 +189,11 @@ public sealed class OrganizeCoordinator(
 
             owned?.Succeed(summary, itemsProcessed: results.Sum(r => r.Result.Succeeded.Count), itemsFailed: results.Sum(r => r.Result.Failed.Count));
 
+            if (isInteractive && showResult is not null && results.Any(r => r.Profile.Mode != OrganizerMode.Simulate))
+            {
+                await showResult(results).ConfigureAwait(false);
+            }
+
             return summary;
         }
         catch (OperationCanceledException)
@@ -245,12 +251,35 @@ public sealed class OrganizeCoordinator(
         return reportPath is null ? text : $"{text} Full report: {reportPath}";
     }
 
+    public Task ShowResultAsync(IReadOnlyList<ProfileResult> results) =>
+        modalHost.ShowAsync<bool>(resolve => new OrganizeResultDialogView
+        {
+            DataContext = new OrganizeResultDialogViewModel(results, () => _service.UndoLastOrganizeAsync(createContext), () => resolve(true)),
+        });
+
+    private static ConflictFacts ExistingFacts(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return new ConflictFacts(Path.GetFileName(path), info.Exists ? info.Length : null, null, info.Exists ? info.LastWriteTime : null, info.Extension);
+        }
+        catch (IOException)
+        {
+            return new ConflictFacts(Path.GetFileName(path), null, null, null, Path.GetExtension(path));
+        }
+    }
+
     private Task<bool> ShowPreviewAsync(OrganizePlanSummary summary, IReadOnlyList<OrganizerProfile> profiles) =>
         modalHost.ShowAsync<bool>(resolve => new OrganizePreviewDialogView { DataContext = new OrganizePreviewDialogViewModel(summary, profiles, resolve) });
 
     private Task<(CollisionResolution Resolution, bool ApplyToAllRemaining)> ShowCollisionAsync(Issue incoming, string existingPath) =>
         modalHost.ShowAsync<(CollisionResolution, bool)>(resolve => new FileConflictDialogView
         {
-            DataContext = new FileConflictDialogViewModel($"{incoming.Series?.Name} #{incoming.Number}", Path.GetFileName(existingPath), existingPath, resolve),
+            DataContext = new FileConflictDialogViewModel($"{incoming.Series?.Name} #{incoming.Number}", Path.GetFileName(existingPath), existingPath, resolve)
+            {
+                Incoming = new ConflictFacts($"{incoming.Series?.Name} #{incoming.Number}", incoming.FileSize, incoming.PageCount, incoming.FileModifiedTime, Path.GetExtension(incoming.FilePath)),
+                Existing = ExistingFacts(existingPath),
+            },
         });
 }

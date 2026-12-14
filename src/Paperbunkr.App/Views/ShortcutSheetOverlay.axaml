@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:input="using:Paperbunkr.App.Services.Input"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             x:Class="Paperbunkr.App.Views.ShortcutSheetOverlay"
+             x:DataType="vm:ShortcutSheetViewModel">
+    <controls:DialogCard Title="{Binding Title}" Subtitle="Your current keys. Change them in Preferences." Size="Large"
+                         CloseCommand="{Binding CloseCommand}">
+        <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="input:ShortcutGroup">
+                    <StackPanel Margin="0,0,0,16" Spacing="4">
+                        <TextBlock Classes="pbTextOverline" Text="{Binding Name}" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="input:ShortcutRow">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                        <TextBlock Grid.Column="0" Classes="pbTextBody" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        <Border Grid.Column="1" Classes="keyCap" Margin="12,0,0,0">
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Keys}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </controls:DialogCard>
+</UserControl>

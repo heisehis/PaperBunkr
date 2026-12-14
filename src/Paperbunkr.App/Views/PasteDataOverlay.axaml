@@ -40,8 +40,13 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PasteDataFieldOption">
-                                    <CheckBox Classes="field" Classes.defined="{Binding HasValue}"
-                                              Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                                    <CheckBox Classes="field" Classes.defined="{Binding HasValue}" IsChecked="{Binding IsChecked}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Label}" />
+                                            <TextBlock Classes="pbTextMeta" Text="{Binding ChangeText}" TextTrimming="CharacterEllipsis"
+                                                       IsVisible="{Binding HasChangeText}" />
+                                        </StackPanel>
+                                    </CheckBox>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

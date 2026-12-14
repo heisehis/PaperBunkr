@@ -18,6 +18,7 @@ public static class InputScopeDisplay
         "SmartLists" => "smart lists",
         "ReadingLists" => "reading lists",
         "Detail" => "detail screens",
+        "Cast" => "cast pages",
         "Editor" => "issue editors",
         "Compare" => "compare view",
         "ScrapeMatch" => "scraper match screen",

@@ -8,13 +8,17 @@ namespace Paperbunkr.App.Tests;
 public class HomePitchHelpersTests
 {
     [Fact]
-    public void Layout_NullIsTheDefaultOrder_NothingHidden()
+    public void Layout_NullIsTheDefaultOrder_WithTheOptionalSectionsOff()
     {
         var layout = HomeLayout.Resolve(null, null);
 
         Assert.Equal(HomeSectionKey.Default, layout.Order);
-        Assert.Equal(HomeSectionKey.Default, layout.Visible);
-        Assert.Empty(layout.Hidden);
+        Assert.Equal(HomeSectionKey.Default.Where(k => !HomeSectionKey.DefaultHidden.Contains(k)), layout.Visible);
+        Assert.True(layout.Hidden.SetEquals(HomeSectionKey.DefaultHidden));
+
+        var none = HomeLayout.Resolve(null, HomeSectionKey.NoneHidden);
+        Assert.Equal(HomeSectionKey.Default, none.Visible);
+        Assert.Empty(none.Hidden);
     }
 
     [Fact]
@@ -24,11 +28,11 @@ public class HomePitchHelpersTests
 
         Assert.Equal(new[]
         {
-            HomeSectionKey.Spotlight, HomeSectionKey.NeedsAttention, HomeSectionKey.ContinueReading, HomeSectionKey.UpNext, HomeSectionKey.PullListThisWeek,
-            HomeSectionKey.ReadingList, HomeSectionKey.BookUpNext, HomeSectionKey.BookRecentlyAdded, HomeSectionKey.Collections, HomeSectionKey.BecauseYouRead,
+            HomeSectionKey.Spotlight, HomeSectionKey.NeedsAttention, HomeSectionKey.ContinueReading, HomeSectionKey.UpNext,
+            HomeSectionKey.ReadingList, HomeSectionKey.PullListThisWeek, HomeSectionKey.BookUpNext, HomeSectionKey.Collections, HomeSectionKey.BecauseYouRead,
             HomeSectionKey.RecentlyAdded,
         }, layout.Order);
-        Assert.Equal(11, layout.Order.Distinct().Count());
+        Assert.Equal(10, layout.Order.Distinct().Count());
     }
 
     [Fact]
@@ -44,7 +48,8 @@ public class HomePitchHelpersTests
     [Fact]
     public void Layout_SerializesDefaultsBackToNull_AndRoundTrips()
     {
-        Assert.Equal((null, null), HomeLayout.Serialize(HomeSectionKey.Default, Array.Empty<string>()));
+        Assert.Equal((null, null), HomeLayout.Serialize(HomeSectionKey.Default, HomeSectionKey.DefaultHidden));
+        Assert.Equal((null, HomeSectionKey.NoneHidden), HomeLayout.Serialize(HomeSectionKey.Default, Array.Empty<string>()));
 
         var order = HomeSectionKey.Default.Reverse().ToList();
         var (orderCsv, hiddenCsv) = HomeLayout.Serialize(order, new[] { HomeSectionKey.Spotlight });

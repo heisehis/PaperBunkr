@@ -77,8 +77,37 @@ public sealed partial class ReadingGalleryTile : ObservableObject
 
 public sealed record ReadingProgressSegment(bool IsRead);
 
-public sealed class ReadingContinueCard
+public enum ReadingStatusFilter
 {
+    All,
+    Reading,
+    NotStarted,
+    Finished,
+}
+
+public sealed partial class ReadingContinueCard : ObservableObject
+{
+    public IReadOnlyList<string> CoverKeys { get; init; } = Array.Empty<string>();
+
+    public string? FrontCoverKey => CoverKeys.Count > 0 ? CoverKeys[0] : CoverKey;
+
+    public string? MidCoverKey => CoverKeys.Count > 1 ? CoverKeys[1] : null;
+
+    public string? BackCoverKey => CoverKeys.Count > 2 ? CoverKeys[2] : null;
+
+    public string NextLabel { get; init; } = string.Empty;
+
+    public string ReadLine { get; init; } = string.Empty;
+
+    public string ForecastLine { get; init; } = string.Empty;
+
+    public int? NextIssueId { get; init; }
+
+    public bool HasForecast => ForecastLine.Length > 0;
+
+    [ObservableProperty]
+    private Bitmap? _arcCover;
+
     public int ListId { get; init; }
 
     public string Name { get; init; } = string.Empty;
@@ -92,4 +121,9 @@ public sealed class ReadingContinueCard
 
 public sealed record ReadingBreadcrumb(int? FolderId, string Name, bool IsLast);
 
-public sealed record ReadingTagChip(string? Value, string Label, bool IsActive);
+public sealed record ReadingTagChip(string? Value, string Label, bool IsActive)
+{
+    public int Count { get; init; }
+
+    public bool HasCount => Count > 0;
+}

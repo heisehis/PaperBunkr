@@ -38,7 +38,7 @@
         </StackPanel>
         <controls:DialogCard.Footer>
             <StackPanel>
-                <Button Classes="confirmDialog ghost" Content="{Binding SecondaryLabel}"
+                <Button x:Name="SecondaryButton" Classes="confirmDialog ghost" Content="{Binding SecondaryLabel}"
                         Command="{Binding SecondaryCommand}" IsVisible="{Binding HasSecondary}" />
                 <Button Classes="confirmDialog primary" Classes.destructive="{Binding IsDestructive}"
                         Content="{Binding PrimaryLabel}" Command="{Binding PrimaryCommand}" />

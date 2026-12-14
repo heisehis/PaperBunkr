@@ -157,17 +157,13 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
     {
         Items.Clear();
         var today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(_nowUtc(), DateTimeKind.Utc), _timeZone).Date;
-        DateTime? currentDay = null;
-        foreach (var row in _rows.Where(Matches))
+        foreach (var day in _rows.Where(Matches).Select(r => new HistoryRowItem(r, _timeZone)).GroupBy(i => i.LocalDate).OrderByDescending(g => g.Key))
         {
-            var item = new HistoryRowItem(row, _timeZone);
-            if (item.LocalDate != currentDay)
+            Items.Add(new HistoryDayHeader(HistoryDayLabel.For(day.Key, today), day.Count() == 1 ? "1 series" : $"{day.Count()} series"));
+            foreach (var item in day)
             {
-                currentDay = item.LocalDate;
-                Items.Add(new HistoryDayHeader(HistoryDayLabel.For(item.LocalDate, today)));
+                Items.Add(item);
             }
-
-            Items.Add(item);
         }
 
         OnPropertyChanged(nameof(IsEmpty));
@@ -245,7 +241,9 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
 
         try
         {
+            var hidden = _recorder.VisibleHistoryEventIds(item.Row.GroupKey);
             _recorder.HideFromHistory(item.Row.GroupKey);
+            OfferUndo($"Removed {item.Title} from history", hidden);
         }
         catch (Exception ex)
         {
@@ -268,13 +266,54 @@ public partial class HistoryTabViewModel : ViewModelBase, IContextMenuProvider
 
         try
         {
+            var hidden = _recorder.VisibleHistoryEventIds(null);
             _recorder.HideFromHistory(null);
+            OfferUndo("History cleared", hidden);
         }
         catch (Exception ex)
         {
             RaiseFailure("Couldn't clear reading history", ex);
         }
     }
+
+    private IReadOnlyList<int> _undoIds = Array.Empty<int>();
+
+    [ObservableProperty]
+    private bool _isUndoOpen;
+
+    [ObservableProperty]
+    private string _undoText = string.Empty;
+
+    private void OfferUndo(string text, IReadOnlyList<int> hidden)
+    {
+        if (hidden.Count == 0)
+        {
+            return;
+        }
+
+        _undoIds = hidden;
+        UndoText = text;
+        IsUndoOpen = true;
+    }
+
+    [RelayCommand]
+    private void Undo()
+    {
+        var ids = _undoIds;
+        _undoIds = Array.Empty<int>();
+        IsUndoOpen = false;
+        try
+        {
+            _recorder.RestoreToHistory(ids);
+        }
+        catch (Exception ex)
+        {
+            RaiseFailure("Couldn't undo", ex);
+        }
+    }
+
+    [RelayCommand]
+    private void DismissUndo() => IsUndoOpen = false;
 
     public IReadOnlyList<ContextMenuEntry>? BuildContextMenu(object? target)
     {

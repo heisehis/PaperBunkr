@@ -579,3 +579,97 @@ public sealed class ScraperDialogViewModelTests
         Assert.True(resolved);
     }
 }
+
+public class ConflictHintTests
+{
+    [Fact]
+    public void TheHint_NamesTheFileWithMorePagesAndTheLargerFile()
+    {
+        var incoming = new Paperbunkr.App.Scraper.ConflictFacts("a", 9_000_000, 30, null, ".cbz");
+        var existing = new Paperbunkr.App.Scraper.ConflictFacts("b", 4_000_000, 24, null, ".cbr");
+
+        Assert.Equal("The incoming file has more pages. The incoming file is larger.", Paperbunkr.App.Scraper.FileConflictDialogViewModel.BuildHint(incoming, existing));
+        Assert.Equal("The file already there has more pages. The file already there is larger.", Paperbunkr.App.Scraper.FileConflictDialogViewModel.BuildHint(existing, incoming));
+    }
+
+    [Fact]
+    public void TheHint_AdmitsWhenNothingSeparatesTheFiles()
+    {
+        var a = new Paperbunkr.App.Scraper.ConflictFacts("a", 5, null, null, null);
+
+        Assert.Equal("Nothing here tells the two files apart.", Paperbunkr.App.Scraper.FileConflictDialogViewModel.BuildHint(a, a));
+        Assert.Equal(string.Empty, Paperbunkr.App.Scraper.FileConflictDialogViewModel.BuildHint(null, a));
+    }
+
+    [Theory]
+    [InlineData(512L, "512 B")]
+    [InlineData(2048L, "2 KB")]
+    [InlineData(5_242_880L, "5.0 MB")]
+    public void SizeText_IsHumanReadable(long bytes, string expected) =>
+        Assert.Equal(expected, Paperbunkr.App.Scraper.ConflictFacts.FormatSize(bytes));
+}
+
+public class OrganizeResultTests
+{
+    [Fact]
+    public void TheUndoLine_SaysHowManyCameBack()
+    {
+        Assert.Equal("Put 3 comics back.", Paperbunkr.App.Scraper.OrganizeResultDialogViewModel.DescribeUndo(new Paperbunkr.Data.Organizing.UndoResult(3, 0, System.Array.Empty<string>())));
+        Assert.Equal("Put 1 comic back; 2 could not be moved.", Paperbunkr.App.Scraper.OrganizeResultDialogViewModel.DescribeUndo(new Paperbunkr.Data.Organizing.UndoResult(1, 2, System.Array.Empty<string>())));
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task UndoRun_RunsOnce_AndShowsTheOutcome()
+    {
+        int calls = 0;
+        var vm = new Paperbunkr.App.Scraper.OrganizeResultDialogViewModel(
+            System.Array.Empty<Paperbunkr.Data.Organizing.ProfileResult>(),
+            () => { calls++; return System.Threading.Tasks.Task.FromResult(new Paperbunkr.Data.Organizing.UndoResult(2, 0, System.Array.Empty<string>())); },
+            () => { });
+
+        await vm.UndoRunCommand.ExecuteAsync(null);
+        await vm.UndoRunCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, calls);
+        Assert.Equal("Put 2 comics back.", vm.UndoStatus);
+        Assert.True(vm.Undone);
+    }
+}
+
+public class GoalSummaryTests
+{
+    [Fact]
+    public void TheSummary_ReadsLikeTheGoal()
+    {
+        using var _ = new System.IO.MemoryStream();
+        var b = typeof(Paperbunkr.App.ViewModels.GoalEditorViewModel).GetMethod("BuildSummary")!;
+        string Call(Paperbunkr.Data.Entities.GoalKind k, Paperbunkr.Data.Entities.GoalMetric m, string t, Paperbunkr.Data.Entities.GoalPeriodKind p, bool whole, int scopes) =>
+            (string)b.Invoke(null, new object[] { k, m, t, p, whole, scopes })!;
+
+        Assert.Equal("Read 50 issues this year, anywhere in your library.", Call(Paperbunkr.Data.Entities.GoalKind.Count, Paperbunkr.Data.Entities.GoalMetric.Items, "50", Paperbunkr.Data.Entities.GoalPeriodKind.ThisYear, true, 0));
+        Assert.Equal("Read a number of pages this month, within 2 chosen scopes.", Call(Paperbunkr.Data.Entities.GoalKind.Count, Paperbunkr.Data.Entities.GoalMetric.Pages, "", Paperbunkr.Data.Entities.GoalPeriodKind.ThisMonth, false, 2));
+        Assert.Equal("Finish everything within 1 chosen scope.", Call(Paperbunkr.Data.Entities.GoalKind.Finish, Paperbunkr.Data.Entities.GoalMetric.Items, "", Paperbunkr.Data.Entities.GoalPeriodKind.NoDeadline, false, 1));
+    }
+}
+
+public class PreviewGroupTests
+{
+    [Fact]
+    public void Rows_GroupUnderTheirDestinationFolder()
+    {
+        var rows = new[]
+        {
+            new Paperbunkr.Data.Organizing.PlanPreviewRow("A #1", "C:\\in\\a.cbz", "C:\\lib\\Marvel\\A\\A #1.cbz"),
+            new Paperbunkr.Data.Organizing.PlanPreviewRow("A #2", "C:\\in\\b.cbz", "C:\\lib\\Marvel\\A\\A #2.cbz"),
+            new Paperbunkr.Data.Organizing.PlanPreviewRow("B #1", "C:\\in\\c.cbz", "C:/lib/DC/B/B #1.cbz"),
+        };
+
+        var groups = Paperbunkr.App.Scraper.OrganizePreviewDialogViewModel.GroupByFolder(rows);
+
+        Assert.Equal(2, groups.Count);
+        Assert.Equal("C:\\lib\\Marvel\\A", groups[0].Folder);
+        Assert.Equal("2 comics", groups[0].CountText);
+        Assert.Equal("C:\\lib\\DC\\B", groups[1].Folder);
+        Assert.Equal("1 comic", groups[1].CountText);
+    }
+}

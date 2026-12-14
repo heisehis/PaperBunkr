@@ -174,12 +174,11 @@ public class InsightsScreenViewModelTests : IDisposable
     }
 
     [Theory]
-    [InlineData(2026, 12, 28, false)]
-    [InlineData(2026, 12, 29, true)]
-    [InlineData(2026, 12, 30, true)]
+    [InlineData(2026, 11, 30, false)]
+    [InlineData(2026, 12, 1, true)]
     [InlineData(2026, 12, 31, true)]
-    [InlineData(2027, 1, 1, false)]
-    public void IsWithinYearEndWindow_OnlyTrueForTheLastThreeDaysOfDecember(int year, int month, int day, bool expected)
+    [InlineData(2027, 1, 2, false)]
+    public void IsWithinYearEndWindow_IsTrueForTheWholeOfDecember(int year, int month, int day, bool expected)
     {
         var nowUtc = new DateTime(year, month, day, 12, 0, 0, DateTimeKind.Utc);
         Assert.Equal(expected, InsightsScreenViewModel.IsWithinYearEndWindow(nowUtc));

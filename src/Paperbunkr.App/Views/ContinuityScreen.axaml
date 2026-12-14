@@ -1,74 +1,284 @@
-<UserControl xmlns:fi="using:FluentIcons.Avalonia" xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:em="using:Paperbunkr.App.Controls.EventMap"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
-             xmlns:models="using:Paperbunkr.App.Models"
              xmlns:views="using:Paperbunkr.App.Views"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="760"
              x:Class="Paperbunkr.App.Views.ContinuityScreen"
              x:Name="Screen"
              x:DataType="vm:ContinuityScreenViewModel">
 
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
+        <Style Selector="Border.kindThumb">
+            <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="Width" Value="96" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionAcknowledgeMove}" Easing="{StaticResource PbMotionMoveEase}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.railSwatch">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.filterChip.on Border.railSwatch">
+            <Setter Property="RenderTransform" Value="rotate(45deg) scale(1.3)" />
+        </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid x:Name="Root" RowDefinitions="Auto,Auto,*">
 
-        <StackPanel Grid.RowSpan="2" Margin="24,40" Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    IsVisible="{Binding ShowEmptyPrompt}">
-            <controls:EmptyIllustration Kind="Timeline" HorizontalAlignment="Center" />
-            <TextBlock Text="Create a continuity or an event to get started" FontSize="13"
-                       Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Center" />
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                <Button Classes="primary"
-                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewEventDialogCommand}" CommandParameter="Continuity"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="New continuity" VerticalAlignment="Center" /></StackPanel></Button>
-                <Button Classes="secondary"
-                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewEventDialogCommand}" CommandParameter="Event"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="New event" VerticalAlignment="Center" /></StackPanel></Button>
-            </StackPanel>
-        </StackPanel>
+        <Border Grid.Row="0" Padding="24,12" Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
+                BorderThickness="0,0,0,1" IsVisible="{Binding ShowHeader}">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Classes="pbTextHeading" Text="CONTINUITY" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Classes="segGroup" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="96,96,96">
+                        <Border x:Name="KindThumb" Grid.ColumnSpan="3" Classes="kindThumb" IsHitTestVisible="False" />
+                        <Button Grid.Column="0" Classes="segItem slide" Classes.active="{Binding IsContinuityKind}" Content="Continuities" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" Command="{Binding ShowKindCommand}" CommandParameter="Continuities" AutomationProperties.AutomationId="EventsKind_Continuities" />
+                        <Button Grid.Column="1" Classes="segItem slide" Classes.active="{Binding IsEventsKind}" Content="Events" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" Command="{Binding ShowKindCommand}" CommandParameter="Events" AutomationProperties.AutomationId="EventsKind_Events" />
+                        <Button Grid.Column="2" Classes="segItem slide" Classes.active="{Binding IsCastKind}" Content="Cast" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" Command="{Binding ShowKindCommand}" CommandParameter="Cast" AutomationProperties.AutomationId="ContinuityKind_Cast" />
+                    </Grid>
+                </Border>
 
-        <Panel Grid.Row="0" IsVisible="{Binding ShowFullHero}">
-            <views:ContinuityHero DataContext="{Binding ContinuityPage}" IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsContinuitySelected}" />
-            <views:EventHero DataContext="{Binding EventPage}" IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsEventSelected}" />
-            <Border Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
-                    CornerRadius="{DynamicResource PbRadiusSm}" Padding="4" Margin="24,20" HorizontalAlignment="Right" VerticalAlignment="Top">
-                <StackPanel Orientation="Horizontal" Spacing="2">
-                    <Button Classes="segItem segToggle" Classes.on="{Binding IsOverviewView}" Content="Overview"
-                            Command="{Binding SetDetailViewCommand}" CommandParameter="{x:Static models:EventsDetailView.Primary}" />
-                    <Button Classes="segItem segToggle" Classes.on="{Binding IsMapView}" Content="Map" AutomationProperties.Name="Map view"
-                            Command="{Binding SetDetailViewCommand}" CommandParameter="{x:Static models:EventsDetailView.Map}" />
-                    <Button Classes="segItem segToggle" Classes.on="{Binding IsTimelineView}" Content="Timeline"
-                            Command="{Binding SetDetailViewCommand}" CommandParameter="{x:Static models:EventsDetailView.Timeline}" />
+                <Button IsVisible="{Binding !IsCastKind}" Grid.Column="3" Classes="secondary" Click="OnCommandBoxClick" ToolTip.Tip="Search or run a command (Ctrl+K)" AutomationProperties.Name="Open the command box">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Search" />
+                        <TextBlock Text="Search or do anything" MinWidth="152" VerticalAlignment="Center" />
+                        <TextBlock Classes="pbTextCaption" Text="Ctrl K" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button IsVisible="{Binding !IsCastKind}" Grid.Column="4" Classes="secondary" Classes.on="{Binding IsSuggestionsOpen}" Command="{Binding ToggleReviewCommand}" AutomationProperties.Name="Review suggestions">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="MailInbox" />
+                        <TextBlock Text="Review" VerticalAlignment="Center" />
+                        <Border Classes="countPill" IsVisible="{Binding HasReviewCount}">
+                            <TextBlock Text="{Binding ReviewCount}" FontSize="11" FontWeight="Bold" />
+                        </Border>
+                    </StackPanel>
+                </Button>
+                <Button IsVisible="{Binding !IsCastKind}" Grid.Column="5" Classes="secondary" AutomationProperties.Name="View options">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Grid" />
+                        <TextBlock Text="View" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="Small covers" Click="OnCoverSizeClick" />
+                            <MenuItem Header="Medium covers" Click="OnCoverSizeClick" />
+                            <MenuItem Header="Large covers" Click="OnCoverSizeClick" />
+                            <Separator />
+                            <MenuItem Header="Show or hide missing issues" Click="OnToggleMissingClick" />
+                            <MenuItem Header="Light or dark" Click="OnThemeClick" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Button IsVisible="{Binding !IsCastKind}" Grid.Column="6" Classes="primary" AutomationProperties.Name="New" AutomationProperties.AutomationId="EventsNewButton">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Add" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                        <TextBlock Text="New" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="New continuity" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewEventDialogCommand}" CommandParameter="Continuity" />
+                            <MenuItem Header="New event" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewEventDialogCommand}" CommandParameter="Event" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Button IsVisible="{Binding !IsCastKind}" Grid.Column="7" Classes="iconButton" ToolTip.Tip="More" AutomationProperties.Name="More actions">
+                    <fi:SymbolIcon Symbol="MoreHorizontal" />
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="Refresh" Click="OnRefreshClick" />
+                            <MenuItem Header="Check story events" Command="{Binding Suggestions.CheckStoryEventsCommand}" />
+                            <MenuItem Header="Check Metron" Command="{Binding Suggestions.CheckMetronCommand}" />
+                            <MenuItem Header="Smart fill many events…" Click="OnSmartFillManyClick" />
+                            <MenuItem Header="Surprise me" Command="{Binding SurpriseCommand}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Button IsVisible="{Binding !IsCastKind}" Grid.Column="8" Classes="iconButton" Click="OnHelpClick" ToolTip.Tip="Keyboard shortcuts (?)" AutomationProperties.Name="Keyboard shortcuts">
+                    <fi:SymbolIcon Symbol="Question" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Padding="16,0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding ShowRail}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0" Classes="filterChip" Classes.on="{Binding IsWallOpen}" Margin="8,0,0,0" Command="{Binding ToggleWallCommand}"
+                        ToolTip.Tip="Show everything (L)" AutomationProperties.AutomationId="EventsAllButton">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Grid" />
+                        <TextBlock Text="{Binding AllLabel}" VerticalAlignment="Center" />
+                        <TextBlock Classes="pbTextCaption" Text="{Binding AllCountLabel}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <ScrollViewer Grid.Column="1" x:Name="RailScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="Rail" ItemsSource="{Binding RailItems}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" Margin="8,8" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RailItem">
+                                <Button Classes="filterChip" Classes.on="{Binding IsActive}" Margin="0,0,4,0"
+                                        Command="{Binding $parent[UserControl].((vm:ContinuityScreenViewModel)DataContext).OpenItemCommand}"
+                                        CommandParameter="{Binding Id}" ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Classes="railSwatch" em:EventMapLaneBrush.ColorIndex="{Binding ColorIndex}" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="240" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding CountLabel}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <Button Grid.Column="2" Classes="iconButton sm" Click="OnRailMoreClick" ToolTip.Tip="Show more" AutomationProperties.Name="Show more">
+                    <fi:SymbolIcon Symbol="ChevronRight" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <views:CastScreen x:Name="CastView" Grid.Row="1" Grid.RowSpan="2" DataContext="{Binding Cast}"
+                          IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsCastKind}" />
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" IsVisible="{Binding !IsCastKind}">
+            <Panel Grid.Column="0">
+                <StackPanel Margin="24,40" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowEmptyPrompt}">
+                    <controls:EmptyIllustration Kind="Timeline" HorizontalAlignment="Center" />
+                    <TextBlock Classes="pbTextTitle displayFace" Text="NO CONTINUITIES OR EVENTS YET" HorizontalAlignment="Center" />
+                    <TextBlock Classes="pbTextBody" Text="A continuity is a universe of series. Events are the crossovers and arcs that happen in it." HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <Button Classes="primary" Content="New continuity" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewEventDialogCommand}" CommandParameter="Continuity" />
+                        <Button Classes="secondary" Content="New event" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewEventDialogCommand}" CommandParameter="Event" />
+                        <Button Classes="ghost" Content="Find some in my library" Command="{Binding ToggleReviewCommand}" />
+                    </StackPanel>
                 </StackPanel>
-            </Border>
-        </Panel>
-        <views:MapHeaderStrip Grid.Row="0" IsVisible="{Binding ShowEventMap}" />
 
-        <ScrollViewer Grid.Row="1" x:Name="OverviewScroller" IsVisible="{Binding ShowOverview}" controls:Replace.On="{Binding ShowOverview}" HorizontalScrollBarVisibility="Disabled">
-            <Panel Margin="0,0,0,40">
-                <views:ContinuityOverviewView DataContext="{Binding ContinuityPage}"
+                <ScrollViewer IsVisible="{Binding IsWallOpen}" HorizontalScrollBarVisibility="Disabled">
+                    <views:EventsWallView />
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="OverviewScroller" IsVisible="{Binding ShowOverview}" controls:Replace.On="{Binding ShowOverview}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <views:ContinuityHero x:Name="ContinuityStage" DataContext="{Binding ContinuityPage}"
                                               IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsContinuitySelected}" />
-                <views:EventOverviewView DataContext="{Binding EventPage}"
+                        <views:EventHero x:Name="EventStage" DataContext="{Binding EventPage}"
                                          IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsEventSelected}" />
+                        <views:EventsTabs />
+                        <views:ContinuityOverviewView DataContext="{Binding ContinuityPage}"
+                                                      IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsContinuitySelected}" />
+                        <views:EventOverviewView DataContext="{Binding EventPage}"
+                                                 IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).IsEventSelected}" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding ShowEventMap}">
+                    <views:MapHeaderStrip Grid.Row="0" IsVisible="{Binding !IsMapMaximized}" />
+                    <views:EventsTabs Grid.Row="1" IsVisible="{Binding !IsMapMaximized}" />
+                    <views:EventMapView Grid.Row="2" DataContext="{Binding ActiveMap}"
+                                        IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).ShowEventMap}" />
+                </Grid>
+
+                <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding ShowTimeline}">
+                    <views:MapHeaderStrip Grid.Row="0" />
+                    <views:EventsTabs Grid.Row="1" />
+                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                        <views:ContinuityTimelineView DataContext="{Binding Timeline}" Margin="0,0,0,40" />
+                    </ScrollViewer>
+                </Grid>
+
+                <ScrollViewer IsVisible="{Binding IsSuggestionsOpen}" HorizontalScrollBarVisibility="Disabled">
+                    <views:SuggestionsChecksView x:Name="ReviewView" DataContext="{Binding Suggestions}" />
+                </ScrollViewer>
+
+                <Border Classes="keyHints" IsVisible="{Binding ShowKeyHints}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Classes="keyCap"><TextBlock Classes="pbTextCaption" Text="R" /></Border>
+                        <TextBlock Classes="pbTextCaption" Text="read next" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Border Classes="keyCap"><TextBlock Classes="pbTextCaption" Text="E" /></Border>
+                        <TextBlock Classes="pbTextCaption" Text="add issues" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Border Classes="keyCap"><TextBlock Classes="pbTextCaption" Text="1 2 3" /></Border>
+                        <TextBlock Classes="pbTextCaption" Text="order, map, timeline" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Border Classes="keyCap"><TextBlock Classes="pbTextCaption" Text="[ ]" /></Border>
+                        <TextBlock Classes="pbTextCaption" Text="previous, next" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Border Classes="keyCap"><TextBlock Classes="pbTextCaption" Text="Space" /></Border>
+                        <TextBlock Classes="pbTextCaption" Text="peek" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Border Classes="keyCap"><TextBlock Classes="pbTextCaption" Text="?" /></Border>
+                        <TextBlock Classes="pbTextCaption" Text="all keys" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="SlimBar" VerticalAlignment="Top" IsVisible="False" Height="48" Padding="24,0" views:SlideIn.From="0,-12"
+                        Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Panel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Classes="pbTextTitle displayFace" Text="{Binding EventPage.Name, Converter={x:Static views:UpperConverter.Instance}}" MaxWidth="360" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsEventSelected}" />
+                            <TextBlock Classes="pbTextTitle displayFace" Text="{Binding ContinuityPage.Name, Converter={x:Static views:UpperConverter.Instance}}" MaxWidth="360" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsContinuitySelected}" />
+                        </Panel>
+                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding EventPage.TimeLeftLabel}" VerticalAlignment="Center" IsVisible="{Binding IsEventSelected}" />
+                        <Panel Grid.Column="2" VerticalAlignment="Center">
+                            <Button Classes="primary" Content="{Binding EventPage.ContinueButtonLabel}" Command="{Binding EventPage.ReadStoryCommand}" IsVisible="{Binding IsEventSelected}" />
+                            <Button Classes="primary" Content="Continue" Command="{Binding ContinuityPage.ContinueReadingCommand}" IsVisible="{Binding IsContinuitySelected}" />
+                        </Panel>
+                    </Grid>
+                </Border>
+
+                <Border Classes="floatBar" IsVisible="{Binding EventPage.AnyMembersSelected}" views:SlideIn.From="0,20" AutomationProperties.AutomationId="EventsSelectionBar">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="pbTextBody" Text="{Binding EventPage.MemberSelectionSummary}" VerticalAlignment="Center" Margin="8,0" />
+                        <Button Classes="primary" Content="Read" Command="{Binding EventPage.ReadSelectionCommand}" />
+                        <Button Classes="secondary" Content="Mark read" Command="{Binding EventPage.MarkSelectionReadCommand}" />
+                        <controls:SuggestBox IsStrict="True" Suggestions="{Binding EventPage.RoleNames}" Text="{Binding EventPage.BulkRoleText}" MinWidth="120" Watermark="Set role" />
+                        <Button Classes="secondary" Content="Apply role" Command="{Binding EventPage.SetRoleForSelectedMembersCommand}" />
+                        <Button Classes="secondary" Content="Remove" Command="{Binding EventPage.RemoveSelectedMembersCommand}" />
+                        <Button Classes="ghost" Content="Clear" Command="{Binding EventPage.ClearCardSelectionCommand}" />
+                    </StackPanel>
+                </Border>
             </Panel>
-        </ScrollViewer>
 
-        <ScrollViewer Grid.Row="1" IsVisible="{Binding ShowTimeline}" controls:Replace.On="{Binding ShowTimeline}" HorizontalScrollBarVisibility="Disabled">
-            <views:ContinuityTimelineView DataContext="{Binding Timeline}" Margin="0,0,0,40" />
-        </ScrollViewer>
+            <views:EventPanelView Grid.Column="1" x:Name="Panel" DataContext="{Binding EventPage}"
+                                  IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).ShowSidePanel}" />
+        </Grid>
 
-        <views:EventMapView Grid.Row="1" DataContext="{Binding ActiveMap}"
-                            IsVisible="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).ShowEventMap}"
-                            controls:Replace.On="{Binding #Screen.((vm:ContinuityScreenViewModel)DataContext).ShowEventMap}" />
+        <Border x:Name="Peek" Grid.RowSpan="3" IsVisible="False" Background="{DynamicResource PbReaderScrimBrush}" PointerPressed="OnPeekPressed">
+            <Border Width="320" Height="480" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="{DynamicResource PbElevationShadow}"
+                    CornerRadius="{DynamicResource PbRadiusLg}" ClipToBounds="True">
+                <Image x:Name="PeekImage" Stretch="UniformToFill" />
+            </Border>
+        </Border>
 
-        <ScrollViewer Grid.RowSpan="2" IsVisible="{Binding IsSuggestionsOpen}" HorizontalScrollBarVisibility="Disabled">
-            <views:SuggestionsChecksView DataContext="{Binding Suggestions}" />
-        </ScrollViewer>
+        <controls:OverlayShell x:Name="HelpShell" Grid.RowSpan="3">
+            <controls:DialogCard Title="Hands on the keys" Subtitle="Change any of them in Preferences, Keyboard shortcuts." Size="Small">
+                <TextBlock Classes="pbTextBody" LineHeight="24"
+                           Text="N  New&#10;E  Add issues or series&#10;L  Show everything&#10;I  Review&#10;[ ]  Previous and next&#10;1 2 3  Order, map, timeline&#10;R  Read next&#10;X  Select&#10;M  Mark read&#10;P  Replay the story&#10;Space (hold)  Peek at the cover&#10;Alt ← →  Move in the order&#10;F  Maximize the map&#10;F2  Rename&#10;Ctrl K  Search and commands&#10;Esc  Back out" />
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Done" Click="OnHelpDoneClick" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
 
-        <views:ContinuityCompareOverlay Grid.RowSpan="2" DataContext="{Binding ContinuityPage}" />
-        <views:EventSmartFillOverlay Grid.RowSpan="2" DataContext="{Binding SmartFill}" />
+        <views:ContinuityCompareOverlay Grid.RowSpan="3" DataContext="{Binding ContinuityPage}" />
+        <views:MetronSeriesOverlay Grid.RowSpan="3" DataContext="{Binding ContinuityPage}" />
+        <views:EventSmartFillOverlay Grid.RowSpan="3" DataContext="{Binding SmartFill}" />
     </Grid>
 </UserControl>

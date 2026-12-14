@@ -146,6 +146,16 @@
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
         <Setter Property="BoxShadow" Value="{DynamicResource PbElevationShadow}" />
     </Style>
+    <Style Selector="Border.keyCap">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1,1,1,2" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Padding" Value="6,0" />
+    </Style>
+    <Style Selector="Border.keyCap TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+    </Style>
     <Style Selector="TextBlock.dialogTitle">
         <Setter Property="FontFamily" Value="{DynamicResource PbHeadingFontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeHeading}" />

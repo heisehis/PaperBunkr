@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             x:Class="Paperbunkr.App.Views.TagChip"
+             x:DataType="vm:TagPillViewModel"
+             x:Name="Chip"
+             ClipToBounds="False">
+
+    <Button Classes="tagChip" Classes.core="{Binding IsCore}" Classes.defining="{Binding IsDefining}"
+            Classes.incidental="{Binding IsIncidental}" Classes.spoiler="{Binding IsSpoiler}"
+            Command="{Binding ActivateCommand}" ToolTip.Tip="{Binding Hint}"
+            AutomationProperties.Name="{Binding Hint}" ClipToBounds="False">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+            <Border Width="18" Height="18" Margin="-4,0,0,0" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
+                    IsVisible="{Binding HasImage}" VerticalAlignment="Center">
+                <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
+            </Border>
+            <TextBlock Classes="spoilerText" Classes.blurred="{Binding IsBlurred}" Text="{Binding Parent, StringFormat='{}{0} ›'}"
+                       Foreground="{DynamicResource PbTextMutedBrush}" FontSize="11" VerticalAlignment="Center"
+                       IsVisible="{Binding #Chip.ShowParent}" />
+            <TextBlock Classes="spoilerText" Classes.blurred="{Binding IsBlurred}" Text="{Binding Value}" VerticalAlignment="Center"
+                       MaxWidth="220" TextTrimming="CharacterEllipsis" />
+            <Path Classes="weightMark" Data="{StaticResource PbWeightIncidental}" IsVisible="{Binding IsIncidental}" Opacity="0.6" />
+            <Path Classes="weightMark" Data="{StaticResource PbWeightRecurrent}" IsVisible="{Binding IsRecurrent}" />
+            <Path Classes="weightMark" Data="{StaticResource PbWeightDefining}" IsVisible="{Binding IsDefining}" />
+            <Path Classes="weightMark" Data="{StaticResource PbWeightCore}" Fill="{DynamicResource PbAccentTextBrush}" IsVisible="{Binding IsCore}" />
+        </StackPanel>
+    </Button>
+</UserControl>

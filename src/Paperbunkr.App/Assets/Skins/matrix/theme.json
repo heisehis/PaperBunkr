@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "legacy.matrix",
   "name": "Matrix",
   "category": "matrix",
@@ -80,6 +80,35 @@
     "typography": {
       "body": {
         "family": "Cascadia Code, Consolas, monospace"
+      }
+    },
+    "personality": {
+      "chrome": {
+        "rail": "top",
+        "header": "terminal",
+        "stage": "terminal",
+        "dialog": "terminal"
+      },
+      "cover": {
+        "artFilter": "tint"
+      },
+      "icon": {
+        "weight": 1.5
+      },
+      "type": {
+        "caps": "lower"
+      },
+      "motion": {
+        "character": "stepped"
+      },
+      "ambient": {
+        "kind": "rain"
+      },
+      "ring": {
+        "style": "outline"
+      },
+      "progress": {
+        "form": "segmented"
       }
     }
   },

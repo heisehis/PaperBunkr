@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="PbBgBrush" Color="#0F0D0B" />
+    <SolidColorBrush x:Key="PbChromeBrush" Color="#171410" />
+    <SolidColorBrush x:Key="PbBorderBrush" Color="#2F291F" />
+    <SolidColorBrush x:Key="PbTextBrush" Color="#F5F0E6" />
+    <SolidColorBrush x:Key="PbTextMutedBrush" Color="#BCB2A1" />
+    <SolidColorBrush x:Key="PbTextFaintBrush" Color="#7A6F5E" />
+    <SolidColorBrush x:Key="PbAccentBrush" Color="#F7931E" />
+    <SolidColorBrush x:Key="PbAccentTextBrush" Color="#FFAD45" />
+    <SolidColorBrush x:Key="PbAccentSoftBrush" Color="#29F7931E" />
+    <SolidColorBrush x:Key="PbBadgeBrush" Color="#F2C94C" />
+    <SolidColorBrush x:Key="PbBadgeTextBrush" Color="#17100A" />
+    <SolidColorBrush x:Key="PbDangerBrush" Color="#D96C6C" />
+    <SolidColorBrush x:Key="PbSurface0Brush" Color="#000000" />
+    <SolidColorBrush x:Key="PbSurface1Brush" Color="#0F0D0B" />
+    <SolidColorBrush x:Key="PbSurface2Brush" Color="#171410" />
+    <SolidColorBrush x:Key="PbSurface3Brush" Color="#231E17" />
+    <SolidColorBrush x:Key="PbButtonPrimaryBackground" Color="#F7931E" />
+    <SolidColorBrush x:Key="PbButtonPrimaryForeground" Color="#17100A" />
+    <SolidColorBrush x:Key="PbButtonPrimaryBorder" Color="#F7931E" />
+    <CornerRadius x:Key="PbRadius">7</CornerRadius>
+    <CornerRadius x:Key="PbRadiusSm">5</CornerRadius>
+    <CornerRadius x:Key="PbRadiusLg">14</CornerRadius>
+</ResourceDictionary>

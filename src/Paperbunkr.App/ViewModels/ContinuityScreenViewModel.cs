@@ -17,6 +17,7 @@ public enum ContinuityScreenPage
     Continuity,
     Event,
     Suggestions,
+    Wall,
 }
 
 public partial class ContinuityScreenViewModel : ViewModelBase
@@ -30,6 +31,8 @@ public partial class ContinuityScreenViewModel : ViewModelBase
     private readonly IActivityService _activity;
     private Action<int, int> _goToReaderInEvent = (_, _) => { };
 
+    private IDisposable? _tileScaleSubscription;
+
     public ContinuityScreenViewModel(
         Action<int>? goToSeriesDetail = null,
         Action<int>? goToReader = null,
@@ -40,6 +43,12 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         Func<Func<object?>, Task<object?>>? runner = null,
         Func<Paperbunkr.Data.Gcd.GcdDataStore?>? openGcd = null)
     {
+        _tileScaleSubscription = Services.TileScale.Subscribe(this, () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            OnPropertyChanged(nameof(CardWidth));
+            OnPropertyChanged(nameof(CoverHeight));
+            OnPropertyChanged(nameof(CardHeight));
+        }));
         _goToSeriesDetail = goToSeriesDetail ?? (_ => { });
         _goToReader = goToReader ?? (_ => { });
         _activity = activity ?? new ActivityService();
@@ -57,6 +66,8 @@ public partial class ContinuityScreenViewModel : ViewModelBase
             Notify = notifyAction,
             Activity = _activity,
             OpenEvent = id => LoadEvent(id),
+            TogglePin = () => TogglePinCommand.Execute(null),
+            RemoveCurrent = () => RemoveCurrentCommand.Execute(null),
             OpenEventSmartFill = (id, fill) => SmartFill!.Open(id, fill),
             OpenEventMap = id =>
             {
@@ -69,6 +80,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
             DeleteContinuity = DeleteContinuity,
             SidebarChanged = () =>
             {
+                MarkShelfDirty();
                 Sidebar!.RefreshEvents();
                 Sidebar.RefreshContinuities();
             },
@@ -81,6 +93,28 @@ public partial class ContinuityScreenViewModel : ViewModelBase
             () => Sidebar.SuggestionsCount = Suggestions!.TotalCount, Sidebar.RefreshEvents);
         ContinuityPage = new ContinuityPageViewModel(Navigation);
         EventPage = new EventPageViewModel(Navigation);
+        EventPage.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(EventPageViewModel.HasNeighbours) || e.PropertyName == nameof(EventPageViewModel.AfterName))
+            {
+                EventPage!.ConnectedTiles = BuildConnectedTiles();
+            }
+
+            if (e.PropertyName == nameof(EventPageViewModel.AnyMembersSelected))
+            {
+                OnPropertyChanged(nameof(ShowKeyHints));
+            }
+
+            if (e.PropertyName == nameof(EventPageViewModel.HasNoMembers))
+            {
+                OnPropertyChanged(nameof(ShowOrderTools));
+            }
+
+            if (e.PropertyName is nameof(EventPageViewModel.PanelCard) or nameof(EventPageViewModel.IsAddingIssues))
+            {
+                OnPropertyChanged(nameof(ShowSidePanel));
+            }
+        };
         SmartFill = new EventSmartFillViewModel(() => { RefreshSidebar(); if (_activeEventId is int id) LoadEvent(id); }, activity: _activity);
         Timeline = new ContinuityTimelineViewModel(id => _goToReader(id));
 
@@ -113,7 +147,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEventSelected), nameof(IsContinuitySelected), nameof(IsSuggestionsOpen), nameof(HasPage),
-        nameof(ShowEmptyPrompt), nameof(ShowEventMap), nameof(ShowFullHero), nameof(ShowDetailScroller), nameof(ActiveMap), nameof(ShowOverview), nameof(ShowTimeline))]
+        nameof(ShowEmptyPrompt), nameof(ShowEventMap), nameof(ShowFullHero), nameof(ShowDetailScroller), nameof(ActiveMap), nameof(ShowOverview), nameof(ShowTimeline), nameof(IsWallOpen), nameof(IsEventPage), nameof(IsContinuityPage))]
     private ContinuityScreenPage _page = ContinuityScreenPage.None;
 
     public bool IsEventSelected => Page == ContinuityScreenPage.Event;
@@ -133,7 +167,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
     public int? ActiveContinuityId => IsContinuitySelected ? _activeContinuityId : null;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverviewView), nameof(IsMapView), nameof(IsTimelineView), nameof(ShowEventMap), nameof(ShowFullHero), nameof(ShowDetailScroller), nameof(ActiveMap), nameof(ShowOverview), nameof(ShowTimeline))]
+    [NotifyPropertyChangedFor(nameof(IsOverviewView), nameof(IsMapView), nameof(IsTimelineView), nameof(ShowEventMap), nameof(ShowFullHero), nameof(ShowDetailScroller), nameof(ActiveMap), nameof(ShowOverview), nameof(ShowTimeline), nameof(ShowOrderTools), nameof(ShowKeyHints))]
     private EventsDetailView _detailView = EventsDetailView.Primary;
 
     public bool IsOverviewView => DetailView == EventsDetailView.Primary;
@@ -147,6 +181,8 @@ public partial class ContinuityScreenViewModel : ViewModelBase
 
     partial void OnIsMapMaximizedChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowRail));
+        OnPropertyChanged(nameof(ShowHeader));
         if (_map is not null) _map.IsMapMaximized = value;
     }
 
@@ -166,6 +202,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
 
     partial void OnDetailViewChanged(EventsDetailView value)
     {
+        OnPropertyChanged(nameof(ShowSidePanel));
         if (value != EventsDetailView.Primary && !HasPage)
         {
             DetailView = EventsDetailView.Primary;
@@ -228,6 +265,9 @@ public partial class ContinuityScreenViewModel : ViewModelBase
         OnPropertyChanged(nameof(ActiveContinuityId));
         OnPropertyChanged(nameof(HasNothing));
         OnPropertyChanged(nameof(ShowEmptyPrompt));
+        SyncShelf();
+        OnPropertyChanged(nameof(ShowOrderTools));
+        OnPropertyChanged(nameof(ShowKeyHints));
     }
 
     private void FollowSelection()
@@ -260,6 +300,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
                 LoadContinuity(continuityId);
                 return;
             case ContinuityScreenPage.Suggestions:
+            case ContinuityScreenPage.Wall:
                 return;
         }
 
@@ -302,12 +343,14 @@ public partial class ContinuityScreenViewModel : ViewModelBase
 
     public void RefreshSidebar()
     {
+        MarkShelfDirty();
         Sidebar.RefreshEvents();
         RaiseSelection();
     }
 
     public void RefreshContinuitiesSidebar()
     {
+        MarkShelfDirty();
         Sidebar.RefreshContinuities();
         RaiseSelection();
     }
@@ -441,6 +484,7 @@ public partial class ContinuityScreenViewModel : ViewModelBase
                 survivor = next;
             }
 
+            MarkShelfDirty();
             LoadEvent(survivor);
         }
         else if (IsEventSelected && _activeEventId is int open)
@@ -461,7 +505,11 @@ public partial class ContinuityScreenViewModel : ViewModelBase
     private double _eventMapScale = 1;
 
     public EventMapViewModel Map => _map ??= CreateMap();
-    internal void LeaveScreen() => _map?.ResetHiddenSeries();
+    internal void LeaveScreen()
+    {
+        CommitPendingDelete();
+        _map?.ResetHiddenSeries();
+    }
 
     private EventMapViewModel CreateMap()
     {

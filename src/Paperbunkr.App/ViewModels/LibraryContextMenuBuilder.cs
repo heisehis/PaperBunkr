@@ -77,6 +77,9 @@ public sealed class LibraryContextMenuBuilder
                 break;
             case SeriesCardSample card:
                 entries.Add(ContextMenuEntry.Item("Open series page", _vm.GoToSeriesCommand, card.SeriesId, Symbol.ArrowForward));
+                entries.Add(card.IsFinished
+                    ? ContextMenuEntry.Item("Mark all unread", _vm.MarkPreviewSeriesUnreadCommand, icon: Symbol.Circle)
+                    : ContextMenuEntry.Item("Mark all read", _vm.MarkPreviewSeriesReadCommand, icon: Symbol.CheckmarkCircle));
                 if (!card.IsRemote)
                 {
                     entries.Add(ContextMenuEntry.SubMenu("Add to Collection", CollectionChildren(card), Symbol.CollectionsAdd));

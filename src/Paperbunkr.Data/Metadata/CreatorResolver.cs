@@ -25,6 +25,11 @@ public static class CreatorResolver
     public static Creator GetOrCreate(PaperbunkrDbContext context, string name)
     {
         string trimmed = name.Trim();
+        if (EntityIdentity.FindByAlias(context, ComicMetadataEntityKind.Creator, trimmed) is int aliased && context.Creators.FirstOrDefault(e => e.Id == aliased) is { } target)
+        {
+            return target;
+        }
+
         var existing = context.Creators.FirstOrDefault(c => c.Name.ToLower() == trimmed.ToLower());
         if (existing is not null)
         {
@@ -46,7 +51,7 @@ public static class CreatorResolver
         }
 
         var wanted = RoleFields
-            .SelectMany(rf => ParseNames(rf.Field(issue)).Select(name => (Role: rf.Role, Name: name)))
+            .SelectMany(rf => EntityIdentity.Canonical(context, ComicMetadataEntityKind.Creator, ParseNames(rf.Field(issue))).Select(name => (Role: rf.Role, Name: name)))
             .ToList();
 
         var existing = context.CreatorCredits.Include(c => c.Creator).Where(c => c.IssueId == issueId).ToList();

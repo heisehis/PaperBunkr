@@ -435,33 +435,36 @@ public class WantedReleasesTests : IDisposable
     [Fact]
     public void ABusyWeekOf150Tiles_LaysOutWithoutTrouble()
     {
-        TestAppBuilder.EnsureInitialized();
-        var vm = Create();
-        vm.GoReleasesCommand.Execute(null);
-        var rows = Enumerable.Range(0, 150).Select(i => new ReleaseRowViewModel { ReleaseId = i, SeriesId = i, Title = $"Series {i} #1", Subtitle = "Pub" }).ToList();
-        vm.ReleaseDays.Add(new ReleaseDayViewModel { Date = new DateTime(2026, 9, 23), Rows = rows });
-
-        var view = new Paperbunkr.App.Views.WantedScreen { DataContext = vm };
-        foreach (var toggle in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(view).OfType<Avalonia.Controls.ToggleSwitch>().ToList())
+        FocusTestHarness.WithThemeAndTokens(() =>
         {
-            toggle.IsVisible = false;
-        }
-
-        var window = new Avalonia.Controls.Window { Content = view, Width = 1000, Height = 700 };
-
-        var bare = new Style(x => x.OfType<Avalonia.Controls.ItemsControl>());
-        bare.Setters.Add(new Setter(Avalonia.Controls.Primitives.TemplatedControl.TemplateProperty,
-            new FuncControlTemplate<Avalonia.Controls.ItemsControl>((_, scope) =>
-                new Avalonia.Controls.Presenters.ItemsPresenter { Name = "PART_ItemsPresenter", [~Avalonia.Controls.Presenters.ItemsPresenter.ItemsPanelProperty] = new Avalonia.Data.TemplateBinding(Avalonia.Controls.ItemsControl.ItemsPanelProperty) }
-                    .RegisterInNameScope(scope))));
-        window.Styles.Add(bare);
-        window.Show();
-        window.GetLayoutManager()?.ExecuteLayoutPass();
-
-        int tiles = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
-            .OfType<Avalonia.Controls.TextBlock>().Count(t => t.Text is { } x && x.StartsWith("Series ", StringComparison.Ordinal));
-        Assert.Equal(150, tiles);
-        window.Close();
+            TestAppBuilder.EnsureInitialized();
+            var vm = Create();
+            vm.GoReleasesCommand.Execute(null);
+            var rows = Enumerable.Range(0, 150).Select(i => new ReleaseRowViewModel { ReleaseId = i, SeriesId = i, Title = $"Series {i} #1", Subtitle = "Pub" }).ToList();
+            vm.ReleaseDays.Add(new ReleaseDayViewModel { Date = new DateTime(2026, 9, 23), Rows = rows });
+    
+            var view = new Paperbunkr.App.Views.WantedScreen { DataContext = vm };
+            foreach (var toggle in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(view).OfType<Avalonia.Controls.ToggleSwitch>().ToList())
+            {
+                toggle.IsVisible = false;
+            }
+    
+            var window = new Avalonia.Controls.Window { Content = view, Width = 1000, Height = 700 };
+    
+            var bare = new Style(x => x.OfType<Avalonia.Controls.ItemsControl>());
+            bare.Setters.Add(new Setter(Avalonia.Controls.Primitives.TemplatedControl.TemplateProperty,
+                new FuncControlTemplate<Avalonia.Controls.ItemsControl>((_, scope) =>
+                    new Avalonia.Controls.Presenters.ItemsPresenter { Name = "PART_ItemsPresenter", [~Avalonia.Controls.Presenters.ItemsPresenter.ItemsPanelProperty] = new Avalonia.Data.TemplateBinding(Avalonia.Controls.ItemsControl.ItemsPanelProperty) }
+                        .RegisterInNameScope(scope))));
+            window.Styles.Add(bare);
+            window.Show();
+            window.GetLayoutManager()?.ExecuteLayoutPass();
+    
+            int tiles = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
+                .OfType<Avalonia.Controls.TextBlock>().Count(t => t.Text is { } x && x.StartsWith("Series ", StringComparison.Ordinal));
+            Assert.Equal(150, tiles);
+            window.Close();
+        });
     }
 
     [Fact]

@@ -17,12 +17,12 @@ public static class EntityNameLookup
             _ => context.Characters.Where(e => false).Select(e => new { e.Id, e.Name }),
         };
         int? hit = rows.Where(e => e.Name.ToLower() == key).Select(e => (int?)e.Id).FirstOrDefault();
-        if (hit is not null || name.All(char.IsAscii))
+        if (hit is null && !name.All(char.IsAscii))
         {
-            return hit;
+            hit = rows.AsEnumerable().FirstOrDefault(e => string.Equals(e.Name, name.Trim(), System.StringComparison.OrdinalIgnoreCase))?.Id;
         }
 
-        return rows.AsEnumerable().FirstOrDefault(e => string.Equals(e.Name, name.Trim(), System.StringComparison.OrdinalIgnoreCase))?.Id;
+        return hit ?? EntityIdentity.FindByAlias(context, kind, name);
     }
 
     public static int? FindOrIndex(PaperbunkrDbContext context, ComicMetadataEntityKind kind, string name)

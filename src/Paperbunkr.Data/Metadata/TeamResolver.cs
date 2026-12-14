@@ -13,6 +13,11 @@ public static class TeamResolver
     public static Team GetOrCreate(PaperbunkrDbContext context, string name)
     {
         string trimmed = name.Trim();
+        if (EntityIdentity.FindByAlias(context, ComicMetadataEntityKind.Team, trimmed) is int aliased && context.Teams.FirstOrDefault(e => e.Id == aliased) is { } target)
+        {
+            return target;
+        }
+
         var existing = context.Teams.FirstOrDefault(t => t.Name.ToLower() == trimmed.ToLower());
         if (existing is not null)
         {
@@ -33,7 +38,7 @@ public static class TeamResolver
             return;
         }
 
-        var wanted = ParseNames(issue.Teams);
+        var wanted = EntityIdentity.Canonical(context, ComicMetadataEntityKind.Team, ParseNames(issue.Teams));
         var existing = context.TeamAppearances.Include(a => a.Team).Where(a => a.IssueId == issueId).ToList();
 
         foreach (var stale in existing.Where(a => !wanted.Contains(a.Team!.Name, StringComparer.OrdinalIgnoreCase)))
@@ -67,7 +72,8 @@ public static class TeamResolver
 
     private static void PruneOrphans(PaperbunkrDbContext context)
     {
-        var orphans = context.Teams.Where(t => !t.Appearances.Any() && t.CustomImagePath == null).ToList();
+        var kept = EntityIdentity.Protected(context, ComicMetadataEntityKind.Team);
+        var orphans = context.Teams.Where(t => !t.Appearances.Any() && t.CustomImagePath == null).ToList().Where(t => !kept.Contains(t.Id)).ToList();
         if (orphans.Count > 0)
         {
             var orphanIds = orphans.Select(t => t.Id).ToList();

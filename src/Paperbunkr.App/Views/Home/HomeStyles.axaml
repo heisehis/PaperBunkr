@@ -3,22 +3,25 @@
         xmlns:fi="using:FluentIcons.Avalonia"
         xmlns:controls="using:Paperbunkr.App.Controls">
 
-    <Style Selector="controls|SplitText.wordmark">
-        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-    </Style>
-    <Style Selector="controls|SplitText.wordmark.nightSky">
-        <Setter Property="Foreground" Value="{DynamicResource PbSkyNightTextBrush}" />
-    </Style>
-
     <Style Selector="TextBlock.emptyState">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
     </Style>
 
-    <Style Selector="fi|SymbolIcon.sectionIcon">
-        <Setter Property="FontSize" Value="{StaticResource PbIconSizeSm}" />
-        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+    <Style Selector="Border.sectionMark">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="14" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="RenderTransform" Value="skewY(-24deg)" />
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0.32" />
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="0.36" />
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="0.68" />
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0.72" />
+            </LinearGradientBrush>
+        </Setter>
     </Style>
 
     <Style Selector="Button.viewAllLink">
@@ -31,7 +34,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="Foreground" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
+                <BrushTransition Property="Foreground" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
             </Transitions>
         </Setter>
     </Style>
@@ -39,27 +42,10 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
-    <Style Selector="Button.headerLink">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Foreground" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
-            </Transitions>
-        </Setter>
-    </Style>
-    <Style Selector="Button.headerLink:pointerover TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-    </Style>
-    <Style Selector="Button.headerLink:pointerover fi|SymbolIcon">
-        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-    </Style>
-
     <Style Selector="TextBox.searchBox">
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="BorderBrush" Duration="{DynamicResource PbMotionFast}" Easing="{StaticResource PbMotionEase}" />
+                <BrushTransition Property="BorderBrush" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
             </Transitions>
         </Setter>
     </Style>
@@ -74,6 +60,7 @@
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
@@ -84,90 +71,257 @@
         <Setter Property="Height" Value="172" />
     </Style>
 
+    <Style Selector="Border.spineBar">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="CornerRadius" Value="2,2,0,0" />
+        <Setter Property="Background" Value="{DynamicResource PbTextFaintBrush}" />
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Border.spineBar.read">
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.spineBar.next">
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Height" Value="30" />
+    </Style>
+
     <Style Selector="Button.attentionBanner">
         <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
-        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
 
-    <Style Selector="Border.spotlightBand">
-        <Setter Property="Height" Value="300" />
+    <Style Selector="Button.pullRow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="4,8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.pullRow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+    </Style>
+
+    <Style Selector="Border.emptyCard">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <Style Selector="Border.stage">
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
         <Setter Property="ClipToBounds" Value="True" />
-        <Setter Property="Background" Value="Transparent" />
     </Style>
 
-    <Style Selector="controls|AtmosphereBackdrop.homeAtmosphere">
-        <Setter Property="Strength" Value="0.6" />
-        <Setter Property="FadeStart" Value="0.3" />
+    <Style Selector="Border.boxBack">
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Height" Value="150" />
+        <Setter Property="CornerRadius" Value="12,12,8,8" />
+        <Setter Property="Background" Value="{DynamicResource PbLongboxBackBrush}" />
     </Style>
-    <Style Selector="controls|AtmosphereBackdrop.homeAtmosphere.light">
-        <Setter Property="Strength" Value="0.38" />
+    <Style Selector="Border.boxFront">
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Height" Value="58" />
+        <Setter Property="CornerRadius" Value="6,6,12,12" />
+        <Setter Property="Background" Value="{DynamicResource PbLongboxLipBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbShelfShadow}" />
+    </Style>
+    <Style Selector="TextBlock.lipText">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{DynamicResource PbLongboxLabelBrush}" />
+        <Setter Property="Opacity" Value="0.85" />
+    </Style>
+    <Style Selector="TextBlock.lipCount">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource PbLongboxLabelBrush}" />
+        <Setter Property="Opacity" Value="0.75" />
+    </Style>
+    <Style Selector="Border.lipSlot">
+        <Setter Property="Width" Value="96" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,14,0,0" />
+        <Setter Property="CornerRadius" Value="{StaticResource PbRadiusChip}" />
+        <Setter Property="Background" Value="{DynamicResource PbLongboxSlotBrush}" />
     </Style>
 
-    <Style Selector="Button.spotlightPanel">
+    <Style Selector="Button.comic">
         <Setter Property="Padding" Value="0" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
-        <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="VerticalContentAlignment" Value="Stretch" />
-        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="VerticalContentAlignment" Value="Bottom" />
     </Style>
-    <Style Selector="Button.spotlightPanel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.comic:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.comic:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Button.spotlightPanel:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-
-    <Style Selector="Border.sliverShade">
-        <Setter Property="Background">
-            <SolidColorBrush Color="{DynamicResource PbCoverShadeColor}" />
-        </Setter>
+    <Style Selector="Button.comic Border.art">
+        <Setter Property="CornerRadius" Value="8,8,4,4" />
+        <Setter Property="RenderTransform" Value="translateY(24px)" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbPosterShadow}" />
         <Setter Property="Transitions">
             <Transitions>
-                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionStandard}" Easing="{StaticResource PbMotionEase}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="Button.spotlightPanel:pointerover Border.sliverShade">
-        <Setter Property="Opacity" Value="0.55" />
+    <Style Selector="Button.comic:pointerover Border.art, Button.comic:focus-visible Border.art">
+        <Setter Property="RenderTransform" Value="translateY(12px)" />
     </Style>
-    <Style Selector="Button.spotlightPanel.open Border.sliverShade">
-        <Setter Property="Opacity" Value="0" />
+    <Style Selector="Button.comic.open Border.art, Button.comic.open:pointerover Border.art">
+        <Setter Property="RenderTransform" Value="translateY(-24px)" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbPosterShadowHover}" />
     </Style>
-
-    <Style Selector="StackPanel.caption">
-        <Setter Property="Opacity" Value="0" />
-        <Setter Property="RenderTransform" Value="translateX(-24px)" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionStandard}" Easing="{StaticResource PbMotionEase}" />
-                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionStandard}" Easing="{StaticResource PbMotionEase}" />
-            </Transitions>
-        </Setter>
+    <Style Selector="Button.comic:focus-visible Border.art">
+        <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
     </Style>
-    <Style Selector="Button.spotlightPanel.open StackPanel.caption">
-        <Setter Property="Opacity" Value="1" />
+    <Style Selector="Button.comic Image.cover">
+        <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+        <Setter Property="RenderTransform" Value="scale(1.7)" />
+    </Style>
+    <Style Selector="Button.comic.open Image.cover">
         <Setter Property="RenderTransform" Value="none" />
     </Style>
-
-    <Style Selector="Button.spotlightNav">
-        <Setter Property="Width" Value="32" />
-        <Setter Property="Height" Value="28" />
-        <Setter Property="Padding" Value="0" />
+    <Style Selector="Button.comic Border.shade">
+        <Setter Property="Background" Value="{DynamicResource PbCoverShadeBrush}" />
+        <Setter Property="Opacity" Value="0.4" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.comic:pointerover Border.shade, Button.comic:focus-visible Border.shade, Button.comic.open Border.shade">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.comic Border.spine">
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Offset="0" Color="{DynamicResource PbCoverShadeColor}" />
+                <GradientStop Offset="0.6" Color="{DynamicResource PbCoverShadeColor}" />
+                <GradientStop Offset="1" Color="Transparent" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+    <Style Selector="Button.comic.open Border.spine, Button.comic:not(.open) Border.numberChip">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TextBlock.spineText">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{DynamicResource PbSpineLabelBrush}" />
+    </Style>
+    <Style Selector="Border.newBadge, Border.numberChip">
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource PbRadiusChip}" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="6,2" />
+    </Style>
+
+    <Style Selector="Button.groupTab">
+        <Setter Property="Padding" Value="8,6,8,0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="340" />
+        <Setter Property="CornerRadius" Value="8,8,0,0" />
+        <Setter Property="Background" Value="{DynamicResource PbLongboxTabBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbLongboxLabelBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.groupTab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbLongboxTabBrush}" />
+        <Setter Property="Opacity" Value="0.85" />
+    </Style>
+
+    <Style Selector="Border.reasonChip">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource PbRadiusChip}" />
+        <Setter Property="Padding" Value="10,4" />
+    </Style>
+    <Style Selector="Border.homeMap">
+        <Setter Property="Background" Value="{DynamicResource PbBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+    <Style Selector="Border.mapBlock">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.mapBlock.highlight">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+    </Style>
+    <Style Selector="Border.mapCell">
+        <Setter Property="Background" Value="{DynamicResource PbTextFaintBrush}" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Border.mapBlock.highlight Border.mapCell">
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.mapFold">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Margin" Value="-8,0,-8,4" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Border.customizeRow">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="Border.customizeRow.off TextBlock.pbTextBody">
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+    </Style>
+
+    <Style Selector="Border.afterStrip">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="Button.afterThumb">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.afterThumb:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
 </Styles>

@@ -86,7 +86,7 @@ public class ThemeResolverTests
     {
         var diagnostics = new List<ThemeDiagnostic>();
 
-        var document = ThemeDocumentParser.Parse("""{ "schemaVersion": 3, "name": "Future" }""", "future", diagnostics);
+        var document = ThemeDocumentParser.Parse("""{ "schemaVersion": 4, "name": "Future" }""", "future", diagnostics);
 
         Assert.Null(document);
         Assert.Contains(diagnostics, d => d.Code == ThemeDiagnosticCodes.UnsupportedSchema && d.Severity == ThemeDiagnosticSeverity.Error);

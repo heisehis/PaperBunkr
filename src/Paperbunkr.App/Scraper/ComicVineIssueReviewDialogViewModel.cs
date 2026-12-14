@@ -23,7 +23,7 @@ public sealed partial class ComicVineIssueCandidateViewModel : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
-    public string DisplayLabel => $"#{Issue.IssueNumber ?? "?"} - {Issue.Name ?? "Untitled"}";
+    public string DisplayLabel => string.IsNullOrWhiteSpace(Issue.Name) ? $"#{Issue.IssueNumber ?? "?"}" : $"#{Issue.IssueNumber ?? "?"} - {Issue.Name}";
 
     public string? CoverImageUrl => Issue.ImageUrl;
 

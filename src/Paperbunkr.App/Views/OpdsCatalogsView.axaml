@@ -17,8 +17,7 @@
             <DockPanel Grid.Column="0" LastChildFill="True">
                 <Button DockPanel.Dock="Top" Classes="secondary" Content="Add catalog" Command="{Binding AddCatalogCommand}"
                         HorizontalAlignment="Stretch" Margin="0,0,0,12" AutomationProperties.AutomationId="OpdsAddCatalog" />
-                <TextBlock DockPanel.Dock="Top" Classes="pbTextMeta" Text="No catalogs yet. Add one with its address." TextWrapping="Wrap"
-                           IsVisible="{Binding HasNoCatalogs}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                <controls:EmptyState DockPanel.Dock="Top" Kind="Folder" Title="No catalogs yet" Reason="Add one with its address." IsVisible="{Binding HasNoCatalogs}" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Catalogs}">
                         <ItemsControl.ItemTemplate>
@@ -101,6 +100,10 @@
                     <TextBlock Classes="pbTextMeta" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
                 </StackPanel>
 
+                <Button DockPanel.Dock="Top" Classes="secondary" Content="Download all" IsVisible="{Binding CanDownloadAll}"
+                        Command="{Binding DownloadAllCommand}" HorizontalAlignment="Right" Margin="0,0,0,8"
+                        AutomationProperties.AutomationId="OpdsDownloadAll" />
+
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="8">
                         <ItemsControl ItemsSource="{Binding Entries}">
@@ -149,6 +152,10 @@
                 </ScrollViewer>
             </DockPanel>
         </Grid>
+        <controls:DialogCard.FooterStart>
+            <Button Classes="secondary" Content="Show downloads" Command="{Binding OpenDownloadsCommand}"
+                    AutomationProperties.AutomationId="OpdsShowDownloads" />
+        </controls:DialogCard.FooterStart>
         <controls:DialogCard.Footer>
             <StackPanel>
                 <Button Classes="ghost" Content="Close" Command="{Binding CloseCommand}" />

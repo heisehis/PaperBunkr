@@ -33,7 +33,8 @@ public sealed record ReaderProfileState(
     bool? AutoLevels = null,
     int? Sharpen = null,
     bool? AutoCrop = null,
-    bool? ReaderBookLook = null);
+    bool? ReaderBookLook = null,
+    ReaderPageFrameStyle? PageFrameStyle = null);
 
 public static class ReaderProfileStateJson
 {

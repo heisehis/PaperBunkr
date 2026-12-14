@@ -3,8 +3,18 @@ using Avalonia.Input;
 
 namespace Paperbunkr.App.Scraper;
 
-public partial class ScrapePreviewDialogView : UserControl
+public partial class ScrapePreviewDialogView : UserControl, Paperbunkr.App.Controls.IModalChrome
 {
+    public string? ModalTitle => "Check the changes";
+
+    public string? ModalSubtitle => null;
+
+    public bool ModalShowClose => false;
+
+    public bool ModalBodyScrolls => true;
+
+    public object? TakeModalFooter() => null;
+
     public ScrapePreviewDialogView()
     {
         InitializeComponent();

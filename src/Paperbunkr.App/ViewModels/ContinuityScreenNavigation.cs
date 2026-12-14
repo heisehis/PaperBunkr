@@ -37,6 +37,10 @@ public sealed class ContinuityScreenNavigation
 
     public Action SidebarChanged { get; init; } = () => { };
 
+    public Action TogglePin { get; init; } = () => { };
+
+    public Action RemoveCurrent { get; init; } = () => { };
+
     public Func<Func<object?>, Task<object?>> Runner { get; init; } = work => Task.Run(work);
 
     public Func<Paperbunkr.Data.Gcd.GcdDataStore?> OpenGcd { get; init; } = () => Paperbunkr.Data.Gcd.GcdDataStore.TryOpen();

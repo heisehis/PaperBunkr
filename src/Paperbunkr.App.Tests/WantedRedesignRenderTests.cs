@@ -97,6 +97,66 @@ public class WantedRedesignRenderTests : IDisposable
         rtb.Save(Path.Combine(outDir, name));
     }
 
+    [Theory]
+    [InlineData("default")]
+    [InlineData("daylight")]
+    public void EveryTab_RendersWithTheFoundationStyles(string theme)
+    {
+        Theming.FoundationStyleTests.WithFoundation(theme, () =>
+        {
+            using var styles = AppStyles();
+            var app = Application.Current!;
+            var before = app.RequestedThemeVariant;
+            app.RequestedThemeVariant = theme == "daylight" ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
+            try
+            {
+                SeedQueue();
+                var vm = Create();
+                vm.Refresh();
+                var window = new Window { Content = new WantedScreen { DataContext = vm }, Width = 1366, Height = 768 };
+                window.Show();
+                RunLayout(window);
+                Snap(window, $"wanted-{theme}-this-week.png");
+                vm.GoReleasesCommand.Execute(null);
+                RunLayout(window);
+                Snap(window, $"wanted-{theme}-releases.png");
+                vm.GoPullListCommand.Execute(null);
+                RunLayout(window);
+                Snap(window, $"wanted-{theme}-pull-list.png");
+                vm.EditStopAfterCommand.Execute(vm.SeriesRows.First(r => r.WatchFutureReleases));
+                RunLayout(window);
+                Snap(window, $"wanted-{theme}-stop-after.png");
+                vm.CancelStopAfterCommand.Execute(null);
+                RunLayout(window);
+                vm.GoQueueCommand.Execute(null);
+                RunLayout(window);
+                Snap(window, $"wanted-{theme}-queue.png");
+                window.Close();
+            }
+            finally
+            {
+                app.RequestedThemeVariant = before;
+            }
+        });
+    }
+
+    private void SeedQueue()
+    {
+        using var context = NewContext();
+        var night = WantedService.TrackVolume(context, new ComicVineVolume(30, "Night Courier", "Image", 2024, 0, null), null, watchFutureReleases: true, ComicProvider.Metron);
+        var harbor = WantedService.TrackVolume(context, new ComicVineVolume(31, "Red Harbor", "Image", 2025, 0, null), null, watchFutureReleases: false, ComicProvider.Metron);
+        int n = 3000;
+        var a = WantedService.Request(context, night, new ComicVineIssue(++n, "14", null, Today.AddDays(-3), null, null, 30));
+        var b = WantedService.Request(context, night, new ComicVineIssue(++n, "15", null, Today.AddDays(-1), null, null, 30));
+        var c = WantedService.Request(context, harbor, new ComicVineIssue(++n, "2", null, Today.AddDays(-2), null, null, 31));
+        var d = WantedService.Request(context, harbor, new ComicVineIssue(++n, "3", null, Today.AddDays(9), null, null, 31));
+        context.WantedIssues.Single(w => w.Id == a.Id).Status = WantedIssueStatus.Downloading;
+        context.WantedIssues.Single(w => w.Id == a.Id).DownloadProgress = 0.62;
+        context.WantedIssues.Single(w => w.Id == a.Id).TorrentHash = new string('a', 40);
+        context.WantedIssues.Single(w => w.Id == c.Id).Status = WantedIssueStatus.Failed;
+        context.SaveChanges();
+    }
+
     [Fact]
     public void TheNewTabs_LayOutAt1366By768()
     {
@@ -111,7 +171,8 @@ public class WantedRedesignRenderTests : IDisposable
             RunLayout(window);
 
             var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-            Assert.Contains("From your pull list · Wed Dec 2", texts);
+            Assert.Contains("Wednesday", texts);
+            Assert.Contains("New comic day", texts);
             Assert.Contains("New #1s this week", texts);
             Assert.Contains("Order by", texts);
             Assert.Contains("Refresh releases", texts);

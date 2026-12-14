@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             x:Class="Paperbunkr.App.Views.EventsWallView"
+             x:DataType="vm:ContinuityScreenViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
+    </UserControl.Styles>
+
+    <StackPanel Margin="24,16,12,48">
+        <WrapPanel Margin="0,0,0,8">
+            <TextBox Classes="searchBox" Width="260" Margin="0,0,12,8" Text="{Binding WallSearch}" PlaceholderText="Search by name"
+                     AutomationProperties.Name="Search the wall" />
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,8" IsVisible="{Binding IsEventsKind}">
+                <Button Classes="filterChip" Content="All types" Click="OnTypeClick" />
+                <Button Classes="filterChip" Content="Crossover" Click="OnTypeClick" />
+                <Button Classes="filterChip" Content="Story Arc" Click="OnTypeClick" />
+                <Button Classes="filterChip" Content="Limited Series" Click="OnTypeClick" />
+                <Button Classes="filterChip" Content="One-shot / Special" Click="OnTypeClick" />
+            </StackPanel>
+            <Button Classes="secondary sm" Content="{Binding WallSortLabel}" Margin="0,0,0,8" IsVisible="{Binding IsEventsKind}">
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuItem Header="Name" Click="OnSortClick" />
+                        <MenuItem Header="Year" Click="OnSortClick" />
+                        <MenuItem Header="Most issues" Click="OnSortClick" />
+                        <MenuItem Header="Closest to done" Click="OnSortClick" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </WrapPanel>
+
+        <TextBlock Classes="pbTextBody" Text="Nothing matches. Try another name or type." Margin="0,32" HorizontalAlignment="Center" IsVisible="{Binding IsWallEmpty}" />
+
+        <ItemsControl ItemsSource="{Binding WallGroups}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WallGroup">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,12">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path Classes="slashMark" />
+                                <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Name, Converter={x:Static views:UpperConverter.Instance}}" />
+                            </StackPanel>
+                            <TextBlock Classes="pbTextMeta" Text="{Binding Count}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Tiles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WallTile">
+                                    <Panel>
+                                        <Button Classes="eventTile" IsVisible="{Binding IsItem}"
+                                                Command="{Binding $parent[UserControl].((vm:ContinuityScreenViewModel)DataContext).OpenTileCommand}" CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{Binding Name}">
+                                            <views:EventTileView />
+                                        </Button>
+                                        <Button Classes="eventTile" IsVisible="{Binding IsNewTile}" Click="OnNewClick" Tag="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                                            <Border Classes="tileFrame">
+                                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <fi:SymbolIcon Symbol="Add" />
+                                                    <TextBlock Classes="pbTextBody" Text="{Binding Name}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Button>
+                                    </Panel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

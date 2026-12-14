@@ -280,8 +280,8 @@ public class ThemeSkinTests : IDisposable
         var service = CreateService();
 
         service.ApplyTheme("default");
-        Assert.Contains("Bebas Neue", Res("PbDisplayFontFamily")!.ToString());
-        Assert.Contains("Bebas Neue", Res("PbHeadingFontFamily")!.ToString());
+        Assert.Contains("Anton", Res("PbDisplayFontFamily")!.ToString());
+        Assert.Contains("Anton", Res("PbHeadingFontFamily")!.ToString());
         Assert.Equal(42d, Res("PbFontSizeHero"));
         Assert.Equal(22d, Res("PbFontSizeHeading"));
         Assert.Equal(FontWeight.Normal, Res("PbHeadingFontWeight"));
@@ -310,7 +310,7 @@ public class ThemeSkinTests : IDisposable
 
         service.ApplyTheme("type");
 
-        Assert.Contains("Bebas Neue", Res("PbDisplayFontFamily")!.ToString());
+        Assert.Contains("Anton", Res("PbDisplayFontFamily")!.ToString());
         Assert.Contains(service.GetActiveDiagnostics(), d => d.Code == ThemeDiagnosticCodes.FallbackUsed && d.PropertyPath == "typography.display.family");
     }
 

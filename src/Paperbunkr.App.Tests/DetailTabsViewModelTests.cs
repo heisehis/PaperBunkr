@@ -140,35 +140,21 @@ public class DetailTabsViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ActiveDetailsSubTab_DefaultsToInfo_AndGoLinkingFlipsIt()
+    public void SourcesTab_IsSeparateFromDetails()
     {
         var vm = CreateViewModel();
         vm.LoadSeries(LoadSeriesEntity());
 
-        Assert.True(vm.IsInfoSubTab);
-        Assert.False(vm.IsLinkingSubTab);
+        vm.GoSourcesCommand.Execute(null);
 
-        vm.GoLinkingSubTabCommand.Execute(null);
+        Assert.True(vm.IsSourcesTab);
+        Assert.False(vm.IsDetailsTab);
+        Assert.True(vm.ShowDefaultSeriesDetailUi);
 
-        Assert.False(vm.IsInfoSubTab);
-        Assert.True(vm.IsLinkingSubTab);
+        vm.GoDetailsCommand.Execute(null);
 
-        vm.GoInfoSubTabCommand.Execute(null);
-
-        Assert.True(vm.IsInfoSubTab);
-    }
-
-    [Fact]
-    public void LoadSeries_ResetsActiveDetailsSubTabToInfo()
-    {
-        var vm = CreateViewModel();
-        vm.LoadSeries(LoadSeriesEntity());
-        vm.GoLinkingSubTabCommand.Execute(null);
-        Assert.True(vm.IsLinkingSubTab);
-
-        vm.LoadSeries(LoadSeriesEntity());
-
-        Assert.True(vm.IsInfoSubTab);
+        Assert.False(vm.IsSourcesTab);
+        Assert.False(vm.ShowDefaultSeriesDetailUi);
     }
 
     [Fact]
@@ -2091,8 +2077,7 @@ public class DetailTabsViewModelTests : IDisposable
         vm.LoadSeries(LoadSeriesEntity());
 
         Assert.True(vm.IsLinkingTracker);
-        Assert.Equal("details", vm.ActiveTab);
-        Assert.Equal("linking", vm.ActiveDetailsSubTab);
+        Assert.Equal("sources", vm.ActiveTab);
         Assert.Equal(TrackingService.AniList, vm.SelectedTrackerService);
         Assert.True(PromptShown());
 

@@ -1,0 +1,137 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fi="using:FluentIcons.Avalonia">
+
+    <Style Selector="Window.pbDialogSheet Border.dialogCard, Window.pbDialogSheet Border.dropdown, Window.pbDialogSheet Border.toastCard">
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+
+    <Style Selector="Window.pbDialogNeon Border.dialogCard, Window.pbDialogNeon Border.dropdown, Window.pbDialogNeon Border.toastCard">
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+    </Style>
+
+    <Style Selector="Window.pbDialogTitleblock Border.dialogCard, Window.pbDialogTitleblock Border.dropdown, Window.pbDialogTitleblock Border.toastCard">
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+    </Style>
+
+    <Style Selector="Window.pbDialogTerminal Border.dialogCard, Window.pbDialogTerminal Border.dropdown, Window.pbDialogTerminal Border.toastCard">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+    </Style>
+
+    <Style Selector="Window.pbDialogSpeech Border.dialogCard, Window.pbDialogSpeech Border.dropdown, Window.pbDialogSpeech Border.toastCard">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+
+    <Style Selector="Window.pbCoverMat Border.cover">
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Window.pbCoverNeon Border.cover">
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+    </Style>
+    <Style Selector="Window.pbCoverDashedMarks Border.cover">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Window.pbCoverOutlineShadow Border.cover">
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="BoxShadow" Value="4 4 0 0 Black" />
+    </Style>
+
+    <Style Selector="Window.pbHeaderMasthead Border.titleStrip">
+        <Setter Property="BorderThickness" Value="0,0,0,3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+    <Style Selector="Window.pbHeaderHud Border.titleStrip">
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Window.pbHeaderRuled Border.titleStrip">
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+    </Style>
+    <Style Selector="Window.pbHeaderTerminal Border.titleStrip, Window.pbHeaderSheet Border.titleStrip">
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+
+    <Style Selector="Border.stageFrame">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Window.pbStageCabinet Border.stageFrame">
+        <Setter Property="BorderThickness" Value="4" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentSoftBrush}" />
+    </Style>
+    <Style Selector="Window.pbStageTerminal Border.stageFrame">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Window.pbStageDrawing Border.stageFrame">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentSoftBrush}" />
+        <Setter Property="Margin" Value="8" />
+    </Style>
+    <Style Selector="Window.pbStagePanel Border.stageFrame">
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+    <Style Selector="Window.pbStageFrontPage Border.stageFrame">
+        <Setter Property="BorderThickness" Value="0,3,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+
+    <Style Selector="Window.pbIconBold Border.navRail fi|SymbolIcon">
+        <Setter Property="IconVariant" Value="Filled" />
+    </Style>
+
+    <Style Selector="Window.pbDialogFrosted Border.dialogCard, Window.pbDialogFrosted Border.dropdown, Window.pbDialogFrosted Border.toastCard">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentSoftBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+    </Style>
+    <Style Selector="Window.pbDialogDeco Border.dialogCard, Window.pbDialogDeco Border.dropdown, Window.pbDialogDeco Border.toastCard">
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Window.pbDialogMarquee Border.dialogCard, Window.pbDialogMarquee Border.dropdown, Window.pbDialogMarquee Border.toastCard">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+    </Style>
+    <Style Selector="Window.pbCoverFrost Border.cover">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentSoftBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+    </Style>
+    <Style Selector="Window.pbCoverGilt Border.cover">
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector="Window.pbCoverPolaroid Border.cover">
+        <Setter Property="BorderThickness" Value="4,4,4,12" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="CornerRadius" Value="2" />
+    </Style>
+</Styles>

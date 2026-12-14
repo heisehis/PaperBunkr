@@ -69,6 +69,8 @@ public sealed partial class ReleaseChipViewModel : ObservableObject
     public string Label { get; }
 
     [ObservableProperty] private bool _isActive;
+
+    [ObservableProperty] private int _count;
 }
 
 public sealed class ReleaseDayViewModel
@@ -76,6 +78,9 @@ public sealed class ReleaseDayViewModel
     public required DateTime Date { get; init; }
     public required IReadOnlyList<ReleaseRowViewModel> Rows { get; init; }
     public string Title => Date.ToString("dddd, MMM d", CultureInfo.CurrentCulture);
+    public bool IsReleaseDay => Date.DayOfWeek == DayOfWeek.Wednesday;
+    public string DayName => Date.ToString("dddd", CultureInfo.CurrentCulture);
+    public string DateText => Date.ToString("d MMM", CultureInfo.CurrentCulture);
     public string CountText => Rows.Count == 1 ? "1 release" : $"{Rows.Count} releases";
 }
 
@@ -183,7 +188,7 @@ public sealed partial class WantedScreenViewModel
 
     [ObservableProperty] private string _releasesEmptyText = string.Empty;
 
-    [ObservableProperty] private string _releaseFreshnessText = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusChipText))] private string _releaseFreshnessText = string.Empty;
 
     [ObservableProperty] private string? _releaseFreshnessTip;
 
@@ -225,6 +230,8 @@ public sealed partial class WantedScreenViewModel
         using var context = _createContext();
         LoadReleases(context, _today());
         OnPropertyChanged(nameof(HasNoReleases));
+        OnPropertyChanged(nameof(ReleaseFilterCount));
+        OnPropertyChanged(nameof(HasReleaseFilterCount));
     }
 
     private void LoadReleases(PaperbunkrDbContext context, DateTime today)
@@ -260,18 +267,39 @@ public sealed partial class WantedScreenViewModel
             .Where(w => w.Status != WantedIssueStatus.Ignored && w.Status != WantedIssueStatus.Failed && w.Status != WantedIssueStatus.Imported)
             .Select(w => new { w.WatchedSeriesId, w.IssueNumber }).ToList();
         var library = new LibraryMatcher(context);
+        var findText = FindText.Trim();
+        var weekFrom = ReleaseWeekStart.Date;
+        var weekTo = weekFrom.AddDays(6);
+        var publisherCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var chipTally = new List<(bool IsNew, ReleaseFormat Format)>();
+        int weekTotal = 0;
 
         bool publisherFilter = !string.Equals(ReleasePublisherText, AllPublishers, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(ReleasePublisherText);
         var rows = new List<(DateTime Date, ReleaseRowViewModel Row)>();
         foreach (var release in releases)
         {
             seriesInfo.TryGetValue(release.SeriesId, out var info);
+            bool inWeek = release.StoreDate.Date >= weekFrom && release.StoreDate.Date <= weekTo;
+            if (inWeek && (!release.IsHidden || ReleasesShowHidden))
+            {
+                weekTotal++;
+                if (!string.IsNullOrWhiteSpace(info?.Publisher))
+                {
+                    publisherCounts[info!.Publisher!] = publisherCounts.GetValueOrDefault(info.Publisher!) + 1;
+                }
+            }
+
             if (publisherFilter && !string.Equals(info?.Publisher, ReleasePublisherText, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
             if (release.IsHidden && !ReleasesShowHidden)
+            {
+                continue;
+            }
+
+            if (findText.Length > 0 && $"{release.SeriesName} #{release.IssueNumber}".IndexOf(findText, StringComparison.OrdinalIgnoreCase) < 0)
             {
                 continue;
             }
@@ -284,6 +312,11 @@ public sealed partial class WantedScreenViewModel
 
             var format = NewIssueRules.FormatOf(info?.SeriesType);
             bool isNewNumberOne = NewIssueRules.IsNewNumberOne(release.IssueNumber, info?.SeriesType);
+            if (inWeek)
+            {
+                chipTally.Add((isNewNumberOne, format));
+            }
+
             if (!MatchesReleaseChip(isNewNumberOne, format))
             {
                 continue;
@@ -311,6 +344,18 @@ public sealed partial class WantedScreenViewModel
                 Format = format,
             }));
         }
+
+        foreach (var chip in ReleaseChips)
+        {
+            chip.Count = chip.Key switch
+            {
+                ReleaseChipAll => chipTally.Count,
+                ReleaseChipNewSeries => chipTally.Count(t => t.IsNew),
+                var key => Enum.TryParse<ReleaseFormat>(key, out var wantedFormat) ? chipTally.Count(t => t.Format == wantedFormat) : 0,
+            };
+        }
+
+        SyncPublisherChoices(publisherCounts, weekTotal);
 
         HasReleaseFormats = listProvider == ComicProvider.Metron && seriesInfo.Values.Any(m => m.SeriesType is not null);
 

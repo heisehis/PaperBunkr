@@ -49,10 +49,10 @@ public class ReadingListCardTests : IDisposable
         Assert.Equal(expected, ReadingListTypeCaption.For(type, hasSource, hasContinuity));
 
     [Theory]
-    [InlineData(1240, 2, 620)]
-    [InlineData(1000, 2, 500)]
+    [InlineData(1240, 3, 413.3333333333333)]
+    [InlineData(1000, 3, 333.3333333333333)]
     [InlineData(471, 1, 471)]
-    [InlineData(1700, 3, 566.6666666666666)]
+    [InlineData(1700, 5, 340)]
     [InlineData(300, 1, 300)]
     public void Layout_TakesAsManyColumnsAsFitAtTheMinimumWidth(double available, int columns, double cell)
     {
@@ -62,8 +62,8 @@ public class ReadingListCardTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1240, 3, 413.333)]
-    [InlineData(1700, 4, 425)]
+    [InlineData(1240, 4, 310)]
+    [InlineData(1700, 6, 283.333)]
     [InlineData(471, 1, 471)]
     public void FolderLayout_HasOneMoreColumnThanTheLists_OnceThereAreTwo(double available, int columns, double cell)
     {

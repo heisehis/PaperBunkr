@@ -50,6 +50,18 @@ public partial class ListOptionsViewModel : ViewModelBase
         _close = close;
         Columns = new ObservableCollection<ListOptionColumn>();
         TileElements = new ObservableCollection<TileElementOption>();
+        TileElements.CollectionChanged += (_, args) =>
+        {
+            if (args.NewItems is not null)
+            {
+                foreach (TileElementOption added in args.NewItems)
+                {
+                    added.PropertyChanged += (_, _) => OnPropertyChanged(nameof(TilePreviewLines));
+                }
+            }
+
+            OnPropertyChanged(nameof(TilePreviewLines));
+        };
         CaptionChoices = new List<string>();
         BooksSortChoices = new List<string>();
         BooksGroupChoices = new List<string>();
@@ -218,6 +230,8 @@ public partial class ListOptionsViewModel : ViewModelBase
             : NoneLabel;
 
     public ObservableCollection<TileElementOption> TileElements { get; }
+
+    public IReadOnlyList<string> TilePreviewLines => TileElements.Where(e => e.IsChecked).Select(e => e.Name).ToList();
 
     [RelayCommand]
     private void ResetTileElements()

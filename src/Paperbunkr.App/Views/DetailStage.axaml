@@ -1,0 +1,250 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:models="using:Paperbunkr.App.Models"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:svc="using:Paperbunkr.App.Services"
+             xmlns:controlsmd="using:Paperbunkr.App.Controls"
+             x:Class="Paperbunkr.App.Views.DetailStage"
+             x:Name="Root"
+             x:DataType="vm:IDetailStageSource"
+             ClipToBounds="False">
+
+    <UserControl.Resources>
+        <DrawingBrush x:Key="DetailStageDots" TileMode="Tile" Stretch="None" DestinationRect="0,0,9,9" SourceRect="0,0,9,9">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H9 V9 H0 Z" />
+                    <GeometryDrawing Brush="{DynamicResource PbTextBrush}">
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="3,3" RadiusX="1.2" RadiusY="1.2" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="controlsmd|MarkdownView.synopsis SelectableTextBlock, controlsmd|MarkdownView.synopsis Button.mdLink">
+            <Setter Property="FocusAdorner" Value="{DynamicResource PbFocusAdornerInside}" />
+        </Style>
+        <Style Selector="Border.stageCover">
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.coverButton:pointerover Border.stageCover">
+            <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
+        </Style>
+        <Style Selector="Window.motionReduced Button.coverButton:pointerover Border.stageCover">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <Style Selector="Button.coverButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.coverButton:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.coverButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="models:DetailHeroAction">
+            <Panel>
+                <Button Classes="secondary" Command="{Binding Command}" IsEnabled="{Binding IsEnabled}"
+                        AutomationProperties.AutomationId="{Binding Label}" IsVisible="{Binding !HasFlyout}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="{Binding IconGlyph}" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="secondary" IsEnabled="{Binding IsEnabled}"
+                        AutomationProperties.AutomationId="{Binding Label}" IsVisible="{Binding HasFlyout}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="{Binding IconGlyph}" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft">
+                            <views:CoverPickerView DataContext="{Binding FlyoutContext}" />
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </Panel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Border CornerRadius="{DynamicResource PbRadiusLg}" ClipToBounds="True" Background="{DynamicResource PbSurface2Brush}">
+        <Panel>
+            <controls:ParallaxBackdrop Source="{Binding BackdropImage}" Opacity="0.55"
+                                       IsVisible="{Binding BackdropImage, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+            <Border IsHitTestVisible="False">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                        <GradientStop Color="Transparent" Offset="0" />
+                        <GradientStop Color="{DynamicResource PbSurface2Color}" Offset="0.7" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border Background="{StaticResource DetailStageDots}" Opacity="0.09" Width="270" Margin="-9" HorizontalAlignment="Right" IsHitTestVisible="False" />
+            <Border IsHitTestVisible="False" Opacity="0.2">
+                <Border.Background>
+                    <RadialGradientBrush Center="100%,100%" GradientOrigin="100%,100%" RadiusX="70%" RadiusY="120%">
+                        <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="1" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+            <Grid Height="4" VerticalAlignment="Bottom" ColumnDefinitions="68*,26*,6*" IsHitTestVisible="False">
+                <Border Grid.Column="0" Background="{DynamicResource PbAccentBrush}" />
+                <Border Grid.Column="1" Background="{DynamicResource PbBadgeBrush}" />
+                <Border Grid.Column="2" Background="{DynamicResource PbTextBrush}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24" Margin="24,16,24,20">
+                <Button Grid.Column="0" Classes="coverButton" VerticalAlignment="Center" ClipToBounds="False" Focusable="False"
+                        Click="OnCoverClick" AutomationProperties.Name="Change cover" ToolTip.Tip="Change cover">
+                    <FlyoutBase.AttachedFlyout>
+                        <Flyout Placement="RightEdgeAlignedTop">
+                            <views:CoverPickerView DataContext="{Binding Stage.CoverContext}" />
+                        </Flyout>
+                    </FlyoutBase.AttachedFlyout>
+                    <Border Classes="stageCover cover" Width="136" Height="204" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True"
+                            Background="{Binding CoverBrush}" BoxShadow="{DynamicResource PbCoverShadow}"
+                            controls:SharedElement.Key="{Binding SharedElementKey}"
+                            controls:SharedElement.ImageSource="{Binding CoverImage}">
+                        <Grid>
+                            <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+                            <views:TileCosmeticsOverlay />
+                        </Grid>
+                    </Border>
+                </Button>
+
+                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="secondary sm" Command="{Binding Stage.BackToSeriesCommand}" IsVisible="{Binding Stage.IsIssueFocused}"
+                                AutomationProperties.AutomationId="DetailBackToSeries">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <fi:SymbolIcon Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Stage.SeriesName}" MaxWidth="240" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="pbTextOverline" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}"
+                                   Text="{Binding Stage.FocusLabel}" IsVisible="{Binding Stage.IsIssueFocused}" />
+                        <TextBlock Classes="pbTextOverline" VerticalAlignment="Center" Foreground="{DynamicResource PbTextBrush}"
+                                   Text="{Binding Stage.KindLabel}" IsVisible="{Binding !Stage.IsIssueFocused}" />
+                    </StackPanel>
+                    <TextBlock Classes="pbTextMeta" Text="{Binding SecondaryTitle}"
+                               IsVisible="{Binding SecondaryTitle, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="pbTextHero" Text="{Binding HeaderTitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding HeaderTitle}" />
+                    <WrapPanel>
+                        <views:ReadingStatusPicker DataContext="{Binding ReadingStatusPicker}" Margin="0,0,8,4" VerticalAlignment="Top"
+                                                   IsVisible="{Binding #Root.((vm:IDetailStageSource)DataContext).ReadingStatusPicker, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                        <ContentControl Content="{Binding #Root.LeadingContent}" Margin="0,0,8,4" VerticalAlignment="Top" />
+                        <ItemsControl ItemsSource="{Binding MetaBadges.Visible}" VerticalAlignment="Top">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:DetailMetaBadge">
+                                    <Border Classes="mchip">
+                                        <Panel>
+                                            <controls:SeriesStatusChip Status="{Binding StatusKind}" IsVisible="{Binding IsStatus}" VerticalAlignment="Center" />
+                                            <controls:BrandMark Family="{Binding MarkOrDefault}" Value="{Binding MarkValue}" Year="{Binding MarkYear}" ShowText="True"
+                                                                MarkSize="15" VerticalAlignment="Center" IsVisible="{Binding IsMark}"
+                                                                Foreground="{DynamicResource PbTextBrush}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding IsPlain}">
+                                                <fi:SymbolIcon Symbol="{Binding IconGlyph}" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="pbTextMeta" Text="{Binding Text}" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Panel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="moreLink" Content="{Binding MetaBadges.MoreLabel}" IsVisible="{Binding MetaBadges.HasOverflow}"
+                                Command="{Binding MetaBadges.ToggleExpandCommand}" />
+                        <Border Classes="mchip" VerticalAlignment="Top" IsVisible="{Binding IssueSummaryLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Classes="pbTextMeta" Text="{Binding IssueSummaryLine}" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                        </Border>
+                    </WrapPanel>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MaxWidth="800" HorizontalAlignment="Left"
+                          IsVisible="{Binding Band.Summary, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
+                        <controls:MarkdownView Classes="synopsis" Blocks="{Binding Band.SummaryBlocks}" BaseFontSize="{DynamicResource PbFontSizeBody}"
+                                               BodyBrushKey="PbTextMutedBrush" LinkCommand="{x:Static svc:ExternalLinks.OpenWebCommand}"
+                                               MaxHeight="{Binding Band.SynopsisMaxHeight}" ClipToBounds="True" />
+                        <Button Grid.Column="1" Classes="moreLink" Content="{Binding Band.SynopsisToggleLabel}" VerticalAlignment="Bottom" Margin="0"
+                                Command="{Binding Band.ToggleSynopsisCommand}" IsVisible="{Binding Band.HasLongSummary}" />
+                    </Grid>
+                    <WrapPanel>
+                        <Button Classes="primary" Margin="0,0,8,4" Command="{Binding Stage.PrimaryAction.Command}"
+                                IsEnabled="{Binding Stage.PrimaryAction.IsEnabled}"
+                                AutomationProperties.AutomationId="{Binding Stage.PrimaryAction.Label}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Stage.PrimaryAction.Label}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary" Margin="0,0,8,4" Command="{Binding Stage.MarkReadCommand}"
+                                IsVisible="{Binding Stage.CanMark}" AutomationProperties.AutomationId="DetailMarkRead">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Stage.MarkLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding Stage.SecondaryActions}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Button Classes="iconButton" Margin="8,0,0,4" Command="{Binding Stage.QuickRateCommand}"
+                                IsVisible="{Binding Stage.IsIssueFocused}" AutomationProperties.Name="Quick rate" ToolTip.Tip="Quick rate">
+                            <fi:SymbolIcon Symbol="Star" FontSize="{StaticResource PbIconSizeSm}" />
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" x:Name="SidePanel" Width="180" Spacing="8" VerticalAlignment="Center">
+                    <Grid Width="104" Height="104" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Stage.ProgressName}">
+                        <controls:ProgressRing Value="{Binding Stage.ReadFraction}" StrokeThickness="8"
+                                               Foreground="{DynamicResource PbBadgeBrush}" TrackBrush="{DynamicResource PbBorderBrush}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="pbTextHeading" Text="{Binding Stage.ReadCount}" HorizontalAlignment="Center" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding Stage.CountLabel}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Classes="pbTextMeta" Text="{Binding Stage.TimeLeftLabel}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               IsVisible="{Binding Stage.TimeLeftLabel, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="pbTextMeta" Text="{Binding Stage.MissingLabel}" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource PbDangerBrush}" IsVisible="{Binding Stage.HasMissing}" />
+                    <ItemsControl ItemsSource="{Binding Stage.Trackers}" IsVisible="{Binding Stage.HasTrackers}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StageTracker">
+                                <Border Classes="mchip" Margin="0">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding Service}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding Progress}" FontWeight="Bold"
+                                                   Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </Panel>
+    </Border>
+</UserControl>

@@ -6,14 +6,19 @@ namespace Paperbunkr.App.ViewModels;
 
 public partial class MetronContinuitySeriesRowViewModel : ObservableObject
 {
-    public MetronContinuitySeriesRowViewModel(MetronUniverseSeries series, int? localSeriesId, bool alreadyInContinuity = false, bool hasIdentityCollision = false, string? identityMatch = null)
+    public MetronContinuitySeriesRowViewModel(MetronUniverseSeries series, int? localSeriesId, bool alreadyInContinuity = false, bool hasIdentityCollision = false, string? identityMatch = null, int? coverIssueId = null)
     {
         Series = series;
         LocalSeriesId = localSeriesId;
         HasIdentityCollision = hasIdentityCollision;
         IdentityMatch = identityMatch;
         _alreadyInContinuity = alreadyInContinuity;
+        CoverKey = coverIssueId?.ToString();
     }
+
+    public string? CoverKey { get; }
+
+    public bool HasCover => CoverKey is not null;
 
     public MetronUniverseSeries Series { get; }
     public int? LocalSeriesId { get; }

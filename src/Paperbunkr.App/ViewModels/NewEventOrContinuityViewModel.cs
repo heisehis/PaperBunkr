@@ -81,7 +81,14 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
 
     public sealed class EventTypeSelection : ObservableObject
     {
-        public EventTypeSelection(StoryEventType type) => Type = type;
+        public EventTypeSelection(StoryEventType type)
+        {
+            Type = type;
+            ToggleCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() => IsSelected = !IsSelected);
+        }
+
+        public System.Windows.Input.ICommand ToggleCommand { get; }
+
         public StoryEventType Type { get; }
         public string Label => Type switch
         {
@@ -101,6 +108,7 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
         public int? IssueId { get; init; }
         public bool CanAdd => IssueId.HasValue;
         public string? Problem { get; init; }
+        public string? CoverKey { get; init; }
         public EventMembershipRole? SuggestedRole { get; init; }
         public string? SuggestedRoleLabel => SuggestedRole?.ToString();
         private bool _isSelected;
@@ -488,6 +496,28 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void ChooseKind(string kind)
+    {
+        if (IsEdit || Stage != SetupStage.Basics)
+        {
+            return;
+        }
+
+        var chosen = kind == "Continuity" ? Kind.Continuity : Kind.Event;
+        if (chosen == CurrentKind)
+        {
+            return;
+        }
+
+        bool untouched = Name is "New Story Event" or "New Continuity" || string.IsNullOrWhiteSpace(Name);
+        CurrentKind = chosen;
+        if (untouched)
+        {
+            Name = chosen == Kind.Event ? "New Story Event" : "New Continuity";
+        }
+    }
+
+    [RelayCommand]
     private void SkipSetup() => FinishGuidedSetup();
 
     [RelayCommand]
@@ -697,15 +727,18 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
                 if (issueId is int matchedId && !chosenIds.Add(matchedId))
                 { issueId = null; problem = "Another source entry already resolves to this Issue"; }
                 EventMembershipRole? suggested = null;
+                string? coverKey = null;
                 if (issueId is int suggestionId)
                 {
                     var localIssue = context.Issues.AsNoTracking().FirstOrDefault(i => i.Id == suggestionId);
+                    if (localIssue is not null)
+                        coverKey = Paperbunkr.App.Services.CoverFingerprint.Stem(localIssue.Id, localIssue.FilePath, localIssue.FileSize);
                     if (localIssue?.Format is string format)
                         suggested = FormatSignalCatalog.Resolve(format).SuggestedRole;
                 }
                 string label = $"{position + 1}. {arcIssue.Series} #{arcIssue.Number}";
                 if (arcIssue.Year > 0) label += $" · {arcIssue.Year}";
-                ProviderIssueMatches.Add(new ProviderIssueMatch { Position = position++, Label = label, IssueId = issueId, Problem = problem,
+                ProviderIssueMatches.Add(new ProviderIssueMatch { Position = position++, Label = label, IssueId = issueId, Problem = problem, CoverKey = coverKey,
                     SuggestedRole = suggested, IsSelected = issueId.HasValue });
             }
             OnPropertyChanged(nameof(ProviderIssueSummary));

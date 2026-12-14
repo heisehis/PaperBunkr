@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.risograph",
   "name": "Risograph",
   "base": {
@@ -14,6 +14,14 @@
       },
       "display": {
         "family": "Trebuchet MS"
+      }
+    },
+    "personality": {
+      "ambient": {
+        "kind": "grain"
+      },
+      "ring": {
+        "style": "outline"
       }
     }
   },

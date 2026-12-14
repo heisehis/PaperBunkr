@@ -5,7 +5,7 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.Metadata.Manga;
 
-public sealed record MangaTagValue(string Value, string? Category, IssueTagWeight Weight);
+public sealed record MangaTagValue(string Value, string? Category, IssueTagWeight Weight, bool IsSpoiler = false);
 
 public sealed class MangaFieldValues
 {

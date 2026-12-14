@@ -19,11 +19,15 @@ public sealed record ContextMenuEntry
 
     public string? InputGesture { get; init; }
 
+    public string? ActionId { get; init; }
+
     public bool IsDanger { get; init; }
 
     public IReadOnlyList<ContextMenuEntry>? Children { get; init; }
 
     public bool IsSeparator { get; init; }
+
+    public string? QuickLabel { get; init; }
 
     public static readonly ContextMenuEntry Separator = new() { IsSeparator = true };
 
@@ -35,8 +39,10 @@ public sealed record ContextMenuEntry
         bool isEnabled = true,
         bool isChecked = false,
         string? inputGesture = null,
-        bool isDanger = false) => new()
+        bool isDanger = false,
+        string? quickLabel = null) => new()
         {
+            QuickLabel = quickLabel,
             Header = header,
             Command = command,
             CommandParameter = parameter,

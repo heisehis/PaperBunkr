@@ -1,30 +1,41 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels" xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls"
              x:Class="Paperbunkr.App.Views.ReadingListReviewView" x:DataType="vm:ReadingListReviewViewModel"
              Background="{DynamicResource PbBgBrush}">
     <UserControl.Styles>
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsLongbox.axaml" />
         <Style Selector="ListBox"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /></Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" /></Style>
+        <Style Selector="Border.rlStatusDot.ok"><Setter Property="Background" Value="{DynamicResource PbSuccessBrush}" /></Style>
+        <Style Selector="Border.rlStatusDot.choice"><Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" /></Style>
+        <Style Selector="Border.rlStatusDot.missing"><Setter Property="Background" Value="{DynamicResource PbDangerBrush}" /></Style>
+        <Style Selector="Border.rlStatusDot.dup"><Setter Property="Background" Value="{DynamicResource PbTextFaintBrush}" /></Style>
         <Style Selector="Grid.reviewBody.compact Border.reviewQueue"><Setter Property="Grid.ColumnSpan" Value="2" /></Style>
         <Style Selector="Grid.reviewBody.compact Border.reviewDetail"><Setter Property="Grid.Column" Value="0" /><Setter Property="Grid.ColumnSpan" Value="2" /></Style>
         <Style Selector="Grid.reviewBody.compact.detail Border.reviewQueue"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.reviewBody.compact:not(.detail) Border.reviewDetail"><Setter Property="IsVisible" Value="False" /></Style>
     </UserControl.Styles>
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24" RowSpacing="12">
-        <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="4">
-                <TextBlock Classes="pbTextHeading" Text="{Binding Title}" />
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,16,24,16" RowSpacing="12">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+            <Button Classes="iconButton" Command="{Binding BackCommand}" ToolTip.Tip="Back" AutomationProperties.Name="Back"><fi:SymbolIcon Symbol="ArrowLeft" /></Button>
+            <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Classes="pbTextHeading" FontFamily="{DynamicResource PbDisplayFontFamily}" Text="{Binding Title}" />
                 <TextBlock Classes="pbTextMeta" Text="{Binding Summary}" TextWrapping="Wrap" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                <Button Classes="ghost" Content="Back" Command="{Binding BackCommand}" />
-                <Button Classes="secondary" Content="History" Command="{Binding OpenHistoryCommand}" IsEnabled="{Binding !IsBusy}" />
-            </StackPanel>
+            <Button Grid.Column="2" Classes="secondary" Command="{Binding OpenCommandBoxCommand}" ToolTip.Tip="Search or run a command (Ctrl+K)" AutomationProperties.Name="Open the command box">
+                <StackPanel Orientation="Horizontal" Spacing="8"><fi:SymbolIcon Symbol="Search" /><TextBlock Text="Search lists" VerticalAlignment="Center" /><TextBlock Classes="pbTextCaption" Text="Ctrl K" VerticalAlignment="Center" /></StackPanel>
+            </Button>
+            <Button Grid.Column="3" Classes="secondary" Command="{Binding OpenHistoryCommand}" IsEnabled="{Binding !IsBusy}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="History" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="History" /></StackPanel>
+            </Button>
+            <Button Grid.Column="4" Classes="iconButton" Click="OnHelpClick" ToolTip.Tip="Keyboard shortcuts (?)" AutomationProperties.Name="Keyboard shortcuts"><fi:SymbolIcon Symbol="Question" /></Button>
         </Grid>
         <ProgressBar Grid.Row="1" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4" />
         <Panel Grid.Row="2" IsEnabled="{Binding !IsBusy}">
-            <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsSelector}">
-                <TextBlock Classes="pbTextSection" Text="Choose lists to review" />
+            <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsSelector}" RowSpacing="8">
+                <TextBlock Classes="pbTextSection" Text="Choose lists to match" />
                 <ListBox Grid.Row="1" x:Name="ListSelector" ItemsSource="{Binding Lists}" AutomationProperties.Name="Lists to review">
                     <ListBox.ItemTemplate><DataTemplate x:DataType="vm:ReviewListOption">
                         <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Foreground="{DynamicResource PbTextBrush}" />
@@ -32,68 +43,96 @@
                 </ListBox>
                 <Button Grid.Row="2" Classes="primary" HorizontalAlignment="Right" Content="Review selected lists" Command="{Binding ReviewSelectedCommand}" />
             </Grid>
-            <Grid Classes="reviewBody" Classes.compact="{Binding Compact}" Classes.detail="{Binding ShowDetail}"
-                  ColumnDefinitions="2*,3*" ColumnSpacing="16" IsVisible="{Binding ShowReviewBody}">
-                <Border Classes="card reviewQueue">
-                    <ListBox x:Name="EntryQueue" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" AutomationProperties.Name="Entries to review">
-                        <ListBox.ItemTemplate><DataTemplate x:DataType="vm:ReviewRow">
-                            <StackPanel Spacing="4">
-                                <TextBlock Classes="pbTextMeta" Text="{Binding ListName}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Classes="pbTextBody" Text="{Binding Label}" TextWrapping="Wrap" />
-                                <TextBlock Classes="pbTextMeta" Text="{Binding Status}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DataTemplate></ListBox.ItemTemplate>
-                    </ListBox>
-                </Border>
-                <Border Grid.Column="1" Classes="card reviewDetail">
-                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <Button Classes="ghost" Content="Entry queue" Command="{Binding ShowQueueCommand}" IsVisible="{Binding Compact}" HorizontalAlignment="Left" />
-                            <Button Grid.Column="1" Classes="secondary" Content="Previous" Command="{Binding StepCommand}" CommandParameter="previous" />
-                            <Button Grid.Column="2" Classes="secondary" Content="Next" Command="{Binding StepCommand}" CommandParameter="next" />
-                        </Grid>
-                        <StackPanel Grid.Row="1" Spacing="4">
-                            <TextBlock Classes="pbTextSection" Text="{Binding SelectedRow.Label}" TextWrapping="Wrap" />
-                            <TextBlock Classes="pbTextMeta" Text="{Binding SelectedRow.Details}" TextWrapping="Wrap" />
-                            <TextBlock Classes="pbTextBody" Text="{Binding SelectedRow.Status}" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                            <TextBlock x:Name="SearchLabel" Classes="fieldLabel" Text="Search library" />
-                            <TextBox Grid.Row="1" x:Name="ReviewSearch" Text="{Binding SearchQuery}" PlaceholderText="Series, number or year"
-                                     AutomationProperties.AutomationId="ReadingListReviewSearch" AutomationProperties.LabeledBy="{Binding #SearchLabel}" />
-                            <Button Grid.Row="1" Grid.Column="1" Classes="secondary" Content="Search" Command="{Binding SearchCommand}" />
-                        </Grid>
-                        <Panel Grid.Row="3">
-                        <TextBlock Classes="pbTextMeta" Text="No candidates. Search the library or leave this entry unresolved."
-                                   IsVisible="{Binding NoCandidates}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <ListBox x:Name="CandidateList" ItemsSource="{Binding Candidates}" AutomationProperties.Name="Candidate comics">
-                            <ListBox.ItemTemplate><DataTemplate x:DataType="vm:ReviewCandidate">
-                                <Button Classes="menuRow" HorizontalAlignment="Stretch" Command="{Binding $parent[views:ReadingListReviewView].((vm:ReadingListReviewViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Classes="pbTextBody" Text="{Binding Label}" TextWrapping="Wrap" />
-                                        <TextBlock Classes="pbTextMeta" Text="{Binding Details}" TextWrapping="Wrap" />
-                                        <TextBlock Classes="pbTextMeta" Text="{Binding Reason}" TextWrapping="Wrap" />
+            <Grid RowDefinitions="Auto,*" RowSpacing="12" IsVisible="{Binding ShowReviewBody}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="clickCard" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=all}" Command="{Binding SetStatusFilterCommand}" CommandParameter="all" Padding="14,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="pbTextTitle" FontFamily="{DynamicResource PbDisplayFontFamily}" Text="{Binding AllCount}" /><TextBlock Classes="pbTextMeta" Text="All entries" VerticalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="clickCard" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=ok}" Command="{Binding SetStatusFilterCommand}" CommandParameter="ok" Padding="14,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="pbTextTitle" FontFamily="{DynamicResource PbDisplayFontFamily}" Foreground="{DynamicResource PbSuccessBrush}" Text="{Binding MatchedCount}" /><TextBlock Classes="pbTextMeta" Text="Matched" VerticalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="clickCard" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=choice}" Command="{Binding SetStatusFilterCommand}" CommandParameter="choice" Padding="14,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="pbTextTitle" FontFamily="{DynamicResource PbDisplayFontFamily}" Foreground="{DynamicResource PbBadgeBrush}" Text="{Binding NeedChoiceCount}" /><TextBlock Classes="pbTextMeta" Text="Need a choice" VerticalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="clickCard" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=missing}" Command="{Binding SetStatusFilterCommand}" CommandParameter="missing" Padding="14,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="pbTextTitle" FontFamily="{DynamicResource PbDisplayFontFamily}" Foreground="{DynamicResource PbDangerBrush}" Text="{Binding MissingKindCount}" /><TextBlock Classes="pbTextMeta" Text="Missing" VerticalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="clickCard" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=dup}" Command="{Binding SetStatusFilterCommand}" CommandParameter="dup" Padding="14,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Classes="pbTextTitle" FontFamily="{DynamicResource PbDisplayFontFamily}" Text="{Binding DuplicateCount}" /><TextBlock Classes="pbTextMeta" Text="Duplicates" VerticalAlignment="Center" /></StackPanel>
+                    </Button>
+                </StackPanel>
+                <Grid Grid.Row="1" Classes="reviewBody" Classes.compact="{Binding Compact}" Classes.detail="{Binding ShowDetail}" ColumnDefinitions="340,*" ColumnSpacing="16">
+                    <Border Classes="card reviewQueue" Padding="6">
+                        <ListBox x:Name="EntryQueue" ItemsSource="{Binding VisibleRows}" SelectedItem="{Binding SelectedRow}" AutomationProperties.Name="Entries to review">
+                            <ListBox.ItemTemplate><DataTemplate x:DataType="vm:ReviewRow">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Border Classes="rlStatusDot" Classes.ok="{Binding IsOk}" Classes.choice="{Binding IsNeedChoice}" Classes.missing="{Binding IsMissingKind}" Classes.dup="{Binding IsDup}" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                </Button>
+                                    <fi:SymbolIcon Grid.Column="2" Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding HasChoice}" />
+                                </Grid>
                             </DataTemplate></ListBox.ItemTemplate>
                         </ListBox>
-                        </Panel>
-                        <WrapPanel Grid.Row="4">
-                            <Button Classes="ghost" Content="Clear choice" Command="{Binding ClearChoiceCommand}" Margin="0,0,8,8" />
-                            <Button Classes="secondary" Content="Apply choice elsewhere…" Command="{Binding ApplyElsewhereCommand}" Margin="0,0,8,8" />
-                        </WrapPanel>
-                    </Grid>
-                </Border>
+                    </Border>
+                    <Border Grid.Column="1" Classes="card reviewDetail">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                    <Button Classes="ghost" Content="Entry queue" Command="{Binding ShowQueueCommand}" IsVisible="{Binding Compact}" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Classes="pbTextOverline" Foreground="{DynamicResource PbAccentTextBrush}" Text="WANTED BY THE LIST" />
+                                        <TextBlock Classes="pbTextTitle" Text="{Binding SelectedRow.Label}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding SelectedRow.Details}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="secondary sm" Command="{Binding StepCommand}" CommandParameter="previous" Content="Previous (K)" />
+                                    <Button Grid.Column="3" Classes="secondary sm" Command="{Binding StepCommand}" CommandParameter="next" Content="Next (J)" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                                    <TextBlock x:Name="SearchLabel" Classes="fieldLabel" Text="Search library" />
+                                    <TextBox Grid.Row="1" x:Name="ReviewSearch" Text="{Binding SearchQuery}" PlaceholderText="Series, number or year"
+                                             AutomationProperties.AutomationId="ReadingListReviewSearch" AutomationProperties.LabeledBy="{Binding #SearchLabel}" />
+                                    <Button Grid.Row="1" Grid.Column="1" Classes="secondary" Content="Search" Command="{Binding SearchCommand}" />
+                                </Grid>
+                                <TextBlock Classes="pbTextMeta" Text="No candidates. Search the library, or leave this entry unresolved." IsVisible="{Binding NoCandidates}" TextWrapping="Wrap" />
+                                <ListBox x:Name="CandidateList" ItemsSource="{Binding CandidateTiles}" AutomationProperties.Name="Candidate comics">
+                                    <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate><DataTemplate x:DataType="vm:CandidateTile">
+                                        <Button Classes="rlCand" Classes.on="{Binding IsChosen}" AutomationProperties.Name="{Binding Candidate.Label}"
+                                                Command="{Binding $parent[views:ReadingListReviewView].((vm:ReadingListReviewViewModel)DataContext).ChooseTileCommand}" CommandParameter="{Binding}">
+                                            <StackPanel Spacing="4">
+                                                <Border Width="128" Height="192" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                                    <Panel>
+                                                        <Image views:AsyncCoverImage.SourceId="{Binding Candidate.CoverKey}" Stretch="UniformToFill" />
+                                                        <Border Classes="countPill" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"><TextBlock Classes="pbTextCaption" Text="{Binding NumberLabel}" /></Border>
+                                                    </Panel>
+                                                </Border>
+                                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Candidate.Label}" TextWrapping="Wrap" MaxWidth="128" />
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding Candidate.Details}" TextWrapping="Wrap" MaxWidth="128" />
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding Candidate.Reason}" TextWrapping="Wrap" MaxWidth="128" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate></ListBox.ItemTemplate>
+                                </ListBox>
+                                <WrapPanel>
+                                    <Button Classes="ghost sm" Content="Clear choice" Command="{Binding ClearChoiceCommand}" Margin="0,0,8,0" />
+                                    <Button Classes="secondary sm" Content="Apply this choice elsewhere…" Command="{Binding ApplyElsewhereCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
             </Grid>
             <Border Classes="card" Background="{DynamicResource PbSurface1Brush}" IsVisible="{Binding IsHistory}">
                 <Grid RowDefinitions="Auto,*" RowSpacing="12">
-                    <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="pbTextSection" Text="Review history · last 30 days" />
-                        <Button Grid.Column="1" Classes="ghost" Content="Return to review" Command="{Binding CloseHistoryCommand}" /></Grid>
+                    <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="pbTextSection" Text="Match history · last 30 days" />
+                        <Button Grid.Column="1" Classes="ghost" Content="Return to matching" Command="{Binding CloseHistoryCommand}" /></Grid>
                     <ListBox Grid.Row="1" x:Name="HistoryList" ItemsSource="{Binding History}" AutomationProperties.Name="Review batches">
                         <ListBox.ItemTemplate><DataTemplate x:DataType="vm:ReviewHistoryRow">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <TextBlock Classes="pbTextBody" Text="{Binding Details}" TextWrapping="Wrap" />
-                                <Button Grid.Column="1" Classes="secondary" Content="Undo…" Command="{Binding $parent[views:ReadingListReviewView].((vm:ReadingListReviewViewModel)DataContext).UndoCommand}" CommandParameter="{Binding}" />
+                                <Button Grid.Column="1" Classes="secondary sm" Content="Undo…" Command="{Binding $parent[views:ReadingListReviewView].((vm:ReadingListReviewViewModel)DataContext).UndoCommand}" CommandParameter="{Binding}" />
                             </Grid>
                         </DataTemplate></ListBox.ItemTemplate>
                     </ListBox>
@@ -101,16 +140,27 @@
             </Border>
         </Panel>
         <StackPanel Grid.Row="3" Spacing="8">
-            <ScrollViewer MaxHeight="96" HorizontalScrollBarVisibility="Disabled">
-                <TextBlock Classes="pbTextBody" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <ScrollViewer MaxHeight="72" HorizontalScrollBarVisibility="Disabled">
+                <TextBlock Classes="pbTextMeta" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
             </ScrollViewer>
-            <WrapPanel IsEnabled="{Binding !IsBusy}">
-                <CheckBox Content="Keep unresolved entries" IsChecked="{Binding KeepUnresolved}" IsVisible="{Binding IsImport}" Foreground="{DynamicResource PbTextBrush}" Margin="0,0,16,8" />
-                <Button Classes="primary" Content="Apply" Command="{Binding ApplyCommand}" IsVisible="{Binding ShowReviewBody}" Margin="0,0,8,8" />
-                <Button Classes="secondary" Content="Recheck" Command="{Binding RecheckCommand}" IsVisible="{Binding ShowReviewBody}" Margin="0,0,8,8" />
-                <Button Classes="ghost" Content="Discard" Command="{Binding DiscardCommand}" Margin="0,0,8,8" />
-                <Button Classes="secondary" Content="Undo last review…" Command="{Binding UndoLastCommand}" IsVisible="{Binding HasImmediateUndo}" Margin="0,0,8,8" />
-            </WrapPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto" IsEnabled="{Binding !IsBusy}" ColumnSpacing="12">
+                <CheckBox Content="Keep unresolved entries" IsChecked="{Binding KeepUnresolved}" IsVisible="{Binding IsImport}" Foreground="{DynamicResource PbTextBrush}" />
+                <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding ChosenLabel}" VerticalAlignment="Center" IsVisible="{Binding ShowReviewBody}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="ghost" Content="Discard" Command="{Binding DiscardCommand}" />
+                    <Button Classes="secondary" Content="Undo last review…" Command="{Binding UndoLastCommand}" IsVisible="{Binding HasImmediateUndo}" />
+                    <Button Classes="secondary" Content="Recheck" Command="{Binding RecheckCommand}" IsVisible="{Binding ShowReviewBody}" />
+                    <Button Classes="primary" Content="Apply" Command="{Binding ApplyCommand}" IsVisible="{Binding ShowReviewBody}" />
+                </StackPanel>
+            </Grid>
         </StackPanel>
+        <controls:OverlayShell x:Name="HelpShell" Grid.RowSpan="4" CloseButtonAutomationId="ReadingShortcutsClose">
+            <controls:DialogCard Title="Hands on the keys" Subtitle="Change any of them in Preferences, Keyboard Shortcuts." Size="Small">
+                <TextBlock Classes="pbTextBody" LineHeight="24" Text="J  Next entry&#10;K  Previous entry&#10;1 to 9  Choose that cover&#10;Ctrl S  Apply&#10;F5  Recheck&#10;Ctrl F  Search the library&#10;Ctrl K  Search and commands&#10;Esc  Back out" />
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Done" Click="OnHelpDoneClick" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
     </Grid>
 </UserControl>

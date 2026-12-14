@@ -65,6 +65,7 @@ public static class EntityIndexBulk
                 .Select(a => new Link(a.Id, a.CharacterId, a.IssueId, "")).ToList());
         }
 
+        desired = Alias(context, ComicMetadataEntityKind.Character, desired);
         var names = context.Characters.AsNoTracking().Select(c => new { c.Id, c.Name }).ToList().Select(c => (c.Id, c.Name)).ToList();
         return Apply(context, desired, existing, names, ct,
             name => new Character { Name = name }, e => ((Character)e).Id,
@@ -72,8 +73,10 @@ public static class EntityIndexBulk
             rowIds => context.CharacterAppearances.Where(a => rowIds.Contains(a.Id)).ExecuteDelete(),
             () =>
             {
-                var orphanIds = context.Characters.Where(c => !c.Appearances.Any() && c.CustomImagePath == null).Select(c => c.Id).ToList();
+                var kept = EntityIdentity.Protected(context, ComicMetadataEntityKind.Character);
+                var orphanIds = context.Characters.Where(c => !c.Appearances.Any() && c.CustomImagePath == null).Select(c => c.Id).ToList().Where(i => !kept.Contains(i)).ToList();
                 DeleteExternalIds(context, ComicMetadataEntityKind.Character, orphanIds);
+                EntityIdentity.RemoveExtras(context, ComicMetadataEntityKind.Character, orphanIds);
                 foreach (var chunk in orphanIds.Chunk(Chunk)) context.Characters.Where(c => chunk.Contains(c.Id)).ExecuteDelete();
                 return orphanIds.Count;
             }, alwaysPrune: ids is null);
@@ -92,6 +95,7 @@ public static class EntityIndexBulk
                 .Select(a => new Link(a.Id, a.TeamId, a.IssueId, "")).ToList());
         }
 
+        desired = Alias(context, ComicMetadataEntityKind.Team, desired);
         var names = context.Teams.AsNoTracking().Select(t => new { t.Id, t.Name }).ToList().Select(t => (t.Id, t.Name)).ToList();
         return Apply(context, desired, existing, names, ct,
             name => new Team { Name = name }, e => ((Team)e).Id,
@@ -99,8 +103,10 @@ public static class EntityIndexBulk
             rowIds => context.TeamAppearances.Where(a => rowIds.Contains(a.Id)).ExecuteDelete(),
             () =>
             {
-                var orphanIds = context.Teams.Where(t => !t.Appearances.Any() && t.CustomImagePath == null).Select(t => t.Id).ToList();
+                var kept = EntityIdentity.Protected(context, ComicMetadataEntityKind.Team);
+                var orphanIds = context.Teams.Where(t => !t.Appearances.Any() && t.CustomImagePath == null).Select(t => t.Id).ToList().Where(i => !kept.Contains(i)).ToList();
                 DeleteExternalIds(context, ComicMetadataEntityKind.Team, orphanIds);
+                EntityIdentity.RemoveExtras(context, ComicMetadataEntityKind.Team, orphanIds);
                 foreach (var chunk in orphanIds.Chunk(Chunk)) context.Teams.Where(t => chunk.Contains(t.Id)).ExecuteDelete();
                 return orphanIds.Count;
             }, alwaysPrune: ids is null);
@@ -119,6 +125,7 @@ public static class EntityIndexBulk
                 .Select(a => new Link(a.Id, a.LocationId, a.IssueId, "")).ToList());
         }
 
+        desired = Alias(context, ComicMetadataEntityKind.Location, desired);
         var names = context.Locations.AsNoTracking().Select(l => new { l.Id, l.Name }).ToList().Select(l => (l.Id, l.Name)).ToList();
         return Apply(context, desired, existing, names, ct,
             name => new Location { Name = name }, e => ((Location)e).Id,
@@ -126,8 +133,10 @@ public static class EntityIndexBulk
             rowIds => context.LocationAppearances.Where(a => rowIds.Contains(a.Id)).ExecuteDelete(),
             () =>
             {
-                var orphanIds = context.Locations.Where(l => !l.Appearances.Any() && l.CustomImagePath == null).Select(l => l.Id).ToList();
+                var kept = EntityIdentity.Protected(context, ComicMetadataEntityKind.Location);
+                var orphanIds = context.Locations.Where(l => !l.Appearances.Any() && l.CustomImagePath == null).Select(l => l.Id).ToList().Where(i => !kept.Contains(i)).ToList();
                 DeleteExternalIds(context, ComicMetadataEntityKind.Location, orphanIds);
+                EntityIdentity.RemoveExtras(context, ComicMetadataEntityKind.Location, orphanIds);
                 foreach (var chunk in orphanIds.Chunk(Chunk)) context.Locations.Where(l => chunk.Contains(l.Id)).ExecuteDelete();
                 return orphanIds.Count;
             }, alwaysPrune: ids is null);
@@ -153,6 +162,7 @@ public static class EntityIndexBulk
                 .Select(c => new Link(c.Id, c.CreatorId, c.IssueId, c.Role)).ToList());
         }
 
+        desired = Alias(context, ComicMetadataEntityKind.Creator, desired);
         var names = context.Creators.AsNoTracking().Select(c => new { c.Id, c.Name }).ToList().Select(c => (c.Id, c.Name)).ToList();
         return Apply(context, desired, existing, names, ct,
             name => new Creator { Name = name }, e => ((Creator)e).Id,
@@ -160,11 +170,19 @@ public static class EntityIndexBulk
             rowIds => context.CreatorCredits.Where(c => rowIds.Contains(c.Id)).ExecuteDelete(),
             () =>
             {
-                var orphanIds = context.Creators.Where(c => !c.Credits.Any() && c.CustomImagePath == null).Select(c => c.Id).ToList();
+                var kept = EntityIdentity.Protected(context, ComicMetadataEntityKind.Creator);
+                var orphanIds = context.Creators.Where(c => !c.Credits.Any() && c.CustomImagePath == null).Select(c => c.Id).ToList().Where(i => !kept.Contains(i)).ToList();
                 DeleteExternalIds(context, ComicMetadataEntityKind.Creator, orphanIds);
+                EntityIdentity.RemoveExtras(context, ComicMetadataEntityKind.Creator, orphanIds);
                 foreach (var chunk in orphanIds.Chunk(Chunk)) context.Creators.Where(c => chunk.Contains(c.Id)).ExecuteDelete();
                 return orphanIds.Count;
             }, alwaysPrune: ids is null);
+    }
+
+    private static List<(int IssueId, string Name, string Role)> Alias(PaperbunkrDbContext context, ComicMetadataEntityKind kind, List<(int IssueId, string Name, string Role)> desired)
+    {
+        var map = EntityIdentity.AliasMap(context, kind);
+        return map.Count == 0 ? desired : desired.Select(d => (d.IssueId, map.GetValueOrDefault(d.Name.Trim(), d.Name), d.Role)).ToList();
     }
 
     private static int Apply(

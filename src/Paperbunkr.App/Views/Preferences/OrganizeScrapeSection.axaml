@@ -13,8 +13,6 @@
              x:DataType="vm:OrganizeScrapeSettingsViewModel">
 
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="28,20,0,0">
-        <TextBlock Grid.Row="0" Classes="pbTextHeading" Text="Organize &amp; Scrape" Margin="0,0,0,14" />
-        <pref:SettingsTabStrip Grid.Row="1" Tabs="{Binding Tabs}" AutomationProperties.Name="Organize and Scrape tabs" />
 
         <Panel Grid.Row="2">
 
@@ -23,70 +21,77 @@
                     <TextBlock Text="Right-click comics or a series and choose Scrape to match them and fill in their details. These options control how a scrape behaves."
                                FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
 
-                    <StackPanel Tag="organizeScrape.source">
-                        <TextBlock Classes="settingsGroupCaption" Text="SOURCE" />
-                        <pref:SettingsRow Icon="Link" Title="Scrape from"
-                                           Description="Where scrapes look comics up. Metron is an alternative to ComicVine; its login is managed under Connections. You can switch a single scrape inside the match dialog, and scheduled scrapes always use this one.">
-                            <pref:SettingsRow.SettingsContent>
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <TextBlock Text="Metron not connected" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding !HasMetronLogin}" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                    <controls:SuggestBox IsStrict="True" Width="140" Text="{Binding DefaultProviderText}" Suggestions="{x:Static vm:OrganizeScrapeSettingsViewModel.ProviderNames}"
-                                                         AutomationProperties.Name="Scrape from" AutomationProperties.AutomationId="ScrapeDefaultProvider" />
+                    <pref:SettingsGroup Tag="organizeScrape.source" Step="1" Header="SOURCE">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="18,6,18,12">
+                            <Button Grid.Column="0" Classes="clickCard" Padding="14" Classes.active="{Binding IsProviderMetron}"
+                                    Command="{Binding SelectProviderCommand}" CommandParameter="Metron" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    AutomationProperties.Name="Scrape from Metron" AutomationProperties.AutomationId="ScrapeDefaultProvider">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="pbTextTitle" Text="Metron" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Connected" IsVisible="{Binding HasMetronLogin}" Foreground="{DynamicResource PbSuccessBrush}" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Not connected" IsVisible="{Binding !HasMetronLogin}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                    </Grid>
+                                    <TextBlock Classes="pbTextMeta" Text="Series first, then the issue. 18 requests a minute." TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 </StackPanel>
-                            </pref:SettingsRow.SettingsContent>
-                        </pref:SettingsRow>
-                        <pref:SettingsRow Icon="Link" Title="ComicVine API key"
-                                           Description="Scraping from ComicVine needs your key. It is managed under Connections, with every other key.">
-                            <pref:SettingsRow.SettingsContent>
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <TextBlock Text="Connected" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding HasComicVineKey}" Foreground="{DynamicResource PbSuccessBrush}" />
-                                    <TextBlock Text="Not set" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding !HasComicVineKey}" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                    <Button Classes="ghost" Content="Open Connections" Command="{Binding OpenConnectionsCommand}"
-                                            AutomationProperties.AutomationId="ScrapeOpenConnectionsButton" />
+                            </Button>
+                            <Button Grid.Column="1" Classes="clickCard" Padding="14" Classes.active="{Binding IsProviderComicVine}"
+                                    Command="{Binding SelectProviderCommand}" CommandParameter="ComicVine" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    AutomationProperties.Name="Scrape from ComicVine">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="pbTextTitle" Text="ComicVine" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Key saved" IsVisible="{Binding HasComicVineKey}" Foreground="{DynamicResource PbSuccessBrush}" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Not set" IsVisible="{Binding !HasComicVineKey}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                    </Grid>
+                                    <TextBlock Classes="pbTextMeta" Text="Needs your key. 200 requests an hour." TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 </StackPanel>
-                            </pref:SettingsRow.SettingsContent>
-                        </pref:SettingsRow>
-                    </StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock Classes="pbTextMeta" Margin="18,0,18,8" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}"
+                                   Text="Where scrapes look comics up. You can switch a single scrape inside the match dialog, and scheduled scrapes always use this one." />
+                        <Button Classes="ghost" Margin="12,0,12,12" Content="Open Connections" Command="{Binding OpenConnectionsCommand}" HorizontalAlignment="Left"
+                                AutomationProperties.AutomationId="ScrapeOpenConnectionsButton" />
+                    </pref:SettingsGroup>
 
-                    <StackPanel Tag="organizeScrape.matching">
-                        <TextBlock Classes="settingsGroupCaption" Text="MATCHING" />
+                    <pref:SettingsGroup Tag="organizeScrape.matching" Step="2" Header="MATCHING">
 
-                        <pref:SettingsRow Icon="Checkmark" Title="Choose the best match automatically"
+                        <pref:SettingsRow Tag="row.organize.choose-the-best-match-automatically" Icon="Checkmark" Title="Choose the best match automatically"
                                            Description="Apply the top-scored series without showing the review dialog. Off means you confirm each series. Scheduled scrapes never ask, so they skip anything that isn't clear-cut unless this is on.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding AutoChooseTopMatch}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Choose the best match automatically" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Search" Title="Confirm the issue too"
+                        <pref:SettingsRow Tag="row.organize.confirm-the-issue-too" Icon="Search" Title="Confirm the issue too"
                                            Description="After the series is chosen, show which issue was matched so you can correct it. Off applies whatever the issue number matches.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding ConfirmIssueMatch}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Confirm the matched issue" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Filter" Title="Results considered per comic"
+                        <pref:SettingsRow Tag="row.organize.results-considered-per-comic" Icon="Filter" Title="Results considered per comic"
                                            Description="How many results are scored for each comic. Blank means all.">
                             <pref:SettingsRow.SettingsContent>
                                 <TextBox Text="{Binding MaxSearchResults}" Width="120" AutomationProperties.Name="Maximum search results" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Image" Title="Show the series art"
+                        <pref:SettingsRow Tag="row.organize.show-the-series-art" Icon="Image" Title="Show the series art"
                                            Description="Always show the series/volume cover in the match dialog. Off falls back to that specific issue's own cover instead.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding ForceSeriesArt}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Show the series art" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Image" Title="Show cover thumbnails"
+                        <pref:SettingsRow Tag="row.organize.show-cover-thumbnails" Icon="Image" Title="Show cover thumbnails"
                                            Description="Show cover images in the match and issue dialogs. Off scrapes faster on a slow connection.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding ShowCovers}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Show cover thumbnails" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Shield" Title="How sure before applying"
+                        <pref:SettingsRow Tag="row.organize.how-sure-before-applying" Icon="Shield" Title="How sure before applying"
                                            Description="{Binding StrictnessDescription}">
                             <pref:SettingsRow.SettingsContent>
                                 <controls:SuggestBox IsStrict="True" Width="140" Text="{Binding StrictnessText}" Suggestions="{x:Static vm:OrganizeScrapeSettingsViewModel.StrictnessNames}"
@@ -94,7 +99,7 @@
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Flash" Title="Speed"
+                        <pref:SettingsRow Tag="row.organize.speed" Icon="Flash" Title="Speed"
                                            Description="Balanced and Fast never pause between comics: each source's own rate limit paces the requests, and answers already fetched are reused. Careful keeps ComicRack's pause below.">
                             <pref:SettingsRow.SettingsContent>
                                 <controls:SuggestBox IsStrict="True" Width="140" Text="{Binding SpeedText}" Suggestions="{x:Static vm:OrganizeScrapeSettingsViewModel.SpeedNames}"
@@ -102,39 +107,113 @@
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="ArrowForward" Title="Try ComicVine when Metron finds nothing"
+                        <pref:SettingsRow Tag="row.organize.try-comicvine-when-metron-finds-nothing" Icon="ArrowForward" Title="Try ComicVine when Metron finds nothing"
                                            Description="At the end of a Metron scrape, the comics it found nothing for get one automatic, cover-checked try on ComicVine. Needs a ComicVine key.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding FallBackToComicVine}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Try ComicVine when Metron finds nothing" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Eye" Title="Show the changes before applying"
+                        <pref:SettingsRow Tag="row.organize.show-the-changes-before-applying" Icon="Eye" Title="Show the changes before applying"
                                            Description="When you scrape several comics, every field each match would change is shown at the end, and only the comics you keep are written.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding PreviewChanges}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Show the changes before applying" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="ArrowSync" Title="Fill blanks from ComicVine"
+                        <pref:SettingsRow Tag="row.organize.fill-blanks-from-comicvine" Icon="ArrowSync" Title="Fill blanks from ComicVine"
                                            Description="After a Metron match, fields Metron left empty are filled from the same issue on ComicVine, when Metron knows its ComicVine id. Never replaces a value. Costs one ComicVine request per comic (ComicVine allows 200 an hour), so large batches run slower. Needs a ComicVine key.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding FillBlanksFromComicVine}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Fill blanks from ComicVine" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Clock" Title="Delay between comics (ms)"
+                        <pref:SettingsRow Tag="row.organize.delay-between-comics-ms" Icon="Clock" Title="Delay between comics (ms)"
                                            Description="Careful speed only: a pause before each comic after the first in a batch, on top of the source's own rate limit.">
                             <pref:SettingsRow.SettingsContent>
                                 <TextBox Text="{Binding ScrapeDelayMs}" Width="120" AutomationProperties.Name="Delay between comics in milliseconds" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                    </StackPanel>
+                        <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="18,12">
+                            <StackPanel Spacing="6" AutomationProperties.Name="Strictness, illustrated">
+                                <TextBlock Classes="pbTextOverline" Text="STRICTNESS, ILLUSTRATED" />
+                                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}"
+                                           Text="A sample search for Saga #54 (2012). Sample scores only: your real thresholds come from the setting above." />
+                                <ItemsControl ItemsSource="{Binding StrictnessSamples}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:StrictnessSample">
+                                            <Grid ColumnDefinitions="*,120,90" ColumnSpacing="10" Margin="0,3">
+                                                <TextBlock Grid.Column="0" Classes="pbTextBody" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Score}" Height="6" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding Verdict}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </pref:SettingsGroup>
 
-                    <StackPanel Tag="organizeScrape.automation">
-                        <TextBlock Classes="settingsGroupCaption" Text="AUTOMATION" />
+                    <pref:SettingsGroup Tag="organizeScrape.writing" Step="3" Header="WRITING">
 
-                        <pref:SettingsRow Icon="Search" Title="Scrape all unmatched comics"
+                        <pref:SettingsRow Tag="row.organize.overwrite-existing-values" Icon="Edit" Title="Overwrite existing values"
+                                           Description="Replace a field that already has a value with the source's. Off only fills in what is empty.">
+                            <pref:SettingsRow.SettingsContent>
+                                <ToggleSwitch IsChecked="{Binding OverwriteExisting}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Overwrite existing values" />
+                            </pref:SettingsRow.SettingsContent>
+                        </pref:SettingsRow>
+
+                        <pref:SettingsRow Tag="row.organize.never-blank-a-field" Icon="Delete" Title="Never blank a field"
+                                           Description="Don't replace an existing value with an empty one when the source has nothing for that field.">
+                            <pref:SettingsRow.SettingsContent>
+                                <ToggleSwitch IsChecked="{Binding IgnoreBlankValues}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Never blank a field" />
+                            </pref:SettingsRow.SettingsContent>
+                        </pref:SettingsRow>
+
+                        <pref:SettingsRow Tag="row.organize.resolve-imprints-to-their-parent-publisher" Icon="Edit" Title="Resolve imprints to their parent publisher"
+                                           Description="Recognized imprints (Vertigo, Marvel Max, ...) write their parent publisher to Publisher and the imprint name to Imprint. Off writes the source's raw publisher straight to Publisher instead.">
+                            <pref:SettingsRow.SettingsContent>
+                                <ToggleSwitch IsChecked="{Binding ConvertImprints}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Resolve imprints to their parent publisher" />
+                            </pref:SettingsRow.SettingsContent>
+                        </pref:SettingsRow>
+
+                        <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="18,12">
+                            <StackPanel Spacing="8" Tag="organizeScrape.fieldSources">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Classes="pbTextBody" Text="Fields" FontWeight="SemiBold" />
+                                        <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}"
+                                                   Text="Tick a field to fill it in. Pick which source wins when Metron and ComicVine both know it; Matched source keeps whatever the match came from. The other source's copy is found through the id they share and costs one request per comic (ComicVine allows 200 an hour)." />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="ghost sm" Content="All" Command="{Binding EnableAllFieldsCommand}" VerticalAlignment="Top" />
+                                    <Button Grid.Column="2" Classes="ghost sm" Content="None" Command="{Binding DisableAllFieldsCommand}" VerticalAlignment="Top" />
+                                    <Button Grid.Column="3" Classes="ghost sm" Content="Reset sources" Command="{Binding ResetFieldSourcesCommand}" VerticalAlignment="Top"
+                                            ToolTip.Tip="Every field back to Matched source" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding FieldRows}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ScrapeFieldRow">
+                                            <Grid ColumnDefinitions="*,Auto" Width="330" Margin="0,0,10,2">
+                                                <CheckBox Grid.Column="0" Content="{Binding Name}" IsChecked="{Binding Toggle.IsEnabled}" />
+                                                <controls:SuggestBox Grid.Column="1" IsStrict="True" Width="140" IsVisible="{Binding HasSource}" Text="{Binding Source.ChoiceText}"
+                                                                     Suggestions="{x:Static vm:FieldSourceChoice.Choices}"
+                                                                     AutomationProperties.Name="{Binding Name, StringFormat='Source for {0}'}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </pref:SettingsGroup>
+
+                    <pref:SettingsGroup Tag="organizeScrape.automation" Step="4" Header="AUTOMATION">
+
+                        <pref:SettingsRow Tag="row.organize.scrape-all-unmatched-comics" Icon="Search" Title="Scrape all unmatched comics"
                                            Description="Every comic that has never been matched, in the background without asking. What it can't confirm waits in the review list below. A long run can be cancelled and resumed.">
                             <pref:SettingsRow.SettingsContent>
                                 <Button Classes="secondary" Content="Scrape all unmatched" Command="{Binding ScrapeAllUnmatchedCommand}"
@@ -142,14 +221,14 @@
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="ArrowDownload" Title="Scrape new comics automatically"
+                        <pref:SettingsRow Tag="row.organize.scrape-new-comics-automatically" Icon="ArrowDownload" Title="Scrape new comics automatically"
                                            Description="Comics a library scan adds are matched in the background from Metron. Clear matches apply; the rest wait for review. Never slows the scan down. Needs Metron.">
                             <pref:SettingsRow.SettingsContent>
                                 <ToggleSwitch IsChecked="{Binding ScrapeNewFiles}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Scrape new comics automatically" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="ArrowClockwise" Title="Unfinished scrape" IsVisible="{Binding HasUnfinishedScrape}"
+                        <pref:SettingsRow Tag="row.organize.unfinished-scrape" Icon="ArrowClockwise" Title="Unfinished scrape" IsVisible="{Binding HasUnfinishedScrape}"
                                            Description="{Binding UnfinishedScrapeText}">
                             <pref:SettingsRow.SettingsContent>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -159,7 +238,7 @@
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Eye" Title="Waiting for review"
+                        <pref:SettingsRow Tag="row.organize.waiting-for-review" Icon="Eye" Title="Waiting for review"
                                            Description="Comics an unattended scrape couldn't match with confidence. Review them a series at a time.">
                             <pref:SettingsRow.SettingsContent>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -171,7 +250,7 @@
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="History" Title="Undo the last scrape" IsVisible="{Binding CanUndoLastScrape}"
+                        <pref:SettingsRow Tag="row.organize.undo-the-last-scrape" Icon="History" Title="Undo the last scrape" IsVisible="{Binding CanUndoLastScrape}"
                                            Description="{Binding LastScrapeText}">
                             <pref:SettingsRow.SettingsContent>
                                 <Button Classes="secondary" Content="Undo" Command="{Binding UndoLastScrapeCommand}"
@@ -180,7 +259,7 @@
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Database" Title="Saved source answers"
+                        <pref:SettingsRow Tag="row.organize.saved-source-answers" Icon="Database" Title="Saved source answers"
                                            Description="{Binding ProviderCacheSummary}">
                             <pref:SettingsRow.SettingsContent>
                                 <Button Classes="ghost" Content="Refresh provider data" Command="{Binding RefreshProviderDataCommand}"
@@ -188,91 +267,22 @@
                                         AutomationProperties.AutomationId="RefreshProviderData" />
                             </pref:SettingsRow.SettingsContent>
                         </pref:SettingsRow>
-                    </StackPanel>
+                    </pref:SettingsGroup>
 
-                    <StackPanel Tag="organizeScrape.writing">
-                        <TextBlock Classes="settingsGroupCaption" Text="WRITING" />
 
-                        <pref:SettingsRow Icon="Edit" Title="Overwrite existing values"
-                                           Description="Replace a field that already has a value with the source's. Off only fills in what is empty.">
-                            <pref:SettingsRow.SettingsContent>
-                                <ToggleSwitch IsChecked="{Binding OverwriteExisting}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Overwrite existing values" />
-                            </pref:SettingsRow.SettingsContent>
-                        </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Delete" Title="Never blank a field"
-                                           Description="Don't replace an existing value with an empty one when the source has nothing for that field.">
-                            <pref:SettingsRow.SettingsContent>
-                                <ToggleSwitch IsChecked="{Binding IgnoreBlankValues}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Never blank a field" />
-                            </pref:SettingsRow.SettingsContent>
-                        </pref:SettingsRow>
 
-                        <pref:SettingsRow Icon="Edit" Title="Resolve imprints to their parent publisher"
-                                           Description="Recognized imprints (Vertigo, Marvel Max, ...) write their parent publisher to Publisher and the imprint name to Imprint. Off writes the source's raw publisher straight to Publisher instead.">
-                            <pref:SettingsRow.SettingsContent>
-                                <ToggleSwitch IsChecked="{Binding ConvertImprints}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Resolve imprints to their parent publisher" />
-                            </pref:SettingsRow.SettingsContent>
-                        </pref:SettingsRow>
-
-                        <StackPanel Spacing="8" Margin="0,8,0,0">
-                            <TextBlock Text="Fields to fill in" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Classes="ghost" Content="All" Command="{Binding EnableAllFieldsCommand}" />
-                                <Button Classes="ghost" Content="None" Command="{Binding DisableAllFieldsCommand}" />
-                            </StackPanel>
-                            <ItemsControl ItemsSource="{Binding FieldToggles}" MaxWidth="640" HorizontalAlignment="Left">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ScrapeFieldToggle">
-                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsEnabled}" Width="200" Margin="0,0,8,2" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel Tag="organizeScrape.fieldSources" Spacing="8">
-                        <TextBlock Classes="settingsGroupCaption" Text="WHICH SOURCE WINS" />
-                        <Grid ColumnDefinitions="*,Auto" MaxWidth="640" HorizontalAlignment="Left">
-                            <TextBlock Grid.Column="0" Classes="pbTextMeta" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                                       Text="For each field, the source whose value is kept when Metron and ComicVine both know it. The other source's copy of the same issue is found through the id they share; it costs one request to that source per comic (ComicVine allows 200 an hour). &quot;Matched source&quot; keeps whatever the match came from." />
-                            <Button Grid.Column="1" Classes="ghost" Content="Reset" Command="{Binding ResetFieldSourcesCommand}" VerticalAlignment="Top" Margin="12,0,0,0"
-                                    ToolTip.Tip="Every field back to Matched source" />
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding FieldSources}" MaxWidth="640" HorizontalAlignment="Left">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:FieldSourceChoice">
-                                    <Grid ColumnDefinitions="*,Auto" Width="312" Margin="0,0,8,4">
-                                        <TextBlock Grid.Column="0" Classes="pbTextBody" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                                        <controls:SuggestBox Grid.Column="1" IsStrict="True" Width="148" Text="{Binding ChoiceText}"
-                                                             Suggestions="{x:Static vm:FieldSourceChoice.Choices}"
-                                                             AutomationProperties.Name="{Binding Name, StringFormat='Source for {0}'}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
 
             <ScrollViewer IsVisible="{Binding Tabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=filters}">
                 <StackPanel Margin="0,16,28,24" Spacing="20">
 
-                    <StackPanel Tag="organizeScrape.filters" Spacing="10">
-                        <TextBlock Classes="settingsGroupCaption" Text="IGNORE RULES" />
-                        <TextBlock Text="Drop unlikely results before they are scored (CE's advanced scraper settings). These apply to whichever source a scrape runs on."
+                    <pref:SettingsGroup Tag="organizeScrape.filters" Header="IGNORE RULES">
+                        <TextBlock Margin="18,6" Text="Drop unlikely results before they are scored (CE's advanced scraper settings). These apply to whichever source a scrape runs on."
                                    FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
 
-                        <StackPanel Orientation="Horizontal" Spacing="12">
+                        <StackPanel Margin="18,6" Orientation="Horizontal" Spacing="12">
                             <StackPanel Spacing="4">
                                 <TextBlock Text="Ignore volumes before year" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
                                 <TextBox Text="{Binding IgnoreBeforeYear}" Width="150" AutomationProperties.Name="Ignore volumes before year" />
@@ -287,72 +297,55 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Ignored publishers (one per line)" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBox Text="{Binding IgnoredPublishers}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" AutomationProperties.Name="Ignored publishers" />
+                        <StackPanel Margin="18,6" Spacing="4">
+                            <TextBlock Text="Ignored publishers" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
+                            <pref:ChipListEditor Text="{Binding IgnoredPublishers, Mode=TwoWay}" AutomationProperties.Name="Ignored publishers" />
                         </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Words to leave out of searches (one per line)" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBox Text="{Binding IgnoredSearchTerms}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" AutomationProperties.Name="Ignored search words" />
+                        <StackPanel Margin="18,6" Spacing="4">
+                            <TextBlock Text="Words to leave out of searches" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
+                            <pref:ChipListEditor Text="{Binding IgnoredSearchTerms, Mode=TwoWay}" AutomationProperties.Name="Ignored search words" />
                         </StackPanel>
-                    </StackPanel>
+                    </pref:SettingsGroup>
 
-                    <StackPanel Tag="organizeScrape.names" Spacing="10">
-                        <TextBlock Classes="settingsGroupCaption" Text="NAME MAPPING" />
-                        <TextBlock Text="Rewrite publisher names as they are written. Imprint mapping runs first, then aliases."
+                    <pref:SettingsGroup Tag="organizeScrape.names" Header="NAME MAPPING">
+                        <TextBlock Margin="18,6" Text="Rewrite publisher names as they are written. Imprint mapping runs first, then aliases."
                                    FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
-                        <StackPanel Spacing="4">
+                        <StackPanel Margin="18,6" Spacing="4">
                             <TextBlock Text="Imprint to parent publisher (Imprint --> Publisher, one per line)" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
                             <TextBox Text="{Binding ImprintOverrides}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" AutomationProperties.Name="Imprint overrides" />
                         </StackPanel>
-                        <StackPanel Spacing="4">
+                        <StackPanel Margin="18,6" Spacing="4">
                             <TextBlock Text="Publisher aliases (Publisher --> Alias, one per line)" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
                             <TextBox Text="{Binding PublisherAliases}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" AutomationProperties.Name="Publisher aliases" />
                         </StackPanel>
-                    </StackPanel>
+                    </pref:SettingsGroup>
 
-                    <StackPanel Tag="organizeScrape.scanCredits" Spacing="10">
-                        <TextBlock Classes="settingsGroupCaption" Text="SCANNER CREDITS" />
-                        <TextBlock Text="Right-click comics and choose Find scanner from file name to copy the scan or release group out of a name such as “Saga 054 (2018) (Digital) (Zone-Empire)” into Scan Information. Common group names and the words that are never a scanner (Digital, c2c, of 4, a year, a language) are built in; add your own here."
+                    <pref:SettingsGroup Tag="organizeScrape.scanCredits" Header="SCANNER CREDITS">
+                        <TextBlock Margin="18,6" Text="Right-click comics and choose Find scanner from file name to copy the scan or release group out of a name such as “Saga 054 (2018) (Digital) (Zone-Empire)” into Scan Information. Common group names and the words that are never a scanner (Digital, c2c, of 4, a year, a language) are built in; add your own here."
                                    FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="More scanner names (one per line)" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBox Text="{Binding ScannerNames}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" AutomationProperties.Name="More scanner names" />
+                        <StackPanel Margin="18,6" Spacing="4">
+                            <TextBlock Text="More scanner names" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
+                            <pref:ChipListEditor Text="{Binding ScannerNames, Mode=TwoWay}" AutomationProperties.Name="More scanner names" />
                         </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="More words that are never a scanner (one per line)" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
-                            <TextBox Text="{Binding ScanIgnoredWords}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" AutomationProperties.Name="Words that are never a scanner" />
+                        <StackPanel Margin="18,6" Spacing="4">
+                            <TextBlock Text="More words that are never a scanner" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
+                            <pref:ChipListEditor Text="{Binding ScanIgnoredWords, Mode=TwoWay}" AutomationProperties.Name="Words that are never a scanner" />
                         </StackPanel>
-                    </StackPanel>
+                    </pref:SettingsGroup>
                 </StackPanel>
             </ScrollViewer>
 
             <ScrollViewer IsVisible="{Binding Tabs.SelectedKey, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=organize}">
                 <StackPanel Margin="0,16,28,40" Spacing="20">
-                    <StackPanel Tag="organizeScrape.profiles" Spacing="10" IsVisible="{Binding Profiles, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <TextBlock Classes="settingsGroupCaption" Text="ORGANIZER PROFILES" />
-                        <TextBlock Text="Right-click comics or a series and choose Organize to move or copy files into folders named by a profile's templates. Every move can be undone."
+                    <pref:SettingsGroup Tag="organizeScrape.profiles" IsVisible="{Binding Profiles, Converter={x:Static ObjectConverters.IsNotNull}}" Header="ORGANIZER PROFILES">
+                        <TextBlock Margin="18,6" Text="Right-click comics or a series and choose Organize to move or copy files into folders named by a profile's templates. Every move can be undone."
                                    FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
                         <scraper:ProfileManagerView DataContext="{Binding Profiles}" />
-                    </StackPanel>
+                    </pref:SettingsGroup>
                 </StackPanel>
             </ScrollViewer>
         </Panel>
 
-        <Border Grid.Row="3" IsVisible="{Binding IsSaveFooterVisible}" Margin="0,0,28,0" Padding="0,10,0,14"
-                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <Button Classes="primary" Command="{Binding SaveCommand}" VerticalAlignment="Center" AutomationProperties.AutomationId="ScrapeSaveButton">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <fi:SymbolIcon Symbol="Save" FontSize="{StaticResource PbIconSizeXs}" />
-                        <TextBlock Text="Save" />
-                    </StackPanel>
-                </Button>
-                <TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasErrorStatus}" FontSize="12" TextWrapping="Wrap" MaxWidth="520" VerticalAlignment="Center"
-                           Foreground="{DynamicResource PbDangerBrush}" AutomationProperties.LiveSetting="Polite" />
-                <TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasInfoStatus}" FontSize="12" TextWrapping="Wrap" MaxWidth="520" VerticalAlignment="Center"
-                           Foreground="{DynamicResource PbSuccessBrush}" AutomationProperties.LiveSetting="Polite" />
-            </StackPanel>
-        </Border>
+        <pref:SaveBar Grid.Row="3" IsVisible="{Binding IsSaveFooterVisible}" />
     </Grid>
 </UserControl>

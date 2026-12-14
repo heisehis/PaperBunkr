@@ -45,7 +45,7 @@
     <Style Selector="Border.countPill > TextBlock">
         <Setter Property="FontSize" Value="10" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.countPill.destructive">

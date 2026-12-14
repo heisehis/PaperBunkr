@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Paperbunkr.App.Scraper"
+             mc:Ignorable="d" d:DesignWidth="460" d:DesignHeight="320"
+             x:Class="Paperbunkr.App.Scraper.OrganizeResultDialogView"
+             x:DataType="vm:OrganizeResultDialogViewModel">
+
+    <StackPanel Spacing="14" Width="420">
+        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+            <Border Grid.Column="0" Classes="card" Padding="10">
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="pbTextHeading" Text="{Binding Done}" />
+                    <TextBlock Classes="pbTextMeta" Text="done" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="card" Padding="10">
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="pbTextHeading" Text="{Binding InPlace}" />
+                    <TextBlock Classes="pbTextMeta" Text="in place" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="card" Padding="10">
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="pbTextHeading" Text="{Binding Skipped}" />
+                    <TextBlock Classes="pbTextMeta" Text="skipped" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Classes="card" Padding="10">
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="pbTextHeading" Text="{Binding Failed}" Foreground="{DynamicResource PbDangerBrush}" IsVisible="{Binding HasFailures}" />
+                    <TextBlock Classes="pbTextHeading" Text="{Binding Failed}" IsVisible="{Binding !HasFailures}" />
+                    <TextBlock Classes="pbTextMeta" Text="failed" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <StackPanel Spacing="4" IsVisible="{Binding HasFailures}">
+            <TextBlock Classes="fieldLabel" Text="WHY SOME FAILED" Foreground="{DynamicResource PbDangerBrush}" />
+            <ItemsControl ItemsSource="{Binding FailureLines}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="pbTextMeta" Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <TextBlock Classes="pbTextMeta" Text="{Binding UndoStatus}" TextWrapping="Wrap" IsVisible="{Binding Undone}" />
+
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Classes="secondary" Content="Undo this run" Command="{Binding UndoRunCommand}" IsVisible="{Binding CanUndo}" IsEnabled="{Binding !Undone}" />
+            <Button Classes="primary" Content="Done" Command="{Binding CloseCommand}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -325,7 +325,10 @@ public partial class ReadingListPageViewModel
         LoadSuggestedMatches(row);
     }
 
-    public sealed record SuggestedMatch(int IssueId, string Label, string Reason);
+    public sealed record SuggestedMatch(int IssueId, string Label, string Reason)
+    {
+        public string CoverKey => Paperbunkr.App.Services.CoverFingerprint.Stem(IssueId, null, null);
+    }
 
     public ObservableCollection<SuggestedMatch> SuggestedMatches { get; } = new();
 

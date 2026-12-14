@@ -57,6 +57,8 @@ public sealed partial class ScrapePreviewRow : ObservableObject
 
     public IReadOnlyList<ScrapePreviewFieldRow> Fields { get; }
 
+    public string CoverKey => Proposal.IssueId.ToString();
+
     public string BookLabel => Proposal.BookLabel;
 
     public string MatchText => $"{ComicProviderFactory.DisplayName(Proposal.Provider)} · {Proposal.Volume.Name}{(Proposal.Volume.StartYear is { Length: > 0 } y ? $" ({y})" : "")}"

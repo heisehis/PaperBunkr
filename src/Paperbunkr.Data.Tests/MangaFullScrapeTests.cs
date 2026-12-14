@@ -76,7 +76,7 @@ public class MangaFullScrapeTests : IDisposable
         Assert.Equal(IssueTagWeight.Core, tags.Single(t => t.Name == "Action").Weight);
         Assert.True(tags.Single(t => t.Name == "Action").IsGenre);
         Assert.Equal(IssueTagWeight.Defining, tags.Single(t => t.Name == "Gangs").Weight);
-        Assert.Equal("Activities", tags.Single(t => t.Name == "Gangs").Category);
+        Assert.Equal("Activities > Crimes > Organized Crime", tags.Single(t => t.Name == "Gangs").Category);
         Assert.Equal(IssueTagWeight.Incidental, tags.Single(t => t.Name == "Slavery").Weight);
         Assert.Equal(IssueTagWeight.Unset, tags.Single(t => t.Name == "Smoking").Weight);
         Assert.True(tags.Single(t => t.Name == "Yandere").IsSpoiler);

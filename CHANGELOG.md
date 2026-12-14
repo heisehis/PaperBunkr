@@ -5,12 +5,106 @@ All notable changes to Paperbunkr are documented here. Format follows
 
 ## [Unreleased]
 
+### Themes and shell
+
+- Themes can now change more than colour: a `personality` block (schema 3) sets the nav rail (left or a top strip with labels), dialog frame, focus ring style, progress bar form, motion speed, one static ambient texture (halftone, scanlines, grid, grain, dots or letter rain) and more. Newsprint, Arcade, Blueprint, Matrix, Screentone, Kraft and eleven other themes use it.
+- Progress bars, rings and the status bar line now share one progress colour (the Longbox gold) that a theme can change.
+- The window has a minimum size of 1024 x 640, an optional themed title bar (Preferences > General), a progress line along the status bar while a job runs, a progress ring on the activity chip, and a dot on Wanted when new releases are waiting. The empty sidebar is gone; Sidebar style now styles the rail's active item.
+- Toasts pause while you hover them, extra toasts collapse into "+N more", and toasts wait while a reader is open (errors still show; Preferences > General).
+- F1 opens a shortcut sheet for the current screen. Context menus and some tooltips show your current keys.
+- The splash has its own effect per theme (Matrix gets letter rain). The crash and database recovery windows use a fixed brand palette. Welcome has a Pick a look row. The tray menu shows what Paperbunkr is doing and has Scan library now, and while hidden in the tray a Windows notification appears for errors and warnings (Preferences > General). Ctrl+K opens Quick open on screens without their own command box.
+- The organize file-conflict window shows both files side by side with size, pages, date and format and says which is larger; the profile picker and organize preview use cards; Quick rate has bigger stars.
+
+### Preferences
+
+- One header row: the section's tabs sit beside the title with a sliding underline, and a "Needs you" strip lists Library Health items to review, a connection that needs attention, plugin restarts and an available update.
+- Sections are grouped You, Library, Connect and App. Settings are cards with numbered steps where order matters. Every setting can be found by name in the search box.
+- Library has four tabs: Folders, Health, Scanning and Virtual tags. Library Health is one inbox: a list of every check with its count, and the rows and bulk actions of the one you pick.
+- Connections is a hub grouped by what each service does, with what it powers, when it was last checked and its rate limit; setting one up opens a side drawer.
+- Scrape is a four-step pipeline (Source, Matching, Writing, Automation) with a strictness illustration and one table for which fields to fill and which source wins. The ignore, name and scanner lists are chip inputs.
+- Reader, Covers & Detail, and Home & Interface show a live preview beside the settings: the real tap zones, the real image adjustment, page fit and spread, the toolbar, the night tint, cover cosmetics.
+- Acquisition and Organize & scrape show one "unsaved changes" bar with Discard and Save.
+- Removed: Sidebar selection and Collection row density (the sidebars they styled are gone). "Keyboard shortcuts" and "Organize & scrape" use sentence case.
+
+### Home
+
+- One header row with the bold greeting, a line of what is new this week, refresh, Customise and the search bubble. The cover-wall banner, wordmark and 7-second rotation are gone.
+- Today's picks is a longbox of up to seven books, each saying why it is there (almost done, next in a list, new arrival, because you read, wildcard). Not today puts one back until tomorrow, with Undo.
+- Just arrived groups new comics and books by day, and every shelf tile shows Read and a menu on hover. The pull list shows whether each release is in your library, wanted or only followed.
+- Because you read is one row with a switcher between the series you opened. Customise opens on Home with a live map of the page; Continue reading, Up next and Needs attention start switched off.
+
+### Reading Lists
+
+- The wall opens on a resume stage, with filters for Reading, Not started and Finished, a View menu for sorting, and a menu that lists every tag.
+- A list's page shows every issue in order as a strip of covers (the Run); hover to see a cover, click to jump to it. A named chip row replaces the cover rail.
+- Clicking an issue peeks it; the selection bar floats; warnings fold into one "things to check" line.
+- Manage and Export are grouped panels. A list's page can now delete it, move it to a folder and duplicate it, and removing issues or deleting a list can be undone.
+- Unlinking a story event asks first. Add issues, Compare and matching show covers.
+- Review is now "Match missing entries", with status counts and cover choices (J and K, 1 to 9).
+- New keys: E edit order, A add issues, V path or covers, U jump to up next, [ and ] previous and next list, F2 rename.
+
+### Insights
+
+- Redesigned with one header row, the tab's own controls beside the tabs, and Ctrl+K for the command box.
+- Today leads with a shelf of days: one spine per day. Click one, or a square on the activity heatmap, to see what you read.
+- Collection health shows each run as slots with the gaps marked, and can add missing issues of a tracked series to Wanted.
+- All charts are redrawn in one style with a tooltip on every mark.
+- History is a timeline with milestones beside it, and removing or clearing can be undone.
+- Recap is available all of December, with a live poster preview and a full-screen "Play my year".
+- New keys: 1-4 switch tabs, [ and ] move between Trends sections, G adds a goal, / searches history.
+
+### Comic reader
+
+- New toolbar: issue title and reading order on top; mode, fit and zoom, a page scrubber that fans out real pages, and issue and page
+  buttons along the bottom.
+- One side panel (View, Image, Notes, Info) that moves the page aside, replacing the Reader Tools drawer and the Info panel.
+- All pages view, zoom mini-map, hold to compare, a finish screen with the next cover and star rating, and a shortcut list.
+- New keys: B bookmarks the page, T shows all pages, S opens settings, ? lists shortcuts.
+- Background, margin and frame can be changed while reading; they last for the visit unless saved to a profile.
+- The compare-copies screen is restyled to match.
+
+### Character pages and the cast
+
+- A new Cast screen in the rail lists every character, team, creator and location, with pins, search and sorting; Ctrl+K finds them too.
+- Character, team, creator, location and publisher pages are redesigned around a collector card that tilts and flips to show the facts.
+- A story timeline walks every appearance by year and marks the issues you don't have. "Not on shelf" lists them from Metron and adds
+  them to Wanted one at a time or in batches.
+- A connections web shows who appears with whom and what you share.
+- Facts come from Metron (creators, teams, debut); with a ComicVine key also real name, powers, origin, allies and enemies.
+- Edit details, merge duplicates (and unmerge), remove a wrong character from an issue with Undo, and an optional spoiler-safe bio.
+
+### Series pages (comic and manga)
+
+- New stage with the cover, progress ring, tracker numbers and "Mark all read" with Undo.
+- Credits, genres, characters, teams and places sit under it as chips with pictures. Expanding shows weighted tags in categories, with a
+  weight filter and blurred spoilers.
+- Issue covers show what is next up and offer Read and More on hover; ticking covers opens a selection bar.
+- Manga chapters are grouped into volume blocks with a cover and progress.
+- Metadata sources and trackers have their own Sources tab.
+- New keys (R, M, X, E, V, 1 to 7) and this series' issues and commands in Ctrl+K.
+- Fixed: the resume button could point at an issue you had already finished.
+- MangaBaka refresh now keeps a tag's full category and marks spoiler tags.
+
+### Changed
+
+- **Continuity has a new screen.** The Cast now lives inside it (Continuities | Events | Cast) instead of on its own
+  rail item. The sidebar is gone: events and continuities sit in a rail
+  above the page with an overview wall. Each event shows its reading order as a **Weave** (one strand per series, one thread through
+  the issues, scrubbable and replayable) and as Beats, Covers or Rows; continuities show their series along the years. Issues can be
+  dragged to reorder, missing ones added to Wanted from the order, events pinned, and a deleted event or continuity brought back with
+  Undo. The map keeps its four views behind a one-row toolbar.
+- **Smart Lists has a new screen.** Lists sit in a rail above the results with an All lists overview; each rule reads as a
+  sentence you can click, with a side panel for groups; changes stay a draft until you save them; results show covers with
+  series names and the Library's actions; lists can be renamed and pinned, and a deleted list can be brought back with Undo.
+
 ### Added
 
-- **OPDS for comics (services only, no screens yet).** Comics (CBZ, CBR, CB7) can be downloaded from an OPDS
+- **OPDS for comics.** Comics (CBZ, CBR, CB7) can be downloaded from an OPDS
   catalog such as Komga, Kavita or Calibre-Web into the comic library; one download queue for books and comics
   that survives a restart, resumes half-finished files and retries failures; and page streaming (OPDS-PSE) with
-  reading progress saved locally and, for Komga, on the server. The screens for these come in a later change.
+  reading progress saved locally and, for Komga, on the server. The Catalogs dialog adds downloads to the queue
+  and has "Download all"; Wanted > Queue shows catalog downloads with pause, retry and cancel. There is no screen
+  for page streaming yet.
 
 ## [0.8.4-beta] - 2026-11-12
 

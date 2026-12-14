@@ -16,6 +16,8 @@ namespace Paperbunkr.App.ViewModels;
 
 public sealed record CoverPickerCandidate(int IssueId, string Label)
 {
+    public bool IsCurrent { get; init; }
+
     public string SourceKey => IssueId.ToString();
 }
 
@@ -125,6 +127,14 @@ public partial class CoverPickerViewModel : ViewModelBase
     public bool HasExternalProviderTab { get; }
 
     public bool IsSeriesTarget => _targetSeriesId is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreview))]
+    private string? _previewKey;
+
+    public bool HasPreview => !string.IsNullOrEmpty(PreviewKey);
+
+    public void Preview(CoverPickerCandidate? candidate) => PreviewKey = candidate?.SourceKey;
 
     [ObservableProperty]
     private bool _isLoadingExternalProviderCandidates;

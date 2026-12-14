@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.dune",
   "name": "Dune",
   "base": {
@@ -14,6 +14,34 @@
       },
       "display": {
         "family": "Palatino Linotype"
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "ruled",
+        "stage": "drawing",
+        "dialog": "titleblock"
+      },
+      "cover": {
+        "frame": "dashed-marks"
+      },
+      "grid": {
+        "columns": 6
+      },
+      "icon": {
+        "weight": 1.25
+      },
+      "motion": {
+        "character": "draw"
+      },
+      "ambient": {
+        "kind": "dust"
+      },
+      "ring": {
+        "style": "outline"
+      },
+      "progress": {
+        "form": "thick"
       }
     }
   },
@@ -123,6 +151,34 @@
       "components": {
         "button.primary": {
           "foreground": "#2A1608"
+        }
+      },
+      "personality": {
+        "chrome": {
+          "header": "ruled",
+          "stage": "drawing",
+          "dialog": "titleblock"
+        },
+        "cover": {
+          "frame": "dashed-marks"
+        },
+        "grid": {
+          "columns": 6
+        },
+        "icon": {
+          "weight": 1.25
+        },
+        "motion": {
+          "character": "draw"
+        },
+        "ambient": {
+          "kind": "grain"
+        },
+        "ring": {
+          "style": "outline"
+        },
+        "progress": {
+          "form": "thick"
         }
       }
     }

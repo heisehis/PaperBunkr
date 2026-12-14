@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -15,6 +16,34 @@
         <Style Selector="Button.clickCard">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Border.galleryFan">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="72" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+            <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.galleryFan.back">
+            <Setter Property="RenderTransform" Value="translate(-6px, 0px) rotate(-8deg)" />
+        </Style>
+        <Style Selector="Border.galleryFan.middle">
+            <Setter Property="RenderTransform" Value="translate(6px, 0px) rotate(7deg)" />
+        </Style>
+        <Style Selector="Border.galleryFan.front">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <Style Selector="Button.clickCard:pointerover Border.galleryFan.back">
+            <Setter Property="RenderTransform" Value="translate(-12px, 0px) rotate(-16deg)" />
+        </Style>
+        <Style Selector="Button.clickCard:pointerover Border.galleryFan.middle">
+            <Setter Property="RenderTransform" Value="translate(12px, 0px) rotate(15deg)" />
         </Style>
     </UserControl.Styles>
 
@@ -41,12 +70,25 @@
                                     Command="{Binding $parent[ItemsControl].((vm:SmartTemplateGalleryViewModel)DataContext).SelectCardCommand}"
                                     CommandParameter="{Binding}" DoubleTapped="OnCardDoubleTapped"
                                     AutomationProperties.Name="{Binding Name}">
-                                <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
+                                <Panel Grid.Column="0" Width="64" Height="80" VerticalAlignment="Center" Margin="8,0,0,0">
+                                    <Border Classes="galleryFan back" IsVisible="{Binding BackCover, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <views:SmartCover DataContext="{Binding BackCover}" />
+                                    </Border>
+                                    <Border Classes="galleryFan middle" IsVisible="{Binding MiddleCover, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <views:SmartCover DataContext="{Binding MiddleCover}" />
+                                    </Border>
+                                    <Border Classes="galleryFan front" IsVisible="{Binding FrontCover, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <views:SmartCover DataContext="{Binding FrontCover}" />
+                                    </Border>
+                                </Panel>
+                                <StackPanel Grid.Column="1" Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsBlank}" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="pbTextCaption" Text="{Binding MatchLabel}" Foreground="{DynamicResource PbAccentTextBrush}" IsVisible="{Binding HasMatchCount}" />
                                     <ItemsControl ItemsSource="{Binding Chips}" IsVisible="{Binding !IsBlank}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
@@ -58,12 +100,16 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
+                                </Grid>
                             </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
             </Grid>
+            <controls:DialogCard.FooterStart>
+                <Button Classes="secondary" Content="Import from ComicRack (.cbl)" Click="OnImportClick" AutomationProperties.AutomationId="SmartTemplateGalleryImportButton" />
+            </controls:DialogCard.FooterStart>
             <controls:DialogCard.Footer>
                 <StackPanel>
                     <Button Classes="ghost" Content="Cancel" Command="{Binding CloseCommand}" AutomationProperties.AutomationId="SmartTemplateGalleryCancelButton" />

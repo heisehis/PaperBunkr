@@ -1,7 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Paperbunkr.App.Theming.Motion;
 using Avalonia.Media;
 using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
@@ -45,11 +50,112 @@ public sealed class TileCosmeticsOverlay : Control
     {
         base.OnAttachedToVisualTree(e);
         CosmeticThumbnailSettings.OverlaySettingsChanged += InvalidateVisual;
+        _cover = this.FindAncestorOfType<Border>() is { } border && border.Classes.Contains("cover") ? border : null;
+        if (_cover is not null)
+        {
+            _cover.PointerMoved += OnCoverPointerMoved;
+            _cover.PointerExited += OnCoverPointerExited;
+        }
     }
+
+    private const double TiltDegrees = 24;
+    private const double HoverScale = 1.07;
+    private const double HoverLift = -8;
+
+    private Border? _cover;
+    private Point? _light;
+
+    internal bool IsTilted => _light is not null;
+
+    private void OnCoverPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_cover is null || _cover.Bounds.Width <= 0 || _cover.Bounds.Height <= 0 || !MotionPolicy.AllowsMotion(MotionRole.Hover))
+        {
+            return;
+        }
+
+        var point = e.GetPosition(this);
+        double x = Math.Clamp(point.X / Math.Max(1, Bounds.Width), 0, 1);
+        double y = Math.Clamp(point.Y / Math.Max(1, Bounds.Height), 0, 1);
+        _cover.Transitions = new Transitions();
+        _cover.RenderTransform = new TransformGroup
+        {
+            Children =
+            {
+                new ScaleTransform(HoverScale, HoverScale),
+                new Rotate3DTransform { AngleX = (0.5 - y) * TiltDegrees, AngleY = (x - 0.5) * TiltDegrees, Depth = 420 },
+                new TranslateTransform(0, HoverLift),
+            },
+        };
+
+        _light = new Point(x, y);
+        Raise(true);
+        InvalidateVisual();
+    }
+
+    private Control? _raised;
+
+    private void Raise(bool raised)
+    {
+        if (!raised)
+        {
+            if (_raised is not null)
+            {
+                _raised.ZIndex = 0;
+                _raised = null;
+            }
+
+            return;
+        }
+
+        _raised ??= this.GetVisualAncestors().OfType<Control>().FirstOrDefault(c => c.GetVisualParent() is Panel panel
+            && panel.GetVisualParent() is Avalonia.Controls.Presenters.ItemsPresenter);
+        if (_raised is not null)
+        {
+            _raised.ZIndex = 10;
+        }
+    }
+
+    private void OnCoverPointerExited(object? sender, PointerEventArgs e) => ResetTilt();
+
+    private void ResetTilt()
+    {
+        if (_light is null)
+        {
+            return;
+        }
+
+        _cover?.ClearValue(Visual.RenderTransformProperty);
+        _cover?.ClearValue(Animatable.TransitionsProperty);
+        _light = null;
+        Raise(false);
+        InvalidateVisual();
+    }
+
+    private static IBrush BuildLight(Point at) => new RadialGradientBrush
+    {
+        Center = new RelativePoint(at, RelativeUnit.Relative),
+        GradientOrigin = new RelativePoint(at, RelativeUnit.Relative),
+        RadiusX = new RelativeScalar(0.7, RelativeUnit.Relative),
+        RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
+        GradientStops =
+        {
+            new GradientStop(Color.FromArgb(0x73, 0xFF, 0xFF, 0xFF), 0.0),
+            new GradientStop(Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF), 1.0),
+        },
+    };
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         CosmeticThumbnailSettings.OverlaySettingsChanged -= InvalidateVisual;
+        if (_cover is not null)
+        {
+            ResetTilt();
+            _cover.PointerMoved -= OnCoverPointerMoved;
+            _cover.PointerExited -= OnCoverPointerExited;
+            _cover = null;
+        }
+
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -73,6 +179,11 @@ public sealed class TileCosmeticsOverlay : Control
         if (DataContext is ITileCollectionSource { CollectionBadges.Count: > 0 } collections)
         {
             DrawBadges(context, collections.CollectionBadges);
+        }
+
+        if (_light is { } light)
+        {
+            context.DrawRectangle(BuildLight(light), null, new Rect(Bounds.Size));
         }
     }
 
@@ -134,7 +245,7 @@ public sealed class TileCosmeticsOverlay : Control
         double filled = Math.Round(w * Math.Clamp(source.ReadFraction, 0.0, 1.0));
 
         context.DrawRectangle(BarTrack, null, new Rect(0, top, w, BarHeight));
-        context.DrawRectangle(ResolveBrush("PbAccentBrush", Colors.Orange), null, source.IsRightToLeft
+        context.DrawRectangle(ResolveBrush("PbBadgeBrush", Colors.Gold), null, source.IsRightToLeft
             ? new Rect(w - filled, top, filled, BarHeight)
             : new Rect(0, top, filled, BarHeight));
     }

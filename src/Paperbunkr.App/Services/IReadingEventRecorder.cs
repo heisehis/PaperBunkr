@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Paperbunkr.App.Services.History;
 using Paperbunkr.Data.Entities;
 
@@ -16,6 +17,12 @@ public interface IReadingEventRecorder
         UpdateSessionPages(itemType, itemId, pagesRead);
 
     void HideFromHistory(ReadingHistoryGroupKey? group)
+    {
+    }
+
+    IReadOnlyList<int> VisibleHistoryEventIds(ReadingHistoryGroupKey? group) => Array.Empty<int>();
+
+    void RestoreToHistory(IReadOnlyList<int> eventIds)
     {
     }
 

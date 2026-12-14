@@ -219,7 +219,7 @@ public static class ScheduledTaskCatalog
             StoryEventIdentity, "Check story events",
             "Looks up each story event's ComicVine and Metron arc ids, merges events that turn out to be the same arc (the two sites " +
             "often spell one arc differently), then works out which events come before which (prequels, sequels, continuations) " +
-            "from your library, Comic Book Reading Orders and Metron's reading lists. Unsure matches wait under Possible duplicates on the Story Events screen.",
+            "from your library, Comic Book Reading Orders and Metron's reading lists. Unsure matches wait under Possible duplicates on the Continuity screen.",
             ActivityJobKind.SyncMetadata, Priority: 17, SchedulerResourceClass.Network,
             TimeSpan.FromDays(7), DefaultEnabled: true, ScheduleMode.Interval,
             static async (handle, ct) =>
@@ -270,8 +270,8 @@ public static class ScheduledTaskCatalog
 
         new ScheduledTaskDescriptor(
             ComicVineScrape, "Scrape unscraped comics",
-            "Matches comics that have no details yet (from the source chosen under Organize & Scrape, Metron by default), without asking. Comics that need a choice wait in the review list " +
-            "(Preferences → Organize & Scrape). Needs a Metron token or a ComicVine key.",
+            "Matches comics that have no details yet (from the source chosen under Organize & scrape, Metron by default), without asking. Comics that need a choice wait in the review list " +
+            "(Preferences → Organize & scrape). Needs a Metron token or a ComicVine key.",
             ActivityJobKind.Scrape, Priority: 11, SchedulerResourceClass.Network,
             TimeSpan.FromDays(1), DefaultEnabled: false, ScheduleMode.Interval,
             static async (handle, ct) =>
@@ -332,7 +332,7 @@ public static class ScheduledTaskCatalog
         new ScheduledTaskDescriptor(
             LibraryOrganize, "Organize library",
             "Moves or copies files into the folders an organizer profile's templates describe. Uses the profile marked for scheduled runs " +
-            "(Preferences → Organize & Scrape); nothing happens until one is. Every move can be undone.",
+            "(Preferences → Organize & scrape); nothing happens until one is. Every move can be undone.",
             ActivityJobKind.Import, Priority: 12, SchedulerResourceClass.Db,
             TimeSpan.FromDays(1), DefaultEnabled: false, ScheduleMode.Interval,
             static async (handle, ct) =>

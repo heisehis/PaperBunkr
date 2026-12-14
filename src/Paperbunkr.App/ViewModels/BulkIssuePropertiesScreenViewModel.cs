@@ -58,6 +58,100 @@ public partial class BulkIssuePropertiesScreenViewModel : ViewModelBase
 
     private IEnumerable<BulkFieldViewModel> AllFields => MainFields.Concat(ArtistFields).Concat(PlotNotesFields);
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMainTab), nameof(IsArtistsTab), nameof(IsPlotTab), nameof(ShowMainGroup), nameof(ShowArtistsGroup), nameof(ShowPlotGroup))]
+    private string _activeGroup = "main";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFiltering), nameof(ShowMainGroup), nameof(ShowArtistsGroup), nameof(ShowPlotGroup), nameof(NoFieldMatches))]
+    private string _fieldFilter = string.Empty;
+
+    public bool IsMainTab => ActiveGroup == "main";
+
+    public bool IsArtistsTab => ActiveGroup == "artists";
+
+    public bool IsPlotTab => ActiveGroup == "plot";
+
+    public bool IsFiltering => !string.IsNullOrWhiteSpace(FieldFilter);
+
+    public bool ShowMainGroup => IsFiltering ? MainFields.Any(f => f.IsRowShown) : IsMainTab;
+
+    public bool ShowArtistsGroup => IsFiltering ? ArtistFields.Any(f => f.IsRowShown) : IsArtistsTab;
+
+    public bool ShowPlotGroup => IsFiltering ? PlotNotesFields.Any(f => f.IsRowShown) : IsPlotTab;
+
+    public bool NoFieldMatches => IsFiltering && !AllFields.Any(f => f.IsRowShown);
+
+    public int ChangeCount => AllFields.Count(f => f.IsStaged);
+
+    public bool HasChanges => ChangeCount > 0;
+
+    public string ChangeText => ChangeCount switch
+    {
+        0 => "Nothing to change yet",
+        1 => "1 field will change",
+        var n => $"{n} fields will change",
+    };
+
+    public string ApplyLabel => ChangeCount switch
+    {
+        0 => "Apply",
+        1 => "Apply 1 change",
+        var n => $"Apply {n} changes",
+    };
+
+    public int MainChangeCount => MainFields.Count(f => f.IsStaged);
+
+    public int ArtistsChangeCount => ArtistFields.Count(f => f.IsStaged);
+
+    public int PlotChangeCount => PlotNotesFields.Count(f => f.IsStaged);
+
+    public bool HasMainChanges => MainChangeCount > 0;
+
+    public bool HasArtistsChanges => ArtistsChangeCount > 0;
+
+    public bool HasPlotChanges => PlotChangeCount > 0;
+
+    [RelayCommand]
+    private void ShowGroup(string? group) => ActiveGroup = group is "artists" or "plot" ? group : "main";
+
+    [RelayCommand]
+    private void ClearStaged()
+    {
+        foreach (var field in AllFields.Where(f => f.IsStaged))
+        {
+            field.IsStaged = false;
+        }
+    }
+
+    partial void OnFieldFilterChanged(string value)
+    {
+        string needle = value?.Trim() ?? string.Empty;
+        foreach (var field in AllFields)
+        {
+            field.MatchesFilter = needle.Length == 0 || field.Label.Contains(needle, StringComparison.OrdinalIgnoreCase);
+        }
+
+        OnPropertyChanged(nameof(ShowMainGroup));
+        OnPropertyChanged(nameof(ShowArtistsGroup));
+        OnPropertyChanged(nameof(ShowPlotGroup));
+        OnPropertyChanged(nameof(NoFieldMatches));
+    }
+
+    private void RaiseChangeCounts()
+    {
+        OnPropertyChanged(nameof(ChangeCount));
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(ChangeText));
+        OnPropertyChanged(nameof(ApplyLabel));
+        OnPropertyChanged(nameof(MainChangeCount));
+        OnPropertyChanged(nameof(ArtistsChangeCount));
+        OnPropertyChanged(nameof(PlotChangeCount));
+        OnPropertyChanged(nameof(HasMainChanges));
+        OnPropertyChanged(nameof(HasArtistsChanges));
+        OnPropertyChanged(nameof(HasPlotChanges));
+    }
+
     public bool HasUnsavedChanges() => AllFields.Any(f => f.IsStaged);
 
     [ObservableProperty]
@@ -167,6 +261,18 @@ public partial class BulkIssuePropertiesScreenViewModel : ViewModelBase
         }
 
         _readingModeField!.IsRowVisible = ShowReadingModePicker;
+        foreach (var tracked in AllFields)
+        {
+            tracked.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(BulkFieldViewModel.IsStaged))
+                {
+                    RaiseChangeCounts();
+                }
+            };
+        }
+
+        RaiseChangeCounts();
         OnPropertyChanged(nameof(ShowReadingModePicker));
         OnPropertyChanged(nameof(SeriesAffectedCount));
         OnPropertyChanged(nameof(HasSeriesAffected));

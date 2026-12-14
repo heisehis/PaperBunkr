@@ -217,6 +217,9 @@ public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IV
     [ObservableProperty]
     private bool _isSelected;
 
+    [ObservableProperty]
+    private bool _isPreviewed;
+
     public static IssueListRow FromIssue(Issue issue, Series series, Func<int, bool>? isSelected = null,
         IReadOnlyList<VirtualTagDefinition>? virtualTags = null) => new()
     {

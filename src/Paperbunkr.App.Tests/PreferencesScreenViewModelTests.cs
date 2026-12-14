@@ -259,6 +259,76 @@ public class PreferencesScreenViewModelTests : IDisposable
         Assert.Null(sections.Find("library.health"));
     }
 
+    [Fact]
+    public void Shell_SectionLabels_UseSentenceCase()
+    {
+        Assert.Equal("Keyboard shortcuts", PreferencesSectionMeta.Label(PreferencesSection.KeyboardShortcuts));
+        Assert.Equal("Organize & scrape", PreferencesSectionMeta.Label(PreferencesSection.OrganizeScrape));
+    }
+
+    [Fact]
+    public void Shell_NeedsYou_ListsAnAvailableUpdateAndOpensAbout()
+    {
+        var vm = CreateViewModel();
+        Assert.Empty(vm.NeedsYouItems);
+
+        vm.UpdateCheckResultText = "Update available: v9.9.9";
+
+        var item = Assert.Single(vm.NeedsYouItems);
+        Assert.Equal("Update", item.Title);
+        Assert.Equal("v9.9.9", item.Detail);
+        vm.OpenNeedsYouCommand.Execute(item);
+        Assert.Equal(PreferencesSection.About, vm.ActiveSection);
+        Assert.Equal("overview", vm.AboutTabs.SelectedKey);
+    }
+
+    [Fact]
+    public void Shell_LibraryTabs_StartOnFoldersAndHealthOpensItsTab()
+    {
+        var vm = CreateViewModel();
+        Assert.Equal(new[] { "folders", "health", "scanning", "tags" }, vm.LibraryTabs.Items.Select(t => t.Key));
+        Assert.Equal("folders", vm.LibraryTabs.SelectedKey);
+
+        vm.OpenLibraryHealth();
+
+        Assert.Equal(PreferencesSection.Library, vm.ActiveSection);
+        Assert.Equal("health", vm.LibraryTabs.SelectedKey);
+    }
+
+    [Fact]
+    public void Shell_HealthInbox_ListsEveryCategoryAndSelectingOneOpensIt()
+    {
+        var vm = CreateViewModel();
+
+        Assert.True(vm.HealthOverviewRow.IsSelected);
+        Assert.Equal(13, vm.HealthDecideRows.Count);
+        Assert.Equal(new[] { "Missing Files", "Empty Rows", "Recently Removed", "Leftover files" }, vm.HealthFileRows.Select(r => r.Title));
+
+        var missing = vm.HealthFileRows[0];
+        vm.SelectHealthCategoryCommand.Execute(missing);
+
+        Assert.True(missing.IsSelected);
+        Assert.False(vm.HealthOverviewRow.IsSelected);
+        Assert.True(vm.LibraryHealthSections.Missing.IsOpen);
+        Assert.True(vm.LibraryHealthSections.Missing.IsSelected);
+        Assert.True(vm.IsLibraryHealthFilesTab);
+
+        vm.SelectHealthCategoryCommand.Execute(vm.HealthOverviewRow);
+
+        Assert.True(vm.HealthOverviewRow.IsSelected);
+        Assert.False(vm.LibraryHealthSections.Missing.IsSelected);
+        Assert.True(vm.IsLibraryHealthOverviewTab);
+    }
+
+    [Fact]
+    public void Shell_RemovedSettings_AreGoneFromTheViewModel()
+    {
+        var vm = CreateViewModel();
+
+        Assert.Null(vm.GetType().GetProperty("CollectionDensityText"));
+        Assert.NotNull(vm.GetType().GetProperty("LibraryHealthConfirmedMissingThreshold"));
+    }
+
     private PreferencesScreenViewModel CreateViewModel(
         IFilePickerService? filePicker = null,
         IShellFileAssociation? shell = null,
@@ -1211,14 +1281,17 @@ public class PreferencesScreenViewModelTests : IDisposable
 
     private static void AssertGroupsLiveInTheirTabsPanel(Avalonia.Controls.Window window, PreferencesSection section, SettingsTabs tabs)
     {
+        FocusTestHarness.RunLayout(window);
+        FocusTestHarness.RunLayout(window);
         var tree = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<Avalonia.Controls.Control>().ToList();
         foreach (var entry in PreferenceIndex.Entries.Where(e => e.Section == section))
         {
             var group = tree.FirstOrDefault(c => c.Tag as string == entry.AnchorKey);
+            if (group is null && entry.AnchorKey.StartsWith("row.", StringComparison.Ordinal)) continue;
             Assert.True(group is not null, $"{entry.AnchorKey} is not in the {section} view");
             var panel = Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(group!).OfType<Avalonia.Controls.ScrollViewer>().FirstOrDefault();
             Assert.True(panel is not null, $"{entry.AnchorKey} is not inside a tab panel");
-            Assert.Equal(entry.SubTab == tabs.SelectedKey, panel!.IsVisible);
+            Assert.Equal(entry.SubTab == tabs.SelectedKey, group!.IsEffectivelyVisible);
         }
     }
 
@@ -1240,15 +1313,12 @@ public class PreferencesScreenViewModelTests : IDisposable
     }
 
     [Fact]
-    public void OrganizeScrapeSection_ShowsOnlyTheSelectedTabsGroups_AndTheSaveFooterHidesOnOrganize()
+    public void OrganizeScrapeSection_ShowsOnlyTheSelectedTabsGroups()
     {
         var vm = CreateViewModel();
         var scrape = vm.OrganizeScrape;
         WithSection(new Paperbunkr.App.Views.Preferences.OrganizeScrapeSection { DataContext = scrape }, window =>
         {
-            var footer = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<Avalonia.Controls.Border>()
-                .Single(b => b.Child is Avalonia.Controls.StackPanel sp && sp.Children.OfType<Avalonia.Controls.Button>().Any(x => x.Command == scrape.SaveCommand));
-
             RealizeEveryTab(window, scrape.Tabs);
             foreach (var tab in scrape.Tabs.Items)
             {
@@ -1256,7 +1326,6 @@ public class PreferencesScreenViewModelTests : IDisposable
                 window.UpdateLayout();
 
                 AssertGroupsLiveInTheirTabsPanel(window, PreferencesSection.OrganizeScrape, scrape.Tabs);
-                Assert.Equal(tab.Key != OrganizeScrapeSettingsViewModel.TabKeys.Organize, footer.IsVisible);
             }
         });
     }

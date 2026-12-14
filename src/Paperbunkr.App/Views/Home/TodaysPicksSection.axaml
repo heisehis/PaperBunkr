@@ -1,0 +1,218 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:fi="using:FluentIcons.Avalonia"
+                    xmlns:home="using:Paperbunkr.App.ViewModels.Home"
+                    xmlns:models="using:Paperbunkr.App.Models"
+                    xmlns:views="using:Paperbunkr.App.Views"
+                    xmlns:controls="using:Paperbunkr.App.Controls">
+
+    <DataTemplate x:Key="HomeSection.spotlight" DataType="home:TodaysPicksSectionViewModel">
+        <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
+            <Border Classes="stage" IsVisible="{Binding Home.HasPicks}">
+                <Panel>
+                    <Border Background="{Binding Home.PickAccentColor, Converter={x:Static views:SpotlightAccentToBrushConverter.Instance}}" Opacity="0.55" IsHitTestVisible="False" />
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,16,20,4">
+                            <TextBlock Classes="pbTextHeading displayFace" Text="{Binding Title}" VerticalAlignment="Center"
+                                       AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                            <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding Home.PicksSubline}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button Classes="iconButton sm" Command="{Binding Home.PreviousPickCommand}" ToolTip.Tip="Previous pick (Ctrl+PageUp)"
+                                        AutomationProperties.Name="Previous pick" AutomationProperties.AutomationId="HomeSpotlightPrevious">
+                                    <fi:SymbolIcon Symbol="ChevronLeft" FontSize="{StaticResource PbIconSizeSm}" />
+                                </Button>
+                                <Button Classes="iconButton sm" Command="{Binding Home.NextPickCommand}" ToolTip.Tip="Next pick (Ctrl+PageDown)"
+                                        AutomationProperties.Name="Next pick" AutomationProperties.AutomationId="HomeSpotlightNext">
+                                    <fi:SymbolIcon Symbol="ChevronRight" FontSize="{StaticResource PbIconSizeSm}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Grid.Row="1" ColumnDefinitions="7*,5*" ColumnSpacing="24" Margin="20,0,20,16">
+                            <Grid Height="368" ClipToBounds="False" AutomationProperties.AutomationId="HomeLongbox">
+                                <Border Classes="boxBack" />
+                                <ItemsControl ItemsSource="{Binding Home.Picks}" AutomationProperties.AutomationId="HomeSpotlightPanels" ClipToBounds="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <controls:AccordionPanel OpenIndex="{Binding Home.SelectedPickIndex}" OpenWidth="180" MinItemWidth="28" Spacing="4"
+                                                                     ActivateCommand="{Binding Home.SelectPickCommand}" Margin="10,0" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:LongboxPickViewModel">
+                                            <Panel Height="368">
+                                                <Button Classes="groupTab" IsVisible="{Binding IsGroupStart}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                        Command="{Binding $parent[ItemsControl].((home:TodaysPicksSectionViewModel)DataContext).Home.SelectPickCommand}"
+                                                        CommandParameter="{Binding}" AutomationProperties.AutomationId="HomePickGroupTab"
+                                                        AutomationProperties.Name="{Binding GroupLabel, StringFormat='Show {0}'}">
+                                                    <TextBlock Text="{Binding GroupLabel}" FontSize="10" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                </Button>
+                                                <Button Classes="comic" Classes.open="{Binding IsOpen}" VerticalAlignment="Bottom" Height="330" Margin="0,0,0,14" FocusAdorner="{x:Null}"
+                                                        Command="{Binding $parent[ItemsControl].((home:TodaysPicksSectionViewModel)DataContext).Home.ActivatePickCommand}"
+                                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Tooltip}"
+                                                        AutomationProperties.AutomationId="HomePickComic">
+                                                    <Border Classes="art" VerticalAlignment="Bottom" Height="270" ClipToBounds="True" Background="{Binding Sample.CoverBrush}">
+                                                        <Panel>
+                                                            <Image Classes="cover" Source="{Binding Sample.CoverImage}" Stretch="UniformToFill" />
+                                                            <Border Classes="shade" />
+                                                            <Border Classes="spine">
+                                                                <LayoutTransformControl VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,34,0,0">
+                                                                    <LayoutTransformControl.LayoutTransform>
+                                                                        <RotateTransform Angle="90" />
+                                                                    </LayoutTransformControl.LayoutTransform>
+                                                                    <TextBlock Classes="spineText" Text="{Binding SpineLabel}" MaxWidth="190" TextTrimming="CharacterEllipsis" />
+                                                                </LayoutTransformControl>
+                                                            </Border>
+                                                            <Border Classes="newBadge" IsVisible="{Binding IsNewArrival}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6">
+                                                                <TextBlock Text="NEW" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                                            </Border>
+                                                            <Border Classes="numberChip" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8">
+                                                                <TextBlock Text="{Binding Sample.NumberLabel}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                                            </Border>
+                                                        </Panel>
+                                                    </Border>
+                                                </Button>
+                                            </Panel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border Classes="boxFront" IsHitTestVisible="False">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="18,0">
+                                        <TextBlock Classes="lipText" Text="PAPERBUNKR" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="lipCount" Text="{Binding Home.PickPosition}" VerticalAlignment="Center"
+                                                   AutomationProperties.AutomationId="HomePickPosition" />
+                                        <Border Grid.ColumnSpan="2" Classes="lipSlot" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <ContentControl Grid.Column="1" Content="{Binding Home.SelectedPick}" Margin="0,0,0,0" Padding="8" AutomationProperties.AutomationId="HomePickInfo">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate x:DataType="models:LongboxPickViewModel">
+                                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*">
+                                            <Border Classes="reasonChip" HorizontalAlignment="Left">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <fi:SymbolIcon Symbol="{Binding ReasonIcon}" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeBrush}" />
+                                                    <TextBlock Classes="pbTextMeta" FontWeight="SemiBold" Text="{Binding Reason}" TextTrimming="CharacterEllipsis"
+                                                               AutomationProperties.AutomationId="HomePickReason" />
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBlock Grid.Row="1" Classes="pbTextBody" FontWeight="SemiBold" Margin="0,12,0,0" Text="{Binding Sample.SeriesName}"
+                                                       Foreground="{DynamicResource PbAccentTextBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Row="2" Classes="pbTextHero" Text="{Binding Sample.DisplayTitle}" TextWrapping="Wrap" MaxLines="2"
+                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Sample.DisplayTitle}" AutomationProperties.AutomationId="HomePickTitle" />
+                                            <TextBlock Grid.Row="3" Classes="pbTextMeta" Margin="0,4,0,0" Text="{Binding Sample.Meta}"
+                                                       Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Row="4" Classes="pbTextBody" Margin="0,8,0,0" Text="{Binding Sample.Synopsis}" TextWrapping="Wrap" MaxLines="3"
+                                                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PbTextMutedBrush}" ToolTip.Tip="{Binding Sample.Synopsis}" />
+                                            <WrapPanel Grid.Row="5" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8" Margin="0,16,0,0">
+                                                <Button Classes="primary" Command="{Binding $parent[ContentControl].((home:TodaysPicksSectionViewModel)DataContext).Home.ReadPickCommand}"
+                                                        CommandParameter="{Binding}" AutomationProperties.AutomationId="HomeSpotlightCard">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" />
+                                                        <TextBlock Text="Read now" />
+                                                        <TextBlock Classes="pbTextCaption" Text="Enter" Opacity="0.7" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="secondary" Command="{Binding $parent[ContentControl].((home:TodaysPicksSectionViewModel)DataContext).Home.OpenPickDetailsCommand}"
+                                                        CommandParameter="{Binding}" AutomationProperties.AutomationId="HomePickDetails">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <fi:SymbolIcon Symbol="Info" FontSize="{StaticResource PbIconSizeXs}" />
+                                                        <TextBlock Text="Details" />
+                                                        <TextBlock Classes="pbTextCaption" Text="D" Opacity="0.7" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="secondary" Command="{Binding $parent[ContentControl].((home:TodaysPicksSectionViewModel)DataContext).Home.SkipPickCommand}"
+                                                        CommandParameter="{Binding}" AutomationProperties.AutomationId="HomePickNotToday">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <fi:SymbolIcon Symbol="Next" FontSize="{StaticResource PbIconSizeXs}" />
+                                                        <TextBlock Text="Not today" />
+                                                        <TextBlock Classes="pbTextCaption" Text="S" Opacity="0.7" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="iconButton" controls:ContextMenuHost.ShowOnClick="True" AutomationProperties.Name="More for this pick"
+                                                        AutomationProperties.AutomationId="HomePickMenu">
+                                                    <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
+                                                </Button>
+                                            </WrapPanel>
+                                            <Border Grid.Row="6" Classes="afterStrip" VerticalAlignment="Bottom" IsVisible="{Binding HasAfter}">
+                                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
+                                                    <TextBlock Classes="pbTextCaption" Text="{Binding AfterLabel}" VerticalAlignment="Center" MinWidth="72"
+                                                               Foreground="{DynamicResource PbTextMutedBrush}" />
+                                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding After}" AutomationProperties.AutomationId="HomePickAfter">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="models:HomeAfterItem">
+                                                                <Button Classes="afterThumb" Command="{Binding $parent[ContentControl].((home:TodaysPicksSectionViewModel)DataContext).Home.OpenAfterItemCommand}"
+                                                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}">
+                                                                    <Border Width="40" Height="60" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                                                        <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                                                                    </Border>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Grid.Column="2" Classes="pbTextCaption" Text="{Binding AfterNote}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </Grid>
+                    </Grid>
+                </Panel>
+            </Border>
+
+            <Border Classes="stage" IsVisible="{Binding Home.IsPicksFinished}">
+                <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,48">
+                    <TextBlock Classes="pbTextHeading displayFace" Text="Those were today's picks" HorizontalAlignment="Center"
+                               AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                    <TextBlock Classes="pbTextBody" Text="You've opened or skipped everything in today's box." HorizontalAlignment="Center"
+                               Foreground="{DynamicResource PbTextMutedBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <Button Classes="primary" Command="{Binding Home.PackAnotherCommand}" AutomationProperties.AutomationId="HomePackAnother">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="ArrowShuffle" FontSize="{StaticResource PbIconSizeXs}" />
+                                <TextBlock Text="Pack another" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary" Content="Browse the Library" Command="{Binding Home.GoToLibraryCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="stage" IsVisible="{Binding Home.IsLibraryEmpty}">
+                <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,48">
+                    <TextBlock Classes="pbTextHeading displayFace" Text="The box is empty" HorizontalAlignment="Center"
+                               AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                    <TextBlock Classes="pbTextBody" Text="Add a folder or import files, and Paperbunkr starts setting books aside for you."
+                               HorizontalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <Button Classes="primary" Command="{Binding Home.AddFolderCommand}" AutomationProperties.AutomationId="HomeAddFolder">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="FolderOpen" FontSize="{StaticResource PbIconSizeXs}" />
+                                <TextBlock Text="Add folder" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary" Command="{Binding Home.ImportFilesCommand}" AutomationProperties.AutomationId="HomeImportFiles">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" />
+                                <TextBlock Text="Import files" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Spacing="12" IsVisible="{Binding Home.IsAllCaughtUp}">
+                <TextBlock Classes="pbTextHeading displayFace" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                <TextBlock AutomationProperties.AutomationId="HomeSpotlightHeader" Text="Your library's all caught up" Classes="emptyState" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

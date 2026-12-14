@@ -187,8 +187,6 @@ public class RoleDetectionUiTests : IDisposable
         var events = OpenEvent(eventId);
         events.DetectRolesCommand.Execute(null);
         TestDispatcher.Drain();
-        Assert.NotNull(new Views.EventOverviewView { DataContext = events }.Content);
-
         int listId = SeedList(SeedIssue("Thor", "1", title: "Aftermath"));
         var reading = new ReadingListsScreenViewModel(new NoFilePicker(), (_, _) => { });
         reading.LoadReadingList(listId);
@@ -232,6 +230,7 @@ public class RoleDetectionUiTests : IDisposable
 
         try
         {
+            Assert.NotNull(new Views.EventOverviewView { DataContext = events }.Content);
             Assert.NotNull(new Views.ReadingListPageView { DataContext = reading.List }.Content);
         }
         finally

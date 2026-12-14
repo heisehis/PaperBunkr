@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FluentIcons.Common;
 using Paperbunkr.App.ContextMenus;
 using Paperbunkr.App.Models;
 
@@ -20,30 +21,31 @@ public sealed class ReaderPageContextMenuBuilder
     {
         var entries = new List<ContextMenuEntry>
         {
-            ContextMenuEntry.Item("Copy Page", _vm.CopyPageCommand),
-            ContextMenuEntry.Item("Set as issue cover", _vm.SetCurrentPageAsIssueCoverCommand),
+            ContextMenuEntry.Item("Toggle bookmark", _vm.ToggleBookmarkCommand, icon: Symbol.Bookmark, quickLabel: "Bookmark"),
+            ContextMenuEntry.Item("Copy Page", _vm.CopyPageCommand, icon: Symbol.Copy, inputGesture: "Ctrl+C", quickLabel: "Copy"),
+            ContextMenuEntry.Item("Set as issue cover", _vm.SetCurrentPageAsIssueCoverCommand, icon: Symbol.Image),
         };
 
         if (_vm.IsSpreadShowing)
         {
-            entries.Add(ContextMenuEntry.Item("Copy Spread", _vm.CopySpreadCommand));
+            entries.Add(ContextMenuEntry.Item("Copy Spread", _vm.CopySpreadCommand, icon: Symbol.Copy));
         }
 
-        entries.Add(ContextMenuEntry.Item("Add Note…", _vm.NoteOnThisPageCommand));
+        entries.Add(ContextMenuEntry.Item("Add Note…", _vm.NoteOnThisPageCommand, icon: Symbol.Note));
         if (!_vm.IsContinuousMode && !_vm.IsSpreadShowing)
         {
-            entries.Add(ContextMenuEntry.Item("Clip a Region…", _vm.ToggleClipModeCommand));
+            entries.Add(ContextMenuEntry.Item("Clip a Region…", _vm.ToggleClipModeCommand, icon: Symbol.Crop, quickLabel: "Clip"));
         }
 
         entries.Add(_vm.HasPin
-            ? ContextMenuEntry.Item("Unpin reference page", _vm.UnpinPageCommand)
-            : ContextMenuEntry.Item("Pin this page as a reference", _vm.PinCurrentPageCommand));
-        entries.Add(ContextMenuEntry.Item("Save Page as PNG…", _vm.SavePageAsPngCommand));
-        entries.Add(ContextMenuEntry.Item("Save Page as JPEG…", _vm.SavePageAsJpegCommand));
+            ? ContextMenuEntry.Item("Unpin reference page", _vm.UnpinPageCommand, icon: Symbol.Pin, quickLabel: "Unpin")
+            : ContextMenuEntry.Item("Pin this page as a reference", _vm.PinCurrentPageCommand, icon: Symbol.Pin, quickLabel: "Pin"));
+        entries.Add(ContextMenuEntry.Item("Save Page as PNG…", _vm.SavePageAsPngCommand, icon: Symbol.Save));
+        entries.Add(ContextMenuEntry.Item("Save Page as JPEG…", _vm.SavePageAsJpegCommand, icon: Symbol.Save));
         if (_vm.IsSpreadShowing)
         {
-            entries.Add(ContextMenuEntry.Item("Save Spread as PNG…", _vm.SaveSpreadAsPngCommand));
-            entries.Add(ContextMenuEntry.Item("Save Spread as JPEG…", _vm.SaveSpreadAsJpegCommand));
+            entries.Add(ContextMenuEntry.Item("Save Spread as PNG…", _vm.SaveSpreadAsPngCommand, icon: Symbol.Save));
+            entries.Add(ContextMenuEntry.Item("Save Spread as JPEG…", _vm.SaveSpreadAsJpegCommand, icon: Symbol.Save));
         }
 
         var cropMenu = ContextMenuEntry.SubMenu("Auto-crop this page", new[]
@@ -51,13 +53,13 @@ public sealed class ReaderPageContextMenuBuilder
             ContextMenuEntry.Item("Follow the setting", _vm.SetCurrentPageCropAutoCommand),
             ContextMenuEntry.Item("Never crop", _vm.SetCurrentPageCropNeverCommand),
             ContextMenuEntry.Item("Always crop", _vm.SetCurrentPageCropAlwaysCommand),
-        }, isVisible: !_vm.IsContinuousMode);
+        }, icon: Symbol.Crop, isVisible: !_vm.IsContinuousMode);
         if (cropMenu is not null)
         {
             entries.Add(cropMenu);
         }
 
-        entries.Add(ContextMenuEntry.Item("Report Bad Page…", _vm.ReportBadPageCommand));
+        entries.Add(ContextMenuEntry.Item("Report Bad Page…", _vm.ReportBadPageCommand, icon: Symbol.Flag));
         return entries;
     }
 

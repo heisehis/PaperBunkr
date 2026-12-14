@@ -3,6 +3,7 @@
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:models="using:Paperbunkr.App.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -85,9 +86,13 @@
                         <Border Width="6" Height="6" CornerRadius="{DynamicResource PbRadiusSm}" VerticalAlignment="Center"
                                 Background="{DynamicResource PbTextFaintBrush}"
                                 IsVisible="{Binding !StatusBar.HasActiveJobs}" />
+                        <controls:ProgressRing x:Name="ChipRing" Width="16" Height="16" StrokeThickness="2" VerticalAlignment="Center"
+                                               Value="{Binding StatusBar.OverallProgress}"
+                                               Foreground="{DynamicResource PbProgressBrush}" TrackBrush="{DynamicResource PbProgressTrackBrush}"
+                                               IsVisible="{Binding StatusBar.ShowChipRing}" />
                         <Border x:Name="IndicatorPulse" Width="7" Height="7" CornerRadius="{DynamicResource PbRadiusSm}" VerticalAlignment="Center"
                                 Background="{DynamicResource PbAccentBrush}"
-                                IsVisible="{Binding StatusBar.HasActiveJobs}" />
+                                IsVisible="{Binding StatusBar.ShowPulseDot}" />
                         <TextBlock Text="{Binding StatusBar.IndicatorText}" VerticalAlignment="Center"
                                    FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}"
                                    IsVisible="{Binding StatusBar.HasActiveJobs}" />
@@ -100,6 +105,12 @@
                 </Button>
             </Grid>
         </Border>
+
+        <ProgressBar Classes="statusProgress" VerticalAlignment="Top" Height="2" MinHeight="0" Minimum="0" Maximum="1"
+                     IsHitTestVisible="False" ShowProgressText="False"
+                     Value="{Binding StatusBar.OverallProgress}"
+                     IsIndeterminate="{Binding StatusBar.IsProgressIndeterminate}"
+                     IsVisible="{Binding StatusBar.HasActiveJobs}" />
 
         <Popup PlacementTarget="{Binding #ActivityIndicatorButton}" Placement="TopEdgeAlignedRight"
                VerticalOffset="-6" IsLightDismissEnabled="True"

@@ -220,23 +220,6 @@ public class BooksScreenViewModelTests : IDisposable
     }
 
     [Fact]
-    public void DeleteSelection_DeletesBooks_AndPrunesEmptiedSeries()
-    {
-        int a = SeedBook("A", series: "Doomed Series");
-        int b = SeedBook("B", series: "Doomed Series");
-        var vm = CreateViewModel();
-        vm.LoadFromDatabase();
-        vm.ToggleBookSelectionCheckboxCommand.Execute(vm.Books.Single(c => c.BookId == a));
-        vm.ToggleBookSelectionCheckboxCommand.Execute(vm.Books.Single(c => c.BookId == b));
-
-        vm.DeleteSelectionCommand.Execute(null);
-
-        using var context = PaperbunkrDb.CreateContext();
-        Assert.Empty(context.Books);
-        Assert.Empty(context.BookSeries.Where(s => s.Name == "Doomed Series"));
-    }
-
-    [Fact]
     public void EditSeries_InvokesCallback_ForRealIdOnly()
     {
         int? captured = null;

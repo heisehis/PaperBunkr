@@ -19,6 +19,13 @@ internal sealed class FocusReclaimer
         _region = region;
         _isReady = isReady;
         _focusFallback = focusFallback;
+        region.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Paperbunkr.App.Controls.RouteHost.IsScreenShowingProperty && e.NewValue is true && region.IsAttachedToVisualTree())
+            {
+                Reclaim();
+            }
+        };
     }
 
     public void Reclaim() => Post(condition: null, onlyIfFocusLost: false);
@@ -108,7 +115,8 @@ internal sealed class FocusReclaimer
         bool vertical = direction is NavigationDirection.Up or NavigationDirection.Down;
         Control? Find()
         {
-            var spatial = manager?.FindNextElement(direction, InRegion(region)) is Control c && c.GetSelfAndVisualAncestors().Any(a => ReferenceEquals(a, region)) ? c : null;
+            var spatial = manager?.FindNextElement(direction, InRegion(region)) is Control c && c.GetSelfAndVisualAncestors().Any(a => ReferenceEquals(a, region))
+                && !(vertical && c is GridSplitter { ResizeDirection: GridResizeDirection.Columns }) ? c : null;
             if (!vertical)
             {
                 return spatial;
@@ -188,6 +196,7 @@ internal sealed class FocusReclaimer
         {
             if (!candidate.Focusable || !candidate.IsTabStop || !candidate.IsEffectivelyEnabled || !candidate.IsEffectivelyVisible || candidate.Bounds.Width <= 0
                 || ReferenceEquals(candidate, source) || source.IsVisualAncestorOf(candidate) || candidate.IsVisualAncestorOf(source)
+                || candidate is GridSplitter { ResizeDirection: GridResizeDirection.Columns }
                 || candidate.TranslatePoint(default, region) is not { } position)
             {
                 continue;

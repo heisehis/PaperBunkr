@@ -15,51 +15,59 @@
              x:DataType="vm:LibraryScreenViewModel">
 
     <UserControl.Styles>
-        <Style Selector="Button.secondary.open fi|SymbolIcon">
-            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+        <Style Selector="Border.chipDot">
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusChip}" />
+        </Style>
+        <Style Selector="Border.chipDot.squircle">
+            <Setter Property="CornerRadius" Value="2" />
         </Style>
 
-        <Style Selector="Button#WorkspaceButton.compact TextBlock">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-
-        <Style Selector="Button.browseBtn">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Width" Value="{DynamicResource PbControlHeight}" />
-            <Setter Property="Height" Value="{DynamicResource PbControlHeight}" />
+        <Style Selector="Border.viewPanel">
             <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Button.segItem.viewKind">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <Style Selector="Button.browseBtn:disabled fi|SymbolIcon">
-            <Setter Property="Opacity" Value="0.35" />
+        <Style Selector="TextBlock.viewValue">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MaxWidth" Value="120" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style Selector="Button.browseBtn.open">
-            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Style Selector="fi|SymbolIcon.viewChevron, fi|SymbolIcon.viewSmall">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextFaintBrush}" />
         </Style>
-        <Style Selector="Button.browseBtn.open fi|SymbolIcon">
-            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+        <Style Selector="fi|SymbolIcon.viewLarge">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextFaintBrush}" />
+        </Style>
+        <Style Selector="CheckBox.viewToggle">
+            <Setter Property="MinHeight" Value="{DynamicResource PbControlHeight}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+        <Style Selector="Border.viewKey">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="MinWidth" Value="20" />
+        </Style>
+        <Style Selector="TextBlock.viewKeyText">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
 
-        <Style Selector="Button.addBtn">
-            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
-            <Setter Property="Width" Value="{DynamicResource PbControlHeight}" />
-            <Setter Property="Height" Value="{DynamicResource PbControlHeight}" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
+        <Style Selector="Button.menuRow">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
-        <Style Selector="Button.addBtn fi|SymbolIcon">
-            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
+
+        <Style Selector="Button.tab.zero">
+            <Setter Property="Opacity" Value="0.45" />
         </Style>
 
         <Style Selector="TextBlock.dropdownRow">
@@ -68,31 +76,10 @@
             <Setter Property="Margin" Value="0,4" />
         </Style>
 
-        <Style Selector="Button.menuRow">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-        </Style>
-
         <Style Selector="TextBlock.displayRow">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
-        </Style>
-
-        <Style Selector="Button.segItem.zero">
-            <Setter Property="Opacity" Value="0.45" />
-        </Style>
-        <Style Selector="Button.segItem TextBlock.lensCount">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.segItem.active TextBlock.lensCount">
-            <Setter Property="Foreground" Value="{DynamicResource PbButtonPrimaryForeground}" />
-        </Style>
-
-        <Style Selector="Button.filterChip, ToggleButton.filterChip">
-            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
         <Style Selector="Button.chipClose">
@@ -107,36 +94,65 @@
     <StackPanel>
         <Border Padding="24,12" Background="{DynamicResource PbSurface1Brush}"
                 BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <Button AutomationProperties.Name="Back" Classes="browseBtn" Command="{Binding BrowsePreviousCommand}" IsEnabled="{Binding CanBrowsePrevious}"
-                            ToolTip.Tip="Back" AutomationProperties.AutomationId="LibraryBrowsePreviousButton">
-                        <fi:SymbolIcon Symbol="ChevronLeft" />
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" x:Name="ScreenTitle" Classes="pbTextHeading" Text="LIBRARY" VerticalAlignment="Center" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" Margin="0,4,0,0">
+                    <Button Classes="tab" Classes.active="{Binding IsAllLens}" Classes.zero="{Binding IsLensAllEmpty}" ToolTip.Tip="Everything"
+                            Command="{Binding SetLensCommand}" CommandParameter="{x:Static entities:LibraryLens.All}"
+                            AutomationProperties.AutomationId="LibraryLens_All" AutomationProperties.Name="{Binding LensAllCount, StringFormat='All, {0}'}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="All" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding LensAllCount, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
-                    <Button AutomationProperties.Name="Forward" Classes="browseBtn" Command="{Binding BrowseNextCommand}" IsEnabled="{Binding CanBrowseNext}"
-                            ToolTip.Tip="Forward" AutomationProperties.AutomationId="LibraryBrowseNextButton">
-                        <fi:SymbolIcon Symbol="ChevronRight" />
+                    <Button Classes="tab" Classes.active="{Binding IsReadingLens}" Classes.zero="{Binding IsLensReadingEmpty}" ToolTip.Tip="Started but not finished"
+                            Command="{Binding SetLensCommand}" CommandParameter="{x:Static entities:LibraryLens.Reading}"
+                            AutomationProperties.AutomationId="LibraryLens_Reading" AutomationProperties.Name="{Binding LensReadingCount, StringFormat='Reading, {0}'}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Reading" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding LensReadingCount, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="tab" Classes.active="{Binding IsUnreadLens}" Classes.zero="{Binding IsLensUnreadEmpty}" ToolTip.Tip="Not started"
+                            Command="{Binding SetLensCommand}" CommandParameter="{x:Static entities:LibraryLens.Unread}"
+                            AutomationProperties.AutomationId="LibraryLens_Unread" AutomationProperties.Name="{Binding LensUnreadCount, StringFormat='Unread, {0}'}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Unread" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding LensUnreadCount, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="tab" Classes.active="{Binding IsReadLens}" Classes.zero="{Binding IsLensReadEmpty}" ToolTip.Tip="Finished"
+                            Command="{Binding SetLensCommand}" CommandParameter="{x:Static entities:LibraryLens.Read}"
+                            AutomationProperties.AutomationId="LibraryLens_Read" AutomationProperties.Name="{Binding LensReadCount, StringFormat='Read, {0}'}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Read" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding LensReadCount, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                 </StackPanel>
 
-                <Button Grid.Column="1" x:Name="WorkspaceButton" Classes="secondary" Classes.open="{Binding IsWorkspaceOpen}"
-                        Command="{Binding ToggleWorkspaceCommand}" VerticalAlignment="Center"
-                        AutomationProperties.AutomationId="LibraryWorkspaceButton"
-                        AutomationProperties.Name="{Binding ActiveWorkspaceLabel, StringFormat='Workspace: {0}'}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <fi:SymbolIcon Symbol="Apps" />
-                        <TextBlock Text="{Binding ActiveWorkspaceLabel}" />
-                        <fi:SymbolIcon Symbol="ChevronDown" />
-                    </StackPanel>
-                </Button>
+                <Border Grid.Column="2" Classes="segGroup" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="64,64">
+                        <Border x:Name="GranularityThumb" Grid.Column="0" Classes="segThumb" Classes.second="{Binding IsIssueGranularity}" IsHitTestVisible="False" />
+                        <Button Grid.Column="0" Classes="segItem slide" Classes.active="{Binding IsSeriesGranularity}" Content="Series"
+                                Command="{Binding SetGranularityCommand}" CommandParameter="{x:Static entities:LibraryContentGranularity.Series}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                AutomationProperties.AutomationId="LibraryGranularitySwitch_Series" AutomationProperties.Name="Show series" />
+                        <Button Grid.Column="1" Classes="segItem slide" Classes.active="{Binding IsIssueGranularity}" Content="Issues"
+                                Command="{Binding SetGranularityCommand}" CommandParameter="{x:Static entities:LibraryContentGranularity.Issue}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                AutomationProperties.AutomationId="LibraryGranularitySwitch_Issue" AutomationProperties.Name="Show issues" />
+                    </Grid>
+                </Border>
 
-                <Button Grid.Column="2" x:Name="SearchCollapsedButton" Classes="iconButton" HorizontalAlignment="Left" IsVisible="False"
+                <Button Grid.Column="3" x:Name="SearchCollapsedButton" Classes="iconButton" HorizontalAlignment="Left" IsVisible="False"
                         Click="OnSearchCollapsedClick" ToolTip.Tip="Search library" AutomationProperties.Name="Search library"
                         AutomationProperties.AutomationId="LibrarySearchCollapsedButton">
                     <fi:SymbolIcon Symbol="Search" />
                 </Button>
-                <Border Grid.Column="2" x:Name="LibrarySearchBoxContainer" Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadius}"
-                        BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="10,0" MaxWidth="560" HorizontalAlignment="Stretch"
+                <Border Grid.Column="3" x:Name="LibrarySearchBoxContainer" Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadius}"
+                        BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="10,0" MaxWidth="480" HorizontalAlignment="Stretch"
                         Height="{DynamicResource PbControlHeight}" VerticalAlignment="Center" MinWidth="140">
                     <DockPanel LastChildFill="True">
                         <fi:SymbolIcon DockPanel.Dock="Left" Symbol="Search" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -147,6 +163,9 @@
                                 AutomationProperties.Name="{Binding SearchModeLabel, StringFormat='Search: {0}'}">
                             <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{Binding SearchModeLabel}" VerticalAlignment="Center" /><fi:SymbolIcon Symbol="ChevronDown" FontSize="12" VerticalAlignment="Center" /></StackPanel>
                         </Button>
+                        <Button DockPanel.Dock="Right" Classes="ghost sm" Content="Ctrl K" VerticalAlignment="Center"
+                                Command="{Binding OpenCommandBoxCommand}" ToolTip.Tip="Open the command box"
+                                AutomationProperties.Name="Open the command box" AutomationProperties.AutomationId="LibraryCommandBoxButton" />
                         <TextBox Classes="bare" x:Name="SearchBox" Text="{Binding SearchQuery}" PlaceholderText="Search library…" FontSize="13"
                                  Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
                                  GotFocus="OnSearchBoxGotFocus" LostFocus="OnSearchBoxLostFocus" KeyDown="OnSearchBoxKeyDown"
@@ -154,203 +173,329 @@
                     </DockPanel>
                 </Border>
 
-                <Border Grid.Column="3" Classes="segGroup" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="segItem" Classes.on="{Binding IsSeriesGranularity}" Content="Series"
-                                Command="{Binding SetGranularityCommand}" CommandParameter="{x:Static entities:LibraryContentGranularity.Series}"
-                                AutomationProperties.AutomationId="LibraryGranularitySwitch_Series" AutomationProperties.Name="Show series" />
-                        <Button Classes="segItem" Classes.on="{Binding IsIssueGranularity}" Content="Issues"
-                                Command="{Binding SetGranularityCommand}" CommandParameter="{x:Static entities:LibraryContentGranularity.Issue}"
-                                AutomationProperties.AutomationId="LibraryGranularitySwitch_Issue" AutomationProperties.Name="Show issues" />
+                <Button Grid.Column="4" x:Name="FiltersButton" Classes="secondary" Classes.open="{Binding IsFiltersOpen}"
+                        Command="{Binding ToggleFiltersCommand}" AutomationProperties.AutomationId="LibraryFiltersButton"
+                        AutomationProperties.Name="Filters" ToolTip.Tip="Filters">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Filter" />
+                        <TextBlock x:Name="FiltersLabel" Text="Filters" VerticalAlignment="Center" />
+                        <Border Classes="countPill" IsVisible="{Binding HasActiveFilterCount}">
+                            <TextBlock Text="{Binding ActiveFilterCount}" />
+                        </Border>
                     </StackPanel>
-                </Border>
-
-                <Border Grid.Column="4" Classes="segGroup" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="segItem" Classes.on="{Binding IsGridView}" ToolTip.Tip="Covers"
-                                Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static entities:LibraryViewMode.PosterGrid}"
-                                AutomationProperties.AutomationId="LibraryViewSwitch_Covers" AutomationProperties.Name="Covers view">
-                            <fi:SymbolIcon Symbol="Grid" />
-                        </Button>
-                        <Button Classes="segItem" Classes.on="{Binding IsListView}" ToolTip.Tip="List"
-                                Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static entities:LibraryViewMode.List}"
-                                AutomationProperties.AutomationId="LibraryViewSwitch_List" AutomationProperties.Name="List view">
-                            <fi:SymbolIcon Symbol="TextBulletList" />
-                        </Button>
-                        <Button Classes="segItem" Classes.on="{Binding IsDetailsTableView}" ToolTip.Tip="Details"
-                                Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static entities:LibraryViewMode.DetailsTable}"
-                                AutomationProperties.AutomationId="LibraryViewSwitch_Details" AutomationProperties.Name="Details view">
-                            <fi:SymbolIcon Symbol="Table" />
-                        </Button>
-                        <Button Classes="segItem" Classes.on="{Binding IsBookshelfView}" ToolTip.Tip="Bookshelf"
-                                Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static entities:LibraryViewMode.Bookshelf}"
-                                AutomationProperties.AutomationId="LibraryViewSwitch_Bookshelf" AutomationProperties.Name="Bookshelf view">
-                            <fi:SymbolIcon Symbol="Library" />
-                        </Button>
-                    </StackPanel>
-                </Border>
-
-                <Button Grid.Column="5" x:Name="DisplayButton" Classes="browseBtn" Classes.open="{Binding IsDisplayOpen}"
-                        Command="{Binding ToggleDisplayCommand}" VerticalAlignment="Center"
-                        IsEnabled="{Binding !IsDetailsTableView}"
-                        ToolTip.Tip="Display options"
-                        AutomationProperties.AutomationId="LibraryDisplayButton"
-                        AutomationProperties.Name="{Binding DisplayModeLabel, StringFormat='Display options: {0}'}">
-                    <fi:SymbolIcon Symbol="Options" />
                 </Button>
 
-                <Button Grid.Column="6" Classes="browseBtn"
-                        Command="{Binding ToggleLibraryPreviewPanelCommand}" VerticalAlignment="Center"
-                        IsVisible="{Binding !IsDetailsTableView}"
-                        ToolTip.Tip="Show or hide the preview panel (Ctrl+B)"
+                <Button Grid.Column="5" x:Name="DisplayButton" Classes="secondary" Classes.open="{Binding IsDisplayOpen}"
+                        Command="{Binding ToggleDisplayCommand}" ToolTip.Tip="View, sort, group and saved views"
+                        AutomationProperties.AutomationId="LibraryDisplayButton"
+                        AutomationProperties.Name="{Binding DisplayModeLabel, StringFormat='Display options: {0}'}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Grid" />
+                        <TextBlock x:Name="ViewLabel" Text="View" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="6" x:Name="AddButton" Classes="secondary" Command="{Binding ToggleAddMenuCommand}"
+                        ToolTip.Tip="Add comics" AutomationProperties.AutomationId="LibraryAddIssueButton" AutomationProperties.Name="Add comics">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Add" />
+                        <TextBlock x:Name="AddLabel" Text="Add comics" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="7" Classes="iconButton" Command="{Binding ToggleLibraryPreviewPanelCommand}"
+                        IsVisible="{Binding !IsDetailsTableView}" ToolTip.Tip="Show or hide the details panel (Ctrl+B)"
                         AutomationProperties.AutomationId="LibraryTogglePreviewPanelButton" AutomationProperties.Name="Toggle preview panel">
                     <fi:SymbolIcon Symbol="PanelRight" />
                 </Button>
 
-                <Button Grid.Column="7" Classes="browseBtn" Command="{Binding ScanLibraryCommand}"
-                        IsEnabled="{Binding !IsComicFolderOperationRunning}" VerticalAlignment="Center"
-                        ToolTip.Tip="Scan configured comic folders for new files"
-                        AutomationProperties.AutomationId="LibraryScanFoldersButton" AutomationProperties.Name="Scan library">
-                    <fi:SymbolIcon Symbol="FolderSearch" />
+                <Button Grid.Column="9" Classes="iconButton" Command="{Binding ShowShortcutSheetCommand}" ToolTip.Tip="Keyboard shortcuts (?)"
+                        AutomationProperties.Name="Keyboard shortcuts" AutomationProperties.AutomationId="LibraryShortcutsButton">
+                    <fi:SymbolIcon Symbol="Question" />
                 </Button>
 
-                <Button Grid.Column="8" Classes="browseBtn" Command="{Binding ResyncSeriesFromFileCommand}"
-                        IsEnabled="{Binding !IsResyncingSeries}" VerticalAlignment="Center"
-                        ToolTip.Tip="Resync each issue's series from its file's embedded metadata"
-                        AutomationProperties.AutomationId="LibraryResyncSeriesButton" AutomationProperties.Name="Resync series from file">
-                    <fi:SymbolIcon Symbol="ArrowClockwise" />
-                </Button>
-
-                <Button x:Name="PluginCommandsButton" Grid.Column="9" Classes="browseBtn" Command="{Binding ToggleLibraryPluginMenuCommand}"
-                        IsVisible="{Binding HasToolbarPluginCommands}" VerticalAlignment="Center"
-                        ToolTip.Tip="Plugin commands - run on the selected books"
-                        AutomationProperties.AutomationId="LibraryPluginCommandsButton" AutomationProperties.Name="Plugin commands">
-                    <fi:SymbolIcon Symbol="PuzzlePiece" />
-                </Button>
-
-                <Button Grid.Column="10" Classes="addBtn" Command="{Binding OpenAddIssueCommand}" VerticalAlignment="Center"
-                        ToolTip.Tip="Add issue to library" AutomationProperties.AutomationId="LibraryAddIssueButton" AutomationProperties.Name="Add issue">
-                    <fi:SymbolIcon Symbol="Add" />
+                <Button Grid.Column="8" x:Name="MoreButton" Classes="iconButton" Command="{Binding ToggleMoreCommand}"
+                        ToolTip.Tip="More library actions" AutomationProperties.Name="More library actions"
+                        AutomationProperties.AutomationId="LibraryMoreButton">
+                    <fi:SymbolIcon Symbol="MoreHorizontal" />
                 </Button>
             </Grid>
         </Border>
 
-        <Border Padding="24,8" Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
-                <Border Grid.Column="0" Classes="segGroup" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="2">
-                    <Button Classes="segItem segToggle" Classes.active="{Binding IsAllLens}" Classes.zero="{Binding IsLensAllEmpty}"
-                            Command="{Binding SetLensCommand}" CommandParameter="{x:Static entities:LibraryLens.All}"
-                            AutomationProperties.AutomationId="LibraryLens_All" AutomationProperties.Name="{Binding LensAllCount, StringFormat='All, {0}'}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="All" />
-                            <TextBlock Classes="lensCount" Text="{Binding LensAllCount, StringFormat='{}{0:N0}'}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="segItem segToggle" Classes.active="{Binding IsReadingLens}" Classes.zero="{Binding IsLensReadingEmpty}"
-                            Command="{Binding SetLensCommand}" CommandParameter="{x:Static entities:LibraryLens.Reading}"
-                            ToolTip.Tip="Started but not finished"
-                            AutomationProperties.AutomationId="LibraryLens_Reading" AutomationProperties.Name="{Binding LensReadingCount, StringFormat='Reading, {0}'}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="Reading" />
-                            <TextBlock Classes="lensCount" Text="{Binding LensReadingCount, StringFormat='{}{0:N0}'}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="segItem segToggle" Classes.active="{Binding IsUnreadLens}" Classes.zero="{Binding IsLensUnreadEmpty}"
-                            Command="{Binding SetLensCommand}" CommandParameter="{x:Static entities:LibraryLens.Unread}"
-                            ToolTip.Tip="Not started"
-                            AutomationProperties.AutomationId="LibraryLens_Unread" AutomationProperties.Name="{Binding LensUnreadCount, StringFormat='Unread, {0}'}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="Unread" />
-                            <TextBlock Classes="lensCount" Text="{Binding LensUnreadCount, StringFormat='{}{0:N0}'}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="segItem segToggle" Classes.active="{Binding IsReadLens}" Classes.zero="{Binding IsLensReadEmpty}"
-                            Command="{Binding SetLensCommand}" CommandParameter="{x:Static entities:LibraryLens.Read}"
-                            ToolTip.Tip="Finished"
-                            AutomationProperties.AutomationId="LibraryLens_Read" AutomationProperties.Name="{Binding LensReadCount, StringFormat='Read, {0}'}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="Read" />
-                            <TextBlock Classes="lensCount" Text="{Binding LensReadCount, StringFormat='{}{0:N0}'}" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-                </Border>
-
-                <Border Grid.Column="1" Width="1" Height="18" Background="{DynamicResource PbBorderBrush}" VerticalAlignment="Center" />
-
-                <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" VerticalAlignment="Center" Margin="-6,-6,0,-6">
-                    <ScrollViewer.OpacityMask>
-                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                            <GradientStop Offset="0" Color="Black" />
-                            <GradientStop Offset="0.95" Color="Black" />
-                            <GradientStop Offset="1" Color="Transparent" />
-                        </LinearGradientBrush>
-                    </ScrollViewer.OpacityMask>
-                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="6,6,0,6">
-                        <Button x:Name="ContentTypeChip" Classes="filterChip" Classes.on="{Binding HasContentTypeFilter}"
-                                Command="{Binding ToggleContentTypeChipCommand}"
-                                AutomationProperties.AutomationId="LibraryContentTypeChip"
-                                AutomationProperties.Name="{Binding ContentTypeChipLabel, StringFormat='Content type filter: {0}'}">
-                            <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{Binding ContentTypeChipLabel}" VerticalAlignment="Center" /><fi:SymbolIcon Symbol="ChevronDown" FontSize="12" VerticalAlignment="Center" /></StackPanel>
-                        </Button>
-                        <Button x:Name="PublisherChip" Classes="filterChip" Classes.on="{Binding HasPublisherFilter}"
-                                Command="{Binding TogglePublisherChipCommand}"
-                                AutomationProperties.AutomationId="LibraryPublisherChip"
-                                AutomationProperties.Name="{Binding PublisherChipLabel, StringFormat='Publisher filter: {0}'}">
-                            <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{Binding PublisherChipLabel}" VerticalAlignment="Center" /><fi:SymbolIcon Symbol="ChevronDown" FontSize="12" VerticalAlignment="Center" /></StackPanel>
-                        </Button>
-                        <ToggleButton Classes="filterChip" IsChecked="{Binding FilterUnreadOnly}" Content="Has unread"
-                                      ToolTip.Tip="Anything with at least one unread issue"
-                                      AutomationProperties.AutomationId="LibraryFilterUnreadOnly" />
-                        <ToggleButton Classes="filterChip" IsChecked="{Binding FilterMissingIssues}" Content="Missing"
-                                      ToolTip.Tip="Files that can no longer be found"
-                                      AutomationProperties.AutomationId="LibraryFilterMissingIssues" />
-                        <ToggleButton Classes="filterChip" IsChecked="{Binding FilterTrackedOnly}" Content="Tracked"
-                                      ToolTip.Tip="Series linked to a tracker"
-                                      AutomationProperties.AutomationId="LibraryFilterTrackedOnly" />
-                        <Button x:Name="SourceChip" Classes="filterChip" IsVisible="{Binding HasRemoteSources}"
-                                Classes.on="{Binding SourceFilter, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                Command="{Binding ToggleSourceChipCommand}"
-                                AutomationProperties.AutomationId="LibrarySourceChip"
-                                AutomationProperties.Name="{Binding SourceChipLabel, StringFormat='Library filter: {0}'}">
-                            <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{Binding SourceChipLabel}" VerticalAlignment="Center" /><fi:SymbolIcon Symbol="ChevronDown" FontSize="12" VerticalAlignment="Center" /></StackPanel>
-                        </Button>
-                        <Border Classes="pbChip" IsVisible="{Binding ShowSearchScopeChip}" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="{Binding SearchScopeChipLabel, StringFormat='Search: {0}'}" />
-                                <Button Classes="iconButton sm" Command="{Binding ClearSearchScopeCommand}" Margin="0,0,-6,0"
-                                        ToolTip.Tip="Clear search scope" AutomationProperties.Name="Clear search scope">
-                                    <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+        <Border Padding="24,8" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding ShowChipsRow}">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="12">
+                <ScrollViewer Grid.Column="0" x:Name="ChipScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Collections}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" Margin="4" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:CollectionSummary">
+                                <Button Classes="filterChip" Classes.on="{Binding IsActive}"
+                                        Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleCollectionChipCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Collection {0}'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border Classes="chipDot" Width="8" Height="8" VerticalAlignment="Center"
+                                                Classes.squircle="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IsSquircleCollectionDots}"
+                                                Background="{Binding AccentColor, Converter={x:Static views:AccentColorToBrushConverter.Instance}}" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        <controls:ProgressRing Width="14" Height="14" StrokeThickness="2" VerticalAlignment="Center"
+                                                               Value="{Binding ProgressValue}" IsVisible="{Binding HasProgress}" ToolTip.Tip="{Binding ProgressText}"
+                                                               Foreground="{DynamicResource PbBadgeBrush}" TrackBrush="{DynamicResource PbBorderBrush}" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding Count}" VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <Button Grid.Column="1" Classes="iconButton sm" Click="OnMoreCollectionsClick" ToolTip.Tip="Show more collections"
+                        AutomationProperties.Name="Show more collections">
+                    <fi:SymbolIcon Symbol="ChevronRight" />
+                </Button>
+                <Border Grid.Column="2" Classes="pbChip" IsVisible="{Binding ShowSearchScopeChip}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="{Binding SearchScopeChipLabel, StringFormat='Search: {0}'}" />
+                        <Button Classes="iconButton sm" Command="{Binding ClearSearchScopeCommand}" Margin="0,0,-8,0"
+                                ToolTip.Tip="Clear search scope" AutomationProperties.Name="Clear search scope">
+                            <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <TextBlock Grid.Column="3" Classes="pbTextMeta" Text="{Binding ResultSummary}" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="LibraryResultSummary" />
+                <Button Grid.Column="4" Classes="ghost" Content="Manage collections…" Command="{Binding OpenManageCollectionsCommand}"
+                        AutomationProperties.AutomationId="LibraryManageCollectionsRow" />
+            </Grid>
+        </Border>
+
+
+        <Popup PlacementTarget="{Binding #FiltersButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsOpen="{Binding IsFiltersOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="pbTextSection" Text="Filters" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Clear all" IsVisible="{Binding ShowClearChip}"
+                                    Command="{Binding ClearChipsCommand}" AutomationProperties.AutomationId="LibraryClearChips" />
+                        </Grid>
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="pbTextOverline" Text="STATUS" />
+                            <WrapPanel>
+                                <ToggleButton Classes="filterChip" IsChecked="{Binding FilterUnreadOnly}" Content="Has unread" Margin="0,0,8,0"
+                                              ToolTip.Tip="Anything with at least one unread issue" AutomationProperties.AutomationId="LibraryFilterUnreadOnly" />
+                                <ToggleButton Classes="filterChip" IsChecked="{Binding FilterMissingIssues}" Content="Missing files" Margin="0,0,8,0"
+                                              ToolTip.Tip="Files that can no longer be found" AutomationProperties.AutomationId="LibraryFilterMissingIssues" />
+                                <ToggleButton Classes="filterChip" IsChecked="{Binding FilterTrackedOnly}" Content="Tracked" Margin="0,0,8,0"
+                                              ToolTip.Tip="Series linked to a tracker" AutomationProperties.AutomationId="LibraryFilterTrackedOnly" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="24">
+                            <StackPanel Width="248" Spacing="2">
+                                <TextBlock Classes="pbTextOverline" Text="CONTENT TYPE" Margin="0,0,0,6" />
+                                <Button Classes="menuRow" Classes.active="{Binding !HasContentTypeFilter}"
+                                        Command="{Binding ClearContentTypeFilterCommand}" AutomationProperties.AutomationId="LibraryContentTypeOption_Any"
+                                        AutomationProperties.Name="Any content type">
+                                    <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck" IsVisible="{Binding !HasContentTypeFilter}" />
+                                        <TextBlock Grid.Column="1" Text="Any content type" />
+                                    </Grid>
+                                </Button>
+                                <ItemsControl ItemsSource="{Binding ContentTypes}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ContentTypeSummary">
+                                            <Button Classes="menuRow" Classes.active="{Binding IsActive}"
+                                                    Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).SetContentTypeFilterCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    AutomationProperties.AutomationId="{Binding Name, StringFormat='LibraryContentTypeOption_{0}'}">
+                                                <Grid ColumnDefinitions="16,*,Auto" ColumnSpacing="8">
+                                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck" IsVisible="{Binding IsActive}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                                                    <TextBlock Grid.Column="2" Classes="menuCount" Text="{Binding Count}" />
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
-                        </Border>
-                        <Button Classes="filterChip" Content="Clear" IsVisible="{Binding ShowClearChip}" VerticalAlignment="Center"
-                                Command="{Binding ClearChipsCommand}" AutomationProperties.AutomationId="LibraryClearChips" AutomationProperties.Name="Clear filters" />
+                            <StackPanel Width="248" Spacing="2">
+                                <TextBlock Classes="pbTextOverline" Text="PUBLISHER" Margin="0,0,0,6" />
+                                <Button Classes="menuRow" Classes.active="{Binding !HasPublisherFilter}"
+                                        Command="{Binding SetPublisherFilterCommand}" CommandParameter="{x:Null}"
+                                        AutomationProperties.AutomationId="LibraryPublisherOption_Any" AutomationProperties.Name="Any publisher">
+                                    <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck" IsVisible="{Binding !HasPublisherFilter}" />
+                                        <TextBlock Grid.Column="1" Text="Any publisher" />
+                                    </Grid>
+                                </Button>
+                                <ScrollViewer MaxHeight="224" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding PublisherOptions}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Button Classes="menuRow"
+                                                        Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).SetPublisherFilterCommand}"
+                                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding}">
+                                                    <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                                        <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck">
+                                                            <fi:SymbolIcon.IsVisible>
+                                                                <MultiBinding Converter="{x:Static views:MenuConverters.AreEqual}">
+                                                                    <Binding Path="." />
+                                                                    <Binding Path="$parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PublisherFilter" />
+                                                                </MultiBinding>
+                                                            </fi:SymbolIcon.IsVisible>
+                                                        </fi:SymbolIcon>
+                                                        <TextBlock Grid.Column="1" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Spacing="2" IsVisible="{Binding HasRemoteSources}">
+                            <TextBlock Classes="pbTextOverline" Text="LIBRARY" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding SourceOptions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LibraryScreenViewModel+SourceOption">
+                                        <Button Classes="menuRow" Content="{Binding Label}"
+                                                Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).SetSourceFilterCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                AutomationProperties.Name="{Binding Label, StringFormat='Show {0}'}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
-
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding ResultSummary}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center"
-                               AutomationProperties.AutomationId="LibraryResultSummary" />
-                    <Button x:Name="SortChip" Classes="filterChip" Classes.open="{Binding IsSortOpen}"
-                            Content="{Binding ActiveSortLabel, StringFormat='Sort: {0}'}"
-                            Command="{Binding ToggleSortCommand}"
-                            AutomationProperties.AutomationId="LibrarySortChip" />
-                    <Button x:Name="GroupChip" Classes="filterChip" Classes.open="{Binding IsGroupOpen}"
-                            Content="{Binding ActiveGroupLabel, StringFormat='Group: {0}'}"
-                            Command="{Binding ToggleGroupCommand}"
-                            AutomationProperties.AutomationId="LibraryGroupChip" />
+            </Border>
+        </Popup>
+        <Popup PlacementTarget="{Binding #SearchModeButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsOpen="{Binding IsSearchModeOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="160"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="1">
+                        <TextBlock Classes="menuHeader" Text="SEARCH IN" />
+                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.All}}"
+                             Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.All}" AutomationProperties.AutomationId="LibrarySearchModeOption_All" AutomationProperties.Name="All">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="All" />
+                                </Grid>
+                            </Button>
+                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Series}}"
+                             Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Series}" AutomationProperties.AutomationId="LibrarySearchModeOption_Series" AutomationProperties.Name="Series">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="Series" />
+                                </Grid>
+                            </Button>
+                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Writer}}"
+                             Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Writer}" AutomationProperties.AutomationId="LibrarySearchModeOption_Writer" AutomationProperties.Name="Writer">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="Writer" />
+                                </Grid>
+                            </Button>
+                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Artists}}"
+                             Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Artists}" AutomationProperties.AutomationId="LibrarySearchModeOption_Artists" AutomationProperties.Name="Artists">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="Artists" />
+                                </Grid>
+                            </Button>
+                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Descriptive}}"
+                             Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Descriptive}" AutomationProperties.AutomationId="LibrarySearchModeOption_Descriptive" AutomationProperties.Name="Descriptive">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="Descriptive" />
+                                </Grid>
+                            </Button>
+                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.File}}"
+                             Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.File}" AutomationProperties.AutomationId="LibrarySearchModeOption_File" AutomationProperties.Name="File">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="File" />
+                                </Grid>
+                            </Button>
+                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Catalog}}"
+                             Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Catalog}" AutomationProperties.AutomationId="LibrarySearchModeOption_Catalog" AutomationProperties.Name="Catalog">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="Catalog" />
+                                </Grid>
+                            </Button>
                 </StackPanel>
-            </Grid>
-        </Border>
-
-        <Border IsVisible="{Binding HasAnySelection}" Padding="24,10"
-                Background="{DynamicResource PbAccentSoftBrush}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="0,1,0,1">
-            <views:SelectionActionBar />
-        </Border>
-
-        <Popup PlacementTarget="{Binding #PluginCommandsButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+</ScrollViewer>
+            </Border>
+        </Popup>
+        <Popup PlacementTarget="{Binding #AddButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsOpen="{Binding IsAddMenuOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="280">
+                <StackPanel Spacing="1">
+                    <Button Classes="menuRow"  Command="{Binding AddComicFolderCommand}"
+                            AutomationProperties.AutomationId="LibraryAddFolder" AutomationProperties.Name="Add a folder…">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <fi:SymbolIcon Symbol="FolderAdd" Classes="menuIcon" />
+                            <TextBlock Grid.Column="1" Text="Add a folder…" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="menuRow"  Command="{Binding ImportComicFilesCommand}"
+                            AutomationProperties.AutomationId="LibraryImportFiles" AutomationProperties.Name="Import files or reading lists…">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <fi:SymbolIcon Symbol="ArrowImport" Classes="menuIcon" />
+                            <TextBlock Grid.Column="1" Text="Import files or reading lists…" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="menuRow"  Command="{Binding AddPlaceholderIssueCommand}"
+                            ToolTip.Tip="Record a book you do not have a file for"
+                            AutomationProperties.AutomationId="LibraryAddPlaceholder" AutomationProperties.Name="Add a placeholder issue…">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <fi:SymbolIcon Symbol="DocumentAdd" Classes="menuIcon" />
+                            <TextBlock Grid.Column="1" Text="Add a placeholder issue…" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Popup>
+        <Popup PlacementTarget="{Binding #MoreButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsOpen="{Binding IsMoreOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="280">
+                <StackPanel Spacing="1">
+                    <Button Classes="menuRow"  Command="{Binding ScanLibraryCommand}"
+                            IsEnabled="{Binding !IsComicFolderOperationRunning}" AutomationProperties.AutomationId="LibraryScanFoldersButton" AutomationProperties.Name="Scan folders for new files">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <fi:SymbolIcon Symbol="ArrowSync" Classes="menuIcon" />
+                            <TextBlock Grid.Column="1" Text="Scan folders for new files" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="menuRow"  Command="{Binding ResyncSeriesFromFileCommand}"
+                            IsEnabled="{Binding !IsResyncingSeries}" ToolTip.Tip="Can move issues to a different series"
+                            AutomationProperties.AutomationId="LibraryResyncSeriesButton" AutomationProperties.Name="Re-read series from files…">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <fi:SymbolIcon Symbol="ArrowClockwise" Classes="menuIcon" />
+                            <TextBlock Grid.Column="1" Text="Re-read series from files…" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="menuRow"  Command="{Binding OpenManageCollectionsCommand}"
+                            AutomationProperties.AutomationId="LibraryManageCollections" AutomationProperties.Name="Manage collections…">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <fi:SymbolIcon Symbol="Collections" Classes="menuIcon" />
+                            <TextBlock Grid.Column="1" Text="Manage collections…" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="menuRow"  Command="{Binding ToggleLibraryPluginMenuCommand}"
+                            IsVisible="{Binding HasToolbarPluginCommands}" AutomationProperties.AutomationId="LibraryPluginCommandsButton" AutomationProperties.Name="Plugin commands">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <fi:SymbolIcon Symbol="PuzzlePiece" Classes="menuIcon" />
+                            <TextBlock Grid.Column="1" Text="Plugin commands" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Popup>
+        <Popup PlacementTarget="{Binding #MoreButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                IsOpen="{Binding IsLibraryPluginMenuOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
             <Border Classes="dropdown" MinWidth="200"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding ToolbarPluginCommands}">
@@ -365,109 +510,30 @@
                 </ItemsControl>
             </ScrollViewer></Border>
         </Popup>
-
-        <Popup PlacementTarget="{Binding #SearchModeButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
-               IsOpen="{Binding IsSearchModeOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-            <Border Classes="dropdown" Width="160"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="1">
-                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.All}}"
-                            Content="All" Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.All}" AutomationProperties.AutomationId="LibrarySearchModeOption_All" />
-                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Series}}"
-                            Content="Series" Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Series}" AutomationProperties.AutomationId="LibrarySearchModeOption_Series" />
-                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Writer}}"
-                            Content="Writer" Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Writer}" AutomationProperties.AutomationId="LibrarySearchModeOption_Writer" />
-                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Artists}}"
-                            Content="Artists" Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Artists}" AutomationProperties.AutomationId="LibrarySearchModeOption_Artists" />
-                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Descriptive}}"
-                            Content="Descriptive" Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Descriptive}" AutomationProperties.AutomationId="LibrarySearchModeOption_Descriptive" />
-                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.File}}"
-                            Content="File" Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.File}" AutomationProperties.AutomationId="LibrarySearchModeOption_File" />
-                    <Button Classes="menuRow" Classes.active="{Binding SearchMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SearchMode.Catalog}}"
-                            Content="Catalog" Command="{Binding SetSearchModeCommand}" CommandParameter="{x:Static entities:SearchMode.Catalog}" AutomationProperties.AutomationId="LibrarySearchModeOption_Catalog" />
-                </StackPanel>
-</ScrollViewer>
-            </Border>
-        </Popup>
-
-        <Popup PlacementTarget="{Binding #ContentTypeChip}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
-               IsOpen="{Binding IsContentTypeChipOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-            <Border Classes="dropdown" Width="200"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="1">
-                    <Button Classes="menuRow" Classes.active="{Binding !HasContentTypeFilter}" Content="Any content type"
-                            Command="{Binding ClearContentTypeFilterCommand}" AutomationProperties.AutomationId="LibraryContentTypeOption_Any" />
-                    <ItemsControl ItemsSource="{Binding ContentTypes}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:ContentTypeSummary">
-                                <Button Classes="menuRow" Classes.active="{Binding IsActive}"
-                                        Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).SetContentTypeFilterCommand}"
-                                        CommandParameter="{Binding}"
-                                        AutomationProperties.AutomationId="{Binding Name, StringFormat='LibraryContentTypeOption_{0}'}">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" Text="{Binding Name}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Count}" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                    </Grid>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-</ScrollViewer>
-            </Border>
-        </Popup>
-
-        <Popup PlacementTarget="{Binding #PublisherChip}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
-               IsOpen="{Binding IsPublisherChipOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-            <Border Classes="dropdown" Width="240">
-                <DockPanel LastChildFill="True">
-                    <Button DockPanel.Dock="Top" Classes="menuRow" Classes.active="{Binding !HasPublisherFilter}" Content="Any publisher"
-                            Command="{Binding SetPublisherFilterCommand}" CommandParameter="{x:Null}" AutomationProperties.AutomationId="LibraryPublisherOption_Any" />
-                    <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding PublisherOptions}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <Button Classes="menuRow" Content="{Binding}"
-                                            Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).SetPublisherFilterCommand}"
-                                            CommandParameter="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
-        </Popup>
-
-        <Popup PlacementTarget="{Binding #SourceChip}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
-               IsOpen="{Binding IsSourceChipOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-            <Border Classes="dropdown" Width="210"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding SourceOptions}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:LibraryScreenViewModel+SourceOption">
-                            <Button Classes="menuRow" Content="{Binding Label}"
-                                    Command="{Binding $parent[ItemsControl].((vm:LibraryScreenViewModel)DataContext).SetSourceFilterCommand}"
-                                    CommandParameter="{Binding Id}"
-                                    AutomationProperties.Name="{Binding Label, StringFormat='Show {0}'}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-</ScrollViewer>
-            </Border>
-        </Popup>
-
-        <Popup PlacementTarget="{Binding #WorkspaceButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
+        <Popup PlacementTarget="{Binding #DisplayButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                IsOpen="{Binding IsWorkspaceOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-            <Border Classes="dropdown" Width="280">
-                <ScrollViewer MaxHeight="620" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="1">
-                    <TextBlock Classes="dropdownRow" Text="Workspaces" Foreground="{DynamicResource PbTextBrush}" Margin="0,0,0,4" />
-                    <ItemsControl ItemsSource="{Binding Workspaces}">
-                        <ItemsControl.ItemTemplate>
+            <Border Classes="dropdown">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" Spacing="12">
+                        <TextBlock Classes="pbTextSection" Text="Saved views and layouts" />
+                        <StackPanel Orientation="Horizontal" Spacing="24">
+                            <StackPanel Width="296" Spacing="12">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="pbTextOverline" Text="SAVED VIEWS" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Workspaces}">
+                                        <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:WorkspaceRow">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <Button Grid.Column="0" Classes="menuRow" Classes.active="{Binding IsActive}"
-                                            Content="{Binding Name}"
+                                            AutomationProperties.Name="{Binding Name}"
                                             Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ApplyWorkspaceCommand}"
                                             CommandParameter="{Binding Id}"
-                                            AutomationProperties.AutomationId="{Binding Name, StringFormat='LibraryWorkspaceRow_{0}'}" />
+                                            AutomationProperties.AutomationId="{Binding Name, StringFormat='LibraryWorkspaceRow_{0}'}">
+                                        <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                            <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck" IsVisible="{Binding IsActive}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </Grid>
+                                    </Button>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="0" VerticalAlignment="Center"
                                                 IsVisible="{Binding !IsBuiltIn}">
                                         <Button AutomationProperties.Name="Move up" Classes="iconButton sm"
@@ -487,38 +553,24 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,6" />
-                    <Button Classes="menuRow" Content="Save current view as…" Command="{Binding SaveWorkspaceAsCommand}"
-                            AutomationProperties.AutomationId="LibraryWorkspaceSaveAs" />
-                    <Button Classes="menuRow" Content="Reset to default view" Command="{Binding ResetToDefaultViewCommand}"
-                            AutomationProperties.AutomationId="LibraryWorkspaceReset" />
-                    <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,6" />
-                    <TextBlock Classes="dropdownRow" Text="List layouts" Foreground="{DynamicResource PbTextBrush}" Margin="0,0,0,4" />
-                    <ItemsControl ItemsSource="{Binding ListLayouts.Layouts}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ListLayoutRow">
-                                <Button Classes="menuRow" Content="{Binding Name}"
-                                        Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ListLayouts.ApplyLayoutCommand}"
-                                        CommandParameter="{Binding Id}"
-                                        ToolTip.Tip="Use this layout for the current list"
-                                        AutomationProperties.AutomationId="{Binding Name, StringFormat='LibraryListLayoutRow_{0}'}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Button Classes="menuRow" Content="List options…" Command="{Binding ListLayouts.ShowListOptionsCommand}"
-                            AutomationProperties.AutomationId="LibraryListOptions" />
-                    <Button Classes="menuRow" Content="Save list layout…" Command="{Binding ListLayouts.SaveLayoutAsCommand}"
-                            AutomationProperties.AutomationId="LibrarySaveListLayout" />
-                    <Button Classes="menuRow" Content="Edit layouts…" Command="{Binding ListLayouts.ShowEditLayoutsCommand}"
-                            AutomationProperties.AutomationId="LibraryEditLayouts" />
-                    <Button Classes="menuRow" Content="Default layout for this list" Command="{Binding ListLayouts.ResetToDefaultCommand}"
-                            ToolTip.Tip="Forget this list's own layout"
-                            AutomationProperties.AutomationId="LibraryDefaultListLayout" />
-
+                                    <Border Classes="menuDivider" />
+                                <Button Classes="menuRow" Command="{Binding SaveWorkspaceAsCommand}" AutomationProperties.AutomationId="LibraryWorkspaceSaveAs" AutomationProperties.Name="Save current view as…">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Save" Classes="menuIcon" />
+                                        <TextBlock Grid.Column="1" Text="Save current view as…" />
+                                    </Grid>
+                                </Button>
+                                <Button Classes="menuRow" Command="{Binding ResetToDefaultViewCommand}" AutomationProperties.AutomationId="LibraryWorkspaceReset" AutomationProperties.Name="Reset to default view">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="ArrowReset" Classes="menuIcon" />
+                                        <TextBlock Grid.Column="1" Text="Reset to default view" />
+                                    </Grid>
+                                </Button>
+                                </StackPanel>
                     <StackPanel Spacing="1" IsVisible="{Binding HasDetailLayouts}">
                         <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,6" />
                         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
-                            <TextBlock Grid.Column="0" Classes="dropdownRow" Text="Detail screen layouts" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Classes="pbTextOverline" Text="DETAIL SCREEN LAYOUTS" VerticalAlignment="Center" />
                             <Border Grid.Column="1" Classes="segGroup" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <Button Classes="segItem" Classes.on="{Binding ShowComicDetailLayouts}" Content="Comic"
@@ -558,109 +610,245 @@
                                 ToolTip.Tip="Go back to the built-in layout for this detail type"
                                 AutomationProperties.AutomationId="LibraryResetDetailLayout" />
                     </StackPanel>
-                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Width="248" Spacing="2">
+                                <TextBlock Classes="pbTextOverline" Text="LIST LAYOUTS" Margin="0,0,0,6" />
+                                <ItemsControl ItemsSource="{Binding ListLayouts.Layouts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ListLayoutRow">
+                                            <Button Classes="menuRow" Content="{Binding Name}"
+                                                    Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ListLayouts.ApplyLayoutCommand}"
+                                                    CommandParameter="{Binding Id}"
+                                                    ToolTip.Tip="Use this layout for the current list"
+                                                    AutomationProperties.AutomationId="{Binding Name, StringFormat='LibraryListLayoutRow_{0}'}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border Classes="menuDivider" />
+                                <Button Classes="menuRow" Command="{Binding ListLayouts.ShowListOptionsCommand}" AutomationProperties.AutomationId="LibraryListOptions" AutomationProperties.Name="List options…">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Options" Classes="menuIcon" />
+                                        <TextBlock Grid.Column="1" Text="List options…" />
+                                    </Grid>
+                                </Button>
+                                <Button Classes="menuRow" Command="{Binding ListLayouts.SaveLayoutAsCommand}" AutomationProperties.AutomationId="LibrarySaveListLayout" AutomationProperties.Name="Save list layout…">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Save" Classes="menuIcon" />
+                                        <TextBlock Grid.Column="1" Text="Save list layout…" />
+                                    </Grid>
+                                </Button>
+                                <Button Classes="menuRow" Command="{Binding ListLayouts.ShowEditLayoutsCommand}" AutomationProperties.AutomationId="LibraryEditLayouts" AutomationProperties.Name="Edit layouts…">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Edit" Classes="menuIcon" />
+                                        <TextBlock Grid.Column="1" Text="Edit layouts…" />
+                                    </Grid>
+                                </Button>
+                                <Button Classes="menuRow" Command="{Binding ListLayouts.ResetToDefaultCommand}" ToolTip.Tip="Forget this list's own layout" AutomationProperties.AutomationId="LibraryDefaultListLayout" AutomationProperties.Name="Default layout for this list">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="ArrowReset" Classes="menuIcon" />
+                                        <TextBlock Grid.Column="1" Text="Default layout for this list" />
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
                 </ScrollViewer>
             </Border>
         </Popup>
-
         <Popup PlacementTarget="{Binding #DisplayButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                IsOpen="{Binding IsDisplayOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-            <Border Classes="dropdown" Width="264">
+            <Border Classes="dropdown viewPanel">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="1">
-                    <StackPanel IsVisible="{Binding IsGridView}">
-                        <TextBlock Classes="dropdownRow" Text="Cover style" Foreground="{DynamicResource PbTextBrush}" Margin="0,0,0,6" />
-                        <Border Classes="segGroup" HorizontalAlignment="Left">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <Button Classes="segItem" Classes.on="{Binding IsPosterGrid}" Content="Poster" ToolTip.Tip="Cover-forward cards"
-                                        Command="{Binding SelectPosterGridCommand}" AutomationProperties.AutomationId="LibraryViewModeOption_PosterGrid" />
-                                <Button Classes="segItem" Classes.on="{Binding IsPanoramaGrid}" Content="Panorama" ToolTip.Tip="Covers at their real width"
-                                        Command="{Binding SelectPanoramaGridCommand}" AutomationProperties.AutomationId="LibraryViewModeOption_PanoramaGrid" />
-                                <Button Classes="segItem" Classes.on="{Binding IsTilesView}" Content="Tiles" ToolTip.Tip="A small cover beside its details"
-                                        Command="{Binding SelectTilesGridCommand}" AutomationProperties.AutomationId="LibraryViewModeOption_Tiles" />
-                            </StackPanel>
-                        </Border>
-                        <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,12,0,10" />
-                    </StackPanel>
-
-                    <StackPanel IsVisible="{Binding IsGridDensityScope}">
-                        <TextBlock Classes="dropdownRow" Text="Cover size" Foreground="{DynamicResource PbTextBrush}" Margin="0" />
-                        <Slider Minimum="0.6" Maximum="1.6" Value="{Binding GridDensity}" AutomationProperties.Name="Cover size" />
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsPosterGrid}">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Show titles" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding ShowTileTitles}" AutomationProperties.Name="Show titles"
-                                      AutomationProperties.AutomationId="LibraryShowTitlesToggle" />
-                        </Grid>
-                        <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,10" />
-                    </StackPanel>
-
-                    <StackPanel Spacing="1">
-                        <TextBlock Classes="dropdownRow" Text="On the cover" IsVisible="{Binding IsGridView}"
-                                   Foreground="{DynamicResource PbTextBrush}" Margin="0,0,0,4" />
-                        <TextBlock Classes="dropdownRow" Text="On each row" IsVisible="{Binding IsListView}"
-                                   Foreground="{DynamicResource PbTextBrush}" Margin="0,0,0,4" />
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsOverlayBadgeScope}">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Unread count" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding ShowUnreadBadge}" AutomationProperties.Name="Unread count" />
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsOverlayBadgeScope}">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Publisher logo" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding ShowPublisherBadge}" AutomationProperties.Name="Publisher logo" />
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsCoverOverlayScope}">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Progress bar" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding ShowProgressBar}" AutomationProperties.Name="Progress bar" />
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsCoverOverlayScope}">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Rating" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding NumericRatingThumbnails}" AutomationProperties.Name="Rating" />
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsLanguageBadgeScope}" Margin="0,4">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Language" />
-                            <Border Grid.Column="1" Classes="segGroup">
-                                <StackPanel Orientation="Horizontal" Spacing="2">
-                                    <Button Classes="segItem" Classes.on="{Binding IsLanguageOff}" Content="Off"
-                                            Command="{Binding SetLanguageDisplayCommand}" CommandParameter="Off" AutomationProperties.Name="Language: off" />
-                                    <Button Classes="segItem" Classes.on="{Binding IsLanguageText}" Content="Text"
-                                            Command="{Binding SetLanguageDisplayCommand}" CommandParameter="Text" AutomationProperties.Name="Language: as text" />
-                                    <Button Classes="segItem" Classes.on="{Binding IsLanguageFlag}" Content="Flag"
-                                            Command="{Binding SetLanguageDisplayCommand}" CommandParameter="Flag" AutomationProperties.Name="Language: as a flag" />
+                    <StackPanel Margin="12" Spacing="16">
+                        <Border Classes="segGroup" HorizontalAlignment="Stretch">
+                            <UniformGrid Rows="1">
+                            <Button Classes="segItem viewKind" Classes.on="{Binding IsGridView}" Command="{Binding SetViewModeCommand}"
+                                    CommandParameter="{x:Static entities:LibraryViewMode.PosterGrid}"
+                                    AutomationProperties.AutomationId="LibraryViewSwitch_Covers" AutomationProperties.Name="Covers view">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <fi:SymbolIcon Symbol="Grid" />
+                                    <TextBlock Text="Covers" />
                                 </StackPanel>
-                            </Border>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsContinueReadingScope}">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Hover buttons (Read, More)" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding ShowContinueReadingButton}" AutomationProperties.Name="Hover buttons (Read, More)" />
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsGridDogEarScope}">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Dog-ear preview" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding DogEarThumbnails}" AutomationProperties.Name="Dog-ear preview" />
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsCoverOverlayScope}">
-                            <TextBlock Grid.Column="0" Classes="displayRow" Text="Collection dots" ToolTip.Tip="Up to three dots in each collection's colour on a cover" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding ShowCollectionBadges}" AutomationProperties.Name="Collection dots" />
-                        </Grid>
+                            </Button>
+                            <Button Classes="segItem viewKind" Classes.on="{Binding IsListView}" Command="{Binding SetViewModeCommand}"
+                                    CommandParameter="{x:Static entities:LibraryViewMode.List}"
+                                    AutomationProperties.AutomationId="LibraryViewSwitch_List" AutomationProperties.Name="List view">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <fi:SymbolIcon Symbol="TextBulletList" />
+                                    <TextBlock Text="List" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="segItem viewKind" Classes.on="{Binding IsDetailsTableView}" Command="{Binding SetViewModeCommand}"
+                                    CommandParameter="{x:Static entities:LibraryViewMode.DetailsTable}"
+                                    AutomationProperties.AutomationId="LibraryViewSwitch_Details" AutomationProperties.Name="Details view">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <fi:SymbolIcon Symbol="Table" />
+                                    <TextBlock Text="Details" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="segItem viewKind" Classes.on="{Binding IsBookshelfView}" Command="{Binding SetViewModeCommand}"
+                                    CommandParameter="{x:Static entities:LibraryViewMode.Bookshelf}"
+                                    AutomationProperties.AutomationId="LibraryViewSwitch_Bookshelf" AutomationProperties.Name="Shelf view">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <fi:SymbolIcon Symbol="Library" />
+                                    <TextBlock Text="Shelf" />
+                                </StackPanel>
+                            </Button>
+                            </UniformGrid>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Spacing="24">
+                            <StackPanel Width="264" Spacing="16">
+                                <StackPanel Spacing="8" IsVisible="{Binding IsGridView}">
+                                    <TextBlock Classes="pbTextOverline" Text="COVER STYLE" />
+                                    <Border Classes="segGroup" HorizontalAlignment="Stretch">
+                                        <UniformGrid Rows="1">
+                                            <Button Classes="segItem viewKind" Classes.on="{Binding IsPosterGrid}" Content="Poster" ToolTip.Tip="Cover-forward cards"
+                                                    Command="{Binding SelectPosterGridCommand}" AutomationProperties.AutomationId="LibraryViewModeOption_PosterGrid" />
+                                            <Button Classes="segItem viewKind" Classes.on="{Binding IsPanoramaGrid}" Content="Panorama" ToolTip.Tip="Covers at their real width"
+                                                    Command="{Binding SelectPanoramaGridCommand}" AutomationProperties.AutomationId="LibraryViewModeOption_PanoramaGrid" />
+                                            <Button Classes="segItem viewKind" Classes.on="{Binding IsTilesView}" Content="Tiles" ToolTip.Tip="A small cover beside its details"
+                                                    Command="{Binding SelectTilesGridCommand}" AutomationProperties.AutomationId="LibraryViewModeOption_Tiles" />
+                                        </UniformGrid>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Spacing="4" IsVisible="{Binding IsGridDensityScope}">
+                                    <TextBlock Classes="pbTextOverline" Text="COVER SIZE" />
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Image" Classes="viewSmall" />
+                                        <Slider Grid.Column="1" Minimum="0.6" Maximum="1.6" Value="{Binding GridDensity}" AutomationProperties.Name="Cover size" />
+                                        <fi:SymbolIcon Grid.Column="2" Symbol="Image" Classes="viewLarge" />
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="pbTextOverline" Text="ARRANGE" Margin="0,0,0,4" />
+                                <Button x:Name="SortChip" Classes="menuRow" Command="{Binding ToggleSortCommand}" IsVisible="{Binding !IsDetailsTableView}"
+                                        AutomationProperties.AutomationId="LibrarySortChip">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="ArrowSort" />
+                                        <TextBlock Grid.Column="1" Text="Sort" />
+                                        <TextBlock Grid.Column="2" Classes="viewValue" Text="{Binding ActiveSortLabel}" />
+                                        <fi:SymbolIcon Grid.Column="3" Symbol="ChevronRight" Classes="viewChevron" />
+                                    </Grid>
+                                </Button>
+                                <Button x:Name="GroupChip" Classes="menuRow" Command="{Binding ToggleGroupCommand}"
+                                        AutomationProperties.AutomationId="LibraryGroupChip">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="GroupList" />
+                                        <TextBlock Grid.Column="1" Text="Group" />
+                                        <TextBlock Grid.Column="2" Classes="viewValue" Text="{Binding ActiveGroupLabel}" />
+                                        <fi:SymbolIcon Grid.Column="3" Symbol="ChevronRight" Classes="viewChevron" />
+                                    </Grid>
+                                </Button>
+                                <Button x:Name="WorkspaceButton" Classes="menuRow" Command="{Binding ToggleWorkspaceCommand}"
+                                        AutomationProperties.AutomationId="LibraryWorkspaceButton">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Bookmark" />
+                                        <TextBlock Grid.Column="1" Text="Saved views" />
+                                        <TextBlock Grid.Column="2" Classes="viewValue" Text="{Binding ActiveWorkspaceLabel}" />
+                                        <fi:SymbolIcon Grid.Column="3" Symbol="ChevronRight" Classes="viewChevron" />
+                                    </Grid>
+                                </Button>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Width="264" Spacing="16">
+                                <StackPanel IsVisible="{Binding !IsDetailsTableView}">
+                                    <TextBlock Classes="pbTextOverline" Text="ON THE COVER" IsVisible="{Binding IsGridView}" Margin="0,0,0,4" />
+                                    <TextBlock Classes="pbTextOverline" Text="ON EACH ROW" IsVisible="{Binding IsListView}" Margin="0,0,0,4" />
+                                <CheckBox Classes="viewToggle" Content="Show titles" IsChecked="{Binding ShowTileTitles}" IsVisible="{Binding IsPosterGrid}" AutomationProperties.AutomationId="LibraryShowTitlesToggle"
+                                          AutomationProperties.Name="Show titles" />
+                                <CheckBox Classes="viewToggle" Content="Unread count" IsChecked="{Binding ShowUnreadBadge}" IsVisible="{Binding IsOverlayBadgeScope}"
+                                          AutomationProperties.Name="Unread count" />
+                                <CheckBox Classes="viewToggle" Content="Publisher logo" IsChecked="{Binding ShowPublisherBadge}" IsVisible="{Binding IsOverlayBadgeScope}"
+                                          AutomationProperties.Name="Publisher logo" />
+                                <CheckBox Classes="viewToggle" Content="Progress bar" IsChecked="{Binding ShowProgressBar}" IsVisible="{Binding IsCoverOverlayScope}"
+                                          AutomationProperties.Name="Progress bar" />
+                                <CheckBox Classes="viewToggle" Content="Rating" IsChecked="{Binding NumericRatingThumbnails}" IsVisible="{Binding IsCoverOverlayScope}"
+                                          AutomationProperties.Name="Rating" />
+                                <CheckBox Classes="viewToggle" Content="Hover buttons" IsChecked="{Binding ShowContinueReadingButton}" IsVisible="{Binding IsContinueReadingScope}"
+                                          AutomationProperties.Name="Hover buttons" />
+                                <CheckBox Classes="viewToggle" Content="Dog-ear preview" IsChecked="{Binding DogEarThumbnails}" IsVisible="{Binding IsGridDogEarScope}"
+                                          AutomationProperties.Name="Dog-ear preview" />
+                                <CheckBox Classes="viewToggle" Content="Collection dots" IsChecked="{Binding ShowCollectionBadges}" IsVisible="{Binding IsCoverOverlayScope}"
+                                          AutomationProperties.Name="Collection dots" />
+                                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsLanguageBadgeScope}" Margin="0,8,0,0">
+                                        <TextBlock Classes="displayRow" Text="Language" />
+                                        <Border Grid.Column="1" Classes="segGroup">
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <Button Classes="segItem" Classes.on="{Binding IsLanguageOff}" Content="Off"
+                                                        Command="{Binding SetLanguageDisplayCommand}" CommandParameter="Off" AutomationProperties.Name="Language: off" />
+                                                <Button Classes="segItem" Classes.on="{Binding IsLanguageText}" Content="Text"
+                                                        Command="{Binding SetLanguageDisplayCommand}" CommandParameter="Text" AutomationProperties.Name="Language: as text" />
+                                                <Button Classes="segItem" Classes.on="{Binding IsLanguageFlag}" Content="Flag"
+                                                        Command="{Binding SetLanguageDisplayCommand}" CommandParameter="Flag" AutomationProperties.Name="Language: as a flag" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="pbTextOverline" Text="THIS SCREEN" Margin="0,0,0,4" />
+                                <Button Classes="menuRow" Command="{Binding SurpriseMeCommand}" AutomationProperties.Name="Surprise me">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Sparkle" />
+                                        <TextBlock Grid.Column="1" Text="Surprise me" />
+                                        <Border Grid.Column="2" Classes="viewKey"><TextBlock Classes="viewKeyText" Text="G" /></Border>
+                                    </Grid>
+                                </Button>
+                                <Button Classes="menuRow" Command="{Binding ToggleStageCommand}" AutomationProperties.Name="Show or hide the stage">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="PanelTopContract" />
+                                        <TextBlock Grid.Column="1" Text="Show or hide the stage" />
+                                        <Border Grid.Column="2" Classes="viewKey"><TextBlock Classes="viewKeyText" Text="S" /></Border>
+                                    </Grid>
+                                </Button>
+                                <Button Classes="menuRow" Command="{Binding ToggleNewsprintCommand}" AutomationProperties.Name="Ink or newsprint">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="DarkTheme" />
+                                        <TextBlock Grid.Column="1" Text="Ink or newsprint" />
+                                        <Border Grid.Column="2" Classes="viewKey"><TextBlock Classes="viewKeyText" Text="T" /></Border>
+                                    </Grid>
+                                </Button>
+                                <Button Classes="menuRow" Command="{Binding ToggleCalmMotionCommand}" AutomationProperties.Name="Calm motion">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <fi:SymbolIcon Symbol="Pause" />
+                                        <TextBlock Grid.Column="1" Text="Calm motion" />
+                                        
+                                    </Grid>
+                                </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
                 </ScrollViewer>
             </Border>
         </Popup>
-
-        <Popup PlacementTarget="{Binding #SortChip}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+        <Popup PlacementTarget="{Binding #DisplayButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                IsOpen="{Binding IsSortOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
             <Border Classes="dropdown" Width="240">
                 <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden"
                               ScrollChanged="OnPopupScrollChanged">
                     <StackPanel Spacing="1">
+                        <TextBlock Classes="menuHeader" Text="SORT BY" />
                         <ItemsControl ItemsSource="{Binding IssueList.SortFieldOptions}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:IssueListSortFieldDescriptor">
                                     <Button Classes="menuRow"
                                             Classes.active="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={Binding Field}}"
-                                            Content="{Binding DisplayName}"
+                                            
                                             Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.SetSortFieldCommand}"
                                             CommandParameter="{Binding Field}"
-                                            AutomationProperties.AutomationId="{Binding Field, StringFormat='LibrarySortOption_{0}'}" />
+                                            AutomationProperties.AutomationId="{Binding Field, StringFormat='LibrarySortOption_{0}'}" AutomationProperties.Name="menu row">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck">
+                                            <fi:SymbolIcon.IsVisible>
+                                                <MultiBinding Converter="{x:Static views:MenuConverters.AreEqual}">
+                                                    <Binding Path="Field" />
+                                                    <Binding Path="$parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.SortField" />
+                                                </MultiBinding>
+                                            </fi:SymbolIcon.IsVisible>
+                                        </fi:SymbolIcon>
+                                    <TextBlock Grid.Column="1" Text="{Binding DisplayName}" />
+                                </Grid>
+                            </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -669,40 +857,79 @@
                                 <DataTemplate x:DataType="models:VirtualTagOption">
                                     <Button Classes="menuRow"
                                             Classes.active="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.ActiveVirtualTagSortId, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={Binding Id}}"
-                                            Content="{Binding Name}"
+                                            
                                             Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.SetVirtualTagSortFieldCommand}"
                                             CommandParameter="{Binding}"
-                                            AutomationProperties.AutomationId="{Binding Id, StringFormat='LibrarySortOption_VirtualTag_{0}'}" />
+                                            AutomationProperties.AutomationId="{Binding Id, StringFormat='LibrarySortOption_VirtualTag_{0}'}" AutomationProperties.Name="menu row">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck">
+                                            <fi:SymbolIcon.IsVisible>
+                                                <MultiBinding Converter="{x:Static views:MenuConverters.AreEqual}">
+                                                    <Binding Path="Id" />
+                                                    <Binding Path="$parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.ActiveVirtualTagSortId" />
+                                                </MultiBinding>
+                                            </fi:SymbolIcon.IsVisible>
+                                        </fi:SymbolIcon>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                                </Grid>
+                            </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,8" />
+                        <Border Classes="menuDivider" />
                         <Button Classes="menuRow" Classes.active="{Binding IssueList.SortDirection, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SortDirection.Ascending}}"
-                                Content="↑ Ascending" Command="{Binding IssueList.ToggleSortDirectionCommand}" AutomationProperties.AutomationId="LibrarySortAscending" />
+                                 Command="{Binding IssueList.ToggleSortDirectionCommand}" AutomationProperties.AutomationId="LibrarySortAscending" AutomationProperties.Name="Ascending">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="Ascending" />
+                                </Grid>
+                            </Button>
                         <Button Classes="menuRow" Classes.active="{Binding IssueList.SortDirection, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SortDirection.Descending}}"
-                                Content="↓ Descending" Command="{Binding IssueList.ToggleSortDirectionCommand}" AutomationProperties.AutomationId="LibrarySortDescending" />
+                                 Command="{Binding IssueList.ToggleSortDirectionCommand}" AutomationProperties.AutomationId="LibrarySortDescending" AutomationProperties.Name="Descending">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="Descending" />
+                                </Grid>
+                            </Button>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
         </Popup>
-
-        <Popup PlacementTarget="{Binding #GroupChip}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+        <Popup PlacementTarget="{Binding #DisplayButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                IsOpen="{Binding IsGroupOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
             <Border Classes="dropdown" Width="240">
                 <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden"
                               ScrollChanged="OnPopupScrollChanged">
                     <StackPanel Spacing="1">
+                        <TextBlock Classes="menuHeader" Text="GROUP BY" />
                         <Button Classes="menuRow" Classes.active="{Binding IssueList.GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:IssueListGroupField.None}}"
-                                Content="None" Command="{Binding IssueList.SetGroupFieldCommand}" CommandParameter="{x:Static entities:IssueListGroupField.None}" AutomationProperties.AutomationId="LibraryGroupOption_None" />
+                                 Command="{Binding IssueList.SetGroupFieldCommand}" CommandParameter="{x:Static entities:IssueListGroupField.None}" AutomationProperties.AutomationId="LibraryGroupOption_None" AutomationProperties.Name="None">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck auto" />
+                                    <TextBlock Grid.Column="1" Text="None" />
+                                </Grid>
+                            </Button>
                         <ItemsControl ItemsSource="{Binding IssueList.GroupFieldOptions}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:IssueListGroupFieldDescriptor">
                                     <Button Classes="menuRow"
                                             Classes.active="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={Binding Field}}"
-                                            Content="{Binding DisplayName}"
+                                            
                                             Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.SetGroupFieldCommand}"
                                             CommandParameter="{Binding Field}"
-                                            AutomationProperties.AutomationId="{Binding Field, StringFormat='LibraryGroupOption_{0}'}" />
+                                            AutomationProperties.AutomationId="{Binding Field, StringFormat='LibraryGroupOption_{0}'}" AutomationProperties.Name="menu row">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck">
+                                            <fi:SymbolIcon.IsVisible>
+                                                <MultiBinding Converter="{x:Static views:MenuConverters.AreEqual}">
+                                                    <Binding Path="Field" />
+                                                    <Binding Path="$parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.GroupField" />
+                                                </MultiBinding>
+                                            </fi:SymbolIcon.IsVisible>
+                                        </fi:SymbolIcon>
+                                    <TextBlock Grid.Column="1" Text="{Binding DisplayName}" />
+                                </Grid>
+                            </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -711,10 +938,22 @@
                                 <DataTemplate x:DataType="models:VirtualTagOption">
                                     <Button Classes="menuRow"
                                             Classes.active="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.ActiveVirtualTagGroupId, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={Binding Id}}"
-                                            Content="{Binding Name}"
+                                            
                                             Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.SetVirtualTagGroupFieldCommand}"
                                             CommandParameter="{Binding}"
-                                            AutomationProperties.AutomationId="{Binding Id, StringFormat='LibraryGroupOption_VirtualTag_{0}'}" />
+                                            AutomationProperties.AutomationId="{Binding Id, StringFormat='LibraryGroupOption_VirtualTag_{0}'}" AutomationProperties.Name="menu row">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+                                    <fi:SymbolIcon Symbol="Checkmark" Classes="menuCheck">
+                                            <fi:SymbolIcon.IsVisible>
+                                                <MultiBinding Converter="{x:Static views:MenuConverters.AreEqual}">
+                                                    <Binding Path="Id" />
+                                                    <Binding Path="$parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.ActiveVirtualTagGroupId" />
+                                                </MultiBinding>
+                                            </fi:SymbolIcon.IsVisible>
+                                        </fi:SymbolIcon>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                                </Grid>
+                            </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -722,7 +961,6 @@
                 </ScrollViewer>
             </Border>
         </Popup>
-
         <Popup PlacementTarget="{Binding #LibrarySearchBoxContainer}" Placement="Bottom" VerticalOffset="6"
                IsOpen="{Binding IsSuggestionsOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
             <Border Classes="dropdown" MinWidth="320" MaxWidth="560"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">

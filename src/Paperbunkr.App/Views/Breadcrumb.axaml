@@ -25,6 +25,17 @@
         <Style Selector="Window.motionReduced StackPanel.crumbs">
             <Setter Property="RenderTransform" Value="none" />
         </Style>
+        <Style Selector="Border.crumbBar">
+            <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="16,6" />
+        </Style>
+        <Style Selector="Border.crumbBar.embedded">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
         <Style Selector="Button.breadcrumbSegment">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -48,12 +59,7 @@
         </Style>
     </UserControl.Styles>
 
-    <Border Background="{DynamicResource PbSurface2Brush}"
-            BorderBrush="{DynamicResource PbBorderBrush}"
-            BorderThickness="0,0,0,1"
-            Padding="16,6"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Top">
+    <Border x:Name="Bar" Classes="crumbBar" HorizontalAlignment="Stretch" VerticalAlignment="Top">
         <StackPanel x:Name="Segments" Classes="crumbs" Orientation="Horizontal" />
     </Border>
 </UserControl>

@@ -24,6 +24,7 @@
             ClipToBounds="True">
         <Grid RowDefinitions="*,Auto,Auto">
             <local:AmbientDotsOverlay x:Name="AmbientDots" Grid.RowSpan="3" />
+            <local:SplashEffectLayer x:Name="Effects" Grid.RowSpan="3" />
 
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16"
                         HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24,0,0">

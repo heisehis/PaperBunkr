@@ -69,7 +69,7 @@ public class HomeCollectionHeroRenderTests : IDisposable
             Assert.NotNull(vm.Home.CollectionHero);
             var hero = window.GetVisualDescendants().OfType<CollectionHeroCard>().Single();
             Assert.True(hero.IsEffectivelyVisible);
-            var continueButton = hero.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("primary"));
+            var continueButton = hero.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("primary") && b.IsEffectivelyVisible);
             Assert.True(continueButton.IsEffectivelyVisible);
 
             string? outDir = Environment.GetEnvironmentVariable("PB_RENDER_OUT");

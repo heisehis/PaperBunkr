@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:models="using:Paperbunkr.App.Models"
@@ -30,8 +31,7 @@
     <StackPanel Margin="24,14,24,0" Spacing="10">
         <TextBlock Text="{Binding Title}" Classes="pbTextBody" FontWeight="SemiBold" Foreground="{DynamicResource PbTextMutedBrush}" />
 
-        <TextBlock Text="No issues here have a comic age yet." FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}"
-                   IsVisible="{Binding HasNoSections}" />
+        <controls:EmptyState Kind="Timeline" Title="No comic ages yet" Reason="No issues here have a comic age yet." IsVisible="{Binding HasNoSections}" />
 
         <StackPanel Spacing="2" IsVisible="{Binding HasYearBars}">
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">

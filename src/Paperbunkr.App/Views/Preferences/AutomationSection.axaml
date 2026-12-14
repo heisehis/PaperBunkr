@@ -21,19 +21,19 @@
 
     <ScrollViewer>
         <StackPanel Margin="24,20,24,40" Spacing="20">
-            <TextBlock Classes="pbTextHeading" Text="Automation" />
 
-            <pref:SettingsRow Icon="Alert" Title="Notify when a scheduled task finishes"
-                               Description="Maintenance tasks run in the background — on launch for anything overdue, then every 15 minutes while Paperbunkr is open. Up to two run at once. Every run shows in the Activity Center.">
-                <pref:SettingsRow.SettingsContent>
-                    <controls:SuggestBox IsStrict="True" Text="{Binding ScheduledTaskNotificationLevelText}"
-                                         Suggestions="{Binding NotificationLevelNames}" MinWidth="150"
-                                         AutomationProperties.AutomationId="ScheduledTaskNotificationLevel" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
+<pref:SettingsGroup Header="NOTIFICATIONS">
+                <pref:SettingsRow Tag="row.automation.notify-when-a-scheduled-task-finishes" Icon="Alert" Title="Notify when a scheduled task finishes"
+                                   Description="Maintenance tasks run in the background — on launch for anything overdue, then checked every 5 minutes while Paperbunkr is open. Up to two run at once. Every run that does something shows in the Activity Center.">
+                    <pref:SettingsRow.SettingsContent>
+                        <controls:SuggestBox IsStrict="True" Text="{Binding ScheduledTaskNotificationLevelText}"
+                                             Suggestions="{Binding NotificationLevelNames}" MinWidth="150"
+                                             AutomationProperties.AutomationId="ScheduledTaskNotificationLevel" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+            </pref:SettingsGroup>
 
-            <StackPanel Tag="automation.tasks">
-                <TextBlock Classes="settingsGroupCaption" Text="SCHEDULED TASKS" />
+            <pref:SettingsGroup Tag="automation.tasks" Header="SCHEDULED TASKS">
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,10">
                     <Button Classes="ghost" Command="{Binding RunAllScheduledTasksNowCommand}"
                             AutomationProperties.AutomationId="RunAllScheduledTasksNowButton">
@@ -52,7 +52,7 @@
                     </Button>
                 </StackPanel>
 
-                <ItemsControl ItemsSource="{Binding ScheduledTasks}">
+                <ItemsControl Margin="18,6" ItemsSource="{Binding ScheduledTasks}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:ScheduledTaskRow">
                             <Border Classes="scheduledTaskCard" Classes.scheduledTaskActive="{Binding IsActive}"
@@ -79,7 +79,10 @@
 
                                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
                                         <controls:SuggestBox IsStrict="True" Text="{Binding ModeText}"
-                                                             Suggestions="{Binding ModeNames}" MinWidth="110" />
+                                                             Suggestions="{Binding ModeNames}" MinWidth="110"
+                                                             IsVisible="{Binding IsEditableSchedule}" />
+                                        <TextBlock Text="{Binding FixedScheduleLabel}" VerticalAlignment="Center" IsVisible="{Binding IsFixedSchedule}"
+                                                   Classes="pbTextMeta" />
                                         <TextBox Text="{Binding IntervalHours}" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="1" beh:TextSpinner.Maximum="720" Width="100"
                                                        IsVisible="{Binding IsIntervalMode}" />
                                         <TextBlock Text="hours" VerticalAlignment="Center" IsVisible="{Binding IsIntervalMode}"
@@ -102,7 +105,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
+            </pref:SettingsGroup>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

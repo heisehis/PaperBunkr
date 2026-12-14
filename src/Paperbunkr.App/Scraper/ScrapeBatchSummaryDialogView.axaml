@@ -3,102 +3,137 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Paperbunkr.App.Scraper"
-             xmlns:data="using:Paperbunkr.Data.ComicVine.Scraping"
-             xmlns:conv="using:Avalonia.Data.Converters"
-             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="440"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="712" d:DesignHeight="480"
              x:Class="Paperbunkr.App.Scraper.ScrapeBatchSummaryDialogView"
              x:DataType="vm:ScrapeBatchSummaryDialogViewModel">
 
     <UserControl.Styles>
-        <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-            <Setter Property="Opacity" Value="0.9" />
+        <Style Selector="TextBlock.tileNumber.good">
+            <Setter Property="Foreground" Value="{DynamicResource PbSuccessBrush}" />
+        </Style>
+        <Style Selector="TextBlock.tileNumber.bad">
+            <Setter Property="Foreground" Value="{DynamicResource PbDangerBrush}" />
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="14" Width="560">
-        <TextBlock Classes="dialogTitle" Text="Scrape complete" />
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:ScrapeSummaryRow" x:DataType="vm:ScrapeSummaryRow">
+            <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Classes="pbTextBody" Text="{Binding BookLabel}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="pbTextCaption" Text="{Binding Reason}" TextWrapping="Wrap" IsVisible="{Binding HasReason}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.DataTemplates>
 
-        <StackPanel Orientation="Horizontal" Spacing="20">
-            <TextBlock FontSize="13" Foreground="{DynamicResource PbSuccessBrush}" IsVisible="{Binding HasApplied}">
-                <Run Text="{Binding Applied}" FontWeight="Bold" /> <Run Text="applied" />
-            </TextBlock>
-            <TextBlock FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding HasSkipped}">
-                <Run Text="{Binding SkippedByUser}" FontWeight="Bold" /> <Run Text="skipped" />
-            </TextBlock>
-            <TextBlock FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding HasNoMatch}">
-                <Run Text="{Binding NoMatchFound}" FontWeight="Bold" /> <Run Text="no match found" />
-            </TextBlock>
-            <TextBlock FontSize="13" Foreground="{DynamicResource PbDangerBrush}" IsVisible="{Binding HasFailed}">
-                <Run Text="{Binding Failed}" FontWeight="Bold" /> <Run Text="failed" />
-            </TextBlock>
-        </StackPanel>
+    <Grid RowDefinitions="Auto,*">
 
-        <ScrollViewer MaxHeight="280" Padding="0,0,10,0">
-            <StackPanel Spacing="14">
-                <StackPanel Spacing="4" IsVisible="{Binding HasFailed}">
-                    <TextBlock Text="{Binding Failed, StringFormat='Failed ({0})'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                    <ItemsControl ItemsSource="{Binding FailedOutcomes}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="data:ScrapeBookOutcome">
-                                <StackPanel Spacing="0" Margin="0,3">
-                                    <TextBlock Text="{Binding BookLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                                    <TextBlock Text="{Binding Reason}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                                               IsVisible="{Binding Reason, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="8" Margin="0,0,0,16">
+            <Border Grid.Column="0" Classes="card">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="pbTextHeading tileNumber good" Text="{Binding Applied}" />
+                    <TextBlock Classes="pbTextMeta" Text="applied" />
                 </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="card">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="pbTextHeading tileNumber" Text="{Binding NoMatchFound}" />
+                    <TextBlock Classes="pbTextMeta" Text="no match" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="card">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="pbTextHeading tileNumber" Classes.bad="{Binding HasFailed}" Text="{Binding Failed}" />
+                    <TextBlock Classes="pbTextMeta" Text="failed" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Classes="card">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="pbTextHeading tileNumber" Text="{Binding SkippedByUser}" />
+                    <TextBlock Classes="pbTextMeta" Text="skipped" />
+                </StackPanel>
+            </Border>
+        </Grid>
 
-                <StackPanel Spacing="4" IsVisible="{Binding HasNoMatch}">
-                    <TextBlock Text="{Binding NoMatchFound, StringFormat='No match found ({0})'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                    <ItemsControl ItemsSource="{Binding NoMatchOutcomes}">
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16">
+                <StackPanel Spacing="4" IsVisible="{Binding HasNeedsYou}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Classes="pbTextOverline" Text="{Binding NeedsYouHeader}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="secondary sm" Content="{Binding ReviewAllLabel}" Command="{Binding ReviewAllCommand}"
+                                AutomationProperties.AutomationId="ScrapeSummaryReviewAll" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding NeedsYouRows}" AutomationProperties.AutomationId="ScrapeSummaryNeedsYou">
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="data:ScrapeBookOutcome">
-                                <StackPanel Spacing="0" Margin="0,3">
-                                    <TextBlock Text="{Binding BookLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                                    <TextBlock Text="{Binding Reason}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                                               IsVisible="{Binding Reason, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
+                            <DataTemplate x:DataType="vm:ScrapeSummaryRow">
+                                <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <TextBlock Classes="pbTextBody" Text="{Binding BookLabel}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Reason}" TextWrapping="Wrap" IsVisible="{Binding HasReason}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="ghost sm" Content="{Binding ActionLabel}" VerticalAlignment="Center"
+                                                Command="{Binding $parent[UserControl].((vm:ScrapeBatchSummaryDialogViewModel)DataContext).ReviewOneCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
 
                 <StackPanel Spacing="4" IsVisible="{Binding HasSkipped}">
-                    <TextBlock Text="{Binding SkippedByUser, StringFormat='Skipped ({0})'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                    <ItemsControl ItemsSource="{Binding SkippedOutcomes}">
+                    <Button Classes="ghost sm" Command="{Binding ToggleSkippedCommand}" HorizontalAlignment="Left" AutomationProperties.AutomationId="ScrapeSummarySkippedToggle">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IsSkippedOpen}" FontSize="{StaticResource PbIconSizeXs}" />
+                            <TextBlock Text="{Binding SkippedHeader}" />
+                        </StackPanel>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding SkippedRows}" IsVisible="{Binding IsSkippedOpen}">
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="data:ScrapeBookOutcome">
-                                <StackPanel Spacing="0" Margin="0,3">
-                                    <TextBlock Text="{Binding BookLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                                    <TextBlock Text="{Binding Reason}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                                               IsVisible="{Binding Reason, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
+                            <DataTemplate x:DataType="vm:ScrapeSummaryRow">
+                                <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <TextBlock Classes="pbTextBody" Text="{Binding BookLabel}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Reason}" TextWrapping="Wrap" IsVisible="{Binding HasReason}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="ghost sm" Content="{Binding ActionLabel}" VerticalAlignment="Center"
+                                                Command="{Binding $parent[UserControl].((vm:ScrapeBatchSummaryDialogViewModel)DataContext).ReviewOneCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
 
                 <StackPanel Spacing="4" IsVisible="{Binding HasApplied}">
-                    <TextBlock Text="{Binding Applied, StringFormat='Applied ({0})'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                    <ItemsControl ItemsSource="{Binding AppliedOutcomes}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="data:ScrapeBookOutcome">
-                                <StackPanel Spacing="0" Margin="0,3">
-                                    <TextBlock Text="{Binding BookLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                                    <TextBlock Text="{Binding Reason}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                                               IsVisible="{Binding Reason, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <Button Classes="ghost sm" Command="{Binding ToggleAppliedCommand}" HorizontalAlignment="Left" AutomationProperties.AutomationId="ScrapeSummaryAppliedToggle">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IsAppliedOpen}" FontSize="{StaticResource PbIconSizeXs}" />
+                            <TextBlock Text="{Binding AppliedHeader}" />
+                        </StackPanel>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding AppliedRows}" IsVisible="{Binding IsAppliedOpen}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
-        <Grid ColumnDefinitions="*,Auto">
-            <Button Grid.Column="1" Content="OK" Classes="primary" Command="{Binding OkCommand}" />
-        </Grid>
-    </StackPanel>
+
+        <StackPanel x:Name="ModalFooterPanel" Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <Button Classes="secondary" Command="{Binding UndoRunCommand}" IsVisible="{Binding CanUndo}"
+                    AutomationProperties.AutomationId="ScrapeSummaryUndo">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <fi:SymbolIcon Symbol="ArrowUndo" FontSize="{StaticResource PbIconSizeXs}" />
+                    <TextBlock Text="Undo this run" />
+                </StackPanel>
+            </Button>
+            <Button Classes="primary" Content="Done" Command="{Binding OkCommand}" AutomationProperties.AutomationId="ScrapeSummaryDone" />
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -44,6 +44,21 @@ public class SchedulerDueLogicTests
     }
 
     [Fact]
+    public void Interval_AfterAFailedRun_RetriesWithinSixHours_NotAFullWeekLater()
+    {
+        var failed = State(intervalHours: 168, lastRun: Now.UtcDateTime.AddHours(-7));
+        failed.LastRunStatus = ScheduledRunStatus.Failed;
+        var succeeded = State(intervalHours: 168, lastRun: Now.UtcDateTime.AddHours(-7));
+        succeeded.LastRunStatus = ScheduledRunStatus.Succeeded;
+
+        Assert.Equal(DueDecision.Run, SchedulerDueLogic.Evaluate(failed, Now));
+        Assert.Equal(DueDecision.NotDue, SchedulerDueLogic.Evaluate(succeeded, Now));
+
+        failed.LastRunUtc = Now.UtcDateTime.AddHours(-2);
+        Assert.Equal(Now.AddHours(4), SchedulerDueLogic.NextRun(failed, Now));
+    }
+
+    [Fact]
     public void Interval_LongGap_StillJustOneRun()
     {
         Assert.Equal(DueDecision.Run, SchedulerDueLogic.Evaluate(State(intervalHours: 6, lastRun: Now.UtcDateTime.AddDays(-7)), Now));

@@ -86,7 +86,7 @@ public class LibraryScreenViewTests : IDisposable
             ["PbIconSizeLg"] = 24d,
             ["PbRadiusChip"] = new CornerRadius(6),
             ["PbElevationShadow"] = Avalonia.Media.BoxShadows.Parse("0 2 8 0 #40000000"),
-            ["PbDisplayFontFamily"] = new Avalonia.Media.FontFamily("avares://Paperbunkr.App/Assets/Fonts/#Bebas Neue"),
+            ["PbDisplayFontFamily"] = new Avalonia.Media.FontFamily("avares://Paperbunkr.App/Assets/Fonts/#Anton"),
         };
         var added = tokens.Keys.Where(k => !resources.ContainsKey(k)).ToList();
         foreach (var key in added)
@@ -179,9 +179,9 @@ public class LibraryScreenViewTests : IDisposable
             var cover = stacked.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("posterCover"));
             foreach (var peek in stacked.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("stackPeek")))
             {
-                var top = peek.TranslatePoint(default, stacked)!.Value;
-                Assert.True(top.Y >= 0, $"peek starts at {top.Y}");
-                Assert.True(top.Y < cover.TranslatePoint(default, stacked)!.Value.Y);
+                Assert.Equal(0, peek.Opacity);
+                Assert.Equal(cover.Bounds.Size, peek.Bounds.Size);
+                Assert.Equal(cover.TranslatePoint(default, stacked), peek.TranslatePoint(default, stacked));
             }
 
             window.Close();

@@ -3,25 +3,42 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Paperbunkr.App.Scraper"
-             mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="72"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             mc:Ignorable="d" d:DesignWidth="912" d:DesignHeight="72"
              x:Class="Paperbunkr.App.Scraper.ScrapeBatchHeaderView"
              x:DataType="vm:ScrapeBatchHeaderViewModel">
 
-    <UserControl.Styles>
-    </UserControl.Styles>
-
-    <Border Padding="0,0,0,14" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,4">
-        <Grid ColumnDefinitions="48,*,Auto">
-            <Border Grid.Column="0" Width="48" Height="72" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}">
+    <Border Padding="0,0,0,12" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,4">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+            <Border Grid.Column="0" Width="40" Height="60" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}" ClipToBounds="True">
                 <Image Source="{Binding CurrentCover}" Stretch="Uniform" />
             </Border>
-            <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="4">
-                <TextBlock Text="{Binding CurrentBookLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding ProgressLabel}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
-                <ProgressBar Minimum="0" Maximum="{Binding Total}" Value="{Binding CurrentIndex}" Height="4"
-                             Background="{DynamicResource PbBorderBrush}" Foreground="{DynamicResource PbAccentBrush}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Classes="pbTextBody" Text="{Binding CurrentBookLabel}" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.AutomationId="ScrapeBatchBook" />
+                    <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding TimeLeftText}"
+                               IsVisible="{Binding TimeLeftText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                </Grid>
+                <TextBlock Classes="pbTextCaption" Text="{Binding ProgressLabel}" AutomationProperties.AutomationId="ScrapeBatchProgress" />
+                <ProgressBar Minimum="0" Maximum="{Binding Total}" Value="{Binding CurrentIndex}" Height="4" />
             </StackPanel>
-            <Button Grid.Column="2" Content="Cancel" Classes="secondary" VerticalAlignment="Center" Command="{Binding CancelCommand}" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Border Classes="statusBadge success">
+                    <TextBlock Text="{Binding AppliedText}" VerticalAlignment="Center" />
+                </Border>
+                <Border Classes="statusBadge accent" IsVisible="{Binding HasNeedsYou}">
+                    <TextBlock Text="{Binding NeedsYouText}" VerticalAlignment="Center" />
+                </Border>
+                <Border Classes="statusBadge" IsVisible="{Binding HasNoMatch}">
+                    <TextBlock Text="{Binding NoMatchText}" VerticalAlignment="Center" />
+                </Border>
+            </StackPanel>
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="secondary sm" Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" IsVisible="{Binding CanPause}"
+                        AutomationProperties.AutomationId="ScrapeBatchPause" />
+                <Button Classes="secondary sm" Content="Cancel" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="ScrapeBatchCancel" />
+            </StackPanel>
         </Grid>
     </Border>
 </UserControl>

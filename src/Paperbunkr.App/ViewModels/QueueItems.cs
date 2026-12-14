@@ -12,6 +12,8 @@ public enum QueueStage
     Upcoming,
     Downloading,
     Failed,
+    Arrived,
+    Ignored,
 }
 
 public enum QueueFilter
@@ -23,6 +25,8 @@ public enum QueueFilter
     Downloading,
     Failed,
     NeedsDetails,
+    Arrived,
+    Ignored,
 }
 
 public enum QueueSort
@@ -118,7 +122,7 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
 
     [ObservableProperty] private string? _subtitle;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsFailed), nameof(IsDownloading), nameof(ShowProgress), nameof(CanEdit), nameof(HasCandidateChip))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsFailed), nameof(IsDownloading), nameof(ShowProgress), nameof(CanEdit), nameof(HasCandidateChip), nameof(IsArrived), nameof(IsIgnored))]
     private QueueStage _stage;
 
     [ObservableProperty] private string _statusText = string.Empty;
@@ -148,7 +152,20 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
 
     public string Title => $"{SeriesName} #{IssueNumber}";
     public string IssueLabel => $"#{IssueNumber}";
+    public string StageLabel => Stage switch
+    {
+        QueueStage.Wanted => "Wanted",
+        QueueStage.Upcoming => "Upcoming",
+        QueueStage.Downloading => "Downloading",
+        QueueStage.Failed => "Failed",
+        QueueStage.Arrived => "In your library",
+        _ => "Ignored",
+    };
+
     public bool IsFailed => Stage == QueueStage.Failed;
+    public bool IsArrived => Stage == QueueStage.Arrived;
+    public bool IsIgnored => Stage == QueueStage.Ignored;
+    public int? LibraryIssueId { get; internal set; }
     public bool IsDownloading => Stage == QueueStage.Downloading;
     public bool ShowProgress => IsDownloading;
 
@@ -187,6 +204,7 @@ public sealed partial class QueueIssueViewModel : QueueItemViewModel
         CreatedAt = fresh.CreatedAt;
         StoreDate = fresh.StoreDate;
         CandidateCount = fresh.CandidateCount;
+        LibraryIssueId = fresh.LibraryIssueId;
 
         var known = Candidates.ToDictionary(c => c.Id);
         Candidates = fresh.Candidates.Select(c => known.TryGetValue(c.Id, out var same) ? same : c).ToList();
@@ -256,7 +274,10 @@ public sealed partial class QueueChipViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsVisible))]
     private bool _isActive;
 
-    public bool IsVisible => Filter == QueueFilter.All || IsActive || Count > 0;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsVisible))]
+    private bool _isAllowed = true;
+
+    public bool IsVisible => Filter == QueueFilter.All || IsActive || (IsAllowed && Count > 0);
 
     public string Text => $"{Label} {Count}";
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.blueprint",
   "name": "Blueprint",
   "base": {
@@ -14,6 +14,37 @@
       },
       "display": {
         "family": "Bahnschrift"
+      }
+    },
+    "personality": {
+      "chrome": {
+        "rail": "top",
+        "header": "sheet",
+        "stage": "drawing",
+        "dialog": "titleblock"
+      },
+      "cover": {
+        "frame": "dashed-marks",
+        "artFilter": "tint"
+      },
+      "grid": {
+        "columns": 10
+      },
+      "icon": {
+        "weight": 1.0
+      },
+      "type": {
+        "caps": "upper",
+        "tracking": 0.6
+      },
+      "motion": {
+        "character": "draw"
+      },
+      "ambient": {
+        "kind": "grid"
+      },
+      "ring": {
+        "style": "dashed"
       }
     }
   },

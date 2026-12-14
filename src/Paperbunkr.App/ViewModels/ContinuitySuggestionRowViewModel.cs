@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Paperbunkr.Data.Metadata;
@@ -22,6 +23,8 @@ public partial class ContinuitySuggestionRowViewModel : ViewModelBase
     public ContinuitySuggestion Suggestion { get; }
 
     public string SeriesName => Suggestion.Series.Name;
+
+    public IReadOnlyList<string> CoverKeys { get; set; } = Array.Empty<string>();
 
     public string UniverseLabel => Suggestion.UniverseLabel;
 

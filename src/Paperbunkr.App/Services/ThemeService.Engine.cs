@@ -183,12 +183,21 @@ public partial class ThemeService
 
     private void ApplyResolved(ResolvedTheme theme)
     {
+        var personality = ThemePersonality.FromResolved(theme);
+        _ringStyle = personality.Ring;
         var plan = ThemeRuntimeApplier.BuildPlan(theme, AddGlowToPlan);
         ContributeToPlan(theme, plan);
         ThemeRuntimeApplier.Commit(plan);
 
         _glowColor = plan.GlowColor;
         Current = theme;
+        PersonalityRuntime.Set(personality);
+        Theming.Motion.MotionPolicy.SetCharacter(personality.MotionCharacter);
+        if (Application.Current is { } motionApp)
+        {
+            WriteMotionTokens(motionApp.Resources);
+        }
+
         AfterCommit(theme);
         ResolvedThemeApplied?.Invoke(theme);
     }
@@ -199,7 +208,7 @@ public partial class ThemeService
 
     private static bool AddGlowToPlan(Color glow, ThemeApplyPlan plan)
     {
-        plan.Resources["PbGlowRing"] = BuildGlowRing(glow, _glowTier, FocusThicknessFactor);
+        plan.Resources["PbGlowRing"] = BuildStyledRing(glow, _glowTier, FocusThicknessFactor, _ringStyle);
 
         plan.Resources["PbGlowPulseRing"] = BuildGlowRing(glow, GlowTierNormal);
 

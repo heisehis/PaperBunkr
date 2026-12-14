@@ -19,6 +19,8 @@ public sealed record MetronSyncReport
     public int RatingsSent { get; init; }
     public int Requests { get; init; }
 
+    public IReadOnlyList<string> UnfollowedRemotely { get; init; } = Array.Empty<string>();
+
     public string? StoppedBecause { get; init; }
 
     public bool Failed { get; init; }
@@ -39,6 +41,7 @@ public sealed record MetronSyncReport
             Add(PullListAdded, "1 series added to the pull list", "{0} series added to the pull list");
             Add(PullListRemoved, "1 series removed from the pull list", "{0} series removed from the pull list");
             Add(SeriesFollowed, "1 series followed from the pull list", "{0} series followed from the pull list");
+            Add(UnfollowedRemotely.Count, "1 series unfollowed after leaving the pull list on Metron", "{0} series unfollowed after leaving the pull list on Metron");
             Add(ReadsSent, "1 read sent", "{0} reads sent");
             Add(WishListAdded, "1 issue added to the wish list", "{0} issues added to the wish list");
             Add(WishListRemoved, "1 issue removed from the wish list", "{0} issues removed from the wish list");
@@ -189,8 +192,11 @@ public sealed class MetronAccountSync(
             {
                 if (link.State == MetronSyncState.Synced && !onMetronAtStart.Contains(link.RemoteId))
                 {
-                    link.State = MetronSyncState.RemovedRemotely;
+                    watched.WatchFutureReleases = false;
+                    context.MetronSyncLinks.Remove(link);
+                    linkByLocal.Remove(watched.Id);
                     context.SaveChanges();
+                    Current = Current with { UnfollowedRemotely = Current.UnfollowedRemotely.Append(watched.Name).ToList() };
                 }
 
                 continue;

@@ -52,7 +52,28 @@ public static class MotionPolicy
 
     public static ThemeEffectQuality EffectQuality => s_quality;
 
-    public static double TimeScale => s_scale;
+    private static double s_characterScale = 1;
+
+    public static double TimeScale => s_scale * s_characterScale;
+
+    public static double CharacterScale(string character) => character switch
+    {
+        "linear" => 0.7,
+        "stepped" => 0.5,
+        "slam" => 0.45,
+        "draw" => 1.35,
+        _ => 1.0,
+    };
+
+    private static string s_character = "spring";
+
+    public static string Character => s_character;
+
+    public static void SetCharacter(string character)
+    {
+        s_character = character;
+        s_characterScale = CharacterScale(character);
+    }
 
     internal static void SetSystemPreferenceForTests(bool? animationsEnabled) => s_systemAnimationsEnabled = animationsEnabled;
 
@@ -89,7 +110,7 @@ public static class MotionPolicy
     internal static bool IsReducedMotion(MotionPreferenceMode preference, bool? systemAnimationsEnabled) =>
         Effective(preference, systemAnimationsEnabled) != EffectiveMotion.Full;
 
-    public static MotionSpec Resolve(MotionRole role) => Resolve(role, Effective(s_preference), s_quality, s_scale);
+    public static MotionSpec Resolve(MotionRole role) => Resolve(role, Effective(s_preference), s_quality, s_scale * s_characterScale);
 
     internal static MotionSpec Resolve(MotionRole role, EffectiveMotion mode, ThemeEffectQuality quality, double scale = 1)
     {
@@ -114,7 +135,7 @@ public static class MotionPolicy
         return scale == 1 ? spec : spec with { Fade = Scale(spec.Fade, scale), Move = Scale(spec.Move, scale), Exit = Scale(spec.Exit, scale) };
     }
 
-    public static TimeSpan FlightDuration() => FlightDuration(Effective(s_preference), s_quality, s_scale);
+    public static TimeSpan FlightDuration() => FlightDuration(Effective(s_preference), s_quality, s_scale * s_characterScale);
 
     internal static TimeSpan FlightDuration(EffectiveMotion mode, ThemeEffectQuality quality, double scale = 1) =>
         Resolve(MotionRole.Travel, mode, quality).AllowsTransform ? Scale(Ms(280), scale) : TimeSpan.Zero;

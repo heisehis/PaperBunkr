@@ -6,6 +6,8 @@ public class StoryEvent
 
     public string Name { get; set; } = string.Empty;
 
+    public bool IsPinned { get; set; }
+
     public string? Description { get; set; }
 
     public string? CoverImageUrl { get; set; }

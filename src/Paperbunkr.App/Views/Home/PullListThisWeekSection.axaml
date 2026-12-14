@@ -1,0 +1,68 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:fi="using:FluentIcons.Avalonia"
+                    xmlns:vm="using:Paperbunkr.App.ViewModels"
+                    xmlns:home="using:Paperbunkr.App.ViewModels.Home"
+                    xmlns:models="using:Paperbunkr.App.Models"
+                    xmlns:controls="using:Paperbunkr.App.Controls">
+
+    <DataTemplate x:Key="HomeSection.pullListThisWeek" DataType="home:PullListThisWeekSectionViewModel">
+        <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Border Classes="sectionMark" />
+                    <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding Home.PullListRange}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="2" Classes="viewAllLink" Content="Open Wanted →" VerticalAlignment="Center"
+                        Command="{Binding Home.OpenPullListThisWeekCommand}" AutomationProperties.Name="Open this week on the Wanted screen" />
+            </Grid>
+
+            <Border Classes="card" Padding="8,4" IsVisible="{Binding Home.HasPullList}">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Home.PullListThisWeek}" AutomationProperties.AutomationId="HomePullListThisWeek">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:HomePullListCard">
+                                <Button Classes="pullRow" Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenPullListThisWeekCommand}"
+                                        AutomationProperties.Name="{Binding Title}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <Border Width="36" Height="54" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                            <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding Title}" Classes="pbTextBody" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                            <TextBlock Text="{Binding Subtitle}" Classes="pbTextCaption" Foreground="{DynamicResource PbTextMutedBrush}"
+                                                       TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSubtitle}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Classes="statusBadge" Classes.success="{Binding IsInLibrary}" Classes.warning="{Binding IsWanted}"
+                                                Classes.accent="{Binding IsFollowing}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding StateLabel}" />
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="*,Auto" Margin="4,8,4,4">
+                        <TextBlock Classes="pbTextMeta" Text="{Binding Home.PullListCountLabel}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding Home.PullListCost}" Foreground="{DynamicResource PbTextMutedBrush}"
+                                   IsVisible="{Binding Home.PullListCost, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="emptyCard" IsVisible="{Binding Home.ShowPullListSetUp}" AutomationProperties.AutomationId="HomePullListSetUp">
+                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                    <TextBlock Classes="pbTextBody" Text="Follow a series in Wanted and its new issues show up here on release week."
+                               TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
+                    <Button Classes="secondary" HorizontalAlignment="Center" Content="Set up a pull list" Command="{Binding Home.OpenPullListThisWeekCommand}" />
+                </StackPanel>
+            </Border>
+            <Border Classes="emptyCard" IsVisible="{Binding Home.ShowPullListQuiet}" AutomationProperties.AutomationId="HomePullListQuiet">
+                <TextBlock Classes="pbTextBody" Text="Nothing on your pull list ships this week." HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PbTextMutedBrush}" />
+            </Border>
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

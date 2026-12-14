@@ -11,25 +11,26 @@
              x:Class="Paperbunkr.App.Views.Preferences.AcquisitionSection"
              x:DataType="vm:AcquisitionSettingsViewModel">
 
+    <Grid RowDefinitions="*,Auto">
     <ScrollViewer>
         <StackPanel Margin="24,20,24,40" Spacing="20">
-            <TextBlock Classes="pbTextHeading" Text="Acquisition" />
 
             <TextBlock Text="Find missing and upcoming comics through your own Prowlarr and download them with your own qBittorrent. You approve each release unless you turn on automatic downloads. Paperbunkr ships with no indexers — you bring your own."
                        FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
 
-            <pref:SettingsRow Icon="Search" Title="Look for comics automatically"
-                               Description="While Paperbunkr is open, check your wanted issues on the interval below. Every check shows in the Activity Center. Off by default.">
-                <pref:SettingsRow.SettingsContent>
-                    <ToggleSwitch IsChecked="{Binding Enabled}" OnContent="{x:Null}" OffContent="{x:Null}"
-                                  AutomationProperties.Name="Look for comics automatically"
-                                  AutomationProperties.AutomationId="AcquisitionEnabledToggle" />
-                </pref:SettingsRow.SettingsContent>
-            </pref:SettingsRow>
+<pref:SettingsGroup Header="AUTOMATIC SEARCH">
+            <pref:SettingsRow Tag="row.acquisition.look-for-comics-automatically" Icon="Search" Title="Look for comics automatically"
+                                   Description="While Paperbunkr is open, check your wanted issues on the interval below. Every check shows in the Activity Center. Off by default.">
+                    <pref:SettingsRow.SettingsContent>
+                        <ToggleSwitch IsChecked="{Binding Enabled}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                      AutomationProperties.Name="Look for comics automatically"
+                                      AutomationProperties.AutomationId="AcquisitionEnabledToggle" />
+                    </pref:SettingsRow.SettingsContent>
+                </pref:SettingsRow>
+            </pref:SettingsGroup>
 
-            <StackPanel Tag="acquisition.connections">
-                <TextBlock Classes="settingsGroupCaption" Text="CONNECTIONS" />
-                <pref:SettingsRow Icon="Link" Title="Prowlarr, qBittorrent and ComicVine"
+            <pref:SettingsGroup Tag="acquisition.connections" Header="CONNECTIONS">
+                <pref:SettingsRow Tag="row.acquisition.prowlarr-qbittorrent-and-comicvine" Icon="Link" Title="Prowlarr, qBittorrent and ComicVine"
                                    Description="Their addresses, keys and passwords are all managed under Connections, with everything else you connect to.">
                     <pref:SettingsRow.SettingsContent>
                         <Button Classes="ghost" Content="Open Connections" Command="{Binding OpenConnectionsCommand}"
@@ -38,12 +39,11 @@
                 </pref:SettingsRow>
                 <TextBlock Text="{Binding ConnectionsSummary}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
                            MaxWidth="640" HorizontalAlignment="Left" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
-            </StackPanel>
+            </pref:SettingsGroup>
 
-            <StackPanel Tag="acquisition.search">
-                <TextBlock Classes="settingsGroupCaption" Text="SEARCHING" />
+            <pref:SettingsGroup Tag="acquisition.search" Header="SEARCHING">
 
-                <pref:SettingsRow Icon="Clock" Title="Check every (minutes)"
+                <pref:SettingsRow Tag="row.acquisition.check-every-minutes" Icon="Clock" Title="Check every (minutes)"
                                    Description="How often wanted issues are searched again. At least 15. If Prowlarr can't be reached, Paperbunkr waits longer between tries.">
                     <pref:SettingsRow.SettingsContent>
                         <TextBox Text="{Binding PollIntervalMinutes}" Width="120" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="15" beh:TextSpinner.Maximum="1440"
@@ -51,7 +51,7 @@
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
 
-                <pref:SettingsRow Icon="ArrowDownload" Title="Smallest release (MB)"
+                <pref:SettingsRow Tag="row.acquisition.smallest-release-mb" Icon="ArrowDownload" Title="Smallest release (MB)"
                                    Description="Ignore anything smaller than this. 0 means no minimum.">
                     <pref:SettingsRow.SettingsContent>
                         <TextBox Text="{Binding MinSizeMb}" Width="120" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="100000"
@@ -59,7 +59,7 @@
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
 
-                <pref:SettingsRow Icon="ArrowDownload" Title="Largest single issue (MB)"
+                <pref:SettingsRow Tag="row.acquisition.largest-single-issue-mb" Icon="ArrowDownload" Title="Largest single issue (MB)"
                                    Description="Ignore single issues larger than this. Multi-issue packs are exempt but are never picked automatically. 0 means no limit.">
                     <pref:SettingsRow.SettingsContent>
                         <TextBox Text="{Binding MaxSizeMb}" Width="120" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="100000"
@@ -67,7 +67,7 @@
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
 
-                <pref:SettingsRow Icon="Book" Title="Prefer CBZ"
+                <pref:SettingsRow Tag="row.acquisition.prefer-cbz" Icon="Book" Title="Prefer CBZ"
                                    Description="Rank .cbz slightly above .cbr. Paperbunkr reads both.">
                     <pref:SettingsRow.SettingsContent>
                         <ToggleSwitch IsChecked="{Binding PreferCbz}" OnContent="{x:Null}" OffContent="{x:Null}"
@@ -87,14 +87,13 @@
                              AutomationProperties.Name="Ignored words" />
                 </StackPanel>
 
-            </StackPanel>
+            </pref:SettingsGroup>
 
-            <StackPanel Tag="acquisition.import" Spacing="10">
-                <TextBlock Classes="settingsGroupCaption" Text="IMPORT" />
-                <TextBlock Text="Finished downloads are copied (your seeding copy is never touched), repacked to .cbz if needed, tagged, named from the template and added to your library."
+            <pref:SettingsGroup Tag="acquisition.import" Header="IMPORT">
+                <TextBlock Margin="18,6" Text="Finished downloads are copied (your seeding copy is never touched), repacked to .cbz if needed, tagged, named from the template and added to your library."
                            FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
 
-                <StackPanel Spacing="4">
+                <StackPanel Margin="18,6" Spacing="4">
                     <TextBlock Text="Destination library folder" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
                     <controls:SuggestBox Text="{Binding DestinationFolderPath}" Suggestions="{Binding DestinationChoices}" Width="520" HorizontalAlignment="Left"
                                          AutomationProperties.Name="Destination library folder" AutomationProperties.AutomationId="AcquisitionDestination" />
@@ -102,7 +101,7 @@
                                FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
                 </StackPanel>
 
-                <StackPanel Spacing="4">
+                <StackPanel Margin="18,6" Spacing="4">
                     <TextBlock Text="Naming template" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
                     <TextBox Text="{Binding RenameTemplate}" Width="520" HorizontalAlignment="Left" AutomationProperties.Name="Naming template"
                              AutomationProperties.AutomationId="AcquisitionTemplate" />
@@ -114,58 +113,45 @@
                                HorizontalAlignment="Left" Foreground="{DynamicResource PbDangerBrush}" AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
 
-                <pref:SettingsRow Icon="Document" Title="Write ComicInfo.xml"
+                <pref:SettingsRow Tag="row.acquisition.write-comicinfo-xml" Icon="Document" Title="Write ComicInfo.xml"
                                    Description="Tag imported comics with ComicVine's data for the issue. An archive that already has usable tags is left as it is.">
                     <pref:SettingsRow.SettingsContent>
                         <ToggleSwitch IsChecked="{Binding WriteComicInfo}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Write ComicInfo.xml" />
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
 
-                <pref:SettingsRow Icon="Tag" Title="Add details to downloads"
+                <pref:SettingsRow Tag="row.acquisition.add-details-to-downloads" Icon="Tag" Title="Add details to downloads"
                                    Description="After an issue is imported, fetch its credits, summary, characters and dates from ComicVine or Metron (whichever the series is tracked on) by the issue you asked for, and write them into the file. If it can't be done it is retried, and anything left over appears under Wanted → Needs attention. Needs your ComicVine key (Preferences → Connections).">
                     <pref:SettingsRow.SettingsContent>
                         <ToggleSwitch IsChecked="{Binding ScrapeOnImport}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Add details to downloaded issues" />
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
 
-                <pref:SettingsRow Icon="Delete" Title="Remove the download after importing"
+                <pref:SettingsRow Tag="row.acquisition.remove-the-download-after-importing" Icon="Delete" Title="Remove the download after importing"
                                    Description="Off keeps the original in qBittorrent so it keeps seeding. On removes the torrent and its files once everything was imported (this ends seeding).">
                     <pref:SettingsRow.SettingsContent>
                         <ToggleSwitch IsChecked="{Binding MoveOriginalOnImport}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Remove the download after importing" />
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
-            </StackPanel>
+            </pref:SettingsGroup>
 
-            <StackPanel Tag="acquisition.autograb">
-                <TextBlock Classes="settingsGroupCaption" Text="AUTOMATIC DOWNLOADS" />
-                <pref:SettingsRow Icon="Play" Title="Download the best match automatically"
+            <pref:SettingsGroup Tag="acquisition.autograb" Header="AUTOMATIC DOWNLOADS">
+                <pref:SettingsRow Tag="row.acquisition.download-the-best-match-automatically" Icon="Play" Title="Download the best match automatically"
                                    Description="Off by default: you approve each release. When on, the best single issue that clears the score below is sent to qBittorrent without asking. Packs are never taken automatically.">
                     <pref:SettingsRow.SettingsContent>
                         <ToggleSwitch IsChecked="{Binding AutoGrab}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Download the best match automatically"
                                       AutomationProperties.AutomationId="AcquisitionAutoGrab" />
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
-                <pref:SettingsRow Icon="Settings" Title="Minimum score"
+                <pref:SettingsRow Tag="row.acquisition.minimum-score" Icon="Settings" Title="Minimum score"
                                    Description="A release must score at least this to be taken automatically (seeders up to 100, +25 for .cbz, +100 for a preferred group).">
                     <pref:SettingsRow.SettingsContent>
                         <TextBox Text="{Binding AutoGrabMinScore}" Width="120" beh:TextSpinner.Enabled="True" beh:TextSpinner.ClampTyped="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="500" AutomationProperties.Name="Minimum score for automatic downloads" />
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
-            </StackPanel>
-
-            <StackPanel Spacing="8">
-                <Button Classes="primary" Command="{Binding SaveCommand}" HorizontalAlignment="Left">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <fi:SymbolIcon Symbol="Save" FontSize="{StaticResource PbIconSizeXs}" />
-                        <TextBlock Text="Save" />
-                    </StackPanel>
-                </Button>
-                <TextBlock Text="Changes apply when you press Save." FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                <TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasErrorStatus}" FontSize="12" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left"
-                           Foreground="{DynamicResource PbDangerBrush}" AutomationProperties.LiveSetting="Polite" />
-                <TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasInfoStatus}" FontSize="12" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left"
-                           Foreground="{DynamicResource PbSuccessBrush}" AutomationProperties.LiveSetting="Polite" />
-            </StackPanel>
+            </pref:SettingsGroup>
         </StackPanel>
     </ScrollViewer>
+    <pref:SaveBar Grid.Row="1" />
+    </Grid>
 </UserControl>

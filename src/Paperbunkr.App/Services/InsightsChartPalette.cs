@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,7 +26,7 @@ public sealed record PaletteSlice(string Label, int Count, string Base, bool IsN
 
 public static class InsightsChartPalette
 {
-    public static readonly IReadOnlyList<string> CategoricalBases = new[] { "Accent", "ChartBlue", "Badge", "Success", "ChartViolet", "Danger" };
+    public static readonly IReadOnlyList<string> CategoricalBases = new[] { "Accent", "ChartBlue", "Badge", "Success", "ChartTeal", "Danger" };
 
     public const string NeutralBase = "TextMuted";
 
@@ -99,7 +100,7 @@ public static class InsightsChartPalette
             {
                 "completed" or "finished" => "Success",
                 "reading" => "Accent",
-                "rereading" => "ChartViolet",
+                "rereading" => "ChartTeal",
                 "planned" => "ChartBlue",
                 "paused" or "onhold" => "Badge",
                 "dropped" => "Danger",
@@ -119,21 +120,21 @@ public static class InsightsChartPalette
         _ => null,
     };
 
-    public static ScottPlot.Color RampColor(int index, int count)
+    public static Color RampColor(int index, int count, Color danger, Color middle, Color success)
     {
         if (count <= 1)
         {
-            return InsightsChartTheme.Success;
+            return success;
         }
 
         double t = Math.Clamp(index / (double)(count - 1), 0, 1);
-        var stops = new[] { InsightsChartTheme.Danger, InsightsChartTheme.Badge, InsightsChartTheme.Success };
+        var stops = new[] { danger, middle, success };
         double scaled = t * (stops.Length - 1);
         int lower = Math.Min((int)Math.Floor(scaled), stops.Length - 2);
         return Mix(stops[lower], stops[lower + 1], scaled - lower);
     }
 
-    private static ScottPlot.Color Mix(ScottPlot.Color a, ScottPlot.Color b, double fraction)
-        => new((byte)Math.Round(a.R + ((b.R - a.R) * fraction)), (byte)Math.Round(a.G + ((b.G - a.G) * fraction)),
-            (byte)Math.Round(a.B + ((b.B - a.B) * fraction)), a.A);
+    private static Color Mix(Color a, Color b, double fraction)
+        => Color.FromArgb(a.A, (byte)Math.Round(a.R + ((b.R - a.R) * fraction)), (byte)Math.Round(a.G + ((b.G - a.G) * fraction)),
+            (byte)Math.Round(a.B + ((b.B - a.B) * fraction)));
 }

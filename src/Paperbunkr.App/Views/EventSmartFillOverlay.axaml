@@ -2,68 +2,91 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:views="using:Paperbunkr.App.Views"
              x:Class="Paperbunkr.App.Views.EventSmartFillOverlay"
              x:DataType="vm:EventSmartFillViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
+    </UserControl.Styles>
     <controls:OverlayShell x:Name="FillShell" IsOpen="{Binding IsOpen}" CloseCommand="{Binding CloseCommand}">
-        <controls:DialogCard Title="{Binding Title}" Size="XLarge"
-                             Subtitle="Fill supported blanks automatically, or compare and select replacements.">
-            <StackPanel Spacing="16">
+        <controls:DialogCard Title="{Binding Title, Converter={x:Static views:UpperConverter.Instance}}" Size="XLarge"
+                             Subtitle="Blanks are filled for you. Tick a value to replace what you already have.">
+            <StackPanel Spacing="12">
                 <TextBlock Classes="pbTextBody" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" AutomationProperties.Name="Fetching event metadata" />
-                <ListBox ItemsSource="{Binding Events}" IsVisible="{Binding IsBatch}" IsEnabled="{Binding !IsBusy}" MaxHeight="280" AutomationProperties.Name="Events to fill">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:EventFillSelection">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
-                                <CheckBox IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Name}"><TextBlock Classes="pbTextBody" Text="{Binding Name}" TextWrapping="Wrap" /></CheckBox>
-                                <Button Grid.Column="1" Classes="ghost" Content="Compare sources" Command="{Binding CompareEventCommand}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <TextBlock Classes="pbTextMeta" Text="{Binding Sources}" TextWrapping="Wrap" />
-                <ItemsControl ItemsSource="{Binding Candidates}" IsEnabled="{Binding !IsBusy}">
+                <ItemsControl ItemsSource="{Binding Events}" IsVisible="{Binding IsBatch}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Events to fill">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:EventEvidenceRow">
-                            <Border Classes="card" Margin="0,0,0,8" Padding="16">
-                                <StackPanel Spacing="8">
-                                    <CheckBox IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Field}" AutomationProperties.HelpText="Select this source value to replace the current field or fill it again"><TextBlock Classes="pbTextBody" Text="{Binding Field}" /></CheckBox>
-                                    <TextBlock Classes="pbTextMeta" Text="{Binding Current}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="pbTextBody" Text="{Binding Value}" TextWrapping="Wrap" />
-                                    <Image Source="{Binding CoverPreview}" MaxHeight="200" MaxWidth="160" HorizontalAlignment="Left" Stretch="Uniform" AutomationProperties.Name="Source cover preview" />
-                                    <TextBlock Classes="pbTextMeta" Text="{Binding Source}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="pbTextCaption" Text="{Binding Protection}" TextWrapping="Wrap" />
-                                    <Button Classes="ghost" Content="View source" Command="{Binding OpenSourceCommand}" IsVisible="{Binding HasSource}" HorizontalAlignment="Left" />
-                                </StackPanel>
+                        <DataTemplate x:DataType="vm:EventFillSelection">
+                            <Border Classes="hitRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <CheckBox IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Name}"><TextBlock Classes="pbTextBody slotName" Text="{Binding Name}" TextWrapping="Wrap" /></CheckBox>
+                                    <Button Grid.Column="1" Classes="secondary sm" Content="Compare sources" Command="{Binding CompareEventCommand}" VerticalAlignment="Center" />
+                                </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Classes="pbTextSection" Text="Change history" IsVisible="{Binding !IsBatch}" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding Sources}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Candidates}" IsEnabled="{Binding !IsBusy}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:EventEvidenceRow">
+                            <Border Classes="fillRow">
+                                <Grid ColumnDefinitions="28,120,*,*" ColumnSpacing="12">
+                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" AutomationProperties.Name="{Binding Field}"
+                                              AutomationProperties.HelpText="Select this source value to replace the current field or fill it again" />
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Classes="pbTextBody slotName" Text="{Binding Field}" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding Protection}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding Current}" TextWrapping="Wrap" />
+                                    <StackPanel Grid.Column="3" Spacing="4">
+                                        <TextBlock Classes="pbTextBody" Text="{Binding Value}" TextWrapping="Wrap" />
+                                        <Border Classes="stripCover" HorizontalAlignment="Left" IsVisible="{Binding CoverPreview, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <Image Source="{Binding CoverPreview}" Stretch="UniformToFill" AutomationProperties.Name="Source cover preview" />
+                                        </Border>
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding Source}" TextWrapping="Wrap" />
+                                        <Button Classes="ghost sm" Content="View source" Command="{Binding OpenSourceCommand}" IsVisible="{Binding HasSource}" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsBatch}">
+                    <Path Classes="slashMark" />
+                    <TextBlock Classes="pbTextOverline" Text="CHANGE HISTORY" VerticalAlignment="Center" />
+                </StackPanel>
                 <ItemsControl ItemsSource="{Binding History}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:EventFillHistoryRow">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Classes="pbTextMeta" Text="{Binding Label}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="pbTextCaption" Text="{Binding Details}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <Button Grid.Column="1" Classes="ghost" Content="Undo" Command="{Binding UndoChangeCommand}" />
-                            </Grid>
+                            <Border Classes="hitRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Classes="pbTextBody slotName" Text="{Binding Label}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding Details}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="secondary sm" Content="Undo" Command="{Binding UndoChangeCommand}" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
+            <controls:DialogCard.FooterStart>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="secondary" Content="Fetch sources" Command="{Binding FetchCommand}" IsVisible="{Binding !IsBatch}" IsEnabled="{Binding !IsBusy}" />
+                    <Button Classes="secondary" Content="Select events…" Command="{Binding OpenBatchCommand}" IsVisible="{Binding ShowSelectEvents}" IsEnabled="{Binding !IsBusy}" />
+                    <Button Classes="ghost" Content="Link provider…" Command="{Binding LinkProviderCommand}" IsVisible="{Binding ShowSelectEvents}" IsEnabled="{Binding !IsBusy}" />
+                    <Button Classes="ghost" Content="Undo last fill" Command="{Binding UndoLastCommand}" IsVisible="{Binding !IsDraft}" IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
+            </controls:DialogCard.FooterStart>
             <controls:DialogCard.Footer>
-                <WrapPanel Orientation="Horizontal">
-                    <Button Classes="ghost" Content="Close" Command="{Binding CloseCommand}" Margin="0,0,8,0" />
-                    <Button Classes="ghost" Content="Cancel fetching" Command="{Binding CancelWorkCommand}" IsVisible="{Binding IsBusy}" Margin="0,0,8,0" />
-                    <Button Classes="secondary" Content="Select events…" Command="{Binding OpenBatchCommand}" IsVisible="{Binding ShowSelectEvents}" IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0" />
-                    <Button Classes="ghost" Content="Link provider…" Command="{Binding LinkProviderCommand}" IsVisible="{Binding ShowSelectEvents}" IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0" />
-                    <Button Classes="secondary" Content="Fetch sources" Command="{Binding FetchCommand}" IsVisible="{Binding !IsBatch}" IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0" />
-                    <Button Classes="secondary" Content="Undo last fill" Command="{Binding UndoLastCommand}" IsVisible="{Binding !IsDraft}" IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0" />
+                <StackPanel>
+                    <Button Classes="ghost" Content="Cancel fetching" Command="{Binding CancelWorkCommand}" IsVisible="{Binding IsBusy}" />
+                    <Button Classes="ghost" Content="Close" Command="{Binding CloseCommand}" />
                     <Button Classes="primary" Content="Fill selected events" Command="{Binding FillSelectedCommand}" IsVisible="{Binding IsBatch}" IsEnabled="{Binding !IsBusy}" />
-                    <Button Classes="primary" Content="Apply selected values" Command="{Binding ApplySelectedCommand}" IsVisible="{Binding !IsBatch}" IsEnabled="{Binding !IsBusy}" />
-                </WrapPanel>
+                    <Button Classes="primary" Content="Apply selected" Command="{Binding ApplySelectedCommand}" IsVisible="{Binding !IsBatch}" IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
             </controls:DialogCard.Footer>
         </controls:DialogCard>
     </controls:OverlayShell>

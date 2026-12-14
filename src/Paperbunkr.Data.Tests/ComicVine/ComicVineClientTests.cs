@@ -45,6 +45,19 @@ public class ComicVineClientTests
     }
 
     [Fact]
+    public async Task FindSeriesByIssue_ReachesIssuesCoverDatedEarlyTheFollowingYear()
+    {
+        var (client, handler) = Make(_ => (HttpStatusCode.OK, Ok("""
+            [{"id":1198145,"issue_number":"1","volume":{"id":177871,"name":"Avengers"}}]
+            """, 1)));
+
+        var found = await client.FindSeriesByIssueAsync("Avengers", "1", 2026, CancellationToken.None);
+
+        Assert.Equal(177871, Assert.Single(found).Id);
+        Assert.Contains("cover_date:2026-01-01%7C2027-03-31", handler.Requests[0].RequestUri!.AbsoluteUri.Replace("|", "%7C"));
+    }
+
+    [Fact]
     public async Task SearchVolumes_ParsesFields_IncludingStringYearsAndPublisher()
     {
         var (client, handler) = Make(_ => (HttpStatusCode.OK, Ok("""

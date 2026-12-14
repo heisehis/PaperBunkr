@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -25,6 +26,49 @@ public sealed class ContextMenuHost
     static ContextMenuHost()
     {
         ProviderProperty.Changed.AddClassHandler<Control>(OnProviderChanged);
+        ShowOnClickProperty.Changed.AddClassHandler<Button>((button, e) =>
+        {
+            button.Click -= OnShowOnClick;
+            if (e.NewValue is true)
+            {
+                button.Click += OnShowOnClick;
+            }
+        });
+    }
+
+    public static readonly AttachedProperty<bool> ShowOnClickProperty =
+        AvaloniaProperty.RegisterAttached<ContextMenuHost, Button, bool>("ShowOnClick");
+
+    public static void SetShowOnClick(Button target, bool value) => target.SetValue(ShowOnClickProperty, value);
+
+    public static bool GetShowOnClick(Button target) => target.GetValue(ShowOnClickProperty);
+
+    public static bool ShowForAnchor(Control anchor)
+    {
+        foreach (var ancestor in anchor.GetSelfAndVisualAncestors().OfType<Control>())
+        {
+            if (!s_state.TryGetValue(ancestor, out var state) || !TryBuildEntries(state, anchor, out var entries))
+            {
+                continue;
+            }
+
+            var flyout = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+            if (HeadingFor(state, anchor) is { } heading)
+            {
+                flyout.Items.Add(HeadingItem(heading));
+                flyout.Items.Add(new Separator());
+            }
+
+            foreach (var item in Build(entries))
+            {
+                flyout.Items.Add(item);
+            }
+
+            flyout.ShowAt(anchor);
+            return true;
+        }
+
+        return false;
     }
 
     public static void SetProvider(Control target, IContextMenuProvider? value) =>
@@ -32,6 +76,14 @@ public sealed class ContextMenuHost
 
     public static IContextMenuProvider? GetProvider(Control target) =>
         target.GetValue(ProviderProperty);
+
+    private static void OnShowOnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && ShowForAnchor(button))
+        {
+            e.Handled = true;
+        }
+    }
 
     private static void OnProviderChanged(Control host, AvaloniaPropertyChangedEventArgs e)
     {
@@ -89,7 +141,21 @@ public sealed class ContextMenuHost
         }
 
         var flyout = new MenuFlyout { Placement = PlacementMode.Pointer };
-        foreach (var item in Build(entries))
+        var heading = HeadingFor(state, e.Source as Visual);
+        if (heading is not null)
+        {
+            flyout.Items.Add(HeadingItem(heading));
+            flyout.Items.Add(new Separator());
+        }
+
+        var quick = entries.Where(entry => entry.QuickLabel is not null).ToList();
+        if (quick.Count > 0)
+        {
+            flyout.Items.Add(QuickRow(quick, flyout));
+            flyout.Items.Add(new Separator());
+        }
+
+        foreach (var item in Build(quick.Count > 0 ? ContextMenuEntry.Compact(entries.Where(entry => entry.QuickLabel is null)) : entries))
         {
             flyout.Items.Add(item);
         }
@@ -143,6 +209,66 @@ public sealed class ContextMenuHost
         return found is { Count: > 0 };
     }
 
+    private static ContextMenuHeading? HeadingFor(HostState state, Visual? source)
+    {
+        if (state.Provider is not IContextMenuHeadingProvider headings)
+        {
+            return null;
+        }
+
+        return DataContextChain(source).Select(headings.BuildContextMenuHeading).FirstOrDefault(heading => heading is not null);
+    }
+
+    private static MenuItem HeadingItem(ContextMenuHeading heading)
+    {
+        var text = new StackPanel { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Spacing = 4 };
+        text.Children.Add(new TextBlock { Text = heading.Title, FontWeight = Avalonia.Media.FontWeight.SemiBold });
+        text.Children.Add(new TextBlock { Text = heading.Subtitle, Classes = { "pbTextCaption" } });
+        var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 12 };
+        if (heading.Image is not null)
+        {
+            row.Children.Add(new Image { Source = heading.Image, Width = 32, Height = 48, Stretch = Avalonia.Media.Stretch.UniformToFill });
+        }
+
+        row.Children.Add(text);
+        return new MenuItem { Header = row, IsHitTestVisible = false, Focusable = false };
+    }
+
+    private static MenuItem QuickRow(IReadOnlyList<ContextMenuEntry> quick, MenuFlyout flyout)
+    {
+        var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 4 };
+        foreach (var entry in quick)
+        {
+            var content = new StackPanel { Spacing = 4 };
+            if (entry.Icon is { } symbol)
+            {
+                content.Children.Add(new SymbolIcon { Symbol = symbol, FontSize = 16, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center });
+            }
+
+            content.Children.Add(new TextBlock { Text = entry.QuickLabel, Classes = { "pbTextCaption" }, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center });
+            var button = new Button
+            {
+                Classes = { "readerPill" },
+                MinWidth = 56,
+                Padding = new Thickness(8, 4),
+                IsEnabled = entry.IsEnabled,
+                Content = content,
+            };
+            Avalonia.Automation.AutomationProperties.SetName(button, entry.Header);
+            button.Click += (_, _) =>
+            {
+                flyout.Hide();
+                if (entry.Command?.CanExecute(entry.CommandParameter) == true)
+                {
+                    entry.Command.Execute(entry.CommandParameter);
+                }
+            };
+            row.Children.Add(button);
+        }
+
+        return new MenuItem { Header = row, StaysOpenOnClick = true, Classes = { "quickRow" } };
+    }
+
     private static IEnumerable<object> DataContextChain(Visual? source)
     {
         if (source is null)
@@ -194,8 +320,11 @@ public sealed class ContextMenuHost
                 item.Classes.Add("danger");
             }
 
-            if (!string.IsNullOrWhiteSpace(entry.InputGesture) &&
-                TryParseGesture(entry.InputGesture!, out var gesture))
+            string? gestureText = !string.IsNullOrWhiteSpace(entry.InputGesture)
+                ? entry.InputGesture
+                : (entry.ActionId ?? Paperbunkr.App.Services.Input.ShortcutHints.ActionForHeader(entry.Header)) is { } actionId ? Paperbunkr.App.Services.Input.ShortcutHints.Text(actionId) : null;
+            if (!string.IsNullOrWhiteSpace(gestureText) &&
+                TryParseGesture(gestureText!, out var gesture))
             {
                 item.InputGesture = gesture;
             }

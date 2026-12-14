@@ -568,16 +568,11 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <StackPanel IsVisible="{Binding ShowEmptyLibrary}" Spacing="12" MaxWidth="360" Margin="0,80,0,0"
-                                HorizontalAlignment="Center" VerticalAlignment="Top">
-                        <fi:SymbolIcon FontSize="{StaticResource PbIconSizeXl}" HorizontalAlignment="Center"
-                                       Symbol="Book" Foreground="{DynamicResource PbTextFaintBrush}" />
-                        <TextBlock Classes="pbTextBody" Text="No books yet." TextAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
-                        <TextBlock Classes="pbTextCaption" TextWrapping="Wrap" TextAlignment="Center"
-                                   Text="Add a book folder in Preferences › Libraries, then scan for novels and non-fiction: EPUB, PDF, FB2, MOBI." />
-                        <Button Classes="secondary" HorizontalAlignment="Center" Content="Open Library settings"
-                                Command="{Binding OpenLibrarySettingsCommand}" AutomationProperties.AutomationId="BooksEmptyStateSettings" />
-                    </StackPanel>
+                    <controls:EmptyState IsVisible="{Binding ShowEmptyLibrary}" Margin="0,80,0,0" VerticalAlignment="Top" Kind="Stack"
+                                         Title="No books yet"
+                                         Reason="Add a book folder in Preferences › Libraries, then scan for novels and non-fiction: EPUB, PDF, FB2, MOBI."
+                                         ActionText="Open Library settings" ActionCommand="{Binding OpenLibrarySettingsCommand}"
+                                         AutomationProperties.AutomationId="BooksEmptyStateSettings" />
 
                     <StackPanel IsVisible="{Binding ShowNoMatches}" Spacing="12" MaxWidth="360" Margin="0,80,0,0"
                                 HorizontalAlignment="Center" VerticalAlignment="Top">

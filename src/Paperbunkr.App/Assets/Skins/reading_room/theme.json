@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.reading_room",
   "name": "Reading Room",
   "base": {
@@ -27,6 +27,17 @@
     "components": {
       "chip": {
         "radius": 3
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "ruled"
+      },
+      "ambient": {
+        "kind": "grain"
+      },
+      "ring": {
+        "style": "double"
       }
     }
   },

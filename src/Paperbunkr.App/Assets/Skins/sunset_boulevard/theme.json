@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.sunset_boulevard",
   "name": "Sunset Boulevard",
   "base": {
@@ -29,6 +29,35 @@
     "components": {
       "button.primary": {
         "foreground": "#2A1206"
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "masthead",
+        "stage": "front-page",
+        "dialog": "marquee",
+        "rail": "top"
+      },
+      "cover": {
+        "frame": "polaroid"
+      },
+      "grid": {
+        "columns": 6
+      },
+      "icon": {
+        "weight": 2.2
+      },
+      "motion": {
+        "character": "draw"
+      },
+      "ambient": {
+        "kind": "rays"
+      },
+      "ring": {
+        "style": "dashed"
+      },
+      "progress": {
+        "form": "segmented"
       }
     }
   },
@@ -117,6 +146,34 @@
       "components": {
         "button.primary": {
           "foreground": "#FFFFFF"
+        }
+      },
+      "personality": {
+        "chrome": {
+          "header": "masthead",
+          "stage": "front-page",
+          "dialog": "frosted"
+        },
+        "cover": {
+          "frame": "polaroid"
+        },
+        "grid": {
+          "columns": 6
+        },
+        "icon": {
+          "weight": 2.0
+        },
+        "motion": {
+          "character": "draw"
+        },
+        "ambient": {
+          "kind": "rays"
+        },
+        "ring": {
+          "style": "dashed"
+        },
+        "progress": {
+          "form": "smooth"
         }
       }
     }

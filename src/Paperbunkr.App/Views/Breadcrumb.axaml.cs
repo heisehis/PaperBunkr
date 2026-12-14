@@ -17,6 +17,12 @@ public partial class Breadcrumb : UserControl
 
     private MainViewModel? _boundViewModel;
 
+    public bool IsEmbedded
+    {
+        get => Bar.Classes.Contains("embedded");
+        set => Bar.Classes.Set("embedded", value);
+    }
+
     private void Rebind()
     {
         if (_boundViewModel is not null)

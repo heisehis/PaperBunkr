@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             x:Class="Paperbunkr.App.Views.WantedTabs.ReleaseTile"
+             x:DataType="vm:ReleaseRowViewModel">
+    <Panel Classes="relTile" Width="120" Margin="0,0,16,20">
+        <StackPanel Spacing="2">
+            <Border Classes="relCover" Classes.dim="{Binding IsHidden}">
+                <Panel>
+                    <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
+                    <Border Classes="pbChip relTag" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" IsVisible="{Binding HasStatus}"
+                            Background="{DynamicResource PbChromeBrush}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbSuccessBrush}" IsVisible="{Binding ShowOwnedMark}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding StatusText}" FontSize="10" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="pbChip relTag" Padding="8,1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" IsVisible="{Binding IsNewNumberOne}"
+                            Background="{DynamicResource PbBadgeBrush}" ToolTip.Tip="A new #1">
+                        <TextBlock Text="#1" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                    </Border>
+                    <Border Classes="pbChip relTag fadeOnHover" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" IsVisible="{Binding IsOnMetronPullList}"
+                            Background="{DynamicResource PbChromeBrush}" ToolTip.Tip="On your Metron pull list">
+                        <TextBlock Text="Metron" FontSize="10" Foreground="{DynamicResource PbAccentTextBrush}" />
+                    </Border>
+                    <Border Classes="relPop" VerticalAlignment="Bottom" Margin="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <Button Grid.Column="0" Classes="primary sm" Content="Request" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    IsVisible="{Binding PrimaryIsRequest}"
+                                    AutomationProperties.Name="{Binding Title, StringFormat='Request {0}'}"
+                                    Command="{Binding $parent[views:WantedScreen].((vm:WantedScreenViewModel)DataContext).RequestReleaseCommand}" CommandParameter="{Binding}" />
+                            <Button Grid.Column="0" Classes="secondary sm" Content="Follow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    IsVisible="{Binding PrimaryIsFollow}"
+                                    AutomationProperties.Name="{Binding Title, StringFormat='Follow the series of {0}'}"
+                                    Command="{Binding $parent[views:WantedScreen].((vm:WantedScreenViewModel)DataContext).FollowReleaseSeriesCommand}" CommandParameter="{Binding}" />
+                            <Button Grid.Column="0" Classes="secondary sm" Content="Restore" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    IsVisible="{Binding IsHidden}"
+                                    AutomationProperties.Name="{Binding Title, StringFormat='Restore {0} to the release list'}"
+                                    Command="{Binding $parent[views:WantedScreen].((vm:WantedScreenViewModel)DataContext).RestoreReleaseCommand}" CommandParameter="{Binding}" />
+                            <Button Grid.Column="1" Classes="iconButton sm" Click="OnMoreClick"
+                                    AutomationProperties.Name="{Binding Title, StringFormat='More actions for {0}'}">
+                                <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeXs}" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Panel>
+            </Border>
+            <TextBlock Margin="0,6,0,0" Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+            <TextBlock Classes="pbTextCaption" Foreground="{DynamicResource PbTextMutedBrush}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis"
+                       IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="pbTextCaption" Foreground="{DynamicResource PbAccentTextBrush}" Text="{Binding FocDateText}" IsVisible="{Binding HasFocDate}" />
+        </StackPanel>
+    </Panel>
+</UserControl>

@@ -168,17 +168,17 @@ public class InsightsPitchRenderTests : IDisposable
             vm.Stats.SetTrendsGroupCommand.Execute(TrendsGroup.Activity);
             RunLayout(window);
             var activity = VisibleTexts(window);
-            Assert.Contains("Reading rhythm", activity);
+            Assert.Contains("READING RHYTHM", activity);
             Assert.Contains(activity, t => t.StartsWith("Most reading starts", StringComparison.Ordinal));
-            Assert.Contains("Session length", activity);
+            Assert.Contains("SESSION LENGTH", activity);
             Save(window, "trends-activity");
 
             vm.Stats.SetTrendsGroupCommand.Execute(TrendsGroup.Composition);
             RunLayout(window);
             var composition = VisibleTexts(window);
-            Assert.Contains("Where you stop", composition);
+            Assert.Contains("WHERE YOU STOP", composition);
             Assert.Contains("Marvel", composition);
-            Assert.Contains("Storage", composition);
+            Assert.Contains("STORAGE", composition);
             Assert.Contains(composition, t => t.StartsWith("Duplicates could free up to", StringComparison.Ordinal));
             Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && Equals(b.Content, "Review duplicates"));
             Save(window, "trends-composition");
@@ -186,7 +186,7 @@ public class InsightsPitchRenderTests : IDisposable
             vm.Stats.SetTrendsGroupCommand.Execute(TrendsGroup.TopLists);
             RunLayout(window);
             var topLists = VisibleTexts(window);
-            Assert.Contains("You love these", topLists);
+            Assert.Contains("YOU LOVE THESE", topLists);
             Assert.Contains("Brian K. Vaughan", topLists);
             Save(window, "trends-toplists");
 

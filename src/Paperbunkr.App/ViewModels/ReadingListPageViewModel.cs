@@ -39,6 +39,8 @@ public sealed partial class ReadingRailItem : ObservableObject
     public bool ShowCoverKey => ArcCover is null && CoverKey is not null;
 
     public string Tooltip => $"{Name} · {Math.Round(Progress * 100)}% read";
+
+    public string PercentLabel => $"{Math.Round(Progress * 100)}%";
 }
 
 public partial class ReadingListPageViewModel : ViewModelBase
@@ -296,6 +298,9 @@ public partial class ReadingListPageViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleSynopsis() => SynopsisExpanded = !SynopsisExpanded;
 
+    [RelayCommand]
+    private void ToggleFollowArc() => FollowArc = !FollowArc;
+
     [ObservableProperty]
     private bool _isArcLinked;
 
@@ -432,6 +437,12 @@ public partial class ReadingListPageViewModel : ViewModelBase
                 .ToList())
             : Array.Empty<string>();
 
+        StageCoverKeys = ReadingListCoverMosaic.PickCoverKeys(items
+            .Select(i => i.Issue)
+            .Where(issue => issue is { FilePath: not null })
+            .Select(issue => CoverFingerprint.Stem(issue!.Id, issue.FilePath, issue.FileSize))
+            .ToList()).Take(3).ToList();
+        LinkedStoryEventId = list.StoryEventId;
         _rows = items.Select(i => new ReadingListItemRowViewModel(i, MoveItemUp, MoveItemDown, RemoveItem, PersistFieldChange, StartLink, OpenIssue, ToggleReadRow, RequestItem)).ToList();
         foreach (var row in _rows)
         {
@@ -465,6 +476,8 @@ public partial class ReadingListPageViewModel : ViewModelBase
         }
 
         RebuildPath();
+        RebuildRun();
+        RefreshMoveFolderChoices();
         RefreshRail(context);
         RefreshOverlaps(context);
         RefreshChronology(context);
@@ -773,13 +786,19 @@ public partial class ReadingListPageViewModel : ViewModelBase
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext();
-        if (ReadingListManager.RemoveItems(context, listId, new[] { row.Item.Id }) == 0)
+        IReadOnlyList<ReadingListItemSnapshot> removed;
+        using (var context = PaperbunkrDb.CreateContext())
         {
-            return;
+            removed = ReadingListSnapshot.CaptureItems(context, listId, new[] { row.Item.Id });
+            if (ReadingListManager.RemoveItems(context, listId, new[] { row.Item.Id }) == 0)
+            {
+                return;
+            }
+
+            context.SaveChanges();
         }
 
-        context.SaveChanges();
+        OfferRemoveUndo(listId, removed);
         Dispatcher.UIThread.Post(Reload);
     }
 
@@ -864,11 +883,15 @@ public partial class ReadingListPageViewModel : ViewModelBase
         }
 
         var ids = MemberSelection.SelectedIds.ToList();
+        IReadOnlyList<ReadingListItemSnapshot> removed;
         using (var context = PaperbunkrDb.CreateContext())
         {
+            removed = ReadingListSnapshot.CaptureItems(context, listId, ids);
             ReadingListManager.RemoveItems(context, listId, ids);
             context.SaveChanges();
         }
+
+        OfferRemoveUndo(listId, removed);
 
         MemberSelection.Clear();
         RaiseSelectionState();
@@ -1008,9 +1031,15 @@ public partial class ReadingListPageViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void UnlinkStoryEvent()
+    private async Task UnlinkStoryEvent()
     {
         if (_activeReadingListId is not int listId)
+        {
+            return;
+        }
+
+        if (_dialogs is not null && !await _dialogs.ConfirmAsync($"Stop linking this list to \"{LinkedStoryEventName}\"? The list and the event are kept.",
+                title: "Unlink story event", confirmLabel: "Unlink"))
         {
             return;
         }

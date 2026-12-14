@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CommunityToolkit.Mvvm.Input;
 using Paperbunkr.Data.Metadata;
 
@@ -25,6 +26,10 @@ public sealed partial class StoryEventDuplicateRowViewModel : ViewModelBase
     public StoryEventReviewItem Item { get; }
 
     public bool IsPair => !Item.IsConflictOnly;
+
+    public IReadOnlyList<string> CoverKeysA { get; set; } = Array.Empty<string>();
+
+    public IReadOnlyList<string> CoverKeysB { get; set; } = Array.Empty<string>();
 
     public bool IsConflictOnly => Item.IsConflictOnly;
 

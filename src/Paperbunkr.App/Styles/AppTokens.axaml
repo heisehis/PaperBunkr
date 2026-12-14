@@ -1,20 +1,23 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:motion="using:Paperbunkr.App.Theming.Motion">
-    <Color x:Key="PbBgColor">#0A0B0D</Color>
-    <Color x:Key="PbChromeColor">#131519</Color>
-    <Color x:Key="PbBorderColor">#2A2E37</Color>
-    <Color x:Key="PbTextColor">#ECE7DB</Color>
-    <Color x:Key="PbTextMutedColor">#B3ADA0</Color>
-    <Color x:Key="PbTextFaintColor">#77726A</Color>
-    <Color x:Key="PbAccentColor">#C9803F</Color>
-    <Color x:Key="PbAccentTextColor">#E0995A</Color>
-    <Color x:Key="PbAccentSoftColor">#29C9803F</Color>
-    <Color x:Key="PbBadgeColor">#D7AC4C</Color>
-    <Color x:Key="PbBadgeTextColor">#241505</Color>
-    <Color x:Key="PbSuccessColor">#5FA889</Color>
+    <Color x:Key="PbBgColor">#0F0D0B</Color>
+    <Color x:Key="PbChromeColor">#171410</Color>
+    <Color x:Key="PbBorderColor">#2F291F</Color>
+    <Color x:Key="PbTextColor">#F5F0E6</Color>
+    <Color x:Key="PbTextMutedColor">#BCB2A1</Color>
+    <Color x:Key="PbTextFaintColor">#7A6F5E</Color>
+    <Color x:Key="PbAccentColor">#F7931E</Color>
+    <Color x:Key="PbAccentTextColor">#FFAD45</Color>
+    <Color x:Key="PbAccentSoftColor">#29F7931E</Color>
+    <Color x:Key="PbBadgeColor">#F2C94C</Color>
+    <Color x:Key="PbProgressColor">#F2C94C</Color>
+    <Color x:Key="PbProgressTrackColor">#2F291F</Color>
+    <Color x:Key="PbBadgeTextColor">#17100A</Color>
+    <Color x:Key="PbSuccessColor">#6CC79A</Color>
     <Color x:Key="PbChartBlueColor">#5B8DBE</Color>
     <Color x:Key="PbChartVioletColor">#9B7EBD</Color>
+    <Color x:Key="PbChartTealColor">#1F9FB0</Color>
     <Color x:Key="PbDangerColor">#D96C6C</Color>
 
     <Color x:Key="PbBadgeSoftColor">#2ED7AC4C</Color>
@@ -31,25 +34,56 @@
     <SolidColorBrush x:Key="PbAccentTextBrush" Color="{StaticResource PbAccentTextColor}" />
     <SolidColorBrush x:Key="PbAccentSoftBrush" Color="{StaticResource PbAccentSoftColor}" />
     <SolidColorBrush x:Key="PbBadgeBrush" Color="{StaticResource PbBadgeColor}" />
+    <SolidColorBrush x:Key="PbProgressBrush" Color="{StaticResource PbProgressColor}" />
+    <SolidColorBrush x:Key="PbProgressTrackBrush" Color="{StaticResource PbProgressTrackColor}" />
     <SolidColorBrush x:Key="PbBadgeTextBrush" Color="{StaticResource PbBadgeTextColor}" />
     <SolidColorBrush x:Key="PbSuccessBrush" Color="{StaticResource PbSuccessColor}" />
     <SolidColorBrush x:Key="PbChartBlueBrush" Color="{StaticResource PbChartBlueColor}" />
     <SolidColorBrush x:Key="PbChartVioletBrush" Color="{StaticResource PbChartVioletColor}" />
+    <SolidColorBrush x:Key="PbChartTealBrush" Color="{StaticResource PbChartTealColor}" />
     <SolidColorBrush x:Key="PbDangerBrush" Color="{StaticResource PbDangerColor}" />
     <SolidColorBrush x:Key="PbBadgeSoftBrush" Color="{StaticResource PbBadgeSoftColor}" />
     <SolidColorBrush x:Key="PbDangerSoftBrush" Color="{StaticResource PbDangerSoftColor}" />
     <SolidColorBrush x:Key="PbSuccessSoftBrush" Color="{StaticResource PbSuccessSoftColor}" />
 
     <Color x:Key="PbSurface0Color">#000000</Color>
-    <Color x:Key="PbSurface1Color">#0A0B0D</Color>
-    <Color x:Key="PbSurface2Color">#131519</Color>
-    <Color x:Key="PbSurface3Color">#1B1E24</Color>
-    <Color x:Key="PbGlowColor">#66E0995A</Color>
+    <Color x:Key="PbSurface1Color">#0F0D0B</Color>
+    <Color x:Key="PbSurface2Color">#171410</Color>
+    <Color x:Key="PbSurface3Color">#231E17</Color>
+    <Color x:Key="PbGlowColor">#66F7931E</Color>
     <Color x:Key="PbHeroGradientStartColor">#00000000</Color>
     <Color x:Key="PbHeroGradientEndColor">#FF000000</Color>
     <Color x:Key="PbHeroScrimColor">#59000000</Color>
     <Color x:Key="PbCoverShadeColor">#8C000000</Color>
     <SolidColorBrush x:Key="PbCoverShadeBrush" Color="{StaticResource PbCoverShadeColor}" />
+    <Color x:Key="PbLongboxBackColor">#3A2914</Color>
+    <Color x:Key="PbLongboxBackDeepColor">#1F160B</Color>
+    <Color x:Key="PbLongboxLipColor">#8A6234</Color>
+    <Color x:Key="PbLongboxLipDeepColor">#4E341A</Color>
+    <Color x:Key="PbLongboxLabelColor">#F3E3C6</Color>
+    <SolidColorBrush x:Key="PbLongboxLabelBrush" Color="{StaticResource PbLongboxLabelColor}" />
+    <LinearGradientBrush x:Key="PbLongboxBackBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="{StaticResource PbLongboxBackColor}" />
+        <GradientStop Offset="1" Color="{StaticResource PbLongboxBackDeepColor}" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="PbLongboxLipBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="{StaticResource PbLongboxLipColor}" />
+        <GradientStop Offset="1" Color="{StaticResource PbLongboxLipDeepColor}" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="PbLongboxTabBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="{StaticResource PbLongboxLipColor}" />
+        <GradientStop Offset="1" Color="{StaticResource PbLongboxLipDeepColor}" />
+    </LinearGradientBrush>
+    <Color x:Key="PbSpineLabelColor">#FFF8EA</Color>
+    <SolidColorBrush x:Key="PbSpineLabelBrush" Color="{StaticResource PbSpineLabelColor}" />
+    <Color x:Key="PbLongboxSlotColor">#8C000000</Color>
+    <SolidColorBrush x:Key="PbLongboxSlotBrush" Color="{StaticResource PbLongboxSlotColor}" />
+    <Color x:Key="PbCardSheenColor">#59FFFFFF</Color>
+    <Color x:Key="PbCardGlintColor">#40F2C94C</Color>
+    <Color x:Key="PbCardStockColor">#F5F0E6</Color>
+    <Color x:Key="PbCardInkColor">#17100A</Color>
+    <SolidColorBrush x:Key="PbCardStockBrush" Color="{StaticResource PbCardStockColor}" />
+    <SolidColorBrush x:Key="PbCardInkBrush" Color="{StaticResource PbCardInkColor}" />
     <Color x:Key="PbHighlightYellowColor">#FFD54F</Color>
     <Color x:Key="PbHighlightGreenColor">#81C784</Color>
     <Color x:Key="PbHighlightBlueColor">#64B5F6</Color>
@@ -149,9 +183,9 @@
     <x:TimeSpan x:Key="PbMotionFlight">0:0:0.28</x:TimeSpan>
     <x:TimeSpan x:Key="PbMotionAmbient">0:0:0.36</x:TimeSpan>
 
-    <SplineEasing x:Key="PbMotionEase" X1="0.05" Y1="0.7" X2="0.1" Y2="1" />
+    <motion:ThemedEasing x:Key="PbMotionEase" />
     <SplineEasing x:Key="PbMotionExitEase" X1="0.3" Y1="0" X2="0.8" Y2="0.15" />
-    <SplineEasing x:Key="PbMotionMoveEase" X1="0.2" Y1="0" X2="0" Y2="1" />
+    <motion:ThemedEasing x:Key="PbMotionMoveEase" IsMove="True" />
     <motion:DampedSpringEasing x:Key="PbMotionSpring" />
 
     <x:TimeSpan x:Key="PbMotionFast">0:0:0.12</x:TimeSpan>
@@ -159,11 +193,11 @@
     <x:TimeSpan x:Key="PbMotionLarge">0:0:0.28</x:TimeSpan>
     <x:TimeSpan x:Key="PbMotionSlow">0:0:0.36</x:TimeSpan>
 
-    <FontFamily x:Key="PbDisplayFontFamily">avares://Paperbunkr.App/Assets/Fonts/#Bebas Neue</FontFamily>
+    <FontFamily x:Key="PbDisplayFontFamily">avares://Paperbunkr.App/Assets/Fonts/#Anton</FontFamily>
 
     <FontFamily x:Key="PbBookTitleFontFamily">avares://Paperbunkr.App/Assets/Fonts/#Source Serif 4, Georgia, serif</FontFamily>
 
-    <FontFamily x:Key="PbHeadingFontFamily">avares://Paperbunkr.App/Assets/Fonts/#Bebas Neue</FontFamily>
+    <FontFamily x:Key="PbHeadingFontFamily">avares://Paperbunkr.App/Assets/Fonts/#Anton</FontFamily>
     <FontFamily x:Key="PbMonoFontFamily">Cascadia Code, Consolas, Courier New, monospace</FontFamily>
     <x:Double x:Key="PbFontSizeHero">42</x:Double>
     <x:Double x:Key="PbFontSizeHeading">22</x:Double>

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:controls="using:Paperbunkr.App.Controls"
@@ -19,7 +19,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <controls:DialogCard Title="Detail list options" Size="Large">
+    <controls:DialogCard Classes="longbox" Title="DETAIL LIST OPTIONS" Size="Large">
         <StackPanel Spacing="14">
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="20">
                 <Button Classes="tab" Classes.active="{Binding IsPosterTab}" Content="Poster" IsVisible="{Binding IsComic}"

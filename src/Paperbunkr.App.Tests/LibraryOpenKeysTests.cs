@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -50,10 +51,8 @@ public class LibraryOpenKeysTests : IDisposable
 
     [Theory]
     [InlineData(LibraryContentGranularity.Series, Key.Enter, PhysicalKey.Enter)]
-    [InlineData(LibraryContentGranularity.Series, Key.Space, PhysicalKey.Space)]
     [InlineData(LibraryContentGranularity.Issue, Key.Enter, PhysicalKey.Enter)]
-    [InlineData(LibraryContentGranularity.Issue, Key.Space, PhysicalKey.Space)]
-    public void EnterAndSpace_OpenTheFocusedTile(LibraryContentGranularity granularity, Key key, PhysicalKey physical)
+    public void Enter_OpensTheFocusedTile(LibraryContentGranularity granularity, Key key, PhysicalKey physical)
     {
         WithThemeAndTokens(() =>
         {
@@ -172,7 +171,7 @@ public class LibraryOpenKeysTests : IDisposable
             window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
             RunLayout(window);
             TestDispatcher.Drain();
-            Assert.True(stripCard.IsFocused, $"Up from the first row: focus on {window.FocusManager?.GetFocusedElement()}");
+            Assert.True(stripCard.IsFocused, $"Up from the first row: focus on {(window.FocusManager?.GetFocusedElement() as Button)?.Classes} {Avalonia.Automation.AutomationProperties.GetName((Control)window.FocusManager!.GetFocusedElement()!)} in {((Control)window.FocusManager!.GetFocusedElement()!).FindAncestorOfType<UserControl>()?.GetType().Name}");
             Assert.Equal(((SeriesCardSample)stripCard.DataContext!).SeriesId, vm.PreviewSeries!.SeriesId);
 
             window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
@@ -181,6 +180,65 @@ public class LibraryOpenKeysTests : IDisposable
             var focused = window.FocusManager?.GetFocusedElement() as Button;
             Assert.True(focused is not null && focused.Classes.Contains("card"), $"Down from the strip: focus on {window.FocusManager?.GetFocusedElement()}");
 
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void HoveringACover_TiltsIt_AndLeavingPutsItBack()
+    {
+        WithThemeAndTokens(() =>
+        {
+            using var styles = AppStyles();
+            using var tokens = AppResources();
+            var (_, screen, window) = ShowSeriesLibrary();
+            var overlay = screen.GetVisualDescendants().OfType<TileCosmeticsOverlay>().First(o => o.IsEffectivelyVisible && o.Bounds.Width > 0);
+            var cover = overlay.FindAncestorOfType<Border>()!;
+            var inside = overlay.TranslatePoint(new Point(overlay.Bounds.Width * 0.8, overlay.Bounds.Height * 0.2), window)!.Value;
+
+            window.MouseMove(inside, RawInputModifiers.None);
+            RunLayout(window);
+
+            Assert.True(overlay.IsTilted, $"the pointer over the cover did nothing; cover classes: {string.Join(' ', cover.Classes)}");
+            Assert.IsType<TransformGroup>(cover.RenderTransform);
+            var fanned = overlay.FindAncestorOfType<Button>()!.GetVisualDescendants().OfType<Border>()
+                .Where(b => b.Classes.Contains("stackPeek")).Select(b => b.Child).OfType<Image>().ToList();
+            Assert.All(fanned, image => Assert.True(AsyncCoverImage.GetDecodeWidth(image) > 0, "a fanned cover would never load"));
+
+            var card = overlay.FindAncestorOfType<Button>()!;
+            var clipping = cover.GetVisualAncestors().TakeWhile(v => v is not ScrollViewer && v.GetType().Name != "ScrollContentPresenter")
+                .Where(v => v.ClipToBounds).Select(v => v.GetType().Name).ToList();
+            Assert.True(clipping.Count == 0, "these cut off the tilted cover: " + string.Join(", ", clipping));
+            Assert.Equal(10, card.GetVisualParent()!.ZIndex);
+
+            window.MouseMove(new Point(2, 2), RawInputModifiers.None);
+            RunLayout(window);
+
+            Assert.False(overlay.IsTilted);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void HoldingSpaceOnACover_Peeks_AndReleasingClosesIt()
+    {
+        WithThemeAndTokens(() =>
+        {
+            using var styles = AppStyles();
+            using var tokens = AppResources();
+            var (vm, screen, window) = ShowSeriesLibrary();
+            var tile = screen.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("card") && b.IsEffectivelyVisible);
+            tile.Focus(NavigationMethod.Tab);
+            RunLayout(window);
+            var card = (SeriesCardSample)tile.DataContext!;
+
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+            RunLayout(window);
+            Assert.Equal(card.CoverKey is not null, vm.IsPeeking);
+
+            window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+            RunLayout(window);
+            Assert.False(vm.IsPeeking);
             window.Close();
         });
     }

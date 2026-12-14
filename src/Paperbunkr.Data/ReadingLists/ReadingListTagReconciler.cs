@@ -9,23 +9,52 @@ public static class ReadingListTagReconciler
     public static int Reconcile(PaperbunkrDbContext context, IEnumerable<int> readingListIds)
     {
         int changed = 0;
-        foreach (int listId in readingListIds.Distinct())
+        var ids = readingListIds.Distinct().ToArray();
+        if (ids.Length == 0)
         {
-            var list = context.ReadingLists
-                .Include(l => l.StoryEvent)
-                .Include(l => l.Continuity)
-                .Include(l => l.Items).ThenInclude(item => item.Issue).ThenInclude(issue => issue!.Tags)
-                .Include(l => l.Tags)
-                .FirstOrDefault(l => l.Id == listId);
-            if (list is null)
+            return 0;
+        }
+
+        var heads = context.ReadingLists.AsNoTracking()
+            .Where(list => ids.Contains(list.Id))
+            .Select(list => new
+            {
+                list.Id,
+                list.Source,
+                list.Type,
+                StoryEventName = list.StoryEvent == null ? null : list.StoryEvent.Name,
+                ContinuityName = list.Continuity == null ? null : list.Continuity.Name,
+            })
+            .ToDictionary(list => list.Id);
+
+        var issueTagsByList = (
+                from item in context.ReadingListItems.AsNoTracking()
+                where ids.Contains(item.ReadingListId)
+                join issue in context.Issues.AsNoTracking() on item.IssueId equals issue.Id
+                join tag in context.IssueTags.AsNoTracking() on issue.Id equals tag.IssueId
+                orderby item.ReadingListId, item.Id, tag.Id
+                select new { item.ReadingListId, tag.Value, tag.Category })
+            .ToList()
+            .ToLookup(row => row.ReadingListId, row => (row.Value, row.Category));
+
+        var listTagsByList = context.ReadingListTags
+            .Where(tag => ids.Contains(tag.ReadingListId))
+            .ToList()
+            .ToLookup(tag => tag.ReadingListId);
+
+        foreach (int listId in ids)
+        {
+            if (!heads.TryGetValue(listId, out var head))
             {
                 continue;
             }
 
-            var desired = ReadingListTagGenerator.Generate(list);
-            var generated = list.Tags.Where(tag => tag.Origin == ReadingListTagOrigin.Generated)
+            var desired = ReadingListTagGenerator.Generate(
+                head.Source, head.Type, head.StoryEventName, head.ContinuityName, issueTagsByList[listId]);
+            var listTags = listTagsByList[listId].ToList();
+            var generated = listTags.Where(tag => tag.Origin == ReadingListTagOrigin.Generated)
                 .ToDictionary(tag => tag.GeneratedKey ?? string.Empty, StringComparer.OrdinalIgnoreCase);
-            var userTags = list.Tags.Where(tag => tag.Origin == ReadingListTagOrigin.User).ToList();
+            var userTags = listTags.Where(tag => tag.Origin == ReadingListTagOrigin.User).ToList();
 
             foreach (var wanted in desired)
             {

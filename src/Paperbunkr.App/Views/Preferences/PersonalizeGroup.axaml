@@ -182,13 +182,6 @@
                     </pref:SettingsRow.SettingsContent>
                 </pref:SettingsRow>
 
-                <pref:SettingsRow Icon="Grid" Title="Sidebar selection" Description="How the selected sidebar row is marked: accent bar, rounded fill, or tint only.">
-                    <pref:SettingsRow.SettingsContent>
-                        <controls:SuggestBox IsStrict="True" Text="{Binding SidebarStyleText}" Suggestions="{x:Static vm:PersonalizeViewModel.SidebarStyleOptions}" Width="160"
-                                             AutomationProperties.Name="Sidebar selection" />
-                    </pref:SettingsRow.SettingsContent>
-                </pref:SettingsRow>
-
                 <pref:SettingsRow Icon="Accessibility" Title="Focus ring" Description="How wide the ring around a focused or hovered item is. Its strength is set below.">
                     <pref:SettingsRow.SettingsContent>
                         <controls:SuggestBox IsStrict="True" Text="{Binding FocusRingText}" Suggestions="{x:Static vm:PersonalizeViewModel.FocusRingOptions}" Width="160"

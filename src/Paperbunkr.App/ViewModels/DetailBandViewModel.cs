@@ -121,7 +121,13 @@ public partial class DetailBandViewModel : ViewModelBase, IContextMenuProvider
 
     public System.Collections.Generic.IReadOnlyList<Paperbunkr.App.Services.MdBlock> SummaryBlocks => Paperbunkr.App.Services.MarkdownLite.ParseDescription(Summary);
 
-    partial void OnSummaryChanged(string value) => OnPropertyChanged(nameof(SummaryBlocks));
+    public bool HasLongSummary => Summary.Length > 180 || Summary.Contains('\n');
+
+    partial void OnSummaryChanged(string value)
+    {
+        OnPropertyChanged(nameof(SummaryBlocks));
+        OnPropertyChanged(nameof(HasLongSummary));
+    }
 
     public double SynopsisMaxHeight => IsSynopsisExpanded ? double.PositiveInfinity : 66;
 
@@ -130,9 +136,14 @@ public partial class DetailBandViewModel : ViewModelBase, IContextMenuProvider
     partial void OnIsSynopsisExpandedChanged(bool value) { OnPropertyChanged(nameof(SynopsisToggleLabel)); OnPropertyChanged(nameof(SynopsisMaxHeight)); }
 
     [RelayCommand]
+    private void OpenDetails() => _goToDetailsTab();
+
+    [RelayCommand]
     private void ToggleSynopsis() => IsSynopsisExpanded = !IsSynopsisExpanded;
 
     public ObservableCollection<DetailBandGroupViewModel> Groups { get; } = new();
+
+    public CreditsTagsViewModel Panel { get; } = new();
 
     public ObservableCollection<string> VirtualTags { get; } = new();
 
@@ -150,7 +161,8 @@ public partial class DetailBandViewModel : ViewModelBase, IContextMenuProvider
             locations: CsvFieldAggregator.Distinct(issues.Select(LocationsField.Get)),
             characters: CsvFieldAggregator.Distinct(issues.Select(i => i.Characters)),
             genreTags: issues.SelectMany(i => i.Tags),
-            issueId: null);
+            issueId: null,
+            credits: CreditsOf(issues.ToList()));
         ReadingStatusValue = series.ReadingStatus == ReadingStatus.Unknown ? null : series.ReadingStatus.ToString();
         var langs = issues.Select(i => i.LanguageISO).Where(l => !string.IsNullOrWhiteSpace(l))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -167,7 +179,8 @@ public partial class DetailBandViewModel : ViewModelBase, IContextMenuProvider
             locations: CsvFieldAggregator.Distinct(new[] { LocationsField.Get(issue) }),
             characters: CsvFieldAggregator.Distinct(new[] { issue.Characters }),
             genreTags: issue.Tags,
-            issueId: issue.Id);
+            issueId: issue.Id,
+            credits: CreditsOf(new[] { issue }));
         ReadingStatusValue = issue.Series?.ReadingStatus is { } rs && rs != ReadingStatus.Unknown ? rs.ToString() : null;
         LanguageIso = issue.LanguageISO;
         FillVirtualTags(new[] { (issue, issue.Series) }, virtualTags);
@@ -180,7 +193,8 @@ public partial class DetailBandViewModel : ViewModelBase, IContextMenuProvider
         IReadOnlyList<string> locations,
         IReadOnlyList<string> characters,
         IEnumerable<IssueTag> genreTags,
-        int? issueId)
+        int? issueId,
+        IReadOnlyList<(string Label, IReadOnlyList<string> Names)> credits)
     {
         Groups.Clear();
         _entityChips.Clear();
@@ -193,16 +207,50 @@ public partial class DetailBandViewModel : ViewModelBase, IContextMenuProvider
         }
 
         var tagList = genreTags.ToList();
-        AddGroup("Genres & Concepts", TagPills(tagList, IssueTagField.Genre, issueId));
-        AddGroup("Teams", teams.Select(v => EntityPill(ComicMetadataEntityKind.Team, v)).ToList());
-        AddGroup("Locations", locations.Select(v => EntityPill(ComicMetadataEntityKind.Location, v)).ToList());
-        AddGroup("Characters", characters.Select(v => EntityPill(ComicMetadataEntityKind.Character, v)).ToList());
+        var genrePills = TagPills(tagList, IssueTagField.Genre, issueId);
+        var teamPills = teams.Select(v => EntityPill(ComicMetadataEntityKind.Team, v)).ToList();
+        var locationPills = locations.Select(v => EntityPill(ComicMetadataEntityKind.Location, v)).ToList();
+        var characterPills = characters.Select(v => EntityPill(ComicMetadataEntityKind.Character, v)).ToList();
+        AddGroup("Genres & Concepts", genrePills);
+        AddGroup("Teams", teamPills);
+        AddGroup("Locations", locationPills);
+        AddGroup("Characters", characterPills);
 
         var (visibleTagPills, hiddenTagPills) = TagPillsSplitJunk(tagList, IssueTagField.Tags, issueId);
         if (visibleTagPills.Count > 0 || hiddenTagPills.Count > 0)
         {
             Groups.Add(new DetailBandGroupViewModel("Tags", visibleTagPills, hiddenTagPills, hiddenNoun: "hidden"));
         }
+
+        var creators = new Dictionary<string, TagPillViewModel>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pill in writerPills.Concat(artistPills))
+        {
+            creators[pill.Value] = pill;
+        }
+
+        CreditLine Line(string label, IReadOnlyList<string> names) =>
+            new(label, names.Select(n => creators.TryGetValue(n, out var pill) ? pill : creators[n] = EntityPill(ComicMetadataEntityKind.Creator, n)).ToList());
+
+        var shortCredits = new List<CreditLine>();
+        if (writers.Count > 0)
+        {
+            shortCredits.Add(Line("Writer", writers));
+        }
+
+        if (artists.Count > 0)
+        {
+            shortCredits.Add(Line("Art", artists));
+        }
+
+        Panel.Load(
+            shortCredits,
+            credits.Where(c => c.Names.Count > 0).Select(c => Line(c.Label, c.Names)).ToList(),
+            genrePills,
+            visibleTagPills,
+            hiddenTagPills,
+            characterPills,
+            teamPills,
+            locationPills);
 
         OnPropertyChanged(nameof(HasGroups));
         _ = FillChipImages?.Invoke(_entityChips.ToList());
@@ -250,19 +298,28 @@ public partial class DetailBandViewModel : ViewModelBase, IContextMenuProvider
         return (visible, hidden);
     }
 
-    private static IEnumerable<(string Value, string? Category, IssueTagWeight Weight)> TagRows(IEnumerable<IssueTag> allTags, IssueTagField field) =>
+    private static readonly (string Label, string Field)[] CreditRoleFields =
+    {
+        ("Writer", "Writer"), ("Penciller", "Penciller"), ("Inker", "Inker"), ("Colorist", "Colorist"),
+        ("Letterer", "Letterer"), ("Cover Artist", "Cover Artist"), ("Editor", "Editor"), ("Translator", "Translator"),
+    };
+
+    private static IReadOnlyList<(string Label, IReadOnlyList<string> Names)> CreditsOf(IReadOnlyList<Issue> issues) =>
+        CreditRoleFields.Select(r => (r.Label, (IReadOnlyList<string>)CsvFieldAggregator.Distinct(issues.Select(BulkFieldRegistry.Find(r.Field).Get)))).ToList();
+
+    private static IEnumerable<(string Value, string? Category, IssueTagWeight Weight, bool IsSpoiler)> TagRows(IEnumerable<IssueTag> allTags, IssueTagField field) =>
         allTags
             .Where(t => t.Field == field)
             .GroupBy(t => t.Value, StringComparer.OrdinalIgnoreCase)
-            .Select(g => (Value: g.First().Value, Category: g.First().Category, Weight: g.Max(t => t.Weight)))
+            .Select(g => (Value: g.First().Value, Category: g.OrderByDescending(t => (t.Category ?? string.Empty).Length).First().Category, Weight: g.Max(t => t.Weight), IsSpoiler: g.Any(t => t.IsSpoiler)))
             .OrderBy(t => t.Value, StringComparer.OrdinalIgnoreCase);
 
-    private TagPillViewModel MakePill((string Value, string? Category, IssueTagWeight Weight) row, IssueTagField field, int? issueId)
+    private TagPillViewModel MakePill((string Value, string? Category, IssueTagWeight Weight, bool IsSpoiler) row, IssueTagField field, int? issueId)
     {
         Action<IssueTagWeight>? reweight = issueId is int id && _reweightTag is not null
             ? w => _reweightTag(id, field, row.Value, w)
             : null;
-        return new TagPillViewModel(row.Value, row.Category, row.Weight, _goLibraryWithSearch, reweight);
+        return new TagPillViewModel(row.Value, row.Category, row.Weight, _goLibraryWithSearch, reweight) { IsSpoiler = row.IsSpoiler };
     }
 
     private void FillVirtualTags(IEnumerable<(Issue Issue, Series? Series)> targets, IReadOnlyList<VirtualTagDefinition>? virtualTags)

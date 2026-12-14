@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
@@ -15,21 +15,6 @@
              controls:ContextMenuHost.Provider="{Binding}">
 
     <UserControl.Styles>
-        <Style Selector="controls|SuggestBox.contentTypePicker">
-            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="controls|SuggestBox.contentTypePicker /template/ TextBox#PART_TextBox">
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="MinHeight" Value="{DynamicResource PbControlHeight}" />
-        </Style>
-
-
         <Style Selector="TextBlock.volumeHeader">
             <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
             <Setter Property="FontSize" Value="15" />
@@ -76,122 +61,119 @@
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer>
-        <StackPanel Margin="0,0,0,50">
-            <Button Classes="backLink" Command="{Binding GoBackCommand}" Margin="24,20,24,12">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <fi:SymbolIcon Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                    <TextBlock Text="Back to Library" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
+    <Grid RowDefinitions="Auto,*">
+        <views:DetailHeaderBar x:Name="Header" Grid.Row="0" BackCommand="{Binding GoBackCommand}">
+            <views:DetailHeaderBar.ViewContent>
+                <views:MangaDetailViewMenu DataContext="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext)}" />
+            </views:DetailHeaderBar.ViewContent>
+        </views:DetailHeaderBar>
 
-            <views:DetailHero DataContext="{Binding}" />
+        <ScrollViewer x:Name="Scroller" Grid.Row="1">
+            <StackPanel Margin="24,12,24,48">
+                <views:DetailStage DataContext="{Binding}">
+                    <views:DetailStage.LeadingContent>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:SuggestBox MinWidth="116" IsStrict="True"
+                                                 Text="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).SelectedContentTypeText}"
+                                                 Suggestions="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).ContentTypeNames}"
+                                                 ToolTip.Tip="Content Type" AutomationProperties.Name="Content type" />
+                            <Button Classes="secondary sm" Content="Needs review" VerticalAlignment="Center"
+                                    IsVisible="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).NeedsReview}"
+                                    Command="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).EditSeriesCommand}"
+                                    ToolTip.Tip="This series' chapters disagree on some details (for example two publishers). Open Edit Series to confirm them."
+                                    AutomationProperties.Name="Needs review: open Edit Series" />
+                            <Button Classes="ghost" Content="Undo" VerticalAlignment="Center"
+                                    IsVisible="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).CanUndoContentType}"
+                                    Command="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).UndoContentTypeCommand}"
+                                    ToolTip.Tip="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).UndoContentTypeLabel, StringFormat='{}{0}. Undo puts the old type back.'}"
+                                    AutomationProperties.Name="Undo the automatic content type" />
+                        </StackPanel>
+                    </views:DetailStage.LeadingContent>
+                </views:DetailStage>
 
-            <views:DetailBand DataContext="{Binding Band}">
-                <views:DetailBand.LeadingContent>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:SuggestBox Classes="contentTypePicker" IsStrict="True"
-                                             Text="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).SelectedContentTypeText}"
-                                             Suggestions="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).ContentTypeNames}"
-                                             ToolTip.Tip="Content Type" />
-                        <Button Classes="ghost" Content="Needs review" VerticalAlignment="Center"
-                                IsVisible="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).NeedsReview}"
-                                Command="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).EditSeriesCommand}"
-                                ToolTip.Tip="This series' chapters disagree on some details (for example two publishers). Open Edit Series to confirm them."
-                                AutomationProperties.Name="Needs review: open Edit Series" />
-                        <Button Classes="ghost" Content="Undo" VerticalAlignment="Center"
-                                IsVisible="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).CanUndoContentType}"
-                                Command="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).UndoContentTypeCommand}"
-                                ToolTip.Tip="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).UndoContentTypeLabel, StringFormat='{}{0}. Undo puts the old type back.'}"
-                                AutomationProperties.Name="Undo the automatic content type" />
-                    </StackPanel>
-                </views:DetailBand.LeadingContent>
-            </views:DetailBand>
+                <views:CreditsTagsPanel DataContext="{Binding Band}" Margin="0,12,0,0"
+                                        IsVisible="{Binding #Screen.((vm:MangaDetailScreenViewModel)DataContext).IsDetailsTabActive, Converter={x:Static BoolConverters.Not}}" />
 
-            <StackPanel Margin="24,0,24,0">
-                <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,18,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="20">
-                        <Button Classes="tab" Classes.active="{Binding IsChaptersTab}" Command="{Binding GoChaptersTabCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <fi:SymbolIcon Symbol="TextBulletList" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                <TextBlock Text="Chapters" VerticalAlignment="Center" />
-                                <TextBlock Classes="tabCount" Text="{Binding Chapters.Count}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="tab" Classes.active="{Binding IsRelatedTabActive}" Command="{Binding GoRelatedTabCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <fi:SymbolIcon Symbol="Link" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                <TextBlock Text="Related" VerticalAlignment="Center" />
-                                <TextBlock Classes="tabCount" Text="{Binding Tabs.Related.Count}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="tab" Classes.active="{Binding IsDetailsTabActive}" Command="{Binding GoDetailsTabCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <fi:SymbolIcon Symbol="Info" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                <TextBlock Text="Details" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="tab" Classes.active="{Binding IsActivityTabActive}" Command="{Binding GoActivityTabCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <fi:SymbolIcon Symbol="Pulse" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                                <TextBlock Text="Activity" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
+                <Border x:Name="InlineStrip" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,12,0,0">
+                    <views:MangaDetailTabStrip />
                 </Border>
 
                 <StackPanel IsVisible="{Binding IsChaptersTab}" controls:Replace.On="{Binding IsChaptersTab}" Margin="0,16,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
-                        <Button Classes="filterChip" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.All}}"
+                    <WrapPanel Margin="0,0,0,8">
+                        <Button Classes="filterChip" Margin="0,0,8,4" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.All}}"
                                 Content="All" Command="{Binding SetChapterFilterCommand}" CommandParameter="{x:Static models:ChapterListFilter.All}" />
-                        <Button Classes="filterChip" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.Unread}}"
+                        <Button Classes="filterChip" Margin="0,0,8,4" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.Unread}}"
                                 Content="Unread" Command="{Binding SetChapterFilterCommand}" CommandParameter="{x:Static models:ChapterListFilter.Unread}" />
-                        <Button Classes="filterChip" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.Bookmarked}}"
+                        <Button Classes="filterChip" Margin="0,0,8,4" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.Bookmarked}}"
                                 Content="Bookmarked" Command="{Binding SetChapterFilterCommand}" CommandParameter="{x:Static models:ChapterListFilter.Bookmarked}" />
-                        <Button Classes="filterChip" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.Missing}}"
+                        <Button Classes="filterChip" Margin="0,0,8,4" Classes.active="{Binding ChapterFilter, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static models:ChapterListFilter.Missing}}"
                                 Content="Missing" Command="{Binding SetChapterFilterCommand}" CommandParameter="{x:Static models:ChapterListFilter.Missing}" />
-                        <Border Width="1" Background="{DynamicResource PbBorderBrush}" Margin="6,2" />
-                        <Button Classes="filterChip" Classes.active="{Binding IsChapterSortByNumber}"
+                        <Border Width="1" Background="{DynamicResource PbBorderBrush}" Margin="4,2" />
+                        <Button Classes="filterChip" Margin="0,0,8,4" Classes.active="{Binding IsChapterSortByNumber}"
                                 Command="{Binding SetChapterSortFieldCommand}" CommandParameter="{x:Static models:ChapterSortField.Number}">
                             <StackPanel Orientation="Horizontal" Spacing="5">
                                 <fi:SymbolIcon Symbol="TextSortAscending" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                 <TextBlock Text="By Number" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="filterChip" Classes.active="{Binding IsChapterSortByDate}"
+                        <Button Classes="filterChip" Margin="0,0,8,4" Classes.active="{Binding IsChapterSortByDate}"
                                 Command="{Binding SetChapterSortFieldCommand}" CommandParameter="{x:Static models:ChapterSortField.Date}">
                             <StackPanel Orientation="Horizontal" Spacing="5">
                                 <fi:SymbolIcon Symbol="Calendar" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                 <TextBlock Text="By Date" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="filterChip" Command="{Binding ToggleChapterSortDirectionCommand}"
+                        <Button Classes="filterChip" Margin="0,0,8,4" Command="{Binding ToggleChapterSortDirectionCommand}"
                                 ToolTip.Tip="Toggle sort direction" AutomationProperties.Name="Toggle sort direction">
                             <fi:SymbolIcon Symbol="{Binding ChapterSortDirectionSymbol}" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                         </Button>
-                    </StackPanel>
+                        <Button Classes="secondary" Click="OnChapterGroupClick" Content="{Binding ChapterGroupButtonLabel}"
+                                AutomationProperties.AutomationId="DetailChapterGroupButton" />
+                        <Button Classes="secondary" Content="Columns" Click="OnColumnsClick" />
+                    </WrapPanel>
 
                     <TextBlock IsVisible="{Binding !HasChapters}" Text="No chapters match this filter." FontSize="13"
                                Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,10,0,0" />
 
                     <views:DetailListHeader x:Name="ChapterListHeader" Cells="{Binding ChapterHeaderCells}" IsVisible="{Binding HasChapters}"
-                                            LeadingInset="23,0,0,0" Margin="0,10,0,6" />
+                                            LeadingInset="56,0,0,0" Margin="94,4,0,8" />
 
                     <ItemsControl x:Name="ChapterGroupsList" ItemsSource="{Binding ChapterGroups}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:ChapterVolumeGroup">
-                                <Border Classes="card" Margin="0,0,0,14">
-                                <StackPanel>
-                                    <TextBlock Classes="volumeHeader" Text="{Binding VolumeLabel}" IsVisible="{Binding !HasStructure}" />
-                                    <views:StructureSectionHeader DataContext="{Binding Structure}" IsVisible="{Binding HasStructure}" />
+                                <Border Classes="card" Margin="0,0,0,12">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <Border Width="78" Height="117" VerticalAlignment="Top" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True"
+                                        Background="{DynamicResource PbSurface3Brush}">
+                                    <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <WrapPanel IsVisible="{Binding !HasStructure}" Margin="0,0,0,4">
+                                        <TextBlock Classes="volumeHeader" Text="{Binding VolumeLabel}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <ProgressBar Width="140" MinWidth="0" Height="6" Value="{Binding ReadPercent}" Maximum="100" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                     Foreground="{DynamicResource PbBadgeBrush}" Background="{DynamicResource PbSurface3Brush}" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding ProgressLabel}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <Button Classes="secondary sm" Content="Read from here" Command="{Binding ReadCommand}" IsVisible="{Binding !IsFinished}" />
+                                        <Border Classes="pbChip" IsVisible="{Binding IsFinished}" Background="{DynamicResource PbBadgeBrush}">
+                                            <TextBlock Text="Finished" Classes="pbTextCaption" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                        </Border>
+                                    </WrapPanel>
+                                    <Panel IsVisible="{Binding HasStructure}">
+                                        <views:StructureSectionHeader DataContext="{Binding Structure}" />
+                                    </Panel>
                                     <ItemsControl ItemsSource="{Binding Chapters}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="models:ChapterRowSample">
                                                 <Button Classes="chapterRow" Classes.read="{Binding IsRead}" KeyDown="OnChapterKeyDown"
                                                         Command="{Binding #ChapterGroupsList.((vm:MangaDetailScreenViewModel)DataContext).OpenChapterCommand}"
                                                         CommandParameter="{Binding}">
-                                                    <Grid>
-                                                        <ItemsControl ItemsSource="{Binding ListCells}" VerticalAlignment="Center">
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <Border Width="24" Height="36" Margin="0,0,16,0" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
+                                                                Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbBadgeBrush}"
+                                                                BorderThickness="{Binding IsNextUp, Converter={x:Static views:DetailsCellConverters.NextUpThickness}}">
+                                                            <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                                        </Border>
+                                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding ListCells}" VerticalAlignment="Center">
                                                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="models:DetailListCell">
@@ -201,13 +183,14 @@
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
-                                                        <ProgressBar Classes="chapterProgress" Value="{Binding ReadPercentage}" Minimum="0" Maximum="100" IsVisible="{Binding ShowProgressIndicator}" />
+                                                        <ProgressBar Grid.ColumnSpan="2" Classes="chapterProgress" Value="{Binding ReadPercentage}" Minimum="0" Maximum="100" IsVisible="{Binding ShowProgressIndicator}" />
                                                     </Grid>
                                                 </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
+                                </Grid>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -264,6 +247,21 @@
                     <views:DetailTabs DataContext="{Binding Tabs}" />
                 </Border>
             </StackPanel>
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+
+        <Border x:Name="StuckBar" Grid.Row="1" VerticalAlignment="Top" IsVisible="False"
+                Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,0">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <views:MangaDetailTabStrip VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="pbTextBody" Text="{Binding SeriesTitle}" FontWeight="Bold" MaxWidth="240"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="primary sm" VerticalAlignment="Center" Command="{Binding Stage.PrimaryAction.Command}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Stage.PrimaryAction.Label}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>

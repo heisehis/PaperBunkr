@@ -3,21 +3,42 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Paperbunkr.App.Scraper"
-             mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="90"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="160"
              x:Class="Paperbunkr.App.Scraper.SeriesScraperPanelView"
              x:DataType="vm:SeriesScraperPanelViewModel">
 
-    <StackPanel Spacing="8">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-            <TextBlock Text="Comic details" FontSize="13" FontWeight="SemiBold"
-                       Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-            <Button Classes="railAdd" Command="{Binding ScrapeCommand}" IsEnabled="{Binding !IsBusy}">
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="Scrape" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
+    <Border Classes="card">
+        <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Classes="pbTextOverline" Text="Metadata source" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Classes="statusBadge success" IsVisible="{Binding IsLinked}">
+                    <TextBlock Text="{Binding LinkBadgeText}" />
+                </Border>
+                <Border Grid.Column="1" Classes="statusBadge" IsVisible="{Binding !IsLinked}">
+                    <TextBlock Text="{Binding LinkBadgeText}" />
+                </Border>
+            </Grid>
+
+            <StackPanel Spacing="2">
+                <TextBlock Classes="pbTextBody" Text="{Binding SourceText}" TextWrapping="Wrap" AutomationProperties.AutomationId="SeriesScrapeSource" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding DetailText}" TextWrapping="Wrap" IsVisible="{Binding HasSummary}" />
+                <TextBlock Classes="pbTextCaption" Text="{Binding OtherSourcesText}" IsVisible="{Binding HasOtherSources}" />
+                <Border Classes="statusBadge accent" HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding HasNewIssues}">
+                    <TextBlock Text="{Binding NewIssuesText}" />
+                </Border>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="primary" Content="Scrape series" Command="{Binding ScrapeCommand}" AutomationProperties.AutomationId="SeriesScrapeRun" />
+                <Button Classes="secondary" Content="Change match…" Command="{Binding ChangeMatchCommand}" IsVisible="{Binding CanChangeMatch}"
+                        ToolTip.Tip="Pick a different series on ComicVine or Metron without rescraping every comic"
+                        AutomationProperties.AutomationId="SeriesScrapeChangeMatch" />
+            </StackPanel>
+
+            <TextBlock Classes="pbTextMeta"
+                       Text="{Binding StatusMessage, TargetNullValue='Fills in credits, summary, characters and dates from ComicVine or Metron. The source it starts on is set under Preferences → Organize &amp; scrape.'}"
+                       TextWrapping="Wrap" />
         </StackPanel>
-        <TextBlock Text="{Binding StatusMessage, TargetNullValue='Fills in credits, summary, characters and dates from ComicVine or Metron. The source it starts on is set under Preferences → Organize &amp; Scrape.'}"
-                   Foreground="{DynamicResource PbTextMutedBrush}" FontSize="12" TextWrapping="Wrap" />
-    </StackPanel>
+    </Border>
 </UserControl>

@@ -137,6 +137,8 @@ public static class ThemeVocabulary
             new("status.warning.soft", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "WarningSoft", c => Alpha(c, "status.warning", 0x2E)),
             new("status.info.soft", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "InfoSoft", c => Alpha(c, "status.info", 0x2E)),
             new("badge.soft", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "BadgeSoft", c => Alpha(c, "badge.background", 0x2E)),
+            new("progress.fill", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "Progress", c => Of(c.Color("badge.background")), "Progress bars, rings and arcs (the badge gold unless a theme retunes it)."),
+            new("progress.track", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "ProgressTrack", c => Of(c.Color("border.default")), "The empty part of a progress bar or ring."),
 
             new("text.inverse", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "TextInverse", c => Of(c.Color("surface.canvas")), "Text on a surface filled with the text colour."),
             new("border.strong", ThemeValueKind.Color, ThemeResourceForm.ColorAndBrush, "BorderStrong", c => Of(Blend(c, "border.default", "text.primary", 0.35))),
@@ -172,6 +174,8 @@ public static class ThemeVocabulary
             new("settings.windowBackdrop", ThemeValueKind.Text, Derive: _ => ThemeValue.Of("None")),
             new("settings.matrixGlyphs", ThemeValueKind.Json),
         };
+
+        roles.AddRange(ThemePersonality.Roles);
 
         return roles;
     }

@@ -23,6 +23,9 @@ public static class EntityTabIds
     public const string Credits = "credits";
     public const string Continuities = "continuities";
     public const string Characters = "characters";
+    public const string Connections = "connections";
+    public const string Missing = "missing";
+    public const string Years = "years";
 }
 
 public interface IEntityPageKind
@@ -49,7 +52,7 @@ public sealed class CharacterTeamKind(string overline) : IEntityPageKind
     public bool ShowsSaveAsList => true;
     public bool ShowsMapAction => true;
     public EntityFilterMode FilterMode => EntityFilterMode.Continuity;
-    public IReadOnlyList<string> TabIds { get; } = new[] { EntityTabIds.Overview, EntityTabIds.Appearances, EntityTabIds.Series, EntityTabIds.Events };
+    public IReadOnlyList<string> TabIds { get; } = new[] { EntityTabIds.Overview, EntityTabIds.Appearances, EntityTabIds.Connections, EntityTabIds.Series, EntityTabIds.Events, EntityTabIds.Missing };
     public string CountsLine(EntityPageData page) => EntityPageKinds.AppearanceLine(page);
     public string IssueNoun(int count) => count == 1 ? "appearance" : "appearances";
 }
@@ -62,7 +65,7 @@ public sealed class LocationKind : IEntityPageKind
     public bool ShowsSaveAsList => true;
     public bool ShowsMapAction => false;
     public EntityFilterMode FilterMode => EntityFilterMode.Continuity;
-    public IReadOnlyList<string> TabIds { get; } = new[] { EntityTabIds.Overview, EntityTabIds.Appearances, EntityTabIds.Series };
+    public IReadOnlyList<string> TabIds { get; } = new[] { EntityTabIds.Overview, EntityTabIds.Appearances, EntityTabIds.Connections, EntityTabIds.Series, EntityTabIds.Events, EntityTabIds.Missing };
     public string CountsLine(EntityPageData page) => EntityPageKinds.AppearanceLine(page);
     public string IssueNoun(int count) => count == 1 ? "appearance" : "appearances";
 }
@@ -75,7 +78,7 @@ public sealed class CreatorKind : IEntityPageKind
     public bool ShowsSaveAsList => true;
     public bool ShowsMapAction => false;
     public EntityFilterMode FilterMode => EntityFilterMode.Roles;
-    public IReadOnlyList<string> TabIds { get; } = new[] { EntityTabIds.Career, EntityTabIds.Credits, EntityTabIds.Series };
+    public IReadOnlyList<string> TabIds { get; } = new[] { EntityTabIds.Career, EntityTabIds.Credits, EntityTabIds.Connections, EntityTabIds.Series, EntityTabIds.Missing };
 
     public string CountsLine(EntityPageData page) => EntityPageText.JoinDetail(
         EntityPageText.Count(page.AppearanceCount, "issue", "issues"), EntityPageText.Count(page.SeriesCount, "series", "series"), EntityPageKinds.Years(page));
@@ -91,7 +94,7 @@ public sealed class PublisherKind : IEntityPageKind
     public bool ShowsSaveAsList => false;
     public bool ShowsMapAction => false;
     public EntityFilterMode FilterMode => EntityFilterMode.Imprints;
-    public IReadOnlyList<string> TabIds { get; } = new[] { EntityTabIds.Series, EntityTabIds.Continuities, EntityTabIds.Characters };
+    public IReadOnlyList<string> TabIds { get; } = new[] { EntityTabIds.Series, EntityTabIds.Continuities, EntityTabIds.Characters, EntityTabIds.Years };
 
     public string CountsLine(EntityPageData page)
     {

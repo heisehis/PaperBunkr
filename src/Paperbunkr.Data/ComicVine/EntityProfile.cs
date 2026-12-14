@@ -9,7 +9,19 @@ using Paperbunkr.Data.Metadata.EventEnrichment;
 
 namespace Paperbunkr.Data.ComicVine;
 
-public sealed record EntityProfile(string? ImageUrl, string? Description, IReadOnlyList<string> Aliases);
+public sealed record ProfileFact(EntityFactKind Kind, string Value, string? Detail = null);
+
+public sealed record EntityProfile(string? ImageUrl, string? Description, IReadOnlyList<string> Aliases, IReadOnlyList<ProfileFact>? Facts = null,
+    int? ComicVineId = null, int? FirstIssueId = null);
+
+public sealed record CatalogItem(int IssueId, int? SeriesId, string SeriesName, int? SeriesStartYear, string Number, DateTime? CoverDate, DateTime? StoreDate, string? ImageUrl);
+
+public sealed record CatalogPage(IReadOnlyList<CatalogItem> Items, int Total, string? Next);
+
+public interface IEntityCatalogSource
+{
+    Task<CatalogPage> GetEntityIssuesAsync(ComicMetadataEntityKind kind, string externalId, string? page, CancellationToken cancellationToken);
+}
 
 public interface IEntityProfileSource
 {
@@ -47,7 +59,12 @@ public static class EntityProfileParser
         var aliases = o["alias"] is JsonArray list
             ? list.Select(Text).Where(a => a is not null).Select(a => a!).ToList()
             : Split(Text(o["alias"]));
-        return new EntityProfile(image, description, Clean(aliases));
+        var facts = new List<ProfileFact>();
+        Add(facts, EntityFactKind.Creator, o["creators"]);
+        Add(facts, EntityFactKind.Team, o["teams"]);
+        if (Text(o["birth"]) is { } born) facts.Add(new ProfileFact(EntityFactKind.Born, born));
+        if (Text(o["resource_url"]) is { } link) facts.Add(new ProfileFact(EntityFactKind.Link, link));
+        return new EntityProfile(image, description, Clean(aliases), facts, Number(o["cv_id"]) is > 0 and var cvId ? cvId : null);
     }
 
     public static EntityProfile? FromComicVine(JsonNode? root)
@@ -66,7 +83,56 @@ public static class EntityProfileParser
         }
 
         string? description = EventDescriptionText.Overview(Text(o["deck"]));
-        return new EntityProfile(image, description, Clean(Split(Text(o["aliases"]))));
+        var facts = new List<ProfileFact>();
+        if (Text(o["real_name"]) is { } realName) facts.Add(new ProfileFact(EntityFactKind.RealName, realName));
+        if (o["origin"] is JsonObject origin && Text(origin["name"]) is { } originName) facts.Add(new ProfileFact(EntityFactKind.Origin, originName));
+        Add(facts, EntityFactKind.Power, o["powers"]);
+        Add(facts, EntityFactKind.Creator, o["creators"]);
+        Add(facts, EntityFactKind.Team, o["teams"]);
+        Add(facts, EntityFactKind.Member, o["characters"]);
+        Add(facts, EntityFactKind.Ally, o["character_friends"]);
+        Add(facts, EntityFactKind.Enemy, o["character_enemies"]);
+        if (Text(o["birth"]) is { } born) facts.Add(new ProfileFact(EntityFactKind.Born, born));
+        if (Text(o["site_detail_url"]) is { } link) facts.Add(new ProfileFact(EntityFactKind.Link, link));
+        return new EntityProfile(image, description, Clean(Split(Text(o["aliases"]))), facts, FirstIssueId: Number(o["first_appeared_in_issue"]?["id"]));
+    }
+
+    public static ProfileFact? DebutFromComicVine(JsonNode? root)
+    {
+        if (root?["results"] is not JsonObject o || Text(o["volume"]?["name"]) is not { } series || Text(o["cover_date"]) is not { } date)
+        {
+            return null;
+        }
+
+        string? number = Text(o["issue_number"]);
+        return new ProfileFact(EntityFactKind.Debut, number is null ? series : $"{series} #{number}", date);
+    }
+
+    public static CatalogPage CatalogFromMetron(JsonNode? root)
+    {
+        var items = new List<CatalogItem>();
+        foreach (var node in (root?["results"] as JsonArray) ?? new JsonArray())
+        {
+            if (node is not JsonObject o || Number(o["id"]) is not int id) continue;
+            var series = o["series"] as JsonObject;
+            items.Add(new CatalogItem(id, Number(series?["id"]), Text(series?["name"]) ?? string.Empty, Number(series?["year_began"]),
+                o["number"]?.ToString().Trim() ?? string.Empty, Date(o["cover_date"]), Date(o["store_date"]), Text(o["image"])));
+        }
+
+        return new CatalogPage(items, Number(root?["count"]) ?? items.Count, Text(root?["next"]));
+    }
+
+    private static int? Number(JsonNode? node) => node is not null && int.TryParse(node.ToString(), out int value) ? value : null;
+
+    private static DateTime? Date(JsonNode? node) =>
+        Text(node) is { } text && DateTime.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date) ? date : null;
+
+    private static void Add(List<ProfileFact> facts, EntityFactKind kind, JsonNode? list)
+    {
+        foreach (var node in (list as JsonArray) ?? new JsonArray())
+        {
+            if (node is JsonObject o && Text(o["name"]) is { } name) facts.Add(new ProfileFact(kind, name, o["id"]?.ToString()));
+        }
     }
 
     private static string? Text(JsonNode? node)

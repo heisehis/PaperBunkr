@@ -40,15 +40,19 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         int Id, string Name, int? FolderId, int SortOrder, int Total, int Read, int OwnedUnread, IReadOnlyList<string> CoverKeys,
         string? CoverImageUrl, IReadOnlyList<string> Tags, string? NextLabel, string? FirstCoverKey,
         IReadOnlyList<ReadingProgressSegment> ProgressSegments,
-        ReadingListType Type, string? Source, bool HasContinuity, string? Description);
+        ReadingListType Type, string? Source, bool HasContinuity, string? Description,
+        int? NextIssueId, DateTime UpdatedAt, DateTime CreatedAt);
 
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
     private IReadOnlyList<DateTime> _finishedComicUtc = Array.Empty<DateTime>();
 
+    private readonly Action<int, int>? _readIssue;
+
     public ReadingGalleryViewModel(IFilePickerService filePicker, IActivityService activity, IDialogService? dialogs, Action<int> openList,
-        Func<ReadingListExportRequest, Task> exportList)
+        Func<ReadingListExportRequest, Task> exportList, Action<int, int>? readIssue = null)
     {
+        _readIssue = readIssue;
         _filePicker = filePicker;
         _activity = activity;
         _dialogs = dialogs;
@@ -63,6 +67,94 @@ public partial class ReadingGalleryViewModel : ViewModelBase
     public ObservableCollection<ReadingBreadcrumb> Breadcrumb { get; } = new();
 
     public ObservableCollection<ReadingTagChip> TagChips { get; } = new();
+
+    public ObservableCollection<ReadingTagChip> AllTagChips { get; } = new();
+
+    public Action? CommandBoxRequested { get; set; }
+
+    public Action<ToastRequest>? ShowToast { get; set; }
+
+    [RelayCommand]
+    private void ToggleStage() => StageEnabled = !StageEnabled;
+
+    public ObservableCollection<ReadingContinueCard> AlsoInProgress { get; } = new();
+
+    public ReadingContinueCard? Stage => ContinueCards.FirstOrDefault();
+
+    [ObservableProperty]
+    private bool _stageEnabled = true;
+
+    public bool ShowStage => StageEnabled && Stage is not null && StatusFilter == ReadingStatusFilter.All && ActiveTag is null && CurrentFolderId is null;
+
+    partial void OnStageEnabledChanged(bool value) => OnPropertyChanged(nameof(ShowStage));
+
+    [ObservableProperty]
+    private ReadingStatusFilter _statusFilter = ReadingStatusFilter.All;
+
+    partial void OnStatusFilterChanged(ReadingStatusFilter value)
+    {
+        OnPropertyChanged(nameof(ShowStage));
+        OnPropertyChanged(nameof(ShowFolderHeading));
+        OnPropertyChanged(nameof(SectionTitle));
+        RebuildTiles();
+    }
+
+    public int AllCount => _lists.Count;
+
+    public int ReadingCount => _lists.Count(l => Matches(l, ReadingStatusFilter.Reading));
+
+    public int NotStartedCount => _lists.Count(l => Matches(l, ReadingStatusFilter.NotStarted));
+
+    public int FinishedCount => _lists.Count(l => Matches(l, ReadingStatusFilter.Finished));
+
+    private static bool Matches(ListStats l, ReadingStatusFilter filter) => filter switch
+    {
+        ReadingStatusFilter.Reading => l.Read > 0 && l.Read < l.Total,
+        ReadingStatusFilter.NotStarted => l.Read == 0,
+        ReadingStatusFilter.Finished => l.Total > 0 && l.Read >= l.Total,
+        _ => true,
+    };
+
+    [RelayCommand]
+    private void SetFilter(string? name)
+    {
+        if (Enum.TryParse<ReadingStatusFilter>(name, out var filter))
+        {
+            StatusFilter = filter;
+        }
+    }
+
+    public static IReadOnlyList<string> SortModes { get; } = new[] { "My order", "Name A to Z", "Progress", "Recently updated", "Date added" };
+
+    [ObservableProperty]
+    private string _sortMode = SortModes[0];
+
+    partial void OnSortModeChanged(string value)
+    {
+        OnPropertyChanged(nameof(SectionTitle));
+        RebuildTiles();
+    }
+
+    [RelayCommand]
+    private void SetSort(string? mode)
+    {
+        if (mode is not null && SortModes.Contains(mode))
+        {
+            SortMode = mode;
+        }
+    }
+
+    public bool ShowFolderHeading => StatusFilter == ReadingStatusFilter.All && ActiveTag is null;
+
+    public string SectionTitle => ActiveTag is { } tag ? "#" + tag : StatusFilter switch
+    {
+        ReadingStatusFilter.Reading => "Reading",
+        ReadingStatusFilter.NotStarted => "Not started",
+        ReadingStatusFilter.Finished => "Finished",
+        _ => "Lists",
+    };
+
+    public string SectionCount => $"{Tiles.Count(t => t.IsList)} · {SortMode}";
 
     [ObservableProperty]
     private int? _currentFolderId;
@@ -97,11 +189,7 @@ public partial class ReadingGalleryViewModel : ViewModelBase
     {
         using var context = PaperbunkrDb.CreateContext();
         _folders = context.ReadingListFolders.AsNoTracking().ToList();
-        var lists = context.ReadingLists.AsNoTracking()
-            .Include(r => r.Items).ThenInclude(i => i.Issue).ThenInclude(i => i!.Series)
-            .Include(r => r.Items).ThenInclude(i => i.Issue).ThenInclude(i => i!.MetadataProposals)
-            .Include(r => r.Tags)
-            .ToList();
+        var lists = LoadListsForGallery(context);
 
         _finishedComicUtc = ReadingListForecast.LoadFinishedComicTimestamps(context, UtcNow());
         _lists = lists.Select(list =>
@@ -119,7 +207,8 @@ public partial class ReadingGalleryViewModel : ViewModelBase
                 list.Tags.Select(t => t.Value).ToList(),
                 next is null ? null : $"{next.Series?.Name ?? "Unknown"} #{next.EffectiveNumber()}",
                 coverKeys.FirstOrDefault(), BuildProgressSegments(items),
-                list.Type, list.Source, list.ContinuityId is not null, list.Description);
+                list.Type, list.Source, list.ContinuityId is not null, list.Description,
+                next?.Id, list.UpdatedAt, list.CreatedAt);
         }).ToList();
 
         if (CurrentFolderId is int current && _folders.All(f => f.Id != current))
@@ -132,9 +221,59 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         RebuildTiles();
         RebuildBreadcrumb();
         OnPropertyChanged(nameof(HasNoLists));
+        OnPropertyChanged(nameof(AllCount));
+        OnPropertyChanged(nameof(ReadingCount));
+        OnPropertyChanged(nameof(NotStartedCount));
+        OnPropertyChanged(nameof(FinishedCount));
+        OnPropertyChanged(nameof(ShowStage));
+        OnPropertyChanged(nameof(SectionTitle));
+        OnPropertyChanged(nameof(ShowFolderHeading));
         OnPropertyChanged(nameof(IsEmptyFolder));
         OnPropertyChanged(nameof(IsInFolder));
         OnPropertyChanged(nameof(CurrentFolderName));
+    }
+
+    private static List<ReadingList> LoadListsForGallery(PaperbunkrDbContext context)
+    {
+        var lists = context.ReadingLists.AsNoTracking().Include(r => r.Tags).ToList();
+        var items = context.ReadingListItems.AsNoTracking()
+            .Select(i => new ReadingListItem
+            {
+                Id = i.Id,
+                ReadingListId = i.ReadingListId,
+                IssueId = i.IssueId,
+                SortOrder = i.SortOrder,
+                Issue = i.Issue == null ? null : new Issue
+                {
+                    Id = i.Issue.Id,
+                    Number = i.Issue.Number,
+                    FilePath = i.Issue.FilePath,
+                    FileSize = i.Issue.FileSize,
+                    FileIsMissing = i.Issue.FileIsMissing,
+                    LastPageRead = i.Issue.LastPageRead,
+                    PageCount = i.Issue.PageCount,
+                    Series = i.Issue.Series == null ? null : new Series { Name = i.Issue.Series.Name },
+                },
+            })
+            .ToList();
+
+        var unnumbered = items.Where(i => i.Issue is { Number: null }).Select(i => (int?)i.Issue!.Id).Distinct().ToList();
+        var numberProposals = context.MetadataProposals.AsNoTracking()
+            .Where(p => unnumbered.Contains(p.IssueId) && p.Field == MetadataProposalField.Number && p.Status == MetadataProposalStatus.Accepted)
+            .ToList()
+            .ToLookup(p => p.IssueId);
+        foreach (var issue in items.Select(i => i.Issue).OfType<Issue>().Where(i => i.Number is null))
+        {
+            issue.MetadataProposals = numberProposals[issue.Id].ToList();
+        }
+
+        var itemsByList = items.ToLookup(i => i.ReadingListId);
+        foreach (var list in lists)
+        {
+            list.Items = itemsByList[list.Id].ToList();
+        }
+
+        return lists;
     }
 
     private void RebuildContinue(PaperbunkrDbContext context)
@@ -162,17 +301,33 @@ public partial class ReadingGalleryViewModel : ViewModelBase
             foreach (int id in order)
             {
                 var l = _lists.First(x => x.Id == id);
-                ContinueCards.Add(new ReadingContinueCard
+                var forecast = ReadingListForecast.Compute(_finishedComicUtc, l.Total - l.Read, Math.Max(0, l.Total - l.Read - l.OwnedUnread), UtcNow());
+                var card = new ReadingContinueCard
                 {
                     ListId = l.Id,
                     Name = l.Name,
                     CoverKey = l.FirstCoverKey,
+                    CoverKeys = l.CoverKeys,
                     NextLine = $"next: {l.NextLabel} · {l.Read}/{l.Total}",
+                    NextLabel = l.NextLabel ?? string.Empty,
+                    ReadLine = $"{l.Read} of {l.Total} read",
+                    ForecastLine = forecast is null ? string.Empty : ReadingListForecast.FormatFinishBy(forecast.FinishByUtc, UtcNow()),
+                    NextIssueId = l.NextIssueId,
                     Progress = l.Total == 0 ? 0 : (double)l.Read / l.Total,
-                });
+                    ArcCover = ArcCoverImageCache.Get(l.Id),
+                };
+                ContinueCards.Add(card);
             }
         }
 
+        AlsoInProgress.Clear();
+        foreach (var other in ContinueCards.Skip(1).Take(2))
+        {
+            AlsoInProgress.Add(other);
+        }
+
+        OnPropertyChanged(nameof(Stage));
+        OnPropertyChanged(nameof(ShowStage));
         OnPropertyChanged(nameof(ShowContinue));
         OnPropertyChanged(nameof(ShowContinueRow));
     }
@@ -180,11 +335,17 @@ public partial class ReadingGalleryViewModel : ViewModelBase
     private void RebuildTagChips()
     {
         TagChips.Clear();
-        var counts = _lists.SelectMany(l => l.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
+        AllTagChips.Clear();
+        var grouped = _lists.SelectMany(l => l.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
             .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
-            .Select(g => g.Key)
             .ToList();
+        var counts = grouped.Select(g => g.Key).ToList();
+        foreach (var g in grouped)
+        {
+            AllTagChips.Add(new ReadingTagChip(g.Key, "#" + g.Key, string.Equals(g.Key, ActiveTag, StringComparison.OrdinalIgnoreCase)) { Count = g.Count() });
+        }
+
         if (counts.Count == 0)
         {
             MoreTagCount = 0;
@@ -194,7 +355,7 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         TagChips.Add(new ReadingTagChip(null, "All", ActiveTag is null));
         foreach (var tag in counts.Take(MaxTagChips))
         {
-            TagChips.Add(new ReadingTagChip(tag, "#" + tag, string.Equals(tag, ActiveTag, StringComparison.OrdinalIgnoreCase)));
+            TagChips.Add(new ReadingTagChip(tag, "#" + tag, string.Equals(tag, ActiveTag, StringComparison.OrdinalIgnoreCase)) { Count = grouped.First(g => g.Key == tag).Count() });
         }
 
         MoreTagCount = Math.Max(0, counts.Count - MaxTagChips);
@@ -205,7 +366,14 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         Tiles.Clear();
         if (ActiveTag is { } tag)
         {
-            foreach (var list in _lists.Where(l => l.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase))
+            foreach (var list in Ordered(_lists.Where(l => l.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase) && Matches(l, StatusFilter)), alphabetical: true))
+            {
+                Tiles.Add(ListTile(list));
+            }
+        }
+        else if (StatusFilter != ReadingStatusFilter.All)
+        {
+            foreach (var list in Ordered(_lists.Where(l => Matches(l, StatusFilter)), alphabetical: true))
             {
                 Tiles.Add(ListTile(list));
             }
@@ -232,13 +400,62 @@ public partial class ReadingGalleryViewModel : ViewModelBase
                 });
             }
 
-            foreach (var list in _lists.Where(l => l.FolderId == CurrentFolderId).OrderBy(l => l.SortOrder).ThenBy(l => l.Id))
+            foreach (var list in Ordered(_lists.Where(l => l.FolderId == CurrentFolderId), alphabetical: false))
             {
                 Tiles.Add(ListTile(list));
             }
         }
 
         OnPropertyChanged(nameof(IsEmptyFolder));
+        OnPropertyChanged(nameof(SectionCount));
+    }
+
+    private IEnumerable<ListStats> Ordered(IEnumerable<ListStats> lists, bool alphabetical) => SortMode switch
+    {
+        "Name A to Z" => lists.OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase),
+        "Progress" => lists.OrderByDescending(l => l.Total == 0 ? 0 : (double)l.Read / l.Total).ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase),
+        "Recently updated" => lists.OrderByDescending(l => l.UpdatedAt),
+        "Date added" => lists.OrderByDescending(l => l.CreatedAt),
+        _ => alphabetical
+            ? lists.OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase)
+            : lists.OrderBy(l => l.SortOrder).ThenBy(l => l.Id),
+    };
+
+    [RelayCommand]
+    private void ReadTile(ReadingGalleryTile? tile)
+    {
+        if (tile is null || tile.IsFolder)
+        {
+            return;
+        }
+
+        var stats = _lists.FirstOrDefault(l => l.Id == tile.Id);
+        if (stats?.NextIssueId is int issueId && _readIssue is not null)
+        {
+            _readIssue(issueId, tile.Id);
+        }
+        else
+        {
+            _openList(tile.Id);
+        }
+    }
+
+    [RelayCommand]
+    private void ReadCard(ReadingContinueCard? card)
+    {
+        if (card is null)
+        {
+            return;
+        }
+
+        if (card.NextIssueId is int issueId && _readIssue is not null)
+        {
+            _readIssue(issueId, card.ListId);
+        }
+        else
+        {
+            _openList(card.ListId);
+        }
     }
 
     private ReadingGalleryTile ListTile(ListStats list)
@@ -390,11 +607,21 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         Refresh();
     }
 
-    partial void OnActiveTagChanged(string? value) => OnPropertyChanged(nameof(ShowContinueRow));
+    partial void OnActiveTagChanged(string? value)
+    {
+        OnPropertyChanged(nameof(ShowContinueRow));
+        OnPropertyChanged(nameof(ShowStage));
+        OnPropertyChanged(nameof(ShowFolderHeading));
+        OnPropertyChanged(nameof(SectionTitle));
+    }
 
     public bool ShowContinueRow => ActiveTag is null && CurrentFolderId is null && ContinueCards.Count > 0;
 
-    partial void OnCurrentFolderIdChanged(int? value) => OnPropertyChanged(nameof(ShowContinueRow));
+    partial void OnCurrentFolderIdChanged(int? value)
+    {
+        OnPropertyChanged(nameof(ShowContinueRow));
+        OnPropertyChanged(nameof(ShowStage));
+    }
 
     [RelayCommand]
     private void CreateFolder(ReadingGalleryTile? parent)
@@ -507,6 +734,7 @@ public partial class ReadingGalleryViewModel : ViewModelBase
             return;
         }
 
+        Paperbunkr.Data.Entities.ReadingList? snapshot = null;
         using (var context = PaperbunkrDb.CreateContext())
         {
             if (tile.IsFolder)
@@ -515,6 +743,7 @@ public partial class ReadingGalleryViewModel : ViewModelBase
             }
             else if (context.ReadingLists.Find(tile.Id) is { } list)
             {
+                snapshot = ReadingListSnapshot.Capture(context, tile.Id);
                 context.ReadingLists.Remove(list);
             }
 
@@ -522,6 +751,18 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         }
 
         Dispatcher.UIThread.Post(Refresh);
+        if (snapshot is not null)
+        {
+            ReadingListToasts.OfferUndo(ShowToast, "List deleted", $"\"{snapshot.Name}\" was deleted.", () =>
+            {
+                using (var context = PaperbunkrDb.CreateContext())
+                {
+                    ReadingListSnapshot.Restore(context, snapshot, snapshot.Name, dropSourceLinks: false, snapshot.FolderId, snapshot.SortOrder);
+                }
+
+                Refresh();
+            });
+        }
     }
 
     [RelayCommand]

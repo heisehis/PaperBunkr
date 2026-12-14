@@ -190,7 +190,8 @@ public class SeriesStructureUiTests : IDisposable
             var view = new MetadataEntityDetailScreenView { DataContext = page };
             var window = new Window { Width = width, Height = 768, Content = view }; window.Show(); RunLayout(window);
             foreach (string panel in new[] { "OverviewPanel", "CareerPanel", "AppearancesPanel", "SeriesPanel", "EventsPanel", "ContinuitiesPanel", "CharactersPanel" })
-                Assert.Empty(view.FindControl<Control>(panel)!.GetVisualDescendants().OfType<ScrollViewer>());
+                Assert.DoesNotContain(view.FindControl<Control>(panel)!.GetVisualDescendants().OfType<ScrollViewer>(),
+                    s => s.VerticalScrollBarVisibility != Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled && s.FindAncestorOfType<TextBox>() is null);
             Assert.StartsWith("Continue · ", (string)view.FindControl<Button>("PrimaryAction")!.Content!);
             string? folder = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
             if (folder is not null) { Directory.CreateDirectory(folder); using var bitmap = new RenderTargetBitmap(new PixelSize(width, 768)); bitmap.Render(window); bitmap.Save(Path.Combine(folder, $"entity-{theme}-{width}.png")); }

@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             x:Class="Paperbunkr.App.Views.SmartRulesPanel"
+             x:DataType="vm:SmartScreenViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="controls|SuggestBox.conditionPicker">
+            <Setter Property="Background" Value="{DynamicResource PbChromeBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="controls|SuggestBox.conditionPicker /template/ TextBox#PART_TextBox">
+            <Setter Property="Padding" Value="8,4" />
+        </Style>
+        <Style Selector="TextBox.conditionValue">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="8,4" />
+        </Style>
+        <Style Selector="ToggleButton.conditionFlag">
+            <Setter Property="Background" Value="{DynamicResource PbChromeBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.conditionFlag:checked">
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
+        </Style>
+        <Style Selector="Border.ruleBox">
+            <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="Padding" Value="8" />
+        </Style>
+        <Style Selector="Border.ruleGroup">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="Padding" Value="8" />
+        </Style>
+        <Style Selector="Border.ruleGroup Border.ruleGroup">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="BorderThickness" Value="2,1,1,1" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="RuleGroupTemplate" x:DataType="vm:SmartListGroupViewModel">
+            <Border Classes="ruleGroup">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="secondary sm" Content="{Binding ModeLabel}" Command="{Binding ToggleModeCommand}"
+                                IsEnabled="{Binding !IsReadOnly}" ToolTip.Tip="Switch between all and any" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding MatchSummary}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding Conditions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SmartListConditionViewModel">
+                                <Border Classes="ruleBox">
+                                    <StackPanel Spacing="8" IsEnabled="{Binding !$parent[UserControl].((vm:SmartScreenViewModel)DataContext).IsReadOnly}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <controls:SuggestBox Grid.Column="0" Classes="conditionPicker" IsStrict="True" Suggestions="{Binding FieldNames}"
+                                                                 Text="{Binding SelectedFieldText}" AutomationProperties.Name="Field" />
+                                            <Button Grid.Column="1" Classes="iconButton" AutomationProperties.Name="Remove condition" ToolTip.Tip="Remove condition"
+                                                    Command="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).RemoveRuleCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <fi:SymbolIcon Symbol="SubtractCircle" FontSize="{StaticResource PbIconSizeSm}" />
+                                            </Button>
+                                        </Grid>
+                                        <controls:SuggestBox Classes="conditionPicker" IsStrict="True" Watermark="search in"
+                                                             Suggestions="{Binding SearchModeNames}" Text="{Binding SelectedSearchModeText}"
+                                                             IsVisible="{Binding IsAllPropertiesField}" />
+                                        <TextBox Classes="conditionValue" PlaceholderText="value name" Text="{Binding CustomValueName}"
+                                                 IsVisible="{Binding IsCustomValueField}" />
+                                        <controls:SuggestBox Classes="conditionPicker" IsStrict="True" Watermark="virtual tag"
+                                                             Suggestions="{Binding VirtualTagNames}" Text="{Binding SelectedVirtualTagText}"
+                                                             IsVisible="{Binding IsVirtualTagField}" />
+                                        <controls:SuggestBox Classes="conditionPicker" IsStrict="True" Suggestions="{Binding OperatorNames}"
+                                                             Text="{Binding SelectedOperatorText}" IsVisible="{Binding ShowOperator}"
+                                                             AutomationProperties.Name="Operator" />
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                            <ToggleButton Grid.Column="0" Classes="conditionFlag" Content="NOT" IsChecked="{Binding Not}" ToolTip.Tip="Negate this condition" />
+                                            <TextBox Grid.Column="1" Classes="conditionValue" Text="{Binding Value}" PlaceholderText="{Binding ValueWatermark}"
+                                                     IsVisible="{Binding !IsDuplicateField}" AutomationProperties.Name="Value" />
+                                            <ToggleButton Grid.Column="2" Classes="conditionFlag" Content="Aa" IsChecked="{Binding IgnoreCase}"
+                                                          IsVisible="{Binding ShowCaseToggle}" ToolTip.Tip="Ignore case (on) / match case exactly (off)" />
+                                        </Grid>
+                                        <TextBox Classes="conditionValue" Text="{Binding Value2}" PlaceholderText="{Binding Value2Watermark}"
+                                                 IsVisible="{Binding ShowValue2}" AutomationProperties.Name="Second value" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding RuleFraction}" MinHeight="4" Height="4"
+                                                         VerticalAlignment="Center" Foreground="{DynamicResource PbAccentBrush}" />
+                                            <TextBlock Grid.Column="1" Classes="pbTextCaption" Classes.ruleZero="{Binding IsRuleEmpty}" Text="{Binding RuleCountLabel}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ItemsControl ItemsSource="{Binding ChildGroups}" ItemTemplate="{DynamicResource RuleGroupTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsReadOnly}">
+                        <Button Classes="ghost sm" Content="Add condition" Command="{Binding AddConditionCommand}" />
+                        <Button Classes="ghost sm" Content="Add group" Command="{Binding AddGroupCommand}" />
+                        <Button Classes="ghost sm" Content="Remove group" IsVisible="{Binding CanRemove}"
+                                Command="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).RemoveRuleGroupCommand}"
+                                CommandParameter="{Binding}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Border Width="384" Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1,0,0,0">
+        <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="16,12,12,8">
+                <TextBlock Grid.Column="0" Classes="pbTextTitle smartDisplay" Text="RULES" VerticalAlignment="Center" />
+                <Button Grid.Column="1" x:Name="CloseButton" Classes="iconButton" Command="{Binding CloseRulesCommand}"
+                        AutomationProperties.Name="Close the rules panel" ToolTip.Tip="Close (Esc)">
+                    <fi:SymbolIcon Symbol="Dismiss" />
+                </Button>
+            </Grid>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="16,0,16,96" Spacing="12">
+                    <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" IsVisible="{Binding IsReadOnly}"
+                               Text="This is a built-in list. Copy it to change the rules." />
+                    <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" IsVisible="{Binding !IsReadOnly}"
+                               Text="Changes show at once. The bar under each rule is how many that rule lets through on its own." />
+                    <ContentControl Content="{Binding RootGroup}" ContentTemplate="{StaticResource RuleGroupTemplate}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

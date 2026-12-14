@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="56"
+             x:Class="Paperbunkr.App.Views.Preferences.SaveBar"
+             x:CompileBindings="False">
+
+    <Border BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource PbSurface2Brush}"
+            Padding="24,12" IsVisible="{Binding ShowSaveBar}" AutomationProperties.AutomationId="PreferencesSaveBar">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+            <TextBlock Grid.Column="0" Classes="pbTextBody" FontWeight="SemiBold" VerticalAlignment="Center"
+                       Text="{Binding Changes.Label}" IsVisible="{Binding Changes.HasChanges}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Classes="pbTextMeta" Text="Changes here apply when you save." Foreground="{DynamicResource PbTextMutedBrush}"
+                           IsVisible="{Binding Changes.HasChanges}" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding StatusMessage}" IsVisible="{Binding HasErrorStatus}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource PbDangerBrush}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding StatusMessage}" IsVisible="{Binding HasInfoStatus}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource PbSuccessBrush}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="ghost" Content="Discard" Command="{Binding DiscardCommand}" IsVisible="{Binding Changes.HasChanges}"
+                    AutomationProperties.AutomationId="PreferencesDiscardButton" />
+            <Button Grid.Column="3" Classes="primary" Command="{Binding SaveCommand}" AutomationProperties.AutomationId="PreferencesSaveButton">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <fi:SymbolIcon Symbol="Save" FontSize="{StaticResource PbIconSizeXs}" />
+                    <TextBlock Text="Save" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

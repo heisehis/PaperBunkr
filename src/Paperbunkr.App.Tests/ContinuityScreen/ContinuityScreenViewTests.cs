@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
-using Paperbunkr.App.Controls;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.ViewModels;
 using Paperbunkr.App.Views;
@@ -120,9 +119,10 @@ public class ContinuityScreenViewTests : ContinuityScreenTestBase
             window.Show();
             RunLayout(window);
 
-            var hero = window.GetVisualDescendants().OfType<HeroBand>().First(h => h.IsEffectivelyVisible);
-            var collage = hero.GetVisualDescendants().OfType<ItemsControl>().First();
-            Assert.Equal(screen.ContinuityPage.CollageKeys.Count, collage.ItemCount);
+            var river = window.GetVisualDescendants().OfType<Paperbunkr.App.Controls.EventWeave.RiverControl>().Single(r => r.IsEffectivelyVisible);
+            Assert.Equal(2, river.Continuity!.Runs.Count);
+            screen.ShowTabCommand.Execute("series");
+            RunLayout(window);
             var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
             Assert.True(texts.Contains("Earth-616"), string.Join(" | ", texts));
             Assert.True(texts.Contains("Incredible Hulk · 1968–2008 · 2 series"), string.Join(" | ", texts));
@@ -131,7 +131,7 @@ public class ContinuityScreenViewTests : ContinuityScreenTestBase
     }
 
     [Fact]
-    public void ContinuityPage_WithNoCovers_ShowsAPlainHero()
+    public void ContinuityPage_WithNoSeries_ShowsAnEmptyStage()
     {
         WithThemeAndTokens(() =>
         {
@@ -141,9 +141,9 @@ public class ContinuityScreenViewTests : ContinuityScreenTestBase
             window.Show();
             RunLayout(window);
 
-            var hero = window.GetVisualDescendants().OfType<HeroBand>().First(h => h.IsEffectivelyVisible);
-            Assert.Empty(screen.ContinuityPage.CollageKeys);
-            Assert.Equal(0, hero.GetVisualDescendants().OfType<ItemsControl>().First().ItemCount);
+            var river = window.GetVisualDescendants().OfType<Paperbunkr.App.Controls.EventWeave.RiverControl>().Single(r => r.IsEffectivelyVisible);
+            Assert.Empty(river.Continuity!.Runs);
+            Assert.Empty(river.Bridges);
             window.Close();
         });
     }

@@ -298,6 +298,8 @@ public class AppSettings
 
     public string? OpdsDownloadFolder { get; set; }
 
+    public string? OpdsComicDownloadFolder { get; set; }
+
     public bool BookReaderRulerEnabled { get; set; }
 
     public int BookReaderAutoScrollSpeed { get; set; } = 3;
@@ -323,6 +325,8 @@ public class AppSettings
     public bool WriteMetronInfo { get; set; }
 
     public bool MetronSyncEnabled { get; set; }
+
+    public bool WantedDownloadHintDismissed { get; set; }
 
     public bool MetronSyncPullList { get; set; }
 
@@ -363,6 +367,10 @@ public class AppSettings
     public string? LibraryHealthTab { get; set; }
 
     public string? ContinuitySidebarTab { get; set; }
+
+    public string? EventsLayout { get; set; }
+
+    public string? EventsCoverSize { get; set; }
 
     public string? ReadingListViewMode { get; set; }
 
@@ -429,4 +437,10 @@ public class AppSettings
     public bool HomeSeasonalFlourish { get; set; }
 
     public bool FindRelatedSeriesAutomatically { get; set; } = true;
+
+    public bool CastShowFactsRow { get; set; } = true;
+
+    public bool CastShowMissing { get; set; } = true;
+
+    public bool CastSpoilerSafeBio { get; set; }
 }

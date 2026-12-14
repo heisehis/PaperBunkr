@@ -252,7 +252,24 @@ public class LibraryFolderScanner
         return result;
     }
 
+    private static readonly SemaphoreSlim NewFileImports = new(1, 1);
+
+    public bool TrustEmbeddedSeries { get; init; }
+
     public async Task<LibraryFolderScanResult> ImportNewFilesAsync(IReadOnlyCollection<string> files, IProgress<(int Done, int Total)> progress, CancellationToken ct = default)
+    {
+        await NewFileImports.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return await ImportNewFilesCoreAsync(files, progress, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            NewFileImports.Release();
+        }
+    }
+
+    private async Task<LibraryFolderScanResult> ImportNewFilesCoreAsync(IReadOnlyCollection<string> files, IProgress<(int Done, int Total)> progress, CancellationToken ct)
     {
         return await Task.Run(
             () =>
@@ -321,7 +338,7 @@ public class LibraryFolderScanner
                 string? filenameSeriesName = string.IsNullOrWhiteSpace(nameInfo.Series) ? null : nameInfo.Series.Trim();
                 bool seriesMismatch = embeddedSeriesName is not null && filenameSeriesName is not null
                     && !string.Equals(embeddedSeriesName, filenameSeriesName, StringComparison.OrdinalIgnoreCase);
-                bool autoAcceptSeriesProposal = seriesMismatch && MetadataAutoApply.ShouldApply(appSettings, FilenameConfidence);
+                bool autoAcceptSeriesProposal = seriesMismatch && !TrustEmbeddedSeries && MetadataAutoApply.ShouldApply(appSettings, FilenameConfidence);
 
                 string seriesName = embeddedSeriesName ?? filenameSeriesName ?? "Unknown";
 

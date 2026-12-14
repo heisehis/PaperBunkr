@@ -1,9 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:models="using:Paperbunkr.App.Models"
+             xmlns:views="using:Paperbunkr.App.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
@@ -11,24 +11,28 @@
              x:DataType="vm:ContinuityPageViewModel">
 
     <UserControl.Styles>
-        <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
     </UserControl.Styles>
 
     <UserControl.Resources>
         <DataTemplate x:Key="NameRow" x:DataType="models:SeriesCardSample">
-            <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis"
-                       Margin="0,2" ToolTip.Tip="{Binding Name}" />
+            <Border Classes="hitRow" Padding="6" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Border Classes="miniCover"><Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" /></Border>
+                    <TextBlock Grid.Column="1" Classes="pbTextBody slotName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Name}" />
+                </Grid>
+            </Border>
         </DataTemplate>
     </UserControl.Resources>
 
     <controls:OverlayShell IsOpen="{Binding IsComparing}" CloseCommand="{Binding ToggleCompareCommand}">
-        <controls:DialogCard Title="Compare &amp; merge" Subtitle="{Binding Name}" Size="XLarge" Margin="40">
+        <controls:DialogCard Title="COMPARE &amp; MERGE" Subtitle="{Binding Name}" Size="XLarge" Margin="40">
             <Grid RowDefinitions="Auto,*" RowSpacing="12">
                 <ItemsControl Grid.Row="0" ItemsSource="{Binding OverlappingContinuities}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:ContinuityOverlapCard">
-                            <Button Classes="filterChip" Margin="0,0,6,6"
+                            <Button Classes="filterChip" Margin="0,0,4,4"
                                     Command="{Binding $parent[ItemsControl].((vm:ContinuityPageViewModel)DataContext).CompareWithCommand}"
                                     CommandParameter="{Binding}">
                                 <TextBlock>
@@ -39,26 +43,34 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="16" IsVisible="{Binding HasComparison}">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Classes="csSection" Text="{Binding Name, StringFormat='Only in {0}'}" TextTrimming="CharacterEllipsis" />
-                        <ScrollViewer MaxHeight="420"><ItemsControl ItemsSource="{Binding OnlyHereSeries}" ItemTemplate="{StaticResource NameRow}" /></ScrollViewer>
-                    </StackPanel>
-                    <Border Grid.Column="1" Background="{DynamicResource PbAccentSoftBrush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="10">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="csSection" Text="Shared" />
-                            <ScrollViewer MaxHeight="400"><ItemsControl ItemsSource="{Binding SharedSeries}" ItemTemplate="{StaticResource NameRow}" /></ScrollViewer>
+                <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="12" IsVisible="{Binding HasComparison}">
+                    <Border Grid.Column="0" Classes="vennCol">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="pbTextOverline" Text="{Binding Name, StringFormat='ONLY IN {0}'}" TextTrimming="CharacterEllipsis" />
+                            <ScrollViewer MaxHeight="420"><ItemsControl ItemsSource="{Binding OnlyHereSeries}" ItemTemplate="{StaticResource NameRow}" /></ScrollViewer>
                         </StackPanel>
                     </Border>
-                    <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Classes="csSection" Text="{Binding CompareName, StringFormat='Only in {0}'}" TextTrimming="CharacterEllipsis" />
-                        <ScrollViewer MaxHeight="420"><ItemsControl ItemsSource="{Binding OnlyThereSeries}" ItemTemplate="{StaticResource NameRow}" /></ScrollViewer>
-                    </StackPanel>
+                    <Border Grid.Column="1" Classes="vennCol mid">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="pbTextOverline" Text="IN BOTH" />
+                            <ScrollViewer MaxHeight="420"><ItemsControl ItemsSource="{Binding SharedSeries}" ItemTemplate="{StaticResource NameRow}" /></ScrollViewer>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Classes="vennCol">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="pbTextOverline" Text="{Binding CompareName, StringFormat='ONLY IN {0}'}" TextTrimming="CharacterEllipsis" />
+                            <ScrollViewer MaxHeight="420"><ItemsControl ItemsSource="{Binding OnlyThereSeries}" ItemTemplate="{StaticResource NameRow}" /></ScrollViewer>
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Grid>
+            <controls:DialogCard.FooterStart>
+                <TextBlock Classes="pbTextMeta" Text="Merging moves this continuity's series into the other and deletes this one." VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="440"
+                           IsVisible="{Binding HasComparison}" />
+            </controls:DialogCard.FooterStart>
             <controls:DialogCard.Footer>
                 <StackPanel IsVisible="{Binding HasComparison}">
-                    <TextBlock Text="Merging moves this continuity's series into the other and deletes this one." Classes="csFaint" VerticalAlignment="Center" />
+                    <Button Classes="ghost" Content="Cancel" Command="{Binding ToggleCompareCommand}" />
                     <Button Classes="primary" Content="{Binding MergeConfirm.Label}" Command="{Binding MergeConfirm.TriggerCommand}" />
                 </StackPanel>
             </controls:DialogCard.Footer>

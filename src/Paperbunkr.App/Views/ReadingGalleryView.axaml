@@ -10,212 +10,460 @@
              x:DataType="vm:ReadingGalleryViewModel">
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsChrome.axaml" />
-        <Style Selector="Border.rlProgressSegment">
-            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsLongbox.axaml" />
+        <Style Selector="controls|ReadingProgressStrip">
+            <Setter Property="UnreadBrush" Value="{DynamicResource PbSurface3Brush}" />
+            <Setter Property="ReadBrush" Value="{DynamicResource PbAccentBrush}" />
         </Style>
-        <Style Selector="Border.rlProgressSegment.read">
-            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Style Selector="Grid.narrow StackPanel.cmdText">
+            <Setter Property="IsVisible" Value="False" />
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" DragDrop.AllowDrop="True">
-        <StackPanel x:Name="GalleryContent" Margin="24,26,24,40" Spacing="16">
+    <Grid x:Name="Root" RowDefinitions="Auto,*">
 
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Spacing="4">
+        <Border Grid.Row="0" Padding="24,12" Background="{DynamicResource PbSurface1Brush}"
+                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid x:Name="HeaderGrid" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <ItemsControl ItemsSource="{Binding Breadcrumb}" IsVisible="{Binding IsInFolder}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:ReadingBreadcrumb">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <Button Classes="ghost" Content="{Binding Name}"
                                             Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).OpenCrumbCommand}"
                                             CommandParameter="{Binding}" IsEnabled="{Binding !IsLast}" />
-                                    <TextBlock Text="›" Classes="rlFaint" VerticalAlignment="Center" IsVisible="{Binding !IsLast}" />
+                                    <fi:SymbolIcon Symbol="ChevronRight" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" IsVisible="{Binding !IsLast}" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Classes="pbTextHeading" FontSize="34" LineHeight="40" Text="Reading Lists" IsVisible="{Binding !IsInFolder}" />
-                    <TextBlock Classes="pbTextHeading" FontSize="34" LineHeight="40" Text="{Binding CurrentFolderName}" IsVisible="{Binding IsInFolder}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="pbTextHeading rlDisplay" Text="Reading Lists" IsVisible="{Binding !IsInFolder}" VerticalAlignment="Center" />
+                    <TextBlock Classes="pbTextHeading rlDisplay" Text="{Binding CurrentFolderName}" IsVisible="{Binding IsInFolder}" TextTrimming="CharacterEllipsis" MaxWidth="320" VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
-                    <Button Classes="secondary" Command="{Binding CreateFolderCommand}" CommandParameter="{x:Null}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="FolderAdd" FontSize="{StaticResource PbIconSizeXs}" />
-                            <TextBlock Text="Folder" />
+
+                <Border Grid.Column="1" Classes="segGroup" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="segItem segToggle" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ReadingStatusFilter.All}}"
+                                Command="{Binding SetFilterCommand}" CommandParameter="All" AutomationProperties.Name="All lists" AutomationProperties.AutomationId="ReadingFilter_All">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="All" /><TextBlock Classes="pbTextCaption" Text="{Binding AllCount}" VerticalAlignment="Center" /></StackPanel>
+                        </Button>
+                        <Button Classes="segItem segToggle" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ReadingStatusFilter.Reading}}"
+                                Command="{Binding SetFilterCommand}" CommandParameter="Reading" AutomationProperties.Name="Lists you are reading" AutomationProperties.AutomationId="ReadingFilter_Reading">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Reading" /><TextBlock Classes="pbTextCaption" Text="{Binding ReadingCount}" VerticalAlignment="Center" /></StackPanel>
+                        </Button>
+                        <Button Classes="segItem segToggle" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ReadingStatusFilter.NotStarted}}"
+                                Command="{Binding SetFilterCommand}" CommandParameter="NotStarted" AutomationProperties.Name="Lists not started" AutomationProperties.AutomationId="ReadingFilter_NotStarted">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Not started" /><TextBlock Classes="pbTextCaption" Text="{Binding NotStartedCount}" VerticalAlignment="Center" /></StackPanel>
+                        </Button>
+                        <Button Classes="segItem segToggle" Classes.on="{Binding StatusFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ReadingStatusFilter.Finished}}"
+                                Command="{Binding SetFilterCommand}" CommandParameter="Finished" AutomationProperties.Name="Finished lists" AutomationProperties.AutomationId="ReadingFilter_Finished">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Finished" /><TextBlock Classes="pbTextCaption" Text="{Binding FinishedCount}" VerticalAlignment="Center" /></StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Button Grid.Column="3" Classes="secondary" Click="OnCommandBoxClick" ToolTip.Tip="Search or run a command (Ctrl+K)"
+                        AutomationProperties.Name="Open the command box" AutomationProperties.AutomationId="ReadingCommandBoxButton">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Search" />
+                        <StackPanel Classes="cmdText" Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Search lists" VerticalAlignment="Center" />
+                            <TextBlock Classes="pbTextCaption" Text="Ctrl K" VerticalAlignment="Center" />
                         </StackPanel>
-                    </Button>
-                    <Button Classes="primary"
-                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewReadingListDialogCommand}"
-                            AutomationProperties.AutomationId="NewReadingListButton">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
-                            <TextBlock Text="New list" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="ghost" ToolTip.Tip="More" AutomationProperties.Name="More reading list actions">
-                        <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
-                        <Button.Flyout>
-                            <MenuFlyout>
-                                <MenuItem Header="Review lists…" Command="{Binding ReviewListsCommand}" />
-                                <MenuItem Header="Review history…" Command="{Binding ReviewHistoryCommand}" />
-                                <MenuItem Header="Import folder of .CBL…" Command="{Binding ImportFolderCommand}" />
-                                <MenuItem Header="Export this folder as .CBL…" Command="{Binding ExportFolderCommand}" CommandParameter="{x:Null}" IsVisible="{Binding IsInFolder}" />
-                                <MenuItem Header="Sort A–Z" Command="{Binding SortFolderCommand}" CommandParameter="{x:Null}" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                </StackPanel>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="4" x:Name="ViewButton" Classes="secondary" Tag="ViewPopup" Click="OnMenuButtonClick" AutomationProperties.Name="View options">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="ArrowSort" />
+                        <TextBlock Text="View" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="5" Classes="iconButton" Command="{Binding CreateFolderCommand}" CommandParameter="{x:Null}"
+                        ToolTip.Tip="New folder" AutomationProperties.Name="New folder" AutomationProperties.AutomationId="ReadingNewFolderButton">
+                    <fi:SymbolIcon Symbol="FolderAdd" />
+                </Button>
+                <Button Grid.Column="6" x:Name="ImportButton" Classes="secondary" Tag="ImportPopup" Click="OnMenuButtonClick" AutomationProperties.Name="Import reading lists"
+                        AutomationProperties.AutomationId="ReadingImportButton">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="ArrowImport" />
+                        <TextBlock Text="Import" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="7" Classes="primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewReadingListDialogCommand}"
+                        ToolTip.Tip="New reading list (N)" AutomationProperties.Name="New reading list" AutomationProperties.AutomationId="NewReadingListButton">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Add" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                        <TextBlock Text="New list" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="8" x:Name="MoreButton" Classes="iconButton" Tag="MorePopup" Click="OnMenuButtonClick" ToolTip.Tip="More"
+                        AutomationProperties.Name="More reading list actions" AutomationProperties.AutomationId="ReadingMoreButton">
+                    <fi:SymbolIcon Symbol="MoreHorizontal" />
+                </Button>
+                <Button Grid.Column="9" Classes="iconButton" Click="OnHelpClick" ToolTip.Tip="Keyboard shortcuts (?)"
+                        AutomationProperties.Name="Keyboard shortcuts" AutomationProperties.AutomationId="ReadingShortcutsButton">
+                    <fi:SymbolIcon Symbol="Question" />
+                </Button>
             </Grid>
+        </Border>
 
-            <ScrollViewer x:Name="TagScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-8,-8,-8,-8" IsVisible="{Binding TagChips.Count}">
-                <ScrollViewer.OpacityMask>
-                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                        <GradientStop Offset="0.0" Color="Black" />
-                        <GradientStop Offset="0.94" Color="Black" />
-                        <GradientStop Offset="1.0" Color="Transparent" />
-                    </LinearGradientBrush>
-                </ScrollViewer.OpacityMask>
-                <ItemsControl ItemsSource="{Binding TagChips}" Margin="8">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:ReadingTagChip">
-                            <Button Classes="filterChip" Classes.on="{Binding IsActive}" Content="{Binding Label}"
-                                    Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).SelectTagCommand}"
-                                    CommandParameter="{Binding}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+        <ScrollViewer Grid.Row="1" x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" DragDrop.AllowDrop="True">
+            <StackPanel x:Name="GalleryContent" Margin="24,0,24,40" Spacing="0">
 
-            <StackPanel Spacing="8" IsVisible="{Binding ShowContinueRow}">
-                <TextBlock Classes="rlCaption" Text="CONTINUE READING" />
-                <ItemsControl ItemsSource="{Binding ContinueCards}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:ReadingContinueCard">
-                            <Button Classes="rlContinue" Margin="0,0,12,12" AutomationProperties.Name="{Binding Name}"
+                <Panel IsVisible="{Binding ShowStage}">
+                <Border Classes="rlStage" Margin="0,16,0,0" DataContext="{Binding Stage}" x:DataType="models:ReadingContinueCard"
+                        AutomationProperties.AutomationId="ReadingStage">
+                    <Panel>
+                        <Border Classes="rlStageWash" />
+                        <Border Classes="rlStageGlow" />
+                        <Border Classes="rlStageStripe" />
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24" Margin="24,20,24,22">
+                            <Button Grid.Column="0" Classes="rlFanHost" Width="150" Height="162" VerticalAlignment="Center"
                                     Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).OpenContinueCommand}"
-                                    CommandParameter="{Binding}">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                    <Border Grid.Column="0" Width="34" Height="51" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
-                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                    CommandParameter="{Binding}" ToolTip.Tip="Open this list" AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}">
+                                <Panel Width="130" Height="160">
+                                    <Border Classes="rlFanCover back" Width="100" Height="150" IsVisible="{Binding BackCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                        <Image views:AsyncCoverImage.SourceId="{Binding BackCoverKey}" Stretch="UniformToFill" />
                                     </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                                        <TextBlock Text="{Binding Name}" Classes="pbTextBody" FontWeight="SemiBold"
-                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                                        <TextBlock Text="{Binding NextLine}" Classes="rlFaint" TextTrimming="CharacterEllipsis" />
-                                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="4" />
-                                    </StackPanel>
-                                </Grid>
+                                    <Border Classes="rlFanCover middle" Width="100" Height="150" IsVisible="{Binding MidCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                        <Image views:AsyncCoverImage.SourceId="{Binding MidCoverKey}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <Border Classes="rlFanCover front" Width="100" Height="150">
+                                        <Panel>
+                                            <Image views:AsyncCoverImage.SourceId="{Binding FrontCoverKey}" Stretch="UniformToFill" />
+                                            <Image Source="{Binding ArcCover}" Stretch="UniformToFill" IsVisible="{Binding ArcCover, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                                        </Panel>
+                                    </Border>
+                                </Panel>
                             </Button>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                                <TextBlock Classes="pbTextOverline" Foreground="{DynamicResource PbAccentTextBrush}" Text="PICK UP WHERE YOU LEFT OFF" />
+                                <TextBlock Classes="pbTextHero rlDisplay" Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxLines="1" ToolTip.Tip="{Binding Name}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Classes="pbTextBody" Text="Next:" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                    <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding NextLabel}" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding ReadLine, StringFormat='· {0}'}" VerticalAlignment="Center" />
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding ForecastLine, StringFormat='· {0}'}" IsVisible="{Binding HasForecast}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="5" MaxWidth="420" HorizontalAlignment="Left" Width="420" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                                    <Button Classes="primary" AutomationProperties.AutomationId="ReadingStageContinue"
+                                            Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).ReadCardCommand}" CommandParameter="{Binding}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                            <TextBlock Text="Continue" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="secondary" Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).OpenContinueCommand}"
+                                            CommandParameter="{Binding}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <fi:SymbolIcon Symbol="TextBulletListSquare" FontSize="{StaticResource PbIconSizeXs}" />
+                                            <TextBlock Text="Open list" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Width="270" Spacing="6" VerticalAlignment="Center"
+                                        IsVisible="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).AlsoInProgress.Count}">
+                                <TextBlock Classes="pbTextOverline" Text="ALSO IN PROGRESS" />
+                                <ItemsControl ItemsSource="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).AlsoInProgress}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ReadingContinueCard">
+                                            <Button Classes="rlQueue" AutomationProperties.Name="{Binding Name}"
+                                                    Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).OpenContinueCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                    <Border Width="28" Height="42" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Classes="pbTextCaption" Text="{Binding NextLine}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Grid>
+                    </Panel>
+                </Border>
+                </Panel>
+
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" Margin="0,20,0,10">
+                    <Border Grid.Column="0" Classes="rlSectionStripe" />
+                    <TextBlock Grid.Column="1" Classes="pbTextSection rlDisplay" Text="{Binding SectionTitle}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding SectionCount}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" IsVisible="{Binding TagChips.Count}">
+                        <ScrollViewer x:Name="TagScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" MaxWidth="560" Margin="-8">
+                            <ItemsControl ItemsSource="{Binding TagChips}" Margin="8">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ReadingTagChip">
+                                        <Button Classes="filterChip" Classes.on="{Binding IsActive}" Content="{Binding Label}"
+                                                Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).SelectTagCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <Button x:Name="TagsMoreButton" Classes="ghost sm" Tag="TagsPopup" Click="OnMenuButtonClick" IsVisible="{Binding HasMoreTags}"
+                                AutomationProperties.Name="All tags" AutomationProperties.AutomationId="ReadingMoreTagsButton">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{Binding MoreTagsLabel}" />
+                                <TextBlock Text="more" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <ItemsControl x:Name="TileGrid" ItemsSource="{Binding Tiles}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ReadingTileWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:ReadingGalleryTile">
+                            <Border Classes="rlTileHost" Margin="0,0,12,12" DragDrop.AllowDrop="True" Background="Transparent">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Border Grid.Column="0" Classes="rlDropBar dropBefore" Margin="0,0,4,0" />
+                                    <Button Grid.Column="1" Classes="rlTile" Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).OpenTileCommand}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                                        <Panel>
+                                            <Border Classes="rlWallCard" IsVisible="{Binding IsList}">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
+                                                    <Panel Grid.Column="0" Width="116" Height="130" VerticalAlignment="Top">
+                                                        <Border Classes="rlFanCover front" Width="86" Height="122" IsVisible="{Binding ArcCover, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                                            <Image Source="{Binding ArcCover}" Stretch="UniformToFill" />
+                                                        </Border>
+                                                        <Panel IsVisible="{Binding ShowMosaic}">
+                                                            <Border Classes="rlFanCover back" Width="82" Height="116" IsVisible="{Binding BackCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                                                <Image views:AsyncCoverImage.SourceId="{Binding BackCoverKey}" Stretch="UniformToFill" />
+                                                            </Border>
+                                                            <Border Classes="rlFanCover middle" Width="82" Height="116" IsVisible="{Binding MidCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                                                <Image views:AsyncCoverImage.SourceId="{Binding MidCoverKey}" Stretch="UniformToFill" />
+                                                            </Border>
+                                                            <Border Classes="rlFanCover front" Width="82" Height="116">
+                                                                <Image views:AsyncCoverImage.SourceId="{Binding FrontCoverKey}" Stretch="UniformToFill" />
+                                                            </Border>
+                                                        </Panel>
+                                                        <Border Classes="rlFanCover front" Width="82" Height="116" IsVisible="{Binding ShowGlyph}">
+                                                            <fi:SymbolIcon Symbol="TextBulletListSquare" FontSize="26" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <Border Classes="rlStamp" IsVisible="{Binding IsFinished}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4,0,0,10">
+                                                            <TextBlock Classes="pbTextOverline" Foreground="{DynamicResource PbBadgeTextBrush}" Text="FINISHED" />
+                                                        </Border>
+                                                    </Panel>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Stretch" Spacing="4">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                            <TextBlock Classes="rlTypeCaption" Text="{Binding TypeCaption}" IsVisible="{Binding HasTypeCaption}" />
+                                                            <TextBlock Classes="pbTextOverline" Text="{Binding CaptionLine}" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Name}" Classes="pbTextSection" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding Name}" IsVisible="{Binding !IsRenaming}" />
+                                                        <TextBox Classes="rlRename" Text="{Binding RenameText}" IsVisible="{Binding IsRenaming}" FontSize="12" AutomationProperties.Name="Name" />
+                                                        <TextBlock Text="{Binding Synopsis}" Classes="pbTextMeta" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" IsVisible="{Binding ShowSynopsis}" />
+                                                        <controls:ReadingProgressStrip Segments="{Binding ProgressSegments}" IsVisible="{Binding ShowProgress}" Margin="0,6,0,0"
+                                                                                       HorizontalAlignment="Left" AutomationProperties.Name="{Binding ProgressLabel}" />
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <TextBlock Grid.Column="0" Text="{Binding FooterLeft}" Classes="pbTextCaption" Classes.finished="{Binding IsFinished}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding FooterRight}" Classes="pbTextCaption" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="primary sm rlCardRead" HorizontalAlignment="Right" VerticalAlignment="Top" Focusable="False"
+                                                            Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).ReadTileCommand}"
+                                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Read {0}'}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                            <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                                            <TextBlock Text="Read" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+
+                                            <Border Classes="rlWallCard" MinHeight="0" Padding="10,8" IsVisible="{Binding IsFolder}">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                                    <Panel Grid.Column="0" Width="56" Height="58" VerticalAlignment="Center">
+                                                        <Border Classes="rlFanCover back" Width="32" Height="48" IsVisible="{Binding BackCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                                            <Image views:AsyncCoverImage.SourceId="{Binding BackCoverKey}" Stretch="UniformToFill" />
+                                                        </Border>
+                                                        <Border Classes="rlFanCover middle" Width="32" Height="48" IsVisible="{Binding MidCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                                            <Image views:AsyncCoverImage.SourceId="{Binding MidCoverKey}" Stretch="UniformToFill" />
+                                                        </Border>
+                                                        <Border Classes="rlFanCover front" Width="32" Height="48">
+                                                            <Panel>
+                                                                <Image views:AsyncCoverImage.SourceId="{Binding FrontCoverKey}" Stretch="UniformToFill" />
+                                                                <fi:SymbolIcon Symbol="Folder" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextFaintBrush}"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowGlyph}" />
+                                                            </Panel>
+                                                        </Border>
+                                                    </Panel>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                        <TextBlock Text="{Binding Name}" Classes="pbTextBody" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" IsVisible="{Binding !IsRenaming}" />
+                                                        <TextBox Classes="rlRename" Text="{Binding RenameText}" IsVisible="{Binding IsRenaming}" FontSize="12" AutomationProperties.Name="Name" />
+                                                        <TextBlock Text="{Binding SubLine}" Classes="pbTextCaption" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </Panel>
+                                    </Button>
+                                    <Border Grid.Column="2" Classes="rlDropBar dropAfter" Margin="4,0,0,0" />
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
 
-            <ItemsControl x:Name="TileGrid" ItemsSource="{Binding Tiles}">
-                <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ReadingTileWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="models:ReadingGalleryTile">
-                        <Border Classes="rlTileHost" Margin="0,0,12,12" DragDrop.AllowDrop="True" Background="Transparent">
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <Border Grid.Column="0" Classes="rlDropBar dropBefore" Margin="0,0,4,0" />
-                                <Button Grid.Column="1" Classes="rlTile" Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).OpenTileCommand}"
-                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
-                                    <Border Classes="rlTileCover rlListCard" Classes.folder="{Binding IsFolder}">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                                            <Panel Grid.Column="0" Width="84" Height="118" VerticalAlignment="Top" IsVisible="{Binding IsList}">
-                                                <Border Classes="rlCardCover" Width="84" Height="118" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                        IsVisible="{Binding ArcCover, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
-                                                    <Image Source="{Binding ArcCover}" Stretch="UniformToFill" />
-                                                </Border>
-                                                <Panel IsVisible="{Binding ShowMosaic}">
-                                                    <Border Classes="rlCardCover" Width="68" Height="102" Margin="16,0,0,0" Opacity="0.55" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                            IsVisible="{Binding BackCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
-                                                        <Image views:AsyncCoverImage.SourceId="{Binding BackCoverKey}" Stretch="UniformToFill" />
-                                                    </Border>
-                                                    <Border Classes="rlCardCover" Width="68" Height="102" Margin="8,8,0,0" Opacity="0.8" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                            IsVisible="{Binding MidCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
-                                                        <Image views:AsyncCoverImage.SourceId="{Binding MidCoverKey}" Stretch="UniformToFill" />
-                                                    </Border>
-                                                    <Border Classes="rlCardCover" Width="68" Height="102" Margin="0,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                            BoxShadow="{StaticResource PbElevationShadow}">
-                                                        <Image views:AsyncCoverImage.SourceId="{Binding FrontCoverKey}" Stretch="UniformToFill" />
-                                                    </Border>
-                                                </Panel>
-                                                <Border Classes="rlCardCover" Width="68" Height="102" Margin="0,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding ShowGlyph}">
-                                                    <fi:SymbolIcon Symbol="TextBulletListSquare" FontSize="26" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                </Border>
-                                            </Panel>
-                                            <Panel Grid.Column="0" Width="48" Height="56" VerticalAlignment="Center" IsVisible="{Binding IsFolder}">
-                                                <Border Classes="rlCardCover" Width="32" Height="48" Margin="16,0,0,0" Opacity="0.55" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                        IsVisible="{Binding BackCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
-                                                    <Image views:AsyncCoverImage.SourceId="{Binding BackCoverKey}" Stretch="UniformToFill" />
-                                                </Border>
-                                                <Border Classes="rlCardCover" Width="32" Height="48" Margin="8,4,0,0" Opacity="0.8" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                        IsVisible="{Binding MidCoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
-                                                    <Image views:AsyncCoverImage.SourceId="{Binding MidCoverKey}" Stretch="UniformToFill" />
-                                                </Border>
-                                                <Border Classes="rlCardCover" Width="32" Height="48" Margin="0,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                                    <Panel>
-                                                        <Image views:AsyncCoverImage.SourceId="{Binding FrontCoverKey}" Stretch="UniformToFill" />
-                                                        <fi:SymbolIcon Symbol="Folder" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextFaintBrush}"
-                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowGlyph}" />
-                                                    </Panel>
-                                                </Border>
-                                            </Panel>
-
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                                                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsList}">
-                                                    <TextBlock Classes="rlTypeCaption" Text="{Binding TypeCaption}" IsVisible="{Binding HasTypeCaption}" />
-                                                    <TextBlock Classes="pbTextOverline" Text="{Binding CaptionLine}" TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding Name}" Classes="pbTextSection" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                                                           ToolTip.Tip="{Binding Name}" IsVisible="{Binding !IsRenaming}" />
-                                                <TextBox Classes="rlRename" Text="{Binding RenameText}" IsVisible="{Binding IsRenaming}" FontSize="12"
-                                                         AutomationProperties.Name="Name" />
-                                                <TextBlock Text="{Binding Synopsis}" Classes="pbTextMeta" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                                                           IsVisible="{Binding ShowSynopsis}" />
-                                                <TextBlock Text="{Binding SubLine}" Classes="pbTextMeta" IsVisible="{Binding IsFolder}" />
-                                                <ItemsControl ItemsSource="{Binding ProgressSegments}" IsVisible="{Binding ShowProgress}" Margin="0,4,0,0"
-                                                              AutomationProperties.Name="{Binding ProgressLabel}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="models:ReadingProgressSegment">
-                                                            <Border Classes="rlProgressSegment" Classes.read="{Binding IsRead}" Height="4" Width="4" CornerRadius="2" />
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsList}">
-                                                    <TextBlock Grid.Column="0" Text="{Binding FooterLeft}" Classes="pbTextCaption" Classes.finished="{Binding IsFinished}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding FooterRight}" Classes="pbTextCaption" />
-                                                </Grid>
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </Button>
-                                <Border Grid.Column="2" Classes="rlDropBar dropAfter" Margin="4,0,0,0" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <StackPanel Spacing="12" HorizontalAlignment="Center" Margin="0,40,0,0" IsVisible="{Binding HasNoLists}">
-                <controls:EmptyIllustration Kind="Bookmark" HorizontalAlignment="Center" />
-                <TextBlock Text="No reading lists yet" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource PbTextBrush}" />
-                <TextBlock Text="Build one from a story arc, import a .CBL, or start a blank list." Classes="rlFaint" HorizontalAlignment="Center" />
-                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                    <Button Classes="primary"
-                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewReadingListDialogCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="New list" VerticalAlignment="Center" /></StackPanel></Button>
-                    <Button Classes="secondary" Content="Import folder of .CBL…" Command="{Binding ImportFolderCommand}" />
+                <StackPanel Spacing="12" HorizontalAlignment="Center" Margin="0,40,0,0" IsVisible="{Binding HasNoLists}">
+                    <controls:EmptyIllustration Kind="Bookmark" HorizontalAlignment="Center" />
+                    <TextBlock Text="No reading lists yet" Classes="pbTextTitle rlDisplay" HorizontalAlignment="Center" />
+                    <TextBlock Text="A reading list is an order to read comics in. Build one from a published story arc, bring in a .CBL file, or start blank." Classes="pbTextMeta" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="480" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <Button Classes="primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewReadingListDialogCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" /><TextBlock Text="New list" VerticalAlignment="Center" /></StackPanel>
+                        </Button>
+                        <Button Classes="secondary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewReadingListDialogWithMethodCommand}" CommandParameter="Import">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="ArrowImport" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Import a .CBL" VerticalAlignment="Center" /></StackPanel>
+                        </Button>
+                        <Button Classes="secondary" Command="{Binding ImportFolderCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Folder" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Import a folder" VerticalAlignment="Center" /></StackPanel>
+                        </Button>
+                    </StackPanel>
                 </StackPanel>
+                <TextBlock Text="This folder is empty. Drag lists here, or create one." Classes="pbTextBody" Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding IsEmptyFolder}" />
+                <TextBlock Text="No lists match." Classes="pbTextBody" Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,8,0,0">
+                    <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="!HasNoLists" />
+                            <Binding Path="!Tiles.Count" />
+                            <Binding Path="!IsInFolder" />
+                        </MultiBinding>
+                    </TextBlock.IsVisible>
+                </TextBlock>
             </StackPanel>
-            <TextBlock Text="This folder is empty. Drag lists here, or create one." Classes="rlFaint" FontSize="13" IsVisible="{Binding IsEmptyFolder}" />
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+
+        <Popup x:Name="ViewPopup" Grid.Row="1" PlacementTarget="{Binding #ViewButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="248">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="1">
+                        <TextBlock Classes="menuHeader" Text="SORT LISTS BY" />
+                        <Button Classes="menuRow" Classes.active="{Binding SortMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='My order'}" Command="{Binding SetSortCommand}" CommandParameter="My order">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="My order" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                        </Button>
+                        <Button Classes="menuRow" Classes.active="{Binding SortMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Name A to Z'}" Command="{Binding SetSortCommand}" CommandParameter="Name A to Z">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Name A to Z" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                        </Button>
+                        <Button Classes="menuRow" Classes.active="{Binding SortMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Progress'}" Command="{Binding SetSortCommand}" CommandParameter="Progress">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Progress" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                        </Button>
+                        <Button Classes="menuRow" Classes.active="{Binding SortMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Recently updated'}" Command="{Binding SetSortCommand}" CommandParameter="Recently updated">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Recently updated" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                        </Button>
+                        <Button Classes="menuRow" Classes.active="{Binding SortMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Date added'}" Command="{Binding SetSortCommand}" CommandParameter="Date added">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Date added" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                        </Button>
+                        <Border Classes="menuDivider" />
+                        <TextBlock Classes="menuHeader" Text="SHOW" />
+                        <Button Classes="menuRow" Classes.active="{Binding StageEnabled}" Command="{Binding ToggleStageCommand}">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Resume stage" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="ImportPopup" Grid.Row="1" PlacementTarget="{Binding #ImportButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="300">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="1">
+                        <Button Classes="menuRow rlMenuRow" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewReadingListDialogWithMethodCommand}" CommandParameter="Import">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="ArrowImport" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="A .CBL or .CSV file" /><TextBlock Classes="pbTextCaption" Text="Preview every match before anything is saved" /></StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button Classes="menuRow rlMenuRow" Command="{Binding ImportFolderCommand}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Folder" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="A folder of .CBL files" /><TextBlock Classes="pbTextCaption" Text="Folders become list folders" /></StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button Classes="menuRow rlMenuRow" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewReadingListDialogWithMethodCommand}" CommandParameter="Arc">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Globe" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="A published story arc" /><TextBlock Classes="pbTextCaption" Text="ComicVine, Metron and reading-order sites" /></StackPanel>
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="MorePopup" Grid.Row="1" PlacementTarget="{Binding #MoreButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="300">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="1">
+                        <TextBlock Classes="menuHeader" Text="MISSING ENTRIES" />
+                        <Button Classes="menuRow rlMenuRow" Command="{Binding ReviewListsCommand}" AutomationProperties.AutomationId="ReadingMatchListsMenu">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="Link" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Match missing entries" /><TextBlock Classes="pbTextCaption" Text="Across the lists you choose" /></StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button Classes="menuRow rlMenuRow" Command="{Binding ReviewHistoryCommand}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border Classes="rlMenuIcon"><fi:SymbolIcon Symbol="History" Classes="menuIcon" HorizontalAlignment="Center" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Match history" /><TextBlock Classes="pbTextCaption" Text="Undo links from the last 30 days" /></StackPanel>
+                            </Grid>
+                        </Button>
+                        <Border Classes="menuDivider" />
+                        <Button Classes="menuRow" Command="{Binding SortFolderCommand}" CommandParameter="{x:Null}">
+                            <StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="TextSortAscending" Classes="menuIcon" /><TextBlock Text="Put this level in A to Z order" /></StackPanel>
+                        </Button>
+                        <Button Classes="menuRow" Command="{Binding ExportFolderCommand}" CommandParameter="{x:Null}" IsVisible="{Binding IsInFolder}">
+                            <StackPanel Orientation="Horizontal" Spacing="10"><fi:SymbolIcon Symbol="ArrowExportUp" Classes="menuIcon" /><TextBlock Text="Export this folder as .CBL…" /></StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="TagsPopup" Grid.Row="1" PlacementTarget="{Binding #TagsMoreButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="240">
+                <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="1">
+                        <TextBlock Classes="menuHeader" Text="ALL TAGS" />
+                        <ItemsControl ItemsSource="{Binding AllTagChips}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ReadingTagChip">
+                                    <Button Classes="menuRow" Classes.active="{Binding IsActive}" AutomationProperties.Name="{Binding Label}"
+                                            Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).SelectTagCommand}" CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Classes="menuCount" Text="{Binding Count}" /></Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Popup>
+
+        <controls:OverlayShell x:Name="HelpShell" Grid.RowSpan="2" CloseButtonAutomationId="ReadingShortcutsClose">
+            <controls:DialogCard Title="Hands on the keys" Subtitle="Change any of them in Preferences, Keyboard Shortcuts." Size="Small">
+                <TextBlock Classes="pbTextBody" LineHeight="24"
+                           Text="N  New reading list&#10;Enter  Open the list or folder&#10;F2  Rename&#10;Delete  Delete the list&#10;Backspace  Up one folder&#10;Arrow keys  Move between lists&#10;F5  Refresh&#10;Ctrl K  Search and commands&#10;Esc  Back out" />
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Done" Click="OnHelpDoneClick" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+    </Grid>
 </UserControl>

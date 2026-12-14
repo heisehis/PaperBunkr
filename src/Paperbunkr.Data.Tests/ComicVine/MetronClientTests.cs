@@ -36,6 +36,18 @@ public class MetronClientTests
         SeriesRow.Replace("{0}", id.ToString()).Replace("{1}", display).Replace("{2}", year.ToString()).Replace("{3}", count.ToString());
 
     [Fact]
+    public async Task SearchVolumes_ReadsTheYearARunEnded_WhenMetronHasOne()
+    {
+        string ended = Series(1, "Batman (2016)", 2016, 150).Replace("\"year_end\":null", "\"year_end\":2021");
+        var (client, _) = Make(_ => (HttpStatusCode.OK, Page("[" + ended + "," + Series(2, "Batman (2027)", 2027, 3) + "]")));
+
+        var volumes = await ((IComicVineVolumeSearch)client).SearchVolumesAsync("Batman", 10, CancellationToken.None);
+
+        Assert.Equal(2021, volumes.Single(v => v.Id == 1).EndYear);
+        Assert.Null(volumes.Single(v => v.Id == 2).EndYear);
+    }
+
+    [Fact]
     public async Task SearchUniverses_SearchesByNameAndReturnsSelectableIdentityDetails()
     {
         var (client, handler) = Make(_ => (HttpStatusCode.OK,
@@ -102,10 +114,50 @@ public class MetronClientTests
         Assert.Equal(new[] { 1, 2, 3 }, all.Select(v => v.Id));
         Assert.Equal(2, handler.Requests.Count);
 
-        var (capped, cappedHandler) = Make(_ => (HttpStatusCode.OK, Page("[" + Series(1, "A (2000)", 2000, 9) + "," + Series(2, "B (2001)", 2001, 8) + "]", "https://metron.cloud/api/series/?page=2")));
-        var some = await ((IComicVineVolumeSearch)capped).SearchVolumesAsync("x", 2, CancellationToken.None);
+        var (endless, endlessHandler) = Make(_ => (HttpStatusCode.OK, Page("[" + Series(1, "A (2000)", 2000, 9) + "," + Series(2, "B (2001)", 2001, 8) + "]", "https://metron.cloud/api/series/?page=2")));
+        var some = await ((IComicVineVolumeSearch)endless).SearchVolumesAsync("x", 2, CancellationToken.None);
         Assert.Equal(2, some.Count);
-        Assert.Single(cappedHandler.Requests);
+        Assert.Equal(10, endlessHandler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task SearchVolumes_ReadsPastTheCap_AndKeepsTheExactTitleThatSortsLate()
+    {
+        var (client, handler) = Make(request => (HttpStatusCode.OK, request.RequestUri!.OriginalString.Contains("page=2")
+            ? Page("[" + Series(30, "Spider-Man (2027)", 2027, 2) + "," + Series(31, "Spider-Man Noir (2020)", 2020, 5) + "]")
+            : Page("[" + Series(10, "Amazing Spider-Man (1963)", 1963, 900) + "," + Series(11, "Deadpool / Spider-Man (2016)", 2016, 50) + "]",
+                "https://metron.cloud/api/series/?name=Spider-Man&page=2")));
+
+        var volumes = await ((IComicVineVolumeSearch)client).SearchVolumesAsync("Spider-Man", 2, CancellationToken.None);
+
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Equal(new[] { 30, 10 }, volumes.Select(v => v.Id));
+    }
+
+    [Fact]
+    public async Task SearchVolumes_StopsOnceThePageHasMovedPastTheExactTitles()
+    {
+        var (client, handler) = Make(_ => (HttpStatusCode.OK, Page(
+            "[" + Series(1, "Absolute Batman (2024)", 2024, 20) + "," + Series(2, "Batman (1940)", 1940, 713) + "," + Series(3, "Batman (2027)", 2027, 3) + ","
+            + Series(4, "Batman Beyond (2016)", 2016, 50) + "]", "https://metron.cloud/api/series/?name=Batman&page=2")));
+
+        var volumes = await ((IComicVineVolumeSearch)client).SearchVolumesAsync("Batman", 100, CancellationToken.None);
+
+        Assert.Single(handler.Requests);
+        Assert.Equal(new[] { 2, 3 }, volumes.Take(2).Select(v => v.Id).Order());
+    }
+
+    [Fact]
+    public async Task SearchVolumes_StopsWhenAPageStartsBeyondTheTitleWithoutHavingSeenIt()
+    {
+        var (client, handler) = Make(request => (HttpStatusCode.OK, request.RequestUri!.OriginalString.Contains("page=2")
+            ? Page("[" + Series(9, "Thor (2020)", 2020, 30) + "]", "https://metron.cloud/api/series/?name=Spawn&page=3")
+            : Page("[" + Series(8, "Hellspawn (2000)", 2000, 16) + "]", "https://metron.cloud/api/series/?name=Spawn&page=2")));
+
+        var volumes = await ((IComicVineVolumeSearch)client).SearchVolumesAsync("Spawn", 100, CancellationToken.None);
+
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Equal(2, volumes.Count);
     }
 
     [Fact]

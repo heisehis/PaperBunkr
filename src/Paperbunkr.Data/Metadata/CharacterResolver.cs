@@ -19,6 +19,11 @@ public static class CharacterResolver
     public static Character GetOrCreate(PaperbunkrDbContext context, string name)
     {
         string trimmed = name.Trim();
+        if (EntityIdentity.FindByAlias(context, ComicMetadataEntityKind.Character, trimmed) is int aliased && context.Characters.FirstOrDefault(e => e.Id == aliased) is { } target)
+        {
+            return target;
+        }
+
         var existing = context.Characters.FirstOrDefault(c => c.Name.ToLower() == trimmed.ToLower());
         if (existing is not null)
         {
@@ -39,7 +44,7 @@ public static class CharacterResolver
             return;
         }
 
-        var wanted = ParseNames(issue.Characters);
+        var wanted = EntityIdentity.Canonical(context, ComicMetadataEntityKind.Character, ParseNames(issue.Characters));
         var existing = context.CharacterAppearances.Include(a => a.Character).Where(a => a.IssueId == issueId).ToList();
 
         foreach (var stale in existing.Where(a => !wanted.Contains(a.Character!.Name, StringComparer.OrdinalIgnoreCase)))
@@ -73,7 +78,8 @@ public static class CharacterResolver
 
     private static void PruneOrphans(PaperbunkrDbContext context)
     {
-        var orphans = context.Characters.Where(c => !c.Appearances.Any() && c.CustomImagePath == null).ToList();
+        var kept = EntityIdentity.Protected(context, ComicMetadataEntityKind.Character);
+        var orphans = context.Characters.Where(c => !c.Appearances.Any() && c.CustomImagePath == null).ToList().Where(c => !kept.Contains(c.Id)).ToList();
         if (orphans.Count > 0)
         {
             var orphanIds = orphans.Select(c => c.Id).ToList();

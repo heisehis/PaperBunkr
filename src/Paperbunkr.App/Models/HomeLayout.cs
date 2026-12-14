@@ -20,20 +20,41 @@ public static class HomeSectionKey
 
     public const string BookRecentlyAdded = "bookRecentlyAdded";
 
+    public const string NoneHidden = "none";
+
+    public const string PullListThisWeek = "pullListThisWeek";
+
     public static IReadOnlyList<string> Default { get; } = new[]
     {
-        Spotlight, NeedsAttention, ContinueReading, UpNext, RecentlyAdded, BookUpNext, BookRecentlyAdded, Collections, BecauseYouRead, ReadingList,
+        Spotlight, NeedsAttention, ContinueReading, UpNext, RecentlyAdded, PullListThisWeek, BookUpNext, Collections, BecauseYouRead, ReadingList,
+    };
+
+    public static IReadOnlyList<string> DefaultHidden { get; } = new[] { NeedsAttention, ContinueReading, UpNext };
+
+    public static string Description(string key) => key switch
+    {
+        Spotlight => "A longbox of picks: next up, new arrivals, a wildcard",
+        NeedsAttention => "One run to finish, resume or complete",
+        ContinueReading => "Comics and books you have open",
+        UpNext => "Ranked next issues, with time left",
+        PullListThisWeek => "Releases from your pull list",
+        RecentlyAdded => "Comics and books added lately, by day",
+        BookUpNext => "Next in your book series, and new books",
+        Collections => "With one to pick up where you left off",
+        BecauseYouRead => "Recommendations from what you opened",
+        ReadingList => "A list with something left to read",
+        _ => string.Empty,
     };
 
     public static string DisplayName(string key) => key switch
     {
-        Spotlight => "Spotlight",
+        Spotlight => "Today's picks",
         NeedsAttention => "Needs attention",
         ContinueReading => "Continue reading",
         UpNext => "Up next",
-        RecentlyAdded => "Recently added",
-        BookUpNext => "Next in your book series",
-        BookRecentlyAdded => "New books",
+        PullListThisWeek => "From your pull list this week",
+        RecentlyAdded => "Just arrived",
+        BookUpNext => "Book shelf",
         Collections => "Collections",
         BecauseYouRead => "Because you read",
         ReadingList => "Try this reading list",
@@ -59,7 +80,9 @@ public static class HomeLayout
             }
         }
 
-        var hidden = Split(hiddenCsv).Where(known.Contains).ToHashSet(StringComparer.Ordinal);
+        var hidden = string.IsNullOrWhiteSpace(hiddenCsv)
+            ? HomeSectionKey.DefaultHidden.ToHashSet(StringComparer.Ordinal)
+            : Split(hiddenCsv).Where(known.Contains).ToHashSet(StringComparer.Ordinal);
         return new HomeLayoutResult(order, order.Where(k => !hidden.Contains(k)).ToList(), hidden);
     }
 
@@ -68,7 +91,11 @@ public static class HomeLayout
         var orderList = order.ToList();
         var hiddenList = hidden.Where(orderList.Contains).ToList();
         string? orderCsv = orderList.SequenceEqual(HomeSectionKey.Default) ? null : string.Join(",", orderList);
-        string? hiddenCsv = hiddenList.Count == 0 ? null : string.Join(",", orderList.Where(hiddenList.Contains));
+        string? hiddenCsv = hiddenList.Count == 0
+            ? HomeSectionKey.NoneHidden
+            : hiddenList.ToHashSet(StringComparer.Ordinal).SetEquals(HomeSectionKey.DefaultHidden)
+                ? null
+                : string.Join(",", orderList.Where(hiddenList.Contains));
         return (orderCsv, hiddenCsv);
     }
 

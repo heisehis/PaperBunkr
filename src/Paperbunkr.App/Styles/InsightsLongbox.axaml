@@ -1,0 +1,227 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fi="using:FluentIcons.Avalonia"
+        xmlns:views="using:Paperbunkr.App.Views">
+
+    <Style Selector="TextBlock.displayFace">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style Selector="TextBlock.accentInk">
+        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+    </Style>
+
+    <Style Selector="Border.mark">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="RenderTransform" Value="skewY(-24deg)" />
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0.32" />
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="0.36" />
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="0.68" />
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0.72" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.insightStage">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.stageGlow">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Opacity" Value="0.9" />
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="60%,100%">
+                <GradientStop Color="{DynamicResource PbAccentSoftColor}" Offset="0" />
+                <GradientStop Color="Transparent" Offset="1" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+    <Style Selector="Border.stageStripe">
+        <Setter Property="Height" Value="4" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0.46" />
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="0.46" />
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="0.68" />
+                <GradientStop Color="Transparent" Offset="0.68" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.coverTile">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Button.coverTile /template/ ContentPresenter">
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.coverTile:pointerover /template/ ContentPresenter, Button.coverTile:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+    <Style Selector="Button.coverTile views|CoverThumb">
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.coverTile:pointerover views|CoverThumb">
+        <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
+    </Style>
+    <Style Selector="Window.motionReduced Button.coverTile:pointerover views|CoverThumb">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+
+    <Style Selector="Button.rankRow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.rankRow:pointerover /template/ ContentPresenter, Button.rankRow:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+    <Style Selector="Button.rankRow:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+
+    <Style Selector="ProgressBar.slim">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="6" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ProgressBar.slim.gold">
+        <Setter Property="Foreground" Value="{DynamicResource PbBadgeBrush}" />
+    </Style>
+
+    <Style Selector="Border.goalLine">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="0,8" />
+    </Style>
+
+    <Style Selector="Border.kpi">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="Padding" Value="16,12" />
+    </Style>
+
+    <Style Selector="Border.swatch">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.swatch.accent">
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.swatch.gold">
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+    </Style>
+    <Style Selector="Border.swatch.idle">
+        <Setter Property="Background" Value="{DynamicResource PbControlBorderBrush}" />
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Border.swatch.good">
+        <Setter Property="Background" Value="{DynamicResource PbSuccessBrush}" />
+    </Style>
+    <Style Selector="Border.swatch.bad">
+        <Setter Property="Background" Value="{DynamicResource PbDangerBrush}" />
+    </Style>
+
+    <Style Selector="Border.recapHero">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="80%,100%">
+                <GradientStop Color="{DynamicResource PbAccentSoftColor}" Offset="0" />
+                <GradientStop Color="{DynamicResource PbSurface2Color}" Offset="0.7" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.timelineNode">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="RenderTransform" Value="rotate(45deg)" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+    </Style>
+    <Style Selector="Border.timelineNode.finished">
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.timelineNode.gone">
+        <Setter Property="Background" Value="{DynamicResource PbControlBorderBrush}" />
+    </Style>
+
+    <Style Selector="Border.milestoneIcon">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusChip}" />
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.milestoneIcon > fi|SymbolIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
+    </Style>
+    <Style Selector="Border.milestoneIcon.locked">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+    </Style>
+    <Style Selector="Border.milestoneIcon.locked > fi|SymbolIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+    </Style>
+
+    <Style Selector="Border.drawer">
+        <Setter Property="Width" Value="380" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1,0,0,0" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbElevationShadow}" />
+    </Style>
+
+    <Style Selector="Border.story">
+        <Setter Property="Background" Value="{DynamicResource PbBgBrush}" />
+    </Style>
+    <Style Selector="Border.storyDot">
+        <Setter Property="Height" Value="4" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+    </Style>
+    <Style Selector="Border.storyDot.seen">
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+</Styles>

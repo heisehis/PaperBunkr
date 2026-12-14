@@ -68,7 +68,7 @@ public class CollectionSidebarRenderTests : IDisposable
     }
 
     [Fact]
-    public void Sidebar_ShowsGlyphPinDividerGripRingAndSquircle()
+    public void CollectionChips_ShowPinnedFirst_WithRingAndSquircle_AndTheManageDialogListsThem()
     {
         WithThemeAndTokens(() =>
         {
@@ -78,22 +78,18 @@ public class CollectionSidebarRenderTests : IDisposable
 
             Assert.Equal(new[] { "Event books", "Plain collection", "Another one" }, vm.Library.Collections.Select(c => c.Name).ToArray());
             Assert.True(vm.Library.Collections[0].IsPinned);
-            Assert.True(vm.Library.Collections[1].IsFirstUnpinned);
 
             var rings = window.GetVisualDescendants().OfType<ProgressRing>().Where(r => r.IsEffectivelyVisible).ToList();
             Assert.NotEmpty(rings);
-            var grips = window.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("colGrip")).ToList();
-            Assert.Equal(3, grips.Count);
-            Assert.All(grips, g => Assert.True(CollectionSidebarRowDrag.GetHandle(g)));
+            var dots = window.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("chipDot") && b.IsEffectivelyVisible).ToList();
+            Assert.Equal(3, dots.Count);
+            Assert.All(dots, d => Assert.Contains("squircle", d.Classes));
 
-            string? outDir = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
-            if (!string.IsNullOrEmpty(outDir))
-            {
-                Directory.CreateDirectory(outDir);
-                var rtb = new RenderTargetBitmap(new PixelSize(1366, 768));
-                rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, "library-sidebar-collections.png"));
-            }
+            vm.Library.OpenManageCollectionsCommand.Execute(null);
+            TestDispatcher.Drain();
+            RunLayout(window);
+            var handles = window.GetVisualDescendants().OfType<Border>().Where(b => CollectionSidebarRowDrag.GetHandle(b)).ToList();
+            Assert.Equal(3, handles.Count);
 
             window.Close();
         });
@@ -110,7 +106,7 @@ public class CollectionSidebarRenderTests : IDisposable
             {
                 PersonalizationRuntime.Instance.SidebarStyle = Paperbunkr.Data.Entities.SidebarStyle.Pill;
                 var window = Open(out var vm);
-                var host = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ContextualSidebar");
+                var host = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "NavRail");
                 Assert.Contains("sidebarPill", host.Classes);
                 Assert.DoesNotContain("sidebarTint", host.Classes);
 

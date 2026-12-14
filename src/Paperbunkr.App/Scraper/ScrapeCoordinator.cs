@@ -122,6 +122,8 @@ public sealed class ScrapeCoordinator(
         }
 
         var bookOrder = books.Select(b => b.Id).ToList();
+        var runStarted = DateTime.UtcNow;
+        var summaryChoice = ScrapeSummaryChoice.Done;
         int doneBefore = resuming?.Done ?? 0;
         bool preview = isInteractive && settings.PreviewChanges && books.Count > 1;
 
@@ -166,23 +168,29 @@ public sealed class ScrapeCoordinator(
             {
                 orchestrator.DryRun = preview;
                 var coverSelectionMemory = new Dictionary<string, string>(StringComparer.Ordinal);
-                var header = new ScrapeBatchHeaderViewModel(books.Count, linked.Cancel);
+                var header = new ScrapeBatchHeaderViewModel(books.Count, linked.Cancel, orchestrator.Pause, orchestrator.Resume);
+                orchestrator.OutcomeRecorded = header.RecordOutcome;
+                orchestrator.BookDeferred = _ => header.RecordDeferred();
+                var timing = new ScrapeTiming();
                 using (var batch = modalHost.BeginBatch(new ScrapeBatchHeaderView { DataContext = header }))
                 {
-                    result = await Task.Run(() => orchestrator.ScrapeAsync(
+                    result = await Task.Run(() => orchestrator.ScrapeWithMatchAsync(
                         books,
                         isInteractive: true,
-                        (label, query, candidates, search, ct) => ShowMatchReviewAsync(orchestrator, settings, label, query, candidates, search, coverSelectionMemory),
+                        (label, query, candidates, search, ct) => timing.WithUserAsync(() => ShowMatchReviewAsync(orchestrator, settings, label, query, candidates, search, coverSelectionMemory)),
                         createContext,
                         linked.Token,
                         onProgress: (phase, total, index, issue, bookLabel) =>
                         {
+                            timing.BookStarted(bookLabel);
                             NoteProgress(phase, index);
                             header.ReportProgress(phase, total, index, bookLabel, ThumbnailBytes(issue));
                             job.Report(index, total, bookLabel);
                         },
-                        interactiveIssueReview: (label, volume, issues, autoMatched, ct) => ShowIssueReviewAsync(orchestrator, settings, label, issues, autoMatched, coverSelectionMemory)), linked.Token).ConfigureAwait(false);
+                        interactiveIssueReview: (label, volume, issues, autoMatched, ct) => timing.WithUserAsync(() => ShowIssueReviewAsync(orchestrator, settings, label, issues, autoMatched, coverSelectionMemory))), linked.Token).ConfigureAwait(false);
                 }
+
+                DiagnosticsService.LogMilestone(timing.Summary());
 
             }
 
@@ -196,7 +204,7 @@ public sealed class ScrapeCoordinator(
 
             if (isInteractive)
             {
-                await ShowBatchSummaryAsync(result).ConfigureAwait(false);
+                summaryChoice = await ShowBatchSummaryAsync(result, DateTime.UtcNow - runStarted, canUndo: undo is not null).ConfigureAwait(false);
             }
         }
         catch (ComicVineException ex) when (ScrapeOrchestrator.IsCredentialFailure(ex))
@@ -224,7 +232,7 @@ public sealed class ScrapeCoordinator(
             }
 
             string? healing = RecheckChangedIdentities();
-            string cancelled = (record is null ? "Scrape cancelled." : $"Scrape cancelled - {record.Pending.Count} comics left, resume it from Preferences → Organize & Scrape.")
+            string cancelled = (record is null ? "Scrape cancelled." : $"Scrape cancelled - {record.Pending.Count} comics left, resume it from Preferences → Organize & scrape.")
                 + (healing is null ? string.Empty : $" {healing}");
             owned?.Fail(cancelled);
             return cancelled;
@@ -241,6 +249,8 @@ public sealed class ScrapeCoordinator(
         {
             ScrapeUndoStore.Shared!.Save(undo, result.Outcomes.Where(o => o.Kind == ScrapeOutcomeKind.Applied).Select(o => o.IssueId));
         }
+
+        string? undone = summaryChoice.Kind == ScrapeSummaryChoiceKind.Undo && undo is not null ? UndoBatch(undo) : null;
 
         string? healingSummary = RecheckChangedIdentities();
 
@@ -282,8 +292,19 @@ public sealed class ScrapeCoordinator(
             parts.Add(healingSummary);
         }
 
+        if (undone is not null)
+        {
+            parts.Add(undone);
+        }
+
         var summary = string.Join(" ", parts);
         owned?.Succeed(summary, itemsProcessed: result.Applied, itemsFailed: result.Failed);
+        if (summaryChoice.Kind == ScrapeSummaryChoiceKind.Review && summaryChoice.IssueIds.Count > 0)
+        {
+            string again = await ScrapeIssuesAsync(summaryChoice.IssueIds, isInteractive: true, cancellationToken).ConfigureAwait(false);
+            return $"{summary} {again}";
+        }
+
         return summary;
     }
 
@@ -373,17 +394,19 @@ public sealed class ScrapeCoordinator(
     private async Task<ScrapeBatchResult> ApplyPreviewedAsync(ScrapeBatchResult result, ScrapeOrchestrator primary, ScrapeOrchestrator? fallback, CancellationToken cancellationToken)
     {
         var proposals = primary.Proposals.Concat(fallback?.Proposals ?? Array.Empty<ScrapeProposal>()).ToList();
-        var keep = proposals.Count == 0
-            ? new HashSet<int>()
-            : (await modalHost.ShowAsync<IReadOnlyCollection<int>?>(resolve => new ScrapePreviewDialogView
+        var choice = proposals.Count == 0
+            ? null
+            : await modalHost.ShowAsync<ScrapePreviewResult?>(resolve => new ScrapePreviewDialogView
             {
                 DataContext = new ScrapePreviewDialogViewModel(proposals, resolve),
-            }).ConfigureAwait(false))?.ToHashSet() ?? new HashSet<int>();
+            }, Paperbunkr.App.Controls.DialogSize.XLarge).ConfigureAwait(false);
+        var keep = choice?.Kept.ToHashSet() ?? new HashSet<int>();
+        var excluded = choice?.ExcludedFields;
 
-        var applied = new HashSet<int>(await Task.Run(() => primary.ApplyProposalsAsync(primary.Proposals.Where(p => keep.Contains(p.IssueId)), createContext, cancellationToken), cancellationToken).ConfigureAwait(false));
+        var applied = new HashSet<int>(await Task.Run(() => primary.ApplyProposalsAsync(primary.Proposals.Where(p => keep.Contains(p.IssueId)), createContext, excluded, cancellationToken), cancellationToken).ConfigureAwait(false));
         if (fallback is not null)
         {
-            applied.UnionWith(await Task.Run(() => fallback.ApplyProposalsAsync(fallback.Proposals.Where(p => keep.Contains(p.IssueId)), createContext, cancellationToken), cancellationToken).ConfigureAwait(false));
+            applied.UnionWith(await Task.Run(() => fallback.ApplyProposalsAsync(fallback.Proposals.Where(p => keep.Contains(p.IssueId)), createContext, excluded, cancellationToken), cancellationToken).ConfigureAwait(false));
         }
 
         return new ScrapeBatchResult(result.Outcomes
@@ -522,6 +545,73 @@ public sealed class ScrapeCoordinator(
         return ids.Count == 0 ? Task.FromResult("No issues in this series to scrape.") : ScrapeIssuesAsync(ids, isInteractive);
     }
 
+    public async Task<string> ChangeSeriesMatchAsync(int seriesId)
+    {
+        var (book, settings) = await Task.Run(() =>
+        {
+            using var context = createContext();
+            var first = context.Issues.Include(i => i.Series).Where(i => i.SeriesId == seriesId).AsEnumerable()
+                .OrderBy(i => double.TryParse(i.Number, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double n) ? n : double.MaxValue)
+                .FirstOrDefault();
+            return (first, ScrapeSettings.Load(context));
+        }).ConfigureAwait(true);
+
+        if (book is null)
+        {
+            return "No issues in this series to match.";
+        }
+
+        settings.AutoChooseTopMatch = false;
+        var provider = StartingProvider(new[] { book }, settings.DefaultProvider);
+        var source = _createComicVine(provider, ComicVineRequestPriority.High);
+        if (source is null)
+        {
+            return provider == ComicProvider.ComicVine ? NoKeyMessage : ComicProviderFactory.MissingCredentialsMessage(provider);
+        }
+
+        var orchestrator = new ScrapeOrchestrator(source, new ComicVineMatchMemory(createContext, provider), settings, provider,
+            switchTo => _createComicVine(switchTo, ComicVineRequestPriority.High) is { } other ? (other, new ComicVineMatchMemory(createContext, switchTo)) : null,
+            getCoverPath: _getCoverPath)
+        {
+            DryRun = true,
+        };
+        MatchChoice? picked = null;
+        var coverSelectionMemory = new Dictionary<string, string>(StringComparer.Ordinal);
+        await Task.Run(() => orchestrator.ScrapeWithMatchAsync(new[] { book }, isInteractive: true,
+            async (label, query, candidates, search, ct) =>
+            {
+                picked = await ShowMatchReviewAsync(orchestrator, settings, label, query, candidates, search, coverSelectionMemory).ConfigureAwait(false);
+                return picked;
+            },
+            createContext)).ConfigureAwait(true);
+
+        if (picked is null)
+        {
+            return "Kept the current match.";
+        }
+
+        string wanted = picked.Volume.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        using (var context = createContext())
+        {
+            ComicMetadataExternalIdSync.AttachEntityId(context, ComicMetadataEntityKind.Series, orchestrator.Provider, seriesId, picked.Volume.Id);
+            bool linked = context.ComicMetadataExternalIds.Any(e => e.EntityKind == ComicMetadataEntityKind.Series && e.EntityId == seriesId
+                && e.Provider == orchestrator.Provider && e.ExternalId == wanted);
+            if (!linked)
+            {
+                return $"{picked.Volume.Name} is already linked to another series in your library, so this one kept its match.";
+            }
+        }
+
+        string year = string.IsNullOrWhiteSpace(picked.Volume.StartYear) ? string.Empty : $" ({picked.Volume.StartYear})";
+        return $"Linked to {ComicProviderFactory.DisplayName(orchestrator.Provider)}: {picked.Volume.Name}{year}. Scrape series to fill in the comics.";
+    }
+
+    public SeriesScrapeSummary SummariseSeries(int seriesId)
+    {
+        using var context = createContext();
+        return SeriesScrapeSummary.Load(context, seriesId, ScrapeUndoStore.Shared);
+    }
+
     public Task<string> ScrapeUnscrapedAsync(CancellationToken cancellationToken, IActivityJobHandle? existingJob = null)
     {
         List<int> ids;
@@ -547,25 +637,41 @@ public sealed class ScrapeCoordinator(
                 string result = await ScrapeSeriesAsync(series.Id).ConfigureAwait(true);
                 onScraped?.Invoke();
                 return result;
+            },
+            loadSummary: () => SummariseSeries(series.Id),
+            changeMatch: async () =>
+            {
+                string result = await ChangeSeriesMatchAsync(series.Id).ConfigureAwait(true);
+                onScraped?.Invoke();
+                return result;
             }),
         };
     }
 
-    private Task<ComicVineVolumeSearchResult?> ShowMatchReviewAsync(
+    private Task<MatchChoice?> ShowMatchReviewAsync(
         ScrapeOrchestrator orchestrator,
         ScrapeSettings settings,
         string bookLabel,
         string initialQuery,
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)> initialCandidates,
+        RankedSearch initialCandidates,
         ScrapeOrchestrator.SearchAndRankDelegate search,
         IDictionary<string, string> coverSelectionMemory) =>
-        modalHost.ShowAsync<ComicVineVolumeSearchResult?>(resolve => new ComicVineMatchReviewDialogView
+        modalHost.ShowAsync<MatchChoice?>(resolve => new ComicVineMatchReviewDialogView
         {
-            DataContext = new ComicVineMatchReviewDialogViewModel(bookLabel, initialQuery, initialCandidates, search, resolve, loadIssues: volumeId => orchestrator.LoadIssuesAsync(volumeId),
+            DataContext = new ComicVineMatchReviewDialogViewModel(bookLabel, initialQuery, initialCandidates, search, _ => { }, loadIssuesWithCancel: (volumeId, ct) => orchestrator.LoadIssuesAsync(volumeId, ct),
+                resolveChoice: resolve, settings: settings, saveSettings: SaveScrapeSettings, bookFormat: orchestrator.CurrentBookFormat,
+                coverSimilarity: (issue, fallbackUrl, ct) => orchestrator.CoverSimilarityAsync(orchestrator.CurrentIssueId, issue, fallbackUrl, ct),
+                requireIssue: settings.ConfirmIssueMatch,
                 provider: orchestrator.Provider, switchProvider: orchestrator.TrySwitchProvider,
                 forceSeriesArt: settings.ForceSeriesArt, showCovers: settings.ShowCovers, findIssueCover: orchestrator.FindIssueSummaryAsync,
                 markPermanentlySkipped: () => MarkPermanentlySkipped(orchestrator.CurrentIssueId), coverSelectionMemory: coverSelectionMemory),
-        });
+        }, Paperbunkr.App.Controls.DialogSize.XLarge);
+
+    private void SaveScrapeSettings(ScrapeSettings settings)
+    {
+        using var context = createContext();
+        settings.Save(context);
+    }
 
     private Task<ComicVineIssueReviewResult> ShowIssueReviewAsync(ScrapeOrchestrator orchestrator, ScrapeSettings settings, string bookLabel, IReadOnlyList<ComicVineIssueSummary> issues, ComicVineIssueSummary? autoMatched,
         IDictionary<string, string> coverSelectionMemory) =>
@@ -576,10 +682,10 @@ public sealed class ScrapeCoordinator(
                 coverSelectionMemory: coverSelectionMemory, coverMemoryScope: orchestrator.Provider.ToString()),
         });
 
-    private Task<bool> ShowBatchSummaryAsync(ScrapeBatchResult result) =>
-        modalHost.ShowAsync<bool>(resolve => new ScrapeBatchSummaryDialogView
+    private Task<ScrapeSummaryChoice> ShowBatchSummaryAsync(ScrapeBatchResult result, TimeSpan took, bool canUndo) =>
+        modalHost.ShowAsync<ScrapeSummaryChoice>(resolve => new ScrapeBatchSummaryDialogView
         {
-            DataContext = new ScrapeBatchSummaryDialogViewModel(result, () => resolve(true)),
+            DataContext = new ScrapeBatchSummaryDialogViewModel(result, resolve, took, canUndo),
         });
 
     private void MarkPermanentlySkipped(int issueId)

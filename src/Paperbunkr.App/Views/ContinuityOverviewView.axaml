@@ -20,6 +20,7 @@
 
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
     </UserControl.Styles>
 
     <UserControl.Resources>
@@ -105,57 +106,9 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <StackPanel Margin="24,16,24,0" Spacing="18">
+    <StackPanel Margin="24,16,24,96" Spacing="18">
 
-        <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12"
-                IsVisible="{Binding IsMetronSeriesBrowserOpen}">
-            <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                    <StackPanel>
-                        <TextBlock Text="Find continuity series on Metron" Classes="csSection" />
-                        <TextBlock Text="Browse every series Metron lists in this universe. Library matches are linked by exact Metron series ID; title similarity alone is never used." Classes="csFaint" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <Button Grid.Column="1" Classes="ghost" Content="Refresh" Command="{Binding RefreshMetronUniverseSeriesCommand}"
-                            IsEnabled="{Binding !IsLoadingMetronSeries}" />
-                    <Button Grid.Column="2" Classes="ghost" Content="Close" Command="{Binding ToggleMetronSeriesBrowserCommand}" />
-                </Grid>
-                <TextBlock Text="Metron universe" Classes="csFaint" />
-                <TextBlock Text="{Binding MetronUniverseLabel}" FontWeight="SemiBold" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <TextBlock Text="{Binding MetronSeriesBrowserMessage}" Classes="csFaint" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                        <TextBlock Text="{Binding SelectedMetronSeriesCount, StringFormat='{}{0} selected'}" Classes="csFaint" VerticalAlignment="Center" />
-                        <Button Classes="ghost" Content="Select all found" Command="{Binding SelectAllExactMetronSeriesCommand}" />
-                        <Button Classes="ghost" Content="Clear" Command="{Binding ClearMetronSeriesSelectionCommand}" />
-                        <Button Classes="primary" Content="Apply selected" Command="{Binding ApplySelectedMetronSeriesCommand}" IsEnabled="{Binding HasSelectedMetronSeries}" />
-                    </StackPanel>
-                </Grid>
-                <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding MetronUniverseSeries}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:MetronContinuitySeriesRowViewModel">
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,4" ColumnSpacing="8">
-                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanAdd}" VerticalAlignment="Center"
-                                              AutomationProperties.Name="Select Metron series found in library" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
-                                        <TextBlock Text="{Binding Details}" Classes="csFaint" FontSize="10" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="2" Text="{Binding LibraryStatus}" Classes="csFaint" VerticalAlignment="Center" />
-                                    <Button Grid.Column="3" Classes="secondary" Content="Add"
-                                            IsVisible="{Binding CanAdd}" AutomationProperties.Name="Add exact Metron series match to this continuity"
-                                            Command="{Binding $parent[ItemsControl].((vm:ContinuityPageViewModel)DataContext).AddMetronSeriesCommand}"
-                                            CommandParameter="{Binding}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </StackPanel>
-        </Border>
-
-        <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12"
-                IsVisible="{Binding IsAddingSeries}">
+        <Border Classes="card" IsVisible="{Binding IsAddingSeries}">
             <StackPanel Spacing="8">
                 <TextBox Classes="searchBox" PlaceholderText="Search series by name…" Text="{Binding SeriesSearchQuery}">
                     <TextBox.InnerLeftContent>
@@ -280,9 +233,18 @@
             </WrapPanel>
         </Border>
 
-        <StackPanel Spacing="10">
+        <Border Classes="noEvents" IsVisible="{Binding ShowNoEventsNote}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Classes="pbTextBody" Text="No story events touch these series yet. Add one to see the order to read them in." TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="secondary" Content="New event" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenNewEventDialogCommand}" CommandParameter="Event" />
+            </Grid>
+        </Border>
+        <StackPanel Spacing="10" IsVisible="{Binding IsSeriesSection}">
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0" Classes="csSection" Text="{Binding SeriesHeader}" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                    <Path Classes="slashMark" />
+                    <TextBlock Classes="pbTextTitle displayFace" Text="{Binding SeriesHeader, Converter={x:Static views:UpperConverter.Instance}}" />
+                </StackPanel>
                 <Button Grid.Column="1" Classes="ghost" AutomationProperties.Name="Series order">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <TextBlock Text="{Binding OrderLabel}" />
@@ -342,6 +304,7 @@
             </StackPanel>
         </StackPanel>
 
+        <StackPanel Spacing="18" IsVisible="{Binding IsSeriesSection}">
         <StackPanel Spacing="12" IsVisible="{Binding HasKeyCharacters}">
             <TextBlock Classes="pbTextSection" Text="Key characters" />
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -358,43 +321,57 @@
                 </ItemsControl>
             </ScrollViewer>
         </StackPanel>
+        </StackPanel>
+        <StackPanel Spacing="18" IsVisible="{Binding IsStorySection}">
         <StackPanel Spacing="4" IsVisible="{Binding HasEvents}">
-            <TextBlock Classes="csSection" Text="{Binding EventsHeader}" Margin="0,0,0,6" />
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="slashMark" />
+                    <TextBlock Classes="pbTextTitle displayFace" Text="{Binding EventsHeader, Converter={x:Static views:UpperConverter.Instance}}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="secondary sm" Content="Make a reading list">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="Story order — as on the map" Command="{Binding CreateReadingListCommand}" CommandParameter="story" />
+                            <MenuItem Header="Publication order — by release date" Command="{Binding CreateReadingListCommand}" CommandParameter="publication" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Stops}" Margin="0,4,0,16">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StoryStop">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="pbTextOverline" Text="{Binding LinkLabel}" />
+                                <Grid ColumnDefinitions="Auto,*" Height="12">
+                                    <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource PbAccentBrush}" VerticalAlignment="Center">
+                                        <Border.RenderTransform><RotateTransform Angle="45" /></Border.RenderTransform>
+                                    </Border>
+                                    <Border Grid.Column="1" Height="2" Background="{DynamicResource PbBorderBrush}" VerticalAlignment="Center" />
+                                </Grid>
+                                <Button Classes="eventTile" AutomationProperties.Name="{Binding Row.Name, StringFormat='Open {0}'}"
+                                        Command="{Binding $parent[views:ContinuityOverviewView].((vm:ContinuityPageViewModel)DataContext).OpenStopCommand}" CommandParameter="{Binding}">
+                                    <views:EventTileView DataContext="{Binding Tile}" />
+                                </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Button Classes="secondary sm" Content="Open its map" AutomationProperties.Name="{Binding Row.Name, StringFormat='Open map for {0}'}"
+                                            Command="{Binding $parent[views:ContinuityOverviewView].((vm:ContinuityPageViewModel)DataContext).OpenEventMapCommand}" CommandParameter="{Binding Row}" />
+                                    <Button Classes="ghost sm" Content="Details" AutomationProperties.Name="{Binding Row.DetailsToggleLabel}" IsVisible="{Binding Row.HasDetails}"
+                                            Command="{Binding $parent[views:ContinuityOverviewView].((vm:ContinuityPageViewModel)DataContext).ToggleEventDetailsCommand}" CommandParameter="{Binding Row}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
             <ItemsControl ItemsSource="{Binding EventsInOrder}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="cs:OverviewEventRow">
-                        <StackPanel>
-                            <Border Classes="itemRow">
-                                <Grid ColumnDefinitions="90,*,170,Auto,Auto" ColumnSpacing="6">
-                                    <TextBlock Grid.Column="0" Text="{Binding Years}" Classes="csFaint" FontSize="11" VerticalAlignment="Center" />
-                                    <Button Grid.Column="1" Classes="ghost" HorizontalAlignment="Left"
-                                            AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}"
-                                            Command="{Binding $parent[views:ContinuityOverviewView].((vm:ContinuityPageViewModel)DataContext).OpenEventCommand}"
-                                            CommandParameter="{Binding}">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}"
-                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                                    </Button>
-                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3">
-                                        <TextBlock Text="{Binding CountLabel}" Classes="csFaint" />
-                                        <ProgressBar Classes="thin" Value="{Binding ReadFraction}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="3" Classes="ghost"
-                                            AutomationProperties.Name="{Binding Name, StringFormat='Open map for {0}'}"
-                                            Command="{Binding $parent[views:ContinuityOverviewView].((vm:ContinuityPageViewModel)DataContext).OpenEventMapCommand}"
-                                            CommandParameter="{Binding}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <fi:SymbolIcon Symbol="Map" FontSize="{StaticResource PbIconSizeXs}" />
-                                            <TextBlock Text="Map" FontSize="11" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Grid.Column="4" Classes="ghost"
-                                            Command="{Binding $parent[views:ContinuityOverviewView].((vm:ContinuityPageViewModel)DataContext).ToggleEventDetailsCommand}"
-                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding DetailsToggleLabel}">
-                                        <TextBlock Text="Details" FontSize="11" />
-                                    </Button>
-                                </Grid>
-                            </Border>
-                            <Border IsVisible="{Binding IsExpanded}" Margin="100,4,0,8" Padding="12" Classes="itemRow">
+                            <Border IsVisible="{Binding IsExpanded}" Margin="0,4,0,8" Padding="12" Classes="itemRow">
                                 <Grid ColumnDefinitions="120,*" ColumnSpacing="14">
                                     <Image Grid.Column="0" Width="120" Height="160" Stretch="UniformToFill" IsVisible="{Binding CoverPath, Converter={x:Static conv:ObjectConverters.IsNotNull}}" views:RemoteThumbnailImage.LocalPath="{Binding CoverPath}" />
                                     <Image Grid.Column="0" Width="120" Height="160" Stretch="UniformToFill" IsVisible="{Binding ShowRemoteCover}" views:RemoteThumbnailImage.SourceUrl="{Binding CoverImageUrl}" />
@@ -411,12 +388,10 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
-                            <TextBlock Text="{Binding LinkBelow}" FontSize="10" Foreground="{DynamicResource PbAccentTextBrush}"
-                                       Margin="100,0,0,2" IsVisible="{Binding HasLink}" />
-                        </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+        </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

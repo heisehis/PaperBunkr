@@ -1,0 +1,75 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:entities="using:Paperbunkr.Data.Entities"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             x:Class="Paperbunkr.App.Views.DetailHeaderBar"
+             x:Name="Root">
+
+    <UserControl.Styles>
+        <Style Selector="Button.menuRow">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="16,8">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+            <Button Grid.Column="0" x:Name="BackButton" Classes="iconButton" AutomationProperties.Name="Back" ToolTip.Tip="Back"
+                    AutomationProperties.AutomationId="DetailBack">
+                <fi:SymbolIcon Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeSm}" />
+            </Button>
+            <views:Breadcrumb Grid.Column="1" x:Name="Crumbs" IsEmbedded="True" VerticalAlignment="Center" ClipToBounds="True" />
+            <Button Grid.Column="2" x:Name="CommandButton" Classes="secondary" Width="220"
+                    HorizontalContentAlignment="Stretch" AutomationProperties.Name="Search or run a command"
+                    AutomationProperties.AutomationId="DetailCommandBox">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Search or do anything" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="pbTextCaption" Text="Ctrl K" VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+            <Button Grid.Column="3" x:Name="ViewButton" Classes="secondary" AutomationProperties.AutomationId="DetailViewMenu">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <fi:SymbolIcon Symbol="ContentView" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                    <TextBlock Text="View" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled">
+                            <ContentControl x:Name="ViewMenuHost" Width="240" />
+                        </ScrollViewer>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+            <Button Grid.Column="4" x:Name="MoreButton" Classes="iconButton" AutomationProperties.Name="More actions" ToolTip.Tip="More actions"
+                    AutomationProperties.AutomationId="DetailMoreMenu">
+                <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
+            </Button>
+            <Button Grid.Column="5" Classes="iconButton" AutomationProperties.Name="Keyboard shortcuts" ToolTip.Tip="Keyboard shortcuts"
+                    AutomationProperties.AutomationId="DetailShortcuts">
+                <fi:SymbolIcon Symbol="Question" FontSize="{StaticResource PbIconSizeSm}" />
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <Grid Width="320" ColumnDefinitions="Auto,*" ColumnSpacing="16" RowSpacing="4"
+                              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                            <TextBlock Classes="pbTextOverline" Text="KEYBOARD" Grid.ColumnSpan="2" />
+                            <TextBlock Grid.Row="1" Classes="pbTextMeta" Text="Ctrl Enter" /><TextBlock Grid.Row="1" Grid.Column="1" Classes="pbTextBody" Text="Continue reading" />
+                            <TextBlock Grid.Row="2" Classes="pbTextMeta" Text="R" /><TextBlock Grid.Row="2" Grid.Column="1" Classes="pbTextBody" Text="Read the picked issue" />
+                            <TextBlock Grid.Row="3" Classes="pbTextMeta" Text="M" /><TextBlock Grid.Row="3" Grid.Column="1" Classes="pbTextBody" Text="Mark read or unread" />
+                            <TextBlock Grid.Row="4" Classes="pbTextMeta" Text="X" /><TextBlock Grid.Row="4" Grid.Column="1" Classes="pbTextBody" Text="Select" />
+                            <TextBlock Grid.Row="5" Classes="pbTextMeta" Text="E  or  Ctrl I" /><TextBlock Grid.Row="5" Grid.Column="1" Classes="pbTextBody" Text="Edit" />
+                            <TextBlock Grid.Row="6" Classes="pbTextMeta" Text="V" /><TextBlock Grid.Row="6" Grid.Column="1" Classes="pbTextBody" Text="Next view" />
+                            <TextBlock Grid.Row="7" Classes="pbTextMeta" Text="1 to 7" /><TextBlock Grid.Row="7" Grid.Column="1" Classes="pbTextBody" Text="Tabs" />
+                            <TextBlock Grid.Row="8" Classes="pbTextMeta" Text="Ctrl K" /><TextBlock Grid.Row="8" Grid.Column="1" Classes="pbTextBody" Text="Search or run a command" />
+                            <TextBlock Grid.Row="9" Classes="pbTextMeta" Text="Back" /><TextBlock Grid.Row="9" Grid.Column="1" Classes="pbTextBody" Text="Previous screen" />
+                            <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Classes="pbTextCaption" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Change any of these in Preferences, Keyboard shortcuts." />
+                        </Grid>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

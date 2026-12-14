@@ -27,7 +27,7 @@ public class InputModelTests
             Assert.False(string.IsNullOrWhiteSpace(id));
             Assert.True(
                 id.StartsWith("Reader.") || id.StartsWith("App.") || id.StartsWith("Library.") || id.StartsWith("BookReader.") || id.StartsWith("Compare.")
-                || id.StartsWith("Books.") || id.StartsWith("Detail.") || id.StartsWith("SmartLists.") || id.StartsWith("Plugin."),
+                || id.StartsWith("Books.") || id.StartsWith("Detail.") || id.StartsWith("SmartLists.") || id.StartsWith("ReadingLists.") || id.StartsWith("Plugin.") || id.StartsWith("Continuity.") || id.StartsWith("Cast.") || id.StartsWith("ScrapeMatch.") || id.StartsWith("Insights.") || id.StartsWith("Home.") || id.StartsWith("Wanted."),
                 $"'{id}' has no recognised prefix");
         });
     }

@@ -78,7 +78,7 @@ public class SmartScreenViewModelTests : IDisposable
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         vm.LoadSmartList(listId);
 
-        Assert.Equal(3, vm.Results.Count);
+        Assert.Equal(3, vm.Cards.Count);
         Assert.Equal("3", vm.MatchCountLabel);
         Assert.True(vm.HasResults);
     }
@@ -94,7 +94,7 @@ public class SmartScreenViewModelTests : IDisposable
         await vm.EnsureListLoadedAsync();
 
         Assert.Equal("Everything", vm.ListName);
-        Assert.Equal(3, vm.Results.Count);
+        Assert.Equal(3, vm.Cards.Count);
         Assert.Equal("3", vm.MatchCountLabel);
         var summary = Assert.Single(vm.CustomLists);
         Assert.Equal(listId, summary.Id);
@@ -112,20 +112,20 @@ public class SmartScreenViewModelTests : IDisposable
 
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         vm.LoadSmartList(listId);
-        Assert.Empty(vm.Results);
+        Assert.Empty(vm.Cards);
         Assert.False(vm.HasResults);
         Assert.Equal("0", vm.MatchCountLabel);
 
         vm.RootGroup!.Conditions[0].Value = "Match Me";
 
         Assert.True(vm.HasResults);
-        var result = Assert.Single(vm.Results);
+        var result = Assert.Single(vm.Cards);
         Assert.Equal(matchSeriesId, result.SeriesId);
         Assert.Equal("1", vm.MatchCountLabel);
     }
 
     [Fact]
-    public void PlayEntranceAnimation_TrueAfterLoad_AndAfterConditionEdit()
+    public void PlayEntranceAnimation_PlaysOnOpeningAList_NotOnEveryRuleEdit()
     {
         CreateSeriesWithIssues("Series One", "1");
         var condition = new SmartListCondition { Field = SmartListField.SeriesName, Operator = SmartListOperator.Is, Value = "Nonexistent" };
@@ -137,7 +137,7 @@ public class SmartScreenViewModelTests : IDisposable
 
         vm.PlayEntranceAnimation = false;
         vm.RootGroup!.Conditions[0].Value = "Series One";
-        Assert.True(vm.PlayEntranceAnimation);
+        Assert.False(vm.PlayEntranceAnimation);
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public class SmartScreenViewModelTests : IDisposable
         var expectedColorB = FirstStopColor(SeriesCardSample.CoverBrushFor("Series B"));
         Assert.NotEqual(expectedColorA, expectedColorB);
 
-        foreach (var result in vm.Results)
+        foreach (var result in vm.Cards)
         {
             var actualColor = FirstStopColor(result.CoverBrush);
             var expectedColor = result.SeriesId == seriesAId ? expectedColorA
@@ -165,7 +165,7 @@ public class SmartScreenViewModelTests : IDisposable
     }
 
     [Fact]
-    public void SelectResultCommand_InvokesGoToSeries_WithTheResultsSeriesId()
+    public void OpenCardCommand_InvokesGoToSeries_WithTheCardsSeriesId()
     {
         int seriesId = CreateSeriesWithIssues("Only Series", "1");
         int listId = CreateSmartList("Everything");
@@ -173,22 +173,9 @@ public class SmartScreenViewModelTests : IDisposable
         var vm = new SmartScreenViewModel(goToSeries: id => navigatedSeriesId = id, goToBook: _ => { });
         vm.LoadSmartList(listId);
 
-        vm.SelectResultCommand.Execute(vm.Results[0]);
+        vm.OpenCardCommand.Execute(vm.Cards[0]);
 
         Assert.Equal(seriesId, navigatedSeriesId);
-    }
-
-    [Fact]
-    public void ToggleMaintenance_FlipsIsMaintenanceExpanded()
-    {
-        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
-        Assert.True(vm.IsMaintenanceExpanded);
-
-        vm.ToggleMaintenanceCommand.Execute(null);
-        Assert.False(vm.IsMaintenanceExpanded);
-
-        vm.ToggleMaintenanceCommand.Execute(null);
-        Assert.True(vm.IsMaintenanceExpanded);
     }
 
     private static Color FirstStopColor(IBrush brush) => Assert.IsAssignableFrom<IGradientBrush>(brush).GradientStops[0].Color;
@@ -278,7 +265,7 @@ public class SmartScreenViewModelTests : IDisposable
         Assert.True(reloaded.RootGroup.ChildGroups[0].IsOr);
         Assert.Equal(2, reloaded.RootGroup.ChildGroups[0].Conditions.Count);
 
-        var matchedSeries = reloaded.Results.Select(r => r.SeriesId).Distinct().OrderBy(x => x).ToList();
+        var matchedSeries = reloaded.Cards.Select(r => r.SeriesId).Distinct().OrderBy(x => x).ToList();
         Assert.Equal(new[] { zenithA, zenithB }.OrderBy(x => x), matchedSeries);
     }
 
@@ -292,63 +279,249 @@ public class SmartScreenViewModelTests : IDisposable
     }
 
     [Fact]
-    public void BuiltInAndMaintenanceLists_HaveNoDeleteConfirm()
+    public void BuiltInList_IsReadOnly_AndCannotBeDeleted()
     {
-        SeedSystemList("All Series");
+        int systemListId = SeedSystemList("All Series");
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
+        vm.LoadSmartList(systemListId);
 
-        Assert.NotEmpty(vm.BuiltInLists);
-        Assert.All(vm.BuiltInLists, l => Assert.Null(l.DeleteConfirm));
-        Assert.All(vm.MaintenanceLists, l => Assert.Null(l.DeleteConfirm));
+        Assert.True(vm.IsReadOnly);
+        Assert.False(vm.CanDeleteList);
+        Assert.Equal("Copy to edit", vm.DuplicateLabel);
+
+        vm.DeleteListCommand.Execute(null);
+
+        using var verifyContext = PaperbunkrDb.CreateContext();
+        Assert.True(verifyContext.SmartLists.Any(l => l.Id == systemListId));
     }
 
     [Fact]
-    public void DeleteConfirm_Trigger_RequiresTwoClicks_ThenRemovesTheCustomList()
+    public void DeleteList_RemovesAtOnce_AndFallsBackToAnotherList()
     {
         SeedSystemList("All Series");
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
         vm.CreateNewCommand.Execute(null);
-        var summary = vm.CustomLists.Single();
-        Assert.NotNull(summary.DeleteConfirm);
+        int id = vm.CustomLists.Single().Id;
 
-        summary.DeleteConfirm!.TriggerCommand.Execute(null);
-        Assert.Single(vm.CustomLists);
-
-        summary.DeleteConfirm.TriggerCommand.Execute(null);
-        TestDispatcher.Drain();
-        Assert.Empty(vm.CustomLists);
-
-        using var context = PaperbunkrDb.CreateContext();
-        Assert.False(context.SmartLists.Any(l => l.Id == summary.Id));
-    }
-
-    [Fact]
-    public void Delete_OfTheActiveCustomList_FallsBackToABuiltInList()
-    {
-        SeedSystemList("All Series");
-        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
-        vm.CreateNewCommand.Execute(null);
-        var summary = vm.CustomLists.Single();
-
-        summary.DeleteConfirm!.TriggerCommand.Execute(null);
-        summary.DeleteConfirm.TriggerCommand.Execute(null);
-        TestDispatcher.Drain();
+        vm.DeleteListCommand.Execute(null);
 
         Assert.Empty(vm.CustomLists);
         Assert.Equal("All Series", vm.ListName);
+        using var context = PaperbunkrDb.CreateContext();
+        Assert.False(context.SmartLists.Any(l => l.Id == id));
     }
 
     [Fact]
-    public void Delete_NeverOffered_CannotDeleteASystemList()
+    public void DeleteList_Undo_RestoresTheSameId_AndTheSmartCollectionThatPointedAtIt()
     {
-        int systemListId = SeedSystemList("All Series");
+        SeedSystemList("All Series");
+        var toasts = new List<ToastRequest>();
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { }) { ShowToast = toasts.Add };
+        vm.CreateNewCommand.Execute(null);
+        int id = vm.CustomLists.Single().Id;
+        int collectionId;
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            var collection = new Collection { Name = "Follows the list", IssueSmartListId = id };
+            context.Collections.Add(collection);
+            context.SaveChanges();
+            collectionId = collection.Id;
+        }
 
+        vm.DeleteListCommand.Execute(null);
+        toasts[^1].Actions!.Single().Command.Execute(null);
+
+        Assert.Equal(id, vm.CustomLists.Single().Id);
+        using var verify = PaperbunkrDb.CreateContext();
+        Assert.Equal(id, verify.Collections.Single(c => c.Id == collectionId).IssueSmartListId);
+    }
+
+    [Fact]
+    public void Edits_AreADraft_KeptAcrossListSwitches_UntilSaved()
+    {
+        CreateSeriesWithIssues("Match Me", "1");
+        int first = CreateSmartList("First");
+        int second = CreateSmartList("Second");
         var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
-        var summary = vm.BuiltInLists.Concat(vm.MaintenanceLists).First(l => l.Id == systemListId);
+        vm.LoadSmartList(first);
+        Assert.False(vm.IsDirty);
 
-        Assert.Null(summary.DeleteConfirm);
-        using var verifyContext = PaperbunkrDb.CreateContext();
-        Assert.True(verifyContext.SmartLists.Any(l => l.Id == systemListId));
+        vm.RootGroup!.AddConditionCommand.Execute(null);
+        vm.BeginRenameCommand.Execute(null);
+        vm.RenameText = "Renamed";
+        vm.CommitRenameCommand.Execute(null);
+        Assert.True(vm.IsDirty);
+        Assert.True(vm.CanSaveList);
+
+        vm.LoadSmartList(second);
+        Assert.False(vm.IsDirty);
+        Assert.True(vm.CustomLists.Single(l => l.Id == first).IsDirty);
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            Assert.Equal("First", context.SmartLists.Single(l => l.Id == first).Name);
+        }
+
+        vm.LoadSmartList(first);
+        Assert.Equal("Renamed", vm.ListName);
+        Assert.Single(vm.RootGroup!.Conditions);
+        vm.SaveCommand.Execute(null);
+
+        Assert.False(vm.IsDirty);
+        using var verify = PaperbunkrDb.CreateContext();
+        Assert.Equal("Renamed", verify.SmartLists.Single(l => l.Id == first).Name);
+    }
+
+    [Fact]
+    public void Discard_PutsTheStoredRulesBack()
+    {
+        int listId = CreateSmartList("First");
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
+        vm.LoadSmartList(listId);
+        vm.RootGroup!.AddConditionCommand.Execute(null);
+
+        vm.DiscardCommand.Execute(null);
+
+        Assert.False(vm.IsDirty);
+        Assert.Empty(vm.RootGroup!.Conditions);
+    }
+
+    [Fact]
+    public void SaveAsNew_LeavesTheOriginalUntouched()
+    {
+        int listId = CreateSmartList("First");
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
+        vm.LoadSmartList(listId);
+        vm.RootGroup!.AddConditionCommand.Execute(null);
+
+        vm.SaveAsNewCommand.Execute(null);
+
+        Assert.Equal("First Copy", vm.ListName);
+        Assert.Single(vm.RootGroup!.Conditions);
+        vm.LoadSmartList(listId);
+        Assert.False(vm.IsDirty);
+        Assert.Empty(vm.RootGroup!.Conditions);
+    }
+
+    [Fact]
+    public void RuleCounts_AndTheEmptyHint_NameTheRuleThatBlocksEverything()
+    {
+        CreateSeriesWithIssues("Match Me", "1", "2");
+        var good = new SmartListCondition { Field = SmartListField.SeriesName, Operator = SmartListOperator.Is, Value = "Match Me", SortOrder = 0 };
+        var bad = new SmartListCondition { Field = SmartListField.SeriesName, Operator = SmartListOperator.Is, Value = "Nobody", SortOrder = 1 };
+        int listId = CreateSmartList("Blocked", good, bad);
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
+        vm.LoadSmartList(listId);
+
+        Assert.True(vm.IsEmpty);
+        Assert.Equal(new[] { "2 of 2", "0 of 2" }, vm.RootGroup!.Conditions.Select(c => c.RuleCountLabel));
+        Assert.True(vm.RootGroup.Conditions[1].IsRuleEmpty);
+        Assert.Contains("Nobody", vm.EmptyHint);
+        Assert.True(vm.CanDropBlockingRule);
+
+        vm.DropBlockingRuleCommand.Execute(null);
+
+        Assert.Equal(2, vm.Cards.Count);
+        Assert.True(vm.IsDirty);
+    }
+
+    [Fact]
+    public void Sentence_ReadsAsTheRules_AndAValueMenuCountsEachChoice()
+    {
+        CreateSeriesWithIssues("Alpha", "1", "2");
+        CreateSeriesWithIssues("Beta", "1");
+        var rule = new SmartListCondition { Field = SmartListField.SeriesName, Operator = SmartListOperator.Is, Value = "Alpha" };
+        int listId = CreateSmartList("Named", rule);
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
+        vm.LoadSmartList(listId);
+
+        Assert.Equal(new[] { "Issues where", "Series", "is", "Alpha", "+ rule" }, vm.Sentence.Select(t => t.Text));
+
+        var menu = vm.MenuFor(vm.Sentence.Single(t => t.Kind == SentenceTokenKind.Value))!;
+        Assert.Equal(new[] { ("Alpha", "2"), ("Beta", "1") }, menu.Items.Select(i => (i.Label, i.Note)));
+        menu.ChooseCommand.Execute(menu.Items[1]);
+
+        Assert.Single(vm.Cards);
+        Assert.Contains("Beta", vm.Sentence.Select(t => t.Text));
+    }
+
+    [Fact]
+    public void MarkSelectionRead_MarksTheChosenIssues_AndUndoPutsThemBack()
+    {
+        CreateSeriesWithIssues("Series One", "1", "2");
+        int listId = CreateSmartList("Everything");
+        var toasts = new List<ToastRequest>();
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { }) { ShowToast = toasts.Add };
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            foreach (var issue in context.Issues)
+            {
+                issue.PageCount = 20;
+            }
+
+            context.SaveChanges();
+        }
+
+        vm.LoadSmartList(listId);
+        vm.ToggleSelectCommand.Execute(vm.Cards[0]);
+        Assert.Equal("1 selected", vm.SelectionLabel);
+
+        vm.MarkSelectionReadCommand.Execute(null);
+
+        Assert.True(vm.Cards[0].IsFinished);
+        Assert.False(vm.Cards[1].IsFinished);
+        Assert.False(vm.HasSelection);
+
+        toasts[^1].Actions!.Single().Command.Execute(null);
+
+        Assert.False(vm.Cards[0].IsFinished);
+    }
+
+    [Fact]
+    public void PinnedList_MovesToTheFrontOfTheRail()
+    {
+        CreateSmartList("First");
+        int second = CreateSmartList("Second");
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
+        vm.LoadSmartList(second);
+
+        vm.TogglePinCommand.Execute(null);
+
+        Assert.Equal("Second", vm.RailLists[0].Name);
+        Assert.True(vm.IsPinned);
+        using var context = PaperbunkrDb.CreateContext();
+        Assert.True(context.SmartLists.Single(l => l.Id == second).IsPinned);
+    }
+
+    [Fact]
+    public void Wall_GroupsTheLists_AndEndsYoursWithTheNewTile()
+    {
+        CreateSeriesWithIssues("Series One", "1");
+        SeedSystemList("All Series");
+        CreateSmartList("Mine");
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
+
+        vm.ToggleWallCommand.Execute(null);
+
+        Assert.Equal(new[] { "Yours", "Built in" }, vm.WallGroups.Select(g => g.Title));
+        Assert.Equal("1 list", vm.WallGroups[0].CountLabel);
+        Assert.True(vm.WallGroups[0].Tiles[^1].IsNewTile);
+        Assert.NotNull(vm.WallGroups[0].Tiles[0].FrontCover);
+    }
+
+    [Fact]
+    public void ShowWhy_PutsTheMatchedValueOnEachCover()
+    {
+        CreateSeriesWithIssues("Alpha", "1");
+        var rule = new SmartListCondition { Field = SmartListField.SeriesName, Operator = SmartListOperator.Is, Value = "Alpha" };
+        int listId = CreateSmartList("Named", rule);
+        var vm = new SmartScreenViewModel(goToSeries: _ => { }, goToBook: _ => { });
+        vm.LoadSmartList(listId);
+
+        vm.ShowWhy = true;
+        Assert.Equal("Series is Alpha", vm.Cards[0].Why);
+
+        vm.ShowWhy = false;
+        Assert.Null(vm.Cards[0].Why);
     }
 
     private string? _originalPluginRoot;
@@ -411,7 +584,7 @@ public class SmartScreenViewModelTests : IDisposable
             await vm.SelectListCommand.ExecuteAsync(pluginSummary);
 
             Assert.True(vm.IsGroupedReviewOpen);
-            Assert.Empty(vm.Results);
+            Assert.Empty(vm.Cards);
             var row = Assert.Single(vm.GroupedReviewRows);
             Assert.Equal(2, row.Books.Count);
             Assert.Equal(issueIds[0], row.SelectedKeepIssueId);

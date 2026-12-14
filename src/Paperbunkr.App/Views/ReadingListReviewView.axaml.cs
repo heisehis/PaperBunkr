@@ -20,6 +20,7 @@ public partial class ReadingListReviewView : UserControl
     public ReadingListReviewView()
     {
         InitializeComponent();
+        HelpShell.CloseCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() => HelpShell.IsOpen = false);
         _focus = new FocusReclaimer(this, () => DataContext is ReadingListReviewViewModel { IsBusy: false }, () =>
         {
             if (EntryQueue.IsEffectivelyVisible) EntryQueue.Focus(NavigationMethod.Tab);
@@ -36,6 +37,12 @@ public partial class ReadingListReviewView : UserControl
         AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Source is not Control source || source is TextBox) return;
+            if (DataContext is ReadingListReviewViewModel rv && e.KeyModifiers == KeyModifiers.None)
+            {
+                if (e.Key == Key.J) { e.Handled = rv.StepSelection(1); return; }
+                if (e.Key == Key.K) { e.Handled = rv.StepSelection(-1); return; }
+                if (e.Key >= Key.D1 && e.Key <= Key.D9) { e.Handled = rv.ChooseNumber(e.Key - Key.D0); return; }
+            }
             foreach (var list in new[] { CandidateList, ListSelector, HistoryList })
                 if (source.GetVisualAncestors().Contains(list) && ReadingListKeyboard.HandleNavigationKey(list, e, 1, 0))
                 { e.Handled = true; return; }
@@ -48,6 +55,10 @@ public partial class ReadingListReviewView : UserControl
             [InputActionIds.Refresh] = () => DataContext is ReadingListReviewViewModel { IsBusy: false } vm && ScreenInput.Deferred(() => vm.RecheckCommand.Execute(null)),
         });
     }
+
+    private void OnHelpClick(object? sender, RoutedEventArgs e) => HelpShell.IsOpen = true;
+
+    private void OnHelpDoneClick(object? sender, RoutedEventArgs e) => HelpShell.IsOpen = false;
 
     private void ReviewStateChanged(object? sender, PropertyChangedEventArgs e)
     {

@@ -1,0 +1,27 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style Selector="ProgressBar">
+        <Setter Property="Foreground" Value="{DynamicResource PbProgressBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbProgressTrackBrush}" />
+    </Style>
+
+    <Style Selector="ProgressBar.statusProgress">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+
+    <Style Selector="Window.pbProgressThick ProgressBar">
+        <Setter Property="MinHeight" Value="8" />
+    </Style>
+
+    <Style Selector="Window.pbProgressSegmented ProgressBar /template/ Border#PART_Indicator">
+        <Setter Property="OpacityMask">
+            <DrawingBrush TileMode="Tile" DestinationRect="0,0,8,8">
+                <DrawingBrush.Drawing>
+                    <GeometryDrawing Brush="Black" Geometry="M0,0 H6 V8 H0 Z" />
+                </DrawingBrush.Drawing>
+            </DrawingBrush>
+        </Setter>
+    </Style>
+</Styles>

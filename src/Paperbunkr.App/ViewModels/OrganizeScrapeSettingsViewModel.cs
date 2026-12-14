@@ -78,6 +78,8 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
             FieldSources.Add(new FieldSourceChoice(field, FieldToggles.First(t => t.Field == field).Name));
         }
 
+        InitPipeline();
+
         Tabs.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsTabs.SelectedKey))
@@ -235,8 +237,31 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
 
     public bool HasInfoStatus => !string.IsNullOrEmpty(StatusMessage) && !StatusIsError;
 
+    private SaveTracker? _changes;
+
+    public SaveTracker Changes => _changes ??= CreateChanges();
+
+    public bool ShowSaveBar => Changes.HasChanges || !string.IsNullOrEmpty(StatusMessage);
+
+    private SaveTracker CreateChanges()
+    {
+        var tracker = new SaveTracker(this);
+        tracker.PropertyChanged += (_, _) => OnPropertyChanged(nameof(ShowSaveBar));
+        return tracker;
+    }
+
+    partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(ShowSaveBar));
+
+    [RelayCommand]
+    private void Discard()
+    {
+        Load();
+        SetStatus(string.Empty, isError: false);
+    }
+
     public void Load()
     {
+        using var quiet = Changes.Quiet();
         using var context = _createContext();
         var settings = ScrapeSettings.Load(context);
 
@@ -351,6 +376,7 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
         }
 
         SetStatus("Saved.", isError: false);
+        Changes.Reset();
     }
 
     [RelayCommand]

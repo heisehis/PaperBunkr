@@ -35,7 +35,8 @@
                 <ItemsControl ItemsSource="{Binding Layouts}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ListLayoutRow">
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                            <Border Classes="card" Padding="10,4" Margin="0,0,0,6">
+                            <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"
                                            Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
@@ -61,6 +62,7 @@
                                             AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}" />
                                 </StackPanel>
                             </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

@@ -28,7 +28,11 @@ public sealed class GoalRing : Control
 
     public bool IsBehind { get => GetValue(IsBehindProperty); set => SetValue(IsBehindProperty, value); }
 
-    protected override Size MeasureOverride(Size availableSize) => new(40, 40);
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double side = double.IsNaN(Width) ? 40 : Width;
+        return new Size(side, side);
+    }
 
     public override void Render(DrawingContext context)
     {
@@ -37,7 +41,7 @@ public sealed class GoalRing : Control
             return;
         }
 
-        const double strokeWidth = 4;
+        double strokeWidth = Bounds.Width >= 72 ? 7 : 4;
         double radius = (Math.Min(Bounds.Width, Bounds.Height) - strokeWidth) / 2;
         var center = new Point(Bounds.Width / 2, Bounds.Height / 2);
 
@@ -65,9 +69,17 @@ public sealed class GoalRing : Control
         }
 
         double clamped = Math.Clamp(Percent, 0, 100);
-        if (clamped <= 0)
+        if (clamped <= 0 && (missed || Bounds.Width < 44))
         {
             return;
+        }
+
+        if (!missed && Bounds.Width >= 44)
+        {
+            var label = new FormattedText($"{Math.Round(clamped)}%", System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                new Typeface(this.TryFindResource("PbDisplayFontFamily", out object? face) && face is FontFamily family ? family : FontFamily.Default),
+                Bounds.Width >= 72 ? 18 : 12, ResolveBrush("PbTextBrush", Colors.White));
+            context.DrawText(label, new Point(center.X - label.Width / 2, center.Y - label.Height / 2));
         }
 
         double sweepAngle = clamped / 100.0 * 360.0;

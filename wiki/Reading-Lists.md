@@ -5,6 +5,10 @@ A **Reading List** is a hand-ordered sequence of issues: a reading order, a stor
 
 Open **Reading Lists** from the navigation rail.
 
+## Keys
+
+N new list, E edit order, A add issues, V path or covers, U jump to up next, [ and ] previous and next list, F2 rename. In Match missing entries: J and K step through entries, 1 to 9 choose a cover.
+
 ## The gallery
 
 The section opens on a gallery of your lists.

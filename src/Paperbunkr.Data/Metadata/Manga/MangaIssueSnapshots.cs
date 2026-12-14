@@ -27,8 +27,8 @@ public static class MangaIssueSnapshots
             root[role] = names;
         }
 
-        root[MangaInheritedFields.Genre] = values.Genres.Select(t => new[] { t.Value, t.Category, t.Weight.ToString() }).ToList();
-        root[MangaInheritedFields.Tags] = values.Tags.Select(t => new[] { t.Value, t.Category, t.Weight.ToString() }).ToList();
+        root[MangaInheritedFields.Genre] = values.Genres.Select(t => new[] { t.Value, t.Category, t.Weight.ToString(), t.IsSpoiler.ToString() }).ToList();
+        root[MangaInheritedFields.Tags] = values.Tags.Select(t => new[] { t.Value, t.Category, t.Weight.ToString(), t.IsSpoiler.ToString() }).ToList();
         return JsonSerializer.Serialize(root);
     }
 
@@ -60,7 +60,7 @@ public static class MangaIssueSnapshots
                         var weight = Enum.TryParse<IssueTagWeight>(row[2].GetString(), out var w) ? w : IssueTagWeight.Unset;
                         if (value.Length > 0)
                         {
-                            target.Add(new MangaTagValue(value, category, weight));
+                            target.Add(new MangaTagValue(value, category, weight, row.GetArrayLength() > 3 && bool.TryParse(row[3].GetString(), out bool spoiler) && spoiler));
                         }
                     }
 

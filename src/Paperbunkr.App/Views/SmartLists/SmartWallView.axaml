@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:models="using:Paperbunkr.App.Models"
+             x:Class="Paperbunkr.App.Views.SmartWallView"
+             x:DataType="vm:SmartScreenViewModel">
+    <ItemsControl x:Name="Groups" ItemsSource="{Binding WallGroups}" Margin="24,0,24,48">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SmartWallGroup">
+                <StackPanel Spacing="12" Margin="0,20,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Classes="pbTextTitle smartDisplay" Text="{Binding Title}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding CountLabel}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Tiles}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:SmartListSummary">
+                                <Button Classes="clickCard smartTile" Classes.newTile="{Binding IsNewTile}" Width="300" Height="136" Margin="0,0,12,12"
+                                        HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        Command="{Binding $parent[UserControl].((vm:SmartScreenViewModel)DataContext).SelectListCommand}"
+                                        CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding Name}">
+                                    <Panel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                    IsVisible="{Binding IsNewTile}">
+                                            <fi:SymbolIcon Symbol="Add" />
+                                            <TextBlock Classes="pbTextBody" Text="New smart list" />
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="16" IsVisible="{Binding IsListTile}">
+                                            <Border Grid.Column="0" Width="4" CornerRadius="2" Background="{Binding ChipBrush}" />
+                                            <Panel Grid.Column="1" Width="88" Height="104" VerticalAlignment="Center">
+                                                <Border Classes="tileFan back" DataContext="{Binding BackCover}" IsVisible="{Binding $parent[Button].((models:SmartListSummary)DataContext).BackCover, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                    <views:SmartCover DataContext="{Binding}" />
+                                                </Border>
+                                                <Border Classes="tileFan middle" DataContext="{Binding MiddleCover}" IsVisible="{Binding $parent[Button].((models:SmartListSummary)DataContext).MiddleCover, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                    <views:SmartCover DataContext="{Binding}" />
+                                                </Border>
+                                                <Border Classes="tileFan front" DataContext="{Binding FrontCover}" IsVisible="{Binding $parent[Button].((models:SmartListSummary)DataContext).FrontCover, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                    <views:SmartCover DataContext="{Binding}" />
+                                                </Border>
+                                            </Panel>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="pbTextMeta" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Classes="smartDisplay" Text="{Binding MatchCount}" FontSize="22"
+                                                               Foreground="{DynamicResource PbAccentTextBrush}" IsVisible="{Binding !IsPlugin}" />
+                                                    <TextBlock Classes="pbTextCaption" Text="{Binding CountNoun}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Panel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

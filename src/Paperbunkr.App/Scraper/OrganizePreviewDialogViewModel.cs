@@ -6,8 +6,24 @@ using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Scraper;
 
+public sealed record PreviewGroup(string Folder, string CountText, IReadOnlyList<PlanPreviewRow> Rows);
+
 public sealed partial class OrganizePreviewDialogViewModel
 {
+    public static IReadOnlyList<PreviewGroup> GroupByFolder(IReadOnlyList<PlanPreviewRow> rows) =>
+        rows.GroupBy(r => FolderOf(r.To), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new PreviewGroup(g.Key, g.Count() == 1 ? "1 comic" : $"{g.Count()} comics", g.ToList()))
+            .ToList();
+
+    private static string FolderOf(string path)
+    {
+        string normalized = path.Replace('/', '\\');
+        int cut = normalized.LastIndexOf('\\');
+        return cut > 0 ? normalized[..cut] : normalized;
+    }
+
+    public IReadOnlyList<PreviewGroup> SampleGroups { get; }
+
     private readonly Action<bool> _resolve;
 
     public OrganizePreviewDialogViewModel(OrganizePlanSummary summary, OrganizerProfile profile, Action<bool> resolve)
@@ -31,6 +47,7 @@ public sealed partial class OrganizePreviewDialogViewModel
             : $"Profile \"{profile.Name}\" into {profile.BaseFolder}";
         Counts = BuildCounts(summary);
         Sample = summary.Sample;
+        SampleGroups = GroupByFolder(summary.Sample);
         SampleNote = summary.Moving > summary.Sample.Count ? $"Showing the first {summary.Sample.Count} of {summary.Moving}." : string.Empty;
         ProblemMessages = summary.ProblemMessages;
         HasProblems = summary.Problems > 0;

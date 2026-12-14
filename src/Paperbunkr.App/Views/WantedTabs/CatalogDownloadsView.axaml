@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             x:Class="Paperbunkr.App.Views.WantedTabs.CatalogDownloadsView"
+             x:Name="Root"
+             x:DataType="vm:CatalogDownloadsViewModel">
+    <Border Classes="wantGroup" Padding="0">
+        <StackPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12" Margin="12,10">
+                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="{DynamicResource PbRadius}" Background="{DynamicResource PbAccentSoftBrush}" VerticalAlignment="Center">
+                    <fi:SymbolIcon Symbol="ArrowDownload" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Button Grid.Column="1" Classes="groupToggle" Command="{Binding ToggleExpandedCommand}" AutomationProperties.Name="Show or hide the catalog downloads"
+                        AutomationProperties.AutomationId="WantedCatalogToggle">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="Catalog downloads" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="ghost sm" Content="Clear finished" IsVisible="{Binding HasFinished}"
+                        Command="{Binding ClearFinishedCommand}" VerticalAlignment="Center" />
+                <Button Grid.Column="3" Classes="secondary sm" Content="Browse catalogs" Command="{Binding BrowseCatalogsCommand}"
+                        VerticalAlignment="Center" AutomationProperties.AutomationId="WantedBrowseCatalogs" />
+                <fi:SymbolIcon Grid.Column="4" Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IsExpanded}" FontSize="{StaticResource PbIconSizeXs}"
+                               Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
+            </Grid>
+
+            <Border Classes="wantRowDivider" IsVisible="{Binding IsExpanded}" />
+            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsExpanded}">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CatalogDownloadRow">
+                            <Grid ColumnDefinitions="*,120,Auto" ColumnSpacing="12" Margin="12,6">
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Classes="pbTextBody" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="pbTextMeta" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StatusText}">
+                                        <Run Text="{Binding Catalog}" />
+                                        <Run Text=" · " />
+                                        <Run Text="{Binding StatusText}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <ProgressBar Grid.Column="1" MinWidth="0" Minimum="0" Maximum="100" Value="{Binding Percent}"
+                                             IsVisible="{Binding ShowProgress}" VerticalAlignment="Center"
+                                             AutomationProperties.Name="Download progress" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <Button Classes="iconButton sm" IsVisible="{Binding CanPause}" AutomationProperties.Name="Pause download"
+                                            Command="{Binding #Root.((vm:CatalogDownloadsViewModel)DataContext).PauseCommand}" CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="Pause" FontSize="{StaticResource PbIconSizeXs}" />
+                                    </Button>
+                                    <Button Classes="iconButton sm" IsVisible="{Binding CanResume}" AutomationProperties.Name="Resume download"
+                                            Command="{Binding #Root.((vm:CatalogDownloadsViewModel)DataContext).ResumeCommand}" CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" />
+                                    </Button>
+                                    <Button Classes="iconButton sm" IsVisible="{Binding CanRetry}" AutomationProperties.Name="Try again"
+                                            Command="{Binding #Root.((vm:CatalogDownloadsViewModel)DataContext).RetryCommand}" CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="ArrowClockwise" FontSize="{StaticResource PbIconSizeXs}" />
+                                    </Button>
+                                    <Button Classes="iconButton sm" IsVisible="{Binding CanCancel}" AutomationProperties.Name="Cancel download"
+                                            Command="{Binding #Root.((vm:CatalogDownloadsViewModel)DataContext).CancelCommand}" CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+    </Border>
+</UserControl>

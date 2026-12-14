@@ -147,8 +147,31 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
 
     partial void OnHasComicVineKeyChanged(bool value) => OnPropertyChanged(nameof(ConnectionsSummary));
 
+    private SaveTracker? _changes;
+
+    public SaveTracker Changes => _changes ??= CreateChanges();
+
+    public bool ShowSaveBar => Changes.HasChanges || !string.IsNullOrEmpty(StatusMessage);
+
+    private SaveTracker CreateChanges()
+    {
+        var tracker = new SaveTracker(this);
+        tracker.PropertyChanged += (_, _) => OnPropertyChanged(nameof(ShowSaveBar));
+        return tracker;
+    }
+
+    partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(ShowSaveBar));
+
+    [RelayCommand]
+    private void Discard()
+    {
+        Load();
+        SetStatus(string.Empty, isError: false);
+    }
+
     public void Load()
     {
+        using var quiet = Changes.Quiet();
         using var context = _createContext();
         var settings = context.GetOrCreateAcquisitionSettings();
 
@@ -287,6 +310,7 @@ public sealed partial class AcquisitionSettingsViewModel : ViewModelBase
         SetStatus(Enabled && (string.IsNullOrWhiteSpace(settings.ProwlarrUrl) || !HasSavedApiKey)
             ? "Saved. Add a Prowlarr address and API key to start searching."
             : "Saved.", isError: false);
+        Changes.Reset();
     }
 
     [RelayCommand]

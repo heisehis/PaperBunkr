@@ -374,6 +374,21 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         _onProfilesChanged?.Invoke();
     }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPathTab))]
+    [NotifyPropertyChangedFor(nameof(IsBehaviorTab))]
+    [NotifyPropertyChangedFor(nameof(IsRulesTab))]
+    private string _profileTab = "path";
+
+    public bool IsPathTab => ProfileTab == "path";
+
+    public bool IsBehaviorTab => ProfileTab == "behavior";
+
+    public bool IsRulesTab => ProfileTab == "rules";
+
+    [RelayCommand]
+    private void ShowProfileTab(string? tab) => ProfileTab = tab is "behavior" or "rules" ? tab : "path";
+
     public ObservableCollection<PreviewRowViewModel> PreviewRows { get; } = new();
 
     [ObservableProperty]

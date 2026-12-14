@@ -111,7 +111,7 @@ public class ReadingListsRenderTests : IDisposable
                 var vm = new ReadingListsScreenViewModel(new NoPicker(), (_, _) => { });
                 var window = new Window
                 {
-                    Content = new ReadingListsScreen { DataContext = vm }, Width = 1296, Height = 720,
+                    Content = new ReadingListsScreen { DataContext = vm }, Width = 1366, Height = 768,
                     Background = (IBrush)Application.Current!.FindResource("PbBgBrush")!,
                 };
                 window.Show();
@@ -121,6 +121,42 @@ public class ReadingListsRenderTests : IDisposable
                 vm.LoadReadingList(carnage);
                 Settle(window);
                 Save(window, Path.Combine(outDir, $"reading-list-{theme}.png"));
+                window.Close();
+            });
+        }
+    }
+
+    [Fact]
+    public void RenderDialogs()
+    {
+        string? outDir = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
+        if (string.IsNullOrEmpty(outDir))
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(outDir);
+        int id = Seed("Absolute Carnage", 12, 3, "Carnage is back.", ReadingListType.Event, "metron", ["Hulk", "Metron"]);
+        foreach (string theme in new[] { "default", "daylight" })
+        {
+            Theming.FoundationStyleTests.WithFoundation(theme, () =>
+            {
+                using var variant = UseVariant(theme);
+                var create = new NewReadingListViewModel(new NoPicker(), _ => { }, () => { });
+                create.Reset();
+                create.SelectMethodCommand.Execute("Arc");
+                var props = new ReadingListPropertiesScreenViewModel(() => { });
+                props.Load(id);
+                var host = new Grid();
+                var window = new Window { Content = host, Width = 1366, Height = 768, Background = (IBrush)Application.Current!.FindResource("PbBgBrush")! };
+                host.Children.Add(new NewReadingListOverlay { DataContext = create });
+                window.Show();
+                Settle(window);
+                Save(window, Path.Combine(outDir, $"dialog-new-{theme}.png"));
+                host.Children.Clear();
+                host.Children.Add(new ReadingListPropertiesOverlay { DataContext = props });
+                Settle(window);
+                Save(window, Path.Combine(outDir, $"dialog-props-{theme}.png"));
                 window.Close();
             });
         }

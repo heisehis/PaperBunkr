@@ -15,12 +15,13 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/SpotlightSection.axaml" />
+                <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/TodaysPicksSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/NeedsAttentionSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/ContinueReadingSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/UpNextSection.axaml" />
-                <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/RecentlyAddedSection.axaml" />
-                <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/BookRowsSection.axaml" />
+                <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/PullListThisWeekSection.axaml" />
+                <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/JustArrivedSection.axaml" />
+                <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/BookShelfSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/CollectionsSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/BecauseYouReadSection.axaml" />
                 <ResourceInclude Source="avares://Paperbunkr.App/Views/Home/ReadingListSection.axaml" />
@@ -33,6 +34,20 @@
                     AutomationProperties.AutomationId="HomeAllHidden">
             <TextBlock Text="All Home sections are hidden." Classes="emptyState" VerticalAlignment="Center" />
             <Button Classes="viewAllLink" Content="Choose what to show →" Command="{Binding OpenHomePreferencesCommand}" />
+        </StackPanel>
+
+        <StackPanel Spacing="28" IsVisible="{Binding IsLoading}" AutomationProperties.AutomationId="HomeLoading">
+            <Border Height="400" CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}" />
+            <StackPanel Spacing="12">
+                <Border Width="180" Height="22" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Border Width="132" Height="196" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}" />
+                    <Border Width="132" Height="196" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}" />
+                    <Border Width="132" Height="196" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}" />
+                    <Border Width="132" Height="196" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}" />
+                    <Border Width="132" Height="196" CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbSurface2Brush}" />
+                </StackPanel>
+            </StackPanel>
         </StackPanel>
 
         <ItemsControl x:Name="SectionsHost" ItemsSource="{Binding Sections}" AutomationProperties.AutomationId="HomeSections" ClipToBounds="False">

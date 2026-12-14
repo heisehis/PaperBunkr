@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             x:Class="Paperbunkr.App.Views.SmartMenuView"
+             x:DataType="vm:SmartMenu">
+    <StackPanel Spacing="4">
+        <TextBox x:Name="QueryBox" Text="{Binding Query}" PlaceholderText="{Binding Watermark}" IsVisible="{Binding HasBox}"
+                 AutomationProperties.AutomationId="SmartMenuQuery" />
+        <ScrollViewer MaxHeight="304" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Rows" ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SmartMenuItem">
+                        <Button Classes="menuRow" Classes.active="{Binding IsChecked}" HorizontalAlignment="Stretch"
+                                Command="{Binding $parent[ItemsControl].((vm:SmartMenu)DataContext).ChooseCommand}"
+                                CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Grid.Column="0" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding Note}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </StackPanel>
+</UserControl>

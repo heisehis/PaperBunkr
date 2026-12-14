@@ -32,6 +32,8 @@ internal static class Program
 
     private static bool s_cardCost;
 
+    private static bool s_recycleCost;
+
     private static string? s_hoverPath;
 
     private static bool s_seriesGranularity;
@@ -53,6 +55,26 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (Array.IndexOf(args, "--startup") >= 0)
+        {
+            return StartupProbe.Run(args);
+        }
+
+        if (Array.IndexOf(args, "--reading-lists") >= 0)
+        {
+            return ReadingListsProbe.Run(args);
+        }
+
+        if (Array.IndexOf(args, "--reconcile") >= 0)
+        {
+            return ReconcileProbe.Run(args);
+        }
+
+        if (Array.IndexOf(args, "--reader") >= 0)
+        {
+            return ReaderTurnProbe.Run(args);
+        }
+
         int issueCount = ReadIntArg(args, "--issues", 3000);
         int seriesCount = ReadIntArg(args, "--series", 500);
         string label = ReadArg(args, "--label") ?? "run";
@@ -61,6 +83,7 @@ internal static class Program
         s_stubDrawing = Array.IndexOf(args, "--stub-drawing") >= 0;
         s_snapshotPath = ReadArg(args, "--snapshot");
         s_cardCost = Array.IndexOf(args, "--card-cost") >= 0;
+        s_recycleCost = Array.IndexOf(args, "--recycle-cost") >= 0;
         s_hoverPath = ReadArg(args, "--hover-snapshot");
         s_seriesGranularity = Array.IndexOf(args, "--series-granularity") >= 0;
         s_tiles = Array.IndexOf(args, "--tiles") >= 0;
@@ -119,6 +142,10 @@ internal static class Program
         }
 
         var vm = new LibraryScreenViewModel(_ => { }, _ => { }, (_, _, _) => { });
+        var cmd = Environment.GetCommandLineArgs();
+        if (Array.IndexOf(cmd, "--no-publisher-badge") >= 0) { vm.ShowPublisherBadge = false; }
+        if (Array.IndexOf(cmd, "--no-unread-badge") >= 0) { vm.ShowUnreadBadge = false; }
+        if (Array.IndexOf(cmd, "--no-fade") >= 0) { CosmeticThumbnailSettings.FadeInThumbnails = false; }
         if (s_seriesGranularity)
         {
             vm.Granularity = LibraryContentGranularity.Series;
@@ -187,6 +214,18 @@ internal static class Program
         int realizedCards = CountCoverImages(scroll);
         int visuals = scroll.GetVisualDescendants().Count();
         Console.WriteLine($"Visual tree under the scroll viewer: {visuals} visuals for {realizedCards} realized cards (~{(realizedCards == 0 ? 0 : visuals / realizedCards)} per card, includes panel/scrollbar chrome).");
+        if (Environment.GetEnvironmentVariable("PB_DUMP_CARD") is not null)
+        {
+            var firstCard = scroll.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("card"));
+            void Dump(Avalonia.Visual v, int depth)
+            {
+                var c = v as Control;
+                Console.WriteLine($"{new string(' ', depth * 2)}{v.GetType().Name}{(c?.Name is { Length: > 0 } n ? "#" + n : "")}{(c is not null && c.Classes.Count > 0 ? " [" + string.Join(",", c.Classes) + "]" : "")}{(v.IsVisible ? "" : " (hidden)")}");
+                foreach (var child in v.GetVisualChildren()) Dump(child, depth + 1);
+            }
+            Dump(firstCard.Parent as Avalonia.Visual ?? firstCard, 0);
+            return 0;
+        }
         Console.WriteLine();
         if (s_wheelProbe)
         {
@@ -246,6 +285,25 @@ internal static class Program
             Console.WriteLine($"fractional (touchpad-style) delta -0.2 moved {scroll.Offset.Y - touchpadBefore:F1} px via the stock handler");
 
             window.Close();
+            return 0;
+        }
+
+        if (s_recycleCost)
+        {
+            window.Close();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--brandmark") >= 0)
+            {
+                RecycleCostProbe.BrandMarkCost();
+                return 0;
+            }
+
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--breakdown") >= 0)
+            {
+                RecycleCostProbe.Breakdown(() => new LibraryScreenViewModel(_ => { }, _ => { }, (_, _, _) => { }));
+                return 0;
+            }
+
+            RecycleCostProbe.Run(() => new LibraryScreenViewModel(_ => { }, _ => { }, (_, _, _) => { }));
             return 0;
         }
 

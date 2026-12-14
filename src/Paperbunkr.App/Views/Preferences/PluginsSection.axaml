@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:pref="using:Paperbunkr.App.Views.Preferences"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="480"
@@ -10,8 +11,9 @@
 
     <ScrollViewer>
         <StackPanel Margin="24,20,24,40" Spacing="20">
-            <TextBlock Classes="pbTextHeading" Text="Plugins" />
-            <views:PluginScreen DataContext="{Binding Plugin}" />
+            <pref:SettingsGroup Header="PLUGINS">
+                <views:PluginScreen DataContext="{Binding Plugin}" Margin="14" />
+            </pref:SettingsGroup>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

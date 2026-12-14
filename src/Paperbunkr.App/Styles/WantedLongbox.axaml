@@ -1,0 +1,177 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fi="using:FluentIcons.Avalonia"
+        xmlns:controls="using:Paperbunkr.App.Controls">
+
+    <Style Selector="TextBlock.wantDisplay">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+
+    <Style Selector="Border.wantStage">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.wantStageWash">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Opacity" Value="0.3" />
+        <Setter Property="Background">
+            <RadialGradientBrush Center="0%,0%" GradientOrigin="0%,0%" RadiusX="90%" RadiusY="160%">
+                <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                <GradientStop Color="Transparent" Offset="1" />
+            </RadialGradientBrush>
+        </Setter>
+    </Style>
+    <Style Selector="Border.wantStageGlow">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Opacity" Value="0.2" />
+        <Setter Property="Background">
+            <RadialGradientBrush Center="100%,100%" GradientOrigin="100%,100%" RadiusX="70%" RadiusY="120%">
+                <GradientStop Color="{DynamicResource PbBadgeColor}" Offset="0" />
+                <GradientStop Color="Transparent" Offset="1" />
+            </RadialGradientBrush>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.wantDay">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+    <Style Selector="Border.wantDay.today">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+    </Style>
+    <Style Selector="Border.wantDay.past">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
+    <Style Selector="Border.wantStatusDot">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource PbSuccessBrush}" />
+    </Style>
+    <Style Selector="Border.wantStatusDot.warn">
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+    </Style>
+    <Style Selector="Border.wantStatusDot.bad">
+        <Setter Property="Background" Value="{DynamicResource PbDangerBrush}" />
+    </Style>
+
+    <Style Selector="Border.relCover">
+        <Setter Property="Width" Value="120" />
+        <Setter Property="Height" Value="180" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Panel.relTile:pointerover Border.relCover, Panel.relTile:focus-within Border.relCover">
+        <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
+    </Style>
+    <Style Selector="Window.motionReduced Border.relCover">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Border.relCover.dim Image">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+
+    <Style Selector="Border.relPop">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransform" Value="translateY(8px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Panel.relTile:pointerover Border.relPop, Panel.relTile:focus-within Border.relPop">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Window.motionReduced Border.relPop">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+
+    <Style Selector="Border.relTag">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Panel.relTile:pointerover Border.relTag.fadeOnHover, Panel.relTile:focus-within Border.relTag.fadeOnHover">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+
+    <Style Selector="Border.wantRowDivider">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource PbBorderBrush}" />
+    </Style>
+
+    <Style Selector="Border.wantSeriesRow">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="Border.wantSeriesRow:pointerover, Border.wantSeriesRow:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+    </Style>
+    <Style Selector="Border.wantSeriesRow.paused">
+        <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="StackPanel.hoverActions">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.wantSeriesRow:pointerover StackPanel.hoverActions, Border.wantSeriesRow:focus-within StackPanel.hoverActions, Border.wantIssueRow:pointerover StackPanel.hoverActions, Border.wantIssueRow:focus-within StackPanel.hoverActions">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Border.wantGroup">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="10,8" />
+    </Style>
+    <Style Selector="Border.wantIssueRow">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="Border.wantIssueRow:pointerover, Border.wantIssueRow:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+    </Style>
+    <Style Selector="Border.wantCandidate">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="12,6" />
+    </Style>
+</Styles>

@@ -96,6 +96,9 @@ public partial class SplashWindow : Window
 
         var accent = palette.Accent;
         AmbientDots.DotColor = accent;
+        Effects.Effect = palette.Effect;
+        Effects.Accent = accent;
+        Effects.Ink = palette.Text;
         if (GlowBorder.Background is RadialGradientBrush glowBrush && glowBrush.GradientStops.Count == 2)
         {
             byte alpha = palette.IsLight ? (byte)0x59 : (byte)0x8C;
@@ -112,6 +115,7 @@ public partial class SplashWindow : Window
         {
             LogoImage.Opacity = 1;
             GlowBorder.Opacity = 0.5;
+            Effects.ShowStatic();
         }
 
         Opened += OnOpened;
@@ -168,7 +172,14 @@ public partial class SplashWindow : Window
 
         if (_ambientMotionEnabled)
         {
-            AmbientDots.Start();
+            if (Effects.IsActiveEffect)
+            {
+                Effects.Start();
+            }
+            else
+            {
+                AmbientDots.Start();
+            }
         }
     }
 
@@ -275,6 +286,7 @@ public partial class SplashWindow : Window
         _closing = true;
         _motionCts.Cancel();
         AmbientDots.Stop();
+        Effects.Stop();
 
         var fade = new Animation
         {

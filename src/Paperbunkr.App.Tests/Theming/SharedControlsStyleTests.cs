@@ -35,13 +35,13 @@ public class SharedControlsStyleTests
             var ghost = new Button { Content = "Cancel", Classes = { "ghost" } };
             var window = Host(ghost);
 
-            Assert.Equal(Color.Parse("#77726A"), ((ISolidColorBrush)ghost.BorderBrush!).Color);
+            Assert.Equal(Color.Parse("#7A6F5E"), ((ISolidColorBrush)ghost.BorderBrush!).Color);
             window.Close();
         });
     }
 
     [Fact]
-    public void ActiveSegment_IsSolidAccent()
+    public void ActiveSegment_IsNeutral_SoOrangeKeepsItsMeaning()
     {
         WithFoundation("default", () =>
         {
@@ -49,7 +49,7 @@ public class SharedControlsStyleTests
             var off = new Button { Content = "Issues", Classes = { "segItem" } };
             var window = Host(new Border { Classes = { "segGroup" }, Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { on, off } } });
 
-            Assert.Equal(Token("PbAccentColor"), ((ISolidColorBrush)Presenter(on).Background!).Color);
+            Assert.Equal(Token("PbSurface3Color"), ((ISolidColorBrush)Presenter(on).Background!).Color);
             Assert.Equal(Colors.Transparent, ((ISolidColorBrush)Presenter(off).Background!).Color);
             window.Close();
         });
@@ -86,14 +86,14 @@ public class SharedControlsStyleTests
     }
 
     [Fact]
-    public void ActiveFilterChip_IsSoftAccent()
+    public void ActiveFilterChip_IsNeutral()
     {
         WithFoundation("default", () =>
         {
             var chip = new Button { Content = "Unread", Classes = { "filterChip", "active" } };
             var window = Host(chip);
 
-            Assert.Equal(Token("PbAccentSoftColor"), ((ISolidColorBrush)Presenter(chip).Background!).Color);
+            Assert.Equal(Token("PbSurface3Color"), ((ISolidColorBrush)Presenter(chip).Background!).Color);
             window.Close();
         });
     }

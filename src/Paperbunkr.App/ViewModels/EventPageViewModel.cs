@@ -179,6 +179,7 @@ public partial class EventPageViewModel : ViewModelBase
         OnPropertyChanged(nameof(RoleSuggestionCount));
         OnPropertyChanged(nameof(HasRoleSuggestions));
         RefreshAttention();
+        RebuildCards();
     }
 
     public ObservableCollection<ConnectedEventCard> ConnectedEvents { get; } = new();
@@ -302,6 +303,8 @@ public partial class EventPageViewModel : ViewModelBase
             _deleteConfirm?.Cancel();
             ClearOverview();
         }
+
+        LoadStory(context, storyEventId, switched);
 
         OnPropertyChanged(nameof(HasNoMembers));
         OnPropertyChanged(nameof(HasNoConnectedEvents));

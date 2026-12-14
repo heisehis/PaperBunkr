@@ -171,7 +171,7 @@ public static class CollectionService
         context.SaveChanges();
     }
 
-    public static void RemoveTargets(
+    public static CollectionRemoval RemoveTargets(
         PaperbunkrDbContext context,
         int collectionId,
         IEnumerable<int>? seriesIds = null,
@@ -188,15 +188,104 @@ public static class CollectionService
             .Where(ci => (ci.SeriesId is int sid && s.Contains(sid))
                       || (ci.IssueId is int iid && i.Contains(iid))
                       || (ci.BookId is int bid && b.Contains(bid)))
+            .OrderBy(ci => ci.SortOrder)
+            .ThenBy(ci => ci.Id)
             .ToList();
 
         if (toRemove.Count == 0)
         {
-            return;
+            return new CollectionRemoval(collectionId, Array.Empty<CollectionRemovedItem>());
+        }
+
+        var collection = context.Collections.Find(collectionId);
+        int? coverItemId = collection?.CoverMemberItemId;
+        var removed = toRemove
+            .Select(ci => new CollectionRemovedItem(ci.SeriesId, ci.IssueId, ci.BookId, ci.SortOrder, ci.Id == coverItemId))
+            .ToList();
+        if (collection is not null && removed.Any(r => r.WasCover))
+        {
+            collection.CoverMemberItemId = null;
         }
 
         context.CollectionItems.RemoveRange(toRemove);
         context.SaveChanges();
+        return new CollectionRemoval(collectionId, removed);
+    }
+
+    public static int Restore(PaperbunkrDbContext context, CollectionRemoval removal)
+    {
+        var collection = context.Collections.Find(removal.CollectionId);
+        if (collection is null)
+        {
+            return 0;
+        }
+
+        var existing = context.CollectionItems.Where(ci => ci.CollectionId == removal.CollectionId).ToList();
+        var restored = new List<(CollectionItem Item, bool WasCover)>();
+        foreach (var item in removal.Items)
+        {
+            bool alreadyBack = existing.Any(ci => ci.SeriesId == item.SeriesId && ci.IssueId == item.IssueId && ci.BookId == item.BookId);
+            bool targetExists = (item.SeriesId is int sid && context.Series.Any(x => x.Id == sid))
+                || (item.IssueId is int iid && context.Issues.Any(x => x.Id == iid))
+                || (item.BookId is int bid && context.Books.Any(x => x.Id == bid));
+            if (alreadyBack || !targetExists)
+            {
+                continue;
+            }
+
+            var row = new CollectionItem
+            {
+                CollectionId = removal.CollectionId,
+                SeriesId = item.SeriesId,
+                IssueId = item.IssueId,
+                BookId = item.BookId,
+                SortOrder = item.SortOrder,
+            };
+            context.CollectionItems.Add(row);
+            restored.Add((row, item.WasCover));
+        }
+
+        if (restored.Count == 0)
+        {
+            return 0;
+        }
+
+        context.SaveChanges();
+        if (collection.CoverMemberItemId is null && restored.FirstOrDefault(r => r.WasCover).Item is { } cover)
+        {
+            collection.CoverMemberItemId = cover.Id;
+            context.SaveChanges();
+        }
+
+        return restored.Count;
+    }
+
+    public static IReadOnlySet<int> HoldingAll(
+        PaperbunkrDbContext context,
+        IEnumerable<int>? seriesIds = null,
+        IEnumerable<int>? issueIds = null,
+        IEnumerable<int>? bookIds = null)
+    {
+        var s = Distinct(seriesIds).ToHashSet();
+        var i = Distinct(issueIds).ToHashSet();
+        var b = Distinct(bookIds).ToHashSet();
+        int wanted = s.Count + i.Count + b.Count;
+        if (wanted == 0)
+        {
+            return new HashSet<int>();
+        }
+
+        return context.CollectionItems
+            .AsNoTracking()
+            .Select(ci => new { ci.CollectionId, ci.SeriesId, ci.IssueId, ci.BookId })
+            .AsEnumerable()
+            .Where(ci => (ci.SeriesId is int sid && s.Contains(sid))
+                      || (ci.IssueId is int iid && i.Contains(iid))
+                      || (ci.BookId is int bid && b.Contains(bid)))
+            .GroupBy(ci => ci.CollectionId)
+            .Where(g => g.Count() == wanted)
+            .Select(g => g.Key)
+            .ToHashSet();
     }
 
     public static void RemoveItem(PaperbunkrDbContext context, int collectionItemId)

@@ -105,7 +105,14 @@ public partial class BulkFieldViewModel : ObservableObject
     private bool _isStaged;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRowShown))]
     private bool _isRowVisible = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRowShown))]
+    private bool _matchesFilter = true;
+
+    public bool IsRowShown => IsRowVisible && MatchesFilter;
 
     internal HashSet<string> OriginalTokens { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

@@ -1,0 +1,472 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:models="using:Paperbunkr.App.Models"
+             xmlns:entities="using:Paperbunkr.Data.Entities"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             x:Class="Paperbunkr.App.Views.Reader.ReaderSidePanel"
+             x:DataType="vm:ReaderScreenViewModel">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="EntityChip" x:DataType="vm:TagPillViewModel">
+            <Button Classes="filterChip" Content="{Binding Value}" Command="{Binding SearchCommand}" Margin="0,0,4,4" />
+        </DataTemplate>
+        <DataTemplate x:Key="PlainChip">
+            <Border Classes="pbChip" Margin="0,0,4,4">
+                <TextBlock Classes="pbTextMeta" Text="{Binding}" />
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Border Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1,0,0,0">
+        <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="16,8,8,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="20">
+                        <Button Classes="tab" Classes.active="{Binding IsViewTab}" Content="View" Command="{Binding SelectPanelTabCommand}" CommandParameter="{x:Static vm:ReaderPanelTab.View}" />
+                        <Button Classes="tab" Classes.active="{Binding IsImageTab}" Content="Image" Command="{Binding SelectPanelTabCommand}" CommandParameter="{x:Static vm:ReaderPanelTab.Image}" />
+                        <Button Classes="tab" Classes.active="{Binding IsNotesTab}" Content="Notes" Command="{Binding SelectPanelTabCommand}" CommandParameter="{x:Static vm:ReaderPanelTab.Notes}" />
+                        <Button Classes="tab" Classes.active="{Binding IsInfoTab}" Content="Info" Command="{Binding SelectPanelTabCommand}" CommandParameter="{x:Static vm:ReaderPanelTab.Info}" />
+                    </StackPanel>
+                    <Button x:Name="PanelCloseButton" Grid.Column="1" Classes="iconButton sm" Command="{Binding ClosePanelCommand}" ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close panel">
+                        <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <ScrollViewer x:Name="ViewScroll" Grid.Row="1" IsVisible="{Binding IsViewTab}">
+                <StackPanel Margin="16,0,16,24">
+                    <StackPanel Classes="readerSection">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerHeader" Text="PROFILE" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Manage" ToolTip.Tip="Save, update or assign a profile">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Width="264">
+                                            <Button Classes="menuRow" Content="Save current look as new profile…" Command="{Binding SaveCurrentAsProfileCommand}" />
+                                            <Button Classes="menuRow" IsVisible="{Binding CanUpdateActiveProfile}" Content="{Binding ActiveProfileName, StringFormat='Update “{0}” with current look'}" Command="{Binding UpdateActiveProfileCommand}" />
+                                            <Button Classes="menuRow" Content="Use for this series" Command="{Binding UseProfileForSeriesCommand}" ToolTip.Tip="Open every issue of this series with the profile shown above" />
+                                            <Button Classes="menuRow" Content="Use as my default" Command="{Binding UseProfileAsDefaultCommand}" ToolTip.Tip="Open every series that has no profile of its own with the profile shown above" />
+                                            <Button Classes="menuRow" Content="Clear this series' profile" IsVisible="{Binding HasSeriesProfile}" Command="{Binding ClearSeriesProfileCommand}" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Profiles}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ReaderProfileRow">
+                                    <Button Classes="filterChip" Classes.on="{Binding IsActive}" Content="{Binding Name}" Command="{Binding SelectCommand}" Margin="0,0,4,4" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <TextBlock Classes="readerHeader" Text="READING MODE" />
+                        <WrapPanel>
+                            <Button Classes="readerTile" Classes.on="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.LeftToRight}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.LeftToRight}" AutomationProperties.Name="Left to Right">
+                                <StackPanel Spacing="4"><Path Data="M3,4 H14 V20 H3 Z M18,4 H29 V20 H18 Z M9,12 H23 M20,9 L23,12 L20,15" /><TextBlock Text="Left to right" TextAlignment="Center" TextWrapping="Wrap" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile" Classes.on="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.RightToLeft}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.RightToLeft}" AutomationProperties.Name="Right to Left">
+                                <StackPanel Spacing="4"><Path Data="M3,4 H14 V20 H3 Z M18,4 H29 V20 H18 Z M23,12 H9 M12,9 L9,12 L12,15" /><TextBlock Text="Right to left" TextAlignment="Center" TextWrapping="Wrap" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile" Classes.on="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.TopToBottom}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.TopToBottom}" AutomationProperties.Name="Top to Bottom">
+                                <StackPanel Spacing="4"><Path Data="M9,1 H23 V10 H9 Z M9,14 H23 V23 H9 Z M16,7 V17 M13,14 L16,17 L19,14" /><TextBlock Text="Top to bottom" TextAlignment="Center" TextWrapping="Wrap" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile" Classes.on="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.Webtoon}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.Webtoon}" AutomationProperties.Name="Long Strip">
+                                <StackPanel Spacing="4"><Path Data="M10,0 H22 V24 H10 Z M16,5 V18 M13,15 L16,18 L19,15" /><TextBlock Text="Long strip" TextAlignment="Center" TextWrapping="Wrap" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile" Classes.on="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.VerticalContinuous}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.VerticalContinuous}" AutomationProperties.Name="Longstrip gapped">
+                                <StackPanel Spacing="4"><Path Data="M10,0 H22 V7 H10 Z M10,9 H22 V16 H10 Z M10,18 H22 V24 H10 Z" /><TextBlock Text="Gapped strip" TextAlignment="Center" TextWrapping="Wrap" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile" Classes.on="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.HorizontalContinuous}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.HorizontalContinuous}" AutomationProperties.Name="Horizontal Long Strip">
+                                <StackPanel Spacing="4"><Path Data="M1,5 H10 V19 H1 Z M12,5 H21 V19 H12 Z M23,5 H31 V19 H23 Z M8,22 H24" /><TextBlock Text="Sideways" TextAlignment="Center" TextWrapping="Wrap" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile" Classes.on="{Binding EffectiveReadingMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReadingMode.HorizontalContinuousRightToLeft}}" Command="{Binding SetReadingModeCommand}" CommandParameter="{x:Static entities:ReadingMode.HorizontalContinuousRightToLeft}" AutomationProperties.Name="Horizontal Long Strip right to left">
+                                <StackPanel Spacing="4"><Path Data="M1,5 H10 V19 H1 Z M12,5 H21 V19 H12 Z M23,5 H31 V19 H23 Z M24,22 H8 M11,20 L8,22" /><TextBlock Text="Sideways RTL" TextAlignment="Center" TextWrapping="Wrap" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile" Classes.on="{Binding IsGuidedView}" Command="{Binding ToggleGuidedViewCommand}" IsVisible="{Binding !IsContinuousMode}" ToolTip.Tip="Step through the page panel by panel (G)" AutomationProperties.Name="Guided view">
+                                <StackPanel Spacing="4"><Path Data="M7,2 H25 V22 H7 Z M7,10 H25 M16,10 V22" /><TextBlock Text="Guided" TextAlignment="Center" /></StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection" IsVisible="{Binding IsContinuousMode}">
+                        <TextBlock Classes="readerHeader" Text="AUTO-SCROLL" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Scroll by itself (S)" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsAutoScrolling, Mode=OneWay}" Command="{Binding ToggleAutoScrollCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Auto-scroll" />
+                        </Grid>
+                        <TextBlock Classes="pbTextMeta" Text="{Binding AutoScrollSpeed, StringFormat='Speed: {0:F0} px/s'}" />
+                        <Slider Minimum="20" Maximum="300" Value="{Binding AutoScrollSpeed}" AutomationProperties.Name="Auto-scroll speed" />
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection" IsVisible="{Binding !IsContinuousMode}">
+                        <TextBlock Classes="readerHeader" Text="PAGE LAYOUT" />
+                        <Border Classes="segGroup" HorizontalAlignment="Stretch">
+                            <UniformGrid Rows="1" ColumnSpacing="2">
+                                <Button Classes="segItem" Classes.on="{Binding !IsDoublePageMode}" Content="Single page" HorizontalAlignment="Stretch" Command="{Binding SetSinglePageCommand}" />
+                                <Button Classes="segItem" Classes.on="{Binding IsDoublePageMode}" Content="Two-page spread" HorizontalAlignment="Stretch" Command="{Binding SetDoublePageCommand}" />
+                            </UniformGrid>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection" IsVisible="{Binding !IsContinuousMode}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerHeader" Text="FIT" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Apply to series" Command="{Binding ApplyFitModeToSeriesCommand}" ToolTip.Tip="Use this fit mode for every issue in the series that has no fit mode of its own" />
+                        </Grid>
+                        <WrapPanel>
+                            <Button Classes="readerTile narrow" Classes.on="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.Original}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Original}" AutomationProperties.Name="Original size">
+                                <StackPanel Spacing="4"><Path Data="M12,6 H20 V18 H12 Z" /><TextBlock Text="Original" TextAlignment="Center" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile narrow" Classes.on="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.Fit}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Fit}" AutomationProperties.Name="Fit page">
+                                <StackPanel Spacing="4"><Path Data="M8,1 H24 V23 H8 Z" /><TextBlock Text="Fit page" TextAlignment="Center" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile narrow" Classes.on="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.FitWidth}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitWidth}" AutomationProperties.Name="Fit width">
+                                <StackPanel Spacing="4"><Path Data="M2,5 H30 V19 H2 Z M6,12 H26" /><TextBlock Text="Width" TextAlignment="Center" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile narrow" Classes.on="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.FitHeight}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitHeight}" AutomationProperties.Name="Fit height">
+                                <StackPanel Spacing="4"><Path Data="M10,0 H22 V24 H10 Z M16,4 V20" /><TextBlock Text="Height" TextAlignment="Center" /></StackPanel>
+                            </Button>
+                            <Button Classes="readerTile narrow" Classes.on="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.BestFit}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.BestFit}" AutomationProperties.Name="Best fit">
+                                <StackPanel Spacing="4"><Path Data="M6,2 H26 V22 H6 Z M12,12 L15,15 L21,9" /><TextBlock Text="Best" TextAlignment="Center" /></StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerHeader" Text="{Binding ZoomLevel, StringFormat='ZOOM {0:P0}'}" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Reset" Command="{Binding ResetZoomCommand}" />
+                        </Grid>
+                        <Slider Minimum="-2" Maximum="2" SmallChange="0.01" LargeChange="0.25" Value="{Binding ZoomSlider}" AutomationProperties.Name="Zoom" />
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerHeader" Text="ROTATION" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Apply to series" Command="{Binding ApplyAutoRotateToSeriesCommand}" ToolTip.Tip="Use the current auto-rotate setting for every issue in the series that has none of its own" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="secondary sm" Command="{Binding RotateCounterClockwiseCommand}" ToolTip.Tip="{Binding RotateCounterClockwiseHint}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><fi:SymbolIcon Symbol="ArrowRotateCounterclockwise" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Left" /></StackPanel>
+                            </Button>
+                            <Button Classes="secondary sm" Command="{Binding RotateClockwiseCommand}" ToolTip.Tip="{Binding RotateClockwiseHint}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><fi:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Right" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Auto-rotate wide pages" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoRotate, Mode=OneWay}" Command="{Binding ToggleAutoRotateCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Auto-rotate wide pages" />
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <TextBlock Classes="readerHeader" Text="PAGE TURN" />
+                        <WrapPanel>
+                            <Button Classes="filterChip" Margin="0,0,4,4" Content="None" Classes.on="{Binding PageTransitionStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageTransitionStyle.None}}" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.None}" />
+                            <Button Classes="filterChip" Margin="0,0,4,4" Content="Slide" Classes.on="{Binding PageTransitionStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageTransitionStyle.Slide}}" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Slide}" />
+                            <Button Classes="filterChip" Margin="0,0,4,4" Content="Crossfade" Classes.on="{Binding PageTransitionStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageTransitionStyle.Crossfade}}" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Crossfade}" />
+                            <Button Classes="filterChip" Margin="0,0,4,4" Content="Vertical" Classes.on="{Binding PageTransitionStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageTransitionStyle.Vertical}}" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Vertical}" />
+                            <Button Classes="filterChip" Margin="0,0,4,4" Content="Book" Classes.on="{Binding PageTransitionStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageTransitionStyle.Book}}" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Book}" />
+                            <Button Classes="filterChip" Margin="0,0,4,4" Content="Curl" Classes.on="{Binding PageTransitionStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageTransitionStyle.Curl}}" Command="{Binding SetPageTransitionStyleCommand}" CommandParameter="{x:Static entities:PageTransitionStyle.Curl}" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <TextBlock Classes="readerHeader" Text="BEHIND THE PAGE" />
+                        <ItemsControl ItemsSource="{Binding BackgroundSwatches}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ReaderSwatch">
+                                    <Button Classes="readerSwatch" Classes.on="{Binding IsSelected}" ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                            Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).SetVisitBackgroundCommand}" CommandParameter="{Binding Value}">
+                                        <Border Background="{Binding Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Margin around the page" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsPageMarginOn, Mode=OneWay}" Command="{Binding TogglePageMarginCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Margin around the page" />
+                        </Grid>
+                        <Border Classes="segGroup" HorizontalAlignment="Stretch">
+                            <UniformGrid Rows="1" ColumnSpacing="2">
+                                <Button Classes="segItem" Content="No frame" HorizontalAlignment="Stretch" Classes.on="{Binding PageFrameStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReaderPageFrameStyle.None}}" Command="{Binding SetPageFrameCommand}" CommandParameter="{x:Static entities:ReaderPageFrameStyle.None}" />
+                                <Button Classes="segItem" Content="Paper edge" HorizontalAlignment="Stretch" Classes.on="{Binding PageFrameStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReaderPageFrameStyle.PaperEdge}}" Command="{Binding SetPageFrameCommand}" CommandParameter="{x:Static entities:ReaderPageFrameStyle.PaperEdge}" />
+                                <Button Classes="segItem" Content="Soft shadow" HorizontalAlignment="Stretch" Classes.on="{Binding PageFrameStyle, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ReaderPageFrameStyle.SoftShadow}}" Command="{Binding SetPageFrameCommand}" CommandParameter="{x:Static entities:ReaderPageFrameStyle.SoftShadow}" />
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock Classes="pbTextCaption" Text="For this visit. Save a profile to keep it." TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <TextBlock Classes="readerHeader" Text="ON SCREEN" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Reading stats chip (H)" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsSessionHudVisible, Mode=OneWay}" Command="{Binding ToggleSessionHudCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Reading stats chip" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Keep the toolbar visible" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsToolbarKept, Mode=OneWay}" Command="{Binding ToggleKeepToolbarCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Keep the toolbar visible" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !IsContinuousMode}">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Pin the thumbnail rail" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsRailOpen, Mode=OneWay}" Command="{Binding ToggleRailCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Pin the thumbnail rail" />
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer Grid.Row="1" IsVisible="{Binding IsImageTab}">
+                <StackPanel Margin="16,0,16,24">
+                    <StackPanel Classes="readerSection">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerHeader" Text="ADJUST" />
+                            <Button x:Name="CompareHoldButton" Grid.Column="1" Classes="ghost sm" Content="Hold to compare" ToolTip.Tip="Hold to see the page without adjustments" />
+                        </Grid>
+                        <TextBlock Classes="pbTextMeta" Text="{Binding Brightness, StringFormat='Brightness {0:F0}'}" />
+                        <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}" AutomationProperties.Name="Brightness" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding Contrast, StringFormat='Contrast {0:F0}'}" />
+                        <Slider Minimum="-100" Maximum="100" Value="{Binding Contrast}" AutomationProperties.Name="Contrast" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding Saturation, StringFormat='Saturation {0:F0}'}" />
+                        <Slider Minimum="-100" Maximum="100" Value="{Binding Saturation}" AutomationProperties.Name="Saturation" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding Gamma, StringFormat='Gamma {0:F0}'}" />
+                        <Slider Minimum="-100" Maximum="100" Value="{Binding Gamma}" AutomationProperties.Name="Gamma" />
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <TextBlock Classes="readerHeader" Text="{Binding Sharpen, StringFormat='SHARPEN {0}'}" />
+                        <Slider Minimum="0" Maximum="3" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Sharpen}" AutomationProperties.Name="Sharpen" />
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <TextBlock Classes="readerHeader" Text="FIXES" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Auto levels (washed-out scans)" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoLevels, Mode=OneWay}" Command="{Binding ToggleAutoLevelsCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Auto levels" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Warm tint (W)" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsWarmOn, Mode=OneWay}" Command="{Binding ToggleWarmShiftCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Warm tint" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerLabel" Text="Trim scan borders (this visit)" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoCrop, Mode=OneWay}" Command="{Binding ToggleAutoCropCommand}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="Trim scan borders" />
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection" IsVisible="{Binding !IsContinuousMode}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerHeader" Text="AUTO-CROP THIS PAGE" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Show crop" Command="{Binding ShowCropCommand}" />
+                        </Grid>
+                        <Border Classes="segGroup" HorizontalAlignment="Stretch">
+                            <UniformGrid Rows="1" ColumnSpacing="2">
+                                <Button Classes="segItem" Content="Automatic" HorizontalAlignment="Stretch" Classes.on="{Binding CurrentPageCropMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageCropMode.Auto}}" Command="{Binding SetCurrentPageCropAutoCommand}" />
+                                <Button Classes="segItem" Content="Never" HorizontalAlignment="Stretch" Classes.on="{Binding CurrentPageCropMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageCropMode.Never}}" Command="{Binding SetCurrentPageCropNeverCommand}" />
+                                <Button Classes="segItem" Content="Always" HorizontalAlignment="Stretch" Classes.on="{Binding CurrentPageCropMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:PageCropMode.Always}}" Command="{Binding SetCurrentPageCropAlwaysCommand}" />
+                            </UniformGrid>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection" Orientation="Horizontal">
+                        <Button Classes="secondary sm" Content="Reset to defaults" Command="{Binding ResetAdjustmentCommand}" />
+                        <Button Classes="secondary sm" Content="Report bad page…" Command="{Binding ReportBadPageCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer Grid.Row="1" IsVisible="{Binding IsNotesTab}">
+                <StackPanel Margin="16,0,16,24">
+                    <StackPanel Classes="readerSection">
+                        <TextBlock Classes="readerHeader" Text="{Binding CounterCurrentPage, StringFormat='NOTE ON PAGE {0}'}" />
+                        <TextBox x:Name="NoteBox" Text="{Binding NoteDraft}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="2000" MinHeight="64" MaxHeight="140"
+                                 PlaceholderText="A note for this page" AutomationProperties.Name="Note for this page" />
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                            <Button Grid.Column="0" Classes="primary sm" Content="Save note" Command="{Binding SaveNoteCommand}" />
+                            <Button Grid.Column="1" Classes="secondary sm" Content="Delete" Command="{Binding DeleteNoteCommand}" IsVisible="{Binding HasCurrentNote}" />
+                            <Button Grid.Column="3" Classes="secondary sm" Classes.active="{Binding IsClipMode}" Command="{Binding ToggleClipModeCommand}" ToolTip.Tip="Drag a rectangle over the page to keep it as a picture (Ctrl+Shift+C)">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><fi:SymbolIcon Symbol="Crop" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Clip a region" /></StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="readerHeader" Text="NOTES AND CLIPS" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Export…" Command="{Binding ExportNotesCommand}" IsVisible="{Binding HasNoteItems}" />
+                        </Grid>
+                        <TextBlock Classes="pbTextMeta" Text="Nothing yet" IsVisible="{Binding !HasNoteItems}" />
+                        <ItemsControl ItemsSource="{Binding NoteItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NoteListItem">
+                                    <Border Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
+                                            CornerRadius="{DynamicResource PbRadius}" Padding="8" Margin="0,0,0,8">
+                                        <StackPanel Spacing="4">
+                                            <Button Classes="menuRow" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).GoToNoteItemCommand}" CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding PageLabel}" FontWeight="SemiBold" />
+                                                    <TextBlock Classes="pbTextCaption" Text="{Binding KindLabel}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Image Source="{Binding Thumbnail}" IsVisible="{Binding IsClip}" MaxHeight="96" Stretch="Uniform" />
+                                            <TextBlock Classes="pbTextMeta" Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource PbTextBrush}" IsVisible="{Binding !IsClip}" />
+                                            <TextBox Text="{Binding Text}" IsVisible="{Binding IsClip}" PlaceholderText="Caption" MaxLength="200" LostFocus="OnClipCaptionLostFocus" AutomationProperties.Name="Clip caption" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsClip}">
+                                                <Button Classes="secondary sm" Content="Copy" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).CopyClipCommand}" CommandParameter="{Binding}" />
+                                                <Button Classes="secondary sm" Content="Save…" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).SaveClipCommand}" CommandParameter="{Binding}" />
+                                                <Button Classes="secondary sm" Content="Delete" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).DeleteClipCommand}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                            <TextBlock Grid.Column="0" Classes="readerHeader" Text="BOOKMARKS" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Previous" Command="{Binding PreviousBookmarkCommand}" ToolTip.Tip="{Binding PreviousBookmarkHint}" IsVisible="{Binding Bookmarks.Count}" />
+                            <Button Grid.Column="2" Classes="ghost sm" Content="Next" Command="{Binding NextBookmarkCommand}" ToolTip.Tip="{Binding NextBookmarkHint}" IsVisible="{Binding Bookmarks.Count}" />
+                        </Grid>
+                        <TextBlock Classes="pbTextMeta" Text="No bookmarks yet" IsVisible="{Binding !Bookmarks.Count}" />
+                        <ItemsControl ItemsSource="{Binding Bookmarks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:IssueBookmarkSummary">
+                                    <Panel Margin="0,0,0,4">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding !IsEditing}">
+                                            <Button Grid.Column="0" Classes="menuRow" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).GoToBookmarkCommand}" CommandParameter="{Binding}" Content="{Binding Label}" />
+                                            <Button Grid.Column="1" Classes="iconButton sm" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).BeginRenameBookmarkCommand}" CommandParameter="{Binding}" ToolTip.Tip="Rename bookmark" AutomationProperties.Name="Rename bookmark">
+                                                <fi:SymbolIcon Symbol="Edit" FontSize="{StaticResource PbIconSizeXs}" />
+                                            </Button>
+                                            <Button Grid.Column="2" Classes="iconButton sm" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).DeleteBookmarkCommand}" CommandParameter="{Binding}" ToolTip.Tip="Remove bookmark" AutomationProperties.Name="Remove bookmark">
+                                                <fi:SymbolIcon Symbol="Delete" FontSize="{StaticResource PbIconSizeXs}" />
+                                            </Button>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsVisible="{Binding IsEditing}">
+                                            <TextBox Grid.Column="0" Text="{Binding EditText}" AutomationProperties.Name="Bookmark name" />
+                                            <Button Grid.Column="1" Classes="iconButton" Command="{Binding $parent[UserControl].((vm:ReaderScreenViewModel)DataContext).CommitRenameBookmarkCommand}" CommandParameter="{Binding}" ToolTip.Tip="Save name" AutomationProperties.Name="Save name">
+                                                <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" />
+                                            </Button>
+                                        </Grid>
+                                    </Panel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel Classes="readerSection">
+                        <TextBlock Classes="readerHeader" Text="REFERENCE" />
+                        <Button Classes="secondary sm" Classes.active="{Binding HasPin}" Command="{Binding PinCurrentPageCommand}" HorizontalAlignment="Left" ToolTip.Tip="Keep this page as a small reference while you read on (Shift+P)">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><fi:SymbolIcon Symbol="Pin" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Pin this page" /></StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid Grid.Row="1" RowDefinitions="*,Auto" IsVisible="{Binding IsInfoTab}">
+                <ScrollViewer Grid.Row="0">
+                    <StackPanel Margin="16,0,16,16">
+                        <StackPanel Classes="readerSection">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border Grid.Column="0" Width="88" Height="132" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}" VerticalAlignment="Bottom">
+                                    <Image Source="{Binding LoadedCoverImage}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="4">
+                                    <TextBlock Classes="pbTextTitle" Text="{Binding Info.Model.SeriesLine}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="pbTextBody" Text="{Binding Info.Model.Title}" TextWrapping="Wrap" IsVisible="{Binding Info.Model.Title, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding Info.Model.PublisherLine}" TextWrapping="Wrap" IsVisible="{Binding Info.Model.PublisherLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding Info.Model.RatingLine}" TextWrapping="Wrap" IsVisible="{Binding Info.Model.RatingLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Classes="readerStar" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" AutomationProperties.Name="Rate 1 star"><fi:SymbolIcon Symbol="Star" /></Button>
+                                        <Button Classes="readerStar" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" AutomationProperties.Name="Rate 2 stars"><fi:SymbolIcon Symbol="Star" /></Button>
+                                        <Button Classes="readerStar" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" AutomationProperties.Name="Rate 3 stars"><fi:SymbolIcon Symbol="Star" /></Button>
+                                        <Button Classes="readerStar" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" AutomationProperties.Name="Rate 4 stars"><fi:SymbolIcon Symbol="Star" /></Button>
+                                        <Button Classes="readerStar" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" AutomationProperties.Name="Rate 5 stars"><fi:SymbolIcon Symbol="Star" /></Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Classes="readerSection" IsVisible="{Binding Info.Model.ContextLine, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Classes="readerHeader" Text="READING ORDER" />
+                            <TextBlock Classes="pbTextBody" Text="{Binding Info.Model.ContextLine}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Classes="secondary sm" Content="Previous" Command="{Binding ContextStripPreviousCommand}" />
+                                <Button Classes="secondary sm" Content="Next" Command="{Binding ContextStripNextCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Classes="pbTextMeta" Margin="0,8,0,0" Text="{Binding Info.Model.StoryArc, StringFormat='Story arc: {0}'}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Info.Model.StoryArc, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+
+                        <StackPanel Classes="readerSection" IsVisible="{Binding Info.Model.HasSummary}">
+                            <TextBlock Classes="readerHeader" Text="SUMMARY" />
+                            <Button Classes="secondary sm" Content="Show summary (may spoil)" HorizontalAlignment="Left" Command="{Binding Info.ShowSummaryCommand}" IsVisible="{Binding Info.IsSummaryCollapsed}" />
+                            <TextBlock Classes="pbTextBody" Text="{Binding Info.Model.Summary}" TextWrapping="Wrap" IsVisible="{Binding Info.IsSummaryExpanded}" />
+                        </StackPanel>
+
+                        <StackPanel Classes="readerSection" IsVisible="{Binding Info.Model.HasCredits}">
+                            <TextBlock Classes="readerHeader" Text="CREDITS" />
+                            <ItemsControl ItemsSource="{Binding Info.CreditLinks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ReaderCreditLinks">
+                                        <StackPanel Spacing="4" Margin="0,0,0,8">
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Role}" />
+                                            <ItemsControl ItemsSource="{Binding People}" ItemTemplate="{StaticResource EntityChip}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel Classes="readerSection" IsVisible="{Binding Info.Model.HasCharacters}">
+                            <TextBlock Classes="readerHeader" Text="CHARACTERS" />
+                            <ItemsControl ItemsSource="{Binding Info.CharacterLinks}" ItemTemplate="{StaticResource EntityChip}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Classes="readerSection" IsVisible="{Binding Info.Model.HasTeams}">
+                            <TextBlock Classes="readerHeader" Text="TEAMS" />
+                            <ItemsControl ItemsSource="{Binding Info.TeamLinks}" ItemTemplate="{StaticResource EntityChip}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Classes="readerSection" IsVisible="{Binding Info.Model.HasLocations}">
+                            <TextBlock Classes="readerHeader" Text="LOCATIONS" />
+                            <ItemsControl ItemsSource="{Binding Info.LocationLinks}" ItemTemplate="{StaticResource EntityChip}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Classes="readerSection" IsVisible="{Binding Info.Model.HasGenres}">
+                            <TextBlock Classes="readerHeader" Text="GENRES" />
+                            <ItemsControl ItemsSource="{Binding Info.Model.Genres}" ItemTemplate="{StaticResource PlainChip}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Classes="readerSection" IsVisible="{Binding Info.Model.HasTags}">
+                            <TextBlock Classes="readerHeader" Text="TAGS" />
+                            <ItemsControl ItemsSource="{Binding Info.Model.Tags}" ItemTemplate="{StaticResource PlainChip}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+                <Border Grid.Row="1" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="16,12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="secondary sm" Content="Open details" Command="{Binding OpenInfoDetailsCommand}" />
+                        <Button Classes="secondary sm" Content="Edit properties" Command="{Binding EditInfoPropertiesCommand}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

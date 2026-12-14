@@ -192,7 +192,7 @@ public static class WantedService
 
         foreach (var watched in followed)
         {
-            foreach (var issue in GetMissing(context, watched).Where(c => c.StoreDate is DateTime d && d.Date >= today.Date))
+            foreach (var issue in GetMissing(context, watched).Where(c => c.StoreDate is DateTime d && d.Date >= today.Date && FollowRules.Allows(watched, c.IssueNumber)))
             {
                 Request(context, watched, issue);
                 requested++;
@@ -202,41 +202,65 @@ public static class WantedService
         return requested;
     }
 
-    public static IReadOnlyList<WantedIssue> CloseOwned(PaperbunkrDbContext context)
+    public static IReadOnlyList<WantedIssue> CloseOwned(PaperbunkrDbContext context) => CloseOwnedDetailed(context).InFlight;
+
+    public sealed record OwnedCloseResult(IReadOnlyList<WantedIssue> Closed, IReadOnlyList<WantedIssue> InFlight);
+
+    public static OwnedCloseResult CloseOwnedDetailed(PaperbunkrDbContext context)
     {
         var open = context.WantedIssues.Include(w => w.WatchedSeries)
             .Where(w => w.Status == WantedIssueStatus.Wanted || w.Status == WantedIssueStatus.Snatched
-                || w.Status == WantedIssueStatus.Downloading || w.Status == WantedIssueStatus.Failed)
+                || w.Status == WantedIssueStatus.Downloading || w.Status == WantedIssueStatus.Failed
+                || w.Status == WantedIssueStatus.Ignored)
             .ToList();
-
-        var inFlight = new List<WantedIssue>();
-        foreach (var group in open.Where(w => w.WatchedSeries?.SeriesId != null).GroupBy(w => w.WatchedSeries!.SeriesId!.Value))
+        if (open.Count == 0)
         {
-            var owned = context.Issues.Where(i => i.SeriesId == group.Key && !i.IsPlaceholder && !i.FileIsMissing).ToList();
-            foreach (var wanted in group)
+            return new OwnedCloseResult(Array.Empty<WantedIssue>(), Array.Empty<WantedIssue>());
+        }
+
+        var matcher = new LibraryMatcher(context);
+        var seriesByWatched = new Dictionary<int, int?>();
+        var closed = new List<WantedIssue>();
+        var inFlight = new List<WantedIssue>();
+        foreach (var wanted in open)
+        {
+            int? match = matcher.OwnedIssueByExternalId(wanted.Provider, wanted.ExternalIssueId);
+            if (match is null && wanted.WatchedSeries is { } watched)
             {
-                var match = owned.FirstOrDefault(i => IssueNumbers.Equal(i.Number, wanted.IssueNumber));
-                if (match is null)
+                if (!seriesByWatched.TryGetValue(watched.Id, out int? localSeries))
                 {
-                    continue;
+                    localSeries = matcher.ResolveSeries(watched.Provider, watched.ExternalVolumeId, watched.Name, watched.StartYear, watched.SeriesId);
+                    seriesByWatched[watched.Id] = localSeries;
+                    if (localSeries is int link && watched.SeriesId != link)
+                    {
+                        watched.SeriesId = link;
+                    }
                 }
 
-                bool wasInFlight = wanted.Status is WantedIssueStatus.Snatched or WantedIssueStatus.Downloading;
-                wanted.Status = WantedIssueStatus.Imported;
-                wanted.IssueId = match.Id;
-                wanted.ImportedAt ??= DateTime.UtcNow;
-                wanted.DownloadProgress = null;
-                wanted.FailureReason = null;
-                context.ReleaseCandidates.RemoveRange(context.ReleaseCandidates.Where(c => c.WantedIssueId == wanted.Id));
-                if (wasInFlight && wanted.TorrentHash is not null)
-                {
-                    inFlight.Add(wanted);
-                }
+                match = localSeries is int seriesId ? matcher.OwnedIssueInSeries(seriesId, wanted.IssueNumber) : null;
+            }
+
+            if (match is not int issueId)
+            {
+                continue;
+            }
+
+            bool wasInFlight = wanted.Status is WantedIssueStatus.Snatched or WantedIssueStatus.Downloading;
+            wanted.Status = WantedIssueStatus.Imported;
+            wanted.IssueId = issueId;
+            wanted.ImportedAt ??= DateTime.UtcNow;
+            wanted.DownloadProgress = null;
+            wanted.FailureReason = null;
+            context.ReleaseCandidates.RemoveRange(context.ReleaseCandidates.Where(c => c.WantedIssueId == wanted.Id));
+            closed.Add(wanted);
+            if (wasInFlight && wanted.TorrentHash is not null)
+            {
+                inFlight.Add(wanted);
             }
         }
 
         context.SaveChanges();
-        return inFlight;
+        return new OwnedCloseResult(closed, inFlight);
     }
 
     public static IQueryable<WantedIssue> Upcoming(PaperbunkrDbContext context, DateTime today) =>

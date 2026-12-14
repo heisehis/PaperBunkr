@@ -86,6 +86,14 @@ public partial class ReadingListItemRowViewModel : ViewModelBase, Models.ISelect
         }
     }
 
+    public string Summary => Item.Issue?.Summary ?? string.Empty;
+
+    public bool HasSummary => !string.IsNullOrWhiteSpace(Summary);
+
+    public string PageLabel => Item.Issue is { PageCount: > 0 } issue ? $"{issue.PageCount} pages" : string.Empty;
+
+    public string ReadToggleLabel => IsRead ? "Mark unread" : "Mark read";
+
     public bool IsRead => Item.Issue?.HasBeenRead() == true;
 
     public bool IsInProgress => Item.Issue?.IsInProgress() == true;

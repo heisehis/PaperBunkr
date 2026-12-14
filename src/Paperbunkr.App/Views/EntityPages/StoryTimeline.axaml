@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:ep="using:Paperbunkr.App.ViewModels.EntityPages"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             x:Class="Paperbunkr.App.Views.EntityPages.StoryTimeline"
+             x:Name="ThisControl">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
+    </UserControl.Styles>
+    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="Years" ItemsSource="{Binding #ThisControl.Items}" AutomationProperties.Name="Story timeline" Margin="0,4,0,12">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="ep:TimelineYear">
+                    <Grid RowDefinitions="156,Auto,Auto" MinWidth="64">
+                        <StackPanel Classes="yearCovers" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="4,0,16,0">
+                            <ItemsControl ItemsSource="{Binding Covers}">
+                                <ItemsControl.Styles>
+                                    <Style Selector="ContentPresenter" x:DataType="ep:TimelineCover">
+                                        <Setter Property="ZIndex" Value="{Binding Layer}" />
+                                    </Style>
+                                </ItemsControl.Styles>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Classes="yearFan" Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="ep:TimelineCover">
+                                        <Button Classes="timelineCover" Classes.next="{Binding IsNext}" Command="{Binding OpenCommand}"
+                                                AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Title}">
+                                            <Panel Width="96" Height="144">
+                                                <Border Classes="timelineArt">
+                                                    <Panel>
+                                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                                        <Border Classes="timelineDim" IsVisible="{Binding IsRead}" />
+                                                    </Panel>
+                                                </Border>
+                                                <Border Classes="readTick" IsVisible="{Binding IsRead}">
+                                                    <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" />
+                                                </Border>
+                                                <Border Classes="nextTag" IsVisible="{Binding IsNext}">
+                                                    <TextBlock Classes="nextTagText" Text="UP NEXT" />
+                                                </Border>
+                                                <Border Classes="timelineProgress" IsVisible="{Binding IsPartial}">
+                                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" MinHeight="0" MinWidth="0" Height="4" />
+                                                </Border>
+                                            </Panel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Classes="timelineMissing" Command="{Binding MissingCommand}" IsVisible="{Binding HasMissing}"
+                                    ToolTip.Tip="{Binding MissingTip}" AutomationProperties.Name="{Binding Missing, StringFormat='{}{0} issues not on your shelf'}" Margin="8,0,0,0">
+                                <Panel Width="72" Height="144">
+                                    <Rectangle Classes="missingSlot" />
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
+                                        <TextBlock Classes="pbTextHeading" Text="{Binding Missing, StringFormat='+{0}'}" HorizontalAlignment="Center" />
+                                        <TextBlock Classes="pbTextOverline" Text="MISSING" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Panel>
+                            </Button>
+                        </StackPanel>
+                        <Panel Grid.Row="1" Margin="0,8,0,0">
+                            <Border Classes="railLine" Classes.gap="{Binding IsGap}" />
+                            <Border Classes="railMark" IsVisible="{Binding !IsGap}" />
+                        </Panel>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,4,16,0">
+                            <TextBlock Classes="pbTextTitle" Text="{Binding Label}" IsVisible="{Binding !IsGap}" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding ReadLabel}" VerticalAlignment="Center" IsVisible="{Binding !IsGap}" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding GapLabel}" IsVisible="{Binding IsGap}" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>

@@ -96,6 +96,37 @@ public static class ComicFormatHints
             : -15;
     }
 
+    public static ScoreReason? AgreementReason(ComicFormatKind book, string? candidateName)
+    {
+        double points = Agreement(book, candidateName);
+        if (points == 0)
+        {
+            return null;
+        }
+
+        var candidate = FromText(candidateName);
+        string text = points > 0
+            ? $"Same format ({PlainName(book)})"
+            : points == -5
+                ? "Single-issue run for a collected edition"
+                : $"Different format: {PlainName(candidate)} vs this book's {PlainName(book)}";
+        return new ScoreReason(ScoreReasonKind.Format, points, text);
+    }
+
+    public static string PlainName(ComicFormatKind kind) => kind switch
+    {
+        ComicFormatKind.Regular => "single issues",
+        ComicFormatKind.Annual => "annual",
+        ComicFormatKind.TradePaperback => "trade paperback",
+        ComicFormatKind.Hardcover => "hardcover",
+        ComicFormatKind.Omnibus => "omnibus",
+        ComicFormatKind.OneShot => "one-shot",
+        ComicFormatKind.GraphicNovel => "graphic novel",
+        ComicFormatKind.Special => "special",
+        ComicFormatKind.FreeComicBookDay => "Free Comic Book Day",
+        _ => kind.ToString(),
+    };
+
     public static string CleanQuery(string seriesName)
     {
         string cleaned = seriesName.Replace('_', ' ');

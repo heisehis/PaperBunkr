@@ -290,6 +290,273 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         Assert.Equal(1, context.ComicVineMatchMemories.Count(m => m.Provider == ComicProvider.Metron));
     }
 
+    private static ComicVineVolumeSearchResult Run(int id, string name, int startYear, int count) =>
+        new(id, name, startYear.ToString(System.Globalization.CultureInfo.InvariantCulture), "Marvel", count, null);
+
+    private sealed class ListSource(params ComicVineVolumeSearchResult[] volumes) : IScrapeComicVine
+    {
+        public Task<IReadOnlyList<ComicVineVolumeSearchResult>> SearchVolumesAsync(string query, int page = 1, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ComicVineVolumeSearchResult>>(page > 1 ? Array.Empty<ComicVineVolumeSearchResult>() : volumes);
+
+        public Task<ComicVineVolumeDetails?> GetVolumeDetailsAsync(int volumeId, CancellationToken cancellationToken = default) => Task.FromResult<ComicVineVolumeDetails?>(null);
+
+        public Task<IReadOnlyList<ComicVineIssueSummary>> SearchIssuesAsync(int volumeId, int page = 1, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ComicVineIssueSummary>>(Array.Empty<ComicVineIssueSummary>());
+
+        public Dictionary<int, string> IssueTitles { get; } = new();
+
+        public Task<ComicVineIssueDetails?> GetIssueDetailsAsync(int issueId, CancellationToken cancellationToken = default)
+        {
+            var none = new ComicVineDatePart(null, null, null);
+            return Task.FromResult(IssueTitles.TryGetValue(issueId, out string? title)
+                ? new ComicVineIssueDetails(issueId, volumes[0].Id, volumes[0].Name, "3", title, null, none, none, null,
+                    Array.Empty<ComicVineIdName>(), Array.Empty<ComicVineIdName>(), Array.Empty<ComicVineIdName>(), Array.Empty<ComicVineIdName>(), Array.Empty<ComicVineCredit>())
+                : null);
+        }
+    }
+
+    [Fact]
+    public async Task Pausing_holds_the_next_book_until_resumed_and_each_outcome_is_reported_as_it_happens()
+    {
+        var first = MakeIssue();
+        var second = new Issue { Id = 2, SeriesId = 1, Number = "4", FilePath = "book2.cbz" };
+        Seed(first);
+        Seed(second);
+        second.Series = first.Series;
+        var orchestrator = new ScrapeOrchestrator(new ListSource(Run(10, "Batman", 2018, 66)), new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings());
+        var reported = new List<ScrapeBookOutcome>();
+        orchestrator.OutcomeRecorded = reported.Add;
+        int started = 0;
+
+        var run = orchestrator.ScrapeAsync(new[] { first, second }, isInteractive: false, interactiveReview: null, CreateDbContext,
+            onProgress: (_, _, index, _, _) =>
+            {
+                started = index;
+                if (index == 1)
+                {
+                    orchestrator.Pause();
+                }
+            });
+        await Task.Delay(300);
+
+        Assert.True(orchestrator.IsPaused);
+        Assert.Equal(1, started);
+        Assert.False(run.IsCompleted);
+        Assert.Single(reported);
+
+        orchestrator.Resume();
+        var result = await run;
+
+        Assert.False(orchestrator.IsPaused);
+        Assert.Equal(2, started);
+        Assert.Equal(result.Outcomes, reported);
+    }
+
+    [Fact]
+    public async Task Choosing_a_run_and_its_issue_applies_that_issue_without_the_issue_dialog()
+    {
+        var issue = MakeIssue();
+        Seed(issue);
+        var source = new ListSource(Run(10, "Batman", 2018, 66));
+        source.IssueTitles[555] = "The Beginning";
+        var orchestrator = new ScrapeOrchestrator(source, new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings { ConfirmIssueMatch = true });
+        bool issueDialogShown = false;
+
+        var result = await orchestrator.ScrapeWithMatchAsync(
+            new[] { issue }, isInteractive: true,
+            (_, _, candidates, _, _) => Task.FromResult<MatchChoice?>(new MatchChoice(candidates[0].Volume, new ComicVineIssueSummary(555, "3", "The Beginning", null))),
+            CreateDbContext,
+            interactiveIssueReview: (_, _, _, _, _) => { issueDialogShown = true; return Task.FromResult(ComicVineIssueReviewResult.Skipped); });
+
+        Assert.Equal(1, result.Applied);
+        Assert.False(issueDialogShown);
+        using PaperbunkrDbContext context = CreateDbContext();
+        Assert.Equal("The Beginning", context.Issues.Single(i => i.Id == issue.Id).Title);
+    }
+
+    [Fact]
+    public async Task An_unticked_field_is_left_as_it_was_when_the_previewed_match_is_applied()
+    {
+        var issue = MakeIssue();
+        issue.Title = "My own title";
+        Seed(issue);
+        var source = new ListSource(Run(10, "Batman", 2018, 66));
+        source.IssueTitles[555] = "The Beginning";
+        var orchestrator = new ScrapeOrchestrator(source, new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings()) { DryRun = true };
+
+        await orchestrator.ScrapeWithMatchAsync(
+            new[] { issue }, isInteractive: true,
+            (_, _, candidates, _, _) => Task.FromResult<MatchChoice?>(new MatchChoice(candidates[0].Volume, new ComicVineIssueSummary(555, "3", "The Beginning", null))),
+            CreateDbContext);
+
+        var proposal = Assert.Single(orchestrator.Proposals);
+        Assert.Contains(proposal.Changes, c => c.Field == "Title" && c.After == "The Beginning");
+        Assert.Contains(proposal.Changes, c => c.Field == "Source");
+        using (var untouched = CreateDbContext())
+        {
+            Assert.Equal("My own title", untouched.Issues.Single(i => i.Id == issue.Id).Title);
+        }
+
+        var applied = await orchestrator.ApplyProposalsAsync(orchestrator.Proposals, CreateDbContext,
+            new Dictionary<int, IReadOnlySet<string>> { [issue.Id] = new HashSet<string> { "Title" } });
+
+        Assert.Equal(new[] { issue.Id }, applied);
+        using var context = CreateDbContext();
+        var saved = context.Issues.Single(i => i.Id == issue.Id);
+        Assert.Equal("My own title", saved.Title);
+        Assert.Equal(ComicProvider.ComicVine, saved.MetadataSource);
+    }
+
+    [Fact]
+    public async Task Corrected_number_and_year_rescore_the_search_and_are_saved_to_the_book()
+    {
+        var issue = new Issue { Id = 1, SeriesId = 1, Series = new Series { Id = 1, Name = "Batman" }, Number = "2025", Year = 2026, FilePath = "Batman #01.cbz" };
+        Seed(issue);
+        var orchestrator = new ScrapeOrchestrator(new ListSource(Run(10, "Batman", 2027, 3)), new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings { ConfirmIssueMatch = false });
+        RankedSearch? first = null;
+        RankedSearch? corrected = null;
+
+        await orchestrator.ScrapeWithMatchAsync(
+            new[] { issue }, isInteractive: true,
+            async (_, name, candidates, search, ct) =>
+            {
+                first = candidates;
+                corrected = await search(name, ct, new BookFacts("1", 2027));
+                return new MatchChoice(corrected[0].Volume, null, new BookFacts("1", 2027));
+            },
+            CreateDbContext);
+
+        Assert.True(first![0].Match.IsUnlikely);
+        Assert.Equal("Batman #1", corrected!.BookLabel);
+        Assert.Equal(2027, corrected.ScoredYear);
+        Assert.False(corrected[0].Match.IsUnlikely);
+        using PaperbunkrDbContext context = CreateDbContext();
+        var saved = context.Issues.Single(i => i.Id == 1);
+        Assert.Equal("1", saved.Number);
+        Assert.Equal(2027, saved.Year);
+    }
+
+    [Fact]
+    public void The_match_screens_grouping_and_columns_are_remembered()
+    {
+        using (var context = CreateDbContext())
+        {
+            new ScrapeSettings { MatchGroupMode = MatchGroupMode.Likely, MatchColumns = ["Series", "Status", "Match"] }.Save(context);
+        }
+
+        using var reload = CreateDbContext();
+        var loaded = ScrapeSettings.Load(reload);
+        Assert.Equal(MatchGroupMode.Likely, loaded.MatchGroupMode);
+        Assert.Equal(new[] { "Series", "Status", "Match" }, loaded.MatchColumns);
+    }
+
+    [Fact]
+    public async Task A_year_typed_into_the_review_search_is_used_to_rank_the_results()
+    {
+        int currentYear = DateTime.UtcNow.Year;
+        var issue = new Issue { Id = 1, SeriesId = 1, Series = new Series { Id = 1, Name = "Avengers" }, Number = "1", Year = currentYear - 2, FilePath = "Avengers #01.cbz" };
+        Seed(issue);
+        var orchestrator = new ScrapeOrchestrator(
+            new ListSource(Run(10, "Avengers", currentYear - 5, 36), Run(20, "Avengers", currentYear, 3)),
+            new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings());
+        RankedSearch? first = null;
+        RankedSearch? afterTypedYear = null;
+
+        await orchestrator.ScrapeAsync(
+            new[] { issue }, isInteractive: true,
+            async (_, _, candidates, search, ct) =>
+            {
+                first = candidates;
+                afterTypedYear = await search($"Avengers ({currentYear})", ct);
+                return null;
+            },
+            CreateDbContext);
+
+        Assert.Equal(10, first![0].Volume.Id);
+        Assert.Equal(currentYear - 2, first.ScoredYear);
+        Assert.Equal("Avengers #1", first.BookLabel);
+        Assert.True(first.Single(c => c.Volume.Id == 20).Match.IsUnlikely);
+        Assert.Equal(20, afterTypedYear![0].Volume.Id);
+        Assert.Equal(currentYear, afterTypedYear.ScoredYear);
+    }
+
+    [Fact]
+    public async Task A_filename_proposal_from_an_older_name_of_the_file_is_ignored()
+    {
+        var issue = new Issue { Id = 1, SeriesId = 1, Series = new Series { Id = 1, Name = "Batman" }, FilePath = @"D:\Comics\Batman (2027)\Batman #01 - Men of Vision.cbz" };
+        Seed(issue);
+        using (var context = CreateDbContext())
+        {
+            context.MetadataProposals.AddRange(
+                new MetadataProposal { IssueId = 1, Field = MetadataProposalField.Number, ProposedValue = "2025", Status = MetadataProposalStatus.Accepted, Source = MetadataProposalSource.FilenameParser },
+                new MetadataProposal { IssueId = 1, Field = MetadataProposalField.Year, ProposedValue = "2026", Status = MetadataProposalStatus.Accepted, Source = MetadataProposalSource.FilenameParser });
+            context.SaveChanges();
+        }
+
+        var orchestrator = new ScrapeOrchestrator(new ListSource(Run(10, "Batman", 2027, 3)), new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings());
+        RankedSearch? offered = null;
+
+        await orchestrator.ScrapeAsync(
+            new[] { issue }, isInteractive: true,
+            (_, _, candidates, _, _) => { offered = candidates; return Task.FromResult<ComicVineVolumeSearchResult?>(null); },
+            CreateDbContext);
+
+        Assert.Equal("Batman #1", offered!.BookLabel);
+        Assert.Equal(2026, offered.ScoredYear);
+        Assert.False(offered[0].Match.IsUnlikely);
+    }
+
+    [Fact]
+    public async Task A_collected_edition_carries_a_format_reason()
+    {
+        var issue = new Issue { Id = 1, SeriesId = 1, Series = new Series { Id = 1, Name = "Avengers" }, Number = "1", FilePath = "Avengers TPB #01.cbz" };
+        Seed(issue);
+        var orchestrator = new ScrapeOrchestrator(
+            new ListSource(Run(10, "Avengers", 2018, 66), Run(11, "Avengers TPB", 2018, 8)),
+            new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings());
+        RankedSearch? offered = null;
+
+        await orchestrator.ScrapeAsync(
+            new[] { issue }, isInteractive: true,
+            (_, _, candidates, _, _) => { offered = candidates; return Task.FromResult<ComicVineVolumeSearchResult?>(null); },
+            CreateDbContext);
+
+        var collected = offered!.Single(c => c.Volume.Id == 11).Match.Reasons.Single(r => r.Kind == ScoreReasonKind.Format);
+        var singles = offered.Single(c => c.Volume.Id == 10).Match.Reasons.Single(r => r.Kind == ScoreReasonKind.Format);
+        Assert.Equal(15, collected.Points);
+        Assert.Equal(-5, singles.Points);
+        Assert.Equal(offered.Single(c => c.Volume.Id == 11).Match.Reasons.Sum(r => r.Points), offered.Single(c => c.Volume.Id == 11).Score);
+    }
+
+    [Fact]
+    public async Task The_result_cap_keeps_an_exact_title_that_scored_below_it_at_the_end_of_the_list()
+    {
+        int currentYear = DateTime.UtcNow.Year;
+        var issue = new Issue { Id = 1, SeriesId = 1, Series = new Series { Id = 1, Name = "Avengers" }, Number = "1", Year = currentYear - 3, FilePath = "Avengers #01.cbz" };
+        Seed(issue);
+        var orchestrator = new ScrapeOrchestrator(
+            new ListSource(
+                Run(10, "Avengers Academy", currentYear - 10, 39),
+                Run(11, "Avengers World", currentYear - 10, 21),
+                Run(12, "Avengers Arena", currentYear - 10, 18),
+                Run(20, "Avengers", currentYear, 3)),
+            new ComicVineMatchMemory(CreateDbContext), new ScrapeSettings { MaxSearchResults = 2 });
+        IReadOnlyList<int>? offered = null;
+
+        await orchestrator.ScrapeAsync(
+            new[] { issue }, isInteractive: true,
+            (_, _, candidates, _, _) =>
+            {
+                offered = candidates.Select(c => c.Volume.Id).ToList();
+                return Task.FromResult<ComicVineVolumeSearchResult?>(null);
+            },
+            CreateDbContext);
+
+        Assert.NotNull(offered);
+        Assert.Equal(3, offered!.Count);
+        Assert.Equal(20, offered[^1]);
+    }
+
     [Fact]
     public void SwitchingToASourceThatCannotBeBuilt_LeavesTheRunWhereItWas()
     {
@@ -536,7 +803,7 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         var matchMemory = new ComicVineMatchMemory(CreateDbContext);
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, IgnoreVolumesBeforeYear = 2000 };
         var orchestrator = new ScrapeOrchestrator(comicVine, matchMemory, settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,
@@ -557,7 +824,7 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         var matchMemory = new ComicVineMatchMemory(CreateDbContext);
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, IgnoreVolumesAfterYear = 2000 };
         var orchestrator = new ScrapeOrchestrator(comicVine, matchMemory, settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,
@@ -586,7 +853,7 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         var matchMemory = new ComicVineMatchMemory(CreateDbContext);
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, IgnoreVolumesBeforeYear = 1950, IgnoreVolumesAfterYear = 2000 };
         var orchestrator = new ScrapeOrchestrator(comicVine, matchMemory, settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,
@@ -609,7 +876,7 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         var matchMemory = new ComicVineMatchMemory(CreateDbContext);
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, IgnoreVolumesBeforeYear = 2000, NeverIgnoreThreshold = 500 };
         var orchestrator = new ScrapeOrchestrator(comicVine, matchMemory, settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,
@@ -632,7 +899,7 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         var matchMemory = new ComicVineMatchMemory(CreateDbContext);
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, IgnoreVolumesBeforeYear = 2000, NeverIgnoreThreshold = 500 };
         var orchestrator = new ScrapeOrchestrator(comicVine, matchMemory, settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,
@@ -652,7 +919,7 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         var matchMemory = new ComicVineMatchMemory(CreateDbContext);
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, IgnoredPublishers = new HashSet<string> { " dc comics " } };
         var orchestrator = new ScrapeOrchestrator(comicVine, matchMemory, settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,
@@ -674,7 +941,7 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         var matchMemory = new ComicVineMatchMemory(CreateDbContext);
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, IgnoredPublishers = new HashSet<string> { "DC Comics" }, NeverIgnoreThreshold = 500 };
         var orchestrator = new ScrapeOrchestrator(comicVine, matchMemory, settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,
@@ -751,13 +1018,19 @@ public sealed class ScrapeOrchestratorTests : IDisposable
     [Fact]
     public async Task MaxSearchResults_caps_the_number_of_candidates_considered()
     {
+        const string json = """
+            {"status_code":1,"error":"OK","results":[
+                {"id":1,"name":"Batman","start_year":"1940","publisher":{"name":"DC Comics"},"count_of_issues":50,"image":null},
+                {"id":2,"name":"Batman Beyond","start_year":"2011","publisher":{"name":"DC Comics"},"count_of_issues":50,"image":null}
+            ]}
+            """;
         var issue = MakeIssue();
         Seed(issue);
-        var comicVine = Cv(new FakeHttpMessageHandler(MultiYearVolumeSearchJson));
+        var comicVine = Cv(new FakeHttpMessageHandler(json));
         var matchMemory = new ComicVineMatchMemory(CreateDbContext);
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, MaxSearchResults = 1 };
         var orchestrator = new ScrapeOrchestrator(comicVine, matchMemory, settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,
@@ -782,7 +1055,7 @@ public sealed class ScrapeOrchestratorTests : IDisposable
         var comicVine = Cv(new FakeHttpMessageHandler(json));
         var settings = new ScrapeSettings { AutoChooseTopMatch = false, MaxSearchResults = 1 };
         var orchestrator = new ScrapeOrchestrator(comicVine, new ComicVineMatchMemory(CreateDbContext), settings);
-        IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>? seen = null;
+        IReadOnlyList<ScoredVolume>? seen = null;
 
         await orchestrator.ScrapeAsync(
             new[] { issue }, isInteractive: true,

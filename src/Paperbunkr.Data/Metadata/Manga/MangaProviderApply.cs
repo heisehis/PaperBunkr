@@ -185,7 +185,7 @@ public static class MangaProviderApply
         }
         else
         {
-            var incoming = tags.Where(t => t.IsGenre).Select(t => new MangaTagValue(t.Name, "Genre", t.Weight)).ToList();
+            var incoming = tags.Where(t => t.IsGenre).Select(t => new MangaTagValue(t.Name, "Genre", t.Weight, t.IsSpoiler)).ToList();
             foreach (string flat in metadata.GenreTags ?? Array.Empty<string>())
             {
                 if (!incoming.Any(t => string.Equals(t.Value, flat, StringComparison.OrdinalIgnoreCase)))
@@ -208,7 +208,7 @@ public static class MangaProviderApply
         }
         else
         {
-            var incoming = tags.Where(t => !t.IsGenre).Select(t => new MangaTagValue(t.Name, t.Category, t.Weight)).ToList();
+            var incoming = tags.Where(t => !t.IsGenre).Select(t => new MangaTagValue(t.Name, t.Category, t.Weight, t.IsSpoiler)).ToList();
             if (incoming.Count == 0 && metadata.OtherTags is { Count: > 0 } plain)
             {
                 incoming = plain.Select(t => new MangaTagValue(t.Value, t.Category, IssueTagWeight.Unset)).ToList();
@@ -232,7 +232,7 @@ public static class MangaProviderApply
     {
         var parts = new List<string>();
         if (added > 0) parts.Add($"{added} new {noun}{(added == 1 ? "" : "s")}");
-        if (weighted > 0) parts.Add($"{weighted} weight{(weighted == 1 ? "" : "s")} filled");
+        if (weighted > 0) parts.Add($"{weighted} detail{(weighted == 1 ? "" : "s")} filled");
         return string.Join(", ", parts);
     }
 
@@ -247,10 +247,30 @@ public static class MangaProviderApply
                 target.Add(tag);
                 added++;
             }
-            else if (target[index].Weight == IssueTagWeight.Unset && tag.Weight != IssueTagWeight.Unset)
+            else
             {
-                target[index] = target[index] with { Weight = tag.Weight };
-                weighted++;
+                var current = target[index];
+                var merged = current;
+                if (merged.Weight == IssueTagWeight.Unset && tag.Weight != IssueTagWeight.Unset)
+                {
+                    merged = merged with { Weight = tag.Weight };
+                }
+
+                if (tag.IsSpoiler && !merged.IsSpoiler)
+                {
+                    merged = merged with { IsSpoiler = true };
+                }
+
+                if (TagCategoryPath.IsMoreSpecific(tag.Category, merged.Category))
+                {
+                    merged = merged with { Category = tag.Category };
+                }
+
+                if (merged != current)
+                {
+                    target[index] = merged;
+                    weighted++;
+                }
             }
         }
 
@@ -475,7 +495,7 @@ public static class MangaProviderApply
     {
         var wanted = field.TagField == IssueTagField.Genre ? values.Genres : values.Tags;
         var have = issue.Tags.Where(t => t.Field == field.TagField).ToList();
-        bool containsAll = wanted.All(w => have.Any(h => string.Equals(h.Value, w.Value, StringComparison.OrdinalIgnoreCase) && h.Weight == w.Weight
+        bool containsAll = wanted.All(w => have.Any(h => string.Equals(h.Value, w.Value, StringComparison.OrdinalIgnoreCase) && h.Weight == w.Weight && h.IsSpoiler == w.IsSpoiler
             && (additive || string.Equals(h.Category ?? string.Empty, w.Category ?? string.Empty, StringComparison.Ordinal))));
         return additive ? containsAll : containsAll && have.Count == wanted.Count;
     }
@@ -487,11 +507,20 @@ public static class MangaProviderApply
             var existing = issue.Tags.FirstOrDefault(t => t.Field == field.TagField && string.Equals(t.Value, tag.Value, StringComparison.OrdinalIgnoreCase));
             if (existing is null)
             {
-                issue.Tags.Add(new IssueTag { IssueId = issue.Id, Field = field.TagField!.Value, Value = tag.Value, Category = tag.Category, Weight = tag.Weight });
+                issue.Tags.Add(new IssueTag { IssueId = issue.Id, Field = field.TagField!.Value, Value = tag.Value, Category = tag.Category, Weight = tag.Weight, IsSpoiler = tag.IsSpoiler });
             }
-            else if (existing.Weight == IssueTagWeight.Unset && tag.Weight != IssueTagWeight.Unset)
+            else
             {
-                existing.Weight = tag.Weight;
+                if (existing.Weight == IssueTagWeight.Unset && tag.Weight != IssueTagWeight.Unset)
+                {
+                    existing.Weight = tag.Weight;
+                }
+
+                existing.IsSpoiler |= tag.IsSpoiler;
+                if (TagCategoryPath.IsMoreSpecific(tag.Category, existing.Category))
+                {
+                    existing.Category = tag.Category;
+                }
             }
         }
     }

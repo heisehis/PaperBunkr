@@ -17,7 +17,7 @@ general method; this file is what is specific to Paperbunkr. Working scripts are
   ("Thousands of comics. One library."). Counts can stay where they are part of the rebuilt UI (sidebar, chips, stat cards).
 - **Social: X only, `@Ehis_II`.** Every end card has an X badge (the `assets/si_x.svg` path) with the handle, under the GitHub line.
 - **Fonts: Bebas Neue (display) + Source Serif 4 (body)**, the app/site fonts. The brand kit specifies Montserrat, and the user overruled it.
-- **From the brand kit** (`C:\Users\DeeDee\Downloads\Paperbunkr Brand Kit`): the flat lockups (`stacked`/`horizontal` color editions, in
+- **From the brand kit** (`%USERPROFILE%\Downloads\Paperbunkr Brand Kit`): the flat lockups (`stacked`/`horizontal` color editions, in
   `assets/`), the palette (charcoal `#0B0B0B`, cream `#F7F6F2`, orange `#F7931E`, yellow `#F2C94C` for kickers), no effects on the logo
   (no glow, shadow or tilt), proportional scaling only. App screenshots keep their own in-app amber, since they are the real UI.
 - **Ask for footage rather than reuse old screenshots.** The `site/src/assets/shots` images go stale fast. The user records clips when asked.
@@ -43,7 +43,7 @@ Attempts 1–2 (2026-11-01) failed or were shelved. Attempt 3 (below) was approv
 
 ## Footage facts (the user's recordings)
 
-- Lives in `C:\Users\DeeDee\Videos\Paperbunkr Clips`, named by shot ID (A1 cover scroll, B1 Home, C1 open+page turns, C3 guided view,
+- Lives in `%USERPROFILE%\Videos\Paperbunkr Clips`, named by shot ID (A1 cover scroll, B1 Home, C1 open+page turns, C3 guided view,
   D1 series→Detail→issues, D2 reading lists, E1 Insights, E2 continuity map, F1 theme switching, plus Manga/EPub/Wanted/Quick Open), and
   `F2 Screenshots/` (Home in 7 themes, same scroll position) and `Extra/` (Library, Insights, Reading Lists, Smart Lists, Earth-616 timeline).
 - **Two recording sizes:** 1366×720 has a 22 px Windows title bar, so crop `1366:698:0:22`. 1092×614 is letterboxed, so crop `1090:554:0:18`.
@@ -86,8 +86,7 @@ new storyboard.
 - **Double speed-up bug:** extract frames with crop only. The compositor already maps time × speed to a frame index. Applying `setpts` in
   extraction as well made every shot run at speed² and overshoot into unwanted content (that's how the scanlation and suggestive pages
   got in). Check: frames on disk ≈ (t1 − t0 + 0.4) × speed × 30.
-- **Playwright:** the global `@playwright/cli` ships Playwright 1.237 but the cached browser is `chromium-1234`, so launch with
-  `executablePath: .../ms-playwright/chromium-1234/chrome-win64/chrome.exe` and `--allow-file-access-from-files`. Use
+- **Playwright:** `render.js` uses the Playwright bundled with the global `@playwright/cli` and its default Chromium (`playwright install chromium` after upgrading the CLI), launched with `--allow-file-access-from-files`. Use
   `page.screenshot({clip})`, not `element.screenshot()` (the latter times out waiting for "stable" on long renders).
 - **Cross-fades between two busy screens look muddy.** Stagger them (old out, then new in) or wipe.
 - **Disk:** two 60 s edits = ~1.2 GB of cut frames. Free space was ~27 GB, so delete `work/` after delivery (ask first; the Bash

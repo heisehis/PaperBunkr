@@ -49,6 +49,7 @@
                         Click="OnBarButtonClick">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <fi:SymbolIcon Classes="glyph" Symbol="{Binding Icon}" />
+                        <TextBlock Text="{Binding Label}" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center" IsVisible="{Binding ShowsLabel}" />
                         <fi:SymbolIcon Classes="chevron" Symbol="ChevronDown" IsVisible="{Binding HasChildren}" />
                     </StackPanel>
                 </Button>

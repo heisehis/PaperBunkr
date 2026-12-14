@@ -1,6 +1,6 @@
 namespace Paperbunkr.Data.ComicVine.Scraping;
 
-public sealed record ComicVineVolumeSearchResult(int Id, string Name, string? StartYear, string? Publisher, int? CountOfIssues, string? ImageUrl, string? Status = null, string? Description = null);
+public sealed record ComicVineVolumeSearchResult(int Id, string Name, string? StartYear, string? Publisher, int? CountOfIssues, string? ImageUrl, string? Status = null, string? Description = null, int? EndYear = null);
 
 public sealed record ComicVineVolumeDetails(int Id, string Name, string? StartYear, string? Publisher, int? CountOfIssues, string? ImageUrl, string? Status = null, string? Description = null);
 
@@ -68,7 +68,7 @@ public sealed class ScrapeComicVineAdapter(IComicVineClient client, IComicVineIs
             }
 
             return found.Select(v => new ComicVineVolumeSearchResult(v.Id, v.Name, v.StartYear?.ToString(System.Globalization.CultureInfo.InvariantCulture), v.Publisher,
-                v.CountOfIssues > 0 ? v.CountOfIssues : null, v.ImageUrl, v.Status, v.Description)).ToList();
+                v.CountOfIssues > 0 ? v.CountOfIssues : null, v.ImageUrl, v.Status, v.Description, v.EndYear)).ToList();
         }).ConfigureAwait(false);
     }
 
@@ -185,7 +185,7 @@ public sealed class ScrapeComicVineAdapter(IComicVineClient client, IComicVineIs
             return Array.Empty<ComicVineVolumeSearchResult>();
         }
 
-        return await CachedAsync<List<ComicVineVolumeSearchResult>>(Caching.ProviderCacheKind.SeriesSearch, "v2|" + query.Trim().ToLowerInvariant(), async () =>
+        return await CachedAsync<List<ComicVineVolumeSearchResult>>(Caching.ProviderCacheKind.SeriesSearch, "v4|" + query.Trim().ToLowerInvariant(), async () =>
         {
             IReadOnlyList<ComicVineVolume> volumes = Array.Empty<ComicVineVolume>();
             bool byNameFirst = searchVolumesFirst && _cacheProvider == nameof(Entities.ComicProvider.ComicVine) && client is IComicVineVolumeSearch;
@@ -203,12 +203,27 @@ public sealed class ScrapeComicVineAdapter(IComicVineClient client, IComicVineIs
                 }
             }
 
+            bool searchedMetronByName = false;
             if (volumes.Count == 0 && searchVolumesFirst && _cacheProvider == nameof(Entities.ComicProvider.Metron) && client is IComicVineVolumeSearch metronByName)
             {
-                volumes = await metronByName.SearchVolumesAsync(query, 100, cancellationToken).ConfigureAwait(false);
+                searchedMetronByName = true;
+                var variants = NameVariants(query);
+                var parts = new List<ComicVineVolume>();
+                var seen = new HashSet<int>();
+                for (int i = 0; i < variants.Count; i++)
+                {
+                    IReadOnlyList<ComicVineVolume> found = await metronByName.SearchVolumesAsync(variants[i], 100, cancellationToken).ConfigureAwait(false);
+                    parts.AddRange(found.Where(v => seen.Add(v.Id)));
+                    if (i == 0 && parts.Count > 0)
+                    {
+                        break;
+                    }
+                }
+
+                volumes = parts;
             }
 
-            if (volumes.Count == 0)
+            if (volumes.Count == 0 && !searchedMetronByName)
             {
                 volumes = await client.SearchVolumesFuzzyAsync(query, cancellationToken).ConfigureAwait(false);
                 if (byNameFirst)
@@ -217,8 +232,8 @@ public sealed class ScrapeComicVineAdapter(IComicVineClient client, IComicVineIs
                 }
             }
 
-            return volumes.Select(v => new ComicVineVolumeSearchResult(v.Id, v.Name, v.StartYear?.ToString(System.Globalization.CultureInfo.InvariantCulture), v.Publisher, v.CountOfIssues, v.ImageUrl, v.Status, v.Description)).ToList();
-        }, keep: results => !LooksDegraded(results)).ConfigureAwait(false);
+            return volumes.Select(v => new ComicVineVolumeSearchResult(v.Id, v.Name, v.StartYear?.ToString(System.Globalization.CultureInfo.InvariantCulture), v.Publisher, v.CountOfIssues, v.ImageUrl, v.Status, v.Description, v.EndYear)).ToList();
+        }, keep: results => results.Count > 0 && !LooksDegraded(results)).ConfigureAwait(false);
     }
 
     public Task<IReadOnlyList<StoryArcIssue>> GetStoryArcIssuesAsync(int storyArcId, CancellationToken cancellationToken = default) =>

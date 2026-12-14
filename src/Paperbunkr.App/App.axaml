@@ -13,6 +13,7 @@
             <ResourceInclude Source="avares://FluentAvalonia/Styling/ControlThemes/BasicControls/DataGrid/DataGridStyles.axaml" />
             <ResourceInclude Source="avares://Paperbunkr.App/Styles/AppTokens.axaml" />
             <ResourceInclude Source="avares://Paperbunkr.App/Styles/FluentBridge.axaml" />
+            <ResourceInclude Source="avares://Paperbunkr.App/Styles/ScrollBars.axaml" />
         </ResourceDictionary.MergedDictionaries>
 
       </ResourceDictionary>
@@ -39,12 +40,17 @@
         <StyleInclude Source="avares://Paperbunkr.App/Styles/Overlays.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/FirstLook.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/Indicators.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/Progress.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/Badges.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/DetailChrome.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/DetailLongbox.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ScreenChrome.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/Menu.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReaderChrome.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/Controls.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/Personality.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EmptyState.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/PreferencesChrome.axaml" />
 
         <Style Selector="TextBlock">
             <Setter Property="FontFamily" Value="{DynamicResource PbFontFamily}" />

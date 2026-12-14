@@ -27,6 +27,10 @@ public sealed class ChapterRowSample
     public string? ScanInformation { get; init; }
     public DateTime? Date { get; init; }
 
+    public string? CoverKey { get; init; }
+
+    public bool IsNextUp { get; set; }
+
     public bool HasBookmark => BookmarkCount > 0;
     public bool HasScanInformation => !string.IsNullOrWhiteSpace(ScanInformation);
 
@@ -39,6 +43,20 @@ public sealed class ChapterVolumeGroup
     public IssueRunGroup? Structure { get; init; }
     public bool HasStructure => Structure is not null;
     public required System.Collections.Generic.IReadOnlyList<ChapterRowSample> Chapters { get; init; }
+
+    public string? CoverKey { get; set; }
+
+    public int ReadCount { get; set; }
+
+    public int TotalCount { get; set; }
+
+    public double ReadPercent => TotalCount > 0 ? 100.0 * ReadCount / TotalCount : 0;
+
+    public string ProgressLabel => $"{ReadCount:N0} of {TotalCount:N0} read";
+
+    public bool IsFinished => TotalCount > 0 && ReadCount == TotalCount;
+
+    public System.Windows.Input.ICommand? ReadCommand { get; set; }
 }
 
 public enum ChapterListFilter

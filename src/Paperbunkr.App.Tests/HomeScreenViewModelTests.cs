@@ -19,6 +19,8 @@ public class HomeScreenViewModelTests : IDisposable
 
         using var context = PaperbunkrDb.CreateContext();
         context.Database.EnsureCreated();
+        context.GetOrCreateAppSettings().HomeHiddenSections = Paperbunkr.App.Models.HomeSectionKey.NoneHidden;
+        context.SaveChanges();
     }
 
     public void Dispose()
@@ -92,25 +94,26 @@ public class HomeScreenViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Construct_PopulatesRecentlyAdded_SortedNewestFirst()
+    public void Construct_PopulatesArrivals_GroupedByDay_NewestFirst()
     {
-        SeedSeriesWithIssue("Older", addedTime: new DateTime(2026, 1, 1));
-        SeedSeriesWithIssue("Newer", addedTime: new DateTime(2026, 6, 1));
+        SeedSeriesWithIssue("Older", addedTime: DateTime.UtcNow.AddDays(-3));
+        SeedSeriesWithIssue("Newer", addedTime: DateTime.UtcNow.AddHours(-1));
 
-        var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
+        var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { }, skipStore: new MemoryHomePickSkipStore());
 
-        Assert.Equal(new[] { "Newer", "Older" }, vm.RecentlyAdded.Select(c => c.Name));
-        Assert.True(vm.HasRecentlyAdded);
+        Assert.True(vm.HasArrivals);
+        Assert.Equal(new[] { "Newer", "Older" }, vm.ArrivalDays.SelectMany(d => d.Tiles).Select(t => t.Title));
+        Assert.Contains("2 comics", vm.ArrivalsSubline);
     }
 
     [Fact]
-    public void OpenSeriesCommand_InvokesGoDetailForSeries_WithTheCardsSeriesId()
+    public void OpenArrivalCommand_InvokesGoDetailForSeries_WithTheTilesSeriesId()
     {
         var (seriesId, _) = SeedSeriesWithIssue("Some Series", addedTime: DateTime.UtcNow);
         int? navigatedSeriesId = null;
-        var vm = new HomeScreenViewModel(id => navigatedSeriesId = id, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
+        var vm = new HomeScreenViewModel(id => navigatedSeriesId = id, _ => { }, _ => { }, (_, _) => { }, (_, _) => { }, skipStore: new MemoryHomePickSkipStore());
 
-        vm.OpenSeriesCommand.Execute(vm.RecentlyAdded[0]);
+        vm.OpenArrivalCommand.Execute(vm.ArrivalDays[0].Tiles[0]);
 
         Assert.Equal(seriesId, navigatedSeriesId);
     }
@@ -183,40 +186,42 @@ public class HomeScreenViewModelTests : IDisposable
         var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
 
         Assert.False(vm.HasContinueReading);
-        Assert.False(vm.HasRecentlyAdded);
+        Assert.False(vm.HasArrivals);
         Assert.False(vm.HasCollections);
         Assert.False(vm.HasBecauseYouRead);
-        Assert.False(vm.HasSpotlight);
+        Assert.False(vm.HasPicks);
         Assert.False(vm.HasReadingListSpotlight);
     }
 
     [Fact]
-    public void Construct_PopulatesSpotlight_WhenAnUnreadIssueExists()
+    public void Construct_PopulatesPicks_WhenAnUnreadIssueExists()
     {
         SeedSeriesWithIssue("Untouched Series");
 
-        var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
+        var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { }, skipStore: new MemoryHomePickSkipStore());
 
-        Assert.NotEmpty(vm.SpotlightItems);
-        Assert.NotNull(vm.CurrentSpotlight);
-        Assert.True(vm.HasSpotlight);
+        Assert.NotEmpty(vm.Picks);
+        Assert.NotNull(vm.SelectedPick);
+        Assert.True(vm.HasPicks);
+        Assert.True(vm.Picks[0].IsOpen);
+        Assert.True(vm.Picks[0].IsGroupStart);
     }
 
     [Fact]
-    public void OpenSpotlightCommand_InvokesGoReaderForIssue_WithTheCurrentSpotlightIssueId()
+    public void ReadPickCommand_InvokesGoReaderForIssue_WithTheSelectedPicksIssueId()
     {
         SeedSeriesWithIssue("Untouched Series");
         int? readerIssueId = null;
-        var vm = new HomeScreenViewModel(_ => { }, id => readerIssueId = id, _ => { }, (_, _) => { }, (_, _) => { });
+        var vm = new HomeScreenViewModel(_ => { }, id => readerIssueId = id, _ => { }, (_, _) => { }, (_, _) => { }, skipStore: new MemoryHomePickSkipStore());
 
-        vm.OpenSpotlightCommand.Execute(null);
+        vm.ReadPickCommand.Execute(null);
 
-        Assert.NotNull(vm.CurrentSpotlight);
-        Assert.Equal(vm.CurrentSpotlight!.IssueId, readerIssueId);
+        Assert.NotNull(vm.SelectedPick);
+        Assert.Equal(vm.SelectedPick!.IssueId, readerIssueId);
     }
 
     [Fact]
-    public void SetSpotlightItemCommand_JumpsTheCarouselToTheClickedItem()
+    public void SelectPickCommand_OpensTheClickedPick_WithoutReading()
     {
         SeedSeriesWithIssue("Series");
         using (var context = PaperbunkrDb.CreateContext())
@@ -232,13 +237,17 @@ public class HomeScreenViewModelTests : IDisposable
             }
             context.SaveChanges();
         }
-        var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
-        Assert.True(vm.SpotlightItems.Count > 1);
+        int? readerIssueId = null;
+        var vm = new HomeScreenViewModel(_ => { }, id => readerIssueId = id, _ => { }, (_, _) => { }, (_, _) => { }, skipStore: new MemoryHomePickSkipStore());
+        Assert.True(vm.Picks.Count > 1);
 
-        var target = vm.SpotlightItems[^1];
-        vm.SetSpotlightItemCommand.Execute(target);
+        var target = vm.Picks[^1];
+        vm.SelectPickCommand.Execute(target);
 
-        Assert.Same(target, vm.CurrentSpotlight);
+        Assert.Same(target, vm.SelectedPick);
+        Assert.True(target.IsOpen);
+        Assert.Single(vm.Picks, p => p.IsOpen);
+        Assert.Null(readerIssueId);
     }
 
     [Fact]
@@ -275,13 +284,13 @@ public class HomeScreenViewModelTests : IDisposable
     }
 
     [Fact]
-    public void OpenSpotlightCommand_NoOps_WhenSpotlightIsNull()
+    public void ReadPickCommand_NoOps_WhenThereAreNoPicks()
     {
         SeedSeriesWithIssue("Finished Series", lastPageRead: 100, pageCount: 100);
         int? readerIssueId = null;
-        var vm = new HomeScreenViewModel(_ => { }, id => readerIssueId = id, _ => { }, (_, _) => { }, (_, _) => { });
+        var vm = new HomeScreenViewModel(_ => { }, id => readerIssueId = id, _ => { }, (_, _) => { }, (_, _) => { }, skipStore: new MemoryHomePickSkipStore());
 
-        var exception = Record.Exception(() => vm.OpenSpotlightCommand.Execute(null));
+        var exception = Record.Exception(() => vm.ReadPickCommand.Execute(null));
 
         Assert.Null(exception);
         Assert.Null(readerIssueId);
@@ -333,12 +342,28 @@ public class HomeScreenViewModelTests : IDisposable
     public void LoadFromDatabase_ReReadsCurrentState()
     {
         var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { });
-        Assert.False(vm.HasRecentlyAdded);
+        Assert.False(vm.HasArrivals);
 
         SeedSeriesWithIssue("Added After Construct", addedTime: DateTime.UtcNow);
         vm.LoadFromDatabase();
 
-        Assert.True(vm.HasRecentlyAdded);
+        Assert.True(vm.HasArrivals);
+    }
+
+    [Fact]
+    public async Task LoadFromDatabaseAsync_ShowsTheSkeletonUntilTheFirstSnapshotLands()
+    {
+        SeedSeriesWithIssue("Something", addedTime: DateTime.UtcNow);
+        var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { }, loadOnConstruction: false,
+            skipStore: new MemoryHomePickSkipStore());
+        Assert.False(vm.IsLoading);
+
+        var load = vm.LoadFromDatabaseAsync();
+        Assert.True(vm.IsLoading);
+        await load;
+
+        Assert.False(vm.IsLoading);
+        Assert.NotEmpty(vm.Sections);
     }
 
     [Fact]
@@ -349,12 +374,12 @@ public class HomeScreenViewModelTests : IDisposable
 
         var vm = new HomeScreenViewModel(_ => { }, _ => { }, _ => { }, (_, _) => { }, (_, _) => { },
             loadOnConstruction: false);
-        Assert.False(vm.HasRecentlyAdded);
+        Assert.False(vm.HasArrivals);
 
         await vm.LoadFromDatabaseAsync();
 
-        Assert.True(vm.HasRecentlyAdded);
-        Assert.Contains(vm.RecentlyAdded, c => c.Name == "Async Recently Added");
+        Assert.True(vm.HasArrivals);
+        Assert.Contains(vm.ArrivalDays.SelectMany(d => d.Tiles), t => t.Title == "Async Recently Added");
         Assert.Single(vm.ContinueReading);
     }
 

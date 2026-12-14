@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,15 +17,24 @@ using Paperbunkr.Data;
 using Paperbunkr.Data.Collections;
 using Paperbunkr.Data.Entities;
 using Paperbunkr.Data.Metadata;
-using SkiaSharp;
 
 namespace Paperbunkr.App.ViewModels;
 
+public sealed partial class BecauseSeedChip : ObservableObject
+{
+    public BecauseSeedChip(BecauseYouReadRow row) => Row = row;
+
+    public BecauseYouReadRow Row { get; }
+
+    public string Name => Row.SeedSeriesName;
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
 public partial class HomeScreenViewModel : ViewModelBase
 {
-    private static readonly TimeSpan SpotlightAdvanceInterval = TimeSpan.FromSeconds(7);
-
-    public const int SpotlightPickCount = 8;
+    public const int PicksCount = TodaysPicksResolver.DefaultCount;
 
     private readonly Action<int> _goDetailForSeries;
     private readonly Action<int> _goReaderForIssue;
@@ -34,27 +43,34 @@ public partial class HomeScreenViewModel : ViewModelBase
     private readonly Action<int, BookFormat> _goReaderForBook;
 
     private readonly Action<int>? _goBookDetail;
+    private readonly Action _goWanted;
     private readonly Action<int> _goLibraryWithCollection;
     private readonly Action _goInsights;
+    private readonly Action _goBooks;
+    private readonly Action _goReadingLists;
     private readonly Action<string> _goPreferencesAnchor;
     private readonly IToastHost? _toastHost;
     private readonly Func<DateTime> _localNow;
     private readonly Random _random = new();
-    private readonly DispatcherTimer _spotlightTimer;
     private readonly DispatcherTimer _phaseTimer;
     private readonly ThemeService _themeService;
+    private readonly IHomePickSkipStore _skipStore;
     private readonly Dictionary<string, HomeSectionViewModel> _sectionsByKey;
+    private readonly List<LongboxPickViewModel> _spares = new();
+    private readonly HashSet<int> _packedSeries = new();
 
-    private IReadOnlyList<string> _visibleKeys = HomeSectionKey.Default;
+    private IReadOnlyList<string> _visibleKeys = HomeSectionKey.Default.Where(k => !HomeSectionKey.DefaultHidden.Contains(k)).ToList();
     private bool _seasonalEnabled;
-    private bool _hoverPaused;
-    private bool _onScreen = true;
+    private bool _hadPicks;
+    private int _reshuffle;
 
     public HomeScreenViewModel(Action<int> goDetailForSeries, Action<int> goReaderForIssue, Action<string> goLibraryWithSearch,
         Action<int, int> goReaderForIssueInReadingList, Action<int, BookFormat> goReaderForBook, Action<int>? goLibraryWithCollection = null,
         ThemeService? themeService = null, bool loadOnConstruction = true, IToastHost? toastHost = null, Action? goInsights = null,
-        Action<string>? goPreferencesAnchor = null, Func<DateTime>? localNow = null, Action<int>? goBookDetail = null)
+        Action<string>? goPreferencesAnchor = null, Func<DateTime>? localNow = null, Action<int>? goBookDetail = null, Action? goWanted = null,
+        IHomePickSkipStore? skipStore = null, Action<string>? runAction = null, Action? openCommandBox = null, Action? goBooks = null, Action? goReadingLists = null)
     {
+        _goWanted = goWanted ?? (() => { });
         _goBookDetail = goBookDetail;
         _goDetailForSeries = goDetailForSeries;
         _goReaderForIssue = goReaderForIssue;
@@ -63,37 +79,37 @@ public partial class HomeScreenViewModel : ViewModelBase
         _goReaderForBook = goReaderForBook;
         _goLibraryWithCollection = goLibraryWithCollection ?? (_ => { });
         _goInsights = goInsights ?? (() => { });
+        _goBooks = goBooks ?? (() => { });
+        _goReadingLists = goReadingLists ?? (() => { });
         _goPreferencesAnchor = goPreferencesAnchor ?? (_ => { });
         _toastHost = toastHost;
         _localNow = localNow ?? (() => DateTime.Now);
+        _skipStore = skipStore ?? new HomePickSkipStore();
+        RunAction = runAction ?? (_ => { });
+        CommandBoxRequested = openCommandBox;
         _themeService = themeService ?? new ThemeService();
         _themeService.ThemeApplied += OnThemeApplied;
 
         ContinueReading = new ObservableCollection<HomeResumeCard>();
-        RecentlyAdded = new ObservableCollection<SeriesCardSample>();
         BecauseYouRead = new ObservableCollection<BecauseYouReadRow>();
-        SpotlightItems = new ObservableCollection<SpotlightIssueSample>();
-        SpotlightPanels = new ObservableCollection<SpotlightPanelViewModel>();
         Collections = new ObservableCollection<HomeCollectionCard>();
         Sections = new ObservableCollection<HomeSectionViewModel>();
+        Customize = new HomePreferencesViewModel(PaperbunkrDb.CreateContext);
+        Customize.LayoutChanged += OnLayoutChanged;
 
         _sectionsByKey = new Dictionary<string, HomeSectionViewModel>
         {
-            [HomeSectionKey.Spotlight] = new SpotlightSectionViewModel(this),
+            [HomeSectionKey.Spotlight] = new TodaysPicksSectionViewModel(this),
             [HomeSectionKey.NeedsAttention] = new NeedsAttentionSectionViewModel(this),
             [HomeSectionKey.ContinueReading] = new ContinueReadingSectionViewModel(this),
             [HomeSectionKey.UpNext] = new UpNextSectionViewModel(this),
-            [HomeSectionKey.RecentlyAdded] = new RecentlyAddedSectionViewModel(this),
-            [HomeSectionKey.BookUpNext] = new BookUpNextSectionViewModel(this),
-            [HomeSectionKey.BookRecentlyAdded] = new BookRecentlyAddedSectionViewModel(this),
+            [HomeSectionKey.PullListThisWeek] = new PullListThisWeekSectionViewModel(this),
+            [HomeSectionKey.RecentlyAdded] = new JustArrivedSectionViewModel(this),
+            [HomeSectionKey.BookUpNext] = new BookShelfSectionViewModel(this),
             [HomeSectionKey.Collections] = new CollectionsSectionViewModel(this),
             [HomeSectionKey.BecauseYouRead] = new BecauseYouReadSectionViewModel(this),
             [HomeSectionKey.ReadingList] = new ReadingListSectionViewModel(this),
         };
-
-        _spotlightTimer = new DispatcherTimer { Interval = SpotlightAdvanceInterval };
-        _spotlightTimer.Tick += (_, _) => AdvanceSpotlight();
-        _spotlightTimer.Start();
 
         _phaseTimer = new DispatcherTimer();
         _phaseTimer.Tick += (_, _) =>
@@ -101,7 +117,6 @@ public partial class HomeScreenViewModel : ViewModelBase
             _phaseTimer.Stop();
             UpdateMasthead();
         };
-
 
         UpdateMasthead();
 
@@ -111,21 +126,76 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
+    internal Action<string> RunAction { get; set; }
+
+    internal Action? CommandBoxRequested { get; set; }
+
+    public HomePreferencesViewModel Customize { get; }
+
     public ObservableCollection<HomeSectionViewModel> Sections { get; }
 
     [ObservableProperty]
     private bool _allSectionsHidden;
 
+    [ObservableProperty]
+    private bool _isCustomizeOpen;
+
+    [ObservableProperty]
+    private bool _isHelpOpen;
+
     [RelayCommand]
     private void OpenHomePreferences() => _goPreferencesAnchor("appearance.home");
+
+    [RelayCommand]
+    private void OpenCustomize()
+    {
+        Customize.Load();
+        IsHelpOpen = false;
+        IsCustomizeOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseCustomize() => IsCustomizeOpen = false;
+
+    [RelayCommand]
+    private void OpenHelp()
+    {
+        IsCustomizeOpen = false;
+        IsHelpOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseHelp() => IsHelpOpen = false;
+
+    [RelayCommand]
+    private void OpenCommandBox() => CommandBoxRequested?.Invoke();
+
+    [RelayCommand]
+    private void AddFolder() => RunAction("addFolder");
+
+    [RelayCommand]
+    private void ImportFiles() => RunAction("importFiles");
+
+    private void OnLayoutChanged(bool visibilityChanged)
+    {
+        if (visibilityChanged)
+        {
+            _ = LoadFromDatabaseAsync();
+            return;
+        }
+
+        using var context = PaperbunkrDb.CreateContext();
+        var settings = context.GetOrCreateAppSettings();
+        _visibleKeys = HomeLayout.Resolve(settings.HomeSectionOrder, settings.HomeHiddenSections).Visible;
+        RebuildSections();
+    }
 
     private void RebuildSections()
     {
         var wanted = _visibleKeys
             .Where(k => k != HomeSectionKey.NeedsAttention || NeedsAttention is not null)
             .Where(k => k != HomeSectionKey.UpNext || UpNext.Count > 0)
-            .Where(k => k != HomeSectionKey.BookUpNext || BookUpNext.Count > 0)
-            .Where(k => k != HomeSectionKey.BookRecentlyAdded || BookRecentlyAdded.Count > 0)
+            .Where(k => k != HomeSectionKey.BookUpNext || BookUpNext.Count > 0 || BookRecentlyAdded.Count > 0)
             .Select(k => _sectionsByKey[k])
             .ToList();
 
@@ -137,22 +207,14 @@ public partial class HomeScreenViewModel : ViewModelBase
         AllSectionsHidden = _visibleKeys.Count == 0;
     }
 
-    private bool IsVisible(string key) => _visibleKeys.Contains(key);
-
     [ObservableProperty]
     private string _greeting = string.Empty;
 
     [ObservableProperty]
-    private bool _isLightTheme;
+    private string _subline = string.Empty;
 
     [ObservableProperty]
-    private Color _skyTopColor;
-
-    [ObservableProperty]
-    private Color _skyBottomColor;
-
-    [ObservableProperty]
-    private bool _useLightMastheadText;
+    private bool _isLibraryEmpty;
 
     [ObservableProperty]
     private bool _hasSeason;
@@ -166,26 +228,15 @@ public partial class HomeScreenViewModel : ViewModelBase
     [ObservableProperty]
     private IBrush _greetingBrush = Brushes.White;
 
-    [ObservableProperty]
-    private IBrush _mastheadSubtitleBrush = Brushes.Gray;
-
     private void UpdateMasthead()
     {
         DateTime now = _localNow();
         var phase = DayPhase.For(now);
-        Greeting = DayPhase.Greeting(phase);
-        IsLightTheme = ThemeService.IsLightThemeActive;
-        SkyTopColor = ResourceColor($"PbSky{phase}TopColor", Colors.LightSkyBlue);
-        SkyBottomColor = ResourceColor($"PbSky{phase}BottomColor", Colors.White);
-        UseLightMastheadText = IsLightTheme && phase == DayPhaseKind.Night;
+        Greeting = IsLibraryEmpty ? "Welcome" : DayPhase.Greeting(phase);
 
         var season = _seasonalEnabled ? SeasonalCalendar.ActiveOn(DateOnly.FromDateTime(now)) : null;
         HasSeason = season is not null;
-        Color text = UseLightMastheadText ? ResourceColor("PbSkyNightTextColor", Colors.White) : ResourceColor("PbTextColor", Colors.White);
-        Color muted = UseLightMastheadText
-            ? ResourceColor("PbSkyNightMutedTextColor", Colors.WhiteSmoke)
-            : ResourceColor("PbTextMutedColor", Colors.Gray);
-        MastheadSubtitleBrush = new SolidColorBrush(muted);
+        Color text = ResourceColor("PbTextColor", Colors.White);
 
         if (season is Season active)
         {
@@ -205,162 +256,313 @@ public partial class HomeScreenViewModel : ViewModelBase
         _phaseTimer.Start();
     }
 
+    internal static string BuildSubline(bool libraryEmpty, WeekCounts counts)
+    {
+        if (libraryEmpty)
+        {
+            return "Add some books to get started";
+        }
+
+        var parts = new List<string>();
+        if (counts.NewSinceMonday > 0)
+        {
+            parts.Add($"{counts.NewSinceMonday} new since Monday");
+        }
+
+        if (counts.ReleasesThisWeek > 0)
+        {
+            parts.Add($"{counts.ReleasesThisWeek} out this week");
+        }
+
+        return parts.Count == 0 ? "A quiet week" : string.Join(", ", parts);
+    }
+
     private static Color ResourceColor(string key, Color fallback)
         => Application.Current is { } app && app.TryGetResource(key, null, out var value) && value is Color color ? color : fallback;
 
     [ObservableProperty]
-    private Bitmap? _mastheadBackdrop;
-
-    [ObservableProperty]
-    private Color _spotlightAccentColor = SpotlightAccentSampler.FallbackColor;
+    private Color _pickAccentColor = SpotlightAccentSampler.FallbackColor;
 
     [ObservableProperty]
     private bool _playEntranceAnimation;
 
-    public ObservableCollection<SpotlightIssueSample> SpotlightItems { get; }
-
-    public ObservableCollection<SpotlightPanelViewModel> SpotlightPanels { get; }
+    public ObservableCollection<LongboxPickViewModel> Picks { get; } = new();
 
     [ObservableProperty]
-    private int _spotlightIndex;
+    private int _selectedPickIndex;
 
-    public SpotlightIssueSample? CurrentSpotlight =>
-        SpotlightIndex >= 0 && SpotlightIndex < SpotlightItems.Count ? SpotlightItems[SpotlightIndex] : null;
+    public LongboxPickViewModel? SelectedPick =>
+        SelectedPickIndex >= 0 && SelectedPickIndex < Picks.Count ? Picks[SelectedPickIndex] : null;
 
-    partial void OnSpotlightIndexChanged(int value)
+    public bool HasPicks => Picks.Count > 0;
+
+    public bool IsPicksFinished => Picks.Count == 0 && _hadPicks && !IsLibraryEmpty;
+
+    public bool IsAllCaughtUp => Picks.Count == 0 && !_hadPicks && !IsLibraryEmpty;
+
+    public string PickPosition => Picks.Count == 0 ? string.Empty : $"{SelectedPickIndex + 1} / {Picks.Count}";
+
+    public string PicksSubline => $"{Picks.Count} {(Picks.Count == 1 ? "book" : "books")} set aside · {_localNow().ToString("dddd d MMMM", CultureInfo.InvariantCulture)}";
+
+    partial void OnSelectedPickIndexChanged(int value)
     {
-        OnPropertyChanged(nameof(CurrentSpotlight));
-        UpdateSpotlightAccentColor();
-        SyncOpenPanel();
+        SyncOpenPick();
+        OnPropertyChanged(nameof(SelectedPick));
+        OnPropertyChanged(nameof(PickPosition));
+        UpdateAccent();
     }
 
-    private void SyncOpenPanel()
+    private void SyncOpenPick()
     {
-        for (int i = 0; i < SpotlightPanels.Count; i++)
+        for (int i = 0; i < Picks.Count; i++)
         {
-            SpotlightPanels[i].IsOpen = i == SpotlightIndex;
+            Picks[i].IsOpen = i == SelectedPickIndex;
         }
     }
 
-    [RelayCommand]
-    private void ActivateSpotlightPanel(SpotlightPanelViewModel? panel)
+    private void RefreshGroupStarts()
     {
-        if (panel is null)
+        PickGroup? last = null;
+        foreach (var pick in Picks)
+        {
+            pick.IsGroupStart = last != pick.Pick.Group;
+            last = pick.Pick.Group;
+        }
+    }
+
+    private void UpdateAccent()
+    {
+        PickAccentColor = SelectedPick?.Sample.CoverImage is { } cover
+            ? SpotlightAccentSampler.Sample(cover)
+            : SpotlightAccentSampler.FallbackColor;
+    }
+
+    private void RaisePicksChanged()
+    {
+        RefreshGroupStarts();
+        SyncOpenPick();
+        OnPropertyChanged(nameof(HasPicks));
+        OnPropertyChanged(nameof(IsPicksFinished));
+        OnPropertyChanged(nameof(IsAllCaughtUp));
+        OnPropertyChanged(nameof(PickPosition));
+        OnPropertyChanged(nameof(PicksSubline));
+        OnPropertyChanged(nameof(SelectedPick));
+        UpdateAccent();
+    }
+
+    [RelayCommand]
+    private void ActivatePick(LongboxPickViewModel? pick)
+    {
+        if (pick is null)
         {
             return;
         }
 
-        int index = SpotlightPanels.IndexOf(panel);
+        int index = Picks.IndexOf(pick);
         if (index < 0)
         {
             return;
         }
 
-        if (index == SpotlightIndex)
+        if (index == SelectedPickIndex)
         {
-            _goReaderForIssue(panel.Sample.IssueId);
+            _goReaderForIssue(pick.IssueId);
         }
         else
         {
-            SpotlightIndex = index;
+            SelectedPickIndex = index;
         }
     }
 
     [RelayCommand]
-    private void ReadSpotlightPanel(SpotlightPanelViewModel? panel)
+    private void SelectPick(LongboxPickViewModel? pick)
     {
-        if (panel is not null)
+        if (pick is not null && Picks.IndexOf(pick) is int index and >= 0)
         {
-            _goReaderForIssue(panel.Sample.IssueId);
+            SelectedPickIndex = index;
         }
     }
 
     [RelayCommand]
-    private void NextSpotlight() => AdvanceSpotlight();
-
-    [RelayCommand]
-    private void PreviousSpotlight()
+    private void NextPick()
     {
-        if (SpotlightItems.Count > 0)
+        if (Picks.Count > 0)
         {
-            SpotlightIndex = (SpotlightIndex - 1 + SpotlightItems.Count) % SpotlightItems.Count;
+            SelectedPickIndex = (SelectedPickIndex + 1) % Picks.Count;
         }
     }
 
-    private void UpdateSpotlightAccentColor()
+    [RelayCommand]
+    private void PreviousPick()
     {
-        SpotlightAccentColor = CurrentSpotlight?.CoverImage is { } cover
-            ? SpotlightAccentSampler.Sample(cover)
-            : SpotlightAccentSampler.FallbackColor;
+        if (Picks.Count > 0)
+        {
+            SelectedPickIndex = (SelectedPickIndex - 1 + Picks.Count) % Picks.Count;
+        }
     }
 
-    private void AdvanceSpotlight()
+    [RelayCommand]
+    private void ReadPick(LongboxPickViewModel? pick)
     {
-        if (SpotlightItems.Count == 0)
+        pick ??= SelectedPick;
+        if (pick is not null)
+        {
+            _goReaderForIssue(pick.IssueId);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenPickDetails(LongboxPickViewModel? pick)
+    {
+        pick ??= SelectedPick;
+        if (pick is not null)
+        {
+            _goDetailForSeries(pick.SeriesId);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenAfterItem(HomeAfterItem? item)
+    {
+        if (item is not null)
+        {
+            _goDetailForSeries(item.SeriesId);
+        }
+    }
+
+    [RelayCommand]
+    private void ShowInLibrary(string? seriesName) => _goLibraryWithSearch(seriesName ?? string.Empty);
+
+    private DateOnly LocalDate => DateOnly.FromDateTime(_localNow());
+
+    [RelayCommand]
+    private void SkipPick(LongboxPickViewModel? pick)
+    {
+        pick ??= SelectedPick;
+        int index = pick is null ? -1 : Picks.IndexOf(pick);
+        if (pick is null || index < 0)
         {
             return;
         }
 
-        SpotlightIndex = (SpotlightIndex + 1) % SpotlightItems.Count;
+        var day = LocalDate;
+        _skipStore.Skip(pick.SeriesId, day);
+        var spare = TakeSpare();
+        RemovePick(pick, spare);
+        _toastHost?.Show(new ToastRequest("Put back until tomorrow", pick.Sample.SeriesName, ToastSeverity.Info,
+            new[] { new ToastAction("Undo", new RelayCommand(() => UndoSkip(pick, spare, index, day))) }));
     }
 
-    public void PauseSpotlightRotation()
+    private LongboxPickViewModel? TakeSpare()
     {
-        _hoverPaused = true;
-        UpdateSpotlightTimer();
-    }
-
-    public void ResumeSpotlightRotation()
-    {
-        _hoverPaused = false;
-        UpdateSpotlightTimer();
-    }
-
-    public void SetOnScreen(bool onScreen)
-    {
-        _onScreen = onScreen;
-        UpdateSpotlightTimer();
-    }
-
-    public bool IsSpotlightRotating => _spotlightTimer.IsEnabled;
-
-    private void UpdateSpotlightTimer()
-    {
-        if (_onScreen && !_hoverPaused)
+        if (_spares.Count == 0)
         {
-            _spotlightTimer.Start();
+            return null;
         }
-        else
-        {
-            _spotlightTimer.Stop();
-        }
+
+        var spare = _spares[0];
+        _spares.RemoveAt(0);
+        return spare;
     }
 
-    [RelayCommand]
-    private void SetSpotlightItem(SpotlightIssueSample? item)
+    private void RemovePick(LongboxPickViewModel pick, LongboxPickViewModel? spare)
     {
-        if (item is null)
+        int index = Picks.IndexOf(pick);
+        if (index < 0)
         {
             return;
         }
 
-        int index = SpotlightItems.IndexOf(item);
-        if (index >= 0)
+        Picks.RemoveAt(index);
+        if (spare is not null)
         {
-            SpotlightIndex = index;
+            Picks.Add(spare);
         }
+
+        SelectedPickIndex = Picks.Count == 0 ? 0 : Math.Min(index, Picks.Count - 1);
+        RaisePicksChanged();
+    }
+
+    private void UndoSkip(LongboxPickViewModel pick, LongboxPickViewModel? spare, int index, DateOnly day)
+    {
+        _skipStore.Restore(pick.SeriesId, day);
+        if (spare is not null && Picks.Remove(spare))
+        {
+            _spares.Insert(0, spare);
+        }
+
+        Picks.Insert(Math.Min(index, Picks.Count), pick);
+        SelectedPickIndex = Math.Min(index, Picks.Count - 1);
+        RaisePicksChanged();
     }
 
     [RelayCommand]
-    private void OpenSpotlight()
+    private void NotInterestedPick(LongboxPickViewModel? pick)
     {
-        if (CurrentSpotlight is not null)
+        pick ??= SelectedPick;
+        if (pick is null)
         {
-            _goReaderForIssue(CurrentSpotlight.IssueId);
+            return;
         }
+
+        if (!TryDismiss(pick.SeriesId, pick.Sample.SeriesName))
+        {
+            return;
+        }
+
+        var spare = TakeSpare();
+        int index = Picks.IndexOf(pick);
+        RemovePick(pick, spare);
+        int seriesId = pick.SeriesId;
+        RemoveRecommendation(seriesId);
+        _toastHost?.Show(new ToastRequest("Hidden from recommendations", pick.Sample.SeriesName, ToastSeverity.Info,
+            new[] { new ToastAction("Undo", new RelayCommand(() =>
+            {
+                RestoreDismissal(seriesId);
+                if (spare is not null && Picks.Remove(spare))
+                {
+                    _spares.Insert(0, spare);
+                }
+
+                Picks.Insert(Math.Min(Math.Max(index, 0), Picks.Count), pick);
+                SelectedPickIndex = Math.Min(Math.Max(index, 0), Picks.Count - 1);
+                RaisePicksChanged();
+                LoadFromDatabase();
+            })) }));
     }
 
-    public bool HasSpotlight => SpotlightItems.Count > 0;
+    [RelayCommand]
+    private void PackAnother()
+    {
+        foreach (var pick in Picks)
+        {
+            _packedSeries.Add(pick.SeriesId);
+        }
+
+        _reshuffle++;
+        using var context = PaperbunkrDb.CreateContext();
+        var (picks, spares) = BuildPicks(context);
+        ReplaceAll(Picks, picks);
+        _spares.Clear();
+        _spares.AddRange(spares);
+        _hadPicks = picks.Count > 0;
+        SelectedPickIndex = 0;
+        RaisePicksChanged();
+    }
+
+    private (IReadOnlyList<LongboxPickViewModel> Picks, IReadOnlyList<LongboxPickViewModel> Spares) BuildPicks(PaperbunkrDbContext context)
+    {
+        var skipped = _skipStore.SkippedSeriesIds(LocalDate).Concat(_packedSeries).ToHashSet();
+        var result = TodaysPicksResolver.Build(context, DateTime.UtcNow, LocalDate, skipped, PicksCount, _reshuffle);
+        var ids = result.Picks.Concat(result.Spares)
+            .SelectMany(p => p.After.Select(a => a.IssueId).Append(p.IssueId))
+            .Distinct()
+            .ToList();
+        var issues = context.Issues.AsNoTracking().Include(i => i.Series).Where(i => ids.Contains(i.Id)).ToDictionary(i => i.Id);
+        return (
+            result.Picks.Where(p => issues.ContainsKey(p.IssueId)).Select(p => LongboxPickViewModel.Create(p, issues)).ToList(),
+            result.Spares.Where(p => issues.ContainsKey(p.IssueId)).Select(p => LongboxPickViewModel.Create(p, issues)).ToList());
+    }
 
     [ObservableProperty]
     private HomeAttentionCard? _needsAttention;
@@ -405,15 +607,20 @@ public partial class HomeScreenViewModel : ViewModelBase
 
     public ObservableCollection<HomeResumeCard> ContinueReading { get; }
 
-    public ObservableCollection<SeriesCardSample> RecentlyAdded { get; }
-
     public ObservableCollection<BecauseYouReadRow> BecauseYouRead { get; }
+
+    public ObservableCollection<BecauseSeedChip> BecauseSeeds { get; } = new();
 
     public ObservableCollection<HomeCollectionCard> Collections { get; }
 
-    public bool HasContinueReading => ContinueReading.Count > 0;
+    public ObservableCollection<HomeArrivalDay> ArrivalDays { get; } = new();
 
-    public bool HasRecentlyAdded => RecentlyAdded.Count > 0;
+    [ObservableProperty]
+    private string _arrivalsSubline = string.Empty;
+
+    public bool HasArrivals => ArrivalDays.Count > 0;
+
+    public bool HasContinueReading => ContinueReading.Count > 0;
 
     public bool HasBecauseYouRead => BecauseYouRead.Count > 0;
 
@@ -422,6 +629,44 @@ public partial class HomeScreenViewModel : ViewModelBase
     public HomeCollectionCard? CollectionHero => Collections.FirstOrDefault(c => c.IsHero);
 
     public IReadOnlyList<HomeCollectionCard> ShelfCollections => Collections.Where(c => !c.IsHero).ToList();
+
+    [ObservableProperty]
+    private BecauseYouReadRow? _selectedBecauseRow;
+
+    [RelayCommand]
+    private void SelectBecauseSeed(BecauseSeedChip? chip)
+    {
+        if (chip is null)
+        {
+            return;
+        }
+
+        foreach (var other in BecauseSeeds)
+        {
+            other.IsSelected = ReferenceEquals(other, chip);
+        }
+
+        SelectedBecauseRow = chip.Row;
+    }
+
+    private void SyncBecauseSeeds(BecauseYouReadRow? keep)
+    {
+        BecauseSeeds.Clear();
+        foreach (var row in BecauseYouRead)
+        {
+            BecauseSeeds.Add(new BecauseSeedChip(row));
+        }
+
+        var chip = BecauseSeeds.FirstOrDefault(c => ReferenceEquals(c.Row, keep)) ?? BecauseSeeds.FirstOrDefault();
+        if (chip is not null)
+        {
+            SelectBecauseSeed(chip);
+        }
+        else
+        {
+            SelectedBecauseRow = null;
+        }
+    }
 
     [RelayCommand]
     private void ContinueCollection(HomeCollectionCard? card)
@@ -436,6 +681,16 @@ public partial class HomeScreenViewModel : ViewModelBase
 
     public ObservableCollection<HomeResumeCard> BookRecentlyAdded { get; } = new();
 
+    public bool HasBookUpNext => BookUpNext.Count > 0;
+
+    public bool HasBookRecentlyAdded => BookRecentlyAdded.Count > 0;
+
+    [RelayCommand]
+    private void GoToBooks() => _goBooks();
+
+    [RelayCommand]
+    private void GoToReadingLists() => _goReadingLists();
+
     [RelayCommand]
     private void OpenBookRow(HomeResumeCard? card)
     {
@@ -449,6 +704,15 @@ public partial class HomeScreenViewModel : ViewModelBase
             {
                 _goReaderForBook(book.BookId, book.Format);
             }
+        }
+    }
+
+    [RelayCommand]
+    private void ReadBookRow(HomeResumeCard? card)
+    {
+        if (card?.Book is { } book)
+        {
+            _goReaderForBook(book.BookId, book.Format);
         }
     }
 
@@ -494,6 +758,49 @@ public partial class HomeScreenViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void OpenArrival(HomeArrivalTile? tile)
+    {
+        if (tile is null)
+        {
+            return;
+        }
+
+        if (tile.BookId is int bookId)
+        {
+            if (_goBookDetail is { } detail)
+            {
+                detail(bookId);
+            }
+            else if (tile.BookFormat is BookFormat format)
+            {
+                _goReaderForBook(bookId, format);
+            }
+        }
+        else if (tile.SeriesId is int seriesId)
+        {
+            _goDetailForSeries(seriesId);
+        }
+    }
+
+    [RelayCommand]
+    private void ReadArrival(HomeArrivalTile? tile)
+    {
+        if (tile is null)
+        {
+            return;
+        }
+
+        if (tile.BookId is int bookId && tile.BookFormat is BookFormat format)
+        {
+            _goReaderForBook(bookId, format);
+        }
+        else if (tile.FirstIssueId is int issueId)
+        {
+            _goReaderForIssue(issueId);
+        }
+    }
+
+    [RelayCommand]
     private void OpenReadingListSpotlight()
     {
         if (ReadingListSpotlight is not null)
@@ -505,20 +812,8 @@ public partial class HomeScreenViewModel : ViewModelBase
     [RelayCommand]
     private void NotInterested(SeriesCardSample? card)
     {
-        if (card is null)
+        if (card is null || !TryDismiss(card.SeriesId, card.Name))
         {
-            return;
-        }
-
-        try
-        {
-            using var context = PaperbunkrDb.CreateContext();
-            DismissedRecommendations.Dismiss(context, card.SeriesId, DateTime.UtcNow);
-        }
-        catch (Exception ex)
-        {
-            DiagnosticsService.LogMilestone($"Home: dismissing recommendation {card.SeriesId} failed ({ex.GetType().Name}: {ex.Message}).");
-            _toastHost?.Show(new ToastRequest("Couldn't hide that recommendation", ex.Message, ToastSeverity.Error));
             return;
         }
 
@@ -529,8 +824,31 @@ public partial class HomeScreenViewModel : ViewModelBase
             new[] { new ToastAction("Undo", new RelayCommand(() => UndoNotInterested(seriesId))) }));
     }
 
+    private bool TryDismiss(int seriesId, string name)
+    {
+        try
+        {
+            using var context = PaperbunkrDb.CreateContext();
+            DismissedRecommendations.Dismiss(context, seriesId, DateTime.UtcNow);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            DiagnosticsService.LogMilestone($"Home: dismissing recommendation {seriesId} failed ({ex.GetType().Name}: {ex.Message}).");
+            _toastHost?.Show(new ToastRequest("Couldn't hide that recommendation", ex.Message, ToastSeverity.Error));
+            return false;
+        }
+    }
+
+    private static void RestoreDismissal(int seriesId)
+    {
+        using var context = PaperbunkrDb.CreateContext();
+        DismissedRecommendations.Restore(context, seriesId);
+    }
+
     private void RemoveRecommendation(int seriesId)
     {
+        var keep = SelectedBecauseRow;
         foreach (var row in BecauseYouRead.ToList())
         {
             foreach (var hit in row.Cards.Where(c => c.SeriesId == seriesId).ToList())
@@ -544,16 +862,13 @@ public partial class HomeScreenViewModel : ViewModelBase
             }
         }
 
+        SyncBecauseSeeds(keep is not null && BecauseYouRead.Contains(keep) ? keep : null);
         OnPropertyChanged(nameof(HasBecauseYouRead));
     }
 
     private void UndoNotInterested(int seriesId)
     {
-        using (var context = PaperbunkrDb.CreateContext())
-        {
-            DismissedRecommendations.Restore(context, seriesId);
-        }
-
+        RestoreDismissal(seriesId);
         Dispatcher.UIThread.Post(LoadFromDatabase);
     }
 
@@ -575,18 +890,21 @@ public partial class HomeScreenViewModel : ViewModelBase
     public void LoadFromDatabase()
     {
         _loadGeneration++;
-        ApplySnapshot(BuildSnapshot(GetThemeBaseColor()));
+        ApplySnapshot(BuildSnapshot());
     }
 
     private int _loadGeneration;
+
+    [ObservableProperty]
+    private bool _isLoading;
 
     public async Task LoadFromDatabaseAsync()
     {
         try
         {
             int generation = ++_loadGeneration;
-            var themeBaseColor = GetThemeBaseColor();
-            var snapshot = await Task.Run(() => BuildSnapshot(themeBaseColor)).ConfigureAwait(true);
+            IsLoading = Sections.Count == 0;
+            var snapshot = await Task.Run(BuildSnapshot).ConfigureAwait(true);
             if (generation == _loadGeneration)
             {
                 ApplySnapshot(snapshot);
@@ -599,12 +917,17 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
-    private HomeFeedSnapshot BuildSnapshot(SKColor themeBaseColor)
+    private HomeFeedSnapshot BuildSnapshot()
     {
         using var context = PaperbunkrDb.CreateContext();
         var settings = context.GetOrCreateAppSettings();
         var layout = HomeLayout.Resolve(settings.HomeSectionOrder, settings.HomeHiddenSections);
         var visible = layout.Visible.ToHashSet();
+        var nowUtc = DateTime.UtcNow;
+        var localNow = _localNow();
+
+        bool libraryEmpty = !context.Issues.Any() && !context.Books.Any();
+        var counts = libraryEmpty ? new WeekCounts(0, 0) : RecentArrivalsResolver.Counts(context, nowUtc, localNow.Date);
 
         var pace = ReadingPace.Unknown;
         if (visible.Contains(HomeSectionKey.ContinueReading) || visible.Contains(HomeSectionKey.UpNext))
@@ -646,20 +969,25 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
 
         var bookUpNext = new List<HomeResumeCard>();
+        var bookRecentlyAdded = new List<HomeResumeCard>();
         if (visible.Contains(HomeSectionKey.BookUpNext))
         {
             bookUpNext.AddRange(HomeFeedResolver.GetUpNextBooksInSeries(context).Select(b => new HomeResumeCard { Book = HomeBookCard.FromBook(b) }));
+            bookRecentlyAdded.AddRange(HomeFeedResolver.GetRecentlyAddedBooks(context, nowUtc).Select(b => new HomeResumeCard { Book = HomeBookCard.FromBook(b) }));
         }
 
-        var bookRecentlyAdded = new List<HomeResumeCard>();
-        if (visible.Contains(HomeSectionKey.BookRecentlyAdded))
+        var arrivalDays = new List<HomeArrivalDay>();
+        string arrivalsSubline = string.Empty;
+        if (visible.Contains(HomeSectionKey.RecentlyAdded))
         {
-            bookRecentlyAdded.AddRange(HomeFeedResolver.GetRecentlyAddedBooks(context, DateTime.UtcNow).Select(b => new HomeResumeCard { Book = HomeBookCard.FromBook(b) }));
+            var arrivals = RecentArrivalsResolver.Build(context, nowUtc);
+            arrivalDays = BuildArrivalDays(context, arrivals);
+            arrivalsSubline = arrivals.IsEmpty
+                ? string.Empty
+                : $"{arrivals.IssueCount} {(arrivals.IssueCount == 1 ? "comic" : "comics")}"
+                  + (arrivals.BookCount > 0 ? $" and {arrivals.BookCount} {(arrivals.BookCount == 1 ? "book" : "books")}" : string.Empty)
+                  + $" in the last {RecentArrivalsResolver.Days} days";
         }
-
-        var recentlyAdded = visible.Contains(HomeSectionKey.RecentlyAdded)
-            ? HomeFeedResolver.GetRecentlyAdded(context).Select(SeriesCardSample.FromSeries).ToList()
-            : new List<SeriesCardSample>();
 
         var collections = new List<HomeCollectionCard>();
         if (visible.Contains(HomeSectionKey.Collections))
@@ -726,16 +1054,19 @@ public partial class HomeScreenViewModel : ViewModelBase
             }
         }
 
-        var spotlight = visible.Contains(HomeSectionKey.Spotlight)
-            ? HomeFeedResolver.GetSpotlightPicks(context, _random, count: SpotlightPickCount).Select(SpotlightIssueSample.FromIssue).ToList()
-            : new List<SpotlightIssueSample>();
+        IReadOnlyList<LongboxPickViewModel> picks = Array.Empty<LongboxPickViewModel>();
+        IReadOnlyList<LongboxPickViewModel> spares = Array.Empty<LongboxPickViewModel>();
+        if (visible.Contains(HomeSectionKey.Spotlight) && !libraryEmpty)
+        {
+            (picks, spares) = BuildPicks(context);
+        }
 
         HomeAttentionCard? attention = null;
         if (visible.Contains(HomeSectionKey.NeedsAttention))
         {
             try
             {
-                if (HomeFeedResolver.GetTopAttention(context, DateTime.UtcNow) is { } pick)
+                if (HomeFeedResolver.GetTopAttention(context, nowUtc) is { } pick)
                 {
                     var series = context.Series.Include(s => s.Issues).FirstOrDefault(s => s.Id == pick.SeriesId);
                     var sample = series is null ? null : SeriesCardSample.FromSeries(series);
@@ -758,11 +1089,11 @@ public partial class HomeScreenViewModel : ViewModelBase
         {
             try
             {
-                var picks = UpNextResolver.Build(context, DateTime.UtcNow);
-                var pickSeriesIds = picks.Select(p => p.SeriesId).ToList();
+                var upNextPicks = UpNextResolver.Build(context, nowUtc);
+                var pickSeriesIds = upNextPicks.Select(p => p.SeriesId).ToList();
                 var coverSeries = context.Series.Include(s => s.Issues).Where(s => pickSeriesIds.Contains(s.Id)).ToList()
                     .ToDictionary(s => s.Id, SeriesCardSample.FromSeries);
-                foreach (var pick in picks)
+                foreach (var pick in upNextPicks)
                 {
                     coverSeries.TryGetValue(pick.SeriesId, out var sample);
                     upNext.Add(new HomeUpNextRow
@@ -782,12 +1113,6 @@ public partial class HomeScreenViewModel : ViewModelBase
             }
         }
 
-        var mastheadBackdrop = BuildMastheadBackdrop(recentlyAdded, becauseYouRead, continueReading, spotlight, themeBaseColor);
-
-        var accentColor = spotlight.Count > 0 && spotlight[0].CoverImage is { } firstCover
-            ? SpotlightAccentSampler.Sample(firstCover)
-            : SpotlightAccentSampler.FallbackColor;
-
         ReadingListSpotlightSample? readingListSpotlight = null;
         if (visible.Contains(HomeSectionKey.ReadingList)
             && HomeFeedResolver.GetReadingListSpotlight(context, _random) is { } readingList)
@@ -795,39 +1120,170 @@ public partial class HomeScreenViewModel : ViewModelBase
             readingListSpotlight = ReadingListSpotlightSample.FromReadingList(readingList);
         }
 
-        return new HomeFeedSnapshot(layout.Visible, settings.HomeSeasonalFlourish, continueReading, recentlyAdded, collections,
-            becauseYouRead, spotlight, attention, mastheadBackdrop, accentColor, readingListSpotlight, upNext, bookUpNext, bookRecentlyAdded);
+        var pullList = new List<HomePullListItem>();
+        int pullListTotal = 0;
+        string? pullListCost = null;
+        bool pullListSetUp = false;
+        string pullListRange = string.Empty;
+        if (visible.Contains(HomeSectionKey.PullListThisWeek))
+        {
+            try
+            {
+                var today = localNow.Date;
+                var digest = Paperbunkr.Data.Acquisition.WeeklyDigest.Build(context, today, nowUtc);
+                pullListSetUp = context.WatchedSeries.Any(w => w.WatchFutureReleases && !w.IsPaused);
+                pullListTotal = digest.PullList.Count;
+                pullListRange = $"{digest.WeekStart.ToString("d MMM", CultureInfo.InvariantCulture)} to {digest.WeekStart.AddDays(6).ToString("d MMM", CultureInfo.InvariantCulture)}";
+                if (digest.Cost is { } cost)
+                {
+                    pullListCost = "about " + Paperbunkr.Data.Acquisition.WeeklyDigest.FormatCost(cost);
+                }
+
+                var inLibrary = context.Issues.AsNoTracking()
+                    .Where(i => i.Number != null)
+                    .Select(i => new { Name = i.Series!.Name, i.Number })
+                    .AsEnumerable()
+                    .Select(i => $"{i.Name.Trim().ToLowerInvariant()}|{i.Number!.Trim()}")
+                    .ToHashSet();
+                foreach (var d in digest.PullList.Take(PullListThisWeekSize))
+                {
+                    string key = $"{d.Release.SeriesName.Trim().ToLowerInvariant()}|{d.Release.IssueNumber?.Trim()}";
+                    PullListState state;
+                    string label;
+                    if (inLibrary.Contains(key))
+                    {
+                        state = PullListState.InLibrary;
+                        label = "In library";
+                    }
+                    else if (d.Release.StoreDate.Date > today)
+                    {
+                        state = PullListState.OutLater;
+                        label = "Out " + d.Release.StoreDate.ToString("ddd", CultureInfo.InvariantCulture);
+                    }
+                    else if (d.IsRequested)
+                    {
+                        state = PullListState.Wanted;
+                        label = "Wanted";
+                    }
+                    else
+                    {
+                        state = PullListState.Following;
+                        label = "Following";
+                    }
+
+                    string date = d.Release.StoreDate.ToString("ddd d MMM", CultureInfo.InvariantCulture);
+                    string? publisher = d.Series?.Publisher;
+                    pullList.Add(new HomePullListItem($"{d.Release.SeriesName} #{d.Release.IssueNumber}",
+                        string.IsNullOrWhiteSpace(publisher) ? date : $"{date} · {publisher}", d.Release.CoverImageUrl, state, label));
+                }
+            }
+            catch (Exception ex)
+            {
+                DiagnosticsService.LogMilestone($"Home: pull-list lookup failed ({ex.GetType().Name}: {ex.Message}).");
+                pullList.Clear();
+            }
+        }
+
+        return new HomeFeedSnapshot(layout.Visible, settings.HomeSeasonalFlourish, libraryEmpty, BuildSubline(libraryEmpty, counts), continueReading,
+            collections, becauseYouRead, picks, spares, attention, readingListSpotlight, upNext, bookUpNext, bookRecentlyAdded, arrivalDays,
+            arrivalsSubline, pullList, pullListTotal, pullListCost, pullListSetUp, pullListRange);
     }
+
+    private static List<HomeArrivalDay> BuildArrivalDays(PaperbunkrDbContext context, ArrivalsResult arrivals)
+    {
+        var issueIds = arrivals.Days.SelectMany(d => d.Entries).Where(e => e.FirstIssueId is not null).Select(e => e.FirstIssueId!.Value).ToList();
+        var bookIds = arrivals.Days.SelectMany(d => d.Entries).Where(e => e.BookId is not null).Select(e => e.BookId!.Value).ToList();
+        var issues = context.Issues.AsNoTracking().Where(i => issueIds.Contains(i.Id)).ToDictionary(i => i.Id);
+        var books = context.Books.AsNoTracking().Where(b => bookIds.Contains(b.Id)).ToDictionary(b => b.Id);
+        return arrivals.Days.Select(day => new HomeArrivalDay(day.Label, day.Entries.Select(e =>
+        {
+            Avalonia.Media.IImage? cover = null;
+            BookFormat? format = null;
+            if (e.BookId is int bookId && books.TryGetValue(bookId, out var book))
+            {
+                format = book.Format;
+                cover = BookCoverImageCache.Get(HomeBookCard.FromBook(book).CoverKey!);
+            }
+            else if (e.FirstIssueId is int issueId && issues.TryGetValue(issueId, out var issue))
+            {
+                cover = CoverImageCache.Get(issue.Id, issue.FilePath, issue.FileSize);
+            }
+
+            return new HomeArrivalTile(e.Title, e.RangeLabel, e.ItemCount > 1 ? $"+{e.ItemCount}" : null, e.IsNew, e.IsBook, e.SeriesId, e.BookId,
+                e.FirstIssueId, format, cover);
+        }).ToList())).ToList();
+    }
+
+    public const int PullListThisWeekSize = 6;
+
+    public ObservableCollection<HomePullListCard> PullListThisWeek { get; } = new();
+
+    [ObservableProperty]
+    private int _pullListTotal;
+
+    [ObservableProperty]
+    private string? _pullListCost;
+
+    [ObservableProperty]
+    private bool _pullListSetUp;
+
+    [ObservableProperty]
+    private string _pullListRange = string.Empty;
+
+    public bool HasPullList => PullListThisWeek.Count > 0;
+
+    public bool ShowPullListSetUp => !HasPullList && !PullListSetUp;
+
+    public bool ShowPullListQuiet => !HasPullList && PullListSetUp;
+
+    public string PullListCountLabel => PullListTotal == 1 ? "1 book on your pull list" : $"{PullListTotal} books on your pull list";
+
+    [RelayCommand]
+    private void OpenPullListThisWeek() => _goWanted();
 
     private void ApplySnapshot(HomeFeedSnapshot s)
     {
+        IsLoading = false;
         _visibleKeys = s.VisibleKeys;
         _seasonalEnabled = s.SeasonalEnabled;
+        IsLibraryEmpty = s.LibraryEmpty;
+        Subline = s.Subline;
 
         ReplaceAll(ContinueReading, s.ContinueReading);
-        ReplaceAll(RecentlyAdded, s.RecentlyAdded);
         ReplaceAll(Collections, s.Collections);
         ReplaceAll(BecauseYouRead, s.BecauseYouRead);
-        ReplaceAll(SpotlightItems, s.Spotlight);
+        SyncBecauseSeeds(null);
         NeedsAttention = s.Attention;
         ReplaceAll(UpNext, s.UpNext);
         ReplaceAll(BookUpNext, s.BookUpNext);
         ReplaceAll(BookRecentlyAdded, s.BookRecentlyAdded);
+        ReplaceAll(ArrivalDays, s.ArrivalDays);
+        ArrivalsSubline = s.ArrivalsSubline;
+        ReplaceAll(PullListThisWeek, s.PullList.Select(p => new HomePullListCard(p.Title, p.Subtitle, new RemoteCoverSource(p.CoverUrl), p.State, p.StateLabel)).ToList());
+        PullListTotal = s.PullListTotal;
+        PullListCost = s.PullListCost;
+        PullListSetUp = s.PullListSetUp;
+        PullListRange = s.PullListRange;
         OnPropertyChanged(nameof(HasUpNext));
+        OnPropertyChanged(nameof(HasBookUpNext));
+        OnPropertyChanged(nameof(HasBookRecentlyAdded));
+        OnPropertyChanged(nameof(HasPullList));
+        OnPropertyChanged(nameof(ShowPullListSetUp));
+        OnPropertyChanged(nameof(ShowPullListQuiet));
+        OnPropertyChanged(nameof(PullListCountLabel));
+        OnPropertyChanged(nameof(HasArrivals));
 
-        ReplaceAll(SpotlightPanels, s.Spotlight.Select(sample => new SpotlightPanelViewModel(sample)).ToList());
-        SpotlightIndex = 0;
-        OnPropertyChanged(nameof(CurrentSpotlight));
-        SyncOpenPanel();
-        SpotlightAccentColor = s.AccentColor;
+        ReplaceAll(Picks, s.Picks);
+        _spares.Clear();
+        _spares.AddRange(s.Spares);
+        _hadPicks = s.Picks.Count > 0;
+        SelectedPickIndex = 0;
+        RaisePicksChanged();
 
-        MastheadBackdrop = s.MastheadBackdrop;
         ReadingListSpotlight = s.ReadingListSpotlight;
 
         OnPropertyChanged(nameof(HasContinueReading));
-        OnPropertyChanged(nameof(HasRecentlyAdded));
         OnPropertyChanged(nameof(HasBecauseYouRead));
-        OnPropertyChanged(nameof(HasSpotlight));
         OnPropertyChanged(nameof(HasCollections));
         OnPropertyChanged(nameof(CollectionHero));
         OnPropertyChanged(nameof(ShelfCollections));
@@ -848,77 +1304,27 @@ public partial class HomeScreenViewModel : ViewModelBase
     private sealed record HomeFeedSnapshot(
         IReadOnlyList<string> VisibleKeys,
         bool SeasonalEnabled,
+        bool LibraryEmpty,
+        string Subline,
         IReadOnlyList<HomeResumeCard> ContinueReading,
-        IReadOnlyList<SeriesCardSample> RecentlyAdded,
         IReadOnlyList<HomeCollectionCard> Collections,
         IReadOnlyList<BecauseYouReadRow> BecauseYouRead,
-        IReadOnlyList<SpotlightIssueSample> Spotlight,
+        IReadOnlyList<LongboxPickViewModel> Picks,
+        IReadOnlyList<LongboxPickViewModel> Spares,
         HomeAttentionCard? Attention,
-        Bitmap? MastheadBackdrop,
-        Color AccentColor,
         ReadingListSpotlightSample? ReadingListSpotlight,
         IReadOnlyList<HomeUpNextRow> UpNext,
         IReadOnlyList<HomeResumeCard> BookUpNext,
-        IReadOnlyList<HomeResumeCard> BookRecentlyAdded);
+        IReadOnlyList<HomeResumeCard> BookRecentlyAdded,
+        IReadOnlyList<HomeArrivalDay> ArrivalDays,
+        string ArrivalsSubline,
+        IReadOnlyList<HomePullListItem> PullList,
+        int PullListTotal,
+        string? PullListCost,
+        bool PullListSetUp,
+        string PullListRange);
 
-    private void OnThemeApplied()
-    {
-        MastheadBackdrop = BuildMastheadBackdrop(RecentlyAdded, BecauseYouRead, ContinueReading, SpotlightItems, GetThemeBaseColor());
-        UpdateMasthead();
-    }
-
-    private static SKColor GetThemeBaseColor()
-    {
-        if (Application.Current is { } app && app.TryGetResource("PbSurface0Color", null, out var resource) && resource is Color color)
-        {
-            return new SKColor(color.R, color.G, color.B);
-        }
-
-        return CoverWallRenderer.DefaultBaseColor;
-    }
-
-    private static Bitmap? BuildMastheadBackdrop(
-        IReadOnlyList<SeriesCardSample> recentlyAdded,
-        IReadOnlyList<BecauseYouReadRow> becauseYouRead,
-        IReadOnlyList<HomeResumeCard> continueReading,
-        IReadOnlyList<SpotlightIssueSample> spotlight,
-        SKColor baseColor)
-    {
-        var covers = new List<Bitmap>();
-
-        void TryAdd(Bitmap? bmp)
-        {
-            if (bmp is not null && covers.Count < 8 && !covers.Contains(bmp))
-            {
-                covers.Add(bmp);
-            }
-        }
-
-        foreach (var card in recentlyAdded)
-        {
-            TryAdd(card.CoverKey is string key ? CoverImageCache.Get(key) : null);
-        }
-
-        foreach (var row in becauseYouRead)
-        {
-            foreach (var card in row.Cards)
-            {
-                TryAdd(card.CoverKey is string key ? CoverImageCache.Get(key) : null);
-            }
-        }
-
-        foreach (var card in continueReading)
-        {
-            TryAdd(card.CoverImage as Bitmap);
-        }
-
-        foreach (var item in spotlight)
-        {
-            TryAdd(item.CoverImage);
-        }
-
-        return covers.Count == 0 ? null : CoverWallRenderer.Render(covers, new PixelSize(1600, 460), baseColor);
-    }
+    private void OnThemeApplied() => UpdateMasthead();
 
     [RelayCommand]
     private void Refresh()

@@ -57,6 +57,8 @@ public class ThemeLayoutHostTests : IDisposable
         ThemePaths.ExtractedDirectory = Path.Combine(_root, "skins-extracted");
         using var context = PaperbunkrDb.CreateContext();
         context.Database.EnsureCreated();
+        context.GetOrCreateAppSettings().HomeHiddenSections = Paperbunkr.App.Models.HomeSectionKey.NoneHidden;
+        context.SaveChanges();
 
         var series = new Series { Name = "Kilo Station" };
         context.Series.Add(series);
@@ -158,7 +160,7 @@ public class ThemeLayoutHostTests : IDisposable
         {
             Assert.False(host.IsCustomLayoutActive);
             Assert.NotNull(screen.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Name == "PageScroller"));
-            Assert.Single(screen.GetVisualDescendants().OfType<HomeMasthead>());
+            Assert.Single(screen.GetVisualDescendants().OfType<HomeHeader>());
             Assert.Single(screen.GetVisualDescendants().OfType<HomeSections>());
             Assert.NotNull(Find<TextBox>(screen, "HomeSearchBox"));
         });
@@ -174,7 +176,7 @@ public class ThemeLayoutHostTests : IDisposable
 
             Assert.False(host.IsCustomLayoutActive);
             Assert.True(ThemeLayoutSource.HasLayoutFor("Home"));
-            Assert.Single(screen.GetVisualDescendants().OfType<HomeMasthead>());
+            Assert.Single(screen.GetVisualDescendants().OfType<HomeHeader>());
         });
     }
 
@@ -190,7 +192,7 @@ public class ThemeLayoutHostTests : IDisposable
             Settle(window);
 
             Assert.False(host.IsCustomLayoutActive);
-            Assert.Single(screen.GetVisualDescendants().OfType<HomeMasthead>());
+            Assert.Single(screen.GetVisualDescendants().OfType<HomeHeader>());
             Assert.Single(screen.GetVisualDescendants().OfType<HomeSections>());
             Assert.Contains(host.Diagnostics, d => d.Severity == ThemeDiagnosticSeverity.Error && d.FallbackUsed);
             Assert.Contains(ThemeLayoutSource.Diagnostics, d => d.Code == ThemeDiagnosticCodes.InvalidLayout);
@@ -223,7 +225,7 @@ public class ThemeLayoutHostTests : IDisposable
 
             AssertActive(host);
             Assert.Null(screen.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Name == "PageScroller"));
-            Assert.Empty(screen.GetVisualDescendants().OfType<HomeMasthead>());
+            Assert.Empty(screen.GetVisualDescendants().OfType<HomeHeader>());
             Assert.Single(screen.GetVisualDescendants().OfType<HomeSections>());
 
             var side = host.FindNode("side")!;
@@ -287,7 +289,7 @@ public class ThemeLayoutHostTests : IDisposable
 
             AssertActive(host);
             Assert.Null(host.FindNode("side"));
-            Assert.Single(screen.GetVisualDescendants().OfType<HomeMasthead>());
+            Assert.Single(screen.GetVisualDescendants().OfType<HomeHeader>());
             var tabs = Assert.Single(screen.GetVisualDescendants().OfType<TabControl>());
             Assert.Equal(new[] { "Reading", "Discover (" + ((HomeScreenViewModel)screen.DataContext!).Sections.Count + ")" }, tabs.Items.OfType<TabItem>().Select(t => t.Header));
 
@@ -315,7 +317,7 @@ public class ThemeLayoutHostTests : IDisposable
             Assert.False(host.IsCustomLayoutActive);
             Assert.Equal(1, applied);
             Assert.NotNull(screen.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Name == "PageScroller"));
-            Assert.Single(screen.GetVisualDescendants().OfType<HomeMasthead>());
+            Assert.Single(screen.GetVisualDescendants().OfType<HomeHeader>());
         });
     }
 

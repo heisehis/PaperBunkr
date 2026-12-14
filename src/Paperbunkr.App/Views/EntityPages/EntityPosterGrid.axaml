@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:views="using:Paperbunkr.App.Views"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:ep="using:Paperbunkr.App.ViewModels.EntityPages"
@@ -19,7 +20,13 @@
                 <Button Classes="entityCell" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Title}">
                     <StackPanel Width="96" Spacing="4" Margin="0,4,0,0">
                         <Border Classes="entityArt poster">
-                            <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                            <Panel>
+                                <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                <Border Classes="timelineDim" IsVisible="{Binding IsRead}" />
+                                <Border Classes="readTick" IsVisible="{Binding IsRead}">
+                                    <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" />
+                                </Border>
+                            </Panel>
                         </Border>
                         <Border Classes="entityProgressTrack" IsVisible="{Binding HasProgress}" ToolTip.Tip="{Binding Caption}">
                             <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" MinHeight="0" Height="4" Background="Transparent"

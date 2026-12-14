@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fi="using:FluentIcons.Avalonia">
 
     <Style Selector="Button.entityCell">
         <Setter Property="Background" Value="Transparent" />
@@ -45,6 +46,9 @@
         <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
         <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="StackPanel.tileStack">
+        <Setter Property="Width" Value="76" />
     </Style>
     <Style Selector="Border.entityArt.tile">
         <Setter Property="Width" Value="76" />
@@ -132,5 +136,596 @@
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
         <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+    </Style>
+    <Style Selector="Border.castHeader">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="16,8" />
+    </Style>
+    <Style Selector="Button.crumbLink">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.crumbLink:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.crumbLink:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.crumbLink:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.crumbSep">
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.crumbHere">
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="4,0" />
+    </Style>
+    <Style Selector="Border.castStage">
+        <Setter Property="Margin" Value="24,12,24,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+    </Style>
+    <Style Selector="ItemsControl.stageCollage">
+        <Setter Property="Opacity" Value="0.22" />
+        <Setter Property="Margin" Value="0,-24,0,-24" />
+        <Setter Property="RenderTransform" Value="rotate(7deg)" />
+    </Style>
+    <Style Selector="Border.collageCover">
+        <Setter Property="Width" Value="128" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="TextBlock.castName">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontSize" Value="42" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="Padding" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="Panel.cardFrame">
+        <Setter Property="Width" Value="164" />
+        <Setter Property="Height" Value="236" />
+    </Style>
+    <Style Selector="UserControl.wide Panel.cardFrame">
+        <Setter Property="Width" Value="244" />
+        <Setter Property="Height" Value="156" />
+    </Style>
+    <Style Selector="UserControl.square Panel.cardFrame">
+        <Setter Property="Width" Value="188" />
+        <Setter Property="Height" Value="188" />
+    </Style>
+    <Style Selector="Border.cardFan">
+        <Setter Property="Margin" Value="12" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Opacity" Value="0.7" />
+        <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.cardFan.left">
+        <Setter Property="RenderTransform" Value="rotate(-5deg) translateX(-6px)" />
+    </Style>
+    <Style Selector="Border.cardFan.right">
+        <Setter Property="RenderTransform" Value="rotate(5deg) translateX(6px)" />
+    </Style>
+    <Style Selector="Panel.cardFrame:pointerover Border.cardFan.left">
+        <Setter Property="RenderTransform" Value="rotate(-12deg) translateX(-12px)" />
+    </Style>
+    <Style Selector="Panel.cardFrame:pointerover Border.cardFan.right">
+        <Setter Property="RenderTransform" Value="rotate(12deg) translateX(12px)" />
+    </Style>
+    <Style Selector="Button.collectorCard">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+    </Style>
+    <Style Selector="Button.collectorCard:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.collectorCard:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Panel.cardTurner">
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealMove}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Panel.cardTurner.edge">
+        <Setter Property="RenderTransform" Value="scaleX(0.02)" />
+    </Style>
+    <Style Selector="Border.cardFront">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbCardStockBrush}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+    </Style>
+    <Style Selector="Border.cardBack">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbCardStockBrush}" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+    </Style>
+    <Style Selector="Border.cardSheen">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.collectorCard:pointerover Border.cardSheen">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.cardPlate">
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+    <Style Selector="TextBlock.cardPlateName">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.cardBackTitle">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.cardLabel">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+        <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <Style Selector="TextBlock.cardValue">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.cardStat">
+        <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="Button.shelfBar">
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.shelfBar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.factsRow">
+        <Setter Property="Margin" Value="24,8,24,0" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.factGroup">
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1,0,0,0" />
+        <Setter Property="Margin" Value="0,8" />
+    </Style>
+    <Style Selector="Button.factChip">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusChip}" />
+        <Setter Property="Padding" Value="4,0,8,0" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.factChip:pointerover">
+        <Setter Property="RenderTransform" Value="translateY(-2px)" />
+    </Style>
+    <Style Selector="Window.motionReduced Button.factChip:pointerover">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Button.factChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.factFace">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.factDebut">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.factDebut:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.debutThumb">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+    </Style>
+    <Style Selector="Border.stickyTabs">
+        <Setter Property="Background" Value="{DynamicResource PbBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="24,0" />
+        <Setter Property="Margin" Value="0,8,0,0" />
+        <Setter Property="MinHeight" Value="40" />
+    </Style>
+    <Style Selector="StackPanel.stickyMini">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionRevealFade}" Easing="{StaticResource PbMotionEase}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.timelineCover">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.timelineCover:pointerover">
+        <Setter Property="RenderTransform" Value="translateY(-8px) rotate(-3deg)" />
+        <Setter Property="ZIndex" Value="5" />
+    </Style>
+    <Style Selector="Button.timelineCover:focus-visible">
+        <Setter Property="RenderTransform" Value="translateY(-8px) rotate(-3deg)" />
+        <Setter Property="ZIndex" Value="5" />
+    </Style>
+    <Style Selector="Window.motionReduced Button.timelineCover:pointerover">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Button.timelineCover:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.timelineCover:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="StackPanel.yearFan">
+        <Setter Property="Spacing" Value="-56" />
+    </Style>
+    <Style Selector="StackPanel.yearCovers:pointerover StackPanel.yearFan">
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="StackPanel.yearCovers:focus-within StackPanel.yearFan">
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="Border.timelineArt">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+    </Style>
+    <Style Selector="Button.timelineCover.next Border.timelineArt">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="BorderThickness" Value="3" />
+    </Style>
+    <Style Selector="Border.timelineDim">
+        <Setter Property="Background" Value="{DynamicResource PbCoverShadeBrush}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="Border.readTick">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="4" />
+    </Style>
+    <Style Selector="Border.readTick fi|SymbolIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="Border.nextTag">
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+    </Style>
+    <Style Selector="TextBlock.nextTagText">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="Border.timelineProgress">
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="8,0,8,4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Button.timelineMissing">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="Button.timelineMissing:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+    </Style>
+    <Style Selector="Rectangle.missingSlot">
+        <Setter Property="Stroke" Value="{DynamicResource PbTextFaintBrush}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeDashArray" Value="3,3" />
+        <Setter Property="RadiusX" Value="4" />
+        <Setter Property="RadiusY" Value="4" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.railLine">
+        <Setter Property="Height" Value="4" />
+        <Setter Property="Background" Value="{DynamicResource PbBorderBrush}" />
+    </Style>
+    <Style Selector="Border.railLine.gap">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="Border.railMark">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="RenderTransform" Value="rotate(45deg)" />
+        <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+    <Style Selector="Border.prompt">
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="MaxWidth" Value="820" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.graphFrame">
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Path.graphEdge">
+        <Setter Property="Stroke" Value="{DynamicResource PbTextFaintBrush}" />
+        <Setter Property="Opacity" Value="0.6" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+    </Style>
+    <Style Selector="Path.graphEdge.ally">
+        <Setter Property="Stroke" Value="{DynamicResource PbSuccessBrush}" />
+    </Style>
+    <Style Selector="Path.graphEdge.enemy">
+        <Setter Property="Stroke" Value="{DynamicResource PbDangerBrush}" />
+    </Style>
+    <Style Selector="Path.graphEdge.selected">
+        <Setter Property="Stroke" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.graphNode">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.graphNode:pointerover">
+        <Setter Property="RenderTransform" Value="scale(1.08)" />
+    </Style>
+    <Style Selector="Window.motionReduced Button.graphNode:pointerover">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Button.graphNode:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.graphNode:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.graphFace">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="3" />
+    </Style>
+    <Style Selector="Button.graphNode.selected Border.graphFace">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.graphFace.graphCenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.legendKey">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="4" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Background" Value="{DynamicResource PbTextFaintBrush}" />
+    </Style>
+    <Style Selector="Border.legendKey.ally">
+        <Setter Property="Background" Value="{DynamicResource PbSuccessBrush}" />
+    </Style>
+    <Style Selector="Border.legendKey.enemy">
+        <Setter Property="Background" Value="{DynamicResource PbDangerBrush}" />
+    </Style>
+    <Style Selector="Button.wantToggle">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="MinWidth" Value="24" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.wantToggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Button.wantToggle.wanted /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="Border.undoBar">
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+    </Style>
+    <Style Selector="Button.secondary.pinned /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbBadgeBrush}" />
+    </Style>
+    <Style Selector="Button.castCard">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+    </Style>
+    <Style Selector="Button.castCard:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.castCard:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.castCardArt">
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.castCard:pointerover Border.castCardArt">
+        <Setter Property="RenderTransform" Value="translateY(-3px) rotate(-2deg) scale(1.02)" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Button.castCard:focus-visible Border.castCardArt">
+        <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
+    </Style>
+    <Style Selector="Window.motionReduced Button.castCard:pointerover Border.castCardArt">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Border.castPin">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Margin" Value="4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.castPin fi|SymbolIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="Button.shelfBar ProgressBar">
+        <Setter Property="Foreground" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+    </Style>
+    <Style Selector="Border.timelineProgress ProgressBar">
+        <Setter Property="Foreground" Value="{DynamicResource PbBadgeBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbCoverShadeBrush}" />
+    </Style>
+    <Style Selector="Button.wantToggle fi|SymbolIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+    </Style>
+    <Style Selector="Button.wantToggle.wanted fi|SymbolIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PbCardInkBrush}" />
+    </Style>
+    <Style Selector="Border.sharedFace">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+    </Style>
+    <Style Selector="Window.motionReduced Panel.cardFrame:pointerover Border.cardFan.left">
+        <Setter Property="RenderTransform" Value="rotate(-5deg) translateX(-6px)" />
+    </Style>
+    <Style Selector="Window.motionReduced Panel.cardFrame:pointerover Border.cardFan.right">
+        <Setter Property="RenderTransform" Value="rotate(5deg) translateX(6px)" />
+    </Style>
+    <Style Selector="Window.motionReduced Button.timelineCover:focus-visible">
+        <Setter Property="RenderTransform" Value="none" />
     </Style>
 </Styles>

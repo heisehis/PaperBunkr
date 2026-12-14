@@ -90,9 +90,13 @@ public sealed class BooksContextMenuBuilder
 
     private IEnumerable<ContextMenuEntry?> CollectionChildren(int bookId)
     {
+        var bookIds = _vm.Selection.UnionForAction(bookId);
+        var held = _vm.CollectionsHoldingBooks(bookIds);
         foreach (var collection in _vm.Collections)
         {
-            yield return ContextMenuEntry.Item(collection.Name, _vm.AddBookToCollectionCommand, (bookId, collection.Id));
+            yield return held.Contains(collection.Id)
+                ? ContextMenuEntry.Item(collection.Name, _vm.RemoveBooksFromCollectionCommand, (bookIds, collection.Id), isChecked: true)
+                : ContextMenuEntry.Item(collection.Name, _vm.AddBookToCollectionCommand, (bookId, collection.Id));
         }
 
         if (_vm.Collections.Count > 0)

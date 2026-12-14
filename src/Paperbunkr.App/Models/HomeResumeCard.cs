@@ -11,6 +11,8 @@ public sealed class HomeResumeCard
 
     public bool IsBook => Book is not null;
 
+    public string ActionLabel => Comic is not null || ProgressFraction > 0 ? "Resume" : "Read";
+
     public string Title => Book?.Title ?? Comic?.Series.Name ?? string.Empty;
 
     public string? Badge => Comic?.ResumeIssueBadge;

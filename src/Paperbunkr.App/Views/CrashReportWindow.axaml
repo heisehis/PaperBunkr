@@ -10,10 +10,21 @@
         Topmost="True"
         Background="{DynamicResource PbSurface3Brush}">
 
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Paperbunkr.App/Styles/BrandFixed.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+
     <Grid RowDefinitions="Auto,*,Auto" Margin="20">
-        <TextBlock Grid.Row="0" Text="Paperbunkr ran into an unexpected error."
-                   FontWeight="Bold" FontSize="15" Foreground="{DynamicResource PbTextBrush}"
-                   Margin="0,0,0,12" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="0" Margin="0,0,0,12" Spacing="4">
+            <TextBlock Classes="pbTextTitle" Text="Paperbunkr ran into an unexpected error." TextWrapping="Wrap" />
+            <TextBlock Classes="pbTextMeta" Text="Your library is safe. Copy the report and send it to us, or restart to carry on."
+                       TextWrapping="Wrap" />
+        </StackPanel>
 
         <Border Grid.Row="1" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}">
             <ScrollViewer>

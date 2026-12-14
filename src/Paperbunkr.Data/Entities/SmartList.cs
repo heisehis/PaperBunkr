@@ -10,6 +10,8 @@ public class SmartList
 
     public int SortOrder { get; set; }
 
+    public bool IsPinned { get; set; }
+
     public SmartListTargetKind TargetKind { get; set; } = SmartListTargetKind.Issue;
 
     public SmartListConditionGroup RootGroup { get; set; } = new();

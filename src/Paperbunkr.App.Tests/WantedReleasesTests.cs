@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Paperbunkr.App.Services.Scheduling;
 using Paperbunkr.App.ViewModels;
 using Paperbunkr.Daemon.Events;
 using Paperbunkr.Daemon.Services;
@@ -151,7 +152,7 @@ public class WantedReleasesTests : IDisposable
         var vm = Create();
         vm.Refresh();
         Assert.True(vm.HasNoReleases);
-        Assert.Contains("Metron login", vm.ReleasesEmptyText);
+        Assert.Contains("Preferences → Connections", vm.ReleasesEmptyText);
 
         using (var context = NewContext())
         {
@@ -358,6 +359,67 @@ public class WantedReleasesTests : IDisposable
     }
 
     [Fact]
+    public async Task WithAStaleCache_OpeningTheTabFetchesThisWeek_AndSaysAutoUpdateIsOff()
+    {
+        Seed();
+        using (var context = NewContext())
+        {
+            context.PullListReleases.RemoveRange(context.PullListReleases.Where(r => r.ExternalIssueId == 2));
+            context.GetOrCreateAcquisitionSettings().PullListRefreshedAt = DateTime.UtcNow.AddDays(-53);
+            context.ScheduledTaskStates.Add(new ScheduledTaskState { TaskId = ScheduledTaskCatalog.WeeklyReleases, Enabled = false, IntervalHours = 168 });
+            context.SaveChanges();
+        }
+
+        _fetch = (from, to) =>
+        {
+            if (from != new DateTime(2026, 9, 21))
+            {
+                return Task.FromResult(true);
+            }
+
+            using var context = NewContext();
+            context.PullListReleases.Add(new PullListRelease { ExternalIssueId = 50, SeriesId = 10, SeriesName = "Spawn", IssueNumber = "350", StoreDate = Today, FetchedAt = DateTime.UtcNow });
+            context.SaveChanges();
+            return Task.FromResult(true);
+        };
+
+        var vm = Create();
+        vm.Refresh();
+        Assert.True(vm.HasNoReleases);
+
+        vm.GoReleasesCommand.Execute(null);
+        await Task.Yield();
+
+        Assert.Equal(new[] { (new DateTime(2026, 9, 21), new DateTime(2026, 9, 27)) }, _fetches);
+        Assert.Equal("Spawn #350", Assert.Single(Tiles(vm)).Title);
+        Assert.Contains("updated just now", vm.ReleaseFreshnessText);
+        Assert.EndsWith("auto-update off", vm.ReleaseFreshnessText);
+        Assert.Equal(WantedScreenViewModel.AutoUpdateOffTip, vm.ReleaseFreshnessTip);
+
+        await vm.NextWeekCommand.ExecuteAsync(null);
+        await vm.ThisWeekCommand.ExecuteAsync(null);
+        Assert.Equal(2, _fetches.Count);
+        Assert.Equal((new DateTime(2026, 9, 28), new DateTime(2026, 10, 4)), _fetches[1]);
+    }
+
+    [Fact]
+    public async Task RefreshFetchesTheShownWeekAgain_EvenWhenTheCacheCoversIt()
+    {
+        Seed();
+        var vm = Create();
+        vm.GoReleasesCommand.Execute(null);
+        Assert.Empty(_fetches);
+        Assert.DoesNotContain("auto-update off", vm.ReleaseFreshnessText);
+        Assert.Null(vm.ReleaseFreshnessTip);
+
+        await vm.RefreshReleaseWeekCommand.ExecuteAsync(null);
+        vm.RefreshFromInput();
+
+        Assert.Equal(2, _fetches.Count);
+        Assert.All(_fetches, f => Assert.Equal((new DateTime(2026, 9, 21), new DateTime(2026, 9, 27)), f));
+    }
+
+    [Fact]
     public void ARefreshThatChangesNothingInTheWeek_LeavesTheShelfAlone()
     {
         Seed();
@@ -373,33 +435,36 @@ public class WantedReleasesTests : IDisposable
     [Fact]
     public void ABusyWeekOf150Tiles_LaysOutWithoutTrouble()
     {
-        TestAppBuilder.EnsureInitialized();
-        var vm = Create();
-        vm.GoReleasesCommand.Execute(null);
-        var rows = Enumerable.Range(0, 150).Select(i => new ReleaseRowViewModel { ReleaseId = i, SeriesId = i, Title = $"Series {i} #1", Subtitle = "Pub" }).ToList();
-        vm.ReleaseDays.Add(new ReleaseDayViewModel { Date = new DateTime(2026, 9, 23), Rows = rows });
-
-        var view = new Paperbunkr.App.Views.WantedScreen { DataContext = vm };
-        foreach (var toggle in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(view).OfType<Avalonia.Controls.ToggleSwitch>().ToList())
+        FocusTestHarness.WithThemeAndTokens(() =>
         {
-            toggle.IsVisible = false;
-        }
-
-        var window = new Avalonia.Controls.Window { Content = view, Width = 1000, Height = 700 };
-
-        var bare = new Style(x => x.OfType<Avalonia.Controls.ItemsControl>());
-        bare.Setters.Add(new Setter(Avalonia.Controls.Primitives.TemplatedControl.TemplateProperty,
-            new FuncControlTemplate<Avalonia.Controls.ItemsControl>((_, scope) =>
-                new Avalonia.Controls.Presenters.ItemsPresenter { Name = "PART_ItemsPresenter", [~Avalonia.Controls.Presenters.ItemsPresenter.ItemsPanelProperty] = new Avalonia.Data.TemplateBinding(Avalonia.Controls.ItemsControl.ItemsPanelProperty) }
-                    .RegisterInNameScope(scope))));
-        window.Styles.Add(bare);
-        window.Show();
-        window.GetLayoutManager()?.ExecuteLayoutPass();
-
-        int tiles = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
-            .OfType<Avalonia.Controls.TextBlock>().Count(t => t.Text is { } x && x.StartsWith("Series ", StringComparison.Ordinal));
-        Assert.Equal(150, tiles);
-        window.Close();
+            TestAppBuilder.EnsureInitialized();
+            var vm = Create();
+            vm.GoReleasesCommand.Execute(null);
+            var rows = Enumerable.Range(0, 150).Select(i => new ReleaseRowViewModel { ReleaseId = i, SeriesId = i, Title = $"Series {i} #1", Subtitle = "Pub" }).ToList();
+            vm.ReleaseDays.Add(new ReleaseDayViewModel { Date = new DateTime(2026, 9, 23), Rows = rows });
+    
+            var view = new Paperbunkr.App.Views.WantedScreen { DataContext = vm };
+            foreach (var toggle in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(view).OfType<Avalonia.Controls.ToggleSwitch>().ToList())
+            {
+                toggle.IsVisible = false;
+            }
+    
+            var window = new Avalonia.Controls.Window { Content = view, Width = 1000, Height = 700 };
+    
+            var bare = new Style(x => x.OfType<Avalonia.Controls.ItemsControl>());
+            bare.Setters.Add(new Setter(Avalonia.Controls.Primitives.TemplatedControl.TemplateProperty,
+                new FuncControlTemplate<Avalonia.Controls.ItemsControl>((_, scope) =>
+                    new Avalonia.Controls.Presenters.ItemsPresenter { Name = "PART_ItemsPresenter", [~Avalonia.Controls.Presenters.ItemsPresenter.ItemsPanelProperty] = new Avalonia.Data.TemplateBinding(Avalonia.Controls.ItemsControl.ItemsPanelProperty) }
+                        .RegisterInNameScope(scope))));
+            window.Styles.Add(bare);
+            window.Show();
+            window.GetLayoutManager()?.ExecuteLayoutPass();
+    
+            int tiles = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view)
+                .OfType<Avalonia.Controls.TextBlock>().Count(t => t.Text is { } x && x.StartsWith("Series ", StringComparison.Ordinal));
+            Assert.Equal(150, tiles);
+            window.Close();
+        });
     }
 
     [Fact]

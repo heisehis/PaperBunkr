@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="Paperbunkr.App.Views.Reader.ReaderTopBar"
+             x:DataType="vm:ReaderScreenViewModel">
+
+    <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="16,12,16,0" VerticalAlignment="Top">
+
+        <Grid x:Name="TitleGroup" Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="12" HorizontalAlignment="Left">
+            <Button Grid.Column="0" Classes="iconButton" Command="{Binding GoBackCommand}" VerticalAlignment="Top"
+                    ToolTip.Tip="Back to the library" AutomationProperties.Name="Back to the library">
+                <fi:SymbolIcon Symbol="ArrowLeft" />
+            </Button>
+            <StackPanel Grid.Column="1" MaxWidth="360">
+                <TextBlock Classes="readerHeader" Text="{Binding SeriesName}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="pbTextHeading" Text="{Binding IssueTitle}" TextTrimming="CharacterEllipsis" MaxLines="1"
+                           ToolTip.Tip="{Binding IssueTitle}" />
+            </StackPanel>
+        </Grid>
+
+        <Border x:Name="ContextStrip" Grid.Column="1" Classes="readerGroup" IsVisible="{Binding HasContextStrip}" MaxWidth="360"
+                VerticalAlignment="Top">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                <Button Grid.Column="0" Classes="iconButton sm" Command="{Binding ContextStripPreviousCommand}"
+                        ToolTip.Tip="Previous in this order" AutomationProperties.Name="Previous in this order">
+                    <fi:SymbolIcon Symbol="ChevronLeft" FontSize="{StaticResource PbIconSizeXs}" />
+                </Button>
+                <Border Grid.Column="1" Background="Transparent" Padding="4,0">
+                    <ToolTip.Tip>
+                        <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasNextInOrder}">
+                            <Border Width="56" Height="84" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                <Image Source="{Binding NextInOrderCover}" Stretch="UniformToFill" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Spacing="4">
+                                <TextBlock Classes="readerHeader" Text="UP NEXT" />
+                                <TextBlock Classes="pbTextBody" Text="{Binding NextInOrderTitle}" />
+                                <TextBlock Classes="pbTextCaption" Text="{Binding NextInOrderDetail}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <TextBlock Text="{Binding ContextStripLabel}" Classes="pbTextMeta" Foreground="{DynamicResource PbTextBrush}"
+                               VerticalAlignment="Center" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Border>
+                <Button Grid.Column="2" Classes="iconButton sm" Command="{Binding ContextStripNextCommand}"
+                        ToolTip.Tip="Next in this order" AutomationProperties.Name="Next in this order">
+                    <fi:SymbolIcon Symbol="ChevronRight" FontSize="{StaticResource PbIconSizeXs}" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <StackPanel x:Name="ActionGroup" Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding !IsDockCompact}">
+                <TextBlock Classes="pbTextMeta" Text="{Binding CurrentTimeLabel}" VerticalAlignment="Center" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding BatteryStatusLabel}" VerticalAlignment="Center"
+                           IsVisible="{Binding BatteryStatusLabel, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Border Classes="readerGroup">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Panel Classes="bookmarkGlowHost" Classes.pulsing="{Binding BookmarkJustToggled}">
+                        <Border Classes="bookmarkGlow" CornerRadius="{DynamicResource PbRadiusSm}" />
+                        <Button Classes="iconButton" Classes.active="{Binding IsCurrentPageBookmarked}" Command="{Binding ToggleBookmarkCommand}"
+                                ToolTip.Tip="Bookmark this page (B)" AutomationProperties.Name="Toggle bookmark">
+                            <fi:SymbolIcon Symbol="Bookmark" />
+                        </Button>
+                    </Panel>
+                    <Button x:Name="InfoPanelButton" Classes="iconButton" Classes.active="{Binding IsInfoTab}" Command="{Binding ToggleInfoPanelCommand}"
+                            ToolTip.Tip="Issue information (I)" AutomationProperties.Name="Issue information">
+                        <fi:SymbolIcon Symbol="Info" />
+                    </Button>
+                    <Button x:Name="AllPagesButton" Classes="iconButton" Command="{Binding ToggleAllPagesCommand}"
+                            ToolTip.Tip="All pages (T)" AutomationProperties.Name="All pages">
+                        <fi:SymbolIcon Symbol="Grid" />
+                    </Button>
+                    <Button x:Name="MoreToolsButton" Classes="iconButton" Classes.active="{Binding IsDrawerOpen}" Command="{Binding ToggleSettingsPanelCommand}"
+                            ToolTip.Tip="Reading settings (S)" AutomationProperties.Name="Reading settings">
+                        <fi:SymbolIcon Symbol="Options" />
+                    </Button>
+                    <Button Classes="iconButton" Command="{Binding ToggleCommandPaletteCommand}"
+                            ToolTip.Tip="Search or do anything (Ctrl+K)" AutomationProperties.Name="Command palette">
+                        <fi:SymbolIcon Symbol="Search" />
+                    </Button>
+                    <Button Classes="iconButton" ToolTip.Tip="More" AutomationProperties.Name="More">
+                        <fi:SymbolIcon Symbol="MoreVertical" />
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <StackPanel Width="232">
+                                    <Button Classes="menuRow" Content="Add note…" Command="{Binding NoteOnThisPageCommand}" />
+                                    <Button Classes="menuRow" Content="Pin this page" Command="{Binding PinCurrentPageCommand}" />
+                                    <Button Classes="menuRow" Content="Copy page" Command="{Binding CopyWhatYouSeeCommand}" />
+                                    <Button Classes="menuRow" Content="Pin the thumbnail rail" Command="{Binding ToggleRailCommand}" IsVisible="{Binding !IsContinuousMode}" />
+                                    <Button Classes="menuRow" Content="Report bad page…" Command="{Binding ReportBadPageCommand}" />
+                                    <Border Height="1" Margin="0,4" Background="{DynamicResource PbBorderBrush}" />
+                                    <Button Classes="menuRow" Content="Edit properties" Command="{Binding EditInfoPropertiesCommand}" />
+                                    <Button Classes="menuRow" Content="Keyboard shortcuts" Command="{Binding ToggleShortcutListCommand}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Classes="iconButton" Classes.active="{Binding IsFullscreen}" Command="{Binding ToggleFullscreenCommand}"
+                            ToolTip.Tip="Fullscreen (F)" AutomationProperties.Name="Fullscreen">
+                        <fi:SymbolIcon Symbol="FullScreenMaximize" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</UserControl>

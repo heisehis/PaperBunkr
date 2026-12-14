@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using Paperbunkr.App.Services.Scheduling;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Acquisition;
 using Paperbunkr.Data.ComicVine;
@@ -28,23 +29,48 @@ public sealed class ReleaseRowViewModel
 
     public bool IsTaken { get; init; }
 
+    public bool IsOwned { get; init; }
+
     public bool IsHidden { get; init; }
     public bool CanHide => !IsHidden;
 
     public bool CanFollow => !IsFollowed && !IsHidden;
-    public bool CanRequest => !IsTaken && !IsHidden;
+    public bool CanRequest => !IsTaken && !IsOwned && !IsHidden;
 
     public bool PrimaryIsRequest => CanRequest;
     public bool PrimaryIsFollow => !CanRequest && CanFollow;
 
     public bool MenuHasFollow => CanRequest && CanFollow;
 
-    public string StatusText => IsHidden ? "Hidden" : IsTaken ? "Wanted" : IsFollowed ? "Following" : string.Empty;
-    public bool HasStatus => IsHidden || IsTaken || IsFollowed;
+    public string StatusText => IsHidden ? "Hidden" : IsOwned ? "In your library" : IsTaken ? "Wanted" : IsFollowed ? "Following" : string.Empty;
+    public bool HasStatus => IsHidden || IsOwned || IsTaken || IsFollowed;
+    public bool ShowOwnedMark => IsOwned && !IsHidden;
 
     public DateTime? FocDate { get; init; }
     public string? FocDateText => FocDate is { } d ? $"FOC {d:MMM d}" : null;
     public bool HasFocDate => FocDate is not null;
+
+    public bool IsNewNumberOne { get; init; }
+
+    public bool IsOnMetronPullList { get; init; }
+
+    public ReleaseFormat Format { get; init; }
+}
+
+public sealed partial class ReleaseChipViewModel : ObservableObject
+{
+    public ReleaseChipViewModel(string key, string label)
+    {
+        Key = key;
+        Label = label;
+    }
+
+    public string Key { get; }
+    public string Label { get; }
+
+    [ObservableProperty] private bool _isActive;
+
+    [ObservableProperty] private int _count;
 }
 
 public sealed class ReleaseDayViewModel
@@ -52,6 +78,9 @@ public sealed class ReleaseDayViewModel
     public required DateTime Date { get; init; }
     public required IReadOnlyList<ReleaseRowViewModel> Rows { get; init; }
     public string Title => Date.ToString("dddd, MMM d", CultureInfo.CurrentCulture);
+    public bool IsReleaseDay => Date.DayOfWeek == DayOfWeek.Wednesday;
+    public string DayName => Date.ToString("dddd", CultureInfo.CurrentCulture);
+    public string DateText => Date.ToString("d MMM", CultureInfo.CurrentCulture);
     public string CountText => Rows.Count == 1 ? "1 release" : $"{Rows.Count} releases";
 }
 
@@ -71,6 +100,64 @@ public sealed class CalendarDayViewModel
 public sealed partial class WantedScreenViewModel
 {
     public const string AllPublishers = "All publishers";
+
+    public const string ReleaseChipAll = "all";
+    public const string ReleaseChipNewSeries = "new";
+
+    public IReadOnlyList<ReleaseChipViewModel> ReleaseChips { get; } = new[]
+    {
+        new ReleaseChipViewModel(ReleaseChipAll, "All") { IsActive = true },
+        new ReleaseChipViewModel(ReleaseChipNewSeries, "New #1s"),
+        new ReleaseChipViewModel(nameof(ReleaseFormat.Ongoing), "Ongoing"),
+        new ReleaseChipViewModel(nameof(ReleaseFormat.Limited), "Limited"),
+        new ReleaseChipViewModel(nameof(ReleaseFormat.OneShot), "One-shot"),
+        new ReleaseChipViewModel(nameof(ReleaseFormat.Collected), "Collected"),
+        new ReleaseChipViewModel(nameof(ReleaseFormat.Other), "Other"),
+    };
+
+    [ObservableProperty] private string _releaseChip = ReleaseChipAll;
+
+    [ObservableProperty] private bool _hasReleaseFormats;
+
+    private readonly HashSet<int> _metronPullSeries = new();
+    private readonly HashSet<int> _metronPullWatched = new();
+
+    partial void OnReleaseChipChanged(string value)
+    {
+        foreach (var chip in ReleaseChips)
+        {
+            chip.IsActive = chip.Key == value;
+        }
+
+        ReloadReleases();
+    }
+
+    [RelayCommand]
+    private void SetReleaseChip(ReleaseChipViewModel chip) => ReleaseChip = chip.Key;
+
+    private void LoadMetronPullList(PaperbunkrDbContext context)
+    {
+        _metronPullSeries.Clear();
+        _metronPullWatched.Clear();
+        var settings = context.GetOrCreateAppSettings();
+        if (!settings.MetronSyncEnabled || !settings.MetronSyncPullList)
+        {
+            return;
+        }
+
+        foreach (var link in context.MetronSyncLinks.AsNoTracking().Where(l => l.Kind == MetronSyncKind.PullListSeries && l.State == MetronSyncState.Synced))
+        {
+            _metronPullSeries.Add(link.RemoteId);
+            _metronPullWatched.Add(link.LocalId);
+        }
+    }
+
+    private bool MatchesReleaseChip(bool isNewNumberOne, ReleaseFormat format) => ReleaseChip switch
+    {
+        ReleaseChipAll => true,
+        ReleaseChipNewSeries => isNewNumberOne,
+        var key => Enum.TryParse<ReleaseFormat>(key, out var wanted) && format == wanted,
+    };
 
     public ObservableCollection<ReleaseDayViewModel> ReleaseDays { get; } = new();
     public ObservableCollection<CalendarDayViewModel> CalendarDays { get; } = new();
@@ -101,7 +188,11 @@ public sealed partial class WantedScreenViewModel
 
     [ObservableProperty] private string _releasesEmptyText = string.Empty;
 
-    [ObservableProperty] private string _releaseFreshnessText = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusChipText))] private string _releaseFreshnessText = string.Empty;
+
+    [ObservableProperty] private string? _releaseFreshnessTip;
+
+    public const string AutoUpdateOffTip = "The “Fetch weekly releases” task is switched off under Preferences → Automation, so the list doesn't update by itself. The week you open is still fetched, and Refresh fetches it again.";
 
     public string ReleaseWeekLabel => WeekLabel(ReleaseWeekStart);
     public string ReleaseWeekCaption => WeekTitle(ReleaseWeekStart, _today());
@@ -124,7 +215,13 @@ public sealed partial class WantedScreenViewModel
     {
         if (value == WantedTab.Releases)
         {
-            ReloadReleases();
+            _ = GoToWeekAsync(ReleaseWeekStart);
+        }
+        else if (value == WantedTab.ThisWeek)
+        {
+            using var context = _createContext();
+            LoadMetronPullList(context);
+            LoadThisWeek(context, _today());
         }
     }
 
@@ -133,6 +230,8 @@ public sealed partial class WantedScreenViewModel
         using var context = _createContext();
         LoadReleases(context, _today());
         OnPropertyChanged(nameof(HasNoReleases));
+        OnPropertyChanged(nameof(ReleaseFilterCount));
+        OnPropertyChanged(nameof(HasReleaseFilterCount));
     }
 
     private void LoadReleases(PaperbunkrDbContext context, DateTime today)
@@ -165,16 +264,31 @@ public sealed partial class WantedScreenViewModel
         }
 
         var wantedNumbers = context.WantedIssues.AsNoTracking()
-            .Where(w => w.Status != WantedIssueStatus.Ignored && w.Status != WantedIssueStatus.Failed)
+            .Where(w => w.Status != WantedIssueStatus.Ignored && w.Status != WantedIssueStatus.Failed && w.Status != WantedIssueStatus.Imported)
             .Select(w => new { w.WatchedSeriesId, w.IssueNumber }).ToList();
-        var ownedByLocalSeries = context.Issues.AsNoTracking().Where(i => !i.IsPlaceholder && !i.FileIsMissing)
-            .Select(i => new { i.SeriesId, i.Number }).ToList();
+        var library = new LibraryMatcher(context);
+        var findText = FindText.Trim();
+        var weekFrom = ReleaseWeekStart.Date;
+        var weekTo = weekFrom.AddDays(6);
+        var publisherCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var chipTally = new List<(bool IsNew, ReleaseFormat Format)>();
+        int weekTotal = 0;
 
         bool publisherFilter = !string.Equals(ReleasePublisherText, AllPublishers, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(ReleasePublisherText);
         var rows = new List<(DateTime Date, ReleaseRowViewModel Row)>();
         foreach (var release in releases)
         {
             seriesInfo.TryGetValue(release.SeriesId, out var info);
+            bool inWeek = release.StoreDate.Date >= weekFrom && release.StoreDate.Date <= weekTo;
+            if (inWeek && (!release.IsHidden || ReleasesShowHidden))
+            {
+                weekTotal++;
+                if (!string.IsNullOrWhiteSpace(info?.Publisher))
+                {
+                    publisherCounts[info!.Publisher!] = publisherCounts.GetValueOrDefault(info.Publisher!) + 1;
+                }
+            }
+
             if (publisherFilter && !string.Equals(info?.Publisher, ReleasePublisherText, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -185,18 +299,33 @@ public sealed partial class WantedScreenViewModel
                 continue;
             }
 
+            if (findText.Length > 0 && $"{release.SeriesName} #{release.IssueNumber}".IndexOf(findText, StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                continue;
+            }
+
             bool isFollowed = followed.ContainsKey(release.SeriesId);
             if (ReleasesFollowedOnly && !isFollowed)
             {
                 continue;
             }
 
-            bool isTaken = false;
-            if (tracked.TryGetValue(release.SeriesId, out var watchedSeries))
+            var format = NewIssueRules.FormatOf(info?.SeriesType);
+            bool isNewNumberOne = NewIssueRules.IsNewNumberOne(release.IssueNumber, info?.SeriesType);
+            if (inWeek)
             {
-                isTaken = wantedNumbers.Any(w => w.WatchedSeriesId == watchedSeries.Id && IssueNumbers.Equal(w.IssueNumber, release.IssueNumber))
-                    || (watchedSeries.SeriesId is int localId && ownedByLocalSeries.Any(o => o.SeriesId == localId && IssueNumbers.Equal(o.Number, release.IssueNumber)));
+                chipTally.Add((isNewNumberOne, format));
             }
+
+            if (!MatchesReleaseChip(isNewNumberOne, format))
+            {
+                continue;
+            }
+
+            tracked.TryGetValue(release.SeriesId, out var watchedSeries);
+            bool isOwned = library.OwnsRelease(release, info?.YearBegan, watchedSeries?.SeriesId);
+            bool isTaken = isOwned
+                || (watchedSeries is not null && wantedNumbers.Any(w => w.WatchedSeriesId == watchedSeries.Id && IssueNumbers.Equal(w.IssueNumber, release.IssueNumber)));
 
             rows.Add((release.StoreDate.Date, new ReleaseRowViewModel
             {
@@ -207,10 +336,28 @@ public sealed partial class WantedScreenViewModel
                 Cover = new RemoteCoverSource(release.CoverImageUrl),
                 IsFollowed = isFollowed,
                 IsTaken = isTaken,
+                IsOwned = isOwned,
                 IsHidden = release.IsHidden,
                 FocDate = release.FocDate,
+                IsNewNumberOne = isNewNumberOne,
+                IsOnMetronPullList = _metronPullSeries.Contains(release.SeriesId),
+                Format = format,
             }));
         }
+
+        foreach (var chip in ReleaseChips)
+        {
+            chip.Count = chip.Key switch
+            {
+                ReleaseChipAll => chipTally.Count,
+                ReleaseChipNewSeries => chipTally.Count(t => t.IsNew),
+                var key => Enum.TryParse<ReleaseFormat>(key, out var wantedFormat) ? chipTally.Count(t => t.Format == wantedFormat) : 0,
+            };
+        }
+
+        SyncPublisherChoices(publisherCounts, weekTotal);
+
+        HasReleaseFormats = listProvider == ComicProvider.Metron && seriesInfo.Values.Any(m => m.SeriesType is not null);
 
         var settings = context.GetOrCreateAcquisitionSettings();
         if (settings.PullListRefreshedAt != _releasesRefreshedAt)
@@ -223,7 +370,7 @@ public sealed partial class WantedScreenViewModel
         var weekEnd = weekStart.AddDays(6);
         var weekRows = rows.Where(r => r.Date >= weekStart && r.Date <= weekEnd).ToList();
 
-        string signature = weekStart.Ticks + "|" + string.Join(",", weekRows.Select(r => $"{r.Row.ReleaseId}:{r.Row.IsTaken}:{r.Row.IsFollowed}:{r.Row.IsHidden}"));
+        string signature = weekStart.Ticks + "|" + string.Join(",", weekRows.Select(r => $"{r.Row.ReleaseId}:{r.Row.IsTaken}:{r.Row.IsFollowed}:{r.Row.IsHidden}:{r.Row.IsOnMetronPullList}:{r.Row.IsOwned}"));
         if (signature != _releaseSignature)
         {
             _releaseSignature = signature;
@@ -235,9 +382,16 @@ public sealed partial class WantedScreenViewModel
         _releaseDayInfo = rows.GroupBy(r => r.Date).ToDictionary(g => g.Key, g => (g.Count(), g.Any(r => r.Row.IsFollowed)));
         BuildCalendar(today);
 
-        ReleaseFreshnessText = settings.PullListRefreshedAt is DateTime at
+        var weekFetchedAt = releases.Where(r => r.StoreDate.Date >= weekStart && r.StoreDate.Date <= weekEnd).Select(r => (DateTime?)r.FetchedAt).Max();
+        var updatedAt = weekFetchedAt ?? settings.PullListRefreshedAt;
+        bool autoUpdateOff = !settings.Enabled && !WeeklyTaskEnabled(context);
+        string freshness = updatedAt is DateTime at
             ? $"{ComicProviderFactory.DisplayName(listProvider)} · updated {Ago(DateTime.UtcNow - at)}"
             : string.Empty;
+        ReleaseFreshnessText = autoUpdateOff
+            ? (freshness.Length == 0 ? "Auto-update off" : freshness + " · auto-update off")
+            : freshness;
+        ReleaseFreshnessTip = autoUpdateOff ? AutoUpdateOffTip : null;
 
         var hasSource = ComicProviderFactory.IsAvailable(context, ComicProvider.Metron) || ComicProviderFactory.IsAvailable(context, ComicProvider.ComicVine);
         bool weekHasAny = releases.Any(r => r.StoreDate.Date >= weekStart && r.StoreDate.Date <= weekEnd);
@@ -248,9 +402,13 @@ public sealed partial class WantedScreenViewModel
                 : !hasSource
                     ? "The weekly pull list comes from Metron, or from ComicVine when Metron is not connected. Save either under Preferences → Connections and it fills in on the next check."
                     : releases.Count == 0 && settings.PullListRefreshedAt is null
-                        ? "Nothing fetched yet. Press Search now, or wait for the next automatic check."
+                        ? "Nothing fetched yet. Press Refresh, or wait for the next automatic check."
                         : "No releases this week.";
     }
+
+    private static bool WeeklyTaskEnabled(PaperbunkrDbContext context) =>
+        context.ScheduledTaskStates.AsNoTracking().Where(s => s.TaskId == ScheduledTaskCatalog.WeeklyReleases).Select(s => (bool?)s.Enabled).FirstOrDefault()
+        ?? ScheduledTaskCatalog.All.First(t => t.Id == ScheduledTaskCatalog.WeeklyReleases).DefaultEnabled;
 
     private void BuildCalendar(DateTime today)
     {
@@ -304,14 +462,11 @@ public sealed partial class WantedScreenViewModel
         };
     }
 
-    private bool NeedsWeekFetch(DateTime weekStart)
-    {
-        var today = _today().Date;
-        bool covered = weekStart >= today.AddDays(-PullListService.DaysBack) && weekStart.AddDays(6) <= today.AddDays(PullListService.DaysAhead);
-        return !covered && !_fetchedWeeks.Contains(weekStart);
-    }
+    private bool NeedsWeekFetch(DateTime weekStart) =>
+        !PullListService.CacheCovers(_releasesRefreshedAt, DateTime.UtcNow, _today(), weekStart, weekStart.AddDays(6))
+        && !_fetchedWeeks.Contains(weekStart);
 
-    private async Task GoToWeekAsync(DateTime weekStart)
+    private async Task GoToWeekAsync(DateTime weekStart, bool force = false)
     {
         _weekFetch?.Cancel();
         _weekFetch = null;
@@ -320,7 +475,7 @@ public sealed partial class WantedScreenViewModel
         ReleaseWeekStart = weekStart;
         CalendarMonth = new DateTime(weekStart.AddDays(3).Year, weekStart.AddDays(3).Month, 1);
         ReloadReleases();
-        if (!NeedsWeekFetch(weekStart))
+        if (!force && !NeedsWeekFetch(weekStart))
         {
             return;
         }
@@ -366,6 +521,21 @@ public sealed partial class WantedScreenViewModel
     [RelayCommand] private Task NextWeekAsync() => GoToWeekAsync(ReleaseWeekStart.AddDays(7));
 
     [RelayCommand] private Task ThisWeekAsync() => GoToWeekAsync(WeekStart(_today()));
+
+    [RelayCommand] private Task RefreshReleaseWeekAsync() => GoToWeekAsync(ReleaseWeekStart, force: true);
+
+    public void RefreshFromInput()
+    {
+        Refresh();
+        if (IsReleasesTab)
+        {
+            RefreshReleaseWeekCommand.Execute(null);
+        }
+        else if (IsThisWeekTab)
+        {
+            RefreshReleasesCommand.Execute(null);
+        }
+    }
 
     [RelayCommand] private void ToggleCalendar() => IsCalendarOpen = !IsCalendarOpen;
 

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Paperbunkr.App.Services;
@@ -21,9 +20,11 @@ public sealed class SpotlightIssueSample
 
     public required string Synopsis { get; init; }
 
-    public Bitmap? BackdropImage { get; init; }
+    public string NumberLabel { get; init; } = string.Empty;
 
-    public static SpotlightIssueSample FromIssue(Issue issue)
+    public string DisplayTitle { get; init; } = string.Empty;
+
+    public static SpotlightIssueSample FromIssue(Issue issue, bool isNew = false)
     {
         string seriesName = issue.Series?.Name ?? string.Empty;
         var coverImage = CoverImageCache.Get(issue.Id, issue.FilePath, issue.FileSize);
@@ -37,7 +38,10 @@ public sealed class SpotlightIssueSample
         {
             metaSegments.Add($"{issue.PageCount} pages");
         }
-        metaSegments.Add("New");
+        if (isNew)
+        {
+            metaSegments.Add("New");
+        }
 
         return new SpotlightIssueSample
         {
@@ -47,7 +51,8 @@ public sealed class SpotlightIssueSample
             Title = issue.EffectiveTitle() ?? numberSegment,
             CoverBrush = SeriesCardSample.CoverBrushFor(seriesName),
             CoverImage = coverImage,
-            BackdropImage = coverImage is not null ? BackdropBlurRenderer.Render(coverImage, new PixelSize(1600, 360)) : null,
+            NumberLabel = numberSegment,
+            DisplayTitle = issue.EffectiveTitle() is { Length: > 0 } t && t != numberSegment ? $"{numberSegment} · {t}" : numberSegment,
             Meta = string.Join(" · ", metaSegments),
             Synopsis = synopsis,
         };

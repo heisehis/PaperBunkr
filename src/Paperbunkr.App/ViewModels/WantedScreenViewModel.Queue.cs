@@ -44,8 +44,12 @@ public sealed partial class WantedScreenViewModel
         new QueueChipViewModel(QueueFilter.HasCandidates, "Has candidates"),
         new QueueChipViewModel(QueueFilter.Downloading, "Downloading"),
         new QueueChipViewModel(QueueFilter.Failed, "Failed"),
+        new QueueChipViewModel(QueueFilter.Arrived, "In your library"),
+        new QueueChipViewModel(QueueFilter.Ignored, "Ignored"),
         new QueueChipViewModel(QueueFilter.NeedsDetails, "Needs details"),
     };
+
+    private static bool IsDownloadFilter(QueueFilter filter) => filter is QueueFilter.HasCandidates or QueueFilter.Downloading or QueueFilter.Failed or QueueFilter.NeedsDetails;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsNeedsDetailsFilter))]
     private QueueFilter _queueFilter = QueueFilter.All;
@@ -136,6 +140,13 @@ public sealed partial class WantedScreenViewModel
                 .Where(w => w.Status == WantedIssueStatus.Snatched || w.Status == WantedIssueStatus.Downloading || w.Status == WantedIssueStatus.Failed)
                 .ToList(),
             w => w.Status == WantedIssueStatus.Failed ? QueueStage.Failed : QueueStage.Downloading);
+        var arrivedSince = _utcNow().AddDays(-WeeklyDigest.ArrivedDays);
+        Take(context.WantedIssues.Include(w => w.WatchedSeries).Include(w => w.Issue)
+                .Where(w => w.Status == WantedIssueStatus.Imported && w.ImportedAt != null && w.ImportedAt >= arrivedSince)
+                .ToList()
+                .Where(w => w.Issue is null || w.Issue.OpenedTime is null),
+            _ => QueueStage.Arrived);
+        Take(context.WantedIssues.Include(w => w.WatchedSeries).Where(w => w.Status == WantedIssueStatus.Ignored).ToList(), _ => QueueStage.Ignored);
 
         var seen = new HashSet<int>();
         var series = new Dictionary<int, WatchedSeries>();
@@ -229,13 +240,14 @@ public sealed partial class WantedScreenViewModel
     private void RebuildQueue()
     {
         var issues = _issueById.Values.ToList();
-        QueueCount = issues.Count;
+        QueueCount = issues.Count(i => i.Stage != QueueStage.Ignored);
 
         foreach (var chip in QueueChips)
         {
+            chip.IsAllowed = HasDownloadService || !IsDownloadFilter(chip.Filter) || chip.Filter == QueueFilter.NeedsDetails && ScrapeReviewRows.Count > 0;
             chip.Count = chip.Filter switch
             {
-                QueueFilter.All => issues.Count,
+                QueueFilter.All => issues.Count(i => Matches(QueueFilter.All, i)),
                 QueueFilter.NeedsDetails => ScrapeReviewRows.Count,
                 var filter => issues.Count(i => Matches(filter, i)),
             };
@@ -256,7 +268,7 @@ public sealed partial class WantedScreenViewModel
         {
             foreach (var group in OrderedGroups())
             {
-                var listed = group.Issues.Where(i => Matches(QueueFilter, i))
+                var listed = group.Issues.Where(i => Matches(QueueFilter, i) && MatchesFind(group.Name + " " + i.IssueLabel))
                     .OrderBy(i => QueueIssueViewModel.SortKey(i.IssueNumber)).ThenBy(i => i.Id).ToList();
                 group.CanBulk = listed.Any(i => i.CanEdit);
                 if (listed.Count == 0)
@@ -290,6 +302,7 @@ public sealed partial class WantedScreenViewModel
         OnPropertyChanged(nameof(HasScrapeReview));
         OnPropertyChanged(nameof(ScrapeReviewHeading));
         OnPropertyChanged(nameof(HasNoQueue));
+        OnPropertyChanged(nameof(ShowQueueEmpty));
         OnPropertyChanged(nameof(HasNoQueueMatches));
     }
 
@@ -318,8 +331,10 @@ public sealed partial class WantedScreenViewModel
         QueueFilter.HasCandidates => issue.HasCandidateChip,
         QueueFilter.Downloading => issue.Stage == QueueStage.Downloading,
         QueueFilter.Failed => issue.Stage == QueueStage.Failed,
+        QueueFilter.Arrived => issue.Stage == QueueStage.Arrived,
+        QueueFilter.Ignored => issue.Stage == QueueStage.Ignored,
         QueueFilter.NeedsDetails => false,
-        _ => true,
+        _ => issue.Stage != QueueStage.Ignored,
     };
 
     private static string SummaryFor(IReadOnlyCollection<QueueIssueViewModel> issues)
@@ -338,8 +353,35 @@ public sealed partial class WantedScreenViewModel
         Add(issues.Count(i => i.Stage == QueueStage.Downloading), "downloading");
         Add(issues.Count(i => i.Stage == QueueStage.Failed), "failed");
         Add(issues.Count(i => i.Stage == QueueStage.Upcoming), "upcoming");
+        Add(issues.Count(i => i.Stage == QueueStage.Arrived), "in your library");
+        Add(issues.Count(i => i.Stage == QueueStage.Ignored), "ignored");
         return string.Join(" · ", parts);
     }
+
+    [RelayCommand]
+    private void ReadArrived(QueueIssueViewModel issue)
+    {
+        if (issue.LibraryIssueId is int id)
+        {
+            _openIssue(id);
+        }
+    }
+
+    [RelayCommand]
+    private void WantAgain(QueueIssueViewModel issue) => _post(() =>
+    {
+        using (var context = _createContext())
+        {
+            var wanted = context.WantedIssues.FirstOrDefault(w => w.Id == issue.Id);
+            if (wanted is not null && wanted.Status == WantedIssueStatus.Ignored)
+            {
+                wanted.Status = WantedIssueStatus.Wanted;
+                context.SaveChanges();
+            }
+        }
+
+        Refresh();
+    });
 
     [RelayCommand]
     private void Ignore(QueueIssueViewModel issue) => _post(() =>
@@ -532,6 +574,15 @@ public sealed partial class WantedScreenViewModel
             case QueueStage.Failed:
                 issue.Detail = wanted.FailureReason;
                 issue.StatusText = "Failed";
+                break;
+            case QueueStage.Arrived:
+                issue.Subtitle = wanted.ImportedAt is DateTime at ? $"Added {at.ToLocalTime().ToString("MMM d", CultureInfo.CurrentCulture)}" : wanted.Name;
+                issue.StatusText = "In your library";
+                issue.LibraryIssueId = wanted.IssueId;
+                break;
+            case QueueStage.Ignored:
+                issue.Subtitle = wanted.Name;
+                issue.StatusText = "Ignored";
                 break;
             default:
                 issue.Detail = wanted.GrabbedTitle;

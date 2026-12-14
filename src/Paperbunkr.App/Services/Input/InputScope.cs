@@ -19,6 +19,8 @@ public readonly record struct InputScope(string Name, int Priority, bool IsModal
 
     public static readonly InputScope Detail = new("Detail", ScreenPriority);
 
+    public static readonly InputScope Cast = new("Cast", ScreenPriority);
+
     public static readonly InputScope Preferences = new("Preferences", ScreenPriority);
 
     public static readonly InputScope Editor = new("Editor", ScreenPriority);
@@ -34,6 +36,8 @@ public readonly record struct InputScope(string Name, int Priority, bool IsModal
     public static readonly InputScope Compare = new("Compare", ScreenPriority);
 
     public static readonly InputScope Overlay = new("Overlay", OverlayPriority, IsModal: true);
+
+    public static readonly InputScope ScrapeMatch = new("ScrapeMatch", OverlayPriority, IsModal: true);
 
     public bool IsGlobal => Priority == GlobalPriority && Name == "Global";
 

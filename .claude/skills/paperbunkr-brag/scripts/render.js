@@ -2,14 +2,14 @@
 // node render.js A video               -> video_A_noaudio.mp4
 const path = require('path'), fs = require('fs');
 const { spawn } = require('child_process');
-const { chromium } = require('C:/Users/DeeDee/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules/playwright');
+const { chromium } = require(path.join(process.env.APPDATA, 'npm/node_modules/@playwright/cli/node_modules/playwright'));
 const FPS = 30, here = __dirname;
 
 (async () => {
   let [tl, mode, ...rest] = process.argv.slice(2);
   const V = rest[0] === 'v' || rest[0] === 'h' ? rest.shift() === 'v' : false;
   const W = V ? 1080 : 1920, H = V ? 1920 : 1080, tag = tl + (V ? '_v' : '');
-  const browser = await chromium.launch({ executablePath: 'C:/Users/DeeDee/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe', args: ['--allow-file-access-from-files'] });
+  const browser = await chromium.launch({ args:['--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.error('PAGE ERROR', e.message));
   await page.goto('file:///' + path.join(here, V ? 'vert.html' : 'comp.html').replace(/\\/g, '/') + '?tl=' + tl + (V ? '&fmt=v' : '') + (process.env.HANDLE ? '&handle=' + encodeURIComponent(process.env.HANDLE) : ''));

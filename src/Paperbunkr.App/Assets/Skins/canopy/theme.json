@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.canopy",
   "name": "Canopy",
   "base": {
@@ -25,6 +25,11 @@
       "radius": 9,
       "radiusSm": 6,
       "radiusLg": 16
+    },
+    "personality": {
+      "ambient": {
+        "kind": "grain"
+      }
     }
   },
   "variants": {

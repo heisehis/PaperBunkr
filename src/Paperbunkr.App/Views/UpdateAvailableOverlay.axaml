@@ -12,6 +12,11 @@
     <controls:DialogCard Title="Update available" Subtitle="{Binding VersionText, StringFormat='Paperbunkr {0} is ready to download.'}"
                          Size="Small" CloseCommand="{Binding NotNowCommand}">
         <StackPanel Spacing="12">
+            <Border Classes="card" Padding="12,10" IsVisible="{Binding HasNotes}">
+                <ScrollViewer MaxHeight="160">
+                    <TextBlock Classes="pbTextMeta" Text="{Binding NotesText}" TextWrapping="Wrap" />
+                </ScrollViewer>
+            </Border>
             <Button Classes="linkText" HorizontalAlignment="Left"
                     Command="{Binding OpenReleaseNotesCommand}" ToolTip.Tip="{Binding ReleaseNotesUrl}"
                     AutomationProperties.AutomationId="UpdateAvailableReleaseNotes">

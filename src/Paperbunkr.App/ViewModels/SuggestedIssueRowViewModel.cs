@@ -18,6 +18,7 @@ public partial class SuggestedIssueRowViewModel : ViewModelBase
         _onAdd = onAdd;
         _onDismiss = onDismiss;
         IssueId = suggestion.Issue.Id;
+        CoverKey = Services.CoverFingerprint.Stem(suggestion.Issue.Id, suggestion.Issue.FilePath, suggestion.Issue.FileSize);
         DisplayLabel = $"{suggestion.Issue.Series?.Name ?? "Unknown"} #{suggestion.Issue.EffectiveNumber()}";
         Reason = suggestion.Reason;
         IsStrong = suggestion.Strength == FormatSignalStrength.Strong;
@@ -28,6 +29,8 @@ public partial class SuggestedIssueRowViewModel : ViewModelBase
     }
 
     public int IssueId { get; }
+
+    public string? CoverKey { get; }
 
     public string DisplayLabel { get; }
 

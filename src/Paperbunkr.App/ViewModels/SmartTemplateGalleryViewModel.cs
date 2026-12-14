@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -28,13 +28,29 @@ public partial class SmartTemplateKindTab : ObservableObject
 
 public partial class SmartTemplateCard : ObservableObject
 {
-    public SmartTemplateCard(SmartListTemplate? template, string name, string description, IReadOnlyList<string> chips)
+    public SmartTemplateCard(SmartListTemplate? template, string name, string description, IReadOnlyList<string> chips, int? matchCount = null, IReadOnlyList<SmartResultCard>? covers = null)
     {
         Template = template;
         Name = name;
         Description = description;
         Chips = chips;
+        MatchCount = matchCount;
+        Covers = covers ?? [];
     }
+
+    public int? MatchCount { get; }
+
+    public string MatchLabel => $"{MatchCount} would match now";
+
+    public SmartResultCard? FrontCover => Covers.Count > 0 ? Covers[0] : null;
+
+    public SmartResultCard? MiddleCover => Covers.Count > 1 ? Covers[1] : null;
+
+    public SmartResultCard? BackCover => Covers.Count > 2 ? Covers[2] : null;
+
+    public bool HasMatchCount => MatchCount is not null;
+
+    public IReadOnlyList<SmartResultCard> Covers { get; }
 
     public SmartListTemplate? Template { get; }
 
@@ -54,9 +70,23 @@ public partial class SmartTemplateGalleryViewModel : ObservableObject
 {
     private readonly Action<SmartListTargetKind, SmartListTemplate?> _create;
 
-    public SmartTemplateGalleryViewModel(Action<SmartListTargetKind, SmartListTemplate?> create)
+    public Action? ImportRequested { get; set; }
+
+    [RelayCommand]
+    private void Import()
+    {
+        IsOpen = false;
+        ImportRequested?.Invoke();
+    }
+
+    private readonly Func<SmartListTargetKind, SmartListTemplate?, (int Count, IReadOnlyList<SmartResultCard> Covers)>? _preview;
+
+    public SmartTemplateGalleryViewModel(
+        Action<SmartListTargetKind, SmartListTemplate?> create,
+        Func<SmartListTargetKind, SmartListTemplate?, (int Count, IReadOnlyList<SmartResultCard> Covers)>? preview = null)
     {
         _create = create;
+        _preview = preview;
         Kinds =
         [
             new SmartTemplateKindTab(SmartListTargetKind.Issue, "Issues"),
@@ -132,13 +162,24 @@ public partial class SmartTemplateGalleryViewModel : ObservableObject
         }
 
         Cards.Clear();
-        Cards.Add(new SmartTemplateCard(null, "Blank list", "Start with no rules and add your own.", []));
+        Cards.Add(Card(kind, null, "Blank list", "Start with no rules and add your own.", []));
         foreach (var template in SmartListTemplateCatalog.For(kind))
         {
-            Cards.Add(new SmartTemplateCard(template, template.Name, template.Description, template.Rules.Select(r => Describe(template, r)).ToList()));
+            Cards.Add(Card(kind, template, template.Name, template.Description, template.Rules.Select(r => Describe(template, r)).ToList()));
         }
 
         SelectCard(Cards[0]);
+    }
+
+    private SmartTemplateCard Card(SmartListTargetKind kind, SmartListTemplate? template, string name, string description, IReadOnlyList<string> chips)
+    {
+        if (_preview is null)
+        {
+            return new SmartTemplateCard(template, name, description, chips);
+        }
+
+        var preview = _preview(kind, template);
+        return new SmartTemplateCard(template, name, description, chips, preview.Count, preview.Covers);
     }
 
     internal static string Describe(SmartListTemplate template, SmartListTemplateRule rule)

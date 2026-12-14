@@ -1,6 +1,7 @@
 using System.Linq;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Paperbunkr.App.Services;
 using Paperbunkr.Data.Collections;
 
@@ -13,9 +14,23 @@ public enum LibraryTileKind
     Book,
 }
 
-public sealed class LibraryTile
+public sealed class LibraryTile : ObservableObject, ISelectableCard
 {
+    private bool _isSelected;
+
     public required LibraryTileKind Kind { get; init; }
+
+    public int? CollectionItemId { get; init; }
+
+    public bool IsRuleMatched => CollectionItemId is null;
+
+    public int Id => CollectionItemId ?? -((TargetId * 3) + (int)Kind + 1);
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
 
     public required int TargetId { get; init; }
 
@@ -38,6 +53,7 @@ public sealed class LibraryTile
         CollectionMemberKind.Series when member.Series is { } series => new LibraryTile
         {
             Kind = LibraryTileKind.Series,
+            CollectionItemId = member.CollectionItemId,
             TargetId = series.Id,
             Title = series.Name,
             Subtitle = $"{series.ContentType} · {SeriesCardSample.FormatIssueCount(series.Issues.Count)}",
@@ -54,6 +70,7 @@ public sealed class LibraryTile
         CollectionMemberKind.Issue when member.Issue is { } issue => new LibraryTile
         {
             Kind = LibraryTileKind.Issue,
+            CollectionItemId = member.CollectionItemId,
             TargetId = issue.Id,
             Title = member.DisplayTitle,
             Subtitle = issue.Series?.Name,
@@ -65,6 +82,7 @@ public sealed class LibraryTile
         CollectionMemberKind.Book when member.Book is { } book => new LibraryTile
         {
             Kind = LibraryTileKind.Book,
+            CollectionItemId = member.CollectionItemId,
             TargetId = book.Id,
             Title = book.Title,
             Subtitle = "Book",
@@ -74,6 +92,7 @@ public sealed class LibraryTile
         _ => new LibraryTile
         {
             Kind = member.Kind switch { CollectionMemberKind.Issue => LibraryTileKind.Issue, CollectionMemberKind.Book => LibraryTileKind.Book, _ => LibraryTileKind.Series },
+            CollectionItemId = member.CollectionItemId,
             TargetId = member.TargetId,
             Title = member.DisplayTitle,
             CoverBrush = SeriesCardSample.CoverBrushFor(member.DisplayTitle),

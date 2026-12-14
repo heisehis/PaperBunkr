@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:weave="using:Paperbunkr.App.Controls.EventWeave"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             x:Class="Paperbunkr.App.Views.EventTileView"
+             x:DataType="vm:WallTile">
+    <Border Classes="tileFrame">
+        <Panel>
+            <Image Classes="tileArt" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+            <Border Classes="tileShade" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,40,Auto">
+                <Border Grid.RowSpan="2" Classes="tilePoster" Margin="12,12,0,8" VerticalAlignment="Center">
+                    <Panel>
+                        <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Initials}" IsVisible="{Binding NoCover}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PbTextMutedBrush}" />
+                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                    </Panel>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,12,12,0" Spacing="4">
+                    <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Name, Converter={x:Static views:UpperConverter.Instance}}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding MetaLine}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding StateLine}" />
+                </StackPanel>
+                <weave:WeaveControl Grid.Row="1" Grid.Column="1" Mini="True" Nodes="{Binding Nodes}" Margin="12,0,12,4" Focusable="False" IsHitTestVisible="False" />
+                <ProgressBar Grid.Row="2" Grid.ColumnSpan="2" Classes="thin" Value="{Binding Progress}" Maximum="1" MinWidth="0" />
+            </Grid>
+        </Panel>
+    </Border>
+</UserControl>

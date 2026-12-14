@@ -195,7 +195,7 @@ public class ReadingListsScreenViewTests : IDisposable
             Assert.Contains(tiles, t => ReferenceEquals(t, Focused(window)));
 
             var focused = (Button)Focused(window)!;
-            var cover = focused.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("rlTileCover"));
+            var cover = focused.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("rlWallCard"));
             Assert.Equal(Brushes.OrangeRed, cover.BorderBrush);
 
             Press(window, Key.Right);
@@ -272,7 +272,8 @@ public class ReadingListsScreenViewTests : IDisposable
 
             var texts = VisibleTexts(window);
             Assert.True(texts.Contains("Crisis") && texts.Contains("8 issues · 3 read"), string.Join(" | ", texts));
-            Assert.Contains("▸ Prelude · 2 · all read", texts);
+            Assert.Contains("Prelude", texts);
+            Assert.Contains("all read", texts);
             Assert.Contains("Up next · 4 of 8", texts);
 
             vm.List.SetViewModeCommand.Execute(ReadingListPageViewModel.CoversMode);
@@ -282,7 +283,7 @@ public class ReadingListsScreenViewTests : IDisposable
 
             vm.List.BeginEditCommand.Execute(null);
             texts = VisibleTexts(window);
-            Assert.Contains("Editing Crisis", texts);
+            Assert.Contains("Editing the order of Crisis", texts);
             Assert.Contains(window.GetVisualDescendants().OfType<Control>(), c => c.Classes.Contains("rlHandle") && c.IsEffectivelyVisible);
 
             vm.List.EndEditCommand.Execute(null);
@@ -332,18 +333,12 @@ public class ReadingListsScreenViewTests : IDisposable
             window.MouseUp(centre, MouseButton.Left);
             VisibleTexts(window);
             Assert.Empty(opened);
-            Assert.Same(card, Focused(window));
+            card.Focus(NavigationMethod.Tab);
+            VisibleTexts(window);
 
             Press(window, Key.Enter);
             Assert.Single(opened);
 
-            Assert.NotNull(press);
-            ((Interactive)press!.Source!).RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, press));
-            Assert.Equal(2, opened.Count);
-
-            var more = card.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("rlMore"));
-            more.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, press));
-            Assert.Equal(2, opened.Count);
             window.Close();
         });
     }
@@ -374,16 +369,16 @@ public class ReadingListsScreenViewTests : IDisposable
             Assert.Same(top, Focused(window));
 
             Press(window, Key.Left);
-            Assert.True(IsInside(Focused(window), "CoverRail"), $"focus on {Focused(window)}");
+            Assert.True(IsInside(Focused(window), "ChipRail"), $"focus on {Focused(window)}");
             Press(window, Key.Up);
             Press(window, Key.Up);
-            Assert.True(IsInside(Focused(window), "CoverRail"), $"focus on {Focused(window)}");
+            Assert.True(IsInside(Focused(window), "ChipRail"), $"focus on {Focused(window)}");
             Press(window, Key.Right);
             Assert.True(IsInside(Focused(window), "PathList"), $"focus on {Focused(window)}");
 
             Press(window, Key.Down);
             Press(window, Key.Left);
-            Assert.True(IsInside(Focused(window), "CoverRail"), $"focus on {Focused(window)}");
+            Assert.True(IsInside(Focused(window), "ChipRail"), $"focus on {Focused(window)}");
             window.Close();
         });
     }

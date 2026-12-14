@@ -211,18 +211,34 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
     }
 
+    private bool _isConfirmingDelete;
+
     [RelayCommand]
-    private void DeleteSelection()
+    private async Task DeleteSelection()
     {
         var ids = Selection.SelectedIds.ToList();
-        if (ids.Count == 0)
+        if (ids.Count == 0 || Dialogs is null || _isConfirmingDelete)
         {
             return;
         }
 
-        Selection.Clear();
-        RaiseSelectionChanged();
-        DeleteBooks(ids);
+        _isConfirmingDelete = true;
+        try
+        {
+            string title = ids.Count == 1 ? "Delete book" : "Delete books";
+            if (!await DeleteConfirmation.AskAsync(Dialogs, title, DeleteConfirmation.Count(ids.Count, "book"), ids.Count))
+            {
+                return;
+            }
+
+            Selection.Clear();
+            RaiseSelectionChanged();
+            DeleteBooks(ids);
+        }
+        finally
+        {
+            _isConfirmingDelete = false;
+        }
     }
 
     public ObservableCollection<BookCardSample> Books { get; }
@@ -802,17 +818,58 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         }
 
         int before = context.CollectionItems.Count(ci => ci.CollectionId == collection.Id);
-        CollectionService.AddItems(context, collection.Id, bookIds: new[] { target.BookId });
-        bool added = context.CollectionItems.Count(ci => ci.CollectionId == collection.Id) > before;
-        _showToast("Added to collection", added ? $"Added to \"{collection.Name}\"." : $"Already in \"{collection.Name}\".");
+        CollectionService.AddItems(context, collection.Id, bookIds: Selection.UnionForAction(target.BookId));
+        int added = context.CollectionItems.Count(ci => ci.CollectionId == collection.Id) - before;
+        _showToast("Added to collection", added switch
+        {
+            0 => $"Already in \"{collection.Name}\".",
+            1 => $"Added to \"{collection.Name}\".",
+            _ => $"Added {added} to \"{collection.Name}\".",
+        });
     }
+
+    internal IDialogService? Dialogs { get; set; }
+
+    internal Action<ToastRequest>? ShowToastRequest { get; set; }
+
+    private CollectionRemovalFlow? _removalFlow;
+
+    private CollectionRemovalFlow RemovalFlow => _removalFlow ??= new CollectionRemovalFlow(
+        () => Dialogs,
+        request =>
+        {
+            if (ShowToastRequest is { } show)
+            {
+                show(request);
+            }
+            else
+            {
+                _showToast(request.Title, request.Message ?? string.Empty);
+            }
+        },
+        LoadFromDatabase);
+
+    internal IReadOnlySet<int> CollectionsHoldingBooks(IReadOnlyList<int> bookIds)
+    {
+        if (Collections.Count == 0)
+        {
+            return new HashSet<int>();
+        }
+
+        using var context = PaperbunkrDb.CreateContext();
+        return CollectionService.HoldingAll(context, bookIds: bookIds);
+    }
+
+    [RelayCommand]
+    private Task RemoveBooksFromCollection((IReadOnlyList<int> BookIds, int CollectionId) target) =>
+        RemovalFlow.RemoveAsync(new CollectionRemovalRequest(target.CollectionId, BookIds: target.BookIds), ClearSelection);
 
     [RelayCommand]
     private void CreateCollectionAndAddBook(int bookId)
     {
         using var context = PaperbunkrDb.CreateContext();
         var collection = CollectionService.Create(context, "New Collection");
-        CollectionService.AddItems(context, collection.Id, bookIds: new[] { bookId });
+        CollectionService.AddItems(context, collection.Id, bookIds: Selection.UnionForAction(bookId));
         LoadFromDatabase();
     }
 

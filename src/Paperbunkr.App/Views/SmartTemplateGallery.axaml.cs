@@ -68,6 +68,14 @@ public partial class SmartTemplateGallery : UserControl
 
     private void OnCreateClick(object? sender, RoutedEventArgs e) => CreateDeferred();
 
+    private void OnImportClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is { } vm)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => vm.ImportCommand.Execute(null));
+        }
+    }
+
     private void OnCardDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (sender is Control { DataContext: SmartTemplateCard card } && _viewModel is { } vm)

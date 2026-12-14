@@ -39,6 +39,22 @@ public sealed partial class StatusBarViewModel : ViewModelBase
     [ObservableProperty]
     private bool _hasAlerts;
 
+    [ObservableProperty]
+    private double _overallProgress;
+
+    [ObservableProperty]
+    private bool _isProgressIndeterminate;
+
+    [ObservableProperty]
+    private bool _hasSingleJob;
+
+    [ObservableProperty]
+    private string _singleJobPercentText = "";
+
+    public bool ShowChipRing => HasActiveJobs && HasSingleJob && !IsProgressIndeterminate;
+
+    public bool ShowPulseDot => HasActiveJobs && !ShowChipRing;
+
     public IRelayCommand ToggleActivityCenterCommand { get; }
 
     public void RefreshLibraryStats(bool force = false)
@@ -68,6 +84,13 @@ public sealed partial class StatusBarViewModel : ViewModelBase
         var running = _activity.ActiveJobs.Where(j => !j.IsUpkeep && j.IsRunning).ToList();
         HasActiveJobs = running.Count > 0;
 
+        HasSingleJob = running.Count == 1;
+        IsProgressIndeterminate = running.Count > 0 && running.Any(j => j.IsIndeterminate);
+        OverallProgress = ComputeProgress(running);
+        SingleJobPercentText = HasSingleJob && !IsProgressIndeterminate ? $"{Math.Round(OverallProgress * 100):0}%" : "";
+        OnPropertyChanged(nameof(ShowChipRing));
+        OnPropertyChanged(nameof(ShowPulseDot));
+
         if (running.Count == 0)
         {
             IndicatorText = "";
@@ -87,6 +110,17 @@ public sealed partial class StatusBarViewModel : ViewModelBase
         HasAlerts = UnreadAlertCount > 0;
 
         RefreshLibraryStats();
+    }
+
+    public static double ComputeProgress(System.Collections.Generic.IReadOnlyList<ActivityJob> running)
+    {
+        if (running.Count == 0 || running.Any(j => j.IsIndeterminate))
+        {
+            return 0;
+        }
+
+        int total = running.Sum(j => j.Total ?? 0);
+        return total > 0 ? Math.Clamp(running.Sum(j => j.Done ?? 0) / (double)total, 0, 1) : 0;
     }
 
     private static string FormatBytes(long bytes)

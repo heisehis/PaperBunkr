@@ -11,7 +11,7 @@
                     <Panel>
                         <TextBlock Name="PART_Red" Text="{TemplateBinding Text}" IsHitTestVisible="False"
                                    FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}"
-                                   FontWeight="{TemplateBinding FontWeight}" LineHeight="{TemplateBinding FontSize}"
+                                   FontWeight="{TemplateBinding FontWeight}"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                    Foreground="#FFFF2E3A" Opacity="0.5" RenderTransform="translateX(-1px)">
                             <TextBlock.Transitions>
@@ -22,7 +22,7 @@
                         </TextBlock>
                         <TextBlock Name="PART_Cyan" Text="{TemplateBinding Text}" IsHitTestVisible="False"
                                    FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}"
-                                   FontWeight="{TemplateBinding FontWeight}" LineHeight="{TemplateBinding FontSize}"
+                                   FontWeight="{TemplateBinding FontWeight}"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                    Foreground="#FF25C8FF" Opacity="0.5" RenderTransform="translateX(1px)">
                             <TextBlock.Transitions>
@@ -33,7 +33,7 @@
                         </TextBlock>
                         <TextBlock Name="PART_Main" Text="{TemplateBinding Text}"
                                    FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}"
-                                   FontWeight="{TemplateBinding FontWeight}" LineHeight="{TemplateBinding FontSize}"
+                                   FontWeight="{TemplateBinding FontWeight}"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                    Foreground="{TemplateBinding Foreground}" />
                     </Panel>
@@ -52,7 +52,6 @@
     <Style Selector="TextBlock.pbTextHero">
         <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeHero}" />
-        <Setter Property="LineHeight" Value="{DynamicResource PbFontSizeHero}" />
         <Setter Property="FontWeight" Value="{DynamicResource PbDisplayFontWeight}" />
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
@@ -60,7 +59,6 @@
     <Style Selector="TextBlock.pbTextHeading">
         <Setter Property="FontFamily" Value="{DynamicResource PbHeadingFontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeHeading}" />
-        <Setter Property="LineHeight" Value="{DynamicResource PbFontSizeHeading}" />
         <Setter Property="FontWeight" Value="{DynamicResource PbHeadingFontWeight}" />
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>

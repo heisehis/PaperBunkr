@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.newsprint",
   "name": "Newsprint",
   "base": {
@@ -126,12 +126,12 @@
                         {
                           "id": "continue",
                           "type": "Home.Section",
-                          "section": "continueReading"
+                          "section": "spotlight"
                         },
                         {
                           "id": "upNext",
                           "type": "Home.Section",
-                          "section": "upNext"
+                          "section": "recentlyAdded"
                         }
                       ]
                     }
@@ -154,6 +154,40 @@
             }
           ]
         }
+      }
+    },
+    "personality": {
+      "chrome": {
+        "rail": "top",
+        "header": "masthead",
+        "stage": "front-page",
+        "dialog": "sheet"
+      },
+      "cover": {
+        "frame": "mat",
+        "artFilter": "grayscale"
+      },
+      "grid": {
+        "columns": 6
+      },
+      "icon": {
+        "weight": 1.25
+      },
+      "type": {
+        "caps": "upper",
+        "tracking": 0.8
+      },
+      "motion": {
+        "character": "linear"
+      },
+      "ambient": {
+        "kind": "halftone"
+      },
+      "ring": {
+        "style": "double"
+      },
+      "progress": {
+        "form": "thick"
       }
     }
   },

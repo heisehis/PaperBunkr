@@ -11,8 +11,7 @@
     <UserControl.Styles>
         <Style Selector="TextBlock.heroTitle">
             <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
-            <Setter Property="FontSize" Value="30" />
-            <Setter Property="LineHeight" Value="30" />
+            <Setter Property="FontSize" Value="22" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         </Style>
@@ -99,14 +98,19 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="8,0" />
         </Style>
-        <Style Selector="TextBlock.sectionChevron">
-            <Setter Property="FontSize" Value="10" />
+        <Style Selector="fi|SymbolIcon.sectionChevron">
+            <Setter Property="FontSize" Value="{DynamicResource PbIconSizeXs}" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Text" Value="▸" />
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionMoveEase}" />
+                </Transitions>
+            </Setter>
         </Style>
-        <Style Selector="TextBlock.sectionChevron.open">
-            <Setter Property="Text" Value="▾" />
+        <Style Selector="fi|SymbolIcon.sectionChevron.open">
+            <Setter Property="RenderTransform" Value="rotate(90deg)" />
         </Style>
         <Style Selector="TextBlock.sectionHint">
             <Setter Property="FontSize" Value="11" />
@@ -176,8 +180,7 @@
             </StackPanel>
 
             <StackPanel IsVisible="{Binding ShowNoResultsPreview}" VerticalAlignment="Center" Spacing="8" Margin="16,0">
-                <fi:SymbolIcon Symbol="SearchInfo" FontSize="28" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="No results for this search" Classes="pbTextCaption" TextAlignment="Center" TextWrapping="Wrap" />
+                <controls:EmptyState Kind="Search" Title="No results" Reason="Nothing matches this search." />
             </StackPanel>
 
             <Grid IsVisible="{Binding ShowSeriesPreview}" RowDefinitions="*,Auto">
@@ -289,7 +292,7 @@
                                 <Grid ColumnDefinitions="Auto,*,Auto">
                                     <TextBlock Text="DETAILS" Classes="sectionTitle" />
                                     <Border Grid.Column="1" Classes="sectionRule" />
-                                    <TextBlock Grid.Column="2" Classes="sectionChevron"
+                                    <fi:SymbolIcon Grid.Column="2" Symbol="ChevronRight" Classes="sectionChevron"
                                                Classes.open="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IsPreviewDetailsOpen}" />
                                 </Grid>
                             </Button>
@@ -311,17 +314,20 @@
                 </ScrollViewer>
 
                 <Border Grid.Row="1" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="16,10">
-                    <StackPanel Orientation="Horizontal" Spacing="7">
-                        <Button Classes="primary" Content="{Binding PreviewSeriesPrimaryLabel}" Command="{Binding PreviewSeriesPrimaryCommand}" />
-                        <Button Classes="secondary" Content="Mark all read" Command="{Binding MarkPreviewSeriesReadCommand}"
-                                IsVisible="{Binding !PreviewSeries.IsFinished}" />
-                        <Button Classes="secondary" Content="Mark all unread" Command="{Binding MarkPreviewSeriesUnreadCommand}"
-                                IsVisible="{Binding PreviewSeries.IsFinished}" />
-                        <Button Classes="iconButton" Click="OnAddToCollectionClick" AutomationProperties.Name="Add to collection">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                        <Button Grid.Column="0" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Content="{Binding PreviewSeriesPrimaryLabel}" Command="{Binding PreviewSeriesPrimaryCommand}" />
+                        <Button Grid.Column="3" Classes="iconButton" Command="{Binding MarkPreviewSeriesReadCommand}" IsVisible="{Binding !PreviewSeries.IsFinished}"
+                                ToolTip.Tip="Mark all read" AutomationProperties.Name="Mark all read">
+                            <fi:SymbolIcon Symbol="Checkmark" FontSize="15" />
+                        </Button>
+                        <Button Grid.Column="1" Classes="iconButton" Click="OnAddToCollectionClick" AutomationProperties.Name="Add to collection">
                             <fi:SymbolIcon Symbol="CollectionsAdd" FontSize="15" />
                         </Button>
-                        <Button Classes="iconButton" Click="OnOverflowClick" AutomationProperties.Name="More actions"><fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeXs}" /></Button>
-                    </StackPanel>
+                        <Button Grid.Column="2" Classes="iconButton" Click="OnOverflowClick" AutomationProperties.Name="More actions" Margin="0">
+                            <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeXs}" />
+                        </Button>
+                    </Grid>
                 </Border>
             </Grid>
 
@@ -387,7 +393,7 @@
                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                         <TextBlock Text="CREDITS" Classes="sectionTitle" />
                                         <Border Grid.Column="1" Classes="sectionRule" />
-                                        <TextBlock Grid.Column="2" Classes="sectionChevron"
+                                        <fi:SymbolIcon Grid.Column="2" Symbol="ChevronRight" Classes="sectionChevron"
                                                    Classes.open="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IsPreviewCreditsOpen}" />
                                     </Grid>
                                 </Button>
@@ -410,7 +416,7 @@
                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                         <TextBlock Text="STORY" Classes="sectionTitle" />
                                         <Border Grid.Column="1" Classes="sectionRule" />
-                                        <TextBlock Grid.Column="2" Classes="sectionChevron"
+                                        <fi:SymbolIcon Grid.Column="2" Symbol="ChevronRight" Classes="sectionChevron"
                                                    Classes.open="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IsPreviewStoryOpen}" />
                                     </Grid>
                                 </Button>
@@ -432,7 +438,7 @@
                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                         <TextBlock Text="FILE" Classes="sectionTitle" />
                                         <Border Grid.Column="1" Classes="sectionRule" />
-                                        <TextBlock Grid.Column="2" Classes="sectionChevron"
+                                        <fi:SymbolIcon Grid.Column="2" Symbol="ChevronRight" Classes="sectionChevron"
                                                    Classes.open="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IsPreviewFileOpen}" />
                                     </Grid>
                                 </Button>

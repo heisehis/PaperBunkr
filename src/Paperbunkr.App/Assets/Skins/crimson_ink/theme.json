@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.crimson_ink",
   "name": "Crimson Ink",
   "base": {
@@ -62,6 +62,39 @@
       },
       "panel.floating": {
         "radius": 3
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "ruled",
+        "stage": "panel",
+        "dialog": "sheet"
+      },
+      "cover": {
+        "frame": "outline-shadow",
+        "artFilter": "tint"
+      },
+      "grid": {
+        "columns": 6
+      },
+      "icon": {
+        "weight": 2.4
+      },
+      "motion": {
+        "character": "slam"
+      },
+      "ambient": {
+        "kind": "grain"
+      },
+      "ring": {
+        "style": "hard"
+      },
+      "progress": {
+        "form": "thick"
+      },
+      "type": {
+        "caps": "upper",
+        "tracking": 0.5
       }
     }
   },
@@ -153,6 +186,39 @@
         },
         "chip": {
           "border": "#141414"
+        }
+      },
+      "personality": {
+        "chrome": {
+          "header": "ruled",
+          "stage": "panel",
+          "dialog": "sheet"
+        },
+        "cover": {
+          "frame": "outline-shadow",
+          "artFilter": "grayscale"
+        },
+        "grid": {
+          "columns": 6
+        },
+        "icon": {
+          "weight": 2.4
+        },
+        "motion": {
+          "character": "slam"
+        },
+        "ambient": {
+          "kind": "halftone"
+        },
+        "ring": {
+          "style": "hard"
+        },
+        "progress": {
+          "form": "thick"
+        },
+        "type": {
+          "caps": "upper",
+          "tracking": 0.5
         }
       }
     }

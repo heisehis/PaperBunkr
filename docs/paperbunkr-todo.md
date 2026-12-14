@@ -9,6 +9,50 @@ tracked separately in that document and not repeated here.*
 Priority order below is suggested — highest-risk / release-blocking first, then polish ordered by
 user-facing impact.
 
+## Home "Longbox" (2026-12-13)
+
+Built, uncommitted, not yet seen on the user's screen. Spec `docs/superpowers/specs/2026-12-12-home-longbox-redesign-design.md`, parity list
+`...-home-longbox-parity.md` (mock https://claude.ai/artifact/LVEupXFfrGg8YRxCwteaNH). One header row (bold greeting, counts, refresh, Customise, search
+bubble), Today's picks (a longbox of up to seven reasoned picks; Not today hides one until midnight), Just arrived by day, Book shelf, a Because you
+read seed switcher and a Customise panel with a live page map. Continue reading, Up next and Needs attention start off (one-time `HomeLayoutUpgrade`).
+The old cover-wall banner, wordmark, light-theme sky, accordion rotation and `CoverWallRenderer`/`AtmosphereBackdrop` are removed. No migration.
+Verified headless: 198 of 198 Home, lint, layout and input tests (before the final default-order change), 42 of 42 data tests, renders at 1366x768
+(default, Daylight, Customise, full page with every section). Four `ThemeSkinTests` fail on the default theme colours changed by another session.
+Not verified: real cover art, hover and motion, Quick open from Home, narrow widths, the Arcade and Newsprint skins on screen.
+
+## Insights "Longbox" (2026-12-11)
+
+Built, **uncommitted, not yet seen on screen by the user**. Spec and parity list:
+[design](superpowers/specs/2026-12-11-insights-longbox-redesign-design.md) ·
+[parity](superpowers/specs/2026-12-11-insights-longbox-parity.md). ScottPlot is removed; every Insights chart is now an own control.
+Verified by targeted tests and headless renders of every tab at 1296x730 in default and Daylight, filled and empty, with no cover art.
+
+## Comic reader "Longbox" (2026-12-11)
+
+Built, uncommitted, not yet seen in the running app. Spec and parity list `docs/superpowers/specs/2026-12-11-reader-longbox-*.md`.
+Verified: build, reader/lint/input/compare tests, headless renders of the chrome at 1366x768 in the dark theme. Zoom and pan
+were slow on the user's i3 because plain pages were resized on the CPU every frame (`ReaderPageVisualHandler` took no Skia lease unless a
+filter or transition needed one); fixed, render time 15.6 s to 0.2 s per 20 s of zooming (dotnet-trace), user confirmed smooth. The
+thumbnail rail is now virtualized. Headless renders
+cannot draw the page itself, and Daylight did not apply in the render harness. Not in scope: the EPUB/PDF book reader.
+
+## Character pages and the Cast "Longbox" (2026-12-11)
+
+Built, uncommitted, not yet seen on a real screen. Spec and parity list `docs/superpowers/specs/2026-12-10-character-longbox-*.md`.
+Migration `AddCastData` (entity pin/edit state, remembered names, facts, appearance lists, three view settings). New input scope `Cast`.
+Live check (2026-12-11, real ComicVine and Metron on a copy of the library): character facts, debut, appearance lists, covers and
+the story timeline for Hal Jordan and Spider-Man; `/issues` filtered by ids works, so location lists do too. It led to fixes: the
+debut comes from the ComicVine issue (series and date, not story title), a Metron character's ComicVine id is picked up from
+Metron, long lists load without stalling the page, and the timeline opens at your next issue. Not seen live: a location page
+(the library has none).
+
+## Comic and manga detail screens "Longbox" (2026-12-11)
+
+Built, uncommitted. Spec and parity list: `docs/superpowers/specs/2026-12-10-detail-longbox-redesign-design.md` and
+`...-detail-longbox-parity.md`. Migration `AddTagSpoiler`. Verified: build, the detail, input and XAML lint tests, 425 of 426 migration and
+manga data tests, headless renders at 1366x768. Not seen in the running app. One data test, `EventSmartFillMigrationTests`, fails on the Events
+work's `StoryEvents.IsPinned` column. Next: character page overhaul.
+
 ## Live tracker
 
 This file is the authoritative, human-written record — commit refs, rationale, sub-item detail.
@@ -25,6 +69,11 @@ the tracker just keeps a lightweight view from silently going stale between thos
 this file itself already did once (see the note below).
 
 ## What's left (as of 2026-08-12, HEAD `85fb681`)
+
+> **2026-12-09 — OPDS for comics: downloads, queue and page streaming, services only (branch `claude/blissful-rubin-v8hfl4`, commits `db2a8cc`, `c31edb1`, `3188a0f`; spec [2026-12-09-opds-comics-download-stream-design.md](superpowers/specs/2026-12-09-opds-comics-download-stream-design.md)):** OPDS downloads were books-only (CBZ/CBR had no download button). Now `OpdsClient` knows the comic types and ranks per `OpdsTarget`; `OpdsDownloadService.ImportAndRecordAsync` imports comics through `LibraryFolderScanner` and fills only empty fields; `OpdsDownloadQueue` runs every OPDS download from the persistent `OpdsDownloadJobs` table (Range resume, pause/cancel, 30 s/2 min/10 min retries, permanent errors fail at once, restart-safe, one Activity Centre job per run), started from `MainViewModel`; `OpdsStreamSession` streams OPDS-PSE pages with prefetch and stores progress in `OpdsStreamProgresses`, carried into the issue on download. Komga facts were checked in its source: stream page numbers count from 0, `pse:lastRead` and read-progress from 1, and page fetches do not record progress, so `KomgaProgressPusher` PATCHes `/api/v1/books/{id}/read-progress`. Migration `AddOpdsQueueAndStreaming`, tested on synthetic databases only.
+> **Verified (Linux, .NET 10):** OPDS tests 50/52, the two failures pre-existing and Windows-only (DPAPI, `:` in file names); a real CBZ through the real importer; Data migration tests 204/204; App lint 30/30. **Not verified:** a live Komga/Kavita (no server could be run in the cloud container), the Windows build, and any UI. **Open (UI round):** whether streamed comics show beside downloaded ones, whether the catalog browser also opens from Comics, a queue view, and opening the reader on a stream.
+
+> **2026-12-10 — OPDS comics: queue fixes and first screens (local branch `feat/opds-comics-wanted`, UI uncommitted).** Fixed: resume of a complete or unusable part file, re-download after removal, unreadable files shown as failed, stalled servers, folder watcher race, pause and wake-up races, series read from ComicInfo. UI: Catalogs dialog queues downloads, "Download all" and "Show downloads"; Wanted > Queue has a Catalog downloads card. Run `py tools/OpdsTestServer/server.py` for a made-up catalog and use a throwaway `PAPERBUNKR_DATA_DIR`. **Verified (Windows):** related tests and a real download, resume and stream run against that server. **Not verified:** on screen, a real Komga or Kavita server. Streaming has no screen.
 
 > **2026-11-12 — Continuity map M4 Completeness and M5 Structure links implemented, pending on-screen review (working tree; base HEAD `28e60a1`, no new commit; built on the still-uncommitted Smart fill and Series structure D1–D3 code at the user's request):** M4 saves each event's provider issue list (new `EventArcSnapshots` table, written by Smart fill runs, guided event creation and a new **Check for missing issues** action), shows the issues you don't own as dashed "Not in your library" / "In your library" cards with **Show missing** (remembered, default off), adds them to Wanted (one confirmation when new series would be tracked, **Undo add to Wanted**), offers **Add to event** for owned non-members, and runs a **Possible gaps** check when there's no provider list; ghosts never count as read and never open in the reader. M5 adds **Featuring** (dim or hide everything without a character or team), character faces on cards, **Colour by** writer / artist / read state with a legend, creator-run and story-arc brackets under lanes, and **Open on map** from character and team pages and the continuity Overview's Key characters/teams. Migration `AddEventArcSnapshots` was tested on synthetic databases only. New tests: Data `EventMissingDataTests` (11), App `EventMissingTests` (9) and `EventMapStructureTests` (10), all passing. Not verified: a live provider fetch, a real Add to Wanted, the entry points and the look on screen. Specs: [M4](superpowers/specs/2026-11-11-continuity-map-completeness-design.md), [M5](superpowers/specs/2026-11-11-continuity-map-structure-links-design.md).
 
@@ -4551,3 +4600,320 @@ All on `master`, version unchanged at 0.8.5.0. The no-bump commits were built wi
   ComicVine carousel buttons, guided view / "Show detected panels" / smart double-click.
 - **Next:** splitting the oversized view models and `PaperbunkrDbContext` configuration classes, each with its own design
   round; a dead-code survey of App and Data (harder, because XAML bindings reach properties by name).
+
+## 2026-12-02 - Wanted: this week's releases missing; weekly list no longer needs acquisition (uncommitted; not seen on screen)
+
+- **Bug the user hit:** Wanted > Releases loaded last week but not this week. Evidence from the real DB (read-only):
+  `AcquisitionSettings.Enabled = 0`, `PullListRefreshedAt = 2026-10-10`, cached releases stop at Nov 4, and the Nov 24/25
+  rows were fetched on 2026-12-02 by the on-demand week fetch.
+- **Cause 1:** the weekly list was refreshed only inside the acquisition cycle, which returns early while acquisition is
+  off or Prowlarr is missing, so the cache stopped on 2026-10-10. "Search now" also refuses while acquisition is off.
+- **Cause 2:** the on-demand fetch treated 7 days back / 28 ahead of *today* as cached however old the cache was, so the
+  current week was never fetched while a week just outside the window was.
+- **Fix:** `PullListService.CacheCovers` trusts the cached window only while the cache is under a day old; the Releases tab
+  fetches the viewed week when it opens; a refresh button (and F5 on that tab) fetches the shown week again. New scheduled
+  task **"Fetch weekly releases"** (`weekly-releases`, Preferences > Automation, weekly, on by default) fetches the list
+  from Metron (ComicVine fallback) and adds followed series' new issues to Wanted, needing only the Metron login, not
+  acquisition or Prowlarr. The freshness line says "auto-update off" (with a tooltip) when both that task and acquisition
+  are off.
+- **Verified:** `PullListServiceTests` 21/21; App `WantedReleasesTests`, `WeeklyReleasesTaskTests`, `WantedScreenViewModelTests`,
+  `WantedScreenFocusTests`, scheduler catalog tests and `XamlConsistencyLintTests` 74/74. Also fixed a stale
+  `WithNothingFetched_TheTabExplainsWhy` assertion (empty-state wording changed in `0be8125`).
+- **Not seen on screen:** the refresh button, the tooltip, the new task in Automation, a real Metron run of the task.
+
+## 2026-12-02 - Smoothness pass: measurements, ranked list, fix 1 (startup reading-list reconcile) (uncommitted; not seen on screen)
+
+Goal: make the app measurably smoother on the user's own PC (i3-1005G1, Intel UHD, 8 GB, Debug build from `bin/Debug`),
+measuring before and after every change and keeping only changes that move a number.
+
+- **Harness (uncommitted):** `src/Paperbunkr.ScrollHarness` gained `--startup [--screens] [--csv]` (the real startup
+  sequence step by step, plus first/second visits of every rail screen), `--reader [--stub-drawing]` (key press to page
+  shown), `--reconcile [--wipe-generated] [--repeat n] [--dump file]`, and an EF `DiagnosticListener` monitor that counts
+  every database command run on the UI thread. Startup, screens and reconcile run against a COPY of the data folder via
+  `PAPERBUNKR_DATA_DIR` and refuse to run without it.
+- **Baseline, from the user's own logs (63 launches since 2026-11-01):** start to first screen p50 32.9 s (18.7-178.5 s),
+  of which the "Applying pending database migrations" splash phase p50 12 s; 78 UI-thread stalls of 10 s or more, 5 of
+  them 28-42 s after startup (the +20 s / +24 s idle pre-loads of Preferences and Reading Lists).
+- **Ranked list shown to the user:** (1) `ReadingListTagReconciler.ReconcileAll` on every launch, (2) Reading Lists first
+  visit 19.5 s Debug / 10.0 s Release (one cartesian `Include` query in `ReadingGalleryViewModel.Refresh`), (3) idle
+  pre-loads on the UI thread, (4) Library scroll regressed since 2026-09-19 (fling p50 39-83 ms Debug / 31-34 ms Release,
+  was 16-19; poster card 7.8 ms to realize), (5) Debug build roughly doubles UI-thread CPU work, (6) Preferences 5.9 s /
+  Events 4.7 s first visits, (7) reader page turn 42-48 ms Debug / 20 ms Release on the UI thread (synchronous
+  `LastPageRead` UPDATE + full Issue reload per turn), (8) Wanted first visit 434 UI-thread commands (N+1), (9) GPU use
+  unknown (the active backend is not logged).
+- **Fix 1 (done):** `ReadingListTagReconciler.Reconcile` loaded every list with five chained `Include`s (items, issue,
+  issue tags, list tags, event, continuity) as tracked entities, one list at a time. It now reads three projections per
+  batch (list heads, issue tags joined through `Issues` so the remote-library filter still applies, ordered by item then
+  tag id as before, and the tracked list tags); `ReadingListTagGenerator.Generate` takes those values instead of a
+  `ReadingList`. Behaviour unchanged: tag dumps of the user's library (64 lists, 3,127 items, 71,064 issue tags) are
+  byte-identical to the old code both as-is and after wiping and regenerating all 767 generated tags.
+
+| Fix 1 | Before | After |
+|---|---|---|
+| `ReconcileAll`, normal launch (0 changes), Release | 13.7-17.3 s | 0.58 s cold, 0.05 s warm |
+| `ReconcileAll`, regenerate all 767 tags, Release | 20.8 s | 1.0 s |
+| `ReconcileAll` inside the startup probe, Debug | 17.2-27.0 s | 0.21-0.43 s |
+| Startup probe total (Main to first screen idle), Debug | 29.0-55.5 s | 10.9-17.2 s |
+
+- **Verified:** `Paperbunkr.Data.Tests` reading-list tests 265/265 (includes the four reconciler tests). `bin/Debug`
+  rebuilt with the fix.
+- **Confirmed on the user's real launch (2026-12-02 13:05, Debug):** "Applying pending database migrations" -> "Database
+  ready" took 2.1 s (p50 of the 63 earlier launches: 12 s); process start -> initial screen 20.2 s (p50 32.9 s).
+- **Fix 2 (data and tile parts done; background load left): Reading Lists first visit.** Done and measured (Debug, user's data, gallery output byte-identical
+  to the old code in every step): `ReadingGalleryViewModel.Refresh` now loads a slim projection (list + tags, item rows with
+  only the issue fields the gallery uses, accepted Number proposals only for unnumbered issues) instead of five chained
+  `Include`s; `MainViewModel.GoReading` calls the new `ReadingListsScreenViewModel.RefreshForVisit` so a visit loads once
+  (it loaded twice). EF on the UI thread during the first visit 9.9 s -> 0.18-0.29 s; gallery `Refresh` 22.3 s cold /
+  8.9 s warm -> 3.7 s cold (includes EF cold start) / 0.10-0.44 s warm. First-visit command 19.5 s -> 3.1 s.
+  **Tile progress strip:** each list tile drew its up-to-24 progress dots as an ItemsControl of Borders (about 36 visuals
+  per tile). Measured first: the gallery with the dots removed laid out in 0.52-1.09 s vs 1.17-1.70 s. Replaced by
+  `Controls/ReadingProgressStrip` (one drawn control, same 4 px dots / 2 px gap / radius 2, `PbAccentBrush` read and
+  `PbSurface3Brush` unread via DynamicResource styles). Gallery 3,146 -> 1,794 visuals, layout 1.17-1.70 s -> 0.76-1.12 s.
+
+| Reading Lists first visit, Debug, user's data | Before | After |
+|---|---|---|
+| EF on the UI thread | 9.9 s | 0.09-0.13 s |
+| Command (data + building the screen) | 19.5 s | 3.2-3.5 s |
+| Layout | 3.5-4.7 s | 2.5-2.7 s |
+
+  **Verified:** `ReadingProgressStripTests` (size and read/unread pixels), the design-language lint rules and every App
+  `ReadingLists` test: 153/154. The one failure, `ReadingGalleryAndPathTests.Drawer_OpensOnLibrary_AndRelinkUsesIt`,
+  fails at HEAD too (linking now opens the review flow, `RequestReview` is always set by the screen view model); not
+  touched. Not seen on screen.
+  **Background load: tried, measured, reverted.** A worker read + UI apply (Smart Lists pattern) for the visit, the
+  back trip and the +24 s pre-load was built and tested, then measured against the synchronous path in alternating
+  runs with the app closed (`--sync-screens` probe switch, "UI busy" = all UI-thread work for the visit): first visit
+  8.1 / 5.9 s background vs 4.4 / 6.4 s sync; longest single freeze 6.1 / 4.7 s vs 2.1 / 3.4 s; second visit 5.9 /
+  6.3 s vs 2.9 / 2.7 s (the background path also reloaded on the second visit). The cost is building ~1,800 tile
+  visuals, which stays on the UI thread either way and lands as one block when the data arrives. No number moved the
+  right way, so it is out of the code. Item 3's Reading Lists pre-load therefore stays synchronous for now; a cheaper
+  tile template or a virtualized tile panel is what would move it.
+  **Real-session freeze found 2026-12-02 14:10 (12 s):** `RouteHost.FinishLeaving` detaching the screen just left made
+  every DynamicResource in it re-resolve (`DynamicResourceExpression.ActualThemeVariantChanged` through dozens of
+  inherited-value levels). Same detach-on-leave cost as the item 6 finding; it also appears in a 2026-11-17 dump.
+- **Fix 6 (built with a 3-screen cap, kept by the user's choice 2026-12-03; user-checked on screen 2026-12-03, no stalls): keep visited screens attached.** Design:
+  `docs/superpowers/specs/2026-12-02-route-host-keep-screens-attached-design.md` (round 1 agreed). `RouteHost` hides a
+  leaving non-transient layer instead of removing it and sets the inherited `RouteHost.IsScreenShowing`; cover/entity
+  images, the event map/matrix canvases, shared-element registrations, Matrix-rain backplates, Home's on-screen state and
+  `FocusReclaimer` follow the flag exactly as they followed attach/detach (input already ignored invisible screens).
+  Tests: 286/287 of RouteHost (rewritten for kept layers, plus transient removal, the flag, shared-element keys),
+  shared element, navigation, every Focus class, non-slow RealWindowKeyboard, Home, covers, event canvases, Matrix rain,
+  lint; the one failure, `PreferencesScreenViewModelTests.Screen_FocusRings_AreNotClipped` (Appearance segItems clipped
+  by the section ScrollViewer), does not touch RouteHost and was not checked at HEAD.
+  A/B (alternating builds, current tree with and without the 10 item-6 files, app closed): second round of 9 switches
+  UI busy 18.1 / 20.8 s -> 12.0 / 11.0 s; Reading Lists return 4.3 / 5.2 s -> 0.4 / 0.6 s, Events 2.2 / 3.5 s -> 0.7 s,
+  Preferences 1.1 / 0.8 s -> 0.2 / 0.3 s. **Cost:** private bytes after the route (after a full GC) 1,689 / 1,828 MB ->
+  2,075 / 2,108 MB, managed 583 / 598 -> 733 / 774 MB; the grid cover cache is 9 MB in both, so the extra is the kept
+  screens' render/layout state, not covers. Idle CPU could not be judged (the headless harness force-renders every
+  16 ms, ~2.3 cores in both).
+  **Cap at 3 kept screens (2026-12-03, user's pick, built and measured):** `RouteHost.KeptScreenLimit = 3` keeps the
+  current screen plus the three most recently left ones attached; an older one is detached as before item 6 and its
+  view is re-attached, not rebuilt, on return (new test `OnlyTheMostRecentKeptScreens_StayAttached...`; 307/307 of
+  RouteHost, FocusReclaimer, SharedElement service, AsyncCoverImage, HomeAndSmart focus, Matrix rain, EventMap,
+  RealWindowKeyboard, FocusGaps). The harness gained a third round that goes back and forth (Library, Reading,
+  Library, Events, Reading, Library, Books, Library, Home). Two runs each of base / cap / keep-all (keep-all: three):
+  round 2 (9 screens in a loop) base 19.6 / 21.0 s, cap 22.1 / 22.3 s, all 10.4 / 10.3 / 10.0 s; round 3
+  (back and forth) base 13.8 / 14.6 s, cap 9.3 / 9.5 s, all 7.9 / 5.2 / 4.8 s; private MB after the route
+  base 1,569 / 1,539, cap 1,849 / 1,765, all 1,851 / 1,672 / 1,697; managed MB base 545 / 553, cap 630 / 644,
+  all 674 / 677 / 689. So the cap keeps most of the back-and-forth gain, loses all of the loop gain (slightly worse
+  than base there), and saves only ~45 MB managed and nothing measurable in private bytes, because the screens a user
+  returns to are the heavy ones (Library, Books, Reading) and those are the ones it keeps. Keep-all now costs
+  ~+130 MB managed / +100-300 MB private over base (the 2026-12-02 runs showed more; machine noise is large).
+  **Decision 2026-12-03:** the user kept the cap (over keep-all, which was offered as the faster option).
+- **Fix 4 (built, tests pass, not seen on screen): Library scroll - keep the built card when a slot is reused.**
+  Cause: `VirtualizingWrapPanel.RecycleElement` called `ClearItemContainer`, which empties the `ContentPresenter`, so every
+  card that scrolled into view was built from scratch (Button, template, ~15 `$parent` bindings, LazyParts and, since the
+  publisher badge became default-on and is on in the user's library for 97 % of 10,226 issues, a full `BrandMark` with 12
+  template parts and a DropShadowEffect). A probe confirmed it: after 16 one-viewport jumps 0 of the realized cards were
+  the same objects. Measured against the September commit `f41e8b2` on the same machine (stub drawing, 3,000 issues):
+  fling p50 8.7 ms then vs 36-38 ms now, visuals per card 18 vs 34; publisher badge off alone brought today's fling to
+  16.6 ms; the unread dot and the cover fade-in made no difference. Fix: on a scroll recycle a `ContentPresenter` keeps
+  its child and the panel sets the new item as its content, so the recycling DataTemplate rebinds the same card; a
+  container that holds keyboard focus, and every container on a full derealize (items replaced), is still cleared as
+  before so no hidden card keeps focus or an old item. Same change in `VirtualizingVariableWrapPanel` (Panorama).
+  Correctness: a harness check of all 56 visible cards after the jumps (row, title, cover key, publisher mark) found 0
+  wrong; new `VirtualizingWrapPanelRecycleTests` (reuse + right item in each view; replacing the items leaves no hidden
+  view holding an old item) fails on the old panel and passes on the new one. 155/155 of LibraryScreenView,
+  ReadingListsScreenView, EntranceAnimation, AsyncCoverImage, EntityPageControls, PlaceholderCover, OnPageMotion,
+  VirtualizingWrapGridMath, LibraryListLayout, ListLayoutView, SeriesCardSample, BooksScreenFocus and non-slow
+  RealWindowKeyboard.
+  Scroll harness (Debug, stub drawing, 3,000 issues, alternating builds; the first base run was disturbed by machine load):
+  fling busy p50 36-53 -> 2.6-2.7 ms, p95 78-139 -> 5-12 ms, frames over 16.7 ms 66-68 -> 0-5 of 120; medium p95 50-82 ->
+  3.7-14.6 ms, over budget 33-36 -> 0-9 of 240; wheel notches p95 34-50 -> 2.0 ms; GC pause total during the scenarios
+  4.0-4.8 s -> 0.9-1.4 s, gen0 collections 220 -> 90. A full-viewport jump (56 cards) 183-199 -> 7-13 ms.
+  Not measured: real raster cost (the coverLogo DropShadowEffect still renders an offscreen layer per card) and the GPU.
+  Harness additions (uncommitted): `RecycleCostProbe` (`--recycle-cost [--breakdown | --brandmark]`), `PB_DUMP_CARD`,
+  `--no-publisher-badge`, `--no-unread-badge`, `--no-fade`.
+- **Fix 7 (built, tests pass, not seen on screen): reader page turn - save the position after the turn, not inside it.**
+  Cause: `ReaderScreenViewModel.GoToPage` (every paged turn: keys, clicks, thumbnails) loaded the whole `Issue` row and ran
+  `UPDATE Issues SET LastPageRead` with `synchronous = FULL` on the UI thread before returning. Continuous mode already used
+  the 500 ms debounced background save (`SchedulePositionSave` / `FlushPendingPositionSaveInBackground`); paged turns now
+  use it too, and the finished/story-end check still runs at once from `ResolveLastPageReadToWrite`. The waiting save is
+  flushed where it was already (leaving the reader, opening another issue) and now also on app exit
+  (`desktop.Exit` -> `Reader.FlushPendingPositionSave`), which continuous mode lacked. Found on the way: End card "Mark read"
+  could be undone by a save still waiting or in flight writing an older page (continuous mode had this already); it now drops
+  the waiting save and writes under the position-write lock with a newer sequence, so an older background write is skipped.
+  `WriteLastPageRead` removed (folded into `ResolveLastPageReadToWrite`).
+  Reader harness (`--reader --stub-drawing`, Debug, 60-page comic, alternating builds x3): UI-thread database work per 30
+  turns 60 commands / 59-203 ms (one UPDATE 1.5-6.4 ms average per turn plus the full-row SELECT) -> 0; key-press-to-page
+  p50 single page at reading pace 21-41 -> 16-17 ms (first after run 33 ms, disturbed), key held 14-15 -> 9-11 ms, p95 key
+  held 30-37 -> 20-47 ms. On the user's disk the fsync per turn is the part that can spike; the harness DB is a fresh file.
+  The two-page-spread scenarios of the harness mostly fail to turn under stub drawing in both builds (no-move 20/20 before,
+  5-20/20 after) - a harness limitation, not measured here. Real (non-stub) drawing in the headless harness takes 150-240 ms a
+  frame and drops 20 of 30 presses in both builds, so it cannot judge this change.
+  Tests: ReaderScreenViewModel, RemoteLibraryUiIntegration, ReaderScreen and ReaderInput 378/378, with new
+  `PageTurn_SavesThePositionAfterTheTurn_NotDuringIt` and `EndCardMarkRead_IsNotUndoneByAPageSaveStillWaiting`; six tests
+  that read the saved page right after a turn now flush first, as the continuous-mode tests already did.
+- **Blocked:** `dotnet tool install -g dotnet-trace` was refused by the session's permission checks; allow it to get
+  sampled UI-thread profiles instead of harness timings.
+
+## 2026-12-02 - Wanted redesign: all ten pitch ideas (uncommitted; not seen in the running app)
+
+Pitch `docs/superpowers/specs/2026-12-02-wanted-pitch.md`, design `...-wanted-redesign-design.md` (three grilling rounds, mockups chosen:
+stacked shelves for This week, one list with a row menu for Pull list), plan `...-wanted-redesign-plan.md`. One migration, `AddWantedRedesign`.
+
+- **Tabs:** This week (opens first), Releases, Pull list (was Series), Queue. Header button is Refresh releases without a download service,
+  Search now with one. The "searching is off" banner became a saved, dismissible hint line; a Metron card shows when no release source exists.
+- **This week:** your pull list this week (followed + requested, with the week's cost), new #1s, Order by (FOC in 7 days) with Copy pull sheet,
+  Arrived (last 14 days, until opened). Home has a matching "From your pull list this week" section.
+- **Releases:** series-type chips (All / New #1s / Ongoing / Limited / One-shot / Collected / Other), #1 badge, Metron pull-list mark.
+- **Pull list:** followed first, tracked-only below; rules from the row menu: Pause, Stop after issue N (pauses as "Stopped at #N"), Pause when it ends
+  (on by default, also from `SeriesStatusChanged`). Metron account sync now unfollows a series removed on Metron and raises a notice.
+- **Queue:** new Arrived stage and Ignored filter; download-only chips hide without a download service.
+- **Data:** `AcquisitionReadiness`, `WeeklyDigest`, `PullMembership`, `NewIssueRules`, `PullSheetFormatter`, `FollowRules`, `ReleasePriceFetcher`
+  (Metron issue detail, followed/requested only, 40 per weekly run, 8 per on-screen week fetch), `GapRequestService`, `RequestPreview`.
+  Collection gaps got a Request button and story-arc lists a preview, both through the existing confirm dialog (not a new dialog).
+- **Notices:** one "N new releases" alert per ISO week shared by the weekly task and the acquisition cycle (`WantedNotices`).
+- **Verified:** Data 106/106 (new `WantedRedesignTests`, migration, PullListService, MetronAccountSync, MetronClient, gaps); Daemon AcquisitionCycle 13/13;
+  App 276/277 touched classes incl. lint, plus `WantedRedesignViewModelTests` and a 1366x768 render (`WantedRedesignRenderTests`). The one failure,
+  `SeriesMissingIssuesViewModelTests.ChoosingASourceWithoutItsLogin...`, is a stale wording assertion from `0be8125`, not this work.
+- **Not verified:** the Metron price field names (`price`, `price_currency`) against a live response; anything on screen in the real app.
+- **Follow-up fix (same day):** the first `weekly-releases` run failed after ~4 minutes of series lookups (any non-rate-limit Metron error aborted the run before `PullListRefreshedAt` was saved). The refresh time is now saved right after the list is stored; series lookups and prices are best-effort (skip errors, stop after 3 in a row); series cached before types existed are looked up straight away; and any scheduled task whose last run failed retries after 6 hours instead of a full interval (`SchedulerDueLogic`). Built into `bin\Debug` and `bin\Release`.
+
+## 2026-12-04 - Wanted: acquired issues detected automatically (uncommitted; not seen in the running app)
+
+Design `docs/superpowers/specs/2026-12-04-wanted-acquired-detection-design.md`. A wanted issue whose file is in the library now turns into "In your library" on its own, matched by provider issue id, the series link, the series' Metron/ComicVine id (saved as the link) or a unique series name, after scans, scrapes, the weekly task and whenever Wanted loads, with an Activity notice. Release tiles you own show the same checkmark chip. Verified: Data 55/55 (incl. `OwnedWantedDetectionTests`), Daemon 13/13, App 144/144 (Wanted classes, reactions, lint). Fixed on the way: a static `WantedChanged` event made old `MainViewModel`s refresh in other tests; the screen's own refresh no longer fires it and the subscription is weak.
+
+## 2026-12-04 - Fill character images: 100 every 30 minutes (uncommitted; not seen on screen)
+
+The job did 20 entries per run while 8,155 characters, teams, creators and locations were still waiting (counted read-only in the live library).
+
+- **Pace:** 100 per run on a fixed 30-minute timing. New `ScheduledTaskDescriptor.FixedInterval` overrides the stored whole-hour interval (no migration),
+  counts from the start of the run, and Preferences > Automation shows "Every 30 minutes" instead of the mode and hours boxes. The scheduler now checks every 5 minutes (was 15), for all tasks.
+- **Why 100, not 150:** at 150, ComicVine background use would be about 140 of its 150 per hour (200 total, shared with scraping) and Metron could pass 5,000 a day with the app open all day.
+- **Failures:** a run now stops only after 20 provider errors in a row (was 1; 5 first, see below). An entry that fails or has no source rests for a day, is then tried again after everything fresh, and the list survives restarts (`entity-image-retry.txt` next to the database, `EntityImageRetryList`).
+- **Own lane:** the job runs in a new `SchedulerResourceClass.Pictures` lane that does not count toward the two-at-a-time limit and is ignored by the same-kind skip, so the 11 other online tasks no longer wait behind it (a batch took about 5.5 minutes when unhindered, 18-36 minutes while other startup work competed).
+- **Found on the first real day (2026-12-05):** of 8 runs, 4 saved 100 (95-100), 3 saved nothing in 18-52 s and 1 saved 41. The 25 entries that failed matched exactly five stops of 5 in a row; they sit above the point the job has reached, 25 in all (14 Metron-only, 6 both, 5 ComicVine-only). Why they fail is not known: `EntityProfileCompletion` swallows the exception.
+- **Quiet when idle:** `ScheduledTaskDescriptor.HasWork` stamps the run without creating an Activity Center job or a `ScheduledTaskRan` event; Run now always runs.
+- **Disk:** cached pictures average 196 KB, so the backlog is about 1.5 GB more. Saving them smaller was offered and not chosen.
+- **Verified:** 73/73 (`EntityImageSweepTests`, `SchedulerServiceTests` incl. the new lane test, `SchedulerDueLogicTests`, `ScheduledTaskRowTests`, `SchedulerHeavyLaneTests`, `EntityProfileCompletionTests`, XAML lint); live runs above, read from the library database.
+- **Not verified:** the lane change and retry list in the running app, why the 25 entries fail, and the Automation row on screen.
+
+## 2026-12-05 - Remove from collections (uncommitted; not seen in the running app)
+
+Spec `docs/superpowers/specs/2026-12-05-remove-from-collection-design.md`, plan beside it. Before this, a single comic could only be
+removed through a collection's Edit dialog, and a collection holding individual comics or books showed tiles with no menu or selection.
+
+**Built:** an explicit Remove entry in the Library while a collection is open (tile menu, series and issue menus, selection bar);
+ticked, toggling **Add to Collection** submenus in the Library, preview panel and Books (the 2026-08-27 design's section B, never built
+until now); multi-selection in the mixed collection grid (checkbox, Ctrl/Shift+click, select all, invert, Esc); Delete inside an open
+collection removes from the collection and never deletes files; one item goes at once, two or more or a series removed through its issues
+ask first; every removal offers **Undo**, which restores position and cover choice. Rule-matched members stay, with a disabled entry.
+Adding to the open collection now refreshes the grid. In Books, **Add to Collection** now covers the selection, not only the clicked book.
+
+**Verified:** `CollectionServiceTests` 21/21; `CollectionRemovalTests` 14/14, including a real-window Ctrl+click and Delete in the mixed
+grid; 363/363 across the removal, Library, Books, collection, XAML lint, hardcoded-colour and shared-style classes. A headless 1366x768
+render showed the tile checkbox, accent border and selection bar placed correctly.
+
+**Not verified:** nothing seen in the running app. The headless render has no theme colours, so contrast on dark, Daylight and Matrix is
+unchecked, as are the confirm dialog and the Undo notification on screen, and the keyboard or pad route to the tile menu in the mixed grid.
+The full App suite was not run.
+
+**Not covered:** a Books shelf that is a collection has no explicit "Remove from" entry and its Delete still means delete (use the ticked
+submenu). Ctrl+Z does not undo a removal. Single issues cannot be hidden from a series or rule membership. The Library's Delete outside a
+collection is being changed by a separate session.
+
+## 2026-12-05 - Delete asks first; entries differing only in path case are one file (uncommitted; not seen in the running app)
+
+Specs `docs/superpowers/specs/2026-12-05-delete-confirmation-design.md` and `2026-12-05-same-path-case-design.md`, plan
+`2026-12-05-delete-confirmation-plan.md`.
+
+- **Delete asked nothing:** the Library's Delete key, and the Books screen's Delete key and **Delete...** button, sent files to the Recycle
+  Bin at once. They now ask first ("Move to Recycle Bin" / "Cancel"). The two-step delete submenus are unchanged, CE's Ctrl-skip is not
+  copied, and Delete inside an open collection still only removes from the collection. `DeleteSelection` and `DeleteSeriesSelection` are
+  gone from the Library view model.
+- **Case-only paths:** the check that spares a file used by another entry compared paths exactly, so merging (or deleting one of) two
+  entries differing only in letter case would recycle the other's file. It now ignores case, non-ASCII letters included. Reproduced by a
+  failing test before the fix; never seen in the real library.
+- **Verified:** 254/254 (`SharedFileRemovalTests`, `LibraryDeletionHelperTests`, `DeleteConfirmationTests`, `LibraryScreenViewModelTests`,
+  `BooksScreenViewModelTests`, `CollectionRemovalTests`, `ScreenInputTests`). The full App suite was not run.
+- **Not verified:** the dialog on screen and keyboard focus after it closes.
+- **Open:** a file that cannot be recycled still loses its entry; design `2026-12-05-recycle-failure-design.md` awaits review.
+
+## Library redesign "Longbox" (2026-12-10)
+
+Spec: [superpowers/specs/2026-12-10-library-longbox-redesign-design.md](superpowers/specs/2026-12-10-library-longbox-redesign-design.md).
+Mock parity: [superpowers/specs/2026-12-10-library-longbox-parity.md](superpowers/specs/2026-12-10-library-longbox-parity.md).
+All slices are built and **not committed**. The user confirmed the cover tilt on screen. The fanned pages and the details-panel ring
+were checked in a headless render, not yet by the user. Last targeted Library run: 66 of 67 passed; the one failure is
+`LibraryLensTests.RenderToolbar`, a render helper that only does anything when `PB_RENDER_OUT` is set.
+
+Next: Events, then Home, Books and Preferences.
+
+## Smart Lists redesign "Longbox" (2026-12-10)
+
+Spec: [superpowers/specs/2026-12-10-smart-lists-longbox-design.md](superpowers/specs/2026-12-10-smart-lists-longbox-design.md).
+Mock parity: [superpowers/specs/2026-12-10-smart-lists-longbox-parity.md](superpowers/specs/2026-12-10-smart-lists-longbox-parity.md).
+Built and **not committed**. The sidebar is gone; lists are reached by a chip rail and an All lists wall. Rules read as an
+editable sentence with a side panel, edits are a draft until saved, results have Library's actions, and deleting offers Undo.
+New migration `AddSmartListPinned` (adds `SmartLists.IsPinned`).
+
+Verified by headless renders of the real window at 1366x768 (default and Daylight), a headless key and click drive, and
+targeted App and `SmartList` Data tests. The full App suite was not run. **Not verified:** the screen in the running app,
+animation feel, plugin list wall tiles, ComicRack import through the new dialog.
+
+`InputModelTests.CoreActionIds_AreUniqueNonEmptyAndNamespaced` fails on the `Continuity.` and `ScrapeMatch.` action ids; those
+ids were not touched here.
+
+## 2026-12-10 - Events redesign "Longbox"
+
+Spec [events-longbox-redesign](superpowers/specs/2026-12-10-events-longbox-redesign-design.md), item-by-item status in
+[events-longbox-parity](superpowers/specs/2026-12-10-events-longbox-parity.md). Mock: https://claude.ai/artifact/K6KgcEtHdG9Z64MawmgMBB.
+Built, uncommitted, not yet seen on a real screen. Migration `AddEventsLongbox` (`StoryEvent.IsPinned`, `AppSettings.EventsLayout`,
+`AppSettings.EventsCoverSize`). The contextual sidebar now has no content on any screen; its shell and the Preferences "Sidebar style"
+setting remain and are an open decision. `EventsCardContextMenuBuilderTests.Build_EventRow_ReturnsOpenEditDeleteEntries` fails and
+was not changed by this work (the builder has had two Smart fill entries the test does not expect).
+
+## 2026-12-11 - Continuity keeps its name; Cast moves inside it
+
+User decision: no extra rail pages and the screen stays "Continuity". Switch order Continuities | Events | Cast, Continuities default.
+The Cast rail item is removed; `CurrentScreen` "cast" still exists and renders the Continuity screen with the Cast showing, so the
+command box, history and breadcrumbs are unchanged. Uncommitted, not yet seen on a real screen.
+
+## 2026-12-13 - Preferences Longbox redesign built
+
+Spec `docs/superpowers/specs/2026-12-12-preferences-longbox-redesign-design.md` (see its "As built"), parity list `2026-12-12-preferences-longbox-parity.md`.
+Built: You/Library/Connect/App rail, header section tabs, needs-you strip, per-setting search (132 row entries), SettingsGroup cards, Library
+tabs + Health inbox, Connections hub + drawer, four-step Scrape pipeline with the merged fields matrix, chip-list editors, live previews,
+sticky save bar (Acquisition, Organize & scrape). Removed: Sidebar selection, Collection row density.
+Verified headless at 1366x768 (default + daylight) and by the Preferences test classes; not seen on a real screen.
+Open: Sharing keeps its Apply button; no stepper/rate meters in the Connections drawer; scrape match/check/complete dialogs, Compare and the
+migration overlay not restyled; reader profile cards have no summary chips; Ctrl+K settings entries missing; parity boxes not ticked.
+`EnsureLoaded_PopulatesThemesAndFontsOnce` fails on a stale theme count (43 vs 28) from another session's theme work.
+
+## 2026-12-13 - App-wide redesign (outside the screens): partly built
+
+Specs and parity tables: `docs/superpowers/specs/2026-12-13-*.md`; master plan `2026-12-13-app-wide-redesign-plan.md`; honest per-item status in
+`2026-12-13-app-wide-redesign-status.md`. Built and unit-tested, rendered headless at 1366x768 for the items marked so in the status file, none seen
+on a real screen. Built: theme personality vocabulary (schema 3, 14 settings, `ThemePersonality`, `PersonalityRuntime`, window classes), `personality`
+blocks in 17 theme families, progress token `PbProgress*` and global progress bar styles, ring styles (focus ring shadows), motion character (duration
+scale), ambient layer (halftone, scanlines, grid, grain, dots, rain), dialog frame presets, nav rail top strip, empty sidebar removed, 1024x640 minimum
+size, status bar progress line and chip ring, Wanted rail dot, themed title bar + `ui-settings.json` (title bar, tray notifications, hold toasts), toast
+hover pause, "+N more" and reading quiet mode, F1 shortcut sheet, shortcut hints in context menus and `Hint` tooltips, danger menu tokens, splash
+per-theme effects (ticker, arcade, compass, rain, speed lines), crash and recovery windows in a fixed brand palette, Welcome look picker, tray status line
+and Scan library now, scrape match dialog table height.
+Later the same day: theme cover frames, Quick rate stars, organizer conflict/profile-select/preview restyle, EmptyState in Books, Pull list, Activity drawer, OPDS and Sharing, tray toasts for alerts (hidden PowerShell call, labelled Windows PowerShell), Ctrl+K opens Quick open on screens with no box of their own.
+Not built: header/stage/art-filter/grid-density/icon-weight/caps consumers, a true command-box merge, the three-tab profile manager, organizer result window, most editor-overlay extras, skeleton placement, tray Continue reading and Pause, installer asset refresh, Update dialog
+inline notes, tour anchoring, Tier C theme personalities.
+Failing tests not from this work: `ThemeApplyTransactionTests`/`ThemeSkinTests` (seven, expect the old default colours), `EnsureLoaded_PopulatesThemesAndFontsOnce`
+(43 vs 28 themes), `EventsCardContextMenuBuilderTests.Build_EventRow_ReturnsOpenEditDeleteEntries` (Smart fill entries), `ScreenInputTests.Home_BumpersAndCtrlPageKeys...`.

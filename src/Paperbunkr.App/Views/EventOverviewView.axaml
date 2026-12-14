@@ -4,397 +4,312 @@
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:models="using:Paperbunkr.App.Models"
-             xmlns:cs="using:Paperbunkr.App.Services.ContinuityScreen"
-             xmlns:entities="using:Paperbunkr.Data.Entities"
              xmlns:views="using:Paperbunkr.App.Views"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="900"
+             xmlns:em="using:Paperbunkr.App.Controls.EventMap"
              x:Class="Paperbunkr.App.Views.EventOverviewView"
-             x:DataType="vm:EventPageViewModel">
+             x:DataType="vm:EventPageViewModel" ClipToBounds="False">
 
     <UserControl.Styles>
-        <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EventsChrome.axaml" />
     </UserControl.Styles>
 
     <UserControl.Resources>
-        <DataTemplate x:Key="NeighbourTemplate" x:DataType="cs:EventNeighbour">
-            <Button Classes="secondary" Margin="0,0,6,6" MinWidth="150" HorizontalContentAlignment="Left"
-                    AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}"
-                    Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).OpenNeighbourCommand}"
-                    CommandParameter="{Binding}">
-                <Button.ContextFlyout>
-                    <MenuFlyout>
-                        <MenuItem Header="Unlink" Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).UnlinkNeighbourCommand}"
-                                  CommandParameter="{Binding}" />
-                    </MenuFlyout>
-                </Button.ContextFlyout>
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" MaxWidth="220" TextTrimming="CharacterEllipsis" />
-                        <fi:SymbolIcon Symbol="CheckmarkCircle" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}"
-                                       Foreground="{DynamicResource PbSuccessBrush}" IsVisible="{Binding IsRead}" ToolTip.Tip="Read" />
+        <DataTemplate x:Key="CardTemplate" x:DataType="vm:EventCard">
+            <Button Classes="card eventCard" Classes.nextUp="{Binding IsNextUp}" Classes.current="{Binding IsCurrent}" Classes.selected="{Binding IsSelected}"
+                    Classes.ghost="{Binding IsGhost}" Classes.optional="{Binding IsOptional}" Margin="0,0,12,12"
+                    Width="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).CardWidth}"
+                    Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ShowCardCommand}" CommandParameter="{Binding}"
+                    AutomationProperties.Name="{Binding AccessibleName}">
+                <StackPanel Spacing="4">
+                    <Panel Height="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).CoverHeight}">
+                        <Border Classes="cover">
+                            <Panel>
+                                <Image Classes="coverArt" Classes.read="{Binding IsRead}" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                <StackPanel IsVisible="{Binding IsGhost}" Spacing="8" Margin="8" VerticalAlignment="Center">
+                                    <TextBlock Classes="pbTextMeta" Text="{Binding StateLine}" TextWrapping="Wrap" TextAlignment="Center" />
+                                    <Button Classes="secondary sm" Content="{Binding WantLabel}" HorizontalAlignment="Center" Focusable="False"
+                                            Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).WantCardCommand}" CommandParameter="{Binding}" />
+                                </StackPanel>
+                                <Border Height="4" VerticalAlignment="Bottom" em:EventMapLaneBrush.ColorIndex="{Binding ColorIndex}" />
+                                <ProgressBar Classes="thin" Value="{Binding ReadFraction}" Maximum="1" MinWidth="0" VerticalAlignment="Bottom" Margin="0,0,0,4" IsVisible="{Binding IsInProgress}" />
+                                <Path Classes="hoverCorner" Data="M0,0 L16,0 L16,16 Z" HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                <Border Classes="orderNumber"><TextBlock Text="{Binding Position}" /></Border>
+                                <Border Classes="readTick" IsVisible="{Binding IsRead}">
+                                    <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                                </Border>
+                                <Grid Classes="cardActions" ColumnDefinitions="*,Auto" ColumnSpacing="4" VerticalAlignment="Bottom" Margin="4,0,4,8" IsVisible="{Binding IsOwned}">
+                                    <Button Grid.Column="0" Classes="coverRead" Focusable="False" AutomationProperties.Name="{Binding ReadLabel}"
+                                            Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ReadCardCommand}" CommandParameter="{Binding}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding ReadLabel}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="1" Classes="coverRound" Focusable="False" ToolTip.Tip="Details" AutomationProperties.Name="Details"
+                                            Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ShowCardCommand}" CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="Info" />
+                                    </Button>
+                                </Grid>
+                                <Button Classes="cardPick" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" IsVisible="{Binding IsOwned}"
+                                        AutomationProperties.Name="Select"
+                                        Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ToggleCardSelectionCommand}" CommandParameter="{Binding}">
+                                    <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsSelected}" />
+                                </Button>
+                            </Panel>
+                        </Border>
+                        <Border Classes="cardRing" />
+                    </Panel>
+                    <TextBlock Classes="pbTextMeta slotName" Text="{Binding Label}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Border Classes="roleChip" Classes.main="{Binding IsMain}" IsVisible="{Binding ShowRoleChip}">
+                            <TextBlock Classes="pbTextCaption" Text="{Binding RoleLabel}" />
+                        </Border>
+                        <Button Classes="needChip" Content="{Binding SuggestionChip}" IsVisible="{Binding HasSuggestion}" Focusable="False" ToolTip.Tip="Accept the detected role"
+                                Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).AcceptCardRoleCommand}" CommandParameter="{Binding}" />
+                        <TextBlock Classes="pbTextCaption" Text="{Binding Caption}" VerticalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Text="{Binding Years}" Classes="csFaint" />
                 </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SmallCardTemplate" x:DataType="vm:EventCard">
+            <Button Classes="card eventCard" Classes.nextUp="{Binding IsNextUp}" Classes.current="{Binding IsCurrent}" Classes.selected="{Binding IsSelected}"
+                    Classes.ghost="{Binding IsGhost}" Classes.optional="{Binding IsOptional}" Width="62" Height="93" Margin="0,0,8,8"
+                    Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ShowCardCommand}" CommandParameter="{Binding}"
+                    ToolTip.Tip="{Binding AccessibleName}" AutomationProperties.Name="{Binding AccessibleName}">
+                <Panel Width="62" Height="93">
+                    <Border Classes="cover">
+                        <Panel>
+                            <Image Classes="coverArt" Classes.read="{Binding IsRead}" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                            <fi:SymbolIcon Symbol="Add" IsVisible="{Binding IsGhost}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border Classes="orderNumber" Margin="2,0,0,2"><TextBlock Text="{Binding Position}" /></Border>
+                            <Border Classes="readTick" Width="16" Height="16" Margin="0,0,2,2" IsVisible="{Binding IsRead}">
+                                <fi:SymbolIcon Symbol="Checkmark" FontSize="10" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                            </Border>
+                        </Panel>
+                    </Border>
+                    <Border Classes="cardRing" />
+                </Panel>
             </Button>
         </DataTemplate>
     </UserControl.Resources>
 
-    <StackPanel Margin="24,16,24,0" Spacing="16">
+    <StackPanel Margin="24,0,24,96">
 
-        <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12"
-                IsVisible="{Binding IsAddingIssues}">
-            <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBox Grid.Column="0" Classes="searchBox" PlaceholderText="Search your library by series or number…" Text="{Binding SearchQuery}">
-                        <TextBox.InnerLeftContent>
-                            <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeSm}" Margin="8,0,2,0" />
-                        </TextBox.InnerLeftContent>
-                        <TextBox.KeyBindings>
-                            <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
-                        </TextBox.KeyBindings>
-                    </TextBox>
-                    <controls:SuggestBox Grid.Column="1" Margin="8,0,0,0" MinWidth="120" FontSize="12" IsStrict="True"
-                                         Suggestions="{Binding RoleNames}" Text="{Binding SelectedRoleOptionText}" />
-                </Grid>
-                <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,6" IsVisible="{Binding AnySearchSelected}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="{Binding SearchSelectionSummary}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
-                        <Button Classes="primary sm" Content="Add selected" Command="{Binding AddSelectedMembersCommand}" />
-                        <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearSearchSelectionCommand}" />
-                    </StackPanel>
-                </Border>
-                <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding SearchResults}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:IssueSearchResult">
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,2,6,2" ColumnSpacing="8">
-                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=OneWay}" VerticalAlignment="Center" MinWidth="0" Padding="0"
-                                              AutomationProperties.Name="{Binding DisplayLabel}"
-                                              Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).ToggleSearchSelectionCommand}"
-                                              CommandParameter="{Binding}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding DisplayLabel}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="2" Classes="ghost sm"
-                                            ToolTip.Tip="Add every issue of this series"
-                                            Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).AddAllOfSeriesCommand}"
-                                            CommandParameter="{Binding}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="series" VerticalAlignment="Center" /></StackPanel></Button>
-                                    <Button Grid.Column="3" Classes="ghost" Content="Add"
-                                            Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).AddIssueCommand}"
-                                            CommandParameter="{Binding}" />
+
+        <StackPanel Spacing="12" Margin="0,32,0,8" HorizontalAlignment="Center" IsVisible="{Binding HasNoMembers}">
+            <controls:EmptyIllustration Kind="Stack" HorizontalAlignment="Center" />
+            <TextBlock Classes="pbTextBody" Text="No issues yet — Add issues to get started." HorizontalAlignment="Center" />
+            <Button Classes="secondary" HorizontalAlignment="Center" Content="Add issues" Command="{Binding ToggleAddIssuesCommand}" />
+        </StackPanel>
+        <TextBlock Classes="pbTextMeta" Text="Nothing matches this filter." Margin="0,24" HorizontalAlignment="Center" IsVisible="{Binding HasNoVisibleMembers}" />
+
+        <Panel x:Name="CardsHost" Classes.selecting="{Binding AnyMembersSelected}" DragDrop.AllowDrop="True">
+            <ItemsControl ItemsSource="{Binding Beats}" IsVisible="{Binding IsBeatsLayout}" Margin="0,16,0,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EventBeatView">
+                        <Border Classes="beat" Classes.read="{Binding IsRead}" Classes.next="{Binding IsNext}">
+                            <Panel>
+                                <Border Classes="beatTag"><TextBlock Text="{Binding Title}" /></Border>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ContentControl Content="{Binding Lead}" ContentTemplate="{StaticResource CardTemplate}" ClipToBounds="False" />
+                                    <ItemsControl ItemsSource="{Binding Others}" ItemTemplate="{StaticResource SmallCardTemplate}" MaxHeight="212">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel Orientation="Vertical" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Panel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl ItemsSource="{Binding Acts}" IsVisible="{Binding IsCoversLayout}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EventActView">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,16,0,12">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Path Classes="slashMark" />
+                                    <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Name, Converter={x:Static views:UpperConverter.Instance}}" />
+                                </StackPanel>
+                                <TextBlock Classes="pbTextMeta" Text="{Binding ReadLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl ItemsSource="{Binding Cards}" IsVisible="{Binding IsRowsLayout}" Margin="0,8,0,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EventCard">
+                        <Button Classes="card eventCard" Classes.nextUp="{Binding IsNextUp}" Classes.current="{Binding IsCurrent}" Classes.selected="{Binding IsSelected}"
+                                HorizontalAlignment="Stretch" Margin="0,0,0,4" Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ShowCardCommand}"
+                                CommandParameter="{Binding}" AutomationProperties.Name="{Binding AccessibleName}">
+                            <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="0,4">
+                                <Grid ColumnDefinitions="Auto,32,Auto,*,Auto,Auto,Auto" ColumnSpacing="12">
+                                    <Button Grid.Column="0" Classes="cardPick" Focusable="False" VerticalAlignment="Center" IsVisible="{Binding IsOwned}" AutomationProperties.Name="Select"
+                                            Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ToggleCardSelectionCommand}" CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsSelected}" />
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Classes="pbTextTitle displayFace" Text="{Binding Position}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" Classes="cover" Width="36" Height="54">
+                                        <Image Classes="coverArt" Classes.read="{Binding IsRead}" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                        <TextBlock Classes="pbTextBody" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding StateLine}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="4" Classes="roleChip" Classes.main="{Binding IsMain}" VerticalAlignment="Center">
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding RoleLabel}" />
+                                    </Border>
+                                    <Button Grid.Column="5" Classes="secondary sm" Content="Read" Focusable="False" IsVisible="{Binding IsOwned}"
+                                            Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ReadCardCommand}" CommandParameter="{Binding}" />
+                                    <Button Grid.Column="5" Classes="secondary sm" Content="{Binding WantLabel}" Focusable="False" IsVisible="{Binding IsGhost}"
+                                            Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).WantCardCommand}" CommandParameter="{Binding}" />
+                                    <Button Grid.Column="6" Classes="iconButton sm" Focusable="False" IsVisible="{Binding IsOwned}" ToolTip.Tip="Remove from event"
+                                            AutomationProperties.Name="Remove from event"
+                                            Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).RemoveCardCommand}" CommandParameter="{Binding}">
+                                        <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                                    </Button>
                                 </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </StackPanel>
-        </Border>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Panel>
 
-        <Grid ColumnDefinitions="*,Auto,Auto,Auto,*" IsVisible="{Binding HasNeighbours}">
-            <StackPanel Grid.Column="0" Spacing="4" HorizontalAlignment="Right">
-                <TextBlock Text="Follows" Classes="csFaint" HorizontalAlignment="Right" IsVisible="{Binding HasFollows}" />
-                <ItemsControl ItemsSource="{Binding Follows}" ItemTemplate="{StaticResource NeighbourTemplate}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel HorizontalAlignment="Right" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </StackPanel>
-            <fi:SymbolIcon Grid.Column="1" Symbol="ArrowRight" FontSize="{StaticResource PbIconSizeSm}" Margin="6,0"
-                           Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" IsVisible="{Binding HasFollows}" />
-            <Border Grid.Column="2" Background="{DynamicResource PbAccentSoftBrush}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="1"
-                    CornerRadius="{DynamicResource PbRadiusSm}" Padding="12,6" VerticalAlignment="Center" Margin="0,0,0,6">
-                <StackPanel>
-                    <TextBlock Text="This event" Classes="csFaint" />
-                    <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbAccentTextBrush}"
-                               MaxWidth="220" TextTrimming="CharacterEllipsis" />
+        <StackPanel x:Name="RelatedPanel" Spacing="8" Margin="0,24,0,0" IsVisible="{Binding !HasNoMembers}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Classes="slashMark" />
+                        <TextBlock Classes="pbTextTitle displayFace" Text="CONNECTED STORIES" />
+                    </StackPanel>
+                    <TextBlock Classes="pbTextMeta" Text="{Binding RelatedEventsSummary}" VerticalAlignment="Center" />
                 </StackPanel>
-            </Border>
-            <fi:SymbolIcon Grid.Column="3" Symbol="ArrowRight" FontSize="{StaticResource PbIconSizeSm}" Margin="6,0"
-                           Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" IsVisible="{Binding HasFollowedBy}" />
-            <StackPanel Grid.Column="4" Spacing="4">
-                <TextBlock Text="Followed by" Classes="csFaint" IsVisible="{Binding HasFollowedBy}" />
-                <ItemsControl ItemsSource="{Binding FollowedBy}" ItemTemplate="{StaticResource NeighbourTemplate}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </StackPanel>
-        </Grid>
-
-        <Border Classes="attention" IsVisible="{Binding HasAttention}">
-            <WrapPanel>
-                <TextBlock Text="Needs attention" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}"
-                           VerticalAlignment="Center" Margin="0,0,10,0" />
-                <ItemsControl ItemsSource="{Binding Attention}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <Button Grid.Column="1" Classes="secondary sm" Content="Connect an event" Command="{Binding ToggleConnectEventCommand}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding ConnectedTiles}" IsVisible="{Binding HasConnectedTiles}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ConnectedTile">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="pbTextOverline" Text="{Binding Relation}" />
+                            <Button Classes="eventTile" AutomationProperties.Name="{Binding Tile.Name, StringFormat='Open {0}'}"
+                                    Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).OpenTileEventCommand}" CommandParameter="{Binding Tile}">
+                                <views:EventTileView DataContext="{Binding Tile}" />
+                            </Button>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding ConnectedEvents}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:ConnectedEventCard">
+                        <Button Classes="ghost sm" Margin="0,0,8,4" Content="{Binding Name, StringFormat='Unlink {0}'}"
+                                Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).RemoveConnectedEventCommand}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Spacing="8" IsVisible="{Binding IsConnectingEvent}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MaxWidth="640" HorizontalAlignment="Left" MinWidth="420">
+                    <TextBox Classes="searchBox" PlaceholderText="Search story events…" Text="{Binding ConnectEventQuery}" />
+                    <controls:SuggestBox Grid.Column="1" MinWidth="140" IsStrict="True" Suggestions="{Binding RelationTypeNames}"
+                                         Text="{Binding SelectedRelationTypeOptionText}" AutomationProperties.Name="How the two events relate" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding EventSearchResults}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="cs:AttentionItem">
-                            <Button Classes="attentionItem" Content="{Binding Text}"
-                                    Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).OpenAttentionCommand}"
-                                    CommandParameter="{Binding}" />
+                        <DataTemplate x:DataType="models:StoryEventSearchResult">
+                            <Button Classes="ghost" Content="{Binding Name}"
+                                    Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ConnectEventCommand}" CommandParameter="{Binding}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </WrapPanel>
-        </Border>
-
-        <StackPanel Spacing="8">
-            <WrapPanel IsVisible="{Binding !HasNoMembers}">
-                <Button Classes="filterChip" Classes.on="{Binding IsAllFilter}" Content="{Binding AllFilterLabel}" Margin="0,0,6,4"
-                        Command="{Binding SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.All}" />
-                <Button Classes="filterChip" Classes.on="{Binding IsCoreFilter}" Content="{Binding CoreFilterLabel}" Margin="0,0,6,4"
-                        Command="{Binding SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.Core}" />
-                <Button Classes="filterChip" Classes.on="{Binding IsHideOptionalFilter}" Content="Hide optional" Margin="0,0,6,4"
-                        Command="{Binding SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.HideOptional}" />
-                <Button Classes="filterChip" Classes.on="{Binding IsUnreadFilter}" Content="{Binding UnreadFilterLabel}" Margin="0,0,6,4"
-                        Command="{Binding SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.Unread}" />
-                <Button Classes="filterChip" Classes.on="{Binding IsNeedsReviewFilter}" Content="{Binding NeedsReviewFilterLabel}" Margin="0,0,6,4"
-                        IsVisible="{Binding HasRoleSuggestions}"
-                        Command="{Binding SetFilterCommand}" CommandParameter="{x:Static models:EventMemberFilter.NeedsReview}" />
-            </WrapPanel>
-
-            <StackPanel Spacing="10" Margin="0,16,0,8" HorizontalAlignment="Center" IsVisible="{Binding HasNoMembers}">
-                <controls:EmptyIllustration Kind="Stack" HorizontalAlignment="Center" />
-                <TextBlock Text="No issues yet — Add issues to get started." FontSize="13" HorizontalAlignment="Center"
-                           Foreground="{DynamicResource PbTextMutedBrush}" />
-                <Button Classes="secondary" HorizontalAlignment="Center" Command="{Binding ToggleAddIssuesCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Add issues" VerticalAlignment="Center" /></StackPanel></Button>
             </StackPanel>
-            <TextBlock Text="Nothing matches this filter." Classes="csFaint" IsVisible="{Binding HasNoVisibleMembers}" />
-
-            <Border Background="{DynamicResource PbSurface2Brush}" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,6" IsVisible="{Binding AnyMembersSelected}">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <TextBlock Text="{Binding MemberSelectionSummary}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
-                    <Button Classes="ghost sm" Content="Remove" Command="{Binding RemoveSelectedMembersCommand}" />
-                    <controls:SuggestBox IsStrict="True" Suggestions="{Binding RoleNames}" Text="{Binding BulkRoleText}"
-                                         FontSize="11" MinWidth="110" Watermark="Set role" />
-                    <Button Classes="ghost sm" Content="Apply" Command="{Binding SetRoleForSelectedMembersCommand}" />
-                    <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearMemberSelectionCommand}" />
-                </StackPanel>
-            </Border>
-
-            <ItemsControl ItemsSource="{Binding VisibleMembers}">
-                <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <TextBlock Classes="pbTextOverline" Text="SUGGESTED LINKS" IsVisible="{Binding !HasNoConnectionSuggestions}" Margin="0,8,0,0" />
+            <ItemsControl ItemsSource="{Binding ConnectionSuggestions}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:EventMemberRowViewModel">
-                        <Border Classes="itemRow">
-                            <Grid ColumnDefinitions="22,28,46,*,Auto,Auto">
-                                <CheckBox Grid.Column="0" Classes="rowManage rowPick"
-                                          Classes.pinned="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).AnyMembersSelected}"
-                                          IsChecked="{Binding IsSelected, Mode=OneWay}" VerticalAlignment="Center" MinWidth="0" Padding="0"
-                                          AutomationProperties.Name="{Binding TitleLine, StringFormat='Select {0}'}"
-                                          Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ToggleMemberSelectionCommand}"
-                                          CommandParameter="{Binding}" />
-                                <TextBlock Grid.Column="1" Classes="pbTextHeading" Text="{Binding Position}" FontSize="15"
-                                           VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                <Panel Grid.Column="2" Width="42" Height="63" Margin="0,0,12,0">
-                                    <Border CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
-                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
-                                    </Border>
-                                    <Border Width="16" Height="16" CornerRadius="{DynamicResource PbRadius}" Background="{DynamicResource PbSuccessBrush}"
-                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4"
-                                            IsVisible="{Binding IsRead}" ToolTip.Tip="Read">
-                                        <fi:SymbolIcon Symbol="Checkmark" FontSize="10" Foreground="{DynamicResource PbBadgeTextBrush}" />
-                                    </Border>
-                                    <controls:ProgressArcRing Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-5,-5"
-                                                              Fraction="{Binding ReadFraction}" IsVisible="{Binding IsInProgress}" ToolTip.Tip="Part-read" />
-                                </Panel>
-                                <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TitleLine}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding SeriesLine}" FontSize="11" Margin="0,1,0,0" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0,0,0">
-                                    <Border Classes="pbChip" Padding="8,4" ToolTip.Tip="{Binding RoleReasonText}">
-                                        <TextBlock Text="{Binding RoleChipLabel}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                    </Border>
-                                    <Border Classes="pbChip" Padding="8,2" IsVisible="{Binding HasRoleSuggestion}">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Text="{Binding SuggestionText}" FontSize="10" FontStyle="Italic" MaxWidth="240" TextTrimming="CharacterEllipsis"
-                                                       VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" ToolTip.Tip="{Binding SuggestionText}" />
-                                            <Button Classes="ghost sm" Content="Accept"
-                                                    Command="{Binding AcceptSuggestionCommand}" AutomationProperties.Name="Accept the suggested role" />
-                                            <Button Classes="ghost sm" Content="Dismiss"
-                                                    Command="{Binding DismissSuggestionCommand}" AutomationProperties.Name="Dismiss the suggested role" />
-                                        </StackPanel>
-                                    </Border>
-                                </StackPanel>
-                                <Button Grid.Column="5" Classes="rowManage ghost" Margin="8,0,0,0" VerticalAlignment="Center"
-                                        ToolTip.Tip="More" AutomationProperties.Name="More actions">
-                                    <fi:SymbolIcon Symbol="MoreVertical" FontSize="{StaticResource PbIconSizeSm}" />
-                                    <Button.Flyout>
-                                        <MenuFlyout>
-                                            <MenuItem Header="Set role">
-                                                <MenuItem Header="Prologue" Command="{Binding SetRoleCommand}" CommandParameter="{x:Static entities:EventMembershipRole.Prologue}" />
-                                                <MenuItem Header="Core" Command="{Binding SetRoleCommand}" CommandParameter="{x:Static entities:EventMembershipRole.Core}" />
-                                                <MenuItem Header="Tie-in" Command="{Binding SetRoleCommand}" CommandParameter="{x:Static entities:EventMembershipRole.TieIn}" />
-                                                <MenuItem Header="Epilogue" Command="{Binding SetRoleCommand}" CommandParameter="{x:Static entities:EventMembershipRole.Epilogue}" />
-                                                <MenuItem Header="Optional" Command="{Binding SetRoleCommand}" CommandParameter="{x:Static entities:EventMembershipRole.Optional}" />
-                                                <MenuItem Header="Aftermath" Command="{Binding SetRoleCommand}" CommandParameter="{x:Static entities:EventMembershipRole.Aftermath}" />
-                                            </MenuItem>
-                                            <MenuItem Header="Clear detected role" Command="{Binding ClearAutoRoleCommand}" IsVisible="{Binding IsAutoRole}" />
-                                            <Separator />
-                                            <MenuItem Header="Move up" Command="{Binding MoveUpCommand}" />
-                                            <MenuItem Header="Move down" Command="{Binding MoveDownCommand}" />
-                                            <Separator />
-                                            <MenuItem Header="Remove from event" Command="{Binding RemoveCommand}" />
-                                        </MenuFlyout>
-                                    </Button.Flyout>
-                                </Button>
-                            </Grid>
-                        </Border>
+                    <DataTemplate x:DataType="models:EventConnectionSuggestionCard">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4">
+                            <StackPanel>
+                                <TextBlock Classes="pbTextBody" Text="{Binding Headline}" TextWrapping="Wrap" />
+                                <TextBlock Classes="pbTextCaption" Text="{Binding Reason}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                <Button Classes="secondary sm" Content="Connect"
+                                        Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).ConnectSuggestedEventCommand}" CommandParameter="{Binding}" />
+                                <Button Classes="ghost sm" Content="Dismiss" IsVisible="{Binding IsTyped}"
+                                        Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).DismissSuggestedConnectionCommand}" CommandParameter="{Binding}" />
+                            </StackPanel>
+                        </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </StackPanel>
 
-        <StackPanel x:Name="RelatedPanel" IsVisible="{Binding !HasNoMembers}">
-            <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" />
-            <Button Classes="panelHead" Command="{Binding ToggleRelatedEventsCommand}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0" Text="Related events" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{Binding RelatedEventsSummary}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
-                        <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding RelatedEventsExpanded}" FontSize="{StaticResource PbIconSizeXs}" />
-                    </StackPanel>
-                </Grid>
-            </Button>
-            <StackPanel IsVisible="{Binding RelatedEventsExpanded}" Margin="8,0,0,8" Spacing="4">
-                <ItemsControl ItemsSource="{Binding ConnectedEvents}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:ConnectedEventCard">
-                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
-                                <Button Grid.Column="0" Classes="ghost" HorizontalAlignment="Left"
-                                        Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).OpenConnectedEventCommand}"
-                                        CommandParameter="{Binding}">
-                                    <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                                </Button>
-                                <Border Grid.Column="1" Classes="pbChip" Padding="8,2" VerticalAlignment="Center" Margin="6,0">
-                                    <TextBlock FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}">
-                                        <Run Text="{Binding RelationLabel, Mode=OneWay}" /><Run Text="{Binding SourceLabel, StringFormat=' · {0}', TargetNullValue='', Mode=OneWay}" />
-                                    </TextBlock>
-                                </Border>
-                                <Button Grid.Column="2" Classes="iconButton" ToolTip.Tip="Unlink" AutomationProperties.Name="Unlink"
-                                        Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).RemoveConnectedEventCommand}"
-                                        CommandParameter="{Binding}">
-                                    <fi:SymbolIcon Symbol="Delete" FontSize="{StaticResource PbIconSizeXs}" />
-                                </Button>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="Suggested" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}"
-                           Margin="0,6,0,2" IsVisible="{Binding !HasNoConnectionSuggestions}" />
-                <ItemsControl ItemsSource="{Binding ConnectionSuggestions}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:EventConnectionSuggestionCard">
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Headline}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Reason}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
-                                    <Button Classes="ghost" Content="Accept" IsVisible="{Binding IsTyped}"
-                                            Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).ConnectSuggestedEventCommand}"
-                                            CommandParameter="{Binding}" />
-                                    <Button Classes="ghost" Content="Dismiss" IsVisible="{Binding IsTyped}"
-                                            Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).DismissSuggestedConnectionCommand}"
-                                            CommandParameter="{Binding}" />
-                                    <Button Classes="ghost" Content="Connect" IsVisible="{Binding !IsTyped}"
-                                            Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).ConnectSuggestedEventCommand}"
-                                            CommandParameter="{Binding}" />
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Button Classes="ghost" HorizontalAlignment="Left"
-                        Command="{Binding ToggleConnectEventCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Connect an event…" VerticalAlignment="Center" /></StackPanel></Button>
-                <StackPanel IsVisible="{Binding IsConnectingEvent}" Spacing="6" Margin="0,4,0,0">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBox Grid.Column="0" Classes="searchBox" PlaceholderText="Search story events…" Text="{Binding ConnectEventQuery}" />
-                        <controls:SuggestBox Grid.Column="1" Margin="8,0,0,0" MinWidth="120" FontSize="12" IsStrict="True"
-                                             Suggestions="{Binding RelationTypeNames}" Text="{Binding SelectedRelationTypeOptionText}" />
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding EventSearchResults}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:StoryEventSearchResult">
-                                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
-                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="1" Classes="ghost" Content="Connect"
-                                            Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).ConnectEventCommand}"
-                                            CommandParameter="{Binding}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+        <StackPanel x:Name="IssuesPanel" Spacing="8" Margin="0,24,0,0" IsVisible="{Binding !HasNoSuggestions}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="slashMark" />
+                    <TextBlock Classes="pbTextTitle displayFace" Text="MIGHT BELONG HERE" />
                 </StackPanel>
-                <Button Classes="ghost" HorizontalAlignment="Left"
-                        Command="{Binding ToggleEventFamilyCommand}" IsVisible="{Binding HasEventChain}">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <TextBlock Text="Event chain" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                        <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding EventFamilyExpanded}" FontSize="{StaticResource PbIconSizeXs}" />
-                    </StackPanel>
-                </Button>
-                <ItemsControl ItemsSource="{Binding EventFamily}" IsVisible="{Binding EventFamilyExpanded}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:EventFamilyNodeCard">
-                            <Button Classes="ghost" HorizontalAlignment="Left"
-                                    Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).OpenFamilyEventCommand}"
-                                    CommandParameter="{Binding}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Border Width="{Binding Indent}" />
-                                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" />
-                                </StackPanel>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <TextBlock Classes="pbTextMeta" Text="{Binding IssueSuggestionsSummary}" VerticalAlignment="Center" />
             </StackPanel>
+            <ItemsControl ItemsSource="{Binding SuggestedIssues}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SuggestedIssueRowViewModel">
+                        <StackPanel Width="148" Margin="0,0,12,16" Spacing="4">
+                            <Border Width="148" Height="222" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                            </Border>
+                            <TextBlock Classes="pbTextMeta slotName" Text="{Binding DisplayLabel}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding Reason}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Reason}" />
+                            <controls:SuggestBox IsStrict="True" Suggestions="{Binding RoleNames}" Text="{Binding SelectedRoleOptionText}" AutomationProperties.Name="Role to add as" />
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Button Classes="secondary sm" Content="Add" Command="{Binding AddCommand}" />
+                                <Button Classes="ghost sm" Content="Dismiss" Command="{Binding DismissCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
 
-        <StackPanel x:Name="IssuesPanel" IsVisible="{Binding !HasNoSuggestions}">
-            <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" />
-            <Button Classes="panelHead" Command="{Binding ToggleIssueSuggestionsCommand}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0" Text="Issue suggestions" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{Binding IssueSuggestionsSummary}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
-                        <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding IssueSuggestionsExpanded}" FontSize="{StaticResource PbIconSizeXs}" />
-                    </StackPanel>
-                </Grid>
-            </Button>
-            <StackPanel IsVisible="{Binding IssueSuggestionsExpanded}" Margin="8,0,0,8">
-                <ItemsControl ItemsSource="{Binding SuggestedIssues}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SuggestedIssueRowViewModel">
-                            <Grid ColumnDefinitions="*,120,Auto,Auto" Margin="0,4">
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding DisplayLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                                    <TextBlock Text="{Binding Reason}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <controls:SuggestBox Grid.Column="1" IsStrict="True" Suggestions="{Binding RoleNames}"
-                                                     Text="{Binding SelectedRoleOptionText}" FontSize="11" VerticalAlignment="Center" Margin="8,0" />
-                                <Button Grid.Column="2" Classes="ghost" Content="Add" VerticalAlignment="Center" Command="{Binding AddCommand}" />
-                                <Button Grid.Column="3" Classes="ghost" Content="Dismiss" VerticalAlignment="Center" Command="{Binding DismissCommand}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Button Classes="ghost" HorizontalAlignment="Left"
-                        Command="{Binding ToggleDismissedCommand}" IsVisible="{Binding !HasNoDismissed}">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <TextBlock Text="Dismissed" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
-                        <Border Classes="pbChip" Padding="4,1"><TextBlock Text="{Binding DismissedSuggestions.Count}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" /></Border>
-                    </StackPanel>
-                </Button>
-                <ItemsControl ItemsSource="{Binding DismissedSuggestions}" IsVisible="{Binding DismissedExpanded}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:DismissedSuggestionCard">
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
-                                <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Classes="ghost" Content="Restore"
-                                        Command="{Binding $parent[ItemsControl].((vm:EventPageViewModel)DataContext).RestoreDismissedCommand}"
-                                        CommandParameter="{Binding}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+        <StackPanel Spacing="4" Margin="0,16,0,0" IsVisible="{Binding !HasNoDismissed}">
+            <Button Classes="ghost sm" HorizontalAlignment="Left" Content="Dismissed suggestions" Command="{Binding ToggleDismissedCommand}" />
+            <ItemsControl ItemsSource="{Binding DismissedSuggestions}" IsVisible="{Binding DismissedExpanded}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:DismissedSuggestionCard">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="pbTextMeta" Text="{Binding Label}" VerticalAlignment="Center" />
+                            <Button Classes="ghost sm" Content="Restore"
+                                    Command="{Binding $parent[views:EventOverviewView].((vm:EventPageViewModel)DataContext).RestoreDismissedCommand}" CommandParameter="{Binding}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
     </StackPanel>
 </UserControl>

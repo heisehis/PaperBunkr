@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.arcade",
   "name": "Arcade",
   "base": {
@@ -211,6 +211,35 @@
             }
           }
         }
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "hud",
+        "stage": "cabinet",
+        "dialog": "neon"
+      },
+      "cover": {
+        "frame": "neon"
+      },
+      "grid": {
+        "columns": 6
+      },
+      "icon": {
+        "weight": 2.4
+      },
+      "type": {
+        "caps": "upper",
+        "tracking": 0.5
+      },
+      "ambient": {
+        "kind": "scanlines"
+      },
+      "ring": {
+        "style": "pixel"
+      },
+      "progress": {
+        "form": "segmented"
       }
     }
   },

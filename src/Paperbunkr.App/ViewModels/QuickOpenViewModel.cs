@@ -48,6 +48,8 @@ public partial class QuickOpenViewModel : ViewModelBase
         return (command.Name, string.IsNullOrEmpty(text) ? "(no result)" : text);
     }
 
+    public Func<IReadOnlyList<QuickOpenEntry>>? ContextEntries { get; set; }
+
     public ObservableCollection<QuickOpenEntry> Results { get; } = new();
 
     public event Action? Opened;
@@ -77,6 +79,12 @@ public partial class QuickOpenViewModel : ViewModelBase
             {
                 index.Add(new QuickOpenEntry(QuickOpenKind.PluginCommand, null, command.Name, null, "Apps", null, command.Key));
             }
+        }
+
+        if (ContextEntries?.Invoke() is { Count: > 0 } context)
+        {
+            index.RemoveAll(e => e.Key is not null && context.Any(c => c.Kind == e.Kind && c.Key == e.Key));
+            index.InsertRange(0, context);
         }
 
         _index = index;

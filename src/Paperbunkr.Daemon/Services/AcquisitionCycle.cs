@@ -97,6 +97,7 @@ public sealed class AcquisitionCycle(
 
         await RefreshFollowedVolumesAsync(context, cancellationToken).ConfigureAwait(false);
         await RefreshPullListAsync(context, manual, cancellationToken).ConfigureAwait(false);
+        FollowRules.Apply(context);
         WantedService.PromoteFollowedUpcoming(context, today);
         var newReleases = PullListService.PromoteFollowedReleasesDetailed(context, today);
         if (newReleases.Count > 0)

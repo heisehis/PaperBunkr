@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="Paperbunkr.App.Views.Insights.InsightsRecapView"
+             x:DataType="vm:InsightsScreenViewModel">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="Tile" x:DataType="vm:RecapTile">
+            <Border Classes="card" Margin="0,0,12,12">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="pbTextOverline" Text="{Binding Label}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <views:CoverThumb Width="36" Height="54" CoverKey="{Binding CoverKey}"
+                                          IsVisible="{Binding CoverKey, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                        <TextBlock Grid.Column="1" Classes="pbTextHeading" Text="{Binding Value}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20" Margin="24,16,24,32">
+            <Grid ColumnDefinitions="4*,3*,3*" RowDefinitions="Auto,Auto,Auto,Auto" VerticalAlignment="Top">
+                <Border Grid.RowSpan="2" Classes="recapHero" Margin="0,0,12,12">
+                    <StackPanel Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Classes="pbTextOverline" Text="{Binding Recap.ItemsFinishedTile.Label}" />
+                        <Viewbox MaxHeight="128" HorizontalAlignment="Left" Stretch="Uniform">
+                            <TextBlock Classes="pbTextHero accentInk" Text="{Binding Recap.ItemsFinishedTile.Value}" />
+                        </Viewbox>
+                    </StackPanel>
+                </Border>
+                <ContentControl Grid.Column="1" Grid.Row="0" Content="{Binding Recap.TopSeriesTile}" ContentTemplate="{StaticResource Tile}" />
+                <ContentControl Grid.Column="2" Grid.Row="0" Content="{Binding Recap.HighestRatedTile}" ContentTemplate="{StaticResource Tile}" />
+                <ContentControl Grid.Column="1" Grid.Row="1" Content="{Binding Recap.PagesReadTile}" ContentTemplate="{StaticResource Tile}" />
+                <ContentControl Grid.Column="2" Grid.Row="1" Content="{Binding Recap.LongestStreakTile}" ContentTemplate="{StaticResource Tile}" />
+                <ContentControl Grid.Column="0" Grid.Row="2" Content="{Binding Recap.MostRereadTile}" ContentTemplate="{StaticResource Tile}" />
+                <ContentControl Grid.Column="1" Grid.Row="2" Content="{Binding Recap.TopWriterTile}" ContentTemplate="{StaticResource Tile}" />
+                <ContentControl Grid.Column="2" Grid.Row="2" Content="{Binding Recap.TopArtistTile}" ContentTemplate="{StaticResource Tile}" />
+                <ContentControl Grid.Row="3" Grid.ColumnSpan="3" Content="{Binding Recap.BusiestDayTile}" ContentTemplate="{StaticResource Tile}" />
+            </Grid>
+
+            <StackPanel Grid.Column="1" Width="272" Spacing="8">
+                <Border Classes="card" Padding="0" ClipToBounds="True">
+                    <Viewbox x:Name="PosterPreviewHost" Stretch="Uniform" IsHitTestVisible="False" />
+                </Border>
+                <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnExportPosterClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="ArrowExport" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                        <TextBlock Text="Export poster (1080 × 1920)" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding PlayStoryCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" />
+                        <TextBlock Text="Play my year" />
+                    </StackPanel>
+                </Button>
+                <Panel x:Name="PosterExportHost" Opacity="0" IsHitTestVisible="False" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

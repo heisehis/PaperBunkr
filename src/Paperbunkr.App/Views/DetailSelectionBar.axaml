@@ -1,0 +1,33 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             x:Class="Paperbunkr.App.Views.DetailSelectionBar"
+             x:DataType="vm:DetailTabsViewModel">
+
+    <Border CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface2Brush}"
+            BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="8" BoxShadow="{DynamicResource PbElevationShadow}">
+        <WrapPanel Orientation="Horizontal">
+            <TextBlock Classes="pbTextBody" Text="{Binding SelectionLabel}" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,12,0"
+                       AutomationProperties.AutomationId="DetailSelectionCount" />
+            <Button Classes="primary sm" Margin="0,0,4,0" Click="OnReadClick">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                    <TextBlock Text="Read" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Classes="secondary sm" Content="Mark read" Margin="0,0,4,0" Click="OnMarkReadClick" AutomationProperties.AutomationId="DetailBarMarkRead" />
+            <Button Classes="secondary sm" Content="Mark unread" Margin="0,0,4,0" Click="OnMarkUnreadClick" />
+            <Button Classes="secondary sm" Content="Edit" Margin="0,0,4,0" Click="OnEditClick" AutomationProperties.AutomationId="DetailBarEdit" />
+            <Button Classes="secondary sm" Content="Scrape…" Margin="0,0,4,0" Click="OnScrapeClick" IsVisible="{Binding CanScrapeIssues}" />
+            <Button Classes="secondary sm" Content="Rate…" Margin="0,0,4,0" Click="OnRateClick" IsVisible="{Binding CanQuickRateSelection}" />
+            <Button Classes="iconButton sm" Click="OnMoreClick" AutomationProperties.Name="More actions" ToolTip.Tip="More actions">
+                <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeXs}" />
+            </Button>
+            <Button Classes="iconButton sm" Command="{Binding ClearSelectionCommand}" AutomationProperties.Name="Clear selection" ToolTip.Tip="Clear selection"
+                    AutomationProperties.AutomationId="DetailBarClear">
+                <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+            </Button>
+        </WrapPanel>
+    </Border>
+</UserControl>

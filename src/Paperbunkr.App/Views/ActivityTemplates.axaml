@@ -66,9 +66,12 @@
                 Padding="8,8" Margin="0,2" BorderThickness="3,0,0,0"
                 BorderBrush="{Binding Alert.Severity, Converter={x:Static views:ActivityStatusBrushConverter.Instance}}">
             <Grid ColumnDefinitions="Auto,*,Auto">
-                <fi:SymbolIcon Grid.Column="0" FontSize="{StaticResource PbIconSizeSm}" Margin="0,0,8,0" VerticalAlignment="Top"
-                               Symbol="{Binding Alert.Severity, Converter={x:Static views:ActivitySeverityIconConverter.Instance}}"
-                               Foreground="{Binding Alert.Severity, Converter={x:Static views:ActivityStatusBrushConverter.Instance}}" />
+                <Border Grid.Column="0" Width="28" Height="28" Margin="0,0,10,0" VerticalAlignment="Top" CornerRadius="{DynamicResource PbRadiusSm}"
+                        Background="{DynamicResource PbSurface2Brush}">
+                    <fi:SymbolIcon FontSize="{StaticResource PbIconSizeSm}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Symbol="{Binding Alert.Severity, Converter={x:Static views:ActivitySeverityIconConverter.Instance}}"
+                                   Foreground="{Binding Alert.Severity, Converter={x:Static views:ActivityStatusBrushConverter.Instance}}" />
+                </Border>
                 <StackPanel Grid.Column="1" Spacing="2">
                     <TextBlock Text="{Binding Alert.Title}" FontSize="{DynamicResource PbFontSizeControl}"
                                Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" />

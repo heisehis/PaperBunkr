@@ -83,7 +83,7 @@ public class SelectionActionBarViewTests : IDisposable
             ["PbIconSizeLg"] = 24d,
             ["PbRadiusChip"] = new CornerRadius(6),
             ["PbElevationShadow"] = Avalonia.Media.BoxShadows.Parse("0 2 8 0 #40000000"),
-            ["PbDisplayFontFamily"] = new Avalonia.Media.FontFamily("avares://Paperbunkr.App/Assets/Fonts/#Bebas Neue"),
+            ["PbDisplayFontFamily"] = new Avalonia.Media.FontFamily("avares://Paperbunkr.App/Assets/Fonts/#Anton"),
         };
         var added = tokens.Keys.Where(k => !resources.ContainsKey(k)).ToList();
         foreach (var key in added)

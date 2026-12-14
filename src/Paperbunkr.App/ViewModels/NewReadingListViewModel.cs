@@ -42,6 +42,43 @@ public partial class NewReadingListViewModel : ViewModelBase
     [RelayCommand]
     private void Cancel() => _onCancel();
 
+    public ObservableCollection<StoryEventRow> StoryEventRows { get; } = new();
+
+    [RelayCommand]
+    private void SelectEventRow(StoryEventRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        SelectedStoryEvent = row.Option;
+        foreach (var other in StoryEventRows)
+        {
+            other.IsChosen = ReferenceEquals(other, row);
+        }
+    }
+
+    public IReadOnlyList<string> BlankCovers { get; private set; } = Array.Empty<string>();
+    public IReadOnlyList<string> ImportCovers { get; private set; } = Array.Empty<string>();
+    public IReadOnlyList<string> ArcCovers { get; private set; } = Array.Empty<string>();
+    public IReadOnlyList<string> EventCovers { get; private set; } = Array.Empty<string>();
+
+    private void LoadMethodCovers(PaperbunkrDbContext context)
+    {
+        var keys = context.Issues.AsNoTracking().Where(i => i.FilePath != null && !i.IsPlaceholder).OrderByDescending(i => i.Id).Take(12)
+            .Select(i => i.Id).ToList().Select(id => CoverFingerprint.Stem(id, null, null)).ToList();
+        IReadOnlyList<string> Slice(int n) => keys.Skip(n * 3).Take(3).ToList();
+        BlankCovers = Slice(0);
+        ImportCovers = Slice(1);
+        ArcCovers = Slice(2);
+        EventCovers = Slice(3);
+        OnPropertyChanged(nameof(BlankCovers));
+        OnPropertyChanged(nameof(ImportCovers));
+        OnPropertyChanged(nameof(ArcCovers));
+        OnPropertyChanged(nameof(EventCovers));
+    }
+
     public void Reset()
     {
         Name = DefaultName;
@@ -52,6 +89,7 @@ public partial class NewReadingListViewModel : ViewModelBase
         SelectedStoryEvent = null;
         StoryEventOptions.Clear();
         using var context = PaperbunkrDb.CreateContext();
+        LoadMethodCovers(context);
         foreach (var e in context.StoryEvents.OrderBy(e => e.Name)
                      .Select(e => new { e.Id, e.Name, Types = e.TypeAssignments.Select(t => t.Type).ToList() })
                      .AsEnumerable()
@@ -67,6 +105,11 @@ public partial class NewReadingListViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(StoryEventNames));
+        StoryEventRows.Clear();
+        foreach (var option in StoryEventOptions)
+        {
+            StoryEventRows.Add(new StoryEventRow(option));
+        }
     }
 
     [ObservableProperty]
@@ -81,8 +124,11 @@ public partial class NewReadingListViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsImportMethod));
         OnPropertyChanged(nameof(IsArcMethod));
         OnPropertyChanged(nameof(IsEventMethod));
+        OnPropertyChanged(nameof(CreateLabel));
         OnPropertyChanged(nameof(CanCreate));
     }
+
+    public string CreateLabel => SelectedMethod == BuildMethod.Import ? "Choose a file" : "Create";
 
     public bool IsBlankMethod => SelectedMethod == BuildMethod.Blank;
     public bool IsImportMethod => SelectedMethod == BuildMethod.Import;
@@ -269,7 +315,10 @@ public partial class NewReadingListViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedArcSourceText))]
+    [NotifyPropertyChangedFor(nameof(ArcSourceMarkKey))]
     private ArcSourceOption _selectedArcSource;
+
+    public string? ArcSourceMarkKey => ReadingListSourceRegistry.GetMarkKey(SelectedArcSource.Key);
 
     public string SelectedArcSourceText
     {
@@ -362,7 +411,21 @@ public partial class NewReadingListViewModel : ViewModelBase
         }
     }
 
-    public sealed record StoryEventOption(int Id, string Name, string TypeLabel = "")
+    public sealed partial class StoryEventRow : ObservableObject
+{
+    public StoryEventRow(StoryEventOption option) => Option = option;
+
+    public StoryEventOption Option { get; }
+
+    public string Name => Option.Name;
+
+    public string TypeLabel => Option.TypeLabel;
+
+    [ObservableProperty]
+    private bool _isChosen;
+}
+
+public sealed record StoryEventOption(int Id, string Name, string TypeLabel = "")
     {
         public string DisplayLabel => string.IsNullOrWhiteSpace(TypeLabel) ? Name : $"{Name} · {TypeLabel}";
         public override string ToString() => Name;

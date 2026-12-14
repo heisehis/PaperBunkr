@@ -26,7 +26,7 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
         IDialogService? dialogs = null)
     {
         var activityService = activity ?? new ActivityService();
-        Gallery = new ReadingGalleryViewModel(filePicker, activityService, dialogs, id => LoadReadingList(id, triggerEntrance: true), ExportListAsync);
+        Gallery = new ReadingGalleryViewModel(filePicker, activityService, dialogs, id => LoadReadingList(id, triggerEntrance: true), ExportListAsync, goReaderForIssueInReadingList);
         List = new ReadingListPageViewModel(
             filePicker,
             goReaderForIssueInReadingList,
@@ -49,9 +49,21 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
         Gallery.RequestReviewLists = () => OpenReviewAsync(Array.Empty<int>());
         Gallery.RequestReviewHistory = List.RequestReviewHistory = () => { IsReviewMode = true; return Review.ShowHistoryAsync(); };
 
+        List.GetMoveTargets = () => Gallery.MoveTargets();
+        List.MoveToFolder = Gallery.MoveListToFolder;
+
         if (loadOnConstruction)
         {
             Gallery.Refresh();
+        }
+    }
+
+    public Action<Paperbunkr.App.Models.ToastRequest>? ShowToast
+    {
+        set
+        {
+            Gallery.ShowToast = value;
+            List.ShowToast = value;
         }
     }
 
@@ -107,6 +119,15 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
         else
         {
             Gallery.Refresh();
+        }
+    }
+
+    public void RefreshForVisit()
+    {
+        RefreshSidebar();
+        if (!IsReviewMode && IsListMode && List.ActiveListId is int id)
+        {
+            List.LoadReadingList(id, triggerEntrance: true);
         }
     }
 

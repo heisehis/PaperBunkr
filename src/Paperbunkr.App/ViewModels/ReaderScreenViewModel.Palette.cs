@@ -17,9 +17,12 @@ public partial class ReaderScreenViewModel
 {
     private ReaderCommandPaletteViewModel? _palette;
 
-    public ReaderCommandPaletteViewModel Palette => _palette ??= new ReaderCommandPaletteViewModel(BuildPaletteEntries, () => PageCount, GoToPageFromPalette);
+    public ReaderCommandPaletteViewModel Palette => _palette ??= new ReaderCommandPaletteViewModel(BuildPaletteEntries, () => PageCount, GoToPageFromPalette)
+    {
+        PreviewFor = page => page >= 0 && page < Thumbnails.Count ? Thumbnails[page].CoverImage : null,
+    };
 
-    public bool IsKeyboardOverlayOpen => Palette.IsOpen || IsReportPickerOpen;
+    public bool IsKeyboardOverlayOpen => Palette.IsOpen || IsReportPickerOpen || IsAllPagesOpen || IsShortcutListOpen;
 
     public string CommandPaletteHint => GetShortcutHint(InputActionIds.CommandPalette);
 
@@ -165,6 +168,9 @@ public partial class ReaderScreenViewModel
         Add("Use the current profile for this series", "Profile", null, () => UseProfileForSeriesCommand.Execute(null));
         Add("Use the current profile as my default", "Profile", null, () => UseProfileAsDefaultCommand.Execute(null));
 
+        Add("All pages", "View", InputActionIds.AllPages, () => ToggleAllPagesCommand.Execute(null));
+        Add("Reading settings", "View", InputActionIds.ReaderSettings, () => ToggleSettingsPanelCommand.Execute(null));
+        Add("Keyboard shortcuts", "View", InputActionIds.ShortcutList, () => ToggleShortcutListCommand.Execute(null));
         Add("Toggle fullscreen", "View", InputActionIds.ToggleFullscreen, () => ToggleFullscreenCommand.Execute(null));
         Add("Toggle toolbar", "View", null, () => ToggleChromeCommand.Execute(null));
         Add("Toggle thumbnail rail", "View", null, () => ToggleRailCommand.Execute(null));

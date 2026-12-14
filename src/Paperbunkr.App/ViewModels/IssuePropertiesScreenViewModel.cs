@@ -116,6 +116,9 @@ public partial class IssuePropertiesScreenViewModel : ViewModelBase
     private string _pageCountLabel = "Unknown";
 
     [ObservableProperty]
+    private string _fileSizeLabel = string.Empty;
+
+    [ObservableProperty]
     private int? _myRating;
 
     [ObservableProperty]
@@ -645,6 +648,7 @@ public partial class IssuePropertiesScreenViewModel : ViewModelBase
         CoverBrush = SeriesCardSample.CoverBrushFor(issue.Series?.Name ?? string.Empty);
         FilePathLabel = issue.FilePath ?? string.Empty;
         PageCountLabel = issue.PageCount?.ToString() ?? "Unknown";
+        FileSizeLabel = issue.FileSize is long bytes ? Paperbunkr.App.Services.Compare.EditionFacts.FormatBytes(bytes) : string.Empty;
 
         MyRating = issue.Rating.HasValue ? (int)issue.Rating.Value : null;
         CommunityRating = issue.CommunityRating.HasValue ? (int)issue.CommunityRating.Value : null;

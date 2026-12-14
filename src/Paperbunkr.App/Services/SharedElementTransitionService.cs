@@ -48,6 +48,8 @@ public sealed class SharedElementTransitionService : ISharedElementTransitionSer
 
     public void Register(string key, Visual element, Func<IImage?> imageAccessor) => _registrations[key] = (element, imageAccessor);
 
+    internal Visual? RegisteredElement(string key) => _registrations.TryGetValue(key, out var reg) ? reg.Element : null;
+
     public void Unregister(string key, Visual element)
     {
         if (_registrations.TryGetValue(key, out var current) && ReferenceEquals(current.Element, element))
@@ -60,7 +62,7 @@ public sealed class SharedElementTransitionService : ISharedElementTransitionSer
     {
         _pending = null;
 
-        if (_overlayHost is null || !_registrations.TryGetValue(key, out var reg))
+        if (_overlayHost is null || !_registrations.TryGetValue(key, out var reg) || !reg.Element.IsEffectivelyVisible)
         {
             return;
         }
@@ -175,7 +177,7 @@ public sealed class SharedElementTransitionService : ISharedElementTransitionSer
     }
 
     private (Rect Rect, CornerRadius Radius)? TryResolve(string key) =>
-        _registrations.TryGetValue(key, out var reg) && TryGetOverlayRect(reg.Element, out var rect)
+        _registrations.TryGetValue(key, out var reg) && reg.Element.IsEffectivelyVisible && TryGetOverlayRect(reg.Element, out var rect)
             ? (rect, (reg.Element as Border)?.CornerRadius ?? default)
             : null;
 

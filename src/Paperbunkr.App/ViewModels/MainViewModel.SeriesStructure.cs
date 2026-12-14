@@ -32,6 +32,17 @@ public partial class MainViewModel
         MetadataEntityDetail.ShowInLibrary = GoLibraryWithSearch;
         MetadataEntityDetail.Notify = ShowToast;
         MetadataEntityDetail.OpenEntity = (kind, id, continuityId) => GoMetadataEntityDetail(kind, id, continuityId);
+        MetadataEntityDetail.OpenCast = () => { Cast.Kind = MetadataEntityDetail.Kind == ComicMetadataEntityKind.Publisher ? ComicMetadataEntityKind.Character : MetadataEntityDetail.Kind; GoCast(); };
+        MetadataEntityDetail.OpenLibrary = () => GoLibraryCommand.Execute(null);
+        MetadataEntityDetail.CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null);
+        MetadataEntityDetail.EnqueueWriteBack = issueId => MetadataWriteBack.Enqueue(issueId);
+        MetadataEntityDetail.OpenUrl = url => Services.ExternalLinks.TryShellOpen(url);
+        Events.Cast = Cast;
+        Events.CastRequested = () => GoCast();
+        Events.LeaveCastRequested = () => GoEvents();
+        Cast.OpenEntity = (kind, id) => GoMetadataEntityDetail(kind, id);
+        Cast.ShowInLibrary = GoLibraryWithSearch;
+        Cast.CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null);
         Reader.OpenEntityRequested += GoMetadataEntityByName;
         Events.OpenEntity = (kind, id, continuityId) => GoMetadataEntityDetail(kind, id, continuityId);
         Events.ShowInLibrary = GoLibraryWithSearch;

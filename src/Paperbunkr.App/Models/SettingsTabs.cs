@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace Paperbunkr.App.Models;
 
@@ -27,6 +28,9 @@ public sealed partial class SettingsTabs : ObservableObject
     private SettingsTabItem _selected;
 
     public string SelectedKey => Selected.Key;
+
+    [RelayCommand]
+    private void Choose(string? key) => Select(key);
 
     public bool Contains(string? key) => key is not null && Items.Any(t => t.Key == key);
 

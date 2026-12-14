@@ -8,8 +8,16 @@ using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
+public sealed record CompareRow(string Label, string CoverKey);
+
 public sealed class ReadingListCompareViewModel
 {
+    public IReadOnlyList<CompareRow> OnlyHereRows { get; init; } = Array.Empty<CompareRow>();
+
+    public IReadOnlyList<CompareRow> InBothRows { get; init; } = Array.Empty<CompareRow>();
+
+    public IReadOnlyList<CompareRow> OnlyThereRows { get; init; } = Array.Empty<CompareRow>();
+
     public string ThisName { get; init; } = string.Empty;
 
     public string OtherName { get; init; } = string.Empty;
@@ -50,8 +58,13 @@ public sealed class ReadingListCompareViewModel
         var hereIds = hereRows.Select(r => r.IssueId).ToHashSet();
         var thereIds = thereRows.Select(r => r.IssueId).ToHashSet();
 
+        CompareRow Row((int IssueId, string Label) r) => new(r.Label, Paperbunkr.App.Services.CoverFingerprint.Stem(r.IssueId, null, null));
+
         return new ReadingListCompareViewModel
         {
+            OnlyHereRows = hereRows.Where(r => !thereIds.Contains(r.IssueId)).Select(Row).ToList(),
+            InBothRows = hereRows.Where(r => thereIds.Contains(r.IssueId)).Select(Row).ToList(),
+            OnlyThereRows = thereRows.Where(r => !hereIds.Contains(r.IssueId)).Select(Row).ToList(),
             ThisName = here.Name,
             OtherName = there.Name,
             OnlyHere = hereRows.Where(r => !thereIds.Contains(r.IssueId)).Select(r => r.Label).ToList(),

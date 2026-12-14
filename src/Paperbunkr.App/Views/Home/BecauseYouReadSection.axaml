@@ -9,74 +9,78 @@
                     xmlns:controls="using:Paperbunkr.App.Controls">
 
     <DataTemplate x:Key="HomeSection.becauseYouRead" DataType="home:BecauseYouReadSectionViewModel">
-        <StackPanel controls:ScrollReveal.Enabled="True">
-            <ItemsControl ItemsSource="{Binding Home.BecauseYouRead}" IsVisible="{Binding Home.HasBecauseYouRead}" ClipToBounds="False"
-                          AutomationProperties.AutomationId="HomeBecauseYouReadSection">
-                <ItemsControl.ItemTemplate>
+        <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Border Classes="sectionMark" />
+                    <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                </StackPanel>
+                <Border Grid.Column="2" Classes="segGroup" VerticalAlignment="Center" IsVisible="{Binding Home.HasBecauseYouRead}">
+                    <ItemsControl ItemsSource="{Binding Home.BecauseSeeds}" AutomationProperties.AutomationId="HomeBecauseSeeds">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BecauseSeedChip">
+                                <Button Classes="segItem" Classes.active="{Binding IsSelected}" Content="{Binding Name}" MaxWidth="160"
+                                        Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).SelectBecauseSeedCommand}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </Grid>
+            <ContentControl Content="{Binding Home.SelectedBecauseRow}" IsVisible="{Binding Home.HasBecauseYouRead}" ClipToBounds="False"
+                            AutomationProperties.AutomationId="HomeBecauseYouReadSection">
+                <ContentControl.ContentTemplate>
                     <DataTemplate x:DataType="models:BecauseYouReadRow">
-                        <StackPanel Spacing="12" Margin="0,0,0,20">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <fi:SymbolIcon Classes="sectionIcon" Symbol="Lightbulb" />
-                                <controls:SplitText Classes="heading" Text="{Binding SeedSeriesName, StringFormat='Because you read {0}'}" />
-                            </StackPanel>
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="-8,-12,-8,0">
-                                <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,2,2,6">
-                                    <StackPanel Spacing="4" VerticalAlignment="Top"
-                                                IsVisible="{Binding SeedSeries, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
-                                        <LayoutTransformControl>
-                                            <LayoutTransformControl.LayoutTransform>
-                                                <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
-                                            </LayoutTransformControl.LayoutTransform>
-                                            <views:PosterTile
-                                                CoverSource="{Binding SeedSeries.CoverKey, Converter={x:Static views:CoverImageConverter.Instance}}"
-                                                Outlined="True"
-                                                AutomationProperties.AutomationId="HomeBecauseYouReadSeedCard"
-                                                Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenSeriesCommand}"
-                                                CommandParameter="{Binding SeedSeries}" />
-                                        </LayoutTransformControl>
-                                        <TextBlock Text="you read" FontSize="10" HorizontalAlignment="Center"
-                                                   Foreground="{DynamicResource PbAccentTextBrush}" />
-                                    </StackPanel>
-                                    <fi:SymbolIcon Symbol="ArrowRight" FontSize="18" VerticalAlignment="Center" Margin="0,0,0,40"
-                                                   Foreground="{DynamicResource PbAccentTextBrush}"
-                                                   IsVisible="{Binding SeedSeries, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
-                                    <ItemsControl ItemsSource="{Binding Cards}"
-                                                  controls:EntranceAnimation.Enabled="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).PlayEntranceAnimation}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="models:SeriesCardSample">
-                                                <views:PosterTile
-                                                    CoverSource="{Binding CoverKey, Converter={x:Static views:CoverImageConverter.Instance}}"
-                                                    TitleText="{Binding Name}"
-                                                    BadgeText="{Binding IssueCountLabel}"
-                                                    DismissCommand="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).NotInterestedCommand}"
-                                                    Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenSeriesCommand}"
-                                                    CommandParameter="{Binding}">
-                                                    <views:PosterTile.ContextMenu>
-                                                        <ContextMenu>
-                                                            <MenuItem Header="Open series"
-                                                                      Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenSeriesCommand}"
-                                                                      CommandParameter="{Binding}" />
-                                                            <MenuItem Header="Not interested"
-                                                                      Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).NotInterestedCommand}"
-                                                                      CommandParameter="{Binding}" />
-                                                        </ContextMenu>
-                                                    </views:PosterTile.ContextMenu>
-                                                </views:PosterTile>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="-8,-12,-8,0">
+                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,2,2,6">
+                                <StackPanel Spacing="4" VerticalAlignment="Top"
+                                            IsVisible="{Binding SeedSeries, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                                    <LayoutTransformControl>
+                                        <LayoutTransformControl.LayoutTransform>
+                                            <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+                                        </LayoutTransformControl.LayoutTransform>
+                                        <views:PosterTile
+                                            CoverSource="{Binding SeedSeries.CoverKey, Converter={x:Static views:CoverImageConverter.Instance}}"
+                                            Outlined="True"
+                                            AutomationProperties.AutomationId="HomeBecauseYouReadSeedCard"
+                                            Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenSeriesCommand}"
+                                            CommandParameter="{Binding SeedSeries}" />
+                                    </LayoutTransformControl>
+                                    <TextBlock Classes="pbTextOverline" Text="you read" HorizontalAlignment="Center" Foreground="{DynamicResource PbAccentTextBrush}" />
                                 </StackPanel>
-                            </ScrollViewer>
-                        </StackPanel>
+                                <fi:SymbolIcon Symbol="ArrowRight" FontSize="{StaticResource PbIconSizeMd}" VerticalAlignment="Center" Margin="0,0,0,40"
+                                               Foreground="{DynamicResource PbAccentTextBrush}"
+                                               IsVisible="{Binding SeedSeries, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                                <ItemsControl ItemsSource="{Binding Cards}"
+                                              controls:EntranceAnimation.Enabled="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).PlayEntranceAnimation}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:SeriesCardSample">
+                                            <views:PosterTile
+                                                CoverSource="{Binding CoverKey, Converter={x:Static views:CoverImageConverter.Instance}}"
+                                                TitleText="{Binding Name}"
+                                                MetaText="{Binding IssueCountLabel}"
+                                                DismissCommand="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).NotInterestedCommand}"
+                                                ActionText="Open"
+                                                ActionCommand="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenSeriesCommand}"
+                                                Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenSeriesCommand}"
+                                                CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="No recommendations yet — link related series from a series' Detail screen to see them here."
-                       Classes="emptyState" TextWrapping="Wrap" IsVisible="{Binding !Home.HasBecauseYouRead}"
-                       AutomationProperties.AutomationId="HomeBecauseYouReadEmptyState" />
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+            <controls:EmptyState Kind="Bookmark" Title="No recommendations yet" IsVisible="{Binding !Home.HasBecauseYouRead}"
+                                 Reason="Link related series from a series' Detail screen to see them here."
+                                 AutomationProperties.AutomationId="HomeBecauseYouReadEmptyState" />
         </StackPanel>
     </DataTemplate>
 </ResourceDictionary>

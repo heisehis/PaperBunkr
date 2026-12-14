@@ -11,7 +11,7 @@ public class InsightsChartPaletteTests
     [Theory]
     [InlineData("Completed", "Success")]
     [InlineData("Reading", "Accent")]
-    [InlineData("Re-reading", "ChartViolet")]
+    [InlineData("Re-reading", "ChartTeal")]
     [InlineData("Planned", "ChartBlue")]
     [InlineData("Paused", "Badge")]
     [InlineData("Dropped", "Danger")]
@@ -112,13 +112,13 @@ public class InsightsChartPaletteTests
     [Fact]
     public void RampColor_RunsFromTheDangerEndToTheSuccessEnd()
     {
-        var first = InsightsChartPalette.RampColor(0, 5);
-        var last = InsightsChartPalette.RampColor(4, 5);
-        var middle = InsightsChartPalette.RampColor(2, 5);
+        var danger = Avalonia.Media.Color.FromRgb(200, 0, 0);
+        var middle = Avalonia.Media.Color.FromRgb(200, 200, 0);
+        var success = Avalonia.Media.Color.FromRgb(0, 200, 0);
 
-        Assert.True(first.R > first.G, "the low end should be reddish");
-        Assert.True(last.G > last.R, "the high end should be greenish");
-        Assert.NotEqual(first, middle);
-        Assert.NotEqual(middle, last);
+        Assert.Equal(danger, InsightsChartPalette.RampColor(0, 5, danger, middle, success));
+        Assert.Equal(middle, InsightsChartPalette.RampColor(2, 5, danger, middle, success));
+        Assert.Equal(success, InsightsChartPalette.RampColor(4, 5, danger, middle, success));
+        Assert.Equal(success, InsightsChartPalette.RampColor(0, 1, danger, middle, success));
     }
 }

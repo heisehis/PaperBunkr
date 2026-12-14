@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Paperbunkr.App.ViewModels.EntityPages;
+using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
@@ -20,12 +21,15 @@ public partial class MetadataEntityDetailScreenViewModel
     public bool ShowCareerTab => SelectedTabId == EntityTabIds.Career;
     public bool ShowContinuitiesTab => SelectedTabId == EntityTabIds.Continuities;
     public bool ShowCharactersTab => SelectedTabId == EntityTabIds.Characters;
+    public bool ShowConnectionsTab => SelectedTabId == EntityTabIds.Connections;
+    public bool ShowMissingTabContent => SelectedTabId == EntityTabIds.Missing;
+    public bool ShowYearsTab => SelectedTabId == EntityTabIds.Years;
 
     partial void OnSelectedTabIdChanged(string value)
     {
         foreach (var tab in _tabById.Values) tab.IsSelected = tab.Id == value;
         foreach (string property in new[] { nameof(ShowOverviewTab), nameof(ShowAppearancesTab), nameof(ShowSeriesTab), nameof(ShowEventsTab), nameof(ShowCareerTab),
-            nameof(ShowContinuitiesTab), nameof(ShowCharactersTab) })
+            nameof(ShowContinuitiesTab), nameof(ShowCharactersTab), nameof(ShowConnectionsTab), nameof(ShowMissingTabContent), nameof(ShowYearsTab) })
             OnPropertyChanged(property);
     }
 
@@ -39,15 +43,21 @@ public partial class MetadataEntityDetailScreenViewModel
     public EntityPageTab EventsTab => TabOrAbsent(EntityTabIds.Events);
     public EntityPageTab ContinuitiesTab => TabOrAbsent(EntityTabIds.Continuities);
     public EntityPageTab CharactersTab => TabOrAbsent(EntityTabIds.Characters);
+    public EntityPageTab ConnectionsTab => TabOrAbsent(EntityTabIds.Connections);
+    public EntityPageTab MissingTab => TabOrAbsent(EntityTabIds.Missing);
+    public EntityPageTab YearsTab => TabOrAbsent(EntityTabIds.Years);
 
     public void SelectTab(string id)
     {
         if (_tabById.TryGetValue(id, out var tab) && tab.IsVisible) SelectedTabId = id;
     }
 
-    private static string TabLabel(string id) => id switch
+    private string TabLabel(string id) => id switch
     {
-        EntityTabIds.Overview => "Overview",
+        EntityTabIds.Overview => "Story",
+        EntityTabIds.Connections => Kind switch { ComicMetadataEntityKind.Location => "Who's been here", ComicMetadataEntityKind.Creator => "Collaborators", _ => "Connections" },
+        EntityTabIds.Missing => "Not on shelf",
+        EntityTabIds.Years => "By year",
         EntityTabIds.Appearances => "Appearances",
         EntityTabIds.Series => "Series",
         EntityTabIds.Events => "Events",
@@ -65,7 +75,7 @@ public partial class MetadataEntityDetailScreenViewModel
         foreach (var tab in tabs) _tabById[tab.Id] = tab;
         Tabs = tabs;
         foreach (string property in new[] { nameof(OverviewTab), nameof(CareerTab), nameof(AppearancesTab), nameof(CreditsTab), nameof(SeriesTab), nameof(EventsTab),
-            nameof(ContinuitiesTab), nameof(CharactersTab) })
+            nameof(ContinuitiesTab), nameof(CharactersTab), nameof(ConnectionsTab), nameof(MissingTab), nameof(YearsTab) })
             OnPropertyChanged(property);
         OnSelectedTabIdChanged(SelectedTabId);
     }
@@ -82,6 +92,9 @@ public partial class MetadataEntityDetailScreenViewModel
                 EntityTabIds.Events => (Events.Count, Events.Count > 0),
                 EntityTabIds.Continuities => (Continuities.Count, Continuities.Count > 0),
                 EntityTabIds.Characters => (Related.Count, Related.Count > 0),
+                EntityTabIds.Connections => ((int?)null, Related.Count > 0),
+                EntityTabIds.Missing => (IsCatalogLoading && MissingCount == 0 ? (int?)null : MissingCount, _catalogSupported || _catalog.Count > 0),
+                EntityTabIds.Years => ((int?)null, YearChart.HasColumns),
                 _ => ((int?)null, true),
             };
             tab.Count = count;

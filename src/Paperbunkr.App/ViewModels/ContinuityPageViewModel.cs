@@ -681,6 +681,8 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
                         .GroupBy(link => link.EntityId)
                         .ToDictionary(group => group.Key, group => group.Select(link => int.Parse(link.ExternalId, System.Globalization.CultureInfo.InvariantCulture)).ToHashSet());
                     var gcdBySeries = seriesGcdIds.ToDictionary(series => series.Id, series => series.GcdId);
+                    var coverBySeries = context.Series.AsNoTracking().Where(series => series.CoverIssueId != null)
+                        .Select(series => new { series.Id, Cover = series.CoverIssueId!.Value }).ToDictionary(series => series.Id, series => series.Cover);
                     var rows = catalog.Select(item =>
                     {
                         var matches = new List<(HashSet<int> Ids, string Evidence)>();
@@ -701,7 +703,7 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
                             || (item.GcdId is int requestedGcd && localGcd is int storedGcd && storedGcd != requestedGcd))
                             return new MetronContinuitySeriesRowViewModel(item, null, hasIdentityCollision: true);
                         string evidence = string.Join(" + ", matches.Where(match => match.Ids.Contains(localId)).Select(match => match.Evidence).Distinct());
-                        return new MetronContinuitySeriesRowViewModel(item, localId, currentMembers.Contains(localId), identityMatch: evidence);
+                        return new MetronContinuitySeriesRowViewModel(item, localId, currentMembers.Contains(localId), identityMatch: evidence, coverIssueId: coverBySeries.TryGetValue(localId, out var coverIssue) ? coverIssue : null);
                     }).ToList();
                     return (universe, Rows: rows, CatalogCount: catalog.Count,
                         ExactMatches: rows.Count(row => row.HasExactLibraryMatch),

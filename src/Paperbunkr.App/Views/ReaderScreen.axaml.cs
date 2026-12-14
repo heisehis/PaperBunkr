@@ -31,6 +31,7 @@ public partial class ReaderScreen : UserControl
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         InitializePinPanel();
+        InitializeLongbox();
 
         PageCanvasControl.PropertyChanged += (_, e) =>
         {
@@ -41,9 +42,6 @@ public partial class ReaderScreen : UserControl
             }
         };
         ClipOverlay.RegionCaptured += OnClipRegionCaptured;
-
-        PageDotsItemsControl.AddHandler(PointerMovedEvent, OnPageDotsPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
-        PageDotsItemsControl.AddHandler(PointerExitedEvent, OnPageDotsPointerExited, RoutingStrategies.Bubble, handledEventsToo: true);
 
         _readerInput = new AttachedInputRegistration(
             this, InputScope.Reader, OnReaderInputAction, () => _viewModel?.IsKeyboardOverlayOpen == true ? InputContext.None : InputContext.Always, focusRoot: () => this);
@@ -123,6 +121,18 @@ public partial class ReaderScreen : UserControl
 
         switch (e.Action.Id)
         {
+            case InputActionIds.ToggleBookmark:
+                e.Handled = Run(vm.ToggleBookmarkCommand);
+                break;
+            case InputActionIds.AllPages:
+                e.Handled = Run(vm.ToggleAllPagesCommand);
+                break;
+            case InputActionIds.ReaderSettings:
+                e.Handled = Run(vm.ToggleSettingsPanelCommand);
+                break;
+            case InputActionIds.ShortcutList:
+                e.Handled = Run(vm.ToggleShortcutListCommand);
+                break;
             case InputActionIds.ToggleInfoPanel:
                 e.Handled = Run(vm.ToggleInfoPanelCommand);
                 break;
@@ -338,6 +348,7 @@ public partial class ReaderScreen : UserControl
         }
 
         UpdatePresence();
+        ScheduleMiniMap();
     }
 
     private void OnScrollToPageRequested(int pageIndex) => PageCanvasControl.ScrollToPage(pageIndex);
@@ -357,19 +368,7 @@ public partial class ReaderScreen : UserControl
         _viewModel.CaptureClip(new Rect(x, y, width, height));
     }
 
-    private void OnNoteFocusRequested() => Dispatcher.UIThread.Post(() =>
-    {
-        NoteBox.Focus();
-        NoteBox.CaretIndex = NoteBox.Text?.Length ?? 0;
-    });
-
-    private void OnClipCaptionLostFocus(object? sender, RoutedEventArgs e)
-    {
-        if (sender is TextBox { DataContext: NoteListItem item } box)
-        {
-            _viewModel?.CommitClipCaption(item, box.Text);
-        }
-    }
+    private void OnNoteFocusRequested() => SidePanel.FocusNote();
 
     private readonly TranslateTransform _pinDrag = new();
     private bool _pinDragging;
@@ -452,9 +451,18 @@ public partial class ReaderScreen : UserControl
     {
         Dispatcher.UIThread.Post(() =>
         {
-            if (ThumbnailsItemsControl.ContainerFromIndex(pageIndex) is Control container)
+            if (ThumbnailsItemsControl.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault() is { } scroll)
             {
-                container.BringIntoView();
+                const double itemHeight = 120;
+                double top = pageIndex * itemHeight;
+                if (top < scroll.Offset.Y)
+                {
+                    scroll.Offset = new Vector(scroll.Offset.X, top);
+                }
+                else if (top + itemHeight > scroll.Offset.Y + scroll.Viewport.Height)
+                {
+                    scroll.Offset = new Vector(scroll.Offset.X, top + itemHeight - scroll.Viewport.Height);
+                }
             }
         });
     }
@@ -471,8 +479,11 @@ public partial class ReaderScreen : UserControl
         if (e.PropertyName == nameof(ReaderScreenViewModel.CurrentPage))
         {
             Dispatcher.UIThread.Post(() => PageCanvasControl.Focus());
+            ScheduleMiniMap();
             return;
         }
+
+        OnLongboxPropertyChanged(e.PropertyName);
 
         if (e.PropertyName == nameof(ReaderScreenViewModel.IsPanelFlashVisible) && _viewModel is { IsPanelFlashVisible: true } flashVm)
         {
@@ -504,10 +515,8 @@ public partial class ReaderScreen : UserControl
         }
     }
 
-    private const double NavigateZoneWidth = 300, NavigateZoneHeight = 60;
-    private const double ActionsZoneWidth = 220, ActionsZoneHeight = 60;
-    private const double ViewZoneWidth = 300, ViewZoneHeight = 80;
-    private const double PageTurnZoneWidth = 520, PageTurnZoneHeight = 70;
+    private const double TopZoneHeight = 72;
+    private const double BottomZoneHeight = 96;
 
     private void OnReaderPointerMoved(object? sender, PointerEventArgs e)
     {
@@ -526,16 +535,13 @@ public partial class ReaderScreen : UserControl
         Point pos = e.GetPosition(rootVisual);
         Size bounds = ((Control)rootVisual).Bounds.Size;
 
-        _viewModel.IsNavigateClusterHovered = pos.X < NavigateZoneWidth && pos.Y < NavigateZoneHeight;
-        _viewModel.IsActionsClusterHovered = pos.X > bounds.Width - ActionsZoneWidth && pos.Y < ActionsZoneHeight;
-        _viewModel.IsViewClusterHovered = pos.X < ViewZoneWidth && pos.Y > bounds.Height - ViewZoneHeight;
-        Point? contextStripOrigin = ContextStrip.TranslatePoint(new Point(0, 0), rootVisual);
-        _viewModel.IsContextStripHovered = _viewModel.HasContextStrip
-            && contextStripOrigin is { } origin
-            && new Rect(origin, ContextStrip.Bounds.Size).Contains(pos);
-        double pageTurnCenter = bounds.Width / 2;
-        _viewModel.IsPageTurnClusterHovered = pos.Y > bounds.Height - PageTurnZoneHeight
-            && pos.X > pageTurnCenter - (PageTurnZoneWidth / 2) && pos.X < pageTurnCenter + (PageTurnZoneWidth / 2);
+        bool top = pos.Y < TopZoneHeight;
+        bool bottom = pos.Y > bounds.Height - BottomZoneHeight;
+        _viewModel.IsNavigateClusterHovered = top;
+        _viewModel.IsActionsClusterHovered = top;
+        _viewModel.IsContextStripHovered = top && _viewModel.HasContextStrip;
+        _viewModel.IsViewClusterHovered = bottom;
+        _viewModel.IsPageTurnClusterHovered = bottom;
 
         _viewModel.RefreshShortcutHints();
     }
@@ -554,38 +560,6 @@ public partial class ReaderScreen : UserControl
         if (sender is Border { DataContext: ReaderThumbnailSample thumbnail } && DataContext is ReaderScreenViewModel viewModel)
         {
             viewModel.SelectThumbnailCommand.Execute(thumbnail);
-        }
-    }
-
-    private const double MagnifyRadius = 34.0;
-    private const double MagnifyMaxScale = 2.2;
-
-    private void OnPageDotsPointerMoved(object? sender, PointerEventArgs e)
-    {
-        double pointerX = e.GetPosition(PageDotsItemsControl).X;
-        foreach (var dot in PageDotsItemsControl.GetVisualDescendants().OfType<Button>())
-        {
-            if (!dot.Classes.Contains("pageDot"))
-            {
-                continue;
-            }
-
-            Point? center = dot.TranslatePoint(new Point(dot.Bounds.Width / 2, dot.Bounds.Height / 2), PageDotsItemsControl);
-            double distance = center is { } c ? Math.Abs(pointerX - c.X) : double.MaxValue;
-            double t = Math.Clamp(1.0 - distance / MagnifyRadius, 0.0, 1.0);
-            double scale = 1.0 + (MagnifyMaxScale - 1.0) * (t * t);
-            dot.RenderTransform = new ScaleTransform(scale, scale);
-        }
-    }
-
-    private void OnPageDotsPointerExited(object? sender, PointerEventArgs e)
-    {
-        foreach (var dot in PageDotsItemsControl.GetVisualDescendants().OfType<Button>())
-        {
-            if (dot.Classes.Contains("pageDot"))
-            {
-                dot.RenderTransform = null;
-            }
         }
     }
 

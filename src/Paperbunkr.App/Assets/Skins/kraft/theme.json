@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.kraft",
   "name": "Kraft",
   "mode": "Light",
@@ -75,6 +75,27 @@
     "components": {
       "button.primary": {
         "foreground": "#F6E7CC"
+      }
+    },
+    "personality": {
+      "chrome": {
+        "header": "ruled",
+        "dialog": "sheet"
+      },
+      "cover": {
+        "frame": "mat"
+      },
+      "icon": {
+        "weight": 1.5
+      },
+      "motion": {
+        "character": "linear"
+      },
+      "ambient": {
+        "kind": "grain"
+      },
+      "ring": {
+        "style": "double"
       }
     }
   }

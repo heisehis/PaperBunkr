@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Paperbunkr.App.ViewModels;
 using System.Collections.Generic;
@@ -30,7 +31,13 @@ public partial class WantedScreen : UserControl
         {
             [InputActionIds.TabNext] = () => TabStrip.Step(this, 1),
             [InputActionIds.TabPrevious] = () => TabStrip.Step(this, -1),
-            [InputActionIds.Refresh] = () => DataContext is WantedScreenViewModel vm && ScreenInput.Deferred(vm.Refresh),
+            [InputActionIds.FocusSearch] = () => ScreenInput.FocusTextBox(this, "WantedFindBox"),
+            [InputActionIds.WantedTabPrevious] = () => TabStrip.Step(this, -1),
+            [InputActionIds.WantedTabNext] = () => TabStrip.Step(this, 1),
+            [InputActionIds.WantedRequest] = () => TileAction(row => row.CanRequest, (vm, row) => vm.RequestReleaseCommand.Execute(row)),
+            [InputActionIds.WantedFollow] = () => TileAction(row => row.CanFollow, (vm, row) => vm.FollowReleaseSeriesCommand.Execute(row)),
+            [InputActionIds.WantedHide] = () => TileAction(row => row.CanHide, (vm, row) => vm.HideReleaseCommand.Execute(row)),
+            [InputActionIds.Refresh] = () => DataContext is WantedScreenViewModel vm && ScreenInput.Deferred(vm.RefreshFromInput),
         });
         _focus = new FocusReclaimer(this, () => DataContext is WantedScreenViewModel, FocusFallback);
         KeyDown += (_, e) => e.Handled = FocusReclaimer.TryMoveDirectionally(this, e);
@@ -42,6 +49,7 @@ public partial class WantedScreen : UserControl
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         DataContextChanged += OnDataContextChanged;
+        SizeChanged += (_, e) => HeaderGrid.Classes.Set("narrow", e.NewSize.Width < 1000);
         AddHandler(GotFocusEvent, (_, _) =>
         {
             if (ActiveRowList() is { } list && VirtualizedFocus.FocusedIndex(list) is var index and >= 0)
@@ -97,5 +105,42 @@ public partial class WantedScreen : UserControl
         vm.QueueItems.CollectionChanged += (_, _) => _focus.ReclaimIfFocusWithinOrNowhere();
         vm.SeriesRows.CollectionChanged += (_, _) => _focus.ReclaimIfFocusWithinOrNowhere();
         vm.ReleaseDays.CollectionChanged += (_, _) => _focus.ReclaimIfFocusWithinOrNowhere();
+    }
+
+    private void OnMenuButtonClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string name } && this.FindControl<Avalonia.Controls.Primitives.Popup>(name) is { } popup)
+        {
+            popup.IsOpen = !popup.IsOpen;
+        }
+    }
+
+    private void OnMenuRowClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is Control visual && visual.FindLogicalAncestorOfType<Avalonia.Controls.Primitives.Popup>() is { } popup)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => popup.IsOpen = false);
+        }
+    }
+
+    private bool TileAction(Func<ReleaseRowViewModel, bool> canDo, Action<WantedScreenViewModel, ReleaseRowViewModel> run)
+    {
+        if (DataContext is not WantedScreenViewModel vm || TileTarget() is not { } row || !canDo(row))
+        {
+            return false;
+        }
+
+        return ScreenInput.Deferred(() => run(vm, row));
+    }
+
+    private ReleaseRowViewModel? TileTarget()
+    {
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
+            && focused.GetSelfAndVisualAncestors().OfType<Avalonia.Controls.Control>().Select(c => c.DataContext).OfType<ReleaseRowViewModel>().FirstOrDefault() is { } fromFocus)
+        {
+            return fromFocus;
+        }
+
+        return this.GetVisualDescendants().OfType<Views.WantedTabs.ReleaseTile>().FirstOrDefault(t => t.IsPointerOver)?.DataContext as ReleaseRowViewModel;
     }
 }

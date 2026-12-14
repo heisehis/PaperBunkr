@@ -8,30 +8,45 @@
              x:DataType="vm:FileConflictDialogViewModel">
 
     <StackPanel Spacing="14" Width="420">
-        <TextBlock Classes="dialogTitle" Text="A file already exists at the destination"
-                   TextWrapping="Wrap" />
-
         <StackPanel Spacing="4">
             <TextBlock Text="Destination" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PbTextMutedBrush}" />
             <TextBlock Text="{Binding DestinationPath}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" />
         </StackPanel>
 
         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-            <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock Text="Incoming" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PbTextMutedBrush}" />
-                <TextBlock Text="{Binding IncomingBookLabel}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="4">
-                <TextBlock Text="Already there" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PbTextMutedBrush}" />
-                <TextBlock Text="{Binding ExistingBookLabel}" FontSize="12" Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" />
-            </StackPanel>
+            <Border Grid.Column="0" Classes="card" Padding="12">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="fieldLabel" Text="INCOMING" />
+                    <TextBlock Classes="pbTextBody" Text="{Binding IncomingBookLabel}" TextWrapping="Wrap" />
+                    <StackPanel Spacing="2" IsVisible="{Binding $parent[UserControl].((vm:FileConflictDialogViewModel)DataContext).HasFacts}" DataContext="{Binding Incoming}" x:DataType="vm:ConflictFacts">
+                        <TextBlock Classes="pbTextMeta" Text="{Binding SizeText}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding PagesText}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding ModifiedText}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding FormatText}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="card" Padding="12">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="fieldLabel" Text="ALREADY THERE" />
+                    <TextBlock Classes="pbTextBody" Text="{Binding ExistingBookLabel}" TextWrapping="Wrap" />
+                    <StackPanel Spacing="2" IsVisible="{Binding $parent[UserControl].((vm:FileConflictDialogViewModel)DataContext).HasFacts}" DataContext="{Binding Existing}" x:DataType="vm:ConflictFacts">
+                        <TextBlock Classes="pbTextMeta" Text="{Binding SizeText}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding PagesText}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding ModifiedText}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding FormatText}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </Grid>
+
+        <TextBlock Classes="pbTextCaption" Text="{Binding Hint}" TextWrapping="Wrap" IsVisible="{Binding HasFacts}" />
 
         <CheckBox Content="Do this for all remaining conflicts" IsChecked="{Binding ApplyToAllRemaining}" />
 
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button Content="Skip" Command="{Binding SkipCommand}" />
-            <Button Content="Rename" Command="{Binding RenameCommand}" />
+            <Button Classes="secondary" Content="Skip" Command="{Binding SkipCommand}" />
+            <Button Classes="secondary" Content="Rename" Command="{Binding RenameCommand}" />
             <Button Content="Replace" Classes="danger" Command="{Binding ReplaceCommand}" />
         </StackPanel>
     </StackPanel>

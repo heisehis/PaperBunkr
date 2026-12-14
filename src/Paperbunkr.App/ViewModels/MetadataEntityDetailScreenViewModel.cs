@@ -59,10 +59,12 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
 
     public MetadataEntityDetailScreenViewModel(Action navigateBack, Action<int> goDetailForSeries, Action<int> goReaderForIssue,
         Func<PaperbunkrDbContext>? contextFactory = null,
-        Func<ComicMetadataEntityKind, int, CancellationToken, Task<EntityProfileOutcome>>? complete = null, Func<Action, Task>? dispatch = null)
+        Func<ComicMetadataEntityKind, int, CancellationToken, Task<EntityProfileOutcome>>? complete = null, Func<Action, Task>? dispatch = null,
+        EntityCatalog? catalog = null)
     {
         _navigateBack = navigateBack; _goSeries = goDetailForSeries; _goIssue = goReaderForIssue;
         _contexts = contextFactory ?? PaperbunkrDb.CreateContext;
+        _catalogService = catalog ?? new EntityCatalog(_contexts);
         _complete = complete ?? new EntityProfileCompletion(_contexts, priority: Paperbunkr.Data.ComicVine.ComicVineRequestPriority.High).CompleteAsync;
         _dispatch = dispatch ?? (async action => { if (Dispatcher.UIThread.CheckAccess()) action(); else await Dispatcher.UIThread.InvokeAsync(action); });
         OpenTileCommand = new RelayCommand<EntityTileItem?>(tile => { if (tile is not null) OpenEntity?.Invoke(tile.Kind, tile.Id, _continuityId); });
@@ -121,7 +123,8 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     public string PrimaryLabel => Profile.PrimaryAction switch
     {
         EntityPrimaryAction.ShowInLibrary => "Show in Library",
-        EntityPrimaryAction.Continue when ContinueIssue is { } next => $"Continue · {next.Label}",
+        EntityPrimaryAction.Continue when ContinueIssue is { } next => ReadShelfCount == 0 ? $"Start reading · {next.Label}" : $"Continue · {next.Label}",
+        EntityPrimaryAction.Continue when ShelfCount > 0 => "Read again",
         _ => "Read in order",
     };
     public ICommand PrimaryCommand => Profile.PrimaryAction == EntityPrimaryAction.ShowInLibrary ? ShowLibraryCommand : ReadInOrderCommand;
@@ -220,8 +223,17 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         OnPropertyChanged(nameof(SortsByReadingOrder)); OnPropertyChanged(nameof(SortsByNewest)); OnPropertyChanged(nameof(SortsBySeries));
     }
 
-    public void Load(ComicMetadataEntityKind kind, int entityId, int? continuityId = null)
+    private readonly Dictionary<(ComicMetadataEntityKind, int), (string Tab, double Scroll)> _left = new();
+    private (string Tab, double Scroll)? _restore;
+
+    public double ScrollOffset { get; set; }
+    public event EventHandler<double>? ScrollRestoreRequested;
+
+    public void Load(ComicMetadataEntityKind kind, int entityId, int? continuityId = null, bool returning = false)
     {
+        if (_page is not null) _left[(Kind, EntityId)] = (SelectedTabId, ScrollOffset);
+        _restore = returning && _left.TryGetValue((kind, entityId), out var left) ? left : null;
+        ScrollOffset = 0;
         Kind = kind; EntityId = entityId; Profile = EntityPageKinds.For(kind); IsDescriptionExpanded = false; EventsExpanded = false;
         _continuityId = continuityId; _role = null; _imprint = null; _imprints = new Dictionary<int, string>();
         UnreadOnly = false; AppearanceSort = AppearanceSort.ReadingOrder;
@@ -243,6 +255,7 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
             YearChart = YearChartModel.Empty; Roles = Array.Empty<EntityPageRole>(); Related = Array.Empty<EntityTileItem>(); CareerRuns = Array.Empty<CareerRunItem>();
             RoleChips = ImprintChips = Array.Empty<EntityFilterChip>(); VisibleAppearances = SeriesCards = Array.Empty<EntityPosterItem>();
             CollageKeys = Array.Empty<string>();
+            ClearLongbox();
             BuildTabs();
             NotifyPage();
         }
@@ -250,7 +263,7 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     }
 
     private sealed record LoadedPage(EntityPage Page, IReadOnlyList<EntityTileItem> Related, IReadOnlyList<CareerRun> Career, IReadOnlyDictionary<int, string> Imprints,
-        IReadOnlyList<string> Collage, IReadOnlyDictionary<int, string?> SeriesCovers);
+        IReadOnlyList<string> Collage, IReadOnlyDictionary<int, string?> SeriesCovers, LongboxData Longbox);
 
     private async Task LoadPageAsync(ComicMetadataEntityKind kind, int id, int? continuityId, string? role, int generation, CancellationToken ct)
     {
@@ -276,17 +289,26 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
                 var firstBySeries = new Dictionary<int, int>();
                 foreach (var issue in page.Appearances) firstBySeries.TryAdd(issue.SeriesId, issue.Id);
                 var seriesCovers = page.Series.ToDictionary(s => s.Id, s => firstBySeries.TryGetValue(s.Id, out int issueId) ? EntityTileItem.CoverKeyFor(issueId) : null);
-                return new LoadedPage(page, related, career, imprints, Collage(kind, page, seriesCovers), seriesCovers);
+                return new LoadedPage(page, related, career, imprints, Collage(kind, page, seriesCovers), seriesCovers, LoadLongbox(context, kind, id, page.Name));
             }, ct);
             await _dispatch(() =>
             {
                 if (generation != _generation || ct.IsCancellationRequested) return;
                 Apply(data, kind, id);
                 IsLoading = false; ProfileTask = CompleteProfileAsync(kind, id, generation, ct);
+                CatalogTask = AfterProfileAsync(ProfileTask, kind, id, generation, ct);
             });
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { await _dispatch(() => { if (generation == _generation) { ErrorMessage = ex.Message; IsLoading = false; } }); }
+    }
+
+    private async Task AfterProfileAsync(Task profile, ComicMetadataEntityKind kind, int id, int generation, CancellationToken ct)
+    {
+        try { await profile; }
+        catch (OperationCanceledException) { return; }
+        if (generation != _generation || ct.IsCancellationRequested) return;
+        await LoadCatalogAsync(kind, id, false, generation, ct);
     }
 
     private static IReadOnlyList<EntityTileItem> Tiles(IReadOnlyList<EntityRelation> relations, Func<EntityRelation, string> caption) =>
@@ -329,11 +351,13 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
             using var context = _contexts();
             var profile = EntityProfileCompletion.Find(context, kind, id);
             if (profile is null) return;
+            var longbox = LoadLongbox(context, kind, id, profile is Character c ? c.Name : EntityNameLookup.Name(context, kind, id) ?? string.Empty);
             await _dispatch(() =>
             {
                 if (generation != _generation || ct.IsCancellationRequested || _page is null) return;
                 _page = _page with { Description = profile.Description, Aliases = profile.Aliases, ImageUrl = profile.ImageUrl, CustomImagePath = profile.CustomImagePath };
                 ApplyImage(_page, kind, id);
+                ApplyLongbox(longbox);
                 NotifyPage();
             });
         }
@@ -356,7 +380,7 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         Events = page.Events.Select(e =>
         {
             string cover = StoryEventCoverPaths.GetPath(e.Id);
-            return new EntityPageLink(e.Id, e.Name, EntityPageText.JoinDetail(e.Year?.ToString() ?? "Undated", e.Continuity, EntityPageText.Count(e.Count, "issue", "issues")),
+            return new EntityPageLink(e.Id, e.Name, EntityPageText.JoinDetail(e.Year?.ToString() ?? "Undated", e.Continuity, EntityPageText.Count(e.Count, "issue", "issues"), $"{e.ReadCount:N0} read"),
                 new RelayCommand(() => OpenEvent?.Invoke(e.Id)), ImagePath: System.IO.File.Exists(cover) ? cover : null, Initials: EntityImageResolver.Initials(e.Name),
                 MapCommand: map ? new RelayCommand(() => OpenEventMap?.Invoke(e.Id, Kind, EntityId)) : null);
         }).ToList();
@@ -375,8 +399,15 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         RebuildAppearances();
         RebuildSeriesCards(data.SeriesCovers);
         ApplyImage(page, kind, id);
+        ApplyLongbox(data.Longbox);
         UpdateTabs();
         NotifyPage();
+        if (_restore is { } back)
+        {
+            _restore = null;
+            SelectTab(back.Tab);
+            ScrollRestoreRequested?.Invoke(this, back.Scroll);
+        }
     }
 
     private void ApplyImage(EntityPage page, ComicMetadataEntityKind kind, int id)
@@ -387,7 +418,7 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         ImagePath = image.Path; ImageRevision++;
         CoverKey = image.CoverIssueId is int coverId && CoverThumbnailService.GetEffectiveCoverPath(coverId) is not null ? coverId.ToString() : null;
         if (CanChangeImage) ImagePicker = new CoverPickerViewModel(page.Appearances.Select(i => new CoverPickerCandidate(i.Id, i.Label)).ToList(),
-            path => SetCustomImage(kind, id, path), () => Dispatcher.UIThread.Post(Refresh));
+            path => SetCustomImage(kind, id, path), () => Dispatcher.UIThread.Post(() => { IsImageDialogOpen = false; Refresh(); }));
     }
 
     private void BuildRoleChips(EntityPage page)
@@ -443,6 +474,9 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         if (_page is null) { VisibleAppearances = Array.Empty<EntityPosterItem>(); return; }
         IEnumerable<EntityPageIssue> issues = _page.Appearances;
         if (UnreadOnly) issues = issues.Where(i => !i.IsRead);
+        if (StarringOnly) issues = issues.Where(i => i.IsStarring);
+        string query = AppearanceSearch.Trim();
+        if (query.Length > 0) issues = issues.Where(i => i.Label.Contains(query, StringComparison.OrdinalIgnoreCase));
         issues = AppearanceSort switch
         {
             AppearanceSort.Newest => issues.Reverse(),
@@ -450,7 +484,9 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
             _ => issues,
         };
         VisibleAppearances = issues.Select(i => new EntityPosterItem(i.Id, i.Label, EntityPageText.JoinDetail(i.Year?.ToString() ?? "Undated", i.IsRead ? "Read" : "Unread"),
-            i.Id.ToString(), null, new RelayCommand(() => _goIssue(i.Id)))).ToList();
+            i.Id.ToString(), i.Progress > 0 ? i.Progress : null, new RelayCommand(() => _goIssue(i.Id)), IsRead: i.IsRead)).ToList();
+        OnPropertyChanged(nameof(AppearanceResult));
+        OnPropertyChanged(nameof(HasNoAppearanceMatches));
     }
 
     private void BuildCareer(IReadOnlyList<CareerRun> runs)
@@ -538,15 +574,59 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         EntityImageCache.ClearCustom(custom); EntityChipImages.RaiseChanged(); Dispatcher.UIThread.Post(Refresh);
     }
 
+    private void AddIssueRows(List<ContextMenuEntry> rows, int issueId)
+    {
+        if (CanChangeImage) rows.Add(ContextMenuEntry.Item("Use cover as picture", new RelayCommand(() =>
+        {
+            if (CoverThumbnailService.GetEffectiveCoverPath(issueId) is { } path && SetCustomImage(Kind, EntityId, path)) Dispatcher.UIThread.Post(Refresh);
+        })));
+        if (CanRemoveFromIssue) rows.Add(ContextMenuEntry.Item($"Not this {Profile.Overline.ToLowerInvariant()}", new RelayCommand(() => RemoveFromIssue(issueId))));
+    }
+
     public IReadOnlyList<ContextMenuEntry>? BuildContextMenu(object? target)
     {
         switch (target)
         {
+            case EntityPosterItem { IsSeries: false } issue:
+                var issueRows = new List<ContextMenuEntry>
+                {
+                    ContextMenuEntry.Item("Read", issue.OpenCommand),
+                    ContextMenuEntry.Item("Mark read or unread", new RelayCommand(() => ToggleRead(issue.Id))),
+                };
+                AddIssueRows(issueRows, issue.Id);
+                return issueRows;
+            case TimelineCover cover:
+                var coverRows = new List<ContextMenuEntry>
+                {
+                    ContextMenuEntry.Item("Read", cover.OpenCommand),
+                    ContextMenuEntry.Item("Mark read or unread", new RelayCommand(() => ToggleRead(cover.IssueId))),
+                };
+                AddIssueRows(coverRows, cover.IssueId);
+                return coverRows;
+            case EntityPosterItem series:
+                var seriesRows = new List<ContextMenuEntry> { ContextMenuEntry.Item($"Open {series.Title}", series.OpenCommand) };
+                if (_page is { } shown)
+                {
+                    var ids = shown.Appearances.Where(i => i.SeriesId == series.Id).Select(i => i.Id).ToList();
+                    if (ids.Count > 0)
+                    {
+                        seriesRows.Add(ContextMenuEntry.Item("Read from the first appearance", new RelayCommand(() => ReadOrder(ids, $"{Name} in {series.Title}"))));
+                        seriesRows.Add(ContextMenuEntry.Item("Save as reading list", new RelayCommand(() => SaveOrder(ids, $"{Name} in {series.Title}"))));
+                    }
+                }
+                return seriesRows;
+            case MissingItem missing:
+                return new List<ContextMenuEntry>
+                {
+                    ContextMenuEntry.Item(missing.IsWanted ? "Remove from Wanted" : "Add to Wanted", missing.ToggleCommand),
+                    ContextMenuEntry.Item(MetronUrlLabel, missing.ViewCommand),
+                };
             case EntityTileItem tile:
                 var entries = new List<ContextMenuEntry> { ContextMenuEntry.Item($"Open {tile.Name}", OpenTileCommand, tile) };
                 if (tile.CanOpenOnMap && MapContinuityId is int continuity)
                     entries.Add(ContextMenuEntry.Item("Open on the map", new RelayCommand(() => OpenContinuityMap?.Invoke(continuity, tile.Kind, tile.Id))));
                 entries.Add(ContextMenuEntry.Item("Show in Library", new RelayCommand(() => ShowInLibrary?.Invoke(tile.Name))));
+                entries.Add(ContextMenuEntry.Item(IsTilePinned(tile) ? "Unpin" : "Pin", new RelayCommand(() => ToggleTilePin(tile))));
                 return entries;
             case EntityPageLink link:
                 var rows = new List<ContextMenuEntry> { ContextMenuEntry.Item($"Open {link.Name}", link.OpenCommand) };

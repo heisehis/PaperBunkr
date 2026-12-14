@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Paperbunkr.App.Services.History;
@@ -90,17 +91,43 @@ public sealed class ReadingEventRecorder : IReadingEventRecorder
     public void HideFromHistory(ReadingHistoryGroupKey? group)
     {
         using var context = _contextFactory();
+        VisibleRows(context, group).ExecuteUpdate(setters => setters.SetProperty(e => e.HiddenFromHistory, true));
+        ReadingEventRecorded?.Invoke();
+    }
+
+    public IReadOnlyList<int> VisibleHistoryEventIds(ReadingHistoryGroupKey? group)
+    {
+        using var context = _contextFactory();
+        return VisibleRows(context, group).Select(e => e.Id).ToList();
+    }
+
+    public void RestoreToHistory(IReadOnlyList<int> eventIds)
+    {
+        if (eventIds.Count == 0)
+        {
+            return;
+        }
+
+        using var context = _contextFactory();
+        foreach (var chunk in eventIds.Chunk(500))
+        {
+            context.ReadingEvents.Where(e => chunk.Contains(e.Id))
+                .ExecuteUpdate(setters => setters.SetProperty(e => e.HiddenFromHistory, false));
+        }
+
+        ReadingEventRecorded?.Invoke();
+    }
+
+    private static IQueryable<ReadingEvent> VisibleRows(PaperbunkrDbContext context, ReadingHistoryGroupKey? group)
+    {
         var rows = context.ReadingEvents.Where(e => !e.HiddenFromHistory);
-        rows = group switch
+        return group switch
         {
             null => rows,
             { Kind: ReadingHistoryGroupKind.ComicSeries } => rows.Where(e => e.ItemType == ReadingItemType.Comic && e.SeriesId == group.Id),
             { Kind: ReadingHistoryGroupKind.BookSeries } => rows.Where(e => e.ItemType == ReadingItemType.Novel && e.SeriesId == group.Id),
             _ => rows.Where(e => e.ItemType == ReadingItemType.Novel && e.SeriesId == null && e.ItemId == group.Id),
         };
-
-        rows.ExecuteUpdate(setters => setters.SetProperty(e => e.HiddenFromHistory, true));
-        ReadingEventRecorded?.Invoke();
     }
 
     private void Insert(ReadingEvent readingEvent)

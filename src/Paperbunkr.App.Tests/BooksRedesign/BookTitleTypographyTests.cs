@@ -49,7 +49,23 @@ public class BookTitleTypographyTests
             var heading = new TextBlock { Text = "Books", Classes = { "pbTextHeading" } };
             var window = FoundationStyleTests.Host(heading);
 
-            Assert.Contains("Bebas Neue", heading.FontFamily.ToString());
+            Assert.Contains("Anton", heading.FontFamily.ToString());
+            window.Close();
+        });
+    }
+
+    [Theory]
+    [InlineData("pbTextHeading")]
+    [InlineData("pbTextHero")]
+    public void DisplayText_IsGivenRoomForTheWholeLetter(string style)
+    {
+        FoundationStyleTests.WithFoundation("default", () =>
+        {
+            var heading = new TextBlock { Text = "Library", Classes = { style } };
+            var window = FoundationStyleTests.Host(heading);
+
+            Assert.True(heading.DesiredSize.Height >= heading.FontSize * 1.4,
+                $"{style} is {heading.DesiredSize.Height} tall for {heading.FontSize} pt text, so the letters are cut off");
             window.Close();
         });
     }

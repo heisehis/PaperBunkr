@@ -47,7 +47,7 @@ internal static class FocusTestHarness
             ["PbElevationShadow"] = BoxShadows.Parse("0 2 8 0 #40000000"),
             ["PbAccentBrush"] = Brushes.OrangeRed,
             ["PbGlowRing"] = BoxShadows.Parse("0 0 0 4 #99E0995A"),
-            ["PbDisplayFontFamily"] = new FontFamily("avares://Paperbunkr.App/Assets/Fonts/#Bebas Neue"),
+            ["PbDisplayFontFamily"] = new FontFamily("avares://Paperbunkr.App/Assets/Fonts/#Anton"),
         };
         var hadKey = tokens.Keys.ToDictionary(k => k, k => resources.ContainsKey(k));
         var previous = tokens.Keys.ToDictionary(k => k, k => resources.TryGetResource(k, null, out var v) ? v : null);
@@ -119,7 +119,7 @@ internal static class FocusTestHarness
 
     public static IDisposable AppStyles()
     {
-        var includes = new[] { "Primitives", "Controls" }
+        var includes = new[] { "Primitives", "Controls", "Progress", "Personality", "EmptyState" }
             .Select(name => new StyleInclude(new Uri("avares://Paperbunkr.App/")) { Source = new Uri($"avares://Paperbunkr.App/Styles/{name}.axaml") })
             .ToList();
         foreach (var include in includes)
@@ -160,6 +160,11 @@ internal static class FocusTestHarness
             }
 
             var windowRect = new Rect(window.Bounds.Size);
+            if (!windowRect.Intersects(own))
+            {
+                continue;
+            }
+
             var ringRect = own.Inflate(ring).Intersect(windowRect);
             foreach (var ancestor in control.GetVisualAncestors().OfType<Control>())
             {

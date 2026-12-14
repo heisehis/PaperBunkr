@@ -307,6 +307,7 @@ public partial class App : Application
         mainViewModel.Reader.IssueOpened += issue => _ = pluginHost.RunBookOpenedHookAsync(issue);
         mainViewModel.Reader.CanvasResized += (width, height) => _ = pluginHost.RunReaderResizedHookAsync(width, height);
         desktop.Exit += (_, _) => pluginHost.Shutdown();
+        desktop.Exit += (_, _) => mainViewModel.Reader.FlushPendingPositionSave();
 
         mainViewModel.Scheduler.Start();
         desktop.Exit += (_, _) => mainViewModel.Scheduler.Stop();

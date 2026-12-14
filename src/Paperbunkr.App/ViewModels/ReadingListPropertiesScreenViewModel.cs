@@ -128,6 +128,7 @@ public partial class ReadingListPropertiesScreenViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(HasListCoverCandidates));
+        _removedTags.Clear();
     }
 
     [RelayCommand]
@@ -151,8 +152,59 @@ public partial class ReadingListPropertiesScreenViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void SetType(string? typeName)
+    {
+        if (typeName is not null && Enum.IsDefined(typeof(ReadingListType), typeName))
+        {
+            TypeText = typeName;
+        }
+    }
+
+    public bool IsTypeUser => TypeText == nameof(ReadingListType.User);
+    public bool IsTypeCommunity => TypeText == nameof(ReadingListType.Community);
+    public bool IsTypeEvent => TypeText == nameof(ReadingListType.Event);
+    public bool IsTypeChronological => TypeText == nameof(ReadingListType.Chronological);
+    public bool IsTypeOther => !(IsTypeUser || IsTypeCommunity || IsTypeEvent || IsTypeChronological);
+
+    partial void OnTypeTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsTypeUser));
+        OnPropertyChanged(nameof(IsTypeCommunity));
+        OnPropertyChanged(nameof(IsTypeEvent));
+        OnPropertyChanged(nameof(IsTypeChronological));
+        OnPropertyChanged(nameof(IsTypeOther));
+    }
+
+    private readonly HashSet<string> _removedTags = new(StringComparer.OrdinalIgnoreCase);
+
+    [RelayCommand]
+    private void RemoveTag(TagEditRowViewModel? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        TagRows.Remove(row);
+        _removedTags.Add(row.Value);
+        TagsText = string.Join(", ", TagsText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(t => !string.Equals(t, row.Value, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private void MarkCurrentCover(int? issueId)
+    {
+        var items = ListCoverCandidates.ToList();
+        ListCoverCandidates.Clear();
+        foreach (var item in items)
+        {
+            ListCoverCandidates.Add(item with { IsCurrent = item.IssueId == issueId });
+        }
+    }
+
+    [RelayCommand]
     private void SelectListCover(CoverPickerCandidate candidate)
     {
+        MarkCurrentCover(candidate.IssueId);
         string? path = CoverThumbnailService.GetEffectiveCoverPath(candidate.IssueId);
         if (path is null)
         {
@@ -196,6 +248,7 @@ public partial class ReadingListPropertiesScreenViewModel : ViewModelBase
         bool coverUrlChanged = !string.Equals(list.CoverImageUrl ?? string.Empty, CoverImageUrl, StringComparison.Ordinal);
         list.CoverImageUrl = NullIfEmpty(CoverImageUrl);
 
+        list.Tags.RemoveAll(t => t.Origin == ReadingListTagOrigin.User && _removedTags.Contains(t.Value));
         list.MergeFrom(new[] { NullIfEmpty(TagsText) });
         ApplyTagRows(list, TagRows);
 

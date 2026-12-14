@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -12,6 +14,8 @@ namespace Paperbunkr.App.Views;
 
 public partial class ReadingListPageView : UserControl
 {
+    public static readonly IValueConverter RunGapMargin = new FuncValueConverter<bool, Thickness>(gap => gap ? new Thickness(8, 0, 2, 0) : new Thickness(0, 0, 2, 0));
+
     private static readonly DataFormat<ReadingListItemRowViewModel> RowFormat = DataFormat.CreateInProcessFormat<ReadingListItemRowViewModel>("paperbunkr-reading-list-row");
     private const double DragThreshold = 6;
 
@@ -26,7 +30,7 @@ public partial class ReadingListPageView : UserControl
     {
         IsVisibleProperty.Changed.AddClassHandler<TextBox>((box, _) =>
         {
-            if (box.IsVisible && (box.Classes.Contains("rlChapterRename") || box.Classes.Contains("rlTagEntry")))
+            if (box.IsVisible && (box.Classes.Contains("rlChapterRename") || box.Classes.Contains("rlTagEntry") || box.Name == "RenameBox"))
             {
                 Dispatcher.UIThread.Post(() =>
                 {
@@ -40,6 +44,38 @@ public partial class ReadingListPageView : UserControl
     public ReadingListPageView()
     {
         InitializeComponent();
+        HelpShell.CloseCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() => HelpShell.IsOpen = false);
+        foreach (var popup in new[] { ExportPopup, ManagePopup, MovePopup, EventPopup, MoveChapterPopup })
+        {
+            popup.Child?.AddHandler(Button.ClickEvent, (_, e) =>
+            {
+                if (e.Source is Button button && (button.Classes.Contains("menuRow") || button.Classes.Contains("rlFormatBtn")) && button.Tag is not "MovePopup")
+                {
+                    Dispatcher.UIThread.Post(() => popup.IsOpen = false);
+                }
+            }, RoutingStrategies.Bubble, handledEventsToo: true);
+        }
+
+        Root.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty)
+            {
+                Root.Classes.Set("narrow", Root.Bounds.Width < 1180);
+            }
+        };
+        RunHost.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty && RunHost.Bounds.Width > 0)
+            {
+                Vm?.LayoutRun(RunHost.Bounds.Width);
+            }
+        };
+        RunList.PointerMoved += (_, e) => ShowRunPeek((e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("rlRunHit")));
+        RunList.PointerExited += (_, _) => ShowRunPeek(null);
+        RunList.AddHandler(Button.ClickEvent, (_, _) => ShowRunPeek(null), RoutingStrategies.Tunnel, handledEventsToo: true);
+        RenameBox.AddHandler(KeyDownEvent, OnRenameBoxKeyDown, RoutingStrategies.Tunnel);
+        RenameBox.LostFocus += (_, _) => Vm?.CommitRenameListCommand.Execute(null);
+        PageScroller.ScrollChanged += (_, _) => UpdateSlimBar();
         _focus = new FocusReclaimer(this, () => Vm is { IsListOpen: true }, () => FocusBody(Vm!));
         PathList.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         PathList.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -79,12 +115,110 @@ public partial class ReadingListPageView : UserControl
         if (_subscribed is not null)
         {
             _subscribed.ScrollToUpNextRequested -= OnScrollToUpNext;
+            _subscribed.ScrollToItemRequested -= OnScrollToItem;
+            _subscribed.PropertyChanged -= OnVmPropertyChanged;
         }
 
         _subscribed = Vm;
         if (_subscribed is not null)
         {
             _subscribed.ScrollToUpNextRequested += OnScrollToUpNext;
+            _subscribed.ScrollToItemRequested += OnScrollToItem;
+            _subscribed.PropertyChanged += OnVmPropertyChanged;
+            if (RunHost.Bounds.Width > 0)
+            {
+                _subscribed.LayoutRun(RunHost.Bounds.Width);
+            }
+        }
+    }
+
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ReadingListPageViewModel.IsEditing))
+        {
+            UpdateSlimBar();
+        }
+    }
+
+    private void UpdateSlimBar() =>
+        Controls.Reveal.SetIsOpen(SlimBar, Vm is { IsEditing: false, IsListOpen: true } && PageScroller.Offset.Y > 300);
+
+    private void ShowRunPeek(Button? button)
+    {
+        if (button?.DataContext is RunSlice slice)
+        {
+            RunPeekCard.DataContext = slice;
+            RunPeek.PlacementTarget = button;
+            RunPeek.IsOpen = true;
+        }
+        else
+        {
+            RunPeek.IsOpen = false;
+        }
+    }
+
+    private void OnScrollToItem(object? sender, object target) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (Vm is not { } vm)
+            {
+                return;
+            }
+
+            if (target is CoverTileItem tile && vm.CoverTiles.IndexOf(tile) is var coverIndex and >= 0)
+            {
+                ReadingListKeyboard.FocusIndex(CoverWall, coverIndex, 1);
+            }
+            else if (target is PathItem item && vm.PathItems.IndexOf(item) is var index and >= 0)
+            {
+                ReadingListKeyboard.FocusIndex(PathList, index, 1);
+            }
+        }, DispatcherPriority.Loaded);
+
+    private void OnMenuButtonClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string name } button && this.FindControl<Popup>(name) is { } popup)
+        {
+            if (name != "MovePopup")
+            {
+                popup.PlacementTarget = button;
+            }
+
+            popup.IsOpen = !popup.IsOpen;
+        }
+    }
+
+    private void OnHelpClick(object? sender, RoutedEventArgs e) => HelpShell.IsOpen = true;
+
+    private void OnHelpDoneClick(object? sender, RoutedEventArgs e) => HelpShell.IsOpen = false;
+
+    private void OnRailMoreClick(object? sender, RoutedEventArgs e)
+    {
+        double max = Math.Max(0, RailScroller.Extent.Width - RailScroller.Viewport.Width);
+        double next = RailScroller.Offset.X >= max - 1 ? 0 : Math.Min(max, RailScroller.Offset.X + 240);
+        RailScroller.Offset = new Vector(next, 0);
+    }
+
+    private void OnJumpToNextClick(object? sender, RoutedEventArgs e) => OnScrollToUpNext(this, EventArgs.Empty);
+
+    private void OnRenameBoxKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (Vm is not { } vm)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            vm.CommitRenameListCommand.Execute(null);
+            Focus();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            vm.CancelRenameListCommand.Execute(null);
+            Focus();
+            e.Handled = true;
         }
     }
 
@@ -350,7 +484,15 @@ public partial class ReadingListPageView : UserControl
         if (!vm.IsEditing && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Enter or Key.Space
             && FocusedElement() is Button { Classes: var cardClasses } card && cardClasses.Contains("rlCard"))
         {
-            OpenCard(card.DataContext);
+            if (e.Key == Key.Space && card.DataContext is PathItem peekable)
+            {
+                vm.TogglePeekCommand.Execute(peekable);
+            }
+            else
+            {
+                OpenCard(card.DataContext);
+            }
+
             e.Handled = true;
             return;
         }
@@ -414,7 +556,7 @@ public partial class ReadingListPageView : UserControl
                 .Where(c => c is Button or TextBox && c.Focusable && c.IsEffectivelyEnabled && c.IsEffectivelyVisible)
                 .ToArray();
 
-    private Control[] RailStops() => Focusables(CoverRail);
+    private Control[] RailStops() => Focusables(ChipRail);
 
     private Control[] HeaderStops() =>
         MainArea.GetVisualDescendants().OfType<Control>()
@@ -462,7 +604,7 @@ public partial class ReadingListPageView : UserControl
         }
 
         var focused = FocusedElement();
-        bool inRail = focused?.GetSelfAndVisualAncestors().Any(a => ReferenceEquals(a, CoverRail)) == true;
+        bool inRail = focused?.GetSelfAndVisualAncestors().Any(a => ReferenceEquals(a, ChipRail)) == true;
         var body = Body(vm);
         bool inBody = focused?.GetSelfAndVisualAncestors().Any(a => ReferenceEquals(a, body)) == true;
 

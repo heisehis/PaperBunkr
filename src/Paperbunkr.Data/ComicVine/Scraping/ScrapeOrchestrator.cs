@@ -52,6 +52,23 @@ public sealed class ScrapeOrchestrator
 
     public string? CurrentBookNumber { get; private set; }
 
+    public ComicFormatKind CurrentBookFormat { get; private set; }
+
+    public Action<ScrapeBookOutcome>? OutcomeRecorded { get; set; }
+
+    public Action<int>? BookDeferred { get; set; }
+
+    private TaskCompletionSource? _resume;
+
+    public bool IsPaused => _resume is not null;
+
+    public void Pause() => Interlocked.CompareExchange(ref _resume, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously), null);
+
+    public void Resume() => Interlocked.Exchange(ref _resume, null)?.TrySetResult();
+
+    private Task WaitWhilePausedAsync(CancellationToken cancellationToken) =>
+        _resume is { } gate ? gate.Task.WaitAsync(cancellationToken) : Task.CompletedTask;
+
     public bool DryRun { get; set; }
 
     private readonly List<ScrapeProposal> _proposals = new();
@@ -60,7 +77,13 @@ public sealed class ScrapeOrchestrator
 
     public string? CurrentBookLabel { get; private set; }
 
-    public async Task<IReadOnlyList<int>> ApplyProposalsAsync(IEnumerable<ScrapeProposal> chosen, Func<PaperbunkrDbContext> createDbContext, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<int>> ApplyProposalsAsync(IEnumerable<ScrapeProposal> chosen, Func<PaperbunkrDbContext> createDbContext, CancellationToken cancellationToken = default) =>
+        ApplyProposalsAsync(chosen, createDbContext, excludedFields: null, cancellationToken);
+
+    private IReadOnlySet<string>? _excludedFields;
+
+    public async Task<IReadOnlyList<int>> ApplyProposalsAsync(IEnumerable<ScrapeProposal> chosen, Func<PaperbunkrDbContext> createDbContext,
+        IReadOnlyDictionary<int, IReadOnlySet<string>>? excludedFields, CancellationToken cancellationToken = default)
     {
         bool wasDryRun = DryRun;
         DryRun = false;
@@ -75,6 +98,7 @@ public sealed class ScrapeOrchestrator
                     continue;
                 }
 
+                _excludedFields = excludedFields is not null && excludedFields.TryGetValue(proposal.IssueId, out var excluded) ? excluded : null;
                 await ApplyVolumeAndIssueAsync(new Issue { Id = proposal.IssueId }, proposal.Volume, proposal.Details, createDbContext, cancellationToken).ConfigureAwait(false);
                 applied.Add(proposal.IssueId);
             }
@@ -82,6 +106,7 @@ public sealed class ScrapeOrchestrator
         finally
         {
             DryRun = wasDryRun;
+            _excludedFields = null;
         }
 
         return applied;
@@ -109,7 +134,9 @@ public sealed class ScrapeOrchestrator
         return true;
     }
 
-    public delegate Task<IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>> SearchAndRankDelegate(string query, CancellationToken cancellationToken);
+    public delegate Task<RankedSearch> SearchAndRankDelegate(string query, CancellationToken cancellationToken, BookFacts? overrides = null);
+
+    public delegate Task<MatchChoice?> InteractiveMatchDelegate(string bookLabel, string seriesName, RankedSearch ranked, SearchAndRankDelegate search, CancellationToken cancellationToken);
 
     public delegate Task<ComicVineIssueReviewResult> InteractiveIssueReviewDelegate(
         string bookLabel,
@@ -118,10 +145,29 @@ public sealed class ScrapeOrchestrator
         ComicVineIssueSummary? autoMatched,
         CancellationToken cancellationToken);
 
-    public async Task<ScrapeBatchResult> ScrapeAsync(
+    public Task<ScrapeBatchResult> ScrapeAsync(
         IReadOnlyList<Issue> books,
         bool isInteractive,
-        Func<string, string, IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>, SearchAndRankDelegate, CancellationToken, Task<ComicVineVolumeSearchResult?>>? interactiveReview,
+        Func<string, string, RankedSearch, SearchAndRankDelegate, CancellationToken, Task<ComicVineVolumeSearchResult?>>? interactiveReview,
+        Func<PaperbunkrDbContext> createDbContext,
+        CancellationToken cancellationToken = default,
+        Action<ScrapePhase, int, int, Issue, string>? onProgress = null,
+        InteractiveIssueReviewDelegate? interactiveIssueReview = null) =>
+        ScrapeWithMatchAsync(
+            books,
+            isInteractive,
+            interactiveReview is null
+                ? null
+                : async (label, name, ranked, search, ct) => await interactiveReview(label, name, ranked, search, ct).ConfigureAwait(false) is { } volume ? new MatchChoice(volume) : null,
+            createDbContext,
+            cancellationToken,
+            onProgress,
+            interactiveIssueReview);
+
+    public async Task<ScrapeBatchResult> ScrapeWithMatchAsync(
+        IReadOnlyList<Issue> books,
+        bool isInteractive,
+        InteractiveMatchDelegate? matchReview,
         Func<PaperbunkrDbContext> createDbContext,
         CancellationToken cancellationToken = default,
         Action<ScrapePhase, int, int, Issue, string>? onProgress = null,
@@ -129,7 +175,7 @@ public sealed class ScrapeOrchestrator
     {
         var outcomes = new List<ScrapeBookOutcome>();
 
-        bool twoPhaseAutoChoose = isInteractive && _settings.AutoChooseTopMatch && interactiveReview is not null;
+        bool twoPhaseAutoChoose = isInteractive && _settings.AutoChooseTopMatch && matchReview is not null;
         var deferred = new List<Issue>();
 
         var seriesChoice = new Dictionary<(ComicProvider Provider, int SeriesId, ComicFormatKind Format, string FileTitle), ComicVineVolumeSearchResult>();
@@ -138,6 +184,7 @@ public sealed class ScrapeOrchestrator
         foreach (Issue issue in books)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            await WaitWhilePausedAsync(cancellationToken).ConfigureAwait(false);
 
             if (index > 0 && (ScrapeDelayOverride is not null || _settings.Speed == ScrapeSpeed.Careful))
             {
@@ -152,6 +199,7 @@ public sealed class ScrapeOrchestrator
             if (deferredThisBook)
             {
                 deferred.Add(issue);
+                BookDeferred?.Invoke(issue.Id);
             }
         }
 
@@ -161,6 +209,7 @@ public sealed class ScrapeOrchestrator
             foreach (Issue issue in deferred)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                await WaitWhilePausedAsync(cancellationToken).ConfigureAwait(false);
                 reviewIndex++;
                 await ProcessBookAsync(issue, deferred.Count, reviewIndex, ScrapePhase.Reviewing).ConfigureAwait(false);
             }
@@ -178,6 +227,7 @@ public sealed class ScrapeOrchestrator
             CurrentBookLabel = bookLabel;
 
             ComicFormatKind bookFormat = ComicFormatHints.Detect(issue.EffectiveFormat(), issue.FilePath);
+            CurrentBookFormat = bookFormat;
             int? scoringYear = effectiveYear ?? ComicFormatHints.YearHint(issue.Series?.Name, issue.FilePath);
 
             string? designation = ComicFormatHints.IssueDesignation(issue.FilePath);
@@ -185,8 +235,12 @@ public sealed class ScrapeOrchestrator
 
             onProgress?.Invoke(phase, total, bookIndex, issue, bookLabel);
 
-            void Record(ScrapeOutcomeKind kind, string? reason = null) =>
-                outcomes.Add(new ScrapeBookOutcome(issue.Id, bookLabel, kind, reason));
+            void Record(ScrapeOutcomeKind kind, string? reason = null)
+            {
+                var outcome = new ScrapeBookOutcome(issue.Id, bookLabel, kind, reason);
+                outcomes.Add(outcome);
+                OutcomeRecorded?.Invoke(outcome);
+            }
 
             if (issue.ScrapePermanentlySkipped)
             {
@@ -222,10 +276,16 @@ public sealed class ScrapeOrchestrator
             bool searchFailed = false;
             string? searchFailureReason = null;
 
-            async Task<IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)>> SearchAndRank(string query, CancellationToken ct)
+            async Task<RankedSearch> SearchAndRank(string query, CancellationToken ct, BookFacts? overrides = null)
             {
                 searchFailed = false;
                 searchFailureReason = null;
+                string? scoredNumber = overrides?.Number is { Length: > 0 } fixedNumber ? fixedNumber : effectiveNumber;
+                string scoredLabel = BookLabel(issue, scoredNumber);
+                int? queryYear = overrides?.Year
+                    ?? (string.Equals(query, seriesName, StringComparison.Ordinal)
+                        ? scoringYear
+                        : ComicFormatHints.YearHint(query, null) ?? scoringYear);
                 IReadOnlyList<ComicVineVolumeSearchResult> found;
                 try
                 {
@@ -250,7 +310,7 @@ public sealed class ScrapeOrchestrator
                 {
                     searchFailed = true;
                     searchFailureReason = ex.Message;
-                    return Array.Empty<(ComicVineVolumeSearchResult, double)>();
+                    return RankedSearch.Empty(scoredLabel, queryYear, scoredNumber);
                 }
 
                 if (designation is not null)
@@ -266,12 +326,12 @@ public sealed class ScrapeOrchestrator
                     }
                 }
 
-                if (!string.IsNullOrWhiteSpace(effectiveNumber) && _comicVine is IScrapeIssueFirstSearch byIssue)
+                if (!string.IsNullOrWhiteSpace(scoredNumber) && _comicVine is IScrapeIssueFirstSearch byIssue)
                 {
                     try
                     {
                         string issueQuery = StripIgnoredSearchTerms(ComicFormatHints.CleanQuery(query));
-                        var throughIssue = await byIssue.FindSeriesByIssueAsync(issueQuery, effectiveNumber, scoringYear, ct).ConfigureAwait(false);
+                        var throughIssue = await byIssue.FindSeriesByIssueAsync(issueQuery, scoredNumber, queryYear, ct).ConfigureAwait(false);
                         var known = found.Select(f => f.Id).ToHashSet();
                         found = found.Concat(throughIssue.Where(t => known.Add(t.Id))).ToList();
                     }
@@ -282,17 +342,26 @@ public sealed class ScrapeOrchestrator
 
                 found = ApplyAdvancedFilters(found);
                 var scored = found
-                    .Select(c => (Volume: c, Score: MatchScoreCalculator.Compute(
+                    .Select(c => new ScoredVolume(c, MatchScoreCalculator.Explain(
                         designation is null ? ComicFormatHints.CleanQuery(seriesName) : $"{ComicFormatHints.CleanQuery(seriesName)} {designation}",
                         issue.EffectiveFormat(),
-                        effectiveNumber,
-                        scoringYear,
+                        scoredNumber,
+                        queryYear,
                         c,
                         _matchMemory.WasChosen(searchKey, c.Id),
-                        DateTime.UtcNow.Year) + ComicFormatHints.Agreement(bookFormat, c.Name)))
-                    .OrderByDescending(c => c.Score);
+                        DateTime.UtcNow.Year).With(ComicFormatHints.AgreementReason(bookFormat, c.Name))))
+                    .OrderByDescending(c => c.Score)
+                    .ToList();
 
-                return (_settings.MaxSearchResults is int max && max > 0 ? scored.Take(max) : scored).ToList();
+                if (_settings.MaxSearchResults is not int max || max <= 0 || scored.Count <= max)
+                {
+                    return new RankedSearch(scored, scoredLabel, queryYear, scoredNumber);
+                }
+
+                string wantedTitle = ComicFormatHints.CleanQuery(query);
+                return new RankedSearch(scored.Take(max)
+                    .Concat(scored.Skip(max).Where(c => Metadata.TitleNormalizer.NamesMatch(c.Volume.Name, wantedTitle)))
+                    .ToList(), scoredLabel, queryYear, scoredNumber);
             }
 
             if (seriesChoice.TryGetValue((Provider, issue.SeriesId, bookFormat, fileTitleKey), out var sameSeries))
@@ -307,13 +376,15 @@ public sealed class ScrapeOrchestrator
 
             while (true)
             {
+                MatchChoice? choice = null;
                 ComicVineVolumeSearchResult? chosen;
                 if (phase == ScrapePhase.Reviewing)
                 {
                     var ranked = await SearchAndRank(seriesName, cancellationToken).ConfigureAwait(false);
                     try
                     {
-                        chosen = await interactiveReview!(bookLabel, seriesName, ranked, SearchAndRank, cancellationToken).ConfigureAwait(false);
+                        choice = await matchReview!(bookLabel, seriesName, ranked, SearchAndRank, cancellationToken).ConfigureAwait(false);
+                        chosen = choice?.Volume;
                     }
                     catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                     {
@@ -344,11 +415,12 @@ public sealed class ScrapeOrchestrator
                             return true;
                         }
 
-                        if (isInteractive && interactiveReview is not null)
+                        if (isInteractive && matchReview is not null)
                         {
                             try
                             {
-                                chosen = await interactiveReview(bookLabel, seriesName, ranked, SearchAndRank, cancellationToken).ConfigureAwait(false);
+                                choice = await matchReview(bookLabel, seriesName, ranked, SearchAndRank, cancellationToken).ConfigureAwait(false);
+                                chosen = choice?.Volume;
                             }
                             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                             {
@@ -379,11 +451,12 @@ public sealed class ScrapeOrchestrator
                         {
                             return true;
                         }
-                        else if (isInteractive && interactiveReview is not null)
+                        else if (isInteractive && matchReview is not null)
                         {
                             try
                             {
-                                chosen = await interactiveReview(bookLabel, seriesName, ranked, SearchAndRank, cancellationToken).ConfigureAwait(false);
+                                choice = await matchReview(bookLabel, seriesName, ranked, SearchAndRank, cancellationToken).ConfigureAwait(false);
+                                chosen = choice?.Volume;
                             }
                             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                             {
@@ -398,12 +471,13 @@ public sealed class ScrapeOrchestrator
                         }
                     }
                 }
-                else if (isInteractive && interactiveReview is not null)
+                else if (isInteractive && matchReview is not null)
                 {
                     var ranked = await SearchAndRank(seriesName, cancellationToken).ConfigureAwait(false);
                     try
                     {
-                        chosen = await interactiveReview(bookLabel, seriesName, ranked, SearchAndRank, cancellationToken).ConfigureAwait(false);
+                        choice = await matchReview(bookLabel, seriesName, ranked, SearchAndRank, cancellationToken).ConfigureAwait(false);
+                                chosen = choice?.Volume;
                     }
                     catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                     {
@@ -431,6 +505,21 @@ public sealed class ScrapeOrchestrator
 
                 _matchMemory.RecordChoice(searchKey, chosen.Id);
                 seriesChoice[(Provider, issue.SeriesId, bookFormat, fileTitleKey)] = chosen;
+
+                if (choice?.CorrectedFacts is { } corrected)
+                {
+                    await SaveCorrectedFactsAsync(issue.Id, corrected, createDbContext, cancellationToken).ConfigureAwait(false);
+                    effectiveNumber = corrected.Number is { Length: > 0 } correctedNumber ? correctedNumber : effectiveNumber;
+                    CurrentBookNumber = effectiveNumber;
+                }
+
+                if (choice?.Issue is { } pickedIssue)
+                {
+                    ComicVineIssueDetails? pickedDetails = await SafeGetIssueDetailsAsync(pickedIssue.Id, cancellationToken).ConfigureAwait(false);
+                    await ApplyVolumeAndIssueAsync(issue, chosen, pickedDetails, createDbContext, cancellationToken).ConfigureAwait(false);
+                    Record(ScrapeOutcomeKind.Applied, $"Matched \"{chosen.Name}\" #{pickedIssue.IssueNumber}");
+                    return false;
+                }
 
                 bool showIssueDialog = isInteractive && !_settings.AutoChooseTopMatch
                     && _settings.ConfirmIssueMatch && interactiveIssueReview is not null;
@@ -484,7 +573,7 @@ public sealed class ScrapeOrchestrator
         }
     }
 
-    private async Task<bool> PassesCoverHashGateAsync(int issueId, string? bookNumber, IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)> ranked, CancellationToken cancellationToken)
+    private async Task<bool> PassesCoverHashGateAsync(int issueId, string? bookNumber, IReadOnlyList<ScoredVolume> ranked, CancellationToken cancellationToken)
     {
         double? runnerUp = null;
         if (IsFirstIssueOrUnnumbered(bookNumber) && ranked.Count >= 2)
@@ -553,7 +642,7 @@ public sealed class ScrapeOrchestrator
         }
     }
 
-    private async Task<ComicVineVolumeSearchResult?> TryCoverTieBreakAsync(int issueId, string? bookNumber, IReadOnlyList<(ComicVineVolumeSearchResult Volume, double Score)> ranked, CancellationToken cancellationToken)
+    private async Task<ComicVineVolumeSearchResult?> TryCoverTieBreakAsync(int issueId, string? bookNumber, IReadOnlyList<ScoredVolume> ranked, CancellationToken cancellationToken)
     {
         if (Provider != ComicProvider.Metron || _getCoverPath is null || string.IsNullOrWhiteSpace(bookNumber) || ranked.Count < 2
             || MetronCoverHash.FromFile(_getCoverPath(issueId)) is not ulong local)
@@ -869,11 +958,16 @@ public sealed class ScrapeOrchestrator
             if (placement.Moved)
             {
                 bool isNew = placement.Target.Id == 0;
-                changes.Insert(0, new ScrapeFieldChange("Moved to series", placement.PreviousSeriesName ?? "—", placement.Target.Name + (isNew ? " (new series)" : string.Empty), true));
+                changes.Insert(0, new ScrapeFieldChange(ScrapeProposal.MovedToSeriesField, placement.PreviousSeriesName ?? "—", placement.Target.Name + (isNew ? " (new series)" : string.Empty), true));
             }
 
             _proposals.Add(new ScrapeProposal(issue.Id, CurrentBookLabel ?? $"#{issue.Number}", Provider, volume, details, changes));
             return;
+        }
+
+        if (_excludedFields is { Count: > 0 } excludedHere)
+        {
+            ScrapeProposal.Revert(context, excludedHere);
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -1077,7 +1171,7 @@ public sealed class ScrapeOrchestrator
     private ComicVineIssueSummary? KnownIssueFor(int volumeId, string? bookNumber) =>
         _volumeIssueMemo.TryGetValue(volumeId, out var known) ? FindByNumber(known.Values.ToList(), bookNumber) : null;
 
-    private static ComicVineIssueSummary? FindByNumber(IReadOnlyList<ComicVineIssueSummary> summaries, string? bookNumber)
+    public static ComicVineIssueSummary? FindByNumber(IReadOnlyList<ComicVineIssueSummary> summaries, string? bookNumber)
     {
         if (string.IsNullOrWhiteSpace(bookNumber))
         {
@@ -1174,6 +1268,50 @@ public sealed class ScrapeOrchestrator
         }
     }
 
+    public async Task<double?> CoverSimilarityAsync(int issueId, ComicVineIssueSummary? issue, string? fallbackImageUrl, CancellationToken cancellationToken = default)
+    {
+        string? localPath = _getCoverPath?.Invoke(issueId);
+        if (string.IsNullOrWhiteSpace(localPath))
+        {
+            return null;
+        }
+
+        if (MetronCoverHash.Parse(issue?.CoverHash) is ulong published && MetronCoverHash.FromFile(localPath) is ulong localPublished)
+        {
+            return 1.0 - MetronCoverHash.Distance(localPublished, published) / 64.0;
+        }
+
+        if (CoverPerceptualHash.HashFromFile(localPath) is not ulong localHash)
+        {
+            return null;
+        }
+
+        ulong? remote = await HashRemoteCoverAsync(issue?.ImageUrl ?? fallbackImageUrl, cancellationToken).ConfigureAwait(false);
+        return remote is ulong remoteHash ? CoverPerceptualHash.Similarity(localHash, remoteHash) : null;
+    }
+
+    private static async Task SaveCorrectedFactsAsync(int issueId, BookFacts facts, Func<PaperbunkrDbContext> createDbContext, CancellationToken cancellationToken)
+    {
+        using PaperbunkrDbContext context = createDbContext();
+        Issue? stored = await context.Issues.FirstOrDefaultAsync(i => i.Id == issueId, cancellationToken).ConfigureAwait(false);
+        if (stored is null)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(facts.Number))
+        {
+            stored.Number = facts.Number.Trim();
+        }
+
+        if (facts.Year is int year)
+        {
+            stored.Year = year;
+        }
+
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private bool ShouldWrite(ScrapeField field, bool hasCurrentValue, bool hasNewValue)
     {
         if (!_settings.EnabledScrapeFields.Contains(field))
@@ -1217,8 +1355,15 @@ public sealed class ScrapeOrchestrator
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        string? number = issue.Number ?? BestProposedValue(proposals, MetadataProposalField.Number);
-        string? yearText = issue.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? BestProposedValue(proposals, MetadataProposalField.Year);
+        var fromName = string.IsNullOrWhiteSpace(issue.FilePath) ? null : cYo.Projects.ComicRack.Engine.ComicNameInfo.FromFilePath(issue.FilePath);
+        string? nameNumber = string.IsNullOrWhiteSpace(fromName?.Number) ? null : fromName.Number;
+        string? nameYear = fromName is { Year: > 0 } ? fromName.Year.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        proposals.RemoveAll(p => p.Source == MetadataProposalSource.FilenameParser
+            && (p.Field == MetadataProposalField.Number ? nameNumber : nameYear) is { } current
+            && !string.Equals(p.ProposedValue, current, StringComparison.OrdinalIgnoreCase));
+
+        string? number = issue.Number ?? BestProposedValue(proposals, MetadataProposalField.Number) ?? nameNumber;
+        string? yearText = issue.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? BestProposedValue(proposals, MetadataProposalField.Year) ?? nameYear;
         int? year = yearText is not null && int.TryParse(yearText, out int parsedYear) ? parsedYear : null;
 
         return (number, year);

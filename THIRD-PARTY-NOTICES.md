@@ -20,7 +20,6 @@ end; the other licenses are linked to their official text.
   packages, and **Roslyn C# scripting**: copyright © .NET Foundation and Contributors.
 - **SkiaSharp** and **HarfBuzzSharp**: copyright © .NET Foundation and Contributors.
 - **Svg.Skia**: copyright © Wiesław Šoltés.
-- **ScottPlot**: copyright © Scott Harden / Harden Technologies, LLC.
 - **NetSparkle** (NetSparkleUpdater): copyright © the NetSparkle contributors.
 - **SharpCompress**: copyright © Adam Hathcock.
 - **SharpZipLib**: copyright © SharpZipLib Contributors.
@@ -122,6 +121,8 @@ fonts in `Assets/Fonts` ship alongside them.
 - **Inter** (through Avalonia.Fonts.Inter): copyright © The Inter Project Authors.
 - **Bebas Neue**: copyright © 2010 Dharma Type.
 - **Source Serif 4**: copyright © 2014 The Source Serif 4 Project Authors.
+- **Anton**: copyright © 2020 The Anton Project Authors.
+- **Instrument Sans**: copyright © 2022 The Instrument Sans Project Authors.
 - **Font Awesome Free** (through Optris.Icons.Avalonia): copyright © Fonticons, Inc. Its icons are
   under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), its font files under the SIL Open
   Font License 1.1.

@@ -2,7 +2,7 @@
 # usage: py -I edits.py [--extract]
 import json, os, sys, subprocess, hashlib, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = r'C:\Users\DeeDee\Videos\Paperbunkr Clips'
+SRC = os.path.expanduser(r'~\Videos\Paperbunkr Clips')
 FPS = 30
 
 # crop to the app area: 1366x720 recordings lose the Windows title bar, 1092x614 lose the letterbox

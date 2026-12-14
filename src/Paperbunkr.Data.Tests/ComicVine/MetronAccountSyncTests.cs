@@ -286,22 +286,24 @@ public sealed class MetronAccountSyncTests : IDisposable
     }
 
     [Fact]
-    public async Task PullList_ARemovalMadeOnMetron_NeitherUnfollowsHere_NorIsPushedBack()
+    public async Task PullList_ARemovalMadeOnMetron_UnfollowsHere_KeepsWants_AndIsNotPushedBack()
     {
         Enable(s => s.MetronSyncPullList = true);
         Follow(100);
         await Sync().RunAsync(CancellationToken.None);
         _account.PullList.Clear();
 
-        await Sync().RunAsync(CancellationToken.None);
+        var report = await Sync().RunAsync(CancellationToken.None);
         _account.Calls.Clear();
         await Sync().RunAsync(CancellationToken.None);
 
         Assert.Empty(_account.PullList);
         Assert.Equal(new[] { "pull:list" }, _account.Calls);
+        Assert.Single(report.UnfollowedRemotely);
+        Assert.Contains("unfollowed after leaving the pull list on Metron", report.Summary);
         using var context = Db();
-        Assert.True(context.WatchedSeries.Single().WatchFutureReleases);
-        Assert.Equal(MetronSyncState.RemovedRemotely, context.MetronSyncLinks.Single().State);
+        Assert.False(context.WatchedSeries.Single().WatchFutureReleases);
+        Assert.Empty(context.MetronSyncLinks);
     }
 
     [Fact]

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="64"
+             x:Class="Paperbunkr.App.Views.Home.HomeHeader"
+             x:DataType="vm:HomeScreenViewModel">
+
+    <Border Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,8">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" MinHeight="48">
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <TextBlock Classes="pbTextHero" Text="{Binding Greeting}" Foreground="{Binding GreetingBrush}"
+                           AutomationProperties.AutomationId="HomeGreeting" />
+                <fi:SymbolIcon Symbol="{Binding SeasonIcon}" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center"
+                               Foreground="{Binding GreetingBrush}" IsVisible="{Binding HasSeason}"
+                               ToolTip.Tip="{Binding SeasonLabel}" AutomationProperties.AutomationId="HomeSeasonIcon" />
+            </StackPanel>
+
+            <TextBlock x:Name="SublineText" Grid.Column="1" Classes="pbTextMeta" Text="{Binding Subline}" VerticalAlignment="Center"
+                       Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis"
+                       AutomationProperties.AutomationId="HomeSubline" />
+
+            <Button Grid.Column="2" Classes="iconButton" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
+                    ToolTip.Tip="Refresh library (F5)" AutomationProperties.Name="Refresh library" AutomationProperties.AutomationId="HomeRefreshButton">
+                <fi:SymbolIcon Symbol="ArrowClockwise" FontSize="{StaticResource PbIconSizeSm}" />
+            </Button>
+
+            <Button x:Name="CustomizeButton" Grid.Column="3" Classes="secondary" Command="{Binding OpenCustomizeCommand}" VerticalAlignment="Center"
+                    ToolTip.Tip="Customise Home (C)" AutomationProperties.AutomationId="HomeCustomizeButton" AutomationProperties.Name="Customise Home">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <fi:SymbolIcon Symbol="Options" FontSize="{StaticResource PbIconSizeXs}" />
+                    <TextBlock x:Name="CustomizeLabel" Text="Customise" />
+                </StackPanel>
+            </Button>
+
+            <TextBox x:Name="SearchBox" Grid.Column="4" Classes="searchBox" Width="260" VerticalAlignment="Center"
+                     Text="{Binding SearchQuery}" PlaceholderText="Search for a comic series..."
+                     AutomationProperties.AutomationId="HomeSearchBox" AutomationProperties.Name="Search the library">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="5" Classes="primary" Content="Search" Command="{Binding SearchCommand}" VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="HomeSearchButton" />
+            <Button Grid.Column="6" Classes="iconButton" Command="{Binding OpenHelpCommand}" VerticalAlignment="Center"
+                    ToolTip.Tip="Keyboard shortcuts" AutomationProperties.Name="Keyboard shortcuts" AutomationProperties.AutomationId="HomeHelpButton">
+                <fi:SymbolIcon Symbol="Keyboard" FontSize="{StaticResource PbIconSizeSm}" />
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

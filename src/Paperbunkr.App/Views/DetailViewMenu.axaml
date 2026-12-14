@@ -1,0 +1,59 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:entities="using:Paperbunkr.Data.Entities"
+             x:Class="Paperbunkr.App.Views.DetailViewMenu"
+             x:DataType="vm:DetailTabsViewModel"
+             x:Name="Root">
+
+    <UserControl.Styles>
+        <Style Selector="Button.menuRow">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="4">
+        <StackPanel Spacing="4" IsVisible="{Binding ShowIssuesTab}">
+            <TextBlock Classes="pbTextOverline" Text="VIEW" />
+            <Border Classes="segGroup" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="segItem" Classes.active="{Binding IsPosterView}" Content="Poster"
+                            Command="{Binding SetIssueViewModeCommand}" CommandParameter="{x:Static entities:DetailIssueViewMode.Poster}" />
+                    <Button Classes="segItem" Classes.active="{Binding IsListView}" Content="List"
+                            Command="{Binding SetIssueViewModeCommand}" CommandParameter="{x:Static entities:DetailIssueViewMode.List}" />
+                    <Button Classes="segItem" Classes.active="{Binding IsCardView}" Content="Card"
+                            Command="{Binding SetIssueViewModeCommand}" CommandParameter="{x:Static entities:DetailIssueViewMode.Card}" />
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="pbTextOverline" Text="COVER SIZE" Margin="0,8,0,0" />
+            <Border Classes="segGroup" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="segItem" Classes.active="{Binding IsPosterSmall}" Content="Small" Command="{Binding SetPosterScaleCommand}" CommandParameter="small" />
+                    <Button Classes="segItem" Classes.active="{Binding IsPosterMedium}" Content="Medium" Command="{Binding SetPosterScaleCommand}" CommandParameter="medium" />
+                    <Button Classes="segItem" Classes.active="{Binding IsPosterLarge}" Content="Large" Command="{Binding SetPosterScaleCommand}" CommandParameter="large" />
+                </StackPanel>
+            </Border>
+            <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,8" />
+        </StackPanel>
+
+        <TextBlock Classes="pbTextOverline" Text="SAVED LAYOUTS" />
+        <ItemsControl ItemsSource="{Binding ListLayouts.Layouts}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ListLayoutRow">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                        <Button Classes="menuRow" Content="{Binding Name}"
+                                Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).ListLayouts.ApplyLayoutCommand}"
+                                CommandParameter="{Binding Id}" ToolTip.Tip="Use this layout for this series" />
+                        <Button Grid.Column="1" Classes="ghost sm" Content="All series"
+                                Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).ListLayouts.SetAsDefaultCommand}"
+                                CommandParameter="{Binding Id}" ToolTip.Tip="Make this the default for every series" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="menuRow" Content="Save list layout…" Command="{Binding ListLayouts.SaveLayoutAsCommand}" AutomationProperties.AutomationId="DetailSaveLayout" />
+        <Button Classes="menuRow" Content="Edit layouts…" Command="{Binding ListLayouts.ShowEditLayoutsCommand}" />
+        <Button Classes="menuRow" Content="List options…" Command="{Binding ListLayouts.ShowListOptionsCommand}" AutomationProperties.AutomationId="DetailListOptions" />
+        <Button Classes="menuRow" Content="Back to the default layout" Command="{Binding ListLayouts.ResetToDefaultCommand}" />
+    </StackPanel>
+</UserControl>

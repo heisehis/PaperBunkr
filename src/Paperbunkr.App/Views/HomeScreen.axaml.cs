@@ -1,15 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Controls.Templates;
 using Avalonia.VisualTree;
-using Paperbunkr.App.ViewModels;
-using Paperbunkr.App.Views.Home;
-using System.Collections.Generic;
+using Paperbunkr.App.Controls;
 using Paperbunkr.App.Services.Input;
+using Paperbunkr.App.ViewModels;
+using Paperbunkr.App.ViewModels.Home;
+using Paperbunkr.App.Views.Home;
 
 namespace Paperbunkr.App.Views;
 
@@ -18,7 +19,6 @@ public partial class HomeScreen : UserControl
     private HomeScreenViewModel? _viewModel;
     private bool _firstReadyEffectsStarted;
     private readonly FocusReclaimer _focus;
-    private bool _pausedByFocus;
     private readonly AttachedInputRegistration _screenInput;
 
     public IInputService InputService
@@ -40,52 +40,59 @@ public partial class HomeScreen : UserControl
 
         _focus = new FocusReclaimer(this, () => _viewModel is { Sections.Count: > 0 }, FocusDefault);
         KeyDown += OnHomeKeyDown;
+        AddHandler(PointerMovedEvent, OnPointerMovedForMap, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         _screenInput = ScreenInput.Attach(this, InputScope.Home, new Dictionary<string, Func<bool>>
         {
             [InputActionIds.FocusSearch] = () => ScreenInput.FocusTextBox(this, "HomeSearchBox"),
             [InputActionIds.Refresh] = () => _viewModel is { } vm && vm.RefreshCommand.CanExecute(null) && ScreenInput.Deferred(() => vm.RefreshCommand.Execute(null)),
-
-            [InputActionIds.TabNext] = () => _viewModel is { } vm && ScreenInput.Deferred(() => vm.NextSpotlightCommand.Execute(null)),
-            [InputActionIds.TabPrevious] = () => _viewModel is { } vm && ScreenInput.Deferred(() => vm.PreviousSpotlightCommand.Execute(null)),
+            [InputActionIds.TabNext] = () => _viewModel is { HasPicks: true } vm && ScreenInput.Deferred(() => vm.NextPickCommand.Execute(null)),
+            [InputActionIds.TabPrevious] = () => _viewModel is { HasPicks: true } vm && ScreenInput.Deferred(() => vm.PreviousPickCommand.Execute(null)),
+            [InputActionIds.HomeCommandBox] = () => _viewModel is { } vm && ScreenInput.Deferred(() => vm.OpenCommandBoxCommand.Execute(null)),
+            [InputActionIds.HomeNotToday] = () => _viewModel is { SelectedPick: not null } vm && ScreenInput.Deferred(() => vm.SkipPickCommand.Execute(null)),
+            [InputActionIds.HomeOpenDetails] = () => _viewModel is { SelectedPick: not null } vm && ScreenInput.Deferred(() => vm.OpenPickDetailsCommand.Execute(null)),
+            [InputActionIds.HomeCustomize] = () => _viewModel is { } vm && ScreenInput.Deferred(() => vm.OpenCustomizeCommand.Execute(null)),
+            [InputActionIds.HomeHelp] = () => _viewModel is { } vm && ScreenInput.Deferred(() => vm.OpenHelpCommand.Execute(null)),
+            [InputActionIds.CloseCurrentView] = CloseTopLayer,
         });
-        AddHandler(GotFocusEvent, OnHomeGotFocus, Avalonia.Interactivity.RoutingStrategies.Bubble);
 
         DataContextChanged += (_, _) =>
         {
             SubscribeToContentResets(_viewModel, subscribe: false);
-            if (_viewModel is not null)
-            {
-                _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            }
-
             _viewModel = DataContext as HomeScreenViewModel;
             SubscribeToContentResets(_viewModel, subscribe: true);
-            if (_viewModel is not null)
-            {
-                _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-            }
-
+            ContextMenuHost.SetProvider(this, _viewModel is null ? null : new HomeContextMenuProvider(_viewModel));
             LayoutHost.RefreshBindings();
             TryStartFirstReadyEffects();
         };
         AttachedToVisualTree += (_, _) =>
         {
-            _viewModel?.SetOnScreen(IsVisible);
             TryStartFirstReadyEffects();
             _focus.Reclaim();
         };
-        DetachedFromVisualTree += (_, _) => _viewModel?.SetOnScreen(false);
         PropertyChanged += (_, e) =>
         {
-            if (e.Property == IsVisibleProperty && this.IsAttachedToVisualTree())
+            if (e.Property == IsVisibleProperty && this.IsAttachedToVisualTree() && IsVisible)
             {
-                _viewModel?.SetOnScreen(IsVisible);
-                if (IsVisible)
-                {
-                    _focus.Reclaim();
-                }
+                _focus.Reclaim();
             }
         };
+    }
+
+    private bool CloseTopLayer()
+    {
+        if (_viewModel is { IsCustomizeOpen: true } customize)
+        {
+            customize.CloseCustomizeCommand.Execute(null);
+            return true;
+        }
+
+        if (_viewModel is { IsHelpOpen: true } help)
+        {
+            help.CloseHelpCommand.Execute(null);
+            return true;
+        }
+
+        return false;
     }
 
     private void SubscribeToContentResets(HomeScreenViewModel? vm, bool subscribe)
@@ -96,7 +103,7 @@ public partial class HomeScreen : UserControl
         }
 
         foreach (INotifyCollectionChanged collection in new INotifyCollectionChanged[]
-                 { vm.Sections, vm.ContinueReading, vm.RecentlyAdded, vm.BecauseYouRead, vm.Collections, vm.SpotlightPanels })
+                 { vm.Sections, vm.ContinueReading, vm.ArrivalDays, vm.BecauseYouRead, vm.Collections, vm.Picks })
         {
             if (subscribe)
             {
@@ -115,89 +122,44 @@ public partial class HomeScreen : UserControl
         LayoutHost.RefreshBindings();
     }
 
-    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnPointerMovedForMap(object? sender, PointerEventArgs e)
     {
-        if (e.PropertyName is nameof(HomeScreenViewModel.Greeting) or nameof(HomeScreenViewModel.AllSectionsHidden))
+        if (_viewModel is not { IsCustomizeOpen: true } vm)
         {
-            LayoutHost.RefreshBindings();
+            return;
         }
+
+        string? key = null;
+        for (Visual? v = e.Source as Visual; v is not null; v = v.GetVisualParent())
+        {
+            if (v is Border { Tag: string tag } border && border.Classes.Contains("customizeRow"))
+            {
+                key = tag;
+                break;
+            }
+        }
+
+        vm.Customize.Highlight(key);
     }
 
     private void OnHomeKeyDown(object? sender, KeyEventArgs e)
     {
-        if (!e.Handled && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Up or Key.Down
-            && e.Source is Visual source && SpotlightRootOf(source) is { } spotlight
-            && TopLevel.GetTopLevel(this) is { } top && spotlight.TranslatePoint(default, top) is { } origin)
-        {
-            var options = new FindNextElementOptions { ExclusionRect = new Rect(origin, spotlight.Bounds.Size), SearchRoot = this, IgnoreOcclusivity = true };
-            var direction = e.Key == Key.Up ? NavigationDirection.Up : NavigationDirection.Down;
-            if (top.FocusManager?.FindNextElement(direction, options) is Control next && next.GetSelfAndVisualAncestors().Any(a => ReferenceEquals(a, this)))
-            {
-                next.Focus(NavigationMethod.Directional);
-                FocusReclaimer.BringIntoViewWithRing(next);
-                e.Handled = true;
-                return;
-            }
-        }
-
         e.Handled = FocusReclaimer.TryMoveDirectionally(this, e);
-    }
-
-    private void OnHomeGotFocus(object? sender, FocusChangedEventArgs e)
-    {
-        var spotlight = e.NewFocusedElement is Visual now ? SpotlightRootOf(now) : null;
-        if (spotlight is not null)
-        {
-            if (!_pausedByFocus)
-            {
-                _pausedByFocus = true;
-                _viewModel?.PauseSpotlightRotation();
-            }
-
-            bool cameFromOutside = e.OldFocusedElement is not Visual old || !ReferenceEquals(SpotlightRootOf(old), spotlight);
-            if (e.NavigationMethod == NavigationMethod.Directional && cameFromOutside
-                && OpenSpotlightPanel(spotlight) is { } open && !ReferenceEquals(open, e.NewFocusedElement))
-            {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => open.Focus(NavigationMethod.Directional), Avalonia.Threading.DispatcherPriority.Input);
-            }
-        }
-        else if (_pausedByFocus)
-        {
-            _pausedByFocus = false;
-            _viewModel?.ResumeSpotlightRotation();
-        }
-    }
-
-    private static Control? SpotlightRootOf(Visual from)
-    {
-        for (Visual? v = from; v is not null; v = v.GetVisualParent())
-        {
-            if (v is Avalonia.Controls.Presenters.ContentPresenter { Content: ViewModels.Home.HomeSectionViewModel } container)
-            {
-                return container.GetVisualDescendants().OfType<Controls.AccordionPanel>().Any() ? container : null;
-            }
-        }
-
-        return null;
     }
 
     private IEnumerable<Visual> SectionDescendants() =>
         this.GetVisualDescendants()
             .OfType<Avalonia.Controls.Presenters.ContentPresenter>()
-            .Where(p => p.Content is ViewModels.Home.HomeSectionViewModel)
+            .Where(p => p.Content is HomeSectionViewModel)
             .SelectMany(p => p.GetVisualDescendants());
-
-    private static Button? OpenSpotlightPanel(Control spotlight) =>
-        spotlight.GetVisualDescendants().OfType<Button>()
-            .FirstOrDefault(b => b.Classes.Contains("spotlightPanel") && b.Classes.Contains("open") && b.IsEffectivelyVisible);
 
     private void FocusDefault()
     {
         var sections = SectionDescendants().ToList();
         var target = sections.OfType<Button>()
-            .FirstOrDefault(b => b.Classes.Contains("spotlightPanel") && b.Classes.Contains("open") && b.IsEffectivelyEnabled && b.IsEffectivelyVisible) as Control
+            .FirstOrDefault(b => b.Classes.Contains("comic") && b.Classes.Contains("open") && b.IsEffectivelyEnabled && b.IsEffectivelyVisible) as Control
             ?? sections.OfType<Control>()
-            .FirstOrDefault(c => c is Button or Border { Focusable: true } && !c.Classes.Contains("spotlightNav") && c.Focusable && c.IsEffectivelyEnabled && c.IsEffectivelyVisible);
+            .FirstOrDefault(c => c is Button or Border { Focusable: true } && c.Focusable && c.IsEffectivelyEnabled && c.IsEffectivelyVisible);
         if (target is not null)
         {
             target.Focus(NavigationMethod.Directional);

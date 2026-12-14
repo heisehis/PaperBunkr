@@ -30,6 +30,7 @@
             <Setter Property="controls:EntranceAnimation.OneShot" Value="True" />
         </Style>
         <Style Selector="Button.card">
+            <Setter Property="ClipToBounds" Value="False" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="0" />
@@ -49,13 +50,16 @@
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
 
+        <Style Selector="Border.posterCover > Grid, Border.panoramaCover > Grid">
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
         <Style Selector="Border.posterCover">
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbSurface3Brush}" />
             <Setter Property="Margin" Value="4,10,4,4" />
         </Style>
         <Style Selector="Button.card:pointerover Border.posterCover">
-            <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbElevationShadow}" />
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
         <Style Selector="Button.card.selected Border.posterCover">
@@ -74,8 +78,114 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.card.selected">
+        <Style Selector="Button.card.previewed Border.posterCover">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Border.stackPeek">
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style Selector="Border.stackPeek.l1, Border.stackPeek.l2">
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PbCoverShadow}" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                    <DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.card:pointerover Border.stackPeek.l1, Button.card:pointerover Border.stackPeek.l2">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.card:pointerover Border.stackPeek.l1">
+            <Setter Property="RenderTransform" Value="rotate(-11deg) translate(-20px, -2px)" />
+        </Style>
+        <Style Selector="Button.card:pointerover Border.stackPeek.l2">
+            <Setter Property="RenderTransform" Value="rotate(11deg) translate(20px, -2px)" />
+        </Style>
+        <Style Selector="Window.motionReduced Button.card:pointerover Border.stackPeek.l1, Window.motionReduced Button.card:pointerover Border.stackPeek.l2">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <Style Selector="Button.peekScrim">
+            <Setter Property="Background" Value="{DynamicResource PbReaderScrimBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.peekScrim:pointerover /template/ ContentPresenter, Button.peekScrim:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbReaderScrimBrush}" />
+        </Style>
+        <Style Selector="Button.card.selected Border.posterCover">
+            <Setter Property="RenderTransform" Value="scale(0.95)" />
+        </Style>
+        <Style Selector="Button.coverRead">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.coverRound">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.coverRead:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
+        </Style>
+        <Style Selector="Button.coverRound:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        </Style>
+        <Style Selector="Border.finishedStamp">
+            <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBadgeTextBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="RenderTransform" Value="rotate(-14deg)" />
+        </Style>
+        <Style Selector="Button.card.selected Border.libRow">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        </Style>
+        <Style Selector="Border.nextTag">
+            <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="Padding" Value="4,1" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="6,0,0,8" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style Selector="Border.nextTag TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
         </Style>
         <Style Selector="Button.card:pointerover Border.posterCover">
             <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
@@ -83,7 +193,7 @@
         <Style Selector="Window.motionReduced Button.card:pointerover Border.posterCover">
             <Setter Property="RenderTransform" Value="none" />
         </Style>
-        <Style Selector="Button.card:focus-within Border.posterCover">
+        <Style Selector="Button.card:focus-visible Border.posterCover">
             <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
             <Setter Property="ClipToBounds" Value="False" />
         </Style>
@@ -149,13 +259,6 @@
         </Style>
 
 
-        <Style Selector="Border.stackPeek">
-            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-        </Style>
         <Style Selector="Border.countPill.done fi|SymbolIcon">
             <Setter Property="Foreground" Value="{DynamicResource PbSuccessBrush}" />
             <Setter Property="FontSize" Value="11" />
@@ -269,9 +372,6 @@
     </UserControl.DataTemplates>
 
     <UserControl.Resources>
-        <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="{DynamicResource PbAccentColor}" Opacity="0.85" />
-        <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="{DynamicResource PbAccentColor}" />
-
         <DataTemplate x:Key="PanoramaGridItemTemplate" x:DataType="models:IssueListRow">
             <Button Classes="card" Margin="0" Width="{Binding PanoramaCellWidth}"
                     KeyDown="OnCardKeyDown" PointerPressed="OnTilePointerPressed"
@@ -826,7 +926,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="PosterGridIssueTemplate" x:DataType="models:IssueListRow">
-            <Button Classes="card" Margin="0"
+            <Button Classes="card" Classes.previewed="{Binding IsPreviewed}" Margin="0"
                     Width="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCardWidth}"
                     KeyDown="OnCardKeyDown" PointerPressed="OnTilePointerPressed" DoubleTapped="OnCardDoubleTapped"
                     GotFocus="OnCardGotFocus">
@@ -917,6 +1017,27 @@
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
+                            <controls:LazyPart IsActive="{Binding #PosterIssueCoverBorder.IsPointerOver}">
+                                <controls:LazyPart.ContentTemplate>
+                                    <DataTemplate x:DataType="models:IssueListRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" VerticalAlignment="Bottom" Margin="8,0,8,12" views:SlideIn.From="0,10">
+                                            <Button Grid.Column="0" Classes="coverRead" Focusable="False"
+                                                    Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).IssueList.OpenIssueCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Read" AutomationProperties.Name="Read">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="12" VerticalAlignment="Center" />
+                                                    <TextBlock Text="Read" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Grid.Column="1" Classes="coverRound" Focusable="False"
+                                                    Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ShowDetailsCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Details" AutomationProperties.Name="Details">
+                                                <fi:SymbolIcon Symbol="Info" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </controls:LazyPart.ContentTemplate>
+                            </controls:LazyPart>
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
                                     <MultiBinding Converter="{x:Static conv:BoolConverters.Or}">
@@ -929,7 +1050,7 @@
                                         <CheckBox Classes="tileSelect" Classes.forceVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasSelection}"
                                                   IsChecked="{Binding IsSelected, Mode=OneWay}"
                                                   Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleIssueSelectionCheckboxCommand}"
-                                                  CommandParameter="{Binding}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" />
+                                                  CommandParameter="{Binding}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" />
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
@@ -985,7 +1106,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="PosterGridSeriesTemplate" x:DataType="models:SeriesCardSample">
-            <Button Classes="card" Margin="0"
+            <Button Classes="card" Classes.previewed="{Binding IsPreviewed}" Classes.selected="{Binding IsSelected}" Margin="0"
                     Width="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCardWidth}"
                     KeyDown="OnCardKeyDown" PointerPressed="OnSeriesTilePointerPressed" DoubleTapped="OnCardDoubleTapped"
                     GotFocus="OnCardGotFocus">
@@ -994,8 +1115,18 @@
                         <controls:LazyPart.ContentTemplate>
                             <DataTemplate x:DataType="models:SeriesCardSample">
                                 <Panel IsHitTestVisible="False">
-                                    <Border Classes="stackPeek" Margin="12,2,12,4" Opacity="0.55" />
-                                    <Border Classes="stackPeek" Margin="8,6,8,4" />
+                                    <Border Classes="stackPeek l1" Margin="4,10,4,4" Background="{Binding CoverBrush}"
+                                            Height="{Binding $parent[views:LibraryScreen].((vm:LibraryScreenViewModel)DataContext).PosterCoverHeight}">
+                                        <Image views:AsyncCoverImage.GridMode="True" Stretch="UniformToFill"
+                                               views:AsyncCoverImage.DecodeWidth="{Binding $parent[Button].Width}"
+                                               views:AsyncCoverImage.SourceId="{Binding ShownFanKeyLeft}" />
+                                    </Border>
+                                    <Border Classes="stackPeek l2" Margin="4,10,4,4" Background="{Binding CoverBrush}"
+                                            Height="{Binding $parent[views:LibraryScreen].((vm:LibraryScreenViewModel)DataContext).PosterCoverHeight}">
+                                        <Image views:AsyncCoverImage.GridMode="True" Stretch="UniformToFill"
+                                               views:AsyncCoverImage.DecodeWidth="{Binding $parent[Button].Width}"
+                                               views:AsyncCoverImage.SourceId="{Binding ShownFanKeyRight}" />
+                                    </Border>
                                 </Panel>
                             </DataTemplate>
                         </controls:LazyPart.ContentTemplate>
@@ -1028,6 +1159,9 @@
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
                             <Border Classes="libScrim" />
+                            <Border Classes="nextTag" IsVisible="{Binding HasNextTag}">
+                                <TextBlock Text="{Binding ContinueReadingNumber, StringFormat='#{0}'}" />
+                            </Border>
                             <views:TileCosmeticsOverlay />
                             <controls:LazyPart>
                                 <controls:LazyPart.IsActive>
@@ -1067,9 +1201,9 @@
                                 </controls:LazyPart.IsActive>
                                 <controls:LazyPart.ContentTemplate>
                                     <DataTemplate x:DataType="models:SeriesCardSample">
-                                        <Border Classes="countPill done" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
-                                                ToolTip.Tip="All read" AutomationProperties.Name="All read">
-                                            <fi:SymbolIcon Symbol="Checkmark" />
+                                        <Border Classes="finishedStamp" ToolTip.Tip="All read" AutomationProperties.Name="All read" views:StampLanding.Enabled="True">
+                                            <TextBlock Text="FINISHED" FontFamily="{DynamicResource PbDisplayFontFamily}" FontSize="15"
+                                                       Foreground="{DynamicResource PbBadgeTextBrush}" />
                                         </Border>
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
@@ -1083,17 +1217,26 @@
                                 </controls:LazyPart.IsActive>
                                 <controls:LazyPart.ContentTemplate>
                                     <DataTemplate x:DataType="models:SeriesCardSample">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <Button Classes="continueReading" Focusable="False" IsVisible="{Binding HasContinueReading}"
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" VerticalAlignment="Bottom" Margin="8,0,8,12"
+                                              views:SlideIn.From="0,10">
+                                            <Button Grid.Column="0" Classes="coverRead" Focusable="False" IsVisible="{Binding HasContinueReading}"
                                                     Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ContinueReadingCommand}"
                                                     CommandParameter="{Binding}" ToolTip.Tip="Read" AutomationProperties.Name="Read">
-                                                <fi:SymbolIcon Symbol="Play" />
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="12" VerticalAlignment="Center" />
+                                                    <TextBlock Text="Read" VerticalAlignment="Center" />
+                                                </StackPanel>
                                             </Button>
-                                            <Button Classes="continueReading" Focusable="False" Padding="0" Click="OnTileMoreClick"
+                                            <Button Grid.Column="1" Classes="coverRound" Focusable="False"
+                                                    Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ShowDetailsCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Details" AutomationProperties.Name="Details">
+                                                <fi:SymbolIcon Symbol="Info" />
+                                            </Button>
+                                            <Button Grid.Column="2" Classes="coverRound" Focusable="False" Click="OnTileMoreClick"
                                                     ToolTip.Tip="More" AutomationProperties.Name="More actions">
                                                 <fi:SymbolIcon Symbol="MoreHorizontal" />
                                             </Button>
-                                        </StackPanel>
+                                        </Grid>
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
@@ -1126,7 +1269,7 @@
                                         <CheckBox Classes="tileSelect" Classes.forceVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasSeriesSelection}"
                                                   IsChecked="{Binding IsSelected, Mode=OneWay}"
                                                   Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleSeriesSelectionCheckboxCommand}"
-                                                  CommandParameter="{Binding}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" />
+                                                  CommandParameter="{Binding}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" />
                                     </DataTemplate>
                                 </controls:LazyPart.ContentTemplate>
                             </controls:LazyPart>
@@ -1181,7 +1324,7 @@
             </Button>
         </DataTemplate>
         <DataTemplate x:Key="CollectionTileTemplate" x:DataType="models:LibraryTile">
-            <Button Classes="card" Margin="0"
+            <Button Classes="card" Classes.selected="{Binding IsSelected}" Margin="0"
                     Width="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).PosterCardWidth}"
                     Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).SelectCollectionMemberCommand}"
                     CommandParameter="{Binding}">
@@ -1194,6 +1337,11 @@
                             <Image x:Name="CollectionTileCoverImage" views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
                             <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
                             <Border Classes="libScrim" />
+                            <CheckBox Classes="tileSelect" Classes.forceVisible="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HasMemberSelection}"
+                                      IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                      Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleMemberSelectionCheckboxCommand}"
+                                      CommandParameter="{Binding}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
+                                      AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
                         </Grid>
                     </Border>
                     <StackPanel Grid.Row="1" Margin="0,8,0,0" Spacing="1" ClipToBounds="True"
@@ -1223,7 +1371,7 @@
 
         <controls:SmoothScrollViewer x:Name="PosterGridScrollViewer" Grid.Row="2" IsVisible="{Binding IsPosterGrid}">
             <Grid RowDefinitions="Auto,*">
-                <views:LibraryContinueStrip Grid.Row="0" IsVisible="{Binding ShowContinueStrip}" />
+                <views:LibraryContinueStrip Grid.Row="0" />
                 <Panel Grid.Row="1" IsVisible="{Binding IsIssueGranularity}">
                     <ItemsControl IsVisible="{Binding !IssueList.IsGrouped}" ItemsSource="{Binding IssueList.Rows}"
                                   controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}"
@@ -1299,7 +1447,7 @@
 
         <controls:SmoothScrollViewer x:Name="PanoramaScrollViewer" Grid.Row="2" IsVisible="{Binding IsPanoramaGrid}">
             <Grid RowDefinitions="Auto,*">
-                <views:LibraryContinueStrip Grid.Row="0" IsVisible="{Binding ShowContinueStrip}" />
+                <views:LibraryContinueStrip Grid.Row="0" />
                 <Panel Grid.Row="1" IsVisible="{Binding IsIssueGranularity}">
                     <ItemsControl IsVisible="{Binding !IssueList.IsGrouped}" ItemsSource="{Binding IssueList.Rows}"
                                   controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}"
@@ -1359,7 +1507,7 @@
 
         <controls:SmoothScrollViewer x:Name="BookshelfScrollViewer" Grid.Row="2" IsVisible="{Binding IsBookshelfView}">
             <Grid RowDefinitions="Auto,*">
-                <views:LibraryContinueStrip Grid.Row="0" IsVisible="{Binding ShowContinueStrip}" />
+                <views:LibraryContinueStrip Grid.Row="0" />
                 <Panel Grid.Row="1" IsVisible="{Binding IsIssueGranularity}">
                     <Grid IsVisible="{Binding !IssueList.IsGrouped}" Margin="24,22,24,40">
                         <views:ShelfBoards />
@@ -1522,7 +1670,7 @@
 
         <controls:SmoothScrollViewer x:Name="TilesScrollViewer" Grid.Row="2" IsVisible="{Binding IsTilesView}">
             <Grid RowDefinitions="Auto,*">
-                <views:LibraryContinueStrip Grid.Row="0" IsVisible="{Binding ShowContinueStrip}" />
+                <views:LibraryContinueStrip Grid.Row="0" />
                 <Panel Grid.Row="1" IsVisible="{Binding IsIssueGranularity}">
                     <ItemsControl IsVisible="{Binding !IssueList.IsGrouped}" ItemsSource="{Binding IssueList.Rows}"
                                   controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}"
@@ -1630,10 +1778,146 @@
         <GridSplitter Grid.Row="2" Grid.Column="1" Width="6" ResizeDirection="Columns"
                       Background="{DynamicResource PbBorderBrush}"
                       IsVisible="{Binding ShowPreviewPanelColumn}" />
-        <Border Grid.Row="2" Grid.Column="2" IsVisible="{Binding ShowPreviewPanelColumn}"
+        <Border Grid.Row="2" Grid.Column="2" IsVisible="{Binding ShowPreviewPanelColumn}" views:SlideIn.From="40,0"
                 BorderThickness="1,0,0,0" BorderBrush="{DynamicResource PbBorderBrush}">
             <views:LibraryPreviewPanel x:Name="PreviewPanel" />
         </Border>
+
+        <Border x:Name="SlimResume" Grid.Row="2" Grid.Column="0" VerticalAlignment="Top" IsVisible="False" views:SlideIn.From="0,-56"
+                Padding="24,8" Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}"
+                BorderThickness="0,0,0,1" Margin="0,0,16,0">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" DataContext="{Binding ContinueHero}" x:DataType="models:SeriesCardSample">
+                <Border Grid.Column="0" Width="28" Height="42" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{Binding CoverBrush}">
+                    <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Classes="pbTextBody" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="pbTextCaption" Text="{Binding ContinueLabel}" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="primary" Content="Continue" VerticalAlignment="Center"
+                        Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ContinueReadingCommand}"
+                        CommandParameter="{Binding}" />
+            </Grid>
+        </Border>
+
+        <Button Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3" Classes="peekScrim" IsVisible="{Binding IsPeeking}" Focusable="False"
+                Command="{Binding ClosePeekCommand}" AutomationProperties.Name="Close the peek">
+            <Border views:SlideIn.From="0,24" Width="360" Height="540" CornerRadius="{DynamicResource PbRadiusLg}" ClipToBounds="True"
+                    Background="{DynamicResource PbSurface3Brush}" BoxShadow="{DynamicResource PbElevationShadow}">
+                <Image views:AsyncCoverImage.SourceId="{Binding PeekCoverKey}" Stretch="Uniform" />
+            </Border>
+        </Button>
+
+        <Border Grid.Row="2" Grid.Column="0" IsVisible="{Binding HasAnySelection}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="24,0,24,24" Padding="12,8" CornerRadius="{DynamicResource PbRadiusLg}" views:SlideIn.From="0,48"
+                Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbControlBorderBrush}" BorderThickness="1"
+                BoxShadow="{DynamicResource PbElevationShadow}">
+            <views:SelectionActionBar />
+        </Border>
+
+        <Panel Grid.Row="2" Grid.Column="0" IsVisible="{Binding !HasAnySelection}" IsHitTestVisible="False">
+        <Border x:Name="KeyHints" IsVisible="False" IsHitTestVisible="False" views:SlideIn.From="0,16"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24,0,24,12" Padding="12,8"
+                CornerRadius="{DynamicResource PbRadiusLg}" Background="{DynamicResource PbSurface3Brush}"
+                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1">
+            <TextBlock Classes="pbTextCaption" Text="Arrows move · Enter open · R read · M mark read · hold Space peek · X select · ? all keys" />
+        </Border>
+        </Panel>
+
+        <controls:OverlayShell Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3" IsOpen="{Binding IsShortcutSheetOpen}"
+                               CloseCommand="{Binding CloseShortcutSheetCommand}">
+            <controls:DialogCard Title="HANDS ON THE KEYS" Subtitle="Change any of them in Preferences, Keyboard shortcuts." Size="Small">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="24" RowSpacing="8">
+                    <Border Grid.Row="0" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="Ctrl K or /" /></Border><TextBlock Grid.Row="0" Grid.Column="1" Classes="pbTextBody" Text="Search and commands" />
+                    <Border Grid.Row="1" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="Arrows" /></Border><TextBlock Grid.Row="1" Grid.Column="1" Classes="pbTextBody" Text="Move between covers" />
+                    <Border Grid.Row="2" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="Enter" /></Border><TextBlock Grid.Row="2" Grid.Column="1" Classes="pbTextBody" Text="Open" />
+                    <Border Grid.Row="3" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="Space (hold)" /></Border><TextBlock Grid.Row="3" Grid.Column="1" Classes="pbTextBody" Text="Peek at the cover" />
+                    <Border Grid.Row="4" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="R" /></Border><TextBlock Grid.Row="4" Grid.Column="1" Classes="pbTextBody" Text="Read" />
+                    <Border Grid.Row="5" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="M" /></Border><TextBlock Grid.Row="5" Grid.Column="1" Classes="pbTextBody" Text="Mark read, with Undo" />
+                    <Border Grid.Row="6" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="X" /></Border><TextBlock Grid.Row="6" Grid.Column="1" Classes="pbTextBody" Text="Select" />
+                    <Border Grid.Row="7" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="G" /></Border><TextBlock Grid.Row="7" Grid.Column="1" Classes="pbTextBody" Text="Surprise me" />
+                    <Border Grid.Row="8" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="S" /></Border><TextBlock Grid.Row="8" Grid.Column="1" Classes="pbTextBody" Text="Hide or show the stage" />
+                    <Border Grid.Row="9" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="D" /></Border><TextBlock Grid.Row="9" Grid.Column="1" Classes="pbTextBody" Text="Bigger or smaller covers" />
+                    <Border Grid.Row="10" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="T" /></Border><TextBlock Grid.Row="10" Grid.Column="1" Classes="pbTextBody" Text="Ink or newsprint theme" />
+                    <Border Grid.Row="11" Classes="keyChip" HorizontalAlignment="Left"><TextBlock Classes="keyChipText" Text="Esc" /></Border><TextBlock Grid.Row="11" Grid.Column="1" Classes="pbTextBody" Text="Back out" />
+                </Grid>
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Done" Command="{Binding CloseShortcutSheetCommand}" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+
+        <controls:OverlayShell Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3" IsOpen="{Binding IsManagingCollections}"
+                               CloseCommand="{Binding CloseManageCollectionsCommand}">
+            <controls:DialogCard Title="Collections" Subtitle="Drag to reorder. Pinned collections come first." Size="Medium">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Grid.Column="0" Text="{Binding NewCollectionName}" PlaceholderText="New collection name"
+                                 AutomationProperties.AutomationId="NewCollectionNameBox">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding CreateCollectionFromDialogCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="1" Classes="primary" Content="Create" Command="{Binding CreateCollectionFromDialogCommand}" />
+                    </Grid>
+                    <TextBlock Classes="pbTextMeta" Text="No collections yet." IsVisible="{Binding !HasCollections}" />
+                    <ItemsControl x:Name="ManageCollectionsList" ItemsSource="{Binding Collections}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:CollectionSummary">
+                                <Border Padding="0,4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource PbBorderBrush}"
+                                        views:CollectionSidebarRowDrag.Owner="{Binding #ManageCollectionsList.((vm:LibraryScreenViewModel)DataContext)}">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                                        <Border Grid.Column="0" Width="16" Background="Transparent" Cursor="SizeAll"
+                                                views:CollectionSidebarRowDrag.Handle="True" ToolTip.Tip="Drag to reorder"
+                                                AutomationProperties.Name="{Binding Name, StringFormat='Drag to reorder {0}'}">
+                                            <fi:SymbolIcon Symbol="ReOrderDotsVertical" FontSize="{StaticResource PbIconSizeXs}"
+                                                           Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
+                                        </Border>
+                                        <Border Grid.Column="1" Width="8" Height="8" CornerRadius="2" VerticalAlignment="Center"
+                                                Background="{Binding AccentColor, Converter={x:Static views:AccentColorToBrushConverter.Instance}}" />
+                                        <TextBlock Grid.Column="2" Classes="pbTextBody" Text="{Binding Name}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="3" Classes="pbTextCaption" Text="{Binding Count}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4">
+                                            <Button Classes="iconButton" ToolTip.Tip="Pin or unpin" AutomationProperties.Name="{Binding Name, StringFormat='Pin or unpin {0}'}"
+                                                    Command="{Binding #ManageCollectionsList.((vm:LibraryScreenViewModel)DataContext).TogglePinCollectionCommand}" CommandParameter="{Binding}">
+                                                <fi:SymbolIcon Symbol="Pin" />
+                                            </Button>
+                                            <Button Classes="iconButton" ToolTip.Tip="Move up" AutomationProperties.Name="{Binding Name, StringFormat='Move {0} up'}"
+                                                    Command="{Binding #ManageCollectionsList.((vm:LibraryScreenViewModel)DataContext).MoveCollectionUpCommand}" CommandParameter="{Binding}">
+                                                <fi:SymbolIcon Symbol="ChevronUp" />
+                                            </Button>
+                                            <Button Classes="iconButton" ToolTip.Tip="Move down" AutomationProperties.Name="{Binding Name, StringFormat='Move {0} down'}"
+                                                    Command="{Binding #ManageCollectionsList.((vm:LibraryScreenViewModel)DataContext).MoveCollectionDownCommand}" CommandParameter="{Binding}">
+                                                <fi:SymbolIcon Symbol="ChevronDown" />
+                                            </Button>
+                                            <Button Classes="iconButton" ToolTip.Tip="Edit" AutomationProperties.Name="{Binding Name, StringFormat='Edit {0}'}"
+                                                    Command="{Binding #ManageCollectionsList.((vm:LibraryScreenViewModel)DataContext).EditCollectionFromDialogCommand}" CommandParameter="{Binding}">
+                                                <fi:SymbolIcon Symbol="Edit" />
+                                            </Button>
+                                            <Button Classes="iconButton" ToolTip.Tip="Set a goal" AutomationProperties.Name="{Binding Name, StringFormat='Set a goal for {0}'}"
+                                                    Command="{Binding #ManageCollectionsList.((vm:LibraryScreenViewModel)DataContext).GoalCollectionFromDialogCommand}" CommandParameter="{Binding}">
+                                                <fi:SymbolIcon Symbol="Target" />
+                                            </Button>
+                                            <Button Classes="iconButton" Command="{Binding DeleteConfirm.TriggerCommand}" ToolTip.Tip="{Binding DeleteConfirm.Label}"
+                                                    AutomationProperties.Name="{Binding DeleteConfirm.Label}">
+                                                <Panel>
+                                                    <fi:SymbolIcon Symbol="Delete" IsVisible="{Binding !DeleteConfirm.IsArmed}" />
+                                                    <fi:SymbolIcon Symbol="Delete" Foreground="{DynamicResource PbDangerBrush}" IsVisible="{Binding DeleteConfirm.IsArmed}" />
+                                                </Panel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Done" Command="{Binding CloseManageCollectionsCommand}" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
 
         <Border Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3" IsVisible="{Binding IsAddIssueOpen}" Background="#B0000000"
                 PointerPressed="OnAddIssueBackdropPressed" />

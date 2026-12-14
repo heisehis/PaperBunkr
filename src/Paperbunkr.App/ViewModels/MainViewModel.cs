@@ -41,9 +41,10 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         ["books"] = 3,
         ["smart"] = 4,
         ["reading"] = 5,
-        ["events"] = 6,
-        ["wanted"] = 7,
-        ["preferences"] = 8,
+        ["cast"] = 7,
+        ["events"] = 7,
+        ["wanted"] = 8,
+        ["preferences"] = 9,
     };
 
     private static readonly string[] RailOrderKeys = RailOrder.OrderBy(kvp => kvp.Value).Select(kvp => kvp.Key).ToArray();
@@ -63,7 +64,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         listLayoutService.EnsureTemplatesSeeded(WorkspaceScreen.MangaDetail,
             ListLayoutTemplates.MangaDetail.Select(t => (t.Name, DetailListLayoutStateJson.Serialize(t.State))).ToList());
         WorkspaceName = new WorkspaceNameViewModel(CloseWorkspaceNameOverlay);
-        QuickOpen = new QuickOpenViewModel(ActivateQuickOpenEntry, CloseQuickOpenOverlay);
+        QuickOpen = new QuickOpenViewModel(ActivateQuickOpenEntry, CloseQuickOpenOverlay) { ContextEntries = ContextQuickOpenEntries };
 
         MetadataWriteBack = new MetadataWriteBackQueue(ShowToast, Activity);
 
@@ -78,6 +79,33 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         ReadingEvents = new ReadingEventRecorder();
 
         Scheduler = new Services.Scheduling.SchedulerService(Activity);
+        ShortcutSheet = new ShortcutSheetViewModel(() => Paperbunkr.App.Services.Input.InputServiceLocator.Current, () => CurrentScreen, () => CurrentScreenTitle);
+        var railWeak = new WeakReference<MainViewModel>(this);
+        Action<Paperbunkr.App.Theming.ThemePersonality>? railHandler = null;
+        railHandler = personality =>
+        {
+            if (railWeak.TryGetTarget(out var self))
+            {
+                self.OnPersonalityChangedForRail(personality);
+            }
+            else
+            {
+                Paperbunkr.App.Theming.PersonalityRuntime.Changed -= railHandler;
+            }
+        };
+        Paperbunkr.App.Theming.PersonalityRuntime.Changed += railHandler;
+
+        Activity.Changed += (_, _) =>
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                OnPropertyChanged(nameof(HasWantedAttention));
+            }
+            else
+            {
+                Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(HasWantedAttention)));
+            }
+        };
 
         ActivityCenter = new ActivityCenterViewModel(Activity, ResolveActivityLink, Scheduler, trackerSync: TrackerAutoSync);
 
@@ -109,7 +137,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             onWantedChanged: () => { if (IsWanted) Wanted?.Refresh(); },
             onDownloadProgress: progress => { if (IsWanted) Wanted?.ApplyDownloadProgress(progress); });
         Scraper = new Scraper.ScrapeCoordinator(NativePluginModalHost, Services.PaperbunkrDb.CreateContext, Activity, issueId => MetadataWriteBack.Enqueue(issueId));
-        Organizer = new Scraper.OrganizeCoordinator(NativePluginModalHost, Services.PaperbunkrDb.CreateContext, Activity, issueId => MetadataWriteBack.Enqueue(issueId));
+        Organizer = new Scraper.OrganizeCoordinator(NativePluginModalHost, Services.PaperbunkrDb.CreateContext, Activity, issueId => MetadataWriteBack.Enqueue(issueId), showResult: results => Organizer!.ShowResultAsync(results));
         Wanted = new WantedScreenViewModel(
             Services.PaperbunkrDb.CreateContext,
             Acquisition.RunNowAsync,
@@ -134,7 +162,43 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
                 await Paperbunkr.Data.Acquisition.PullListService.FetchRangeAsync(context, source, from, to, cancellationToken);
                 return true;
+            },
+            refreshReleases: _ => Scheduler.RunNowAsync(Services.Scheduling.ScheduledTaskCatalog.WeeklyReleases),
+            openIssue: GoReaderForIssue,
+            promptText: (initial, heading, hint, onConfirm) =>
+            {
+                WorkspaceName.Begin(initial, value =>
+                {
+                    onConfirm(value);
+                    IsWorkspaceNameOverlayOpen = false;
+                }, heading, hint);
+                IsWorkspaceNameOverlayOpen = true;
+            },
+            openConnections: () =>
+            {
+                GoPreferencesCommand.Execute(null);
+                Preferences?.GoConnectionsCommand.Execute(null);
             });
+        Services.WantedNotices.Sink = Activity.RaiseAlert;
+        var weakSelf = new WeakReference<MainViewModel>(this);
+        Action? onWantedChanged = null;
+        onWantedChanged = () =>
+        {
+            if (!weakSelf.TryGetTarget(out var self))
+            {
+                Services.WantedNotices.WantedChanged -= onWantedChanged;
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (self.IsWanted)
+                {
+                    self.Wanted.Refresh();
+                }
+            });
+        };
+        Services.WantedNotices.WantedChanged += onWantedChanged;
         StatusBar = new StatusBarViewModel(Activity, QueryLibraryStats, () => ActivityCenter.TogglePeekCommand.Execute(null));
         Activity.CompletionToastRequested += ShowToast;
 
@@ -160,7 +224,10 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         }
         OnMatrixRainEnabledChanged();
         Home = new HomeScreenViewModel(GoDetailForSeries, GoReaderForIssue, GoLibraryWithSearch, GoReaderForIssueInReadingList, GoBookReaderForBook, GoLibraryWithCollection, themeService, loadOnConstruction: false,
-            toastHost: new DispatcherToastHost(ShowToast, CloseToast), goInsights: GoInsights, goPreferencesAnchor: GoPreferencesAnchor, goBookDetail: GoBookDetailForBook);
+            toastHost: new DispatcherToastHost(ShowToast, CloseToast), goInsights: GoInsights, goPreferencesAnchor: GoPreferencesAnchor, goBookDetail: GoBookDetailForBook,
+            goWanted: () => { GoWanted(); Wanted.GoThisWeekCommand.Execute(null); },
+            runAction: RunQuickOpenAction, openCommandBox: () => OpenQuickOpenCommand.Execute(null),
+            goBooks: () => GoBooksCommand.Execute(null), goReadingLists: () => GoReadingCommand.Execute(null));
         Library = new LibraryScreenViewModel(GoDetailForSeries, GoReaderForIssue, GoNewIssuePropertiesForPlaceholder, OpenQuickRateOverlay, GoIssuePropertiesForIssue, GoBulkIssuePropertiesForIssues, ShowToast, GoBulkSeriesPropertiesForSeries, GoLibraryFoldersPreferences, OpenCollectionPropertiesOverlay, GoBookDetailForBook, promptForName: PromptWorkspaceName, enqueueMetadataWriteBack: EnqueueMetadataWriteBack, activity: Activity, loadOnConstruction: false, trackerAutoSync: TrackerAutoSync);
         Library.ViewScheduler = new Paperbunkr.App.Services.LibrarySearch.BackgroundLibraryViewScheduler();
         Books = new BooksScreenViewModel(GoBookDetailForBook, GoBookSeriesDetailForSeries, GoBookPropertiesForBook, GoBulkBookPropertiesForBooks, GoBookSeriesPropertiesForSeries, GoLibraryFoldersPreferences, ShowToast, promptForName: PromptWorkspaceName);
@@ -173,6 +240,13 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         Books.GoCalibreImport = GoCalibreImport;
         OpdsCatalogs = new OpdsCatalogsViewModel(CloseOpdsCatalogsOverlay, ShowToast);
         Books.GoCatalogs = GoOpdsCatalogs;
+        Wanted.CatalogDownloads.Browse = GoOpdsCatalogs;
+        OpdsCatalogs.ShowDownloads = () =>
+        {
+            CloseOpdsCatalogsOverlay();
+            GoWanted();
+            Wanted.GoQueueCommand.Execute(null);
+        };
         Books.GoMatchBook = GoBookMatchForBook;
         Books.GoReaderForBook = GoBookReaderForBook;
         Books.GoInsights = GoInsights;
@@ -188,7 +262,9 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         Detail = new DetailScreenViewModel(NavigateBack, GoReaderForIssue, GoIssuePropertiesForIssue, GoBulkIssuePropertiesForIssues, GoDetailForSeries, GoLibraryWithSearch, OpenQuickRateOverlay, GoLibraryWithCollection, id => EnqueueMetadataWriteBack(id), TrackerAutoSync);
         MangaDetail = new MangaDetailScreenViewModel(NavigateBack, GoReaderForIssue, GoIssuePropertiesForIssue, GoBulkIssuePropertiesForIssues, GoDetailForSeries, GoLibraryWithSearch, GoLibraryWithCollection, id => EnqueueMetadataWriteBack(id), TrackerAutoSync, GoMangaSeriesEditorForSeries);
         Detail.Tabs.OpenStoryEvent = GoStoryEvent;
+        Detail.ShowToast = ShowToast;
         MangaDetail.Tabs.OpenStoryEvent = GoStoryEvent;
+        MangaDetail.ShowToast = ShowToast;
 
         Detail.Tabs.InitializeListLayouts(listLayoutService);
         MangaDetail.InitializeListLayouts(listLayoutService);
@@ -197,6 +273,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         Library.ComicDetailLayouts = Detail.Tabs.ListLayouts;
         Library.MangaDetailLayouts = MangaDetail.ListLayouts;
         MetadataEntityDetail = new MetadataEntityDetailScreenViewModel(NavigateBack, GoDetailForSeries, GoReaderForIssue);
+        Cast = new CastScreenViewModel();
         Detail.Tabs.ActivityCenter = Activity;
         MangaDetail.ActivityCenter = Activity;
         MangaDetail.Tabs.ActivityCenter = Activity;
@@ -225,6 +302,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         Reader.ReviewPromptRequested += OpenQuickRateOverlay;
         Reader.ToastRequested += ShowToast;
         Reader.ToastCloseRequested += CloseToast;
+        Reader.EnqueueMetadataWriteBack = id => EnqueueMetadataWriteBack(id);
         Reader.OpenDetailsRequested += GoDetailForSeries;
         Reader.EditPropertiesRequested += GoIssuePropertiesForIssue;
         Reader.PromptForName = PromptWorkspaceName;
@@ -234,7 +312,19 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         IssueProperties = new IssuePropertiesScreenViewModel(CloseIssuePropertiesOverlayAndReload, ShowToast, enqueueMetadataWriteBack: id => EnqueueMetadataWriteBack(id));
         BulkIssueProperties = new BulkIssuePropertiesScreenViewModel(CloseBulkIssuePropertiesOverlayAndReload, ShowToast, enqueueMetadataWriteBack: id => EnqueueMetadataWriteBack(id));
         BulkSeriesProperties = new BulkSeriesPropertiesScreenViewModel(CloseBulkSeriesPropertiesOverlayAndReload, id => EnqueueMetadataWriteBack(id));
-        Smart = new SmartScreenViewModel(GoDetailForSeries, GoBookDetailForBook, loadOnConstruction: false, filePicker: new FilePickerService(), activity: Activity);
+        Smart = new SmartScreenViewModel(GoDetailForSeries, GoBookDetailForBook, loadOnConstruction: false, filePicker: new FilePickerService(), activity: Activity)
+        {
+            ReadIssue = GoReaderForIssue,
+            ReadBook = GoReaderForBookId,
+            EditIssues = GoBulkIssuePropertiesForIssues,
+            EditBooks = GoBulkBookPropertiesForBooks,
+            ShowToast = ShowToast,
+            CloseToast = CloseToast,
+            PromptForName = PromptWorkspaceName,
+            CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null),
+            ThemeToggleRequested = () => Library.ToggleNewsprintCommand.Execute(null),
+            IssuesMarkedRead = ids => _ = TrackerAutoSync.OnIssuesMarkedReadAsync(ids),
+        };
         Reading = new ReadingListsScreenViewModel(new FilePickerService(), GoReaderForIssueInReadingList, OpenReadingListPropertiesOverlay, activity: Activity, loadOnConstruction: false, trackerAutoSync: TrackerAutoSync, dialogs: Dialogs);
         Library.RequestReadingListImportReview = async input =>
         {
@@ -251,6 +341,10 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             GoToReaderInEvent = GoReaderForIssueInStoryEvent,
             ReaderIssueId = () => Reader.LoadedIssue?.Id,
             Dialogs = Dialogs,
+            ShowToast = ShowToast,
+            CloseToast = CloseToast,
+            CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null),
+            ThemeToggleRequested = () => Library.ToggleNewsprintCommand.Execute(null),
         };
         Events.PropertyChanged += (_, args) =>
         {
@@ -258,7 +352,6 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             {
                 OnPropertyChanged(nameof(IsChromeSuppressed));
                 OnPropertyChanged(nameof(ShowAppChrome));
-                OnPropertyChanged(nameof(ShowContextualSidebar));
             }
         };
         Events.SmartFill.ContinueSetup = id => { Events.LoadEvent(id); ResumeEventSetup(); };
@@ -266,12 +359,13 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         Insights = new InsightsScreenViewModel(GoReaderForIssue, GoDetailForSeries, GoLibraryWithSearch, OpenNewGoalDialog, Dialogs, ReadingEvents, activity: Activity,
             goReaderForBook: GoBookReaderForBook, goBookDetailForBook: GoBookDetailForBook,
             preferences: new InsightsPreferences(InsightsPreferences.DefaultPath()), openDuplicateReview: OpenDuplicateReview);
+        Insights.CommandBoxRequested += () => OpenQuickOpenCommand.Execute(null);
         Insights.Stats.GoCreator = name => GoMetadataEntityByName(ComicMetadataEntityKind.Creator, name);
         Plugin = new PluginScreenViewModel(new FilePickerService(), Dialogs);
         NeedsReview = new NeedsReviewViewModel(OpenSeriesDetailFromReview, loadOnConstruction: false);
         Migration = new MigrationOverlayViewModel(new FilePickerService(), NeedsReview, ReviewInLibraryHealth);
         NeedsReview.CompareRequested += GoCompare;
-        Welcome = new WelcomeOverlayViewModel(new FilePickerService(), () => LiveFolderWatch?.Reload(), OpenMigrationOverlay, CloseWelcomeOverlay, OpenWhatsNewOverlayCurrentOnly);
+        Welcome = new WelcomeOverlayViewModel(new FilePickerService(), () => LiveFolderWatch?.Reload(), OpenMigrationOverlay, CloseWelcomeOverlay, OpenWhatsNewOverlayCurrentOnly, key => _themeService.ApplyTheme(key));
         Update = new UpdateAvailableOverlayViewModel(DownloadUpdateAsync, CloseUpdateAvailableOverlay);
         WhatsNew = new WhatsNewOverlayViewModel(CloseWhatsNewOverlay, GoAboutFromWhatsNew);
         WelcomeTour = new WelcomeTourOverlayViewModel(
@@ -292,6 +386,12 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         Insights.Goals.RenewRequested = OpenRenewGoalDialog;
         Reading.List.SetGoal = id => OpenFinishGoalDialog(GoalScopeKind.ReadingList, id);
         Reading.List.OpenInsights = GoInsights;
+        Reading.Gallery.CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null);
+        Reading.List.CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null);
+        Reading.Review.CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null);
+        Reading.List.OpenStoryEvent = GoStoryEvent;
+        Reading.List.OpenSeriesDetails = GoDetailForSeries;
+        Reading.ShowToast = ShowToast;
         Library.CollectionGoalRequested = id => OpenFinishGoalDialog(GoalScopeKind.Collection, id);
         QuickRate = new QuickRateScreenViewModel(CloseQuickRateOverlay, id => EnqueueMetadataWriteBack(id));
         WireLibraryBulkActions();
@@ -325,6 +425,16 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             }),
             onFilesImported: ids => DuplicateAlertHelper.RaiseIfAny(Activity, ids));
         LiveFolderWatch.Start();
+
+        try
+        {
+            Services.Opds.OpdsDownloadQueue.StartShared(Activity);
+            Services.Opds.OpdsDownloadQueue.Shared.RunFinished += (_, _) => _ = OnCatalogDownloadsFinishedAsync();
+            Wanted.CatalogDownloads.Attach(Services.Opds.OpdsDownloadQueue.Shared);
+        }
+        catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+        }
 
         try
         {
@@ -513,7 +623,42 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
     private void ShowToast(string title, string message) => ShowToast(new ToastRequest(title, message));
 
-    private void ShowToast(ToastRequest request) => ToastRequested?.Invoke(request);
+    private readonly List<ToastRequest> _heldToasts = new();
+
+    public int HeldToastCount => _heldToasts.Count;
+
+    internal bool ShouldHoldToast(ToastRequest request) =>
+        UiSettingsStore.Current.HoldToastsWhileReading && ReaderScreens.Contains(CurrentScreen) && request.Severity != ToastSeverity.Error;
+
+    private void ShowToast(ToastRequest request)
+    {
+        if (ShouldHoldToast(request))
+        {
+            _heldToasts.Add(request);
+            OnPropertyChanged(nameof(HeldToastCount));
+            return;
+        }
+
+        ToastRequested?.Invoke(request);
+    }
+
+    internal void ShowToastForTests(ToastRequest request) => ShowToast(request);
+
+    private void FlushHeldToasts()
+    {
+        if (_heldToasts.Count == 0)
+        {
+            return;
+        }
+
+        var held = _heldToasts.ToList();
+        _heldToasts.Clear();
+        OnPropertyChanged(nameof(HeldToastCount));
+        foreach (var request in held)
+        {
+            ToastRequested?.Invoke(request);
+        }
+    }
 
     public void ShowToastForPlugin(string title, string message) => ShowToast(title, message);
 
@@ -539,6 +684,8 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
     public DetailScreenViewModel Detail { get; }
     public MangaDetailScreenViewModel MangaDetail { get; }
     public MetadataEntityDetailScreenViewModel MetadataEntityDetail { get; }
+
+    public CastScreenViewModel Cast { get; }
     public ReaderScreenViewModel Reader { get; }
 
     public CompareScreenViewModel Compare { get; }
@@ -647,7 +794,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             {
                 Severity = ActivityAlertSeverity.Info,
                 Title = "A scrape didn't finish",
-                Detail = $"{unfinished.Pending.Count:N0} of {unfinished.Total:N0} comics are left. Resume it from Preferences → Organize & Scrape.",
+                Detail = $"{unfinished.Pending.Count:N0} of {unfinished.Total:N0} comics are left. Resume it from Preferences → Organize & scrape.",
                 ActionLabel = "Resume…",
                 ActionLink = new ActivityLink(ActivityLinkKind.Preferences, "OrganizeScrape"),
                 DedupeKey = "scrape-unfinished",
@@ -812,13 +959,59 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
     [ObservableProperty]
     private bool _navRailPinned;
 
-    public bool IsNavRailExpanded => NavRailPinned || IsNavRailHoverExpanded;
+    [ObservableProperty]
+    private bool _isTightWindow;
 
-    partial void OnIsNavRailHoverExpandedChanged(bool value) => OnPropertyChanged(nameof(IsNavRailExpanded));
+    private bool _isRailTop = Paperbunkr.App.Theming.PersonalityRuntime.Current.Rail == "top";
+
+    public bool IsRailTop => _isRailTop;
+
+    public bool ShowRailPin => IsNavRailExpanded && !_isRailTop;
+
+    public bool IsNavRailExpanded => _isRailTop || (NavRailPinned && !IsTightWindow) || IsNavRailHoverExpanded;
+
+    private void OnPersonalityChangedForRail(Paperbunkr.App.Theming.ThemePersonality personality)
+    {
+        void Apply()
+        {
+            bool top = personality.Rail == "top";
+            if (top == _isRailTop)
+            {
+                return;
+            }
+
+            _isRailTop = top;
+            OnPropertyChanged(nameof(IsRailTop));
+            OnPropertyChanged(nameof(ShowRailPin));
+            OnPropertyChanged(nameof(IsNavRailExpanded));
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            Apply();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(Apply);
+        }
+    }
+
+    partial void OnIsTightWindowChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsNavRailExpanded));
+        OnPropertyChanged(nameof(ShowRailPin));
+    }
+
+    partial void OnIsNavRailHoverExpandedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsNavRailExpanded));
+        OnPropertyChanged(nameof(ShowRailPin));
+    }
 
     partial void OnNavRailPinnedChanged(bool value)
     {
         OnPropertyChanged(nameof(IsNavRailExpanded));
+        OnPropertyChanged(nameof(ShowRailPin));
 
         using var context = PaperbunkrDb.CreateContext();
         var settings = context.GetOrCreateAppSettings();
@@ -837,7 +1030,8 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
     partial void OnCurrentScreenChanging(string? oldValue, string newValue)
     {
-        if (oldValue == "events" && newValue != "events") Events?.LeaveScreen();
+        if (oldValue is "events" or "cast" && newValue is not ("events" or "cast")) Events?.LeaveScreen();
+        if (newValue is "events" or "cast" && Events is not null) Events.IsCastKind = newValue == "cast";
         if (oldValue == "reader" && newValue != "reader")
         {
             System.Threading.Tasks.Task.Run(Services.Reader.Panels.PanelDetectionService.Unload);
@@ -889,6 +1083,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         "smart" => Smart,
         "reading" => Reading,
         "events" => Events,
+        "cast" => Events,
         "wanted" => Wanted,
         "preferences" => Preferences,
         _ => null,
@@ -927,8 +1122,11 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
     public bool IsMangaDetail => CurrentScreen == "mangaDetail";
     public bool IsSmart => CurrentScreen == "smart";
     public bool IsReading => CurrentScreen == "reading";
-    public bool IsEvents => CurrentScreen == "events";
+    public bool IsEvents => CurrentScreen is "events" or "cast";
     public bool IsWanted => CurrentScreen == "wanted";
+
+    public bool HasWantedAttention => Activity.Alerts.Any(a => a.ActionLink?.Kind == ActivityLinkKind.WantedScreen);
+    public bool IsCast => CurrentScreen == "cast";
     public bool IsPreferences => CurrentScreen == "preferences";
     public bool IsReader => CurrentScreen == "reader";
     public bool IsCompare => CurrentScreen == "compare";
@@ -952,8 +1150,6 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
     public bool IsBookSeriesProperties => IsBookSeriesPropertiesOverlayOpen;
 
     public bool IsMangaSeriesEditor => IsMangaSeriesEditorOverlayOpen;
-
-    public bool ShowContextualSidebar => (IsLibrary || IsSmart || IsEvents) && !IsChromeSuppressed;
 
     public bool IsMatrixThemeActive
     {
@@ -1014,8 +1210,31 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
     private bool _trueBlackSuspended;
 
+    public string CurrentScreenTitle => ScreenTitle(CurrentScreen);
+
+    public static string ScreenTitle(string screen) => screen switch
+    {
+        "home" => "Home",
+        "insights" => "Insights",
+        "library" or "reader" or "detail" or "mangaDetail" => "Library",
+        "books" or "bookDetail" or "bookReader" or "pdfReader" => "Books",
+        "smart" => "Smart Lists",
+        "reading" => "Reading Lists",
+        "events" => "Continuity",
+        "cast" => "Cast",
+        "wanted" => "Wanted",
+        "preferences" => "Preferences",
+        _ => string.IsNullOrEmpty(screen) ? string.Empty : char.ToUpperInvariant(screen[0]) + screen[1..],
+    };
+
     partial void OnCurrentScreenChanged(string value)
     {
+        OnPropertyChanged(nameof(CurrentScreenTitle));
+        if (!ReaderScreens.Contains(value))
+        {
+            FlushHeldToasts();
+        }
+
         bool suspendTrueBlack = value is "reader" or "bookReader" or "pdfReader";
         if (suspendTrueBlack != _trueBlackSuspended)
         {
@@ -1052,10 +1271,11 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         OnPropertyChanged(nameof(IsReading));
         OnPropertyChanged(nameof(IsEvents));
         OnPropertyChanged(nameof(IsWanted));
+        OnPropertyChanged(nameof(IsCast));
         OnPropertyChanged(nameof(IsPreferences));
         OnPropertyChanged(nameof(IsReader));
-        OnPropertyChanged(nameof(ShowContextualSidebar));
         OnPropertyChanged(nameof(ShowBreadcrumb));
+        OnPropertyChanged(nameof(ShowShellBreadcrumb));
     }
 
     [RelayCommand]
@@ -1097,6 +1317,18 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
     private readonly Dictionary<string, (long Stamp, DateTime LoadedUtc)> _screenLoads = new();
 
     internal static readonly TimeSpan ScreenLoadMaxAge = TimeSpan.FromMinutes(10);
+
+    private async Task OnCatalogDownloadsFinishedAsync()
+    {
+        await new CoverThumbnailService(Services.PaperbunkrDb.CreateContext).GenerateAllAsync(new Progress<(int Done, int Total)>());
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (CurrentScreen == "library")
+            {
+                _ = Library.LoadFromDatabaseAsync();
+            }
+        });
+    }
 
     private bool NeedsLoad(string screenKey)
     {
@@ -1189,8 +1421,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         if (NeedsLoad("reading"))
         {
             Reading.InvalidateForecast();
-            Reading.RefreshSidebar();
-            Reading.EnsureListLoaded();
+            Reading.RefreshForVisit();
         }
 
         CurrentScreen = "reading";
@@ -1233,6 +1464,14 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
         CurrentScreen = "events";
         ResetHistoryRoot("events");
+    });
+
+    [RelayCommand]
+    private void GoCast() => TryLeaveCurrentEditor(() =>
+    {
+        Cast.Refresh();
+        CurrentScreen = "cast";
+        ResetHistoryRoot("cast");
     });
 
     [RelayCommand]
@@ -1281,6 +1520,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             case "smart": GoSmart(); break;
             case "reading": GoReading(); break;
             case "events": GoEvents(); break;
+            case "cast": GoCast(); break;
             case "wanted": GoWanted(); break;
             case "preferences": GoPreferences(); break;
         }
@@ -1426,6 +1666,22 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void CloseNewReadingListDialog() => IsNewReadingListDialogOpen = false;
 
+    [RelayCommand]
+    private void OpenNewReadingListDialogWithMethod(string? method)
+    {
+        NewReading_ResetFor(method);
+        IsNewReadingListDialogOpen = true;
+    }
+
+    private void NewReading_ResetFor(string? method)
+    {
+        NewReadingList.Reset();
+        if (!string.IsNullOrEmpty(method))
+        {
+            NewReadingList.SelectMethodCommand.Execute(method);
+        }
+    }
+
     private void PromptWorkspaceName(string? initial, Action<string> onName)
     {
         WorkspaceName.Begin(initial, name =>
@@ -1456,6 +1712,21 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         || IsNewReadingListDialogOpen || IsNewEventDialogOpen || IsNewGoalDialogOpen || IsListOptionsOverlayOpen || IsDetailListOptionsOverlayOpen || IsEditLayoutsOverlayOpen || IsMigrationOverlayOpen || IsQuickRateOverlayOpen
         || IsPasteDataOverlayOpen || IsMergeSeriesOverlayOpen
         || IsWelcomeOverlayOpen || IsWelcomeTourOverlayOpen || IsWhatsNewOverlayOpen || Events.SmartFill.IsOpen;
+
+    public ShortcutSheetViewModel ShortcutSheet { get; private set; } = null!;
+
+    public bool IsShortcutSheetOpen => ShortcutSheet?.IsOpen == true;
+
+    [RelayCommand]
+    public void OpenShortcutSheet()
+    {
+        if (IsEditorOverlayOpen || IsQuickOpenOverlayOpen)
+        {
+            return;
+        }
+
+        ShortcutSheet.Open();
+    }
 
     [RelayCommand]
     private void OpenQuickOpen()
@@ -1499,6 +1770,9 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
                 GoEventsCommand.Execute(null);
                 Events.LoadEvent(entry.EntityId!.Value);
                 break;
+            case Paperbunkr.App.Models.QuickOpenKind.CastMember:
+                GoMetadataEntityByName(Enum.Parse<ComicMetadataEntityKind>(entry.Key!), entry.Primary);
+                break;
             case Paperbunkr.App.Models.QuickOpenKind.Continuity:
                 GoEventsCommand.Execute(null);
                 Events.LoadContinuity(entry.EntityId!.Value);
@@ -1512,6 +1786,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
                     "smart" => GoSmartCommand,
                     "reading" => GoReadingCommand,
                     "events" => GoEventsCommand,
+                    "cast" => GoCastCommand,
                     "wanted" => GoWantedCommand,
                     "preferences" => GoPreferencesCommand,
                     _ => GoHomeCommand,
@@ -1536,10 +1811,23 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
     private void RunQuickOpenAction(string key)
     {
+        if (RunDetailQuickOpenAction(key))
+        {
+            return;
+        }
+
         switch (key)
         {
             case "addFolder":
                 GoLibraryFoldersPreferences();
+                break;
+            case "customizeHome":
+                GoHomeCommand.Execute(null);
+                Home.OpenCustomizeCommand.Execute(null);
+                break;
+            case "refreshHome":
+                GoHomeCommand.Execute(null);
+                Home.RefreshCommand.Execute(null);
                 break;
             case "addIssue":
                 GoLibraryCommand.Execute(null);
@@ -1551,6 +1839,125 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
                 break;
             case "importCe":
                 OpenMigrationOverlay();
+                break;
+            case "newSmartList":
+                GoSmartCommand.Execute(null);
+                Smart.OpenGalleryCommand.Execute(null);
+                break;
+            case "newEvent":
+            case "newContinuity":
+                GoEventsCommand.Execute(null);
+                OpenNewEventDialogCommand.Execute(key == "newEvent" ? "Event" : "Continuity");
+                break;
+            case "allEvents":
+                GoEventsCommand.Execute(null);
+                if (!Events.IsWallOpen)
+                {
+                    Events.ToggleWallCommand.Execute(null);
+                }
+
+                break;
+            case "reviewEvents":
+                GoEventsCommand.Execute(null);
+                if (!Events.IsSuggestionsOpen)
+                {
+                    Events.ToggleReviewCommand.Execute(null);
+                }
+
+                break;
+            case "surpriseEvent":
+                GoEventsCommand.Execute(null);
+                Events.SurpriseCommand.Execute(null);
+                break;
+            case "allSmartLists":
+                GoSmartCommand.Execute(null);
+                if (!Smart.IsWallOpen)
+                {
+                    Smart.ToggleWallCommand.Execute(null);
+                }
+
+                break;
+            case "smartEditRules":
+                GoSmartCommand.Execute(null);
+                Smart.EnsureListLoaded();
+                if (!Smart.IsRulesOpen)
+                {
+                    Smart.ToggleRulesCommand.Execute(null);
+                }
+
+                break;
+            case "smartDuplicate":
+                GoSmartCommand.Execute(null);
+                Smart.EnsureListLoaded();
+                Smart.DuplicateCommand.Execute(null);
+                break;
+            case "smartSurprise":
+                GoSmartCommand.Execute(null);
+                Smart.EnsureListLoaded();
+                Smart.SurpriseCommand.Execute(null);
+                break;
+            case "importSmartList":
+                GoSmartCommand.Execute(null);
+                Smart.ImportComicRackListCommand.Execute(null);
+                break;
+            case "continueReading":
+                GoLibraryCommand.Execute(null);
+                Library.EnsureLoadedNow();
+                if (Library.ContinueHero is { } hero)
+                {
+                    Library.ContinueReadingCommand.Execute(hero);
+                }
+
+                break;
+            case "showUnread":
+                GoLibraryCommand.Execute(null);
+                Library.SetLensCommand.Execute(Paperbunkr.Data.Entities.LibraryLens.Unread);
+                break;
+            case "showReading":
+                GoLibraryCommand.Execute(null);
+                Library.SetLensCommand.Execute(Paperbunkr.Data.Entities.LibraryLens.Reading);
+                break;
+            case "newsprint":
+                Library.ToggleNewsprintCommand.Execute(null);
+                break;
+            case "addGoal":
+                GoInsightsCommand.Execute(null);
+                Insights.AddGoalCommand.Execute(null);
+                break;
+            case "insightsTrends":
+                GoInsightsCommand.Execute(null);
+                Insights.SelectTrendsTabCommand.Execute(null);
+                break;
+            case "insightsHistory":
+                GoInsightsCommand.Execute(null);
+                Insights.SelectHistoryTabCommand.Execute(null);
+                break;
+            case "insightsRecap":
+                GoInsightsCommand.Execute(null);
+                Insights.SelectRecapTabCommand.Execute(null);
+                break;
+            case "toggleStage":
+                GoLibraryCommand.Execute(null);
+                Library.ToggleStageCommand.Execute(null);
+                break;
+            case "coverSize":
+                GoLibraryCommand.Execute(null);
+                Library.ToggleCoverSizeCommand.Execute(null);
+                break;
+            case "surprise":
+                GoLibraryCommand.Execute(null);
+                Library.EnsureLoadedNow();
+                Library.SurpriseMeCommand.Execute(null);
+                break;
+            case "manageCollections":
+                GoLibraryCommand.Execute(null);
+                Library.EnsureLoadedNow();
+                Library.OpenManageCollectionsCommand.Execute(null);
+                break;
+            case "importFiles":
+                GoLibraryCommand.Execute(null);
+                Library.EnsureLoadedNow();
+                Library.ImportComicFilesCommand.Execute(null);
                 break;
         }
     }
@@ -1797,6 +2204,15 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         });
     }
 
+    private void GoReaderForBookId(int bookId)
+    {
+        using var context = PaperbunkrDb.CreateContext();
+        if (context.Books.Find(bookId) is { } book)
+        {
+            GoBookReaderForBook(bookId, book.Format);
+        }
+    }
+
     private void GoBulkBookPropertiesForBooks(IReadOnlyList<int> bookIds)
     {
         if (bookIds.Count == 0)
@@ -1813,6 +2229,10 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
     {
         IsBulkBookPropertiesOverlayOpen = false;
         ReloadBooksSurfaceUnderneath();
+        if (IsSmart)
+        {
+            Smart.RefreshSidebar();
+        }
     }
 
     private void GoBookSeriesPropertiesForSeries(int bookSeriesId)
@@ -2009,6 +2429,10 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
     {
         IsBulkIssuePropertiesOverlayOpen = false;
         ReloadDetailAfterIssueEdit();
+        if (IsSmart)
+        {
+            Smart.RefreshSidebar();
+        }
     }
 
     private void CloseBulkSeriesPropertiesOverlayAndReload()
@@ -2120,9 +2544,9 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         PushHistory(new NavigationEntry("metadataEntity", ToNavigationEntryKind(kind), entityId, label, continuityId));
     });
 
-    private void NavigateToMetadataEntityDetailCore(ComicMetadataEntityKind kind, int entityId, int? continuityId = null)
+    private void NavigateToMetadataEntityDetailCore(ComicMetadataEntityKind kind, int entityId, int? continuityId = null, bool returning = false)
     {
-        MetadataEntityDetail.Load(kind, entityId, continuityId);
+        MetadataEntityDetail.Load(kind, entityId, continuityId, returning);
         CurrentScreen = "metadataEntity";
     }
 
@@ -2470,6 +2894,10 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
                 CurrentScreen = "events";
                 break;
+            case "cast":
+                Cast.Refresh();
+                CurrentScreen = "cast";
+                break;
             case "wanted":
                 if (NeedsLoad("wanted"))
                 {
@@ -2529,7 +2957,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
                 NavigateToBookReaderCore(entry.EntityId, BookFormat.Pdf, startAt: null);
                 break;
             case "metadataEntity":
-                NavigateToMetadataEntityDetailCore(ToComicMetadataEntityKind(entry.Kind), entry.EntityId, entry.SecondaryEntityId);
+                NavigateToMetadataEntityDetailCore(ToComicMetadataEntityKind(entry.Kind), entry.EntityId, entry.SecondaryEntityId, returning: true);
                 break;
         }
     }
@@ -2576,6 +3004,8 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
     public bool ShowBreadcrumb => IsDetail || IsMangaDetail || IsBookDetail;
 
+    public bool ShowShellBreadcrumb => IsBookDetail;
+
     public IReadOnlyList<NavigationEntry> BreadcrumbTrail => _navigationHistory.BreadcrumbTrail;
 
     private static readonly Dictionary<string, string> RailScreenLabels = new()
@@ -2587,6 +3017,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         ["smart"] = "Smart Lists",
         ["reading"] = "Reading Lists",
         ["events"] = "Continuity",
+        ["cast"] = "The cast",
         ["wanted"] = "Wanted",
         ["preferences"] = "Preferences",
     };
@@ -2757,6 +3188,9 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
                 case "events":
                     GoEvents();
                     return;
+                case "cast":
+                    GoCast();
+                    return;
                 case "wanted":
                     GoWanted();
                     return;
@@ -2829,7 +3263,11 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        if (IsQuickOpenOverlayOpen)
+        if (ShortcutSheet.IsOpen)
+        {
+            ShortcutSheet.CloseCommand.Execute(null);
+        }
+        else if (IsQuickOpenOverlayOpen)
         {
             CloseQuickOpenOverlay();
         }
@@ -2953,13 +3391,8 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         {
             Smart.Gallery.CloseCommand.Execute(null);
         }
-        else if (IsReader && Reader.IsClipMode)
+        else if (IsReader && Reader.TryCloseOverlay())
         {
-            Reader.ToggleClipModeCommand.Execute(null);
-        }
-        else if (IsReader && Reader.Info.IsOpen)
-        {
-            Reader.Info.Close();
         }
         else if (Preferences.IsLegalDocumentViewerOpen)
         {

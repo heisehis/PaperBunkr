@@ -10,7 +10,7 @@
     </UserControl.Styles>
     <Button x:Name="Cell" Classes="entityCell" Command="{Binding #ThisControl.Command}"
             AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding Name}">
-        <StackPanel Width="76" Spacing="4">
+        <StackPanel Classes="tileStack" Spacing="4">
             <Border x:Name="Art" Classes="entityArt tile">
                 <Panel>
                     <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />

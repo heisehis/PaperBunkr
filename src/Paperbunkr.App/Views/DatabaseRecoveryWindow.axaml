@@ -10,10 +10,31 @@
         Topmost="True"
         Background="{DynamicResource PbSurface3Brush}">
 
+    <Window.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+    </Window.Styles>
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Paperbunkr.App/Styles/BrandFixed.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="20">
-        <TextBlock Grid.Row="0" Text="Paperbunkr's database could not be opened."
-                   FontWeight="Bold" FontSize="15" Foreground="{DynamicResource PbTextBrush}"
-                   Margin="0,0,0,8" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="0" Margin="0,0,0,8" Spacing="4">
+            <TextBlock Classes="pbTextTitle" Text="Paperbunkr's database could not be opened." TextWrapping="Wrap" />
+            <TextBlock Classes="pbTextMeta" Text="Restore a backup, or start a fresh library. Your comic files are not touched either way."
+                       TextWrapping="Wrap" />
+        </StackPanel>
         <TextBlock x:Name="DetailTextBlock" Grid.Row="1"
                    FontFamily="Consolas,monospace" FontSize="12"
                    Foreground="{DynamicResource PbTextMutedBrush}"

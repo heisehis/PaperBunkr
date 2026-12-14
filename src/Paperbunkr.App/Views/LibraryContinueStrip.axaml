@@ -6,64 +6,235 @@
              xmlns:fi="using:FluentIcons.Avalonia.Fluent"
              x:Class="Paperbunkr.App.Views.LibraryContinueStrip"
              x:DataType="vm:LibraryScreenViewModel">
+    <UserControl.Resources>
+        <DrawingBrush x:Key="StageDots" TileMode="Tile" Stretch="None" DestinationRect="0,0,9,9" SourceRect="0,0,9,9">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H9 V9 H0 Z" />
+                    <GeometryDrawing Brush="{DynamicResource PbTextBrush}">
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="3,3" RadiusX="1.2" RadiusY="1.2" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+
     <UserControl.Styles>
-        <Style Selector="Button.clickCard">
-            <Setter Property="Width" Value="262" />
+        <Style Selector="Border.shine">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Color="Transparent" Offset="0" />
+                    <GradientStop Color="{DynamicResource PbTextColor}" Offset="0.5" />
+                    <GradientStop Color="Transparent" Offset="1" />
+                </LinearGradientBrush>
+            </Setter>
+            <Setter Property="Opacity" Value="0.55" />
+            <Setter Property="views:Shift.X" Value="-60" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionAmbient}" Easing="{StaticResource PbMotionMoveEase}" />
+                </Transitions>
+            </Setter>
         </Style>
-        <Style Selector="Border.continuePlay">
-            <Setter Property="Width" Value="30" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="CornerRadius" Value="{StaticResource PbRadiusChip}" />
-            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+        <Style Selector="Border.stageDetails">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="Padding" Value="16,8" />
+        </Style>
+        <Style Selector="Border.stageDetails TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+        <Style Selector="Border.stageDetails:pointerover">
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        </Style>
+        <Style Selector="Button.clickCard:pointerover Border.shine">
+            <Setter Property="views:Shift.X" Value="240" />
+        </Style>
+        <Style Selector="Button.queueRow">
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.queueRow:pointerover">
+            <Setter Property="RenderTransform" Value="translateX(-6px)" />
+        </Style>
+        <Style Selector="Window:not(.motionReduced) Border.stageTick.next">
+            <Style.Animations>
+                <Animation Duration="0:0:1.8" IterationCount="INFINITE">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.stageTick">
+            <Setter Property="Margin" Value="0,0,2,0" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource PbBorderBrush}" />
+        </Style>
+        <Style Selector="Border.stageTick.read">
+            <Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" />
+        </Style>
+        <Style Selector="Border.stageTick.next">
+            <Setter Property="Background" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+        <Style Selector="Border.stageArt">
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button:pointerover Border.stageArt">
+            <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
+        </Style>
+        <Style Selector="Window.motionReduced Button:pointerover Border.stageArt">
+            <Setter Property="RenderTransform" Value="none" />
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Margin="24,18,24,8" Spacing="10">
-        <DockPanel>
-            <TextBlock DockPanel.Dock="Left" Text="Continue reading" Classes="pbTextSection" VerticalAlignment="Center" />
-            <TextBlock DockPanel.Dock="Left" Text="{Binding ContinueStrip.Count}" Classes="pbTextCaption" Margin="8,0,0,0" VerticalAlignment="Center" />
-            <Border Height="1" VerticalAlignment="Center" Margin="14,0,0,0" Background="{DynamicResource PbBorderBrush}" />
-        </DockPanel>
-        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-6">
-            <ScrollViewer.OpacityMask>
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                    <GradientStop Offset="0" Color="Black" />
-                    <GradientStop Offset="0.95" Color="Black" />
-                    <GradientStop Offset="1" Color="Transparent" />
-                </LinearGradientBrush>
-            </ScrollViewer.OpacityMask>
-            <ItemsControl x:Name="Cards" ItemsSource="{Binding ContinueStrip}" Margin="6">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="12" /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="models:SeriesCardSample">
-                        <Button Classes="clickCard" Padding="10"
-                                Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ContinueReadingCommand}"
-                                CommandParameter="{Binding}" GotFocus="OnCardGotFocus"
-                                AutomationProperties.Name="{Binding ContinueAccessibleName}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                <Border Grid.Column="0" Width="44" Height="66" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{Binding CoverBrush}">
+    <StackPanel>
+    <Grid x:Name="Cards" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="24,16,24,8" IsVisible="{Binding ShowContinueStrip}">
+            <Button Grid.Column="0" Classes="clickCard" Padding="0" Height="244"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    DataContext="{Binding ContinueHero}" x:DataType="models:SeriesCardSample"
+                    Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ContinueReadingCommand}"
+                    CommandParameter="{Binding}" GotFocus="OnCardGotFocus"
+                    AutomationProperties.Name="{Binding ContinueAccessibleName}">
+                <Border CornerRadius="{DynamicResource PbRadiusLg}" ClipToBounds="True" Background="{DynamicResource PbSurface2Brush}">
+                    <Panel>
+                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" Opacity="0.35" IsHitTestVisible="False">
+                            <Image.Effect>
+                                <BlurEffect Radius="48" />
+                            </Image.Effect>
+                        </Image>
+                        <Border Background="{DynamicResource PbSurface2Brush}" Opacity="0.45" IsHitTestVisible="False" />
+                        <Border IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                    <GradientStop Color="Transparent" Offset="0" />
+                                    <GradientStop Color="{DynamicResource PbSurface2Color}" Offset="0.62" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border x:Name="StageDotsLayer" Background="{StaticResource StageDots}" Opacity="0.09" Width="270" Margin="-9" HorizontalAlignment="Right" IsHitTestVisible="False" />
+                        <Border IsHitTestVisible="False" Opacity="0.22">
+                            <Border.Background>
+                                <RadialGradientBrush Center="100%,100%" GradientOrigin="100%,100%" RadiusX="70%" RadiusY="120%">
+                                    <GradientStop Color="{DynamicResource PbAccentColor}" Offset="0" />
+                                    <GradientStop Color="Transparent" Offset="1" />
+                                </RadialGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Grid Height="4" VerticalAlignment="Bottom" ColumnDefinitions="68*,26*,6*" IsHitTestVisible="False">
+                            <Border Grid.Column="0" Background="{DynamicResource PbAccentBrush}" />
+                            <Border Grid.Column="1" Background="{DynamicResource PbBadgeBrush}" />
+                            <Border Grid.Column="2" Background="{DynamicResource PbTextBrush}" />
+                        </Grid>
+    
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24" Margin="24,20">
+                            <Border Grid.Column="0" Classes="stageArt cover" Width="132" Height="198" VerticalAlignment="Center"
+                                    CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True" Background="{Binding CoverBrush}"
+                                    BoxShadow="{DynamicResource PbCoverShadow}">
+                                <Grid>
                                     <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                    <views:TileCosmeticsOverlay />
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                                <TextBlock Classes="pbTextOverline" Text="PICK UP WHERE YOU STOPPED" Foreground="{DynamicResource PbTextBrush}" />
+                                <TextBlock Text="{Binding Name, Converter={x:Static views:TextConverters.Upper}}" FontFamily="{DynamicResource PbDisplayFontFamily}" FontSize="42"
+                                           Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Classes="pbTextBody" Text="{Binding ContinueLabel}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="pbTextBody" Text="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HeroTimeLeft}" />
+                            </StackPanel>
+                                <ItemsControl Width="360" Height="8" HorizontalAlignment="Left" AutomationProperties.Name="Series progress"
+                                              ItemsSource="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).HeroTicks}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:StageTick">
+                                            <Border Classes="stageTick" Classes.read="{Binding IsRead}" Classes.next="{Binding IsNext}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                <Border HorizontalAlignment="Left" CornerRadius="{DynamicResource PbRadius}" ClipToBounds="True"
+                                        Background="{DynamicResource PbAccentBrush}">
+                                  <Panel>
+                                    <Border Classes="shine" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,8">
+                                        <fi:SymbolIcon Symbol="Play" FontSize="13" Foreground="{DynamicResource PbBadgeTextBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="Continue reading" FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PbBadgeTextBrush}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                  </Panel>
                                 </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding ContinueLabel}" Classes="pbTextCaption" TextTrimming="CharacterEllipsis" />
-                                    <ProgressBar Value="{Binding ReadFraction}" Minimum="0" Maximum="1" Height="4" MinHeight="4" MinWidth="0" Margin="0,4,0,0"
-                                                 Foreground="{DynamicResource PbAccentBrush}" Background="{DynamicResource PbBorderBrush}"
-                                                 AutomationProperties.Name="Series progress" />
+                                <Border x:Name="StageDetails" Classes="stageDetails" AutomationProperties.AutomationId="LibraryStageDetails"
+                                        AutomationProperties.Name="Details" Cursor="Hand">
+                                    <TextBlock Text="Details" />
+                                </Border>
                                 </StackPanel>
-                                <Border Grid.Column="2" Classes="continuePlay">
-                                    <fi:SymbolIcon Symbol="Play" FontSize="13" Foreground="{DynamicResource PbBadgeTextBrush}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                            </Grid>
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                            </StackPanel>
+                        </Grid>
+                    </Panel>
+                </Border>
+            </Button>
+    
+            <StackPanel Grid.Column="1" Width="236" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding HasContinueQueue}">
+                <TextBlock Classes="pbTextOverline" Text="ALSO IN PROGRESS" />
+                <ItemsControl ItemsSource="{Binding ContinueQueue}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:SeriesCardSample">
+                            <Button Classes="clickCard queueRow" Padding="8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).SetStageHeroCommand}"
+                                    CommandParameter="{Binding}" GotFocus="OnCardGotFocus"
+                                    AutomationProperties.Name="{Binding ContinueAccessibleName}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Grid.Column="0" Width="32" Height="48" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{Binding CoverBrush}">
+                                        <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ContinueLabel}" Classes="pbTextCaption" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" Spacing="12" Margin="24,16,24,0">
+            <Grid Width="14" Height="16" RowDefinitions="5*,6*,5*" VerticalAlignment="Center">
+                <Border Grid.Row="0" Background="{DynamicResource PbAccentBrush}" />
+                <Border Grid.Row="1" Background="{DynamicResource PbBadgeBrush}" Margin="0,1" />
+                <Border Grid.Row="2" Background="{DynamicResource PbAccentBrush}" />
+                <Grid.RenderTransform>
+                    <SkewTransform AngleY="-24" />
+                </Grid.RenderTransform>
+            </Grid>
+            <TextBlock Classes="pbTextHeading" Text="{Binding ShelfTitle, Converter={x:Static views:TextConverters.Upper}}" VerticalAlignment="Center" />
+            <TextBlock Classes="pbTextMeta" Text="{Binding ShelfCaption}" VerticalAlignment="Center" />
+        </StackPanel>
     </StackPanel>
 </UserControl>

@@ -52,7 +52,8 @@
             <StackPanel Spacing="8" IsVisible="{Binding IsSeriesTabActive}">
                 <TextBlock Text="No other issues in this series have a cover yet." FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
                            IsVisible="{Binding !HasSeriesCandidates}" />
-                <ScrollViewer MaxHeight="380" IsVisible="{Binding HasSeriesCandidates}">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasSeriesCandidates}">
+                <ScrollViewer Grid.Column="0" MaxHeight="380">
                     <ItemsControl ItemsSource="{Binding SeriesCandidates}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -63,19 +64,27 @@
                             <DataTemplate x:DataType="vm:CoverPickerCandidate">
                                 <Button Classes="coverCandidate" Width="64" Height="94" Margin="4"
                                         Command="{Binding #Root.((vm:CoverPickerViewModel)DataContext).SelectCandidateCommand}"
-                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}">
+                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}"
+                                        PointerEntered="OnCandidateEntered" PointerExited="OnCandidateExited">
                                     <Image views:AsyncCoverImage.SourceId="{Binding SourceKey}" Stretch="UniformToFill" />
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                <Border Grid.Column="1" Width="150" Height="216" Margin="10,4,0,0" VerticalAlignment="Top" ClipToBounds="True"
+                        CornerRadius="{DynamicResource PbRadius}" BorderThickness="1" BorderBrush="{DynamicResource PbBorderBrush}"
+                        IsVisible="{Binding HasPreview}">
+                    <Image views:AsyncCoverImage.SourceId="{Binding PreviewKey}" Stretch="UniformToFill" />
+                </Border>
+                </Grid>
             </StackPanel>
 
             <StackPanel Spacing="8" IsVisible="{Binding IsReadingListTabActive}">
                 <TextBlock Text="No other issues in a shared reading list have a cover yet." FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
                            IsVisible="{Binding !HasReadingListCandidates}" />
-                <ScrollViewer MaxHeight="380" IsVisible="{Binding HasReadingListCandidates}">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasReadingListCandidates}">
+                <ScrollViewer Grid.Column="0" MaxHeight="380">
                     <ItemsControl ItemsSource="{Binding ReadingListCandidates}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -86,20 +95,31 @@
                             <DataTemplate x:DataType="vm:CoverPickerCandidate">
                                 <Button AutomationProperties.Name="{Binding Label}" Classes="coverCandidate" Width="64" Height="94" Margin="4"
                                         Command="{Binding #Root.((vm:CoverPickerViewModel)DataContext).SelectCandidateCommand}"
-                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}">
+                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}"
+                                        PointerEntered="OnCandidateEntered" PointerExited="OnCandidateExited">
                                     <Image views:AsyncCoverImage.SourceId="{Binding SourceKey}" Stretch="UniformToFill" />
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                <Border Grid.Column="1" Width="150" Height="216" Margin="10,4,0,0" VerticalAlignment="Top" ClipToBounds="True"
+                        CornerRadius="{DynamicResource PbRadius}" BorderThickness="1" BorderBrush="{DynamicResource PbBorderBrush}"
+                        IsVisible="{Binding HasPreview}">
+                    <Image views:AsyncCoverImage.SourceId="{Binding PreviewKey}" Stretch="UniformToFill" />
+                </Border>
+                </Grid>
             </StackPanel>
 
             <StackPanel Spacing="8" IsVisible="{Binding IsExternalProviderTabActive}">
-                <TextBlock Text="Loading covers…" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
-                           IsVisible="{Binding IsLoadingExternalProviderCandidates}" />
-                <TextBlock Text="No covers found." FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
-                           IsVisible="{Binding ShowNoExternalProviderCandidatesMessage}" />
+                <WrapPanel IsVisible="{Binding IsLoadingExternalProviderCandidates}" AutomationProperties.Name="Loading covers">
+                    <Border Classes="skeleton" Width="64" Height="94" Margin="4" />
+                    <Border Classes="skeleton" Width="64" Height="94" Margin="4" />
+                    <Border Classes="skeleton" Width="64" Height="94" Margin="4" />
+                    <Border Classes="skeleton" Width="64" Height="94" Margin="4" />
+                    <Border Classes="skeleton" Width="64" Height="94" Margin="4" />
+                </WrapPanel>
+                <controls:EmptyState Kind="Cover" Title="No covers found" IsVisible="{Binding ShowNoExternalProviderCandidatesMessage}" />
                 <ScrollViewer MaxHeight="380" IsVisible="{Binding HasExternalProviderCandidates}">
                     <ItemsControl ItemsSource="{Binding ExternalProviderCandidates}">
                         <ItemsControl.ItemsPanel>

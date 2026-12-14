@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "paperbunkr.graphite",
   "name": "Graphite",
   "base": {
@@ -17,6 +17,14 @@
     "components": {
       "chip": {
         "radius": 3
+      }
+    },
+    "personality": {
+      "icon": {
+        "weight": 1.5
+      },
+      "ring": {
+        "style": "outline"
       }
     }
   },

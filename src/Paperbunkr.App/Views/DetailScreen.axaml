@@ -4,61 +4,58 @@
              xmlns:views="using:Paperbunkr.App.Views"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:fi="using:FluentIcons.Avalonia"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="Paperbunkr.App.Views.DetailScreen"
              x:DataType="vm:DetailScreenViewModel"
              x:Name="Screen">
 
-    <UserControl.Styles>
-        <Style Selector="controls|SuggestBox.contentTypePicker">
-            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="controls|SuggestBox.contentTypePicker /template/ TextBox#PART_TextBox">
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="MinHeight" Value="0" />
-        </Style>
-        <Style Selector="controls|SuggestBox.contentTypePicker:pointerover">
-            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
-        </Style>
-    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*">
+        <views:DetailHeaderBar x:Name="Header" Grid.Row="0" BackCommand="{Binding GoBackCommand}">
+            <views:DetailHeaderBar.ViewContent>
+                <views:DetailViewMenu DataContext="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).Tabs}" />
+            </views:DetailHeaderBar.ViewContent>
+        </views:DetailHeaderBar>
 
-    <ScrollViewer>
-        <StackPanel Margin="0,0,0,50">
-            <Button Classes="backLink" Command="{Binding GoBackCommand}" Margin="24,20,24,12">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <fi:SymbolIcon Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center" />
-                    <TextBlock Text="Back to Library" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
+        <ScrollViewer x:Name="Scroller" Grid.Row="1">
+            <StackPanel Margin="24,12,24,96">
+                <views:DetailStage DataContext="{Binding}">
+                    <views:DetailStage.LeadingContent>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:SuggestBox MinWidth="116" IsStrict="True"
+                                                 Text="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).SelectedContentTypeText}"
+                                                 Suggestions="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).ContentTypeNames}"
+                                                 ToolTip.Tip="Content Type" AutomationProperties.Name="Content type" />
+                            <Button Classes="ghost" Content="Undo" VerticalAlignment="Center"
+                                    IsVisible="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).CanUndoContentType}"
+                                    Command="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).UndoContentTypeCommand}"
+                                    ToolTip.Tip="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).UndoContentTypeLabel, StringFormat='{}{0}. Undo puts the old type back.'}"
+                                    AutomationProperties.Name="Undo the automatic content type" />
+                        </StackPanel>
+                    </views:DetailStage.LeadingContent>
+                </views:DetailStage>
 
-            <views:DetailHero DataContext="{Binding}" />
+                <views:CreditsTagsPanel DataContext="{Binding Band}" Margin="0,12,0,0"
+                                        IsVisible="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).Tabs.IsDetailsTab, Converter={x:Static BoolConverters.Not}}" />
 
-            <views:DetailBand DataContext="{Binding Band}">
-                <views:DetailBand.LeadingContent>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:SuggestBox Classes="contentTypePicker" IsStrict="True"
-                                             Text="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).SelectedContentTypeText}"
-                                             Suggestions="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).ContentTypeNames}"
-                                             ToolTip.Tip="Content Type" />
-                        <Button Classes="ghost" Content="Undo" VerticalAlignment="Center"
-                                IsVisible="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).CanUndoContentType}"
-                                Command="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).UndoContentTypeCommand}"
-                                ToolTip.Tip="{Binding #Screen.((vm:DetailScreenViewModel)DataContext).UndoContentTypeLabel, StringFormat='{}{0}. Undo puts the old type back.'}"
-                                AutomationProperties.Name="Undo the automatic content type" />
+                <views:DetailTabs x:Name="TabsView" DataContext="{Binding Tabs}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border x:Name="StuckBar" Grid.Row="1" VerticalAlignment="Top" IsVisible="False"
+                Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,0">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <views:DetailTabStrip DataContext="{Binding Tabs}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="pbTextBody" Text="{Binding SeriesTitle}" FontWeight="Bold" MaxWidth="240"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="primary sm" VerticalAlignment="Center" Command="{Binding Stage.PrimaryAction.Command}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Stage.PrimaryAction.Label}" VerticalAlignment="Center" />
                     </StackPanel>
-                </views:DetailBand.LeadingContent>
-            </views:DetailBand>
+                </Button>
+            </Grid>
+        </Border>
 
-            <views:DetailTabs DataContext="{Binding Tabs}" Margin="24,0,24,0" />
-        </StackPanel>
-    </ScrollViewer>
+        <views:DetailSelectionBar Grid.Row="1" DataContext="{Binding Tabs}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                  Margin="24,0,24,16" controls:Reveal.IsOpen="{Binding ShowSelectionBar}" />
+    </Grid>
 </UserControl>

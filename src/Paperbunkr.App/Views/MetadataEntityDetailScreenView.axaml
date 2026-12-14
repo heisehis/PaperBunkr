@@ -2,219 +2,573 @@
              xmlns:vm="using:Paperbunkr.App.ViewModels" xmlns:views="using:Paperbunkr.App.Views"
              xmlns:ep="using:Paperbunkr.App.ViewModels.EntityPages" xmlns:epv="using:Paperbunkr.App.Views.EntityPages"
              xmlns:controls="using:Paperbunkr.App.Controls" xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:sys="using:System"
              x:Class="Paperbunkr.App.Views.MetadataEntityDetailScreenView" x:DataType="vm:MetadataEntityDetailScreenViewModel"
+             x:Name="Root"
              controls:ContextMenuHost.Provider="{Binding}"
              Background="{DynamicResource PbBgBrush}">
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ContinuityChrome.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
+        <Style Selector="StackPanel.tileStack">
+            <Setter Property="Width" Value="96" />
+        </Style>
+        <Style Selector="Border.entityArt.tile">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="Height" Value="124" />
+        </Style>
+        <Style Selector="Border.entityArt.tile.squircle">
+            <Setter Property="Height" Value="96" />
+        </Style>
+        <Style Selector="Button.entityCell:pointerover Border.entityArt.tile">
+            <Setter Property="RenderTransform" Value="translateY(-3px) rotate(-2deg) scale(1.02)" />
+        </Style>
     </UserControl.Styles>
-    <ScrollViewer x:Name="PageScroller" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="16" Margin="0,0,0,40">
-            <controls:HeroBand CoverKeys="{Binding CollageKeys}">
-                <StackPanel Spacing="12">
-                    <Button Classes="ghost backLink" Content="Back" Command="{Binding NavigateBackCommand}" HorizontalAlignment="Left" />
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
-                        <Border x:Name="HeroImage" Classes="heroImage" Classes.wide="{Binding IsWideImage}" Classes.squircle="{Binding IsSquircleImage}" IsVisible="{Binding !IsBrandMark}">
-                            <Panel>
-                                <TextBlock Classes="pbTextHeading entityMonogram" Text="{Binding Initials}" IsVisible="{Binding ShowInitials}" />
-                                <Image views:AsyncEntityImage.Path="{Binding ImagePath}" views:AsyncEntityImage.Revision="{Binding ImageRevision}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
-                                <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
-                            </Panel>
-                        </Border>
-                        <controls:BrandMark x:Name="HeroBrand" Family="Publisher" Value="{Binding Name}" MarkSize="64" MaxMarkWidth="200" ShowText="False" EnsureContrast="True" VerticalAlignment="Top">
-                            <controls:BrandMark.IsVisible>
-                                <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
-                                    <Binding Path="IsBrandMark" />
-                                    <MultiBinding Converter="{x:Static conv:BoolConverters.Or}">
-                                        <Binding Path="IsImage" ElementName="HeroBrand" />
-                                        <Binding Path="IsRaster" ElementName="HeroBrand" />
-                                    </MultiBinding>
-                                </MultiBinding>
-                            </controls:BrandMark.IsVisible>
-                        </controls:BrandMark>
-                        <StackPanel Grid.Column="1" Spacing="8" MaxWidth="900" HorizontalAlignment="Left">
-                            <TextBlock Classes="pbTextOverline" Text="{Binding KindLabel}" />
-                            <TextBlock Classes="pbTextHeading" Text="{Binding Name}" TextWrapping="Wrap" IsVisible="{Binding !#HeroBrand.IsVisible}" />
-                            <TextBlock Classes="pbTextMeta" Text="{Binding AliasLabel}" IsVisible="{Binding HasAliases}" TextWrapping="Wrap" />
-                            <TextBlock Classes="pbTextMeta" Text="{Binding Counts}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="pbTextBody" Text="{Binding Description}" IsVisible="{Binding HasDescription}" MaxWidth="720" HorizontalAlignment="Left" TextWrapping="Wrap" MaxLines="{Binding DescriptionMaxLines}" TextTrimming="CharacterEllipsis" />
-                            <Button Classes="ghost sm" Content="{Binding DescriptionToggle}" Command="{Binding ToggleDescriptionCommand}" IsVisible="{Binding HasDescription}" HorizontalAlignment="Left" />
-                            <TextBlock Classes="pbTextMeta" Text="{Binding ProfileNote}" IsVisible="{Binding HasProfileNote}" TextWrapping="Wrap" />
-                            <WrapPanel IsEnabled="{Binding !IsLoading}">
-                                <Button x:Name="PrimaryAction" Classes="primary" Content="{Binding PrimaryLabel}" Command="{Binding PrimaryCommand}" Margin="0,0,8,8" />
-                                <Button Classes="secondary" Content="Save as reading list" Command="{Binding SaveAsReadingListCommand}" IsVisible="{Binding ShowSaveAsList}" Margin="0,0,8,8" />
-                                <Button Classes="secondary" Content="Show in Library" Command="{Binding ShowLibraryCommand}" IsVisible="{Binding ShowSecondaryLibrary}" Margin="0,0,8,8" />
-                                <Button x:Name="ManageButton" Classes="iconButton" AutomationProperties.Name="Manage" ToolTip.Tip="Manage" Margin="0,0,8,8">
-                                    <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
-                                    <Button.Flyout>
-                                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                            <MenuItem Header="Open on the map" Command="{Binding OpenOnMapCommand}" IsVisible="{Binding ShowMapInManage}" />
-                                            <MenuItem Header="Change image…" Click="OnChangeImage" IsVisible="{Binding CanChangeImage}" />
-                                            <MenuItem Header="Reset image" Command="{Binding ResetImageCommand}" IsVisible="{Binding HasCustomImage}" />
-                                            <MenuItem Header="Refresh profile" Command="{Binding RefreshProfileCommand}" IsVisible="{Binding CanChangeImage}" />
-                                        </MenuFlyout>
-                                    </Button.Flyout>
-                                    <FlyoutBase.AttachedFlyout>
-                                        <Flyout Placement="BottomEdgeAlignedLeft">
-                                            <views:CoverPickerView DataContext="{Binding ImagePicker}" />
-                                        </Flyout>
-                                    </FlyoutBase.AttachedFlyout>
-                                </Button>
-                            </WrapPanel>
-                            <Border Classes="segGroup" HorizontalAlignment="Left" IsVisible="{Binding UseContinuitySegments}" IsEnabled="{Binding !IsLoading}">
-                                <ItemsControl ItemsSource="{Binding ContinuityChoices}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityContinuityChoice">
-                                        <Button Classes="segItem" Classes.active="{Binding IsSelected}" Content="{Binding Label}" Command="{Binding ChooseCommand}" />
+    <UserControl.Resources>
+        <DrawingBrush x:Key="CastStageDots" TileMode="Tile" Stretch="None" DestinationRect="0,0,9,9" SourceRect="0,0,9,9">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H9 V9 H0 Z" />
+                    <GeometryDrawing Brush="{DynamicResource PbTextBrush}">
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="3,3" RadiusX="1.2" RadiusY="1.2" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <Border Classes="castHeader">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                <Button x:Name="BackButton" Classes="iconButton" AutomationProperties.Name="Back" ToolTip.Tip="Back" Command="{Binding NavigateBackCommand}">
+                    <fi:SymbolIcon Symbol="ArrowLeft" FontSize="{StaticResource PbIconSizeSm}" />
+                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" ClipToBounds="True">
+                    <Button Classes="crumbLink" Content="Library" Command="{Binding GoToLibraryCommand}" />
+                    <TextBlock Classes="crumbSep" Text="/" />
+                    <Button Classes="crumbLink" Content="{Binding CrumbKind}" Command="{Binding ShowCastCommand}" IsEnabled="{Binding !IsPublisher}" />
+                    <TextBlock Classes="crumbSep" Text="/" />
+                    <TextBlock Classes="crumbHere" Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="secondary" Width="220" HorizontalContentAlignment="Stretch" Command="{Binding OpenCommandBoxCommand}" AutomationProperties.Name="Search or run a command">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Search or do anything" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="pbTextCaption" Text="Ctrl K" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+                <Button Grid.Column="3" x:Name="ViewButton" Classes="secondary">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="ContentView" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
+                        <TextBlock Text="View" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <StackPanel Width="240" Spacing="8">
+                                <TextBlock Classes="pbTextOverline" Text="SHOW ON THIS PAGE" />
+                                <CheckBox Content="Facts row" IsChecked="{Binding ShowFactsRow}" />
+                                <CheckBox Content="Missing issues on the timeline" IsChecked="{Binding ShowMissingOnTimeline}" />
+                                <CheckBox Content="Spoiler-safe bio" IsChecked="{Binding SpoilerSafeBio}" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Grid.Column="4" Classes="iconButton" AutomationProperties.Name="Keyboard shortcuts" ToolTip.Tip="Keyboard shortcuts" Command="{Binding OpenShortcutsCommand}">
+                    <fi:SymbolIcon Symbol="Question" FontSize="{StaticResource PbIconSizeSm}" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" x:Name="PageScroller" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,0,40">
+                <Border x:Name="Stage" Classes="castStage">
+                    <Panel>
+                        <ItemsControl ItemsSource="{Binding CollageKeys}" HorizontalAlignment="Right" IsHitTestVisible="False" Classes="stageCollage">
+                            <ItemsControl.OpacityMask>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                    <GradientStop Color="Transparent" Offset="0" />
+                                    <GradientStop Color="{DynamicResource PbTextColor}" Offset="0.6" />
+                                </LinearGradientBrush>
+                            </ItemsControl.OpacityMask>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="sys:String">
+                                    <Border Classes="collageCover"><Image views:AsyncCoverImage.SourceId="{Binding}" Stretch="UniformToFill" /></Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border x:Name="StageTint" Opacity="0.28" IsHitTestVisible="False" />
+                        <Border Background="{StaticResource CastStageDots}" Opacity="0.09" Width="270" Margin="-9" HorizontalAlignment="Right" IsHitTestVisible="False" />
+                        <Grid Height="4" VerticalAlignment="Bottom" ColumnDefinitions="68*,26*,6*" IsHitTestVisible="False">
+                            <Border Background="{DynamicResource PbAccentBrush}" />
+                            <Border Grid.Column="1" Background="{DynamicResource PbBadgeBrush}" />
+                            <Border Grid.Column="2" Background="{DynamicResource PbTextBrush}" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24" Margin="28,16,24,20">
+                            <epv:CollectorCard x:Name="HeroImage" VerticalAlignment="Center" />
+
+                            <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" MaxWidth="820" HorizontalAlignment="Left">
+                                <TextBlock Classes="pbTextOverline" Text="{Binding Eyebrow}" />
+                                <TextBlock Classes="castName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                <TextBlock Classes="pbTextMeta" Text="{Binding AliasLabel}" IsVisible="{Binding HasAliases}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="BioText" Classes="pbTextBody" Text="{Binding Description}" IsVisible="{Binding ShowBio}" MaxWidth="720" HorizontalAlignment="Left" TextWrapping="Wrap" MaxLines="{Binding DescriptionMaxLines}" TextTrimming="CharacterEllipsis" />
+                                <Button x:Name="BioToggle" Classes="ghost sm" Content="{Binding DescriptionToggle}" Command="{Binding ToggleDescriptionCommand}" HorizontalAlignment="Left" IsVisible="False" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding BioHidden}">
+                                    <TextBlock Classes="pbTextMeta" Text="Bio hidden until you've read one of these issues." VerticalAlignment="Center" />
+                                    <Button Classes="ghost sm" Content="Show" Command="{Binding RevealBioCommand}" />
+                                </StackPanel>
+                                <TextBlock Classes="pbTextMeta" Text="{Binding Counts}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="pbTextMeta" Text="{Binding ProfileNote}" IsVisible="{Binding HasProfileNote}" TextWrapping="Wrap" />
+                                <WrapPanel IsEnabled="{Binding !IsLoading}">
+                                    <Button x:Name="PrimaryAction" Classes="primary" Content="{Binding PrimaryLabel}" Command="{Binding PrimaryCommand}" Margin="0,0,8,8" />
+                                    <Button x:Name="PinButton" Classes="secondary" Classes.pinned="{Binding IsPinned}" Command="{Binding TogglePinCommand}" IsVisible="{Binding CanPin}" Margin="0,0,8,8">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Panel>
+                                                <fi:SymbolIcon Symbol="Star" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding !IsPinned}" />
+                                                <fi:SymbolIcon Symbol="Star" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsPinned}" />
+                                            </Panel>
+                                            <TextBlock Text="{Binding PinLabel}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="secondary" Content="Save as reading list" Command="{Binding SaveAsReadingListCommand}" IsVisible="{Binding ShowSaveAsList}" Margin="0,0,8,8" />
+                                    <Button Classes="secondary" Content="Show in Library" Command="{Binding ShowLibraryCommand}" IsVisible="{Binding ShowSecondaryLibrary}" Margin="0,0,8,8" />
+                                    <Button x:Name="ManageButton" Classes="iconButton" AutomationProperties.Name="Manage" ToolTip.Tip="Manage" Margin="0,0,8,8">
+                                        <fi:SymbolIcon Symbol="MoreHorizontal" FontSize="{StaticResource PbIconSizeSm}" />
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                <MenuItem Header="Change image…" Command="{Binding OpenImageDialogCommand}" IsVisible="{Binding CanChangeImage}" />
+                                                <MenuItem Header="Reset image" Command="{Binding ResetImageCommand}" IsVisible="{Binding HasCustomImage}" />
+                                                <MenuItem Header="Refresh profile" Command="{Binding RefreshProfileCommand}" IsVisible="{Binding CanChangeImage}" />
+                                                <Separator IsVisible="{Binding CanEdit}" />
+                                                <MenuItem Header="Edit details…" Command="{Binding OpenEditCommand}" IsVisible="{Binding CanEdit}" />
+                                                <MenuItem Header="Merge with another…" Command="{Binding OpenMergeCommand}" IsVisible="{Binding CanEdit}" />
+                                                <MenuItem x:Name="UnmergeItem" Header="Unmerge" IsVisible="{Binding HasMergedNames}" />
+                                                <Separator />
+                                                <MenuItem Header="Open on the map" Command="{Binding OpenOnMapCommand}" IsVisible="{Binding ShowMapInManage}" />
+                                                <MenuItem Header="{Binding ProviderLinkLabel}" Command="{Binding OpenProviderPageCommand}" IsVisible="{Binding HasProviderLink}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </WrapPanel>
+                                <Border Classes="segGroup" HorizontalAlignment="Left" IsVisible="{Binding UseContinuitySegments}" IsEnabled="{Binding !IsLoading}">
+                                    <ItemsControl ItemsSource="{Binding ContinuityChoices}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityContinuityChoice">
+                                            <Button Classes="segItem" Classes.active="{Binding IsSelected}" Content="{Binding Label}" Command="{Binding ChooseCommand}" />
+                                        </DataTemplate></ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                                <controls:SuggestBox Suggestions="{Binding ContinuityNames}" Text="{Binding SelectedContinuityName, Mode=TwoWay}" IsStrict="True" IsVisible="{Binding UseContinuityPicker}"
+                                                     MaxWidth="360" HorizontalAlignment="Left" AutomationProperties.Name="Continuity" />
+                                <ItemsControl ItemsSource="{Binding RoleChips}" IsVisible="{Binding ShowRoleChips}" IsEnabled="{Binding !IsLoading}" AutomationProperties.Name="Roles">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityFilterChip">
+                                        <Button Classes="filterChip" Classes.active="{Binding IsSelected}" Content="{Binding Label}" Command="{Binding ChooseCommand}" Margin="0,0,8,8" />
                                     </DataTemplate></ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Width="196" Spacing="12" VerticalAlignment="Center">
+                                <Panel Width="104" Height="104" IsVisible="{Binding ShowReadRing}">
+                                    <controls:ProgressRing Value="{Binding ReadFraction}" StrokeThickness="8" Foreground="{DynamicResource PbBadgeBrush}" TrackBrush="{DynamicResource PbSurface3Brush}" />
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Classes="pbTextHeading" Text="{Binding ReadRingNumber}" HorizontalAlignment="Center" />
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding ReadRingCaption}" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Panel>
+                                <Button x:Name="ShelfBar" Classes="shelfBar" Command="{Binding ShowMissingTabCommand}" IsVisible="{Binding HasShelfBar}" AutomationProperties.Name="{Binding ShelfLabel}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="pbTextMeta" Text="{Binding ShelfLabel}" TextWrapping="Wrap" />
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding ShelfPercent}" MinHeight="0" MinWidth="0" Height="4" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Panel>
+                </Border>
+
+                <Border Classes="factsRow" IsVisible="{Binding HasFacts}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" Margin="12,0" IsVisible="{Binding HasDebut}">
+                            <TextBlock Classes="pbTextOverline" Text="{Binding Debut.Title}" VerticalAlignment="Center" />
+                            <Button x:Name="DebutButton" Classes="factDebut" Command="{Binding Debut.Command}" AutomationProperties.Name="{Binding Debut.Name}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border Classes="debutThumb" IsVisible="{Binding Debut.HasImage, FallbackValue=False}">
+                                        <Panel>
+                                            <Image views:AsyncCoverImage.SourceId="{Binding Debut.CoverKey}" Stretch="UniformToFill" IsVisible="{Binding Debut.HasCover, FallbackValue=False}" />
+                                            <Image views:AsyncEntityImage.Url="{Binding Debut.ImageUrl}" Stretch="UniformToFill" IsVisible="{Binding Debut.HasRemote, FallbackValue=False}" />
+                                        </Panel>
+                                    </Border>
+                                    <TextBlock Classes="pbTextBody" Text="{Binding Debut.Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="180" />
+                                    <TextBlock Classes="pbTextCaption" Text="{Binding Debut.Detail}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding FactGroups}" ClipToBounds="True">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="ep:FactGroup">
+                                    <Border Classes="factGroup">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="pbTextOverline" Text="{Binding Title}" VerticalAlignment="Center" />
+                                            <ItemsControl ItemsSource="{Binding Chips}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="ep:FactChip">
+                                                        <Button Classes="factChip" Command="{Binding Command}" ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Label}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <Border Classes="factFace" IsVisible="{Binding HasAvatar}">
+                                                                    <Panel>
+                                                                        <TextBlock Classes="pbTextCaption entityMonogram" Text="{Binding Initials}" IsVisible="{Binding ShowInitials}" />
+                                                                        <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
+                                                                    </Panel>
+                                                                </Border>
+                                                                <TextBlock Classes="pbTextMeta" Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="160" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+
+                <Border x:Name="StickyBar" Classes="stickyTabs" ZIndex="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel x:Name="TabStripPanel" Orientation="Horizontal" Spacing="20">
+                            <Button Classes="tab" Classes.active="{Binding OverviewTab.IsSelected}" Content="{Binding OverviewTab.Text}" Command="{Binding OverviewTab.SelectCommand}" IsVisible="{Binding OverviewTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding CareerTab.IsSelected}" Content="{Binding CareerTab.Text}" Command="{Binding CareerTab.SelectCommand}" IsVisible="{Binding CareerTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding AppearancesTab.IsSelected}" Content="{Binding AppearancesTab.Text}" Command="{Binding AppearancesTab.SelectCommand}" IsVisible="{Binding AppearancesTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding CreditsTab.IsSelected}" Content="{Binding CreditsTab.Text}" Command="{Binding CreditsTab.SelectCommand}" IsVisible="{Binding CreditsTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding ConnectionsTab.IsSelected}" Content="{Binding ConnectionsTab.Text}" Command="{Binding ConnectionsTab.SelectCommand}" IsVisible="{Binding ConnectionsTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding SeriesTab.IsSelected}" Content="{Binding SeriesTab.Text}" Command="{Binding SeriesTab.SelectCommand}" IsVisible="{Binding SeriesTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding EventsTab.IsSelected}" Content="{Binding EventsTab.Text}" Command="{Binding EventsTab.SelectCommand}" IsVisible="{Binding EventsTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding MissingTab.IsSelected}" Content="{Binding MissingTab.Text}" Command="{Binding MissingTab.SelectCommand}" IsVisible="{Binding MissingTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding ContinuitiesTab.IsSelected}" Content="{Binding ContinuitiesTab.Text}" Command="{Binding ContinuitiesTab.SelectCommand}" IsVisible="{Binding ContinuitiesTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding CharactersTab.IsSelected}" Content="{Binding CharactersTab.Text}" Command="{Binding CharactersTab.SelectCommand}" IsVisible="{Binding CharactersTab.IsVisible}" />
+                            <Button Classes="tab" Classes.active="{Binding YearsTab.IsSelected}" Content="{Binding YearsTab.Text}" Command="{Binding YearsTab.SelectCommand}" IsVisible="{Binding YearsTab.IsVisible}" />
+                        </StackPanel>
+                        <StackPanel x:Name="StickyMini" Grid.Column="1" Classes="stickyMini" Orientation="Horizontal" Spacing="8" IsHitTestVisible="False" Opacity="0">
+                            <Border Classes="factFace">
+                                <Panel>
+                                    <TextBlock Classes="pbTextCaption entityMonogram" Text="{Binding Initials}" />
+                                    <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
+                                </Panel>
                             </Border>
-                            <controls:SuggestBox Suggestions="{Binding ContinuityNames}" Text="{Binding SelectedContinuityName, Mode=TwoWay}" IsStrict="True" IsVisible="{Binding UseContinuityPicker}"
-                                                 MaxWidth="360" HorizontalAlignment="Left" AutomationProperties.Name="Continuity" />
-                            <ItemsControl ItemsSource="{Binding RoleChips}" IsVisible="{Binding ShowRoleChips}" IsEnabled="{Binding !IsLoading}" AutomationProperties.Name="Roles">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityFilterChip">
-                                    <Button Classes="filterChip" Classes.active="{Binding IsSelected}" Content="{Binding Label}" Command="{Binding ChooseCommand}" Margin="0,0,8,8" />
+                            <TextBlock Classes="pbTextBody" Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                            <Button x:Name="StickyContinue" Classes="primary sm" Content="Continue" Command="{Binding PrimaryCommand}" Focusable="False" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <StackPanel Margin="24,16,24,0" Spacing="16">
+                    <TextBlock Classes="pbTextMeta" Text="Loading…" IsVisible="{Binding IsLoading}" />
+                    <TextBlock Classes="pbTextBody" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
+                    <TextBlock Classes="pbTextBody" Text="{Binding EmptyMessage}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" />
+
+                    <StackPanel x:Name="OverviewPanel" Spacing="16" IsVisible="{Binding ShowOverviewTab}" controls:Replace.On="{Binding ShowOverviewTab}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="pbTextSection" Text="The story so far" VerticalAlignment="Center" />
+                            <ToggleButton Grid.Column="1" Classes="filterChip" Content="Show what's missing" IsChecked="{Binding ShowMissingOnTimeline}" IsVisible="{Binding HasMissing}" />
+                        </Grid>
+                        <epv:StoryTimeline x:Name="Story" Items="{Binding Timeline}" />
+                        <Border Classes="prompt" IsVisible="{Binding ShowOneIssuePrompt}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <TextBlock Classes="pbTextBody" Text="{Binding OneIssuePrompt}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="secondary" Content="See what's missing" Command="{Binding ShowMissingTabCommand}" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Spacing="12" IsVisible="{Binding HasRelated}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="pbTextSection" Text="{Binding RelatedTitle}" />
+                                <Button Grid.Column="1" Classes="ghost sm" Content="See the web" Command="{Binding ShowConnectionsCommand}" />
+                            </Grid>
+                            <ItemsControl x:Name="RelatedStrip" ItemsSource="{Binding Related}" AutomationProperties.Name="{Binding RelatedTitle}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityTileItem">
+                                    <epv:EntityTile Command="{Binding $parent[views:MetadataEntityDetailScreenView].((vm:MetadataEntityDetailScreenViewModel)DataContext).OpenTileCommand}" />
                                 </DataTemplate></ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                    </Grid>
-                </StackPanel>
-            </controls:HeroBand>
-
-            <StackPanel Margin="28,0" Spacing="16">
-                <StackPanel x:Name="TabStripPanel" Orientation="Horizontal" Spacing="20">
-                    <Button Classes="tab" Classes.active="{Binding OverviewTab.IsSelected}" Content="{Binding OverviewTab.Text}" Command="{Binding OverviewTab.SelectCommand}" IsVisible="{Binding OverviewTab.IsVisible}" />
-                    <Button Classes="tab" Classes.active="{Binding CareerTab.IsSelected}" Content="{Binding CareerTab.Text}" Command="{Binding CareerTab.SelectCommand}" IsVisible="{Binding CareerTab.IsVisible}" />
-                    <Button Classes="tab" Classes.active="{Binding AppearancesTab.IsSelected}" Content="{Binding AppearancesTab.Text}" Command="{Binding AppearancesTab.SelectCommand}" IsVisible="{Binding AppearancesTab.IsVisible}" />
-                    <Button Classes="tab" Classes.active="{Binding CreditsTab.IsSelected}" Content="{Binding CreditsTab.Text}" Command="{Binding CreditsTab.SelectCommand}" IsVisible="{Binding CreditsTab.IsVisible}" />
-                    <Button Classes="tab" Classes.active="{Binding SeriesTab.IsSelected}" Content="{Binding SeriesTab.Text}" Command="{Binding SeriesTab.SelectCommand}" IsVisible="{Binding SeriesTab.IsVisible}" />
-                    <Button Classes="tab" Classes.active="{Binding EventsTab.IsSelected}" Content="{Binding EventsTab.Text}" Command="{Binding EventsTab.SelectCommand}" IsVisible="{Binding EventsTab.IsVisible}" />
-                    <Button Classes="tab" Classes.active="{Binding ContinuitiesTab.IsSelected}" Content="{Binding ContinuitiesTab.Text}" Command="{Binding ContinuitiesTab.SelectCommand}" IsVisible="{Binding ContinuitiesTab.IsVisible}" />
-                    <Button Classes="tab" Classes.active="{Binding CharactersTab.IsSelected}" Content="{Binding CharactersTab.Text}" Command="{Binding CharactersTab.SelectCommand}" IsVisible="{Binding CharactersTab.IsVisible}" />
-                </StackPanel>
-
-                <TextBlock Classes="pbTextMeta" Text="Loading…" IsVisible="{Binding IsLoading}" />
-                <TextBlock Classes="pbTextBody" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
-                <TextBlock Classes="pbTextBody" Text="{Binding EmptyMessage}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" />
-
-                <StackPanel x:Name="OverviewPanel" Spacing="16" IsVisible="{Binding ShowOverviewTab}" controls:Replace.On="{Binding ShowOverviewTab}">
-                    <StackPanel Spacing="12" IsVisible="{Binding HasRelated}">
-                        <TextBlock Classes="pbTextSection" Text="{Binding RelatedTitle}" />
-                        <ItemsControl x:Name="RelatedStrip" ItemsSource="{Binding Related}" AutomationProperties.Name="{Binding RelatedTitle}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityTileItem">
-                                <epv:EntityTile Command="{Binding $parent[views:MetadataEntityDetailScreenView].((vm:MetadataEntityDetailScreenViewModel)DataContext).OpenTileCommand}" />
-                            </DataTemplate></ItemsControl.ItemTemplate>
-                        </ItemsControl>
                     </StackPanel>
-                    <Grid ColumnDefinitions="3*,2*" ColumnSpacing="16">
-                        <Border Classes="card" VerticalAlignment="Top" IsVisible="{Binding HasEvents}">
-                            <StackPanel Spacing="8">
-                                <TextBlock Classes="pbTextSection" Text="{Binding EventsTitle}" />
-                                <ItemsControl ItemsSource="{Binding EventsShown}">
-                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityPageLink"><epv:EntityEventRow /></DataTemplate></ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <Button Classes="ghost sm" Content="{Binding MoreEventsLabel}" Command="{Binding ShowMoreEventsCommand}" IsVisible="{Binding HasMoreEvents}" HorizontalAlignment="Left" />
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Column="{Binding YearCardColumn}" Classes="card" VerticalAlignment="Top" IsVisible="{Binding YearChart.HasColumns}">
+
+                    <StackPanel x:Name="CareerPanel" Spacing="16" IsVisible="{Binding ShowCareerTab}" controls:Replace.On="{Binding ShowCareerTab}">
+                        <Border Classes="card" IsVisible="{Binding HasCareerRuns}">
                             <StackPanel Spacing="12">
-                                <TextBlock Classes="pbTextSection" Text="{Binding YearChartTitle}" />
-                                <epv:YearColumnChart DataContext="{Binding YearChart}" />
-                                <StackPanel Spacing="8" IsVisible="{Binding HasFirstAppearance}">
-                                    <TextBlock Classes="pbTextMeta" Text="First appearance in your library" />
-                                    <ContentControl Content="{Binding FirstAppearance}">
-                                        <ContentControl.ContentTemplate><DataTemplate x:DataType="vm:EntityPageLink">
-                                            <Button Classes="entityCell" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding Name}">
-                                                <Grid ColumnDefinitions="36,*" ColumnSpacing="12">
-                                                    <Border Classes="eventThumb"><Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" /></Border>
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                                                        <TextBlock Classes="pbTextBody" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Classes="pbTextCaption" Text="{Binding Detail}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Button>
-                                        </DataTemplate></ContentControl.ContentTemplate>
-                                    </ContentControl>
-                                </StackPanel>
+                                <TextBlock Classes="pbTextSection" Text="Runs" />
+                                <epv:CareerTimeline x:Name="Career" Items="{Binding CareerRuns}" AxisStart="{Binding CareerAxisStart}" AxisEnd="{Binding CareerAxisEnd}" />
                             </StackPanel>
                         </Border>
-                    </Grid>
-                </StackPanel>
+                        <TextBlock Classes="pbTextSection" Text="The story so far" />
+                        <epv:StoryTimeline x:Name="CareerStory" Items="{Binding Timeline}" />
+                    </StackPanel>
 
-                <StackPanel x:Name="CareerPanel" Spacing="16" IsVisible="{Binding ShowCareerTab}" controls:Replace.On="{Binding ShowCareerTab}">
-                    <Border Classes="card" IsVisible="{Binding HasCareerRuns}">
-                        <StackPanel Spacing="12">
-                            <TextBlock Classes="pbTextSection" Text="Runs" />
-                            <epv:CareerTimeline x:Name="Career" Items="{Binding CareerRuns}" AxisStart="{Binding CareerAxisStart}" AxisEnd="{Binding CareerAxisEnd}" />
-                        </StackPanel>
-                    </Border>
-                    <StackPanel Spacing="12" IsVisible="{Binding HasRelated}">
-                        <TextBlock Classes="pbTextSection" Text="{Binding RelatedTitle}" />
-                        <ItemsControl ItemsSource="{Binding Related}" AutomationProperties.Name="{Binding RelatedTitle}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityTileItem">
-                                <epv:EntityTile Shape="Squircle" Command="{Binding $parent[views:MetadataEntityDetailScreenView].((vm:MetadataEntityDetailScreenViewModel)DataContext).OpenTileCommand}" />
+                    <StackPanel x:Name="AppearancesPanel" Spacing="16" IsVisible="{Binding ShowAppearancesTab}" controls:Replace.On="{Binding ShowAppearancesTab}">
+                        <WrapPanel>
+                            <Border Classes="segGroup" Margin="0,0,12,8">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="segItem" Classes.active="{Binding SortsByReadingOrder}" Content="Reading order" Command="{Binding SortAppearancesCommand}" CommandParameter="{x:Static ep:AppearanceSort.ReadingOrder}" />
+                                    <Button Classes="segItem" Classes.active="{Binding SortsByNewest}" Content="Newest" Command="{Binding SortAppearancesCommand}" CommandParameter="{x:Static ep:AppearanceSort.Newest}" />
+                                    <Button Classes="segItem" Classes.active="{Binding SortsBySeries}" Content="Series" Command="{Binding SortAppearancesCommand}" CommandParameter="{x:Static ep:AppearanceSort.Series}" />
+                                </StackPanel>
+                            </Border>
+                            <ToggleButton Classes="filterChip" Content="Unread only" IsChecked="{Binding UnreadOnly}" Margin="0,0,8,8" />
+                            <ToggleButton Classes="filterChip" Content="Starring role" IsChecked="{Binding StarringOnly}" IsVisible="{Binding CanStar}" ToolTip.Tip="Only issues where this is the main character or team" Margin="0,0,12,8" />
+                            <TextBox x:Name="AppearanceSearchBox" Width="220" Text="{Binding AppearanceSearch}" PlaceholderText="Search these issues" AutomationProperties.Name="Search these issues" Margin="0,0,12,8" />
+                            <TextBlock Classes="pbTextCaption" Text="{Binding AppearanceResult}" VerticalAlignment="Center" Margin="0,0,0,8" />
+                        </WrapPanel>
+                        <epv:EntityPosterGrid x:Name="AppearancesGrid" Items="{Binding VisibleAppearances}" Label="Appearances" />
+                        <TextBlock Classes="pbTextBody" Text="Nothing matches. Turn off a filter or clear the search." IsVisible="{Binding HasNoAppearanceMatches}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="ConnectionsPanel" Spacing="12" IsVisible="{Binding ShowConnectionsTab}" controls:Replace.On="{Binding ShowConnectionsTab}">
+                        <Border Classes="segGroup" HorizontalAlignment="Left" IsVisible="{Binding HasRelationData}">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Classes="segItem" Classes.active="{Binding GraphShowsEveryone}" Content="Everyone" Command="{Binding FilterGraphCommand}" CommandParameter="{x:Static ep:GraphRelation.None}" />
+                                <Button Classes="segItem" Classes.active="{Binding GraphShowsAllies}" Content="Allies" Command="{Binding FilterGraphCommand}" CommandParameter="{x:Static ep:GraphRelation.Ally}" />
+                                <Button Classes="segItem" Classes.active="{Binding GraphShowsEnemies}" Content="Enemies" Command="{Binding FilterGraphCommand}" CommandParameter="{x:Static ep:GraphRelation.Enemy}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="pbTextMeta" Text="Closer and thicker means more issues together. Pick someone to see what you share." />
+                        <Grid ColumnDefinitions="*,300" ColumnSpacing="16" Height="480">
+                            <Border Classes="graphFrame">
+                                <Panel>
+                                    <epv:ConnectionsGraph x:Name="Graph" Nodes="{Binding VisibleNodes}" Selected="{Binding SelectedNode}" SelectCommand="{Binding SelectNodeCommand}" CenterImage="{Binding ImagePath}" CenterInitials="{Binding Initials}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12" IsVisible="{Binding HasRelationData}">
+                                        <Border Classes="legendKey ally" /><TextBlock Classes="pbTextCaption" Text="Ally" />
+                                        <Border Classes="legendKey enemy" /><TextBlock Classes="pbTextCaption" Text="Enemy" />
+                                        <Border Classes="legendKey" /><TextBlock Classes="pbTextCaption" Text="Appears with" />
+                                    </StackPanel>
+                                </Panel>
+                            </Border>
+                            <Border Grid.Column="1" Classes="card" IsVisible="{Binding HasSelectedNode}">
+                                <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Classes="sharedFace">
+                                            <Panel>
+                                                <TextBlock Classes="pbTextSection entityMonogram" Text="{Binding SelectedNode.Tile.Initials}" />
+                                                <Image views:AsyncEntityImage.Path="{Binding SelectedNode.Tile.ImagePath}" Stretch="UniformToFill" />
+                                            </Panel>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Classes="pbTextTitle" Text="{Binding SelectedNode.Tile.Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                                        <Button Classes="secondary" Content="Open" Command="{Binding OpenSelectedNodeCommand}" />
+                                        <Button Classes="secondary" Content="Read these" Command="{Binding ReadSharedCommand}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="2" Classes="pbTextOverline" Text="{Binding SharedHeading}" />
+                                    <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsControl ItemsSource="{Binding SharedIssues}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="ep:SharedIssueRow">
+                                                    <Button Classes="entityCell" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Title}" Padding="0,4">
+                                                        <Grid ColumnDefinitions="36,*" ColumnSpacing="12">
+                                                            <Border Classes="eventThumb"><Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" /></Border>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Classes="pbTextBody" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Classes="pbTextCaption" Text="{Binding Detail}" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel x:Name="SeriesPanel" Spacing="16" IsVisible="{Binding ShowSeriesTab}" controls:Replace.On="{Binding ShowSeriesTab}">
+                        <ItemsControl ItemsSource="{Binding ImprintChips}" IsVisible="{Binding ShowImprintChips}" AutomationProperties.Name="Imprints">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityFilterChip">
+                                <Button Classes="filterChip" Classes.active="{Binding IsSelected}" Content="{Binding Label}" Command="{Binding ChooseCommand}" Margin="0,0,8,8" />
                             </DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <epv:EntityPosterGrid x:Name="SeriesGrid" Items="{Binding SeriesCards}" Label="Series" />
                     </StackPanel>
-                    <Border Classes="card" IsVisible="{Binding YearChart.HasColumns}" Width="560" HorizontalAlignment="Left">
-                        <StackPanel Spacing="12">
-                            <TextBlock Classes="pbTextSection" Text="{Binding YearChartTitle}" />
-                            <epv:YearColumnChart DataContext="{Binding YearChart}" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
 
-                <StackPanel x:Name="AppearancesPanel" Spacing="16" IsVisible="{Binding ShowAppearancesTab}" controls:Replace.On="{Binding ShowAppearancesTab}">
-                    <WrapPanel>
-                        <Border Classes="segGroup" Margin="0,0,12,8">
-                            <StackPanel Orientation="Horizontal">
-                                <Button Classes="segItem" Classes.active="{Binding SortsByReadingOrder}" Content="Reading order" Command="{Binding SortAppearancesCommand}" CommandParameter="{x:Static ep:AppearanceSort.ReadingOrder}" />
-                                <Button Classes="segItem" Classes.active="{Binding SortsByNewest}" Content="Newest" Command="{Binding SortAppearancesCommand}" CommandParameter="{x:Static ep:AppearanceSort.Newest}" />
-                                <Button Classes="segItem" Classes.active="{Binding SortsBySeries}" Content="Series" Command="{Binding SortAppearancesCommand}" CommandParameter="{x:Static ep:AppearanceSort.Series}" />
+                    <ItemsControl x:Name="EventsPanel" ItemsSource="{Binding Events}" IsVisible="{Binding ShowEventsTab}" controls:Replace.On="{Binding ShowEventsTab}" MaxWidth="820" HorizontalAlignment="Left" AutomationProperties.Name="Events">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityPageLink"><epv:EntityEventRow /></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel x:Name="MissingPanel" Spacing="12" IsVisible="{Binding ShowMissingTabContent}" controls:Replace.On="{Binding ShowMissingTabContent}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <Border Classes="segGroup">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="segItem" Classes.active="{Binding MissingShowsAll}" Content="{Binding MissingAllLabel}" Command="{Binding FilterMissingCommand}" CommandParameter="{x:Static ep:MissingFilter.All}" />
+                                    <Button Classes="segItem" Classes.active="{Binding MissingShowsMain}" Content="Series you have" Command="{Binding FilterMissingCommand}" CommandParameter="{x:Static ep:MissingFilter.MainSeries}" />
+                                    <Button Classes="segItem" Classes.active="{Binding MissingShowsElsewhere}" Content="Elsewhere" Command="{Binding FilterMissingCommand}" CommandParameter="{x:Static ep:MissingFilter.Elsewhere}" />
+                                    <Button Classes="segItem" Classes.active="{Binding MissingShowsWanted}" Content="{Binding MissingWantedLabel}" Command="{Binding FilterMissingCommand}" CommandParameter="{x:Static ep:MissingFilter.Wanted}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding CatalogNote}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                <Button Classes="secondary" Content="Check again" Command="{Binding CheckAgainCommand}" IsEnabled="{Binding !IsCatalogLoading}" />
+                                <Button Classes="secondary" Content="{Binding WantAllLabel}" Command="{Binding AskWantAllCommand}" IsVisible="{Binding CanWantAll}" />
                             </StackPanel>
-                        </Border>
-                        <ToggleButton Classes="filterChip" Content="Unread only" IsChecked="{Binding UnreadOnly}" Margin="0,0,12,8" />
-                    </WrapPanel>
-                    <epv:EntityPosterGrid x:Name="AppearancesGrid" Items="{Binding VisibleAppearances}" Label="Appearances" />
-                </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="pbTextBody" Text="{Binding MissingEmptyText}" IsVisible="{Binding HasNoMissing}" TextWrapping="Wrap" />
+                        <ItemsControl x:Name="MissingGrid" ItemsSource="{Binding Missing}" AutomationProperties.Name="Not on your shelf">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><controls:VirtualizingWrapPanel ItemWidth="104" ItemHeight="200" ItemSpacing="12" LineSpacing="12" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="ep:MissingItem">
+                                    <Panel>
+                                        <Button Classes="entityCell" Command="{Binding ViewCommand}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Title}">
+                                            <StackPanel Width="96" Spacing="4" Margin="0,4,0,0">
+                                                <Border Classes="entityArt poster">
+                                                    <Panel>
+                                                        <Image views:AsyncEntityImage.Url="{Binding ImageUrl}" Stretch="UniformToFill" Opacity="0.55" />
+                                                        <Rectangle Classes="missingSlot" />
+                                                    </Panel>
+                                                </Border>
+                                                <TextBlock Classes="pbTextMeta" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="wantToggle" Classes.wanted="{Binding IsWanted}" Command="{Binding ToggleCommand}" AutomationProperties.Name="{Binding ActionName}" ToolTip.Tip="{Binding ActionName}"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0">
+                                            <Panel>
+                                                <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding !IsWanted}" />
+                                                <fi:SymbolIcon Symbol="Checkmark" FontSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding IsWanted}" />
+                                            </Panel>
+                                        </Button>
+                                    </Panel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
 
-                <StackPanel x:Name="SeriesPanel" Spacing="16" IsVisible="{Binding ShowSeriesTab}" controls:Replace.On="{Binding ShowSeriesTab}">
-                    <ItemsControl ItemsSource="{Binding ImprintChips}" IsVisible="{Binding ShowImprintChips}" AutomationProperties.Name="Imprints">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityFilterChip">
-                            <Button Classes="filterChip" Classes.active="{Binding IsSelected}" Content="{Binding Label}" Command="{Binding ChooseCommand}" Margin="0,0,8,8" />
+                    <ItemsControl x:Name="ContinuitiesPanel" ItemsSource="{Binding Continuities}" IsVisible="{Binding ShowContinuitiesTab}" controls:Replace.On="{Binding ShowContinuitiesTab}" MaxWidth="820" HorizontalAlignment="Left" AutomationProperties.Name="Continuities">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityPageLink"><epv:EntityEventRow /></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ItemsControl x:Name="CharactersPanel" ItemsSource="{Binding Related}" IsVisible="{Binding ShowCharactersTab}" controls:Replace.On="{Binding ShowCharactersTab}" AutomationProperties.Name="Characters">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityTileItem">
+                            <epv:EntityTile Command="{Binding $parent[views:MetadataEntityDetailScreenView].((vm:MetadataEntityDetailScreenViewModel)DataContext).OpenTileCommand}" />
                         </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <epv:EntityPosterGrid x:Name="SeriesGrid" Items="{Binding SeriesCards}" Label="Series" />
-                    <Border Classes="card" IsVisible="{Binding IsPublisher}" Width="560" HorizontalAlignment="Left">
-                        <StackPanel Spacing="12" IsVisible="{Binding YearChart.HasColumns}">
+
+                    <Border x:Name="YearsPanel" Classes="card" IsVisible="{Binding ShowYearsTab}" controls:Replace.On="{Binding ShowYearsTab}" MaxWidth="820" HorizontalAlignment="Left" Width="820">
+                        <StackPanel Spacing="12">
                             <TextBlock Classes="pbTextSection" Text="{Binding YearChartTitle}" />
                             <epv:YearColumnChart DataContext="{Binding YearChart}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
-
-                <ItemsControl x:Name="EventsPanel" ItemsSource="{Binding Events}" IsVisible="{Binding ShowEventsTab}" controls:Replace.On="{Binding ShowEventsTab}" MaxWidth="760" HorizontalAlignment="Left"
-                              AutomationProperties.Name="Events">
-                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityPageLink"><epv:EntityEventRow /></DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <ItemsControl x:Name="ContinuitiesPanel" ItemsSource="{Binding Continuities}" IsVisible="{Binding ShowContinuitiesTab}" controls:Replace.On="{Binding ShowContinuitiesTab}" MaxWidth="760" HorizontalAlignment="Left"
-                              AutomationProperties.Name="Continuities">
-                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityPageLink"><epv:EntityEventRow /></DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <ItemsControl x:Name="CharactersPanel" ItemsSource="{Binding Related}" IsVisible="{Binding ShowCharactersTab}" controls:Replace.On="{Binding ShowCharactersTab}" AutomationProperties.Name="Characters">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="ep:EntityTileItem">
-                        <epv:EntityTile Command="{Binding $parent[views:MetadataEntityDetailScreenView].((vm:MetadataEntityDetailScreenViewModel)DataContext).OpenTileCommand}" />
-                    </DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
             </StackPanel>
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Classes="undoBar" IsVisible="{Binding CanUndoRemove}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Classes="pbTextBody" Text="{Binding RemovedNote}" VerticalAlignment="Center" />
+                <Button Classes="secondary sm" Content="Undo" Command="{Binding UndoRemoveCommand}" />
+                <Button Classes="ghost sm" Content="Dismiss" Command="{Binding DismissRemovedCommand}" />
+            </StackPanel>
+        </Border>
+
+        <controls:OverlayShell Grid.RowSpan="2" IsOpen="{Binding IsImageDialogOpen}" CloseCommand="{Binding CloseImageDialogCommand}">
+            <controls:DialogCard Title="Change image" Subtitle="Pick a cover to crop, or add a file of your own." Size="Medium">
+                <views:CoverPickerView DataContext="{Binding ImagePicker}" HorizontalAlignment="Center" />
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Close" Command="{Binding CloseImageDialogCommand}" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+
+        <controls:OverlayShell Grid.RowSpan="2" IsOpen="{Binding IsEditDialogOpen}" CloseCommand="{Binding CloseEditCommand}">
+            <controls:DialogCard Title="Edit details" Subtitle="Your edits win over anything fetched later." Size="Medium">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="fieldLabel" Text="Name" />
+                            <TextBox Text="{Binding EditName}" AutomationProperties.Name="Name" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Classes="fieldLabel" Text="Real name" />
+                            <TextBox Text="{Binding EditRealName}" AutomationProperties.Name="Real name" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="fieldLabel" Text="Also known as" />
+                        <TextBox Text="{Binding EditAliases}" AutomationProperties.Name="Also known as" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="fieldLabel" Text="Description" />
+                        <TextBox Text="{Binding EditDescription}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" AutomationProperties.Name="Description" />
+                    </StackPanel>
+                    <TextBlock Classes="pbTextMeta" Text="{Binding EditError}" TextWrapping="Wrap" IsVisible="{Binding EditError.Length}" />
+                </StackPanel>
+                <controls:DialogCard.FooterStart>
+                    <Button Classes="ghost" Content="Use fetched values" Command="{Binding UseFetchedValuesCommand}" />
+                </controls:DialogCard.FooterStart>
+                <controls:DialogCard.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="ghost" Content="Cancel" Command="{Binding CloseEditCommand}" />
+                        <Button Classes="primary" Content="Save" Command="{Binding SaveEditCommand}" />
+                    </StackPanel>
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+
+        <controls:OverlayShell Grid.RowSpan="2" IsOpen="{Binding IsMergeDialogOpen}" CloseCommand="{Binding CloseMergeCommand}">
+            <controls:DialogCard Title="Merge" Subtitle="Pick the duplicate. Everything under it moves here." Size="Small">
+                <StackPanel Spacing="8">
+                    <TextBox Text="{Binding MergeSearch}" PlaceholderText="Search the cast" AutomationProperties.Name="Merge from" />
+                    <ItemsControl ItemsSource="{Binding MergeCandidates}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ep:MergeCandidate">
+                                <Button Classes="menuRow" Command="{Binding ChooseCommand}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <TextBlock Classes="pbTextBody" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding Detail}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="pbTextBody" Text="{Binding MergeSummary}" TextWrapping="Wrap" IsVisible="{Binding HasMergeChoice}" />
+                </StackPanel>
+                <controls:DialogCard.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="ghost" Content="Cancel" Command="{Binding CloseMergeCommand}" />
+                        <Button Classes="primary" Content="Merge" Command="{Binding ConfirmMergeCommand}" IsEnabled="{Binding HasMergeChoice}" />
+                    </StackPanel>
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+
+        <controls:OverlayShell Grid.RowSpan="2" IsOpen="{Binding IsWantAllDialogOpen}" CloseCommand="{Binding CloseWantAllCommand}">
+            <controls:DialogCard Title="Want all" Subtitle="Nothing is downloaded until your sources find it." Size="Small">
+                <TextBlock Classes="pbTextBody" Text="{Binding WantAllSummary}" TextWrapping="Wrap" />
+                <controls:DialogCard.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="ghost" Content="Cancel" Command="{Binding CloseWantAllCommand}" />
+                        <Button Classes="primary" Content="Add to Wanted" Command="{Binding ConfirmWantAllCommand}" />
+                    </StackPanel>
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+
+        <controls:OverlayShell Grid.RowSpan="2" IsOpen="{Binding IsShortcutsOpen}" CloseCommand="{Binding CloseShortcutsCommand}">
+            <controls:DialogCard Title="Keyboard shortcuts" Subtitle="Change any of them in Preferences, Keyboard shortcuts." Size="Small">
+                <TextBlock Classes="pbTextBody" LineHeight="24"
+                           Text="R  Continue reading&#10;F  Flip the card&#10;P  Pin&#10;E  Edit details&#10;U  Unread only&#10;W  Want the focused missing issue&#10;/ or Ctrl F  Search these issues&#10;1 to 6  Tabs&#10;[ and ]  Previous and next in the cast&#10;C  The cast&#10;← →  Walk the timeline&#10;F5  Refresh&#10;Ctrl K  Search and commands" />
+                <controls:DialogCard.Footer>
+                    <Button Classes="ghost" Content="Done" Command="{Binding CloseShortcutsCommand}" />
+                </controls:DialogCard.Footer>
+            </controls:DialogCard>
+        </controls:OverlayShell>
+    </Grid>
 </UserControl>

@@ -66,6 +66,41 @@ public sealed class AsyncCoverImage
                 Refresh(image, stem);
             }
         });
+        Paperbunkr.App.Controls.RouteHost.IsScreenShowingProperty.Changed.AddClassHandler<Image>((image, e) =>
+        {
+            if (!image.GetValue(LeaseHookedProperty))
+            {
+                return;
+            }
+
+            if (e.NewValue is false)
+            {
+                ReleaseLease(image);
+            }
+            else if (Avalonia.VisualTree.VisualExtensions.IsAttachedToVisualTree(image))
+            {
+                RestoreLease(image);
+            }
+        });
+    }
+
+    private static void ReleaseLease(Image image)
+    {
+        if (image.GetValue(LeaseProperty) is { } lease)
+        {
+            image.Source = null;
+            image.SetValue(LeaseProperty, null);
+            image.SetValue(ReleasedOnDetachProperty, true);
+            GridCoverCache.Shared.Release(lease);
+        }
+    }
+
+    private static void RestoreLease(Image image)
+    {
+        if (image.GetValue(ReleasedOnDetachProperty) && GetSourceId(image) is { } stem)
+        {
+            Refresh(image, stem);
+        }
     }
 
     public static void SetGridMode(Image target, bool value) => target.SetValue(GridModeProperty, value);
@@ -125,19 +160,16 @@ public sealed class AsyncCoverImage
         image.SetValue(LeaseHookedProperty, true);
         image.DetachedFromVisualTree += static (sender, _) =>
         {
-            if (sender is Image detached && detached.GetValue(LeaseProperty) is { } lease)
+            if (sender is Image detached)
             {
-                detached.Source = null;
-                detached.SetValue(LeaseProperty, null);
-                detached.SetValue(ReleasedOnDetachProperty, true);
-                GridCoverCache.Shared.Release(lease);
+                ReleaseLease(detached);
             }
         };
         image.AttachedToVisualTree += static (sender, _) =>
         {
-            if (sender is Image attached && attached.GetValue(ReleasedOnDetachProperty) && GetSourceId(attached) is { } stem)
+            if (sender is Image attached && Paperbunkr.App.Controls.RouteHost.GetIsScreenShowing(attached))
             {
-                Refresh(attached, stem);
+                RestoreLease(attached);
             }
         };
     }
@@ -288,6 +320,7 @@ public sealed class AsyncCoverImage
 
     private static void Paint(Image image, string stem, Bitmap? source)
     {
+        source = CoverArtFilterer.Filter(source);
         image.Transitions = null;
 
         bool fadeOn = CosmeticThumbnailSettings.FadeInThumbnails

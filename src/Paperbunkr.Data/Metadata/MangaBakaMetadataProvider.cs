@@ -9,6 +9,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Paperbunkr.Data.Entities;
+using Paperbunkr.Data.Metadata.Manga;
 using Paperbunkr.Data.Tracking;
 
 namespace Paperbunkr.Data.Metadata;
@@ -456,7 +457,7 @@ internal static class MangaBakaNormalizer
     {
         var rows = tagsV2?
             .Where(t => !string.IsNullOrWhiteSpace(t.Name))
-            .Select(t => new ProviderTag(t.Name!.Trim(), CategoryFromNamePath(t.NamePath), WeightFrom(t.Weight), t.IsGenre, t.IsSpoiler))
+            .Select(t => new ProviderTag(t.Name!.Trim(), TagCategoryPath.FromNamePath(t.NamePath, t.Name), WeightFrom(t.Weight), t.IsGenre, t.IsSpoiler))
             .ToList();
         return rows is { Count: > 0 } ? rows : null;
     }
@@ -517,21 +518,10 @@ internal static class MangaBakaNormalizer
     {
         var values = tagsV2?
             .Where(t => !t.IsGenre && !t.IsSpoiler && !string.IsNullOrWhiteSpace(t.Name))
-            .Select(t => (t.Name!, CategoryFromNamePath(t.NamePath)))
+            .Select(t => (t.Name!, TagCategoryPath.FromNamePath(t.NamePath, t.Name)))
             .ToList();
 
         return values is { Count: > 0 } ? values : null;
-    }
-
-    private static string CategoryFromNamePath(string? namePath)
-    {
-        if (string.IsNullOrWhiteSpace(namePath))
-        {
-            return "Uncategorized";
-        }
-
-        int separatorIndex = namePath.IndexOf('>');
-        return separatorIndex > 0 ? namePath[..separatorIndex].Trim() : namePath.Trim();
     }
 
     private static IReadOnlyList<(ExternalMetadataProvider Provider, string ExternalId)>? ResolveCrossReferences(MangaBakaSourceDto? source)

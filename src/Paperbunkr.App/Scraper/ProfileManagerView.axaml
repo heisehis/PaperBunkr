@@ -110,7 +110,12 @@
         <ScrollViewer Grid.Row="1"
                       IsVisible="{Binding Selected, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="12">
-                <Border Classes="card">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Classes="tab" Classes.active="{Binding IsPathTab}" Content="Path" Command="{Binding ShowProfileTabCommand}" CommandParameter="path" />
+                    <Button Classes="tab" Classes.active="{Binding IsBehaviorTab}" Content="Behavior" Command="{Binding ShowProfileTabCommand}" CommandParameter="behavior" />
+                    <Button Classes="tab" Classes.active="{Binding IsRulesTab}" Content="Rules" Command="{Binding ShowProfileTabCommand}" CommandParameter="rules" />
+                </StackPanel>
+                <Border Classes="card" IsVisible="{Binding IsPathTab}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Name" Classes="cardHeader" />
                         <TextBox Text="{Binding Selected.Name}" />
@@ -119,7 +124,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card">
+                <Border Classes="card" IsVisible="{Binding IsPathTab}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Naming templates" Classes="cardHeader" />
                         <TextBlock Text="Folder template" Classes="fieldLabel" />
@@ -152,7 +157,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card">
+                <Border Classes="card" IsVisible="{Binding IsPathTab}">
                     <StackPanel Spacing="8">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Text="Preview" Classes="cardHeader" VerticalAlignment="Center" />
@@ -175,7 +180,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card">
+                <Border Classes="card" IsVisible="{Binding IsBehaviorTab}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Behavior" Classes="cardHeader" />
                         <TextBlock Text="Mode" Classes="fieldLabel" />
@@ -187,7 +192,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card">
+                <Border Classes="card" IsVisible="{Binding IsBehaviorTab}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="When a value is missing" Classes="cardHeader" />
                         <TextBlock Text="Folder name for an empty folder part" Classes="fieldLabel" />
@@ -199,7 +204,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card">
+                <Border Classes="card" IsVisible="{Binding IsPathTab}">
                     <StackPanel Spacing="8">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Text="Month names" Classes="cardHeader" VerticalAlignment="Center" />
@@ -225,7 +230,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card">
+                <Border Classes="card" IsVisible="{Binding IsRulesTab}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Exclude from organizing when" Classes="cardHeader" />
                         <TextBlock Text="A book that matches the rule below is left where it is. Groups can hold other groups (all of / any of), to any depth. No conditions means nothing is excluded." Classes="hint" />

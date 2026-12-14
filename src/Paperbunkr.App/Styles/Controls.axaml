@@ -1,4 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
+        xmlns:views="using:Paperbunkr.App.Views"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fi="using:FluentIcons.Avalonia"
         xmlns:controls="using:Paperbunkr.App.Controls">
@@ -167,13 +168,22 @@
         <Setter Property="MinHeight" Value="22" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
         <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeBody}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.segItem.slide.active /template/ ContentPresenter, Button.segItem.slide.on /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.segItem.slide.active, Button.segItem.slide.on">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="Button.segItem.sm">
         <Setter Property="MinHeight" Value="16" />
@@ -185,19 +195,21 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
     <Style Selector="Button.segItem.active, Button.segItem.on">
-        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource PbButtonPrimaryForeground}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
     </Style>
     <Style Selector="Button.segItem.active /template/ ContentPresenter, Button.segItem.on /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource PbButtonPrimaryForeground}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
     </Style>
     <Style Selector="Button.segItem.active fi|SymbolIcon, Button.segItem.on fi|SymbolIcon">
-        <Setter Property="Foreground" Value="{DynamicResource PbButtonPrimaryForeground}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
     <Style Selector="Button.segItem.active TextBlock, Button.segItem.on TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource PbButtonPrimaryForeground}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
     <Style Selector="Border.tabStrip">
@@ -230,10 +242,10 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
-    <Style Selector="Panel.tabIndicatorHost > Button.tab.active">
+    <Style Selector=".tabIndicatorHost > Button.tab.active">
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="Panel.tabIndicatorHost > Button.tab.active /template/ ContentPresenter, Panel.tabIndicatorHost > Button.tab.active:pointerover /template/ ContentPresenter">
+    <Style Selector=".tabIndicatorHost > Button.tab.active /template/ ContentPresenter, .tabIndicatorHost > Button.tab.active:pointerover /template/ ContentPresenter">
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 
@@ -297,15 +309,15 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
     <Style Selector="Button.filterChip.active, Button.filterChip.on, Button.filterChip.open, ToggleButton.filterChip:checked">
-        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.filterChip.active /template/ ContentPresenter, Button.filterChip.on /template/ ContentPresenter, Button.filterChip.open /template/ ContentPresenter, ToggleButton.filterChip:checked /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
     <Style Selector="Border.pbChip">
@@ -452,6 +464,57 @@
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
     </Style>
 
+    <Style Selector="Border.keyChip">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="MinWidth" Value="22" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.keyChipText">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.menuHeader">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.6" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        <Setter Property="Margin" Value="10,4,10,4" />
+    </Style>
+    <Style Selector="Border.menuDivider">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="4,6" />
+        <Setter Property="Background" Value="{DynamicResource PbBorderBrush}" />
+    </Style>
+    <Style Selector="TextBlock.menuCount">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="fi|SymbolIcon.menuIcon">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.menuRow:pointerover fi|SymbolIcon.menuIcon, Button.menuRow.active fi|SymbolIcon.menuIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+    </Style>
+    <Style Selector="fi|SymbolIcon.menuCheck.auto">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.menuRow.active fi|SymbolIcon.menuCheck.auto">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="fi|SymbolIcon.menuCheck">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <Style Selector="Control.popupEnter">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="RenderTransform" Value="translateY(-4px)" />
@@ -490,4 +553,31 @@
     <Style Selector="Window.motionReduced Button:pressed, Window.motionReduced Border.posterCover, Window.motionReduced Border.tileRing">
         <Setter Property="RenderTransform" Value="none" />
     </Style>
+    <Style Selector="Border.segThumb">
+        <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+        <Setter Property="views:Shift.X" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.segThumb.second">
+        <Setter Property="views:Shift.X" Value="64" />
+    </Style>
+    <Style Selector="Border.chipDot">
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.filterChip.on Border.chipDot">
+        <Setter Property="RenderTransform" Value="rotate(45deg) scale(1.35)" />
+    </Style>
+
 </Styles>

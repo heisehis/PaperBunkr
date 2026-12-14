@@ -23,6 +23,18 @@ public partial class MainViewModel
         PasteData = new PasteDataScreenViewModel(ClosePasteDataOverlay, (ids, fields) => Library.ApplyPastedData(ids, fields));
         MergeSeries = new MergeSeriesScreenViewModel(CloseMergeSeriesOverlay, (target, sources) => Library.ApplySeriesMerge(target, sources));
         Library.Dialogs = Dialogs;
+        Library.FilePicker = new Paperbunkr.App.Services.FilePickerService();
+        Library.CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null);
+        Library.ActionToast = request => ToastRequested?.Invoke(request);
+        Library.NewsprintRequested = () => _themeService.ApplyTheme(_themeService.GetActiveThemeKey() == "daylight" ? "default" : "daylight");
+        Library.CalmMotionRequested = () => _themeService.ApplyMotionPreference(
+            _themeService.GetMotionPreference() == Paperbunkr.Data.Entities.MotionPreferenceMode.Reduced
+                ? Paperbunkr.Data.Entities.MotionPreferenceMode.System
+                : Paperbunkr.Data.Entities.MotionPreferenceMode.Reduced);
+        Library.CloseActionToast = request => ToastCloseRequested?.Invoke(request);
+        Library.ShowToastRequest = ShowToast;
+        Books.Dialogs = Dialogs;
+        Books.ShowToastRequest = ShowToast;
         Library.OpenPasteData = OpenPasteDataOverlay;
         Library.OpenMergeSeries = OpenMergeSeriesOverlay;
         Library.GoReadingList = GoReadingWithList;

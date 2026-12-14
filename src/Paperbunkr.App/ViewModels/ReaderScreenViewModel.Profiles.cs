@@ -90,7 +90,9 @@ public partial class ReaderScreenViewModel
     {
         var before = (PagedTapZoneLayout, PagedTapZoneInvert, ContinuousTapZoneLayout, ContinuousTapZoneInvert);
         _sessionProfileId = profileId;
+        ClearVisitOverrides();
         ReapplyProfile();
+        RefreshBackgroundSwatches();
         ToastRequested?.Invoke(new ToastRequest($"Profile: {(profileId == ReaderProfileSelector.StandardSessionId ? "Standard" : name)}"));
 
         if (before != (PagedTapZoneLayout, PagedTapZoneInvert, ContinuousTapZoneLayout, ContinuousTapZoneInvert))
@@ -118,7 +120,7 @@ public partial class ReaderScreenViewModel
         _profile = ReaderProfileSelector.Resolve(context, series, settings, _sessionProfileId);
         var effective = _profile.Effective;
 
-        _autoHideChromeEnabled = effective.ReaderAutoHideChrome;
+        _autoHideChromeEnabled = ApplyVisitOverrides(effective).ReaderAutoHideChrome;
         ChromeHoverMode = effective.ReaderChromeHoverMode;
         FitMode = ReaderProfileResolution.FitMode(_profile.SessionState, issue, series, effective);
         AutoRotate = ReaderProfileResolution.AutoRotate(_profile.SessionState, issue, series, effective);
@@ -150,6 +152,7 @@ public partial class ReaderScreenViewModel
     private void ClearSessionProfile()
     {
         _sessionProfileId = null;
+        ClearVisitOverrides();
         ClearImageQualitySession();
     }
 
@@ -171,7 +174,7 @@ public partial class ReaderScreenViewModel
             return null;
         }
 
-        var e = profile.Effective;
+        var e = ApplyVisitOverrides(profile.Effective);
         return new ReaderProfileState(
             FitMode: FitMode,
             AutoRotate: AutoRotate,
@@ -196,7 +199,8 @@ public partial class ReaderScreenViewModel
             ContinuousTapZoneInvert: ContinuousTapZoneInvert,
             AutoLevels: AutoLevels,
             Sharpen: Sharpen,
-            AutoCrop: AutoCrop);
+            AutoCrop: AutoCrop,
+            PageFrameStyle: e.ReaderPageFrameStyle);
     }
 
     [RelayCommand]

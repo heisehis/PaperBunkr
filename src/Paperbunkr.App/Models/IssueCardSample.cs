@@ -58,6 +58,9 @@ public sealed partial class IssueCardSample : ObservableObject, ISelectableCard
     [ObservableProperty]
     private bool _isReadingNow;
 
+    [ObservableProperty]
+    private bool _isNextUp;
+
     public int SeriesId { get; init; }
 
     public required string Title { get; init; }
@@ -111,6 +114,8 @@ public sealed partial class IssueCardSample : ObservableObject, ISelectableCard
     public double ReadFraction { get; init; }
 
     public bool IsInProgress => ReadFraction is > 0 and < 1;
+
+    public bool ShowProgressBar => IsInProgress && !IsRead;
 
     public IssueTileGlyph TileGlyph => IssueTileGlyphs.Resolve(IsRead, IsInProgress);
 

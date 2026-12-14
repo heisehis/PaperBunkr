@@ -24,6 +24,9 @@ public partial class LibraryHealthSectionState : ObservableObject
     [ObservableProperty]
     private bool _isOpen;
 
+    [ObservableProperty]
+    private bool _isSelected;
+
     [RelayCommand]
     private void Toggle() => IsOpen = !IsOpen;
 }

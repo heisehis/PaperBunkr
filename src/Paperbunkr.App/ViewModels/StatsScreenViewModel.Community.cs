@@ -23,8 +23,6 @@ public partial class StatsScreenViewModel
     [ObservableProperty]
     private CommunityComparison _community = CommunityComparison.Empty;
 
-    public event Action<CommunityComparison>? CommunityChanged;
-
     public bool HasCommunityChart => Community.ComparableSeries >= MinCommunityComparable;
 
     public bool CommunityIsEmpty => !HasCommunityChart;
@@ -47,14 +45,13 @@ public partial class StatsScreenViewModel
     {
         foreach (var name in new[]
         {
-            nameof(HasCommunityChart), nameof(CommunityIsEmpty), nameof(CommunityHigherRows), nameof(CommunityLowerRows),
+            nameof(HasCommunityChart), nameof(CommunityPoints), nameof(CommunityIsEmpty), nameof(CommunityHigherRows), nameof(CommunityLowerRows),
             nameof(CommunityCoverageText), nameof(CommunityEmptyText),
         })
         {
             OnPropertyChanged(name);
         }
 
-        CommunityChanged?.Invoke(value);
     }
 
     private static CommunityDisagreementRow ToDisagreementRow(CommunityComparisonRow row) =>

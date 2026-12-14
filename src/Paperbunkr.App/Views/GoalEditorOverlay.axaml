@@ -9,49 +9,46 @@
              x:Class="Paperbunkr.App.Views.GoalEditorOverlay"
              x:DataType="vm:GoalEditorViewModel">
 
-    <UserControl.Styles>
-        <Style Selector="Button.filterChip.active TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-        </Style>
-    </UserControl.Styles>
-
-    <controls:DialogCard Title="New reading goal" Size="Medium" CloseCommand="{Binding CancelCommand}">
+    <controls:DialogCard Title="{Binding DialogTitle}" Size="Medium" CloseCommand="{Binding CancelCommand}">
         <StackPanel Spacing="14">
             <StackPanel Spacing="6">
                 <TextBlock Classes="fieldLabel" Text="GOAL" />
-                <ItemsControl ItemsSource="{Binding KindOptions}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GoalKindOption">
-                            <Button Classes="filterChip" Classes.active="{Binding IsActive}" Content="{Binding Label}"
-                                    ToolTip.Tip="{Binding Description}"
-                                    Command="{Binding $parent[ItemsControl].((vm:GoalEditorViewModel)DataContext).SetKindCommand}"
-                                    CommandParameter="{Binding Value}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Classes="fieldLabel" TextWrapping="Wrap" IsVisible="{Binding IsCountGoal}"
+                <Border Classes="segGroup">
+                    <ItemsControl ItemsSource="{Binding KindOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GoalKindOption">
+                                <Button Classes="segItem" Classes.active="{Binding IsActive}" Content="{Binding Label}" ToolTip.Tip="{Binding Description}"
+                                        Command="{Binding $parent[ItemsControl].((vm:GoalEditorViewModel)DataContext).SetKindCommand}"
+                                        CommandParameter="{Binding Value}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" IsVisible="{Binding IsCountGoal}"
                            Text="Read a set number of issues or pages within a period." />
-                <TextBlock Classes="fieldLabel" TextWrapping="Wrap" IsVisible="{Binding IsFinishGoal}"
+                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" IsVisible="{Binding IsFinishGoal}"
                            Text="Finish everything in a reading list, collection, story event or continuity. The target follows the list as it grows." />
             </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding IsCountGoal}">
                 <TextBlock Classes="fieldLabel" Text="TRACK" />
-                <ItemsControl ItemsSource="{Binding MetricOptions}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GoalMetricOption">
-                            <Button Classes="filterChip" Classes.active="{Binding IsActive}" Content="{Binding Label}"
-                                    Command="{Binding $parent[ItemsControl].((vm:GoalEditorViewModel)DataContext).SetMetricCommand}"
-                                    CommandParameter="{Binding Value}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <Border Classes="segGroup">
+                    <ItemsControl ItemsSource="{Binding MetricOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GoalMetricOption">
+                                <Button Classes="segItem" Classes.active="{Binding IsActive}" Content="{Binding Label}"
+                                        Command="{Binding $parent[ItemsControl].((vm:GoalEditorViewModel)DataContext).SetMetricCommand}"
+                                        CommandParameter="{Binding Value}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
             </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding IsCountGoal}">
@@ -61,18 +58,20 @@
 
             <StackPanel Spacing="6">
                 <TextBlock Classes="fieldLabel" Text="PERIOD" />
-                <ItemsControl ItemsSource="{Binding PeriodOptions}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GoalPeriodOption">
-                            <Button Classes="filterChip" Classes.active="{Binding IsActive}" Content="{Binding Label}" Margin="0,0,6,6"
-                                    Command="{Binding $parent[ItemsControl].((vm:GoalEditorViewModel)DataContext).SetPeriodCommand}"
-                                    CommandParameter="{Binding Value}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <Border Classes="segGroup">
+                    <ItemsControl ItemsSource="{Binding PeriodOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GoalPeriodOption">
+                                <Button Classes="segItem" Classes.active="{Binding IsActive}" Content="{Binding Label}"
+                                        Command="{Binding $parent[ItemsControl].((vm:GoalEditorViewModel)DataContext).SetPeriodCommand}"
+                                        CommandParameter="{Binding Value}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
                 <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsCustomPeriod}" Margin="0,4,0,0">
                     <CalendarDatePicker Grid.Column="0" SelectedDate="{Binding CustomStart}" Margin="0,0,4,0"
                                         PlaceholderText="Start date" HorizontalAlignment="Stretch" />
@@ -83,7 +82,7 @@
 
             <StackPanel Spacing="6">
                 <TextBlock Classes="fieldLabel" Text="SCOPE" />
-                <TextBlock Classes="fieldLabel" TextWrapping="Wrap" Text="{Binding ScopeSectionHint}" />
+                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" Text="{Binding ScopeSectionHint}" />
 
                 <TextBlock Text="Whole library" Foreground="{DynamicResource PbTextMutedBrush}" FontSize="12"
                            IsVisible="{Binding WholeLibrary}" />
@@ -118,6 +117,7 @@
                       Content="Count each issue once (a re-read doesn't count again)" />
 
             <StackPanel Spacing="6">
+                <TextBlock Classes="pbTextMeta" Text="{Binding SummaryLine}" TextWrapping="Wrap" Foreground="{DynamicResource PbAccentTextBrush}" Margin="0,0,0,8" />
                 <TextBlock Classes="fieldLabel" Text="TITLE" />
                 <TextBox Text="{Binding Title}" />
             </StackPanel>

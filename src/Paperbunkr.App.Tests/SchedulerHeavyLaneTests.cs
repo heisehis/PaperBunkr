@@ -18,6 +18,6 @@ public class SchedulerHeavyLaneTests
     {
         var exempt = ScheduledTaskCatalog.All.Where(t => !t.UsesHeavyJobLane).Select(t => t.Id).OrderBy(id => id).ToList();
 
-        Assert.Equal(new[] { ScheduledTaskCatalog.EntityImageFill, ScheduledTaskCatalog.FindRelatedSeries, ScheduledTaskCatalog.MetronSync }.OrderBy(id => id), exempt);
+        Assert.Equal(new[] { ScheduledTaskCatalog.EntityImageFill, ScheduledTaskCatalog.FindRelatedSeries, ScheduledTaskCatalog.MetronSync, ScheduledTaskCatalog.WeeklyReleases }.OrderBy(id => id), exempt);
     }
 }

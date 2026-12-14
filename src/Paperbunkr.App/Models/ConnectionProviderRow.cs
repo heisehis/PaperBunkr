@@ -50,6 +50,7 @@ public partial class ConnectionProviderRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(StatusIsError))]
     [NotifyPropertyChangedFor(nameof(NeedsAttention))]
     [NotifyPropertyChangedFor(nameof(CanDisconnect))]
+    [NotifyPropertyChangedFor(nameof(ActionLabel))]
     private bool _isConnected;
 
     [ObservableProperty]
@@ -60,6 +61,7 @@ public partial class ConnectionProviderRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(StatusIsError))]
     [NotifyPropertyChangedFor(nameof(NeedsAttention))]
     [NotifyPropertyChangedFor(nameof(ActivityText))]
+    [NotifyPropertyChangedFor(nameof(ActionLabel))]
     private ConnectionCheck? _lastCheck;
 
     [ObservableProperty]
@@ -76,6 +78,46 @@ public partial class ConnectionProviderRow : ObservableObject
     private bool _isSelected;
 
     public Paperbunkr.App.ViewModels.TwoStepConfirm? DisconnectConfirm { get; set; }
+
+    public IReadOnlyList<string> Powers => Id switch
+    {
+        "ComicVine" => new[] { "Scrape", "Smart fill", "Wanted" },
+        "Metron" => new[] { "Scrape", "Pull list", "Sync" },
+        "Gcd" => new[] { "Continuity", "Events", "Dates" },
+        "Prowlarr" => new[] { "Wanted", "Acquisition" },
+        "qBittorrent" => new[] { "Downloads" },
+        "TrackerBehavior" => new[] { "All trackers" },
+        "MangaBaka" => new[] { "Progress", "Classify" },
+        "MangaDex" => new[] { "Progress", "Chapter checks" },
+        _ => new[] { "Progress" },
+    };
+
+    public string LimitText => Id switch
+    {
+        "ComicVine" => "200 requests an hour",
+        "Metron" => "18 requests a minute",
+        _ => string.Empty,
+    };
+
+    public bool HasLimit => LimitText.Length > 0;
+
+    public string ActionLabel => Status switch
+    {
+        ConnectionStatus.NotSetUp => "Connect",
+        ConnectionStatus.Expired or ConnectionStatus.Unreachable => "Fix",
+        ConnectionStatus.Info => "Options",
+        _ => "Manage",
+    };
+
+    public string UsedByLabel => Id switch
+    {
+        "ComicVine" or "Metron" => "Used by Scrape settings",
+        "Prowlarr" or "qBittorrent" => "Used by Acquisition settings",
+        "Gcd" => "Used by Library Health",
+        _ => string.Empty,
+    };
+
+    public bool HasUsedBy => UsedByLabel.Length > 0;
 
     public bool IsAccount => Kind is not (ConnectionDialogKind.TrackerBehavior or ConnectionDialogKind.Gcd);
 

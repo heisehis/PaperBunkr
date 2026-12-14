@@ -60,11 +60,17 @@ public sealed class EventMatrixCanvas : Control
 
     internal int? NextUpIndex => Cards is { } cards && cards.FirstOrDefault(c => !c.IsRead) is { } card ? card.Index : null;
     protected override AutomationPeer OnCreateAutomationPeer() => new EventMatrixAutomationPeer(this);
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); _covers ??= new EventMapCoverSource(InvalidateVisual); }
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); _covers?.Dispose(); _covers = null; _text.Clear(); }
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); if (RouteHost.GetIsScreenShowing(this)) _covers ??= new EventMapCoverSource(InvalidateVisual); }
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); ReleaseCaches(); }
+    private void ReleaseCaches() { _covers?.Dispose(); _covers = null; _text.Clear(); }
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == RouteHost.IsScreenShowingProperty && this.IsAttachedToVisualTree())
+        {
+            if (change.NewValue is true) { _covers ??= new EventMapCoverSource(InvalidateVisual); InvalidateVisual(); }
+            else ReleaseCaches();
+        }
         if (change.Property == MatrixProperty) { _row = _column = 0; _expandedRow = _expandedColumn = null; Clamp(); ViewportChanged?.Invoke(); }
         if (change.Property == CoversProperty || change.Property == BoundsProperty) Clamp();
     }

@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:fi="using:FluentIcons.Avalonia"
+                    xmlns:vm="using:Paperbunkr.App.ViewModels"
+                    xmlns:home="using:Paperbunkr.App.ViewModels.Home"
+                    xmlns:models="using:Paperbunkr.App.Models"
+                    xmlns:views="using:Paperbunkr.App.Views"
+                    xmlns:controls="using:Paperbunkr.App.Controls">
+
+    <DataTemplate x:Key="HomeSection.recentlyAdded" DataType="home:JustArrivedSectionViewModel">
+        <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Border Classes="sectionMark" />
+                    <TextBlock Classes="pbTextTitle displayFace" Text="{Binding Title}" AutomationProperties.AutomationId="{Binding HeaderAutomationId}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="{Binding Home.ArrivalsSubline}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="2" Classes="viewAllLink" Content="View Library →"
+                        Command="{Binding Home.GoToLibraryCommand}" AutomationProperties.AutomationId="HomeViewLibraryLink" />
+            </Grid>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="-8,-12,-8,0" IsVisible="{Binding Home.HasArrivals}">
+                <ItemsControl ItemsSource="{Binding Home.ArrivalDays}" Margin="2,2,2,6" AutomationProperties.AutomationId="HomeRecentlyAddedList"
+                              controls:EntranceAnimation.Enabled="{Binding Home.PlayEntranceAnimation}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:HomeArrivalDay">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="6,0">
+                                    <TextBlock Classes="pbTextOverline" Text="{Binding Label}" VerticalAlignment="Center" />
+                                    <Border Grid.Column="1" Height="1" Background="{DynamicResource PbBorderBrush}" VerticalAlignment="Center" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Tiles}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:HomeArrivalTile">
+                                            <views:PosterTile
+                                                CoverSource="{Binding CoverImage}"
+                                                TitleText="{Binding Title}"
+                                                MetaText="{Binding MetaText}"
+                                                BadgeText="{Binding BadgeText}"
+                                                ShowNewRibbon="{Binding IsNew}"
+                                                ShowBookGlyph="{Binding IsBook}"
+                                                ActionText="Read"
+                                                ActionCommand="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).ReadArrivalCommand}"
+                                                Command="{Binding $parent[UserControl].((vm:HomeScreenViewModel)DataContext).OpenArrivalCommand}"
+                                                CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Text="Nothing added yet" Classes="emptyState" IsVisible="{Binding !Home.HasArrivals}" />
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

@@ -32,7 +32,7 @@ public static class HomeLayoutContract
         Version = 1,
         Slots = new[]
         {
-            new ThemeLayoutSlot(Masthead, "The whole masthead: backdrop, greeting, search and refresh."),
+            new ThemeLayoutSlot(Masthead, "The whole header row: greeting, counts, refresh, customise, search and help."),
             new ThemeLayoutSlot(Search, "The library search box and its button, on their own."),
             new ThemeLayoutSlot(Greeting, "The time-of-day greeting, on its own."),
             new ThemeLayoutSlot(Sections, "Every section the user has switched on, in the user's order."),
@@ -82,7 +82,7 @@ public static class HomeLayoutContract
 
     public static Control? CreateSlot(ThemeLayoutNode node) => node.Type switch
     {
-        Masthead => new HomeMasthead(),
+        Masthead => new HomeHeader(),
         Sections => new HomeSections(),
         Section => new HomeSectionSlot { SectionKey = node.Text("section") ?? string.Empty },
         Search => CreateSearch(),
@@ -121,8 +121,9 @@ public static class HomeLayoutContract
 
     private static Control CreateGreeting()
     {
-        var greeting = new SplitText { FontSize = 40, HorizontalAlignment = HorizontalAlignment.Left };
-        greeting.Bind(SplitText.TextProperty, new Binding(nameof(HomeScreenViewModel.Greeting)));
+        var greeting = new TextBlock { HorizontalAlignment = HorizontalAlignment.Left };
+        greeting.Classes.Add("pbTextHero");
+        greeting.Bind(TextBlock.TextProperty, new Binding(nameof(HomeScreenViewModel.Greeting)));
         AutomationProperties.SetAutomationId(greeting, "HomeGreeting");
         return greeting;
     }

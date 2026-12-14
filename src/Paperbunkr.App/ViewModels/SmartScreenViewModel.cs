@@ -3,28 +3,43 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Threading;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.EntityFrameworkCore;
 using Paperbunkr.App.Models;
-using Paperbunkr.App.Plugins;
 using Paperbunkr.App.Services;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
-using Paperbunkr.Data.Metadata;
 using Paperbunkr.Data.SmartLists;
-using Paperbunkr.Plugins;
-using Paperbunkr.Plugins.Hooks;
 
 namespace Paperbunkr.App.ViewModels;
 
+public sealed class SmartWallGroup
+{
+    public required string Title { get; init; }
+
+    public required IReadOnlyList<SmartListSummary> Lists { get; init; }
+
+    public required IReadOnlyList<SmartListSummary> Tiles { get; init; }
+
+    public string CountLabel => Lists.Count == 1 ? "1 list" : $"{Lists.Count} lists";
+}
+
 public partial class SmartScreenViewModel : ViewModelBase
 {
+    private static readonly string[] MaintenanceListNames = ["Missing Files", "Duplicate Candidates"];
+
     private readonly Action<int> _goToSeries;
     private readonly Action<int> _goToBook;
     private readonly IFilePickerService? _filePicker;
     private readonly IActivityService? _activity;
+
+    private SmartListMatcher _matcher = new();
+    private IReadOnlyList<VirtualTagOption> _virtualTagOptions = [];
+    private List<SmartList> _stored = [];
+    private int? _activeSmartListId;
+    private SmartList? _workingList;
+    private int _loadGeneration;
 
     public SmartScreenViewModel(
         Action<int> goToSeries,
@@ -37,14 +52,6 @@ public partial class SmartScreenViewModel : ViewModelBase
         _goToBook = goToBook;
         _filePicker = filePicker;
         _activity = activity;
-        BuiltInLists = new ObservableCollection<SmartListSummary>();
-        MaintenanceLists = new ObservableCollection<SmartListSummary>();
-        CustomLists = new ObservableCollection<SmartListSummary>();
-        SeriesLists = new ObservableCollection<SmartListSummary>();
-        NovelLists = new ObservableCollection<SmartListSummary>();
-        Results = new ObservableCollection<IssueCardSample>();
-        SeriesResults = new ObservableCollection<SeriesCardSample>();
-        NovelResults = new ObservableCollection<BookCardSample>();
 
         if (loadOnConstruction)
         {
@@ -52,278 +59,109 @@ public partial class SmartScreenViewModel : ViewModelBase
         }
     }
 
-    private static readonly string[] MaintenanceListNames = ["Missing Files", "Duplicate Candidates"];
+    public Action<int>? ReadIssue { get; set; }
 
-    private int? _activeSmartListId;
-    private SmartList? _workingList;
+    public Action<int>? ReadBook { get; set; }
 
-    public bool CanSaveList => _workingList is not null && !IsReadOnly;
+    public Action<IReadOnlyList<int>>? EditIssues { get; set; }
+
+    public Action<IReadOnlyList<int>>? EditBooks { get; set; }
+
+    public Action<ToastRequest>? ShowToast { get; set; }
+
+    public Action<ToastRequest>? CloseToast { get; set; }
+
+    public Action<string?, Action<string>>? PromptForName { get; set; }
+
+    public Action? CommandBoxRequested { get; set; }
+
+    public Action? ThemeToggleRequested { get; set; }
+
+    public Action<IReadOnlyCollection<int>>? IssuesMarkedRead { get; set; }
+
+    public ObservableCollection<SmartListSummary> BuiltInLists { get; } = new();
+
+    public ObservableCollection<SmartListSummary> MaintenanceLists { get; } = new();
+
+    public ObservableCollection<SmartListSummary> CustomLists { get; } = new();
+
+    public ObservableCollection<SmartListSummary> SeriesLists { get; } = new();
+
+    public ObservableCollection<SmartListSummary> NovelLists { get; } = new();
+
+    public ObservableCollection<SmartListSummary> RailLists { get; } = new();
+
+    public ObservableCollection<SmartWallGroup> WallGroups { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsKindAll), nameof(IsKindIssue), nameof(IsKindSeries), nameof(IsKindNovel), nameof(KindIndex))]
+    private SmartListTargetKind? _kindFilter;
+
+    public bool IsKindAll => KindFilter is null;
+
+    public bool IsKindIssue => KindFilter == SmartListTargetKind.Issue;
+
+    public bool IsKindSeries => KindFilter == SmartListTargetKind.Series;
+
+    public bool IsKindNovel => KindFilter == SmartListTargetKind.Novel;
+
+    public int KindIndex => KindFilter switch
+    {
+        SmartListTargetKind.Issue => 1,
+        SmartListTargetKind.Series => 2,
+        SmartListTargetKind.Novel => 3,
+        _ => 0,
+    };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsListOpen), nameof(ShowRulesPanel), nameof(ShowDraftBar), nameof(ShowSelectionBar))]
+    private bool _isWallOpen;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowRulesPanel))]
+    private bool _isRulesOpen;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasList), nameof(IsListOpen), nameof(ShowRulesPanel), nameof(CanSaveList), nameof(CanDuplicateList), nameof(CanDeleteList), nameof(CanEditRules))]
+    private bool _isPluginList;
+
+    public bool HasList => _workingList is not null || IsPluginList;
+
+    public bool IsListOpen => !IsWallOpen && HasList;
+
+    public bool ShowRulesPanel => IsRulesOpen && !IsWallOpen && !IsPluginList && _workingList is not null;
+
+    public bool CanSaveList => _workingList is not null && !IsReadOnly && IsDirty;
 
     public bool CanDuplicateList => _workingList is not null;
-    private IReadOnlyList<VirtualTagOption> _virtualTagOptions = [];
 
-    public ObservableCollection<SmartListSummary> BuiltInLists { get; }
-    public ObservableCollection<SmartListSummary> MaintenanceLists { get; }
-    public ObservableCollection<SmartListSummary> CustomLists { get; }
-    public ObservableCollection<SmartListSummary> SeriesLists { get; }
-    public ObservableCollection<SmartListSummary> NovelLists { get; }
+    public bool CanDeleteList => _workingList is not null && !IsReadOnly;
 
-    public ObservableCollection<SmartListSummary> PluginLists { get; } = new();
-
-    private readonly Dictionary<int, Command> _pluginListCommands = new();
-    private int? _activePluginListId;
-    private PluginHostService? _pluginHost;
-    private Command? _groupedReviewCommand;
-
-    public bool HasPluginHost => _pluginHost is not null;
-
-    public ObservableCollection<PluginGroupRowViewModel> GroupedReviewRows { get; } = new();
+    public bool CanEditRules => _workingList is not null && !IsReadOnly;
 
     [ObservableProperty]
-    private bool _isGroupedReviewOpen;
-
-    [ObservableProperty]
-    private bool _isResolveArmed;
-
-    private DispatcherTimer? _resolveArmRevertTimer;
-
-    public int GroupedReviewDeleteCount => GroupedReviewRows.Sum(r => r.DeleteCount);
-
-    public bool HasGroupedReviewDeletions => GroupedReviewDeleteCount > 0;
-
-    public string ResolveAllLabel => IsResolveArmed
-        ? $"Confirm delete {GroupedReviewDeleteCount} file{(GroupedReviewDeleteCount == 1 ? "" : "s")}?"
-        : $"Delete {GroupedReviewDeleteCount} duplicate file{(GroupedReviewDeleteCount == 1 ? "" : "s")}";
-
-    private void NotifyGroupedReviewChanged()
-    {
-        OnPropertyChanged(nameof(GroupedReviewDeleteCount));
-        OnPropertyChanged(nameof(HasGroupedReviewDeletions));
-        OnPropertyChanged(nameof(ResolveAllLabel));
-    }
-
-    [RelayCommand]
-    private void CloseGroupedReview()
-    {
-        IsGroupedReviewOpen = false;
-        CancelResolveArm();
-        GroupedReviewRows.Clear();
-        _groupedReviewCommand = null;
-    }
-
-    private void CancelResolveArm()
-    {
-        _resolveArmRevertTimer?.Stop();
-        _resolveArmRevertTimer = null;
-        IsResolveArmed = false;
-    }
-
-    [RelayCommand]
-    private async Task ResolveAll()
-    {
-        if (!IsResolveArmed)
-        {
-            IsResolveArmed = true;
-            OnPropertyChanged(nameof(ResolveAllLabel));
-            _resolveArmRevertTimer?.Stop();
-            _resolveArmRevertTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-            _resolveArmRevertTimer.Tick += (_, _) =>
-            {
-                CancelResolveArm();
-                OnPropertyChanged(nameof(ResolveAllLabel));
-            };
-            _resolveArmRevertTimer.Start();
-            return;
-        }
-
-        CancelResolveArm();
-
-        var command = _groupedReviewCommand;
-        var rows = GroupedReviewRows.Where(r => !r.IsSkipped).ToList();
-
-        using (var context = PaperbunkrDb.CreateContext())
-        {
-            foreach (var row in rows)
-            {
-                foreach (var book in row.Books.Where(b => b.Id != row.SelectedKeepIssueId))
-                {
-                    var issue = context.Issues.Find(book.Id);
-                    if (issue is not null)
-                    {
-                        LibraryDeletionHelper.RemoveIssue(context, issue);
-                    }
-                }
-            }
-
-            context.SaveChanges();
-        }
-
-        CloseGroupedReview();
-        if (command is not null)
-        {
-            await LoadPluginListAsync(_pluginListCommands.FirstOrDefault(kv => kv.Value == command).Key);
-        }
-    }
-
-    public void AttachHost(PluginHostService host)
-    {
-        _pluginHost = host;
-        OnPropertyChanged(nameof(HasPluginHost));
-        RefreshPluginLists();
-    }
-
-    private void RefreshPluginLists()
-    {
-        PluginLists.Clear();
-        _pluginListCommands.Clear();
-        if (_pluginHost is null)
-        {
-            return;
-        }
-
-        int syntheticId = -1;
-        foreach (var command in _pluginHost.Engine.GetCommands(PluginHooks.CreateBookList))
-        {
-            _pluginListCommands[syntheticId] = command;
-            PluginLists.Add(new SmartListSummary
-            {
-                Id = syntheticId,
-                Name = command.Name,
-                TargetKind = SmartListTargetKind.Issue,
-                IsActive = syntheticId == _activePluginListId,
-                DeleteConfirm = null,
-            });
-            syntheticId--;
-        }
-    }
-
-    private async Task LoadPluginListAsync(int syntheticId)
-    {
-        if (_pluginHost is null || !_pluginListCommands.TryGetValue(syntheticId, out var command) || command.Environment is null)
-        {
-            return;
-        }
-
-        _activeSmartListId = null;
-        _activePluginListId = syntheticId;
-        _workingList = null;
-        RootGroup = null;
-        ListName = command.Name;
-        Subtitle = "Plugin smart list · recomputed each time it's opened";
-        IsReadOnly = true;
-
-        var result = await _pluginHost.RunCommandAsync(command, new CreateBookListHookGlobals { Environment = command.Environment! }).ConfigureAwait(true);
-
-        Results.Clear();
-        SeriesResults.Clear();
-        NovelResults.Clear();
-
-        if (result.ReturnValue is IEnumerable<PluginBookGroup> groups)
-        {
-            GroupedReviewRows.Clear();
-            foreach (var group in groups)
-            {
-                var books = group.Books.Select(issue => new IssueCardSample
-                {
-                    Id = issue.Id,
-                    SeriesId = issue.SeriesId,
-                    Title = string.IsNullOrWhiteSpace(issue.EffectiveNumber()) ? "#?" : $"#{issue.EffectiveNumber()}",
-                    IsUnread = issue.LastPageRead is null or 0,
-                    CoverBrush = SeriesCardSample.CoverBrushFor(issue.Series?.Name ?? "Unknown"),
-                    CoverIssueId = issue.Id,
-                    CoverKey = CoverFingerprint.Stem(issue.Id, issue.FilePath, issue.FileSize),
-                }).ToList();
-
-                if (books.Count == 0)
-                {
-                    continue;
-                }
-
-                GroupedReviewRows.Add(new PluginGroupRowViewModel(group.Label, books, group.SuggestedKeepIssueId, NotifyGroupedReviewChanged));
-            }
-
-            _groupedReviewCommand = command;
-            IsGroupedReviewOpen = true;
-            NotifyGroupedReviewChanged();
-            RefreshPluginLists();
-            return;
-        }
-
-        if (result.ReturnValue is IEnumerable<Issue> issues)
-        {
-            using var context = PaperbunkrDb.CreateContext();
-            var ids = issues.Select(i => i.Id).ToList();
-            var loaded = context.Issues.Include(i => i.Series).Where(i => ids.Contains(i.Id)).ToList();
-            foreach (var issue in loaded)
-            {
-                Results.Add(new IssueCardSample
-                {
-                    Id = issue.Id,
-                    SeriesId = issue.SeriesId,
-                    Title = string.IsNullOrWhiteSpace(issue.EffectiveNumber()) ? "#?" : $"#{issue.EffectiveNumber()}",
-                    IsUnread = issue.LastPageRead is null or 0,
-                    CoverBrush = SeriesCardSample.CoverBrushFor(issue.Series!.Name),
-                    CoverIssueId = issue.Id,
-                    CoverKey = CoverFingerprint.Stem(issue.Id, issue.FilePath, issue.FileSize),
-                });
-            }
-        }
-
-        MatchCountLabel = Results.Count.ToString();
-        NotifyResultsChanged();
-        RefreshSidebar();
-        RefreshPluginLists();
-    }
-
-    [ObservableProperty]
-    private SmartListGroupViewModel? _rootGroup;
-
-    public ObservableCollection<IssueCardSample> Results { get; }
-
-    public ObservableCollection<SeriesCardSample> SeriesResults { get; }
-
-    public ObservableCollection<BookCardSample> NovelResults { get; }
-
-    public bool HasResults => Results.Count > 0 || SeriesResults.Count > 0 || NovelResults.Count > 0;
-
-    public bool HasIssueResults => Results.Count > 0;
-
-    public bool HasSeriesResults => SeriesResults.Count > 0;
-
-    public bool HasNovelResults => NovelResults.Count > 0;
-
-    public string NoResultsMessage => _workingList?.TargetKind switch
-    {
-        SmartListTargetKind.Series => "No series match this list yet.",
-        SmartListTargetKind.Novel => "No novels match this list yet.",
-        _ => "No issues match this list yet.",
-    };
+    [NotifyPropertyChangedFor(nameof(CanSaveList), nameof(CanDeleteList), nameof(CanEditRules), nameof(DuplicateLabel))]
+    private bool _isReadOnly;
 
     [ObservableProperty]
     private string _listName = string.Empty;
 
     [ObservableProperty]
-    private string _subtitle = string.Empty;
+    private string _eyebrow = string.Empty;
 
     [ObservableProperty]
-    private string _matchCountLabel = "0";
+    private IBrush _listBrush = Brushes.Gray;
 
     [ObservableProperty]
-    private bool _isReadOnly;
+    private SmartListGroupViewModel? _rootGroup;
 
-    [ObservableProperty]
-    private bool _isMaintenanceExpanded = true;
-
-    [RelayCommand]
-    private void ToggleMaintenance() => IsMaintenanceExpanded = !IsMaintenanceExpanded;
+    public string DuplicateLabel => IsReadOnly ? "Copy to edit" : "Duplicate";
 
     public void LoadSmartList(int smartListId)
     {
         _loadGeneration++;
-        ApplySmartList(ReadSmartList(smartListId));
+        ApplyLoad(ReadLoad(smartListId), listChanged: true);
     }
-
-    private int _loadGeneration;
 
     public async Task EnsureListLoadedAsync()
     {
@@ -331,10 +169,10 @@ public partial class SmartScreenViewModel : ViewModelBase
         int? requested = _activeSmartListId;
         try
         {
-            var load = await Task.Run(() => ReadSmartList(requested)).ConfigureAwait(true);
+            var load = await Task.Run(() => ReadLoad(requested)).ConfigureAwait(true);
             if (generation == _loadGeneration)
             {
-                ApplySmartList(load);
+                ApplyLoad(load, listChanged: _workingList?.Id != load.SmartListId);
             }
         }
         catch (Exception ex)
@@ -342,153 +180,145 @@ public partial class SmartScreenViewModel : ViewModelBase
             DiagnosticsService.LogMilestone($"Smart Lists async load failed ({ex.GetType().Name}: {ex.Message}) - loading synchronously.");
             if (generation == _loadGeneration)
             {
-                RefreshSidebar();
                 EnsureListLoaded();
             }
         }
     }
 
-    private sealed record SmartLoad(
-        int? SmartListId,
-        SmartList? List,
-        IReadOnlyList<VirtualTagOption> VirtualTags,
-        List<SmartList> All,
-        List<SmartList> IssueTrees,
-        SmartListQueryBuilder.LibrarySnapshot Snapshot,
-        Dictionary<int, int> SeriesAndNovelCounts);
+    public void EnsureListLoaded()
+    {
+        if (IsPluginList)
+        {
+            RefreshSidebar();
+            return;
+        }
 
-    private static SmartLoad ReadSmartList(int? smartListId)
+        _loadGeneration++;
+        ApplyLoad(ReadLoad(_activeSmartListId), listChanged: _workingList?.Id != _activeSmartListId);
+    }
+
+    public void RefreshSidebar()
+    {
+        _matcher = new SmartListMatcher();
+        _cards.Clear();
+        _stored = ReadStored();
+        RebuildSummaries();
+        if (_workingList is not null && !IsPluginList)
+        {
+            RefreshResults(listChanged: false);
+        }
+    }
+
+    private sealed record SmartLoad(int? SmartListId, SmartListMatcher Matcher, List<SmartList> Stored, IReadOnlyList<VirtualTagOption> VirtualTags);
+
+    private static List<SmartList> ReadStored()
     {
         using var context = PaperbunkrDb.CreateContext();
+        var ids = context.SmartLists.OrderBy(s => s.SortOrder).ThenBy(s => s.Id).Select(s => s.Id).ToList();
+        return ids.Select(id => SmartListTreeLoader.LoadWithTree(context, id)).OfType<SmartList>().ToList();
+    }
 
-        smartListId ??= context.SmartLists
-            .OrderBy(s => s.IsSystem)
-            .ThenBy(s => s.SortOrder)
-            .Select(s => (int?)s.Id)
-            .FirstOrDefault();
+    private static SmartLoad ReadLoad(int? requested)
+    {
+        var stored = ReadStored();
+        if (requested is not int id || stored.All(s => s.Id != id))
+        {
+            requested = stored.OrderBy(s => s.IsSystem).ThenByDescending(s => s.IsPinned).ThenBy(s => s.SortOrder).Select(s => (int?)s.Id).FirstOrDefault();
+        }
 
-        var list = smartListId is int id ? SmartListTreeLoader.LoadWithTree(context, id) : null;
-
-        IReadOnlyList<VirtualTagOption> virtualTags = context.VirtualTagDefinitions
+        using var context = PaperbunkrDb.CreateContext();
+        var virtualTags = context.VirtualTagDefinitions
             .Where(t => t.IsEnabled)
             .OrderBy(t => t.SortOrder)
             .Select(t => new VirtualTagOption(t.Id, t.Name))
             .ToList();
 
-        var all = context.SmartLists.OrderBy(s => s.SortOrder).ToList();
-        var trees = LoadTrees(context, all);
-        var issueTrees = trees.Where(t => t.TargetKind == SmartListTargetKind.Issue).ToList();
-        var snapshot = SmartListQueryBuilder.LoadSnapshot(
-            context, issueTrees.SelectMany(t => SmartListQueryBuilder.Flatten(t.RootGroup)).ToList());
-
-        var otherCounts = new Dictionary<int, int>();
-        foreach (var seriesList in trees.Where(t => t.TargetKind == SmartListTargetKind.Series))
-        {
-            otherCounts[seriesList.Id] = SeriesSmartListQueryBuilder.MatchCount(context, seriesList);
-        }
-
-        foreach (var novelList in trees.Where(t => t.TargetKind == SmartListTargetKind.Novel))
-        {
-            otherCounts[novelList.Id] = NovelSmartListQueryBuilder.MatchCount(context, novelList);
-        }
-
-        return new SmartLoad(smartListId, list, virtualTags, all, issueTrees, snapshot, otherCounts);
+        var matcher = new SmartListMatcher();
+        var union = stored.Where(s => s.TargetKind == SmartListTargetKind.Issue).SelectMany(s => SmartListQueryBuilder.Flatten(s.RootGroup)).ToList();
+        matcher.IssueSnapshot(union);
+        return new SmartLoad(requested, matcher, stored, virtualTags);
     }
 
-    private void ApplySmartList(SmartLoad load)
+    private void ApplyLoad(SmartLoad load, bool listChanged)
     {
-        if (load.SmartListId is int requestedId)
-        {
-            _activeSmartListId = requestedId;
-        }
+        _matcher = load.Matcher;
+        _cards.Clear();
+        _stored = load.Stored;
+        _virtualTagOptions = load.VirtualTags;
 
-        var list = load.List;
-        if (list is null)
+        var stored = _stored.FirstOrDefault(s => s.Id == load.SmartListId);
+        if (stored is null)
         {
+            _workingList = null;
+            RootGroup = null;
+            IsPluginList = false;
+            ListName = string.Empty;
+            RebuildSummaries();
+            ClearResults();
             return;
         }
 
-        _workingList = list;
-        ListName = list.Name;
-        IsReadOnly = list.IsSystem;
-        Subtitle = list.IsSystem
-            ? "Built-in smart list · read-only"
-            : "Custom smart list · updates live as your library changes";
+        _activeSmartListId = stored.Id;
+        _activePluginListId = null;
+        IsPluginList = false;
+        _workingList = _drafts.TryGetValue(stored.Id, out var draft) ? draft : Copy(stored);
 
-        _virtualTagOptions = load.VirtualTags;
+        IsReadOnly = stored.IsSystem;
+        ListName = _workingList.Name;
+        ListBrush = SeriesCardSample.CoverBrushFor(stored.Name);
+        Eyebrow = $"{GroupNameOf(stored)} · {KindNoun(stored.TargetKind)} list".ToUpperInvariant();
 
+        if (listChanged)
+        {
+            ResetResultState(stored.TargetKind);
+        }
+
+        BuildRootGroup();
+        UpdateDirty();
+        RebuildSummaries();
+        RefreshResults(listChanged);
+        NotifyListStateChanged();
+    }
+
+    private void BuildRootGroup() =>
         RootGroup = new SmartListGroupViewModel(
-            list.RootGroup,
-            list.TargetKind,
-            onChanged: RecomputeMatchCount,
+            _workingList!.RootGroup,
+            _workingList.TargetKind,
+            onChanged: OnRulesEdited,
             isReadOnly: () => IsReadOnly,
             _virtualTagOptions,
             onRemove: null);
 
-        if (list.TargetKind == SmartListTargetKind.Issue)
-        {
-            RecomputeMatchCount(load.Snapshot);
-        }
-        else
-        {
-            RecomputeMatchCount();
-        }
-
-        var matchCounts = load.IssueTrees.ToDictionary(t => t.Id, t => SmartListQueryBuilder.Evaluate(load.Snapshot, t).Count);
-        foreach (var (id, count) in load.SeriesAndNovelCounts)
-        {
-            matchCounts[id] = count;
-        }
-
-        RefreshSidebarCore(load.All, matchCounts);
-    }
-
-    private static List<SmartList> LoadTrees(PaperbunkrDbContext context, IEnumerable<SmartList> lists) =>
-        lists.Select(s => SmartListTreeLoader.LoadWithTree(context, s.Id)).OfType<SmartList>().ToList();
-
-    public void EnsureListLoaded()
+    private void NotifyListStateChanged()
     {
-        if (_activeSmartListId is int activeId)
-        {
-            LoadSmartList(activeId);
-            return;
-        }
-
-        using var context = PaperbunkrDb.CreateContext();
-        var firstId = context.SmartLists
-            .OrderBy(s => s.IsSystem)
-            .ThenBy(s => s.SortOrder)
-            .Select(s => (int?)s.Id)
-            .FirstOrDefault();
-
-        if (firstId is int id)
-        {
-            LoadSmartList(id);
-        }
+        OnPropertyChanged(nameof(HasList));
+        OnPropertyChanged(nameof(IsListOpen));
+        OnPropertyChanged(nameof(ShowRulesPanel));
+        OnPropertyChanged(nameof(CanSaveList));
+        OnPropertyChanged(nameof(CanDuplicateList));
+        OnPropertyChanged(nameof(CanDeleteList));
+        OnPropertyChanged(nameof(CanEditRules));
+        OnPropertyChanged(nameof(IsPinned));
     }
 
-    public void RefreshSidebar()
+    private static string KindNoun(SmartListTargetKind kind) => kind switch
     {
-        using var context = PaperbunkrDb.CreateContext();
-        var all = context.SmartLists.OrderBy(s => s.SortOrder).ToList();
-        var trees = LoadTrees(context, all);
-        var issueTrees = trees.Where(t => t.TargetKind == SmartListTargetKind.Issue).ToList();
+        SmartListTargetKind.Series => "Series",
+        SmartListTargetKind.Novel => "Novel",
+        _ => "Issue",
+    };
 
-        var matchCounts = SmartListQueryBuilder.MatchCounts(context, issueTrees);
-        foreach (var seriesList in trees.Where(t => t.TargetKind == SmartListTargetKind.Series))
-        {
-            matchCounts[seriesList.Id] = SeriesSmartListQueryBuilder.MatchCount(context, seriesList);
-        }
+    private static string GroupNameOf(SmartList list) =>
+        !list.IsSystem ? "Yours" : MaintenanceListNames.Contains(list.Name) ? "Maintenance" : "Built in";
 
-        foreach (var novelList in trees.Where(t => t.TargetKind == SmartListTargetKind.Novel))
-        {
-            matchCounts[novelList.Id] = NovelSmartListQueryBuilder.MatchCount(context, novelList);
-        }
+    private static string CountNounFor(SmartListTargetKind kind, int count) => kind switch
+    {
+        SmartListTargetKind.Series => "series",
+        SmartListTargetKind.Novel => count == 1 ? "novel" : "novels",
+        _ => count == 1 ? "issue" : "issues",
+    };
 
-        RefreshSidebarCore(all, matchCounts);
-    }
-
-    private void RefreshSidebarCore(List<SmartList> all, Dictionary<int, int> matchCounts)
+    private void RebuildSummaries()
     {
         BuiltInLists.Clear();
         MaintenanceLists.Clear();
@@ -496,34 +326,42 @@ public partial class SmartScreenViewModel : ViewModelBase
         SeriesLists.Clear();
         NovelLists.Clear();
 
-        foreach (var list in all)
+        var all = new List<(SmartList Stored, SmartListSummary Summary)>();
+        foreach (var stored in _stored)
         {
-            int listId = list.Id;
+            var shown = _drafts.TryGetValue(stored.Id, out var draft) ? draft : stored;
+            var ids = _matcher.Ids(shown.TargetKind, shown.RootGroup);
+            var first = SortIds(shown.TargetKind, ids, DefaultSort(shown.TargetKind)).Take(3).ToList();
             var summary = new SmartListSummary
             {
-                Id = list.Id,
-                Name = list.Name,
-                MatchCount = matchCounts.TryGetValue(list.Id, out var mc) ? mc : 0,
-                IsActive = list.Id == _activeSmartListId,
-                TargetKind = list.TargetKind,
-                DeleteConfirm = list.IsSystem
-                    ? null
-                    : new TwoStepConfirm(() => DeleteSmartList(listId), idleLabel: "Delete", armedLabel: "Confirm delete?"),
+                Id = stored.Id,
+                Name = shown.Name,
+                MatchCount = ids.Count,
+                IsActive = !IsPluginList && stored.Id == _activeSmartListId,
+                IsDirty = draft is not null,
+                TargetKind = stored.TargetKind,
+                IsSystem = stored.IsSystem,
+                IsPinned = stored.IsPinned,
+                ChipBrush = SeriesCardSample.CoverBrushFor(stored.Name),
+                Description = Describe(shown),
+                CountNoun = CountNounFor(stored.TargetKind, ids.Count),
+                Covers = first,
             };
+            all.Add((stored, summary));
 
-            if (list.TargetKind == SmartListTargetKind.Series)
+            if (stored.TargetKind == SmartListTargetKind.Series)
             {
                 SeriesLists.Add(summary);
             }
-            else if (list.TargetKind == SmartListTargetKind.Novel)
+            else if (stored.TargetKind == SmartListTargetKind.Novel)
             {
                 NovelLists.Add(summary);
             }
-            else if (!list.IsSystem)
+            else if (!stored.IsSystem)
             {
                 CustomLists.Add(summary);
             }
-            else if (MaintenanceListNames.Contains(list.Name))
+            else if (MaintenanceListNames.Contains(stored.Name))
             {
                 MaintenanceLists.Add(summary);
             }
@@ -532,340 +370,83 @@ public partial class SmartScreenViewModel : ViewModelBase
                 BuiltInLists.Add(summary);
             }
         }
-    }
 
-    private void DeleteSmartList(int smartListId)
-    {
-        using var context = PaperbunkrDb.CreateContext();
-        var list = context.SmartLists.Find(smartListId);
-        if (list is null || list.IsSystem)
+        var plugins = PluginSummaries();
+        PluginLists.Clear();
+        foreach (var plugin in plugins)
         {
-            return;
+            PluginLists.Add(plugin);
         }
 
-        context.SmartLists.Remove(list);
-        context.SaveChanges();
+        var filtered = all.Where(a => KindFilter is null || a.Summary.TargetKind == KindFilter).ToList();
+        var pluginShown = KindFilter is null or SmartListTargetKind.Issue ? plugins : [];
 
-        Dispatcher.UIThread.Post(() =>
+        RailLists.Clear();
+        foreach (var item in filtered
+                     .OrderByDescending(a => a.Summary.IsPinned)
+                     .ThenBy(a => a.Stored.IsSystem)
+                     .ThenBy(a => a.Stored.IsSystem && MaintenanceListNames.Contains(a.Stored.Name))
+                     .ThenBy(a => a.Stored.SortOrder)
+                     .Select(a => a.Summary)
+                     .Concat(pluginShown))
         {
-            if (_activeSmartListId == smartListId)
+            RailLists.Add(item);
+        }
+
+        WallGroups.Clear();
+        foreach (string groupName in new[] { "Yours", "Built in", "Maintenance" })
+        {
+            var lists = filtered.Where(a => GroupNameOf(a.Stored) == groupName)
+                .OrderByDescending(a => a.Summary.IsPinned).ThenBy(a => a.Stored.SortOrder)
+                .Select(a => a.Summary).ToList();
+            if (groupName == "Yours")
             {
-                _activeSmartListId = null;
-                EnsureListLoaded();
+                WallGroups.Add(new SmartWallGroup { Title = groupName, Lists = lists, Tiles = [.. lists, new SmartListSummary { IsNewTile = true }] });
             }
-
-            RefreshSidebar();
-        });
-    }
-
-    [ObservableProperty]
-    private bool _playEntranceAnimation;
-
-    private void RecomputeMatchCount()
-    {
-        PlayEntranceAnimation = false;
-        PlayEntranceAnimation = true;
-
-        if (_workingList is null)
-        {
-            return;
-        }
-
-        using var context = PaperbunkrDb.CreateContext();
-
-        if (_workingList.TargetKind == SmartListTargetKind.Series)
-        {
-            var transient = new SmartList { RootGroup = _workingList.RootGroup };
-            SeriesResults.Clear();
-            foreach (var series in SeriesSmartListQueryBuilder.Build(context, transient))
+            else if (lists.Count > 0)
             {
-                SeriesResults.Add(SeriesCardSample.FromSeries(series));
-            }
-
-            Results.Clear();
-            NovelResults.Clear();
-            MatchCountLabel = SeriesResults.Count.ToString();
-            NotifyResultsChanged();
-            return;
-        }
-
-        if (_workingList.TargetKind == SmartListTargetKind.Novel)
-        {
-            var transient = new SmartList { RootGroup = _workingList.RootGroup };
-            NovelResults.Clear();
-            foreach (var book in NovelSmartListQueryBuilder.Build(context, transient))
-            {
-                NovelResults.Add(BookCardSample.FromBook(book));
-            }
-
-            Results.Clear();
-            SeriesResults.Clear();
-            MatchCountLabel = NovelResults.Count.ToString();
-            NotifyResultsChanged();
-            return;
-        }
-
-        RecomputeMatchCount(SmartListQueryBuilder.LoadSnapshot(
-            context, SmartListQueryBuilder.Flatten(_workingList.RootGroup).ToList()));
-    }
-
-    private void RecomputeMatchCount(SmartListQueryBuilder.LibrarySnapshot snapshot)
-    {
-        PlayEntranceAnimation = false;
-        PlayEntranceAnimation = true;
-
-        if (_workingList is null)
-        {
-            return;
-        }
-
-        var transient = new SmartList { RootGroup = _workingList.RootGroup };
-        var matched = SmartListQueryBuilder.Evaluate(snapshot, transient);
-
-        Results.Clear();
-        SeriesResults.Clear();
-        NovelResults.Clear();
-        foreach (var issue in matched)
-        {
-            Results.Add(new IssueCardSample
-            {
-                Id = issue.Id,
-                SeriesId = issue.SeriesId,
-                Title = string.IsNullOrWhiteSpace(issue.EffectiveNumber()) ? "#?" : $"#{issue.EffectiveNumber()}",
-                IsUnread = issue.LastPageRead is null or 0,
-                CoverBrush = SeriesCardSample.CoverBrushFor(issue.Series!.Name),
-                CoverIssueId = issue.Id,
-                CoverKey = CoverFingerprint.Stem(issue.Id, issue.FilePath, issue.FileSize),
-            });
-        }
-
-        MatchCountLabel = Results.Count.ToString();
-        NotifyResultsChanged();
-    }
-
-    private void NotifyResultsChanged()
-    {
-        OnPropertyChanged(nameof(HasResults));
-        OnPropertyChanged(nameof(HasIssueResults));
-        OnPropertyChanged(nameof(HasSeriesResults));
-        OnPropertyChanged(nameof(HasNovelResults));
-        OnPropertyChanged(nameof(NoResultsMessage));
-    }
-
-    [RelayCommand]
-    private void SelectResult(IssueCardSample? issue)
-    {
-        if (issue is not null)
-        {
-            _goToSeries(issue.SeriesId);
-        }
-    }
-
-    [RelayCommand]
-    private void SelectSeriesResult(SeriesCardSample? series)
-    {
-        if (series is not null)
-        {
-            _goToSeries(series.SeriesId);
-        }
-    }
-
-    [RelayCommand]
-    private void SelectNovelResult(BookCardSample? book)
-    {
-        if (book is not null)
-        {
-            _goToBook(book.Id);
-        }
-    }
-
-    [RelayCommand]
-    private void AddCondition()
-    {
-        if (IsReadOnly || RootGroup is null)
-        {
-            return;
-        }
-
-        RootGroup.AddConditionCommand.Execute(null);
-    }
-
-    [RelayCommand]
-    private void Save()
-    {
-        if (_workingList is null || IsReadOnly)
-        {
-            return;
-        }
-
-        using var context = PaperbunkrDb.CreateContext();
-        var existing = SmartListTreeLoader.LoadWithTree(context, _workingList.Id);
-        if (existing is null)
-        {
-            return;
-        }
-
-        existing.Name = ListName;
-
-        var root = existing.RootGroup;
-        root.Mode = _workingList.RootGroup.Mode;
-        context.SmartListConditions.RemoveRange(root.Conditions.ToList());
-        context.SmartListConditionGroups.RemoveRange(root.ChildGroups.ToList());
-        context.SaveChanges();
-
-        var rebuilt = CloneGroup(_workingList.RootGroup);
-        root.Conditions.AddRange(rebuilt.Conditions);
-        root.ChildGroups.AddRange(rebuilt.ChildGroups);
-        context.SaveChanges();
-
-        LoadSmartList(existing.Id);
-    }
-
-    [RelayCommand]
-    private void Cancel()
-    {
-        if (_activeSmartListId is int id)
-        {
-            LoadSmartList(id);
-        }
-    }
-
-    [RelayCommand]
-    private void Duplicate()
-    {
-        if (_workingList is null)
-        {
-            return;
-        }
-
-        using var context = PaperbunkrDb.CreateContext();
-        var clone = new SmartList
-        {
-            Name = $"{ListName} Copy",
-            IsSystem = false,
-            TargetKind = _workingList.TargetKind,
-            SortOrder = context.SmartLists.Count(),
-            RootGroup = CloneGroup(_workingList.RootGroup),
-        };
-
-        context.SmartLists.Add(clone);
-        context.SaveChanges();
-        LoadSmartList(clone.Id);
-    }
-
-    [RelayCommand]
-    private async Task ImportComicRackList()
-    {
-        if (_filePicker is null)
-        {
-            return;
-        }
-
-        string? path = await _filePicker.PickOpenFileAsync("Import ComicRack Smart List", "cbl", "ComicRack list (.cbl)");
-        if (path is null)
-        {
-            return;
-        }
-
-        var notes = new List<string>();
-        int? importedId = null;
-        try
-        {
-            switch (Paperbunkr.Data.ReadingLists.CblFile.Detect(path))
-            {
-                case Paperbunkr.Data.ReadingLists.CblFileKind.SmartList:
-                    using (var context = PaperbunkrDb.CreateContext())
-                    {
-                        var result = Paperbunkr.Data.SmartLists.CeImport.SmartListFileImporter.Import(context, path);
-                        notes.AddRange(result.Warnings.Select(w => w.ToString()));
-                        if (result.RefusedReason is not null)
-                        {
-                            notes.Add(result.RefusedReason);
-                        }
-
-                        importedId = result.List?.Id;
-                    }
-
-                    break;
-                case Paperbunkr.Data.ReadingLists.CblFileKind.ReadingList:
-                    notes.Add($"'{System.IO.Path.GetFileName(path)}' is a reading list, not a smart list. Import it from the Reading screen.");
-                    break;
-                default:
-                    notes.Add($"'{System.IO.Path.GetFileName(path)}' is not a ComicRack list.");
-                    break;
+                WallGroups.Add(new SmartWallGroup { Title = groupName, Lists = lists, Tiles = lists });
             }
         }
-        catch (Exception ex) when (ex is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException)
-        {
-            notes.Add($"Couldn't read '{System.IO.Path.GetFileName(path)}': {ex.Message}");
-        }
 
-        if (importedId is int id)
+        if (pluginShown.Count > 0)
         {
-            RefreshSidebar();
-            LoadSmartList(id);
+            WallGroups.Add(new SmartWallGroup { Title = "Plugins", Lists = pluginShown, Tiles = pluginShown });
         }
-
-        CeImportAlerts.RaiseIfAny(_activity, notes, "smart list");
     }
 
-    [RelayCommand]
-    private void CreateNew() => CreateNewList(SmartListTargetKind.Issue);
+    private SmartListSummary? ActiveSummary =>
+        RailLists.FirstOrDefault(s => s.IsActive);
 
     [RelayCommand]
-    private void CreateNewSeriesList() => CreateNewList(SmartListTargetKind.Series);
-
-    [RelayCommand]
-    private void CreateNewNovelList() => CreateNewList(SmartListTargetKind.Novel);
-
-    private void CreateNewList(SmartListTargetKind kind)
+    private void SetKind(string? kind)
     {
-        using var context = PaperbunkrDb.CreateContext();
-        var list = new SmartList
+        KindFilter = Enum.TryParse(kind, out SmartListTargetKind parsed) ? parsed : null;
+        if (!IsWallOpen && KindFilter is { } wanted && _workingList is not null && _workingList.TargetKind != wanted)
         {
-            Name = kind switch
+            var first = _stored.Where(s => s.TargetKind == wanted)
+                .OrderByDescending(s => s.IsPinned).ThenBy(s => s.IsSystem).ThenBy(s => s.SortOrder).FirstOrDefault();
+            if (first is not null)
             {
-                SmartListTargetKind.Series => "New Series Smart List",
-                SmartListTargetKind.Novel => "New Novel Smart List",
-                _ => "New Smart List",
-            },
-            IsSystem = false,
-            TargetKind = kind,
-            SortOrder = context.SmartLists.Count(),
-            RootGroup = new SmartListConditionGroup { Mode = SmartListGroupMode.And },
-        };
-        context.SmartLists.Add(list);
-        context.SaveChanges();
-        LoadSmartList(list.Id);
-    }
+                LoadSmartList(first.Id);
+                return;
+            }
 
-    private SmartTemplateGalleryViewModel? _gallery;
-
-    public SmartTemplateGalleryViewModel Gallery => _gallery ??= new SmartTemplateGalleryViewModel(CreateFromGallery);
-
-    [RelayCommand]
-    private void OpenGallery() => Gallery.Open(SmartListTargetKind.Issue);
-
-    [RelayCommand]
-    private void OpenSeriesGallery() => Gallery.Open(SmartListTargetKind.Series);
-
-    [RelayCommand]
-    private void OpenNovelGallery() => Gallery.Open(SmartListTargetKind.Novel);
-
-    private void CreateFromGallery(SmartListTargetKind kind, SmartListTemplate? template)
-    {
-        if (template is null)
-        {
-            CreateNewList(kind);
-            return;
+            IsWallOpen = true;
         }
 
-        using var context = PaperbunkrDb.CreateContext();
-        var list = SmartListTemplateCatalog.Instantiate(template);
-        list.SortOrder = context.SmartLists.Count();
-        context.SmartLists.Add(list);
-        context.SaveChanges();
-        LoadSmartList(list.Id);
+        RebuildSummaries();
+    }
+
+    [RelayCommand]
+    private void ToggleWall()
+    {
+        ClearSelection();
+        IsWallOpen = !IsWallOpen;
+        if (IsWallOpen)
+        {
+            RebuildSummaries();
+        }
     }
 
     [RelayCommand]
@@ -876,63 +457,49 @@ public partial class SmartScreenViewModel : ViewModelBase
             return;
         }
 
-        if (summary.Id < 0 && _pluginListCommands.ContainsKey(summary.Id))
+        if (summary.IsNewTile)
+        {
+            OpenGallery();
+            return;
+        }
+
+        IsWallOpen = false;
+        if (summary.Id < 0)
         {
             await LoadPluginListAsync(summary.Id);
-        }
-        else
-        {
-            LoadSmartList(summary.Id);
-        }
-    }
-
-    public async Task OpenPluginListByKey(string pluginKeyAndCommandKey)
-    {
-        string[] parts = pluginKeyAndCommandKey.Split('|', 2);
-        if (parts.Length != 2)
-        {
             return;
         }
 
-        var match = _pluginListCommands.FirstOrDefault(kv => kv.Value.PluginKey == parts[0] && kv.Value.Key == parts[1]);
-        if (match.Value is null)
+        if (KindFilter is { } kind && summary.TargetKind != kind)
         {
-            return;
+            KindFilter = null;
         }
 
-        await LoadPluginListAsync(match.Key);
+        LoadSmartList(summary.Id);
     }
 
-    private static SmartListConditionGroup CloneGroup(SmartListConditionGroup source)
+    public Task StepList(int delta)
     {
-        var copy = new SmartListConditionGroup { Mode = source.Mode, SortOrder = source.SortOrder };
-
-        int order = 0;
-        foreach (var condition in source.Conditions.OrderBy(c => c.SortOrder))
+        if (RailLists.Count == 0)
         {
-            copy.Conditions.Add(new SmartListCondition
-            {
-                Field = condition.Field,
-                Operator = condition.Operator,
-                Not = condition.Not,
-                IgnoreCase = condition.IgnoreCase,
-                Value = condition.Value,
-                Value2 = condition.Value2,
-                CustomValueName = condition.CustomValueName,
-                VirtualTagId = condition.VirtualTagId,
-                SearchMode = condition.SearchMode,
-                SortOrder = order++,
-            });
+            return Task.CompletedTask;
         }
 
-        order = 0;
-        foreach (var child in source.ChildGroups.OrderBy(g => g.SortOrder))
-        {
-            var childCopy = CloneGroup(child);
-            childCopy.SortOrder = order++;
-            copy.ChildGroups.Add(childCopy);
-        }
-
-        return copy;
+        int index = RailLists.ToList().FindIndex(s => s.IsActive);
+        int next = index < 0 ? 0 : (index + delta + RailLists.Count) % RailLists.Count;
+        return SelectListCommand.ExecuteAsync(RailLists[next]);
     }
+
+    [RelayCommand]
+    private void ToggleRules()
+    {
+        if (_workingList is not null && !IsPluginList)
+        {
+            IsWallOpen = false;
+            IsRulesOpen = !IsRulesOpen;
+        }
+    }
+
+    [RelayCommand]
+    private void CloseRules() => IsRulesOpen = false;
 }

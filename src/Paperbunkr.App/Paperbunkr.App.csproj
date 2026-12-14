@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\paperbunkr.ico</ApplicationIcon>
-    <Version>0.8.5.0</Version>
+    <Version>0.8.6.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ServerGarbageCollector>false</ServerGarbageCollector>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
@@ -80,7 +80,6 @@
     <PackageReference Include="Optris.Icons.Avalonia.MaterialDesign" Version="12.0.7" />
     <PackageReference Include="Svg.Skia" Version="5.1.0" />
     <PackageReference Include="NetSparkleUpdater.SparkleUpdater" Version="3.1.0" />
-    <PackageReference Include="ScottPlot.Avalonia" Version="5.1.59" />
   </ItemGroup>
 
   <ItemGroup>

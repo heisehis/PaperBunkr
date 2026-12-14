@@ -91,7 +91,7 @@ public static class MangaInheritedFields
             default:
                 var target = field.TagField == IssueTagField.Genre ? values.Genres : values.Tags;
                 target.Clear();
-                target.AddRange(issue.Tags.Where(t => t.Field == field.TagField).Select(t => new MangaTagValue(t.Value, t.Category, t.Weight)));
+                target.AddRange(issue.Tags.Where(t => t.Field == field.TagField).Select(t => new MangaTagValue(t.Value, t.Category, t.Weight, t.IsSpoiler)));
                 break;
         }
     }
@@ -141,12 +141,13 @@ public static class MangaInheritedFields
             var match = existing.FirstOrDefault(t => string.Equals(t.Value, want.Value, StringComparison.OrdinalIgnoreCase));
             if (match is null)
             {
-                issue.Tags.Add(new IssueTag { IssueId = issue.Id, Field = tagField, Value = want.Value, Category = want.Category, Weight = want.Weight });
+                issue.Tags.Add(new IssueTag { IssueId = issue.Id, Field = tagField, Value = want.Value, Category = want.Category, Weight = want.Weight, IsSpoiler = want.IsSpoiler });
             }
             else
             {
                 match.Category = want.Category;
                 match.Weight = want.Weight;
+                match.IsSpoiler = want.IsSpoiler;
             }
         }
     }
@@ -163,8 +164,8 @@ public static class MangaInheritedFields
             values.Credits[role] = series.Credits.Where(c => c.Role == role).OrderBy(c => c.SortOrder).Select(c => c.Name).ToList();
         }
 
-        values.Genres.AddRange(series.SeriesTags.Where(t => t.Field == IssueTagField.Genre).OrderBy(t => t.Id).Select(t => new MangaTagValue(t.Value, t.Category, t.Weight)));
-        values.Tags.AddRange(series.SeriesTags.Where(t => t.Field == IssueTagField.Tags).OrderBy(t => t.Id).Select(t => new MangaTagValue(t.Value, t.Category, t.Weight)));
+        values.Genres.AddRange(series.SeriesTags.Where(t => t.Field == IssueTagField.Genre).OrderBy(t => t.Id).Select(t => new MangaTagValue(t.Value, t.Category, t.Weight, t.IsSpoiler)));
+        values.Tags.AddRange(series.SeriesTags.Where(t => t.Field == IssueTagField.Tags).OrderBy(t => t.Id).Select(t => new MangaTagValue(t.Value, t.Category, t.Weight, t.IsSpoiler)));
         return values;
     }
 
@@ -208,7 +209,7 @@ public static class MangaInheritedFields
                     foreach (var tag in (field.TagField == IssueTagField.Genre ? values.Genres : values.Tags)
                                  .GroupBy(t => t.Value, StringComparer.OrdinalIgnoreCase).Select(g => g.First()))
                     {
-                        series.SeriesTags.Add(new SeriesTag { SeriesId = series.Id, Field = field.TagField!.Value, Value = tag.Value, Category = tag.Category, Weight = tag.Weight });
+                        series.SeriesTags.Add(new SeriesTag { SeriesId = series.Id, Field = field.TagField!.Value, Value = tag.Value, Category = tag.Category, Weight = tag.Weight, IsSpoiler = tag.IsSpoiler });
                     }
 
                     break;

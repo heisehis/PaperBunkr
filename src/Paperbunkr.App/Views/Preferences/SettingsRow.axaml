@@ -9,7 +9,8 @@
              x:Name="Root"
              ClipToBounds="False">
 
-    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,10">
+    <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="18,11">
+    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
         <fi:SymbolIcon Grid.Column="0" Grid.Row="0" Symbol="{Binding Icon, ElementName=Root}"
                        FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0" />
@@ -23,4 +24,5 @@
         <ContentPresenter Grid.Column="2" Grid.Row="0" Grid.RowSpan="2" Content="{Binding SettingsContent, ElementName=Root}"
                           VerticalAlignment="Center" Margin="10,0,0,0" />
     </Grid>
+    </Border>
 </UserControl>

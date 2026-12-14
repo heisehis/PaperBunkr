@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:pref="using:Paperbunkr.App.Views.Preferences"
@@ -37,15 +38,13 @@
 
     <ScrollViewer>
         <StackPanel Margin="24,20,24,40" Spacing="20">
-            <TextBlock Classes="pbTextHeading" Text="Sharing" />
 
             <TextBlock Text="Share part of this library with your other Paperbunkr installs over your home network or a VPN, and read theirs the same way. Everything is read-only, off by default, and needs a password. It only works while Paperbunkr is open, and it is not meant to be exposed to the public internet."
                        FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
 
-            <StackPanel Tag="sharing.host" Spacing="6">
-                <TextBlock Classes="settingsGroupCaption" Text="SHARE THIS LIBRARY" />
+            <pref:SettingsGroup Tag="sharing.host" Header="SHARE THIS LIBRARY">
 
-                <pref:SettingsRow Icon="Share" Title="Share this library"
+                <pref:SettingsRow Tag="row.sharing.share-this-library" Icon="Share" Title="Share this library"
                                    Description="Lets other Paperbunkr installs that know the password browse and read what you choose below.">
                     <pref:SettingsRow.SettingsContent>
                         <ToggleSwitch IsChecked="{Binding ShareEnabled}" OnContent="{x:Null}" OffContent="{x:Null}"
@@ -134,7 +133,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Button Classes="primary" Content="Apply changes" Command="{Binding ApplyCommand}" HorizontalAlignment="Left"
+                <Button Margin="18,6" Classes="primary" Content="Apply changes" Command="{Binding ApplyCommand}" HorizontalAlignment="Left"
                         AutomationProperties.AutomationId="SharingApplyButton" />
 
                 <StackPanel Spacing="4" Margin="0,14,0,0">
@@ -154,15 +153,14 @@
                                 IsVisible="{Binding IsConfirmingRegenerate}" />
                     </StackPanel>
                 </StackPanel>
-            </StackPanel>
+            </pref:SettingsGroup>
 
-            <StackPanel Tag="sharing.remote" Spacing="10">
-                <TextBlock Classes="settingsGroupCaption" Text="REMOTE LIBRARIES" />
+            <pref:SettingsGroup Tag="sharing.remote" Header="REMOTE LIBRARIES">
 
-                <TextBlock Text="Libraries other people share with you appear alongside your own in the Library, marked as remote. You can read them and keep your own progress, but you can't change them."
+                <TextBlock Margin="18,6" Text="Libraries other people share with you appear alongside your own in the Library, marked as remote. You can read them and keep your own progress, but you can't change them."
                            FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
 
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Margin="18,6" Orientation="Horizontal" Spacing="8">
                     <Button Classes="primary" Content="Add a remote library" Command="{Binding OpenAddPanelCommand}"
                             IsVisible="{Binding !IsAddPanelOpen}" AutomationProperties.AutomationId="SharingAddRemoteButton" />
                     <Button Classes="ghost" Content="Refresh all" Command="{Binding RefreshAllCommand}"
@@ -239,16 +237,11 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card" IsVisible="{Binding HasNoSources}" Padding="20">
-                    <StackPanel Spacing="6" HorizontalAlignment="Left">
-                        <fi:SymbolIcon Symbol="Globe" FontSize="{StaticResource PbIconSizeLg}" Foreground="{DynamicResource PbTextMutedBrush}" HorizontalAlignment="Left" />
-                        <TextBlock Text="No remote libraries yet" Classes="cardHeading" />
-                        <TextBlock Text="Ask the owner of another Paperbunkr for their address and sharing password, then use Add a remote library."
-                                   FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="480" />
-                    </StackPanel>
-                </Border>
+                <controls:EmptyState Kind="Offline" IsVisible="{Binding HasNoSources}"
+                                     Title="No remote libraries yet"
+                                     Reason="Ask the owner of another Paperbunkr for their address and sharing password, then use Add a remote library." />
 
-                <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl Margin="18,6" ItemsSource="{Binding Sources}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:RemoteSourceRowViewModel">
                             <Border Classes="card" Padding="16" Margin="0,0,0,10">
@@ -341,7 +334,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
+            </pref:SettingsGroup>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

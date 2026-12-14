@@ -88,8 +88,13 @@ public partial class WelcomeTourOverlay : UserControl
             Geometry2 = new RectangleGeometry(cutout),
         };
 
-        double calloutX = Math.Min(cutout.Right + 16, Math.Max(0, Bounds.Width - _callout.Bounds.Width - 16));
-        double calloutY = Math.Max(0, origin.Value.Y);
+        double calloutWidth = Math.Max(_callout.Bounds.Width, _callout.DesiredSize.Width);
+        double calloutHeight = Math.Max(_callout.Bounds.Height, _callout.DesiredSize.Height);
+        double calloutX = Math.Min(cutout.Right + 16, Math.Max(0, Bounds.Width - calloutWidth - 16));
+        bool below = cutout.Right + 16 + calloutWidth > Bounds.Width && cutout.Bottom + 12 + calloutHeight <= Bounds.Height;
+        double calloutY = below
+            ? cutout.Bottom + 12
+            : Math.Max(0, Math.Min(origin.Value.Y, Bounds.Height - calloutHeight - 16));
         Canvas.SetLeft(_callout, calloutX);
         Canvas.SetTop(_callout, calloutY);
     }

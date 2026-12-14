@@ -186,6 +186,36 @@ public class PullListServiceTests : AcquisitionTestBase
     private List<WantedIssue> Upcoming() => WantedService.Upcoming(Context, Today).ToList();
 
     [Fact]
+    public async Task RunWeekly_FetchesTheListAndRequestsFollowedReleases_WithAcquisitionOffAndNoProwlarr()
+    {
+        Assert.False(Context.GetOrCreateAcquisitionSettings().Enabled);
+        Assert.Equal(string.Empty, Context.GetOrCreateAcquisitionSettings().ProwlarrUrl);
+        TrackSpawn(ComicProvider.Metron, 10, follow: true, out _);
+        var source = new FakeSource();
+        source.Entries.Add(Entry(2, 10, "Spawn", "350", Today.AddDays(1)));
+        source.Entries.Add(Entry(3, 99, "Batman", "1", Today.AddDays(1)));
+
+        var result = await PullListService.RunWeeklyAsync(Context, source, Today, CancellationToken.None);
+
+        Assert.True(result.HasSource);
+        Assert.Equal(2, result.Releases);
+        Assert.Equal("350", Assert.Single(result.NewWants).IssueNumber);
+        Assert.Equal(2, Context.PullListReleases.Count());
+        Assert.NotNull(Context.GetOrCreateAcquisitionSettings().PullListRefreshedAt);
+        Assert.Equal((Today.AddDays(-PullListService.DaysBack), Today.AddDays(PullListService.DaysAhead)), source.Window);
+    }
+
+    [Fact]
+    public async Task RunWeekly_WithNoSourceConnected_DoesNothing()
+    {
+        var result = await PullListService.RunWeeklyAsync(Context, null, Today, CancellationToken.None);
+
+        Assert.False(result.HasSource);
+        Assert.Empty(Context.PullListReleases);
+        Assert.Null(Context.GetOrCreateAcquisitionSettings().PullListRefreshedAt);
+    }
+
+    [Fact]
     public void AFollowedComicVineSeries_IsRecognisedThroughMetronsComicVineId()
     {
         int watchedId = TrackSpawn(ComicProvider.ComicVine, 4321, follow: true, out _);
@@ -260,6 +290,23 @@ public class PullListServiceTests : AcquisitionTestBase
         Context.GetOrCreateAcquisitionSettings().PullListRefreshedAt = now.AddHours(-13);
         Context.SaveChanges();
         Assert.True(PullListService.IsDue(Context, now, manual: false));
+    }
+
+    [Fact]
+    public void CacheCovers_OnlyTheWindowAroundToday_AndOnlyWhileTheCacheIsFresh()
+    {
+        var now = new DateTime(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc);
+        var today = new DateTime(2026, 12, 2);
+        var thisWeek = (From: new DateTime(2026, 11, 30), To: new DateTime(2026, 12, 6));
+
+        Assert.True(PullListService.CacheCovers(now.AddHours(-3), now, today, thisWeek.From, thisWeek.To));
+        Assert.True(PullListService.CacheCovers(now.AddHours(-3), now, today, new DateTime(2026, 12, 28), new DateTime(2026, 12, 30)));
+        Assert.False(PullListService.CacheCovers(now.AddHours(-3), now, today, new DateTime(2026, 11, 23), new DateTime(2026, 11, 29)));
+        Assert.False(PullListService.CacheCovers(now.AddHours(-3), now, today, new DateTime(2026, 12, 28), new DateTime(2027, 1, 3)));
+
+        Assert.False(PullListService.CacheCovers(null, now, today, thisWeek.From, thisWeek.To));
+        Assert.False(PullListService.CacheCovers(new DateTime(2026, 10, 10, 20, 32, 29, DateTimeKind.Utc), now, today, thisWeek.From, thisWeek.To));
+        Assert.False(PullListService.CacheCovers(now - PullListService.CacheTrustAge, now, today, thisWeek.From, thisWeek.To));
     }
 
     [Fact]

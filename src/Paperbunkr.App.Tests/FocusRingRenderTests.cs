@@ -51,6 +51,31 @@ public class FocusRingRenderTests
     }
 
     [Fact]
+    public void AFocusRing_IsHiddenWhileAnOverlayCoversItsControl()
+    {
+        WithAppStyles(() =>
+        {
+            var button = new Button { Content = "Behind", Width = 120, Height = 40, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var overlay = new Border { Background = Brushes.Gray, Width = 300, Height = 200, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, IsVisible = false };
+            var window = new Window { Content = new Grid { Children = { button, overlay } }, Width = 500, Height = 500, Background = Brushes.Black };
+            window.Show();
+            RunLayout(window);
+
+            button.Focus(NavigationMethod.Directional);
+            RunLayout(window);
+            overlay.IsVisible = true;
+            RunLayout(window);
+            RunLayout(window);
+
+            var pixel = PixelOutside(window, button, -6, 20);
+
+            Assert.True(Math.Abs(pixel.Red - 128) < 6 && Math.Abs(pixel.Green - 128) < 6 && Math.Abs(pixel.Blue - 128) < 6,
+                $"ring leaked above the overlay: R{pixel.Red}G{pixel.Green}B{pixel.Blue}");
+            window.Close();
+        });
+    }
+
+    [Fact]
     public void FocusedTile_ShowsAGlowRingOutsideItsCover()
     {
         WithAppStyles(() =>
@@ -201,7 +226,7 @@ public class FocusRingRenderTests
 
     private static ScrollViewer ShelfAsDeclared()
     {
-        var section = File.ReadAllText(Path.Combine(SourceDir(), "..", "Paperbunkr.App", "Views", "Home", "RecentlyAddedSection.axaml"));
+        var section = File.ReadAllText(Path.Combine(SourceDir(), "..", "Paperbunkr.App", "Views", "Home", "JustArrivedSection.axaml"));
         string Attr(string tagPattern, string name)
         {
             var tag = System.Text.RegularExpressions.Regex.Match(section, tagPattern).Value;
@@ -210,7 +235,7 @@ public class FocusRingRenderTests
         }
 
         const string scroller = "<ScrollViewer [^>]*>";
-        const string items = @"<ItemsControl ItemsSource=""\{Binding Home\.RecentlyAdded\}""[^>]*>";
+        const string items = @"<ItemsControl ItemsSource=""\{Binding Home\.ArrivalDays\}""[^>]*>";
         return new ScrollViewer
         {
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,

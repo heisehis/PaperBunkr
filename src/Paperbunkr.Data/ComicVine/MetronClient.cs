@@ -50,7 +50,7 @@ public static class MetronHttp
     public static HttpClient Client { get; } = new(Handler) { Timeout = Timeout.InfiniteTimeSpan };
 }
 
-public sealed class MetronClient : IEntityProfileSource, IComicProvider, IIssueFirstSeriesSearch, IPullListSource, Scraping.IStoryArcSource, IComicIssueLookup, IComicSeriesLookup, ISeriesChangeSource, Metadata.IMetronEventLists, Metadata.IMetronUniverses, Metadata.SeriesConnector.IMetronSeriesLinks
+public sealed class MetronClient : IEntityProfileSource, IEntityCatalogSource, IComicProvider, IIssueFirstSeriesSearch, IPullListSource, Scraping.IStoryArcSource, IComicIssueLookup, IComicSeriesLookup, ISeriesChangeSource, Metadata.IMetronEventLists, Metadata.IMetronUniverses, Metadata.SeriesConnector.IMetronSeriesLinks
 {
     private const string BaseUrl = "https://metron.cloud/api";
     private const int MaxPages = 30;
@@ -106,23 +106,52 @@ public sealed class MetronClient : IEntityProfileSource, IComicProvider, IIssueF
     {
         var volumes = new List<ComicVineVolume>();
         string? url = $"{BaseUrl}/series/?name={Uri.EscapeDataString(query)}";
+        string wanted = SortKey(query);
+        bool sawExact = false;
 
-        for (int page = 0; page < MaxPages && url is not null && volumes.Count < maxResults; page++)
+        for (int page = 0; page < MaxNameSearchPages && url is not null; page++)
         {
             var root = await GetAsync(url, cancellationToken).ConfigureAwait(false);
+            var pageVolumes = new List<ComicVineVolume>();
             foreach (var node in (root["results"] as JsonArray) ?? new JsonArray())
             {
                 if (node is JsonObject o && ParseSeries(o) is { } volume)
                 {
-                    volumes.Add(volume);
+                    pageVolumes.Add(volume);
                 }
             }
 
+            volumes.AddRange(pageVolumes);
             url = root["next"]?.GetValue<string?>();
+            if (pageVolumes.Count == 0 || wanted.Length == 0)
+            {
+                continue;
+            }
+
+            sawExact |= pageVolumes.Any(v => SortKey(v.Name) == wanted);
+            string first = SortKey(pageVolumes[0].Name);
+            string last = SortKey(pageVolumes[^1].Name);
+            bool pastExactTitles = sawExact && string.CompareOrdinal(last, wanted) > 0;
+            bool wholePageBeyond = !sawExact && string.CompareOrdinal(first, wanted) > 0 && !first.StartsWith(wanted, StringComparison.Ordinal);
+            if (pastExactTitles || wholePageBeyond)
+            {
+                break;
+            }
         }
 
-        return volumes.OrderByDescending(v => v.CountOfIssues).Take(maxResults).ToList();
+        return KeepBestByName(volumes, query, maxResults);
     }
+
+    private static string SortKey(string name) => Metadata.TitleNormalizer.StripDown(name.ToLowerInvariant());
+
+    private const int MaxNameSearchPages = 10;
+
+    private static IReadOnlyList<ComicVineVolume> KeepBestByName(IReadOnlyList<ComicVineVolume> volumes, string query, int maxResults) =>
+        volumes
+            .OrderByDescending(v => Metadata.TitleNormalizer.NamesMatch(v.Name, query))
+            .ThenByDescending(v => v.CountOfIssues)
+            .Take(maxResults)
+            .ToList();
 
     public async Task<IReadOnlyList<ComicVineVolume>> FindSeriesByIssueAsync(string seriesName, string issueNumber, int? year, CancellationToken cancellationToken)
     {
@@ -304,6 +333,37 @@ public sealed class MetronClient : IEntityProfileSource, IComicProvider, IIssueF
         catch (ComicVineException ex) when (ex.ApiStatusCode == 101)
         {
             return null;
+        }
+    }
+
+    public async Task<CatalogPage> GetEntityIssuesAsync(ComicMetadataEntityKind kind, string externalId, string? page, CancellationToken cancellationToken)
+    {
+        var empty = new CatalogPage(Array.Empty<CatalogItem>(), 0, null);
+        if (!int.TryParse(externalId, out int id))
+        {
+            return empty;
+        }
+
+        string? first = kind switch
+        {
+            ComicMetadataEntityKind.Character => $"{BaseUrl}/character/{id}/issue_list/",
+            ComicMetadataEntityKind.Team => $"{BaseUrl}/team/{id}/issue_list/",
+            ComicMetadataEntityKind.Creator => $"{BaseUrl}/issue/?creator_id={id}",
+            _ => null,
+        };
+        if (first is null)
+        {
+            return empty;
+        }
+
+        string url = page is not null && page.StartsWith(BaseUrl, StringComparison.OrdinalIgnoreCase) ? page : first;
+        try
+        {
+            return EntityProfileParser.CatalogFromMetron(await GetAsync(url, cancellationToken).ConfigureAwait(false));
+        }
+        catch (ComicVineException ex) when (ex.ApiStatusCode == 101)
+        {
+            return empty;
         }
     }
 
@@ -526,7 +586,41 @@ public sealed class MetronClient : IEntityProfileSource, IComicProvider, IIssueF
 
         int? year = o["year_began"] is { } y && int.TryParse(y.ToString(), out int parsedYear) ? parsedYear : null;
         int? cvId = o["cv_id"] is { } c && int.TryParse(c.ToString(), out int parsedCv) && parsedCv > 0 ? parsedCv : null;
-        return new PullListSeriesInfo(seriesId, CleanName(o["name"]?.GetValue<string>() ?? string.Empty, year), (o["publisher"] as JsonObject)?["name"]?.GetValue<string>(), year, cvId, PositiveInt(o["gcd_id"]));
+        return new PullListSeriesInfo(seriesId, CleanName(o["name"]?.GetValue<string>() ?? string.Empty, year), (o["publisher"] as JsonObject)?["name"]?.GetValue<string>(), year, cvId, PositiveInt(o["gcd_id"]),
+            NameOrText(o["series_type"]), NameOrText(o["status"]));
+    }
+
+    public async Task<PullListIssuePrice?> GetIssuePriceAsync(int issueId, CancellationToken cancellationToken)
+    {
+        JsonNode root;
+        try
+        {
+            root = await GetAsync($"{BaseUrl}/issue/{issueId}/", cancellationToken).ConfigureAwait(false);
+        }
+        catch (ComicVineException ex) when (ex.ApiStatusCode == 101)
+        {
+            return null;
+        }
+
+        return root is JsonObject o ? ParsePrice(o) : null;
+    }
+
+    public static PullListIssuePrice? ParsePrice(JsonObject issue)
+    {
+        string? raw = issue["price"] switch
+        {
+            JsonValue v when v.TryGetValue(out string? s) => s,
+            JsonValue v when v.TryGetValue(out decimal d) => d.ToString(CultureInfo.InvariantCulture),
+            JsonValue v when v.TryGetValue(out double d) => d.ToString(CultureInfo.InvariantCulture),
+            _ => null,
+        };
+        if (!decimal.TryParse(raw?.Trim().TrimStart('$'), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal amount) || amount <= 0)
+        {
+            return null;
+        }
+
+        string? currency = NameOrText(issue["price_currency"]) ?? NameOrText(issue["currency"]);
+        return new PullListIssuePrice(amount, string.IsNullOrWhiteSpace(currency) ? "USD" : currency.Trim().ToUpperInvariant());
     }
 
     public async Task<ComicVineIssueDetails?> GetIssueDetailsAsync(int issueId, CancellationToken cancellationToken)
@@ -667,7 +761,19 @@ public sealed class MetronClient : IEntityProfileSource, IComicProvider, IIssueF
         {
             Status = o["status"] is JsonObject st ? st["name"]?.GetValue<string>() : o["status"]?.GetValue<string>(),
             Description = StripHtml(o["desc"]?.GetValue<string>()),
+            EndYear = o["year_end"] is { } e && int.TryParse(e.ToString(), out int ended) ? ended : null,
         };
+    }
+
+    private static string? NameOrText(JsonNode? node)
+    {
+        string? text = node switch
+        {
+            JsonObject obj => obj["name"]?.GetValue<string>(),
+            JsonValue value when value.TryGetValue(out string? s) => s,
+            _ => null,
+        };
+        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }
 
     public static string CleanName(string display, int? year)

@@ -34,6 +34,8 @@ public static class PaperbunkrDb
         Paperbunkr.Data.ReadingLists.ReadingListTagReconciler.ReconcileAll(CreateContext);
 
         context.GetOrCreateAppSettings();
+        LibraryLayoutUpgrade.Run(context);
+        HomeLayoutUpgrade.Run(context);
     }
 
     public static bool HasAnySeries()

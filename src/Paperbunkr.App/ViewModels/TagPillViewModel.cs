@@ -39,6 +39,43 @@ public partial class TagPillViewModel : ObservableObject
 
     public string Category { get; }
 
+    public bool IsSpoiler { get; init; }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsBlurred), nameof(Hint))]
+    private bool _isRevealed;
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasParent))]
+    private string? _parent;
+
+    public bool HasParent => !string.IsNullOrEmpty(Parent);
+
+    public bool IsBlurred => IsSpoiler && !IsRevealed;
+
+    public bool IsCore => Weight == IssueTagWeight.Core;
+
+    public bool IsDefining => Weight == IssueTagWeight.Defining;
+
+    public bool IsRecurrent => Weight == IssueTagWeight.Recurrent;
+
+    public bool IsIncidental => Weight == IssueTagWeight.Incidental;
+
+    public string Hint => IsBlurred
+        ? "Spoiler, click to show"
+        : (IsWeighted ? $"{Weight} · " : string.Empty) + (EntityKind is null ? $"Search library for {Value}" : $"Open {Value}");
+
+    [RelayCommand]
+    private void Activate()
+    {
+        if (IsBlurred)
+        {
+            IsRevealed = true;
+        }
+        else
+        {
+            _search(Value);
+        }
+    }
+
     public bool IsGenerated { get; }
 
     public bool CanRemove => !IsGenerated;
@@ -71,6 +108,11 @@ public partial class TagPillViewModel : ObservableObject
         OnPropertyChanged(nameof(WeightOpacity));
         OnPropertyChanged(nameof(WeightClass));
         OnPropertyChanged(nameof(IsWeighted));
+        OnPropertyChanged(nameof(IsCore));
+        OnPropertyChanged(nameof(IsDefining));
+        OnPropertyChanged(nameof(IsRecurrent));
+        OnPropertyChanged(nameof(IsIncidental));
+        OnPropertyChanged(nameof(Hint));
     }
 
     [RelayCommand]

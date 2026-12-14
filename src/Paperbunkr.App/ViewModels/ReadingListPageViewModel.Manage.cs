@@ -176,6 +176,26 @@ public partial class ReadingListPageViewModel
             return;
         }
 
+        if (_dialogs is not null)
+        {
+            RequestPreview preview;
+            using (var context = PaperbunkrDb.CreateContext())
+            {
+                preview = RequestPreviewBuilder.ForReadingList(context, listId);
+            }
+
+            int answer = await _dialogs.ShowAsync(new ConfirmDialogRequest(
+                preview.Message + (preview.HasAnythingToAdd ? " Series that can't be matched are reported when it finishes." : string.Empty),
+                "Request missing issues",
+                preview.Lines(),
+                preview.HasAnythingToAdd ? preview.ConfirmLabel : "Close",
+                preview.HasAnythingToAdd ? "Cancel" : null));
+            if (answer != 0 || !preview.HasAnythingToAdd)
+            {
+                return;
+            }
+        }
+
         await RequestAsync(listId, "Requesting missing issues", (context, client, clientFor, ct) => ArcRequestService.RequestMissingAsync(context, listId, client, ct, clientFor));
     }
 

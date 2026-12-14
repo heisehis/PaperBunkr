@@ -144,6 +144,14 @@ public partial class PaperbunkrDbContext : DbContext
 
     public DbSet<ComicMetadataExternalId> ComicMetadataExternalIds => Set<ComicMetadataExternalId>();
 
+    public DbSet<EntityPageState> EntityPageStates => Set<EntityPageState>();
+
+    public DbSet<EntityAlias> EntityAliases => Set<EntityAlias>();
+
+    public DbSet<EntityFact> EntityFacts => Set<EntityFact>();
+
+    public DbSet<EntityCatalogIssue> EntityCatalogIssues => Set<EntityCatalogIssue>();
+
     public DbSet<MetronSyncLink> MetronSyncLinks => Set<MetronSyncLink>();
 
     public DbSet<SeriesAssociation> SeriesAssociations => Set<SeriesAssociation>();
@@ -208,6 +216,10 @@ public partial class PaperbunkrDbContext : DbContext
     public DbSet<OpdsCatalog> OpdsCatalogs => Set<OpdsCatalog>();
 
     public DbSet<OpdsDownload> OpdsDownloads => Set<OpdsDownload>();
+
+    public DbSet<OpdsDownloadJob> OpdsDownloadJobs => Set<OpdsDownloadJob>();
+
+    public DbSet<OpdsStreamProgress> OpdsStreamProgresses => Set<OpdsStreamProgress>();
 
     public DbSet<PluginCommandState> PluginCommandStates => Set<PluginCommandState>();
 
@@ -615,6 +627,8 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(w => w.Id);
             builder.Property(w => w.Name).IsRequired().HasMaxLength(256);
             builder.Property(w => w.Publisher).HasMaxLength(256);
+            builder.Property(w => w.StopAfterIssue).HasMaxLength(64);
+            builder.Property(w => w.PausedReason).HasConversion<int>();
             builder.HasIndex(w => new { w.Provider, w.ExternalVolumeId }).IsUnique();
             builder.Property(w => w.Provider).HasConversion<int>().HasDefaultValue(ComicProvider.ComicVine);
             builder.HasOne(w => w.Series).WithMany().HasForeignKey(w => w.SeriesId).OnDelete(DeleteBehavior.SetNull);
@@ -639,6 +653,7 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(r => r.Provider).HasConversion<int>();
             builder.HasIndex(r => new { r.Provider, r.ExternalIssueId }).IsUnique();
             builder.HasIndex(r => r.StoreDate);
+            builder.Property(r => r.PriceCurrency).HasMaxLength(8);
         });
 
         modelBuilder.Entity<ReleaseSeriesInfo>(builder =>
@@ -648,6 +663,8 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(m => m.Provider).HasConversion<int>();
             builder.Property(m => m.SeriesId).ValueGeneratedNever();
             builder.Property(m => m.Name).IsRequired().HasMaxLength(300);
+            builder.Property(m => m.SeriesType).HasMaxLength(64);
+            builder.Property(m => m.Status).HasMaxLength(64);
         });
 
         modelBuilder.Entity<WantedIssue>(builder =>
@@ -1008,6 +1025,7 @@ public partial class PaperbunkrDbContext : DbContext
         {
             builder.HasKey(s => s.Id);
             builder.Property(s => s.Name).IsRequired();
+            builder.Property(s => s.IsPinned).HasDefaultValue(false);
             builder.Property(s => s.TargetKind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(SmartListTargetKind.Issue);
 
             builder.HasOne(s => s.RootGroup)
@@ -1322,6 +1340,7 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(e => e.Id);
             builder.Property(e => e.Name).IsRequired();
             builder.HasIndex(e => e.Name);
+            builder.Property(e => e.IsPinned).HasDefaultValue(false);
 
             builder.Property(e => e.Origin).HasConversion<string>().HasMaxLength(16);
             builder.Property(e => e.IdentityMemberKey).HasMaxLength(64);
@@ -1638,6 +1657,32 @@ public partial class PaperbunkrDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
+        modelBuilder.Entity<EntityPageState>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.HasIndex(e => new { e.Kind, e.EntityId }).IsUnique();
+        });
+
+        modelBuilder.Entity<EntityAlias>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.Property(e => e.Name).IsRequired();
+            builder.HasIndex(e => new { e.Kind, e.Name }).IsUnique();
+            builder.HasIndex(e => new { e.Kind, e.EntityId });
+        });
+
+        modelBuilder.Entity<EntityFact>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.HasIndex(e => new { e.Kind, e.EntityId });
+        });
+
+        modelBuilder.Entity<EntityCatalogIssue>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.HasIndex(e => new { e.Kind, e.EntityId, e.Provider, e.ExternalIssueId }).IsUnique();
+        });
+
         modelBuilder.Entity<ComicMetadataExternalId>(builder =>
         {
             builder.HasKey(e => e.Id);
@@ -1826,6 +1871,8 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.ThemeScheduledDarkHour).HasDefaultValue(20);
             builder.Property(a => a.ThemeScheduledLightHour).HasDefaultValue(7);
             builder.Property(a => a.OpenLastPage).HasDefaultValue(true);
+            builder.Property(a => a.CastShowFactsRow).HasDefaultValue(true).HasSentinel(true);
+            builder.Property(a => a.CastShowMissing).HasDefaultValue(true).HasSentinel(true);
             builder.Property(a => a.AutoNavigateComics).HasDefaultValue(true);
             builder.Property(a => a.BackupsToKeep).HasDefaultValue(5);
             builder.Property(a => a.AutoBackupEnabled).HasDefaultValue(true);
@@ -1989,6 +2036,7 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(a => a.BookReaderCustomFont).HasMaxLength(200);
             builder.Property(a => a.BookReaderLookUpOnline).HasDefaultValue(false);
             builder.Property(a => a.OpdsDownloadFolder).HasMaxLength(1000);
+            builder.Property(a => a.OpdsComicDownloadFolder).HasMaxLength(1000);
             builder.Property(a => a.BookReaderSpeechRate).HasDefaultValue(0);
             builder.Property(a => a.BookReaderSpeechVoice).HasMaxLength(200);
             builder.Property(a => a.BookReaderRulerEnabled).HasDefaultValue(false);
@@ -2202,6 +2250,28 @@ public partial class PaperbunkrDbContext : DbContext
             builder.Property(d => d.EntryId).IsRequired().HasMaxLength(2000);
             builder.Property(d => d.Title).IsRequired().HasMaxLength(500);
             builder.HasIndex(d => new { d.CatalogId, d.EntryId });
+        });
+
+        modelBuilder.Entity<OpdsDownloadJob>(builder =>
+        {
+            builder.HasKey(j => j.Id);
+            builder.Property(j => j.EntryId).IsRequired().HasMaxLength(2000);
+            builder.Property(j => j.Title).IsRequired().HasMaxLength(500);
+            builder.Property(j => j.EntryJson).IsRequired();
+            builder.Property(j => j.LinkHref).IsRequired().HasMaxLength(4000);
+            builder.Property(j => j.LinkType).HasMaxLength(200);
+            builder.Property(j => j.Target).HasConversion<string>().HasMaxLength(16);
+            builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(16);
+            builder.HasIndex(j => new { j.CatalogId, j.EntryId });
+            builder.HasIndex(j => new { j.Status, j.SortOrder });
+        });
+
+        modelBuilder.Entity<OpdsStreamProgress>(builder =>
+        {
+            builder.HasKey(p => p.Id);
+            builder.Property(p => p.EntryId).IsRequired().HasMaxLength(2000);
+            builder.Property(p => p.Title).HasMaxLength(500);
+            builder.HasIndex(p => new { p.CatalogId, p.EntryId }).IsUnique();
         });
 
         modelBuilder.Entity<ActivityRun>(builder =>

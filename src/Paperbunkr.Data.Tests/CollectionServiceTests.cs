@@ -217,4 +217,114 @@ public class CollectionServiceTests : IDisposable
 
         Assert.True(_context.Collections.Find(collection.Id)!.IsSmart);
     }
+
+    private int AddIssue(int seriesId, string number)
+    {
+        var issue = new Issue { SeriesId = seriesId, Number = number };
+        _context.Issues.Add(issue);
+        _context.SaveChanges();
+        return issue.Id;
+    }
+
+    private List<int?> IssueOrder(int collectionId) =>
+        _context.CollectionItems.Where(ci => ci.CollectionId == collectionId)
+            .OrderBy(ci => ci.SortOrder).ThenBy(ci => ci.Id).Select(ci => ci.IssueId).ToList();
+
+    [Fact]
+    public void RemoveTargets_ReturnsWhatItRemovedAndKeepsTheIssue()
+    {
+        var collection = CollectionService.Create(_context, "C");
+        int seriesId = AddSeries();
+        int a = AddIssue(seriesId, "1");
+        int b = AddIssue(seriesId, "2");
+        CollectionService.AddItems(_context, collection.Id, issueIds: [a, b]);
+
+        var removal = CollectionService.RemoveTargets(_context, collection.Id, issueIds: [b, 9999]);
+
+        var item = Assert.Single(removal.Items);
+        Assert.Equal(b, item.IssueId);
+        Assert.Equal(1, item.SortOrder);
+        Assert.False(item.WasCover);
+        Assert.Equal(new int?[] { a }, IssueOrder(collection.Id));
+        Assert.NotNull(_context.Issues.Find(b));
+    }
+
+    [Fact]
+    public void RemoveTargets_NothingMatching_ReturnsEmpty()
+    {
+        var collection = CollectionService.Create(_context, "C");
+
+        var removal = CollectionService.RemoveTargets(_context, collection.Id, issueIds: [1]);
+
+        Assert.Equal(0, removal.Count);
+    }
+
+    [Fact]
+    public void Restore_PutsItemsBackInPlaceAndRestoresTheCoverChoice()
+    {
+        var collection = CollectionService.Create(_context, "C");
+        int seriesId = AddSeries();
+        int a = AddIssue(seriesId, "1");
+        int b = AddIssue(seriesId, "2");
+        int c = AddIssue(seriesId, "3");
+        CollectionService.AddItems(_context, collection.Id, issueIds: [a, b, c]);
+        int coverItem = _context.CollectionItems.Single(ci => ci.IssueId == b).Id;
+        CollectionService.SetIdentity(_context, collection.Id, null, CollectionCoverStyle.Mosaic, coverItem);
+
+        var removal = CollectionService.RemoveTargets(_context, collection.Id, issueIds: [b]);
+        Assert.Null(_context.Collections.Find(collection.Id)!.CoverMemberItemId);
+
+        int restored = CollectionService.Restore(_context, removal);
+
+        Assert.Equal(1, restored);
+        Assert.Equal(new int?[] { a, b, c }, IssueOrder(collection.Id));
+        Assert.Equal(_context.CollectionItems.Single(ci => ci.IssueId == b).Id, _context.Collections.Find(collection.Id)!.CoverMemberItemId);
+    }
+
+    [Fact]
+    public void Restore_SkipsItemsAddedAgainOrDeleted()
+    {
+        var collection = CollectionService.Create(_context, "C");
+        int seriesId = AddSeries();
+        int a = AddIssue(seriesId, "1");
+        int b = AddIssue(seriesId, "2");
+        CollectionService.AddItems(_context, collection.Id, issueIds: [a, b]);
+        var removal = CollectionService.RemoveTargets(_context, collection.Id, issueIds: [a, b]);
+        CollectionService.AddItems(_context, collection.Id, issueIds: [a]);
+        _context.Issues.Remove(_context.Issues.Find(b)!);
+        _context.SaveChanges();
+
+        Assert.Equal(0, CollectionService.Restore(_context, removal));
+        Assert.Equal(new int?[] { a }, IssueOrder(collection.Id));
+    }
+
+    [Fact]
+    public void Restore_CollectionDeleted_DoesNothing()
+    {
+        var collection = CollectionService.Create(_context, "C");
+        int seriesId = AddSeries();
+        CollectionService.AddItems(_context, collection.Id, seriesIds: [seriesId]);
+        var removal = CollectionService.RemoveTargets(_context, collection.Id, seriesIds: [seriesId]);
+        CollectionService.Delete(_context, collection.Id);
+
+        Assert.Equal(0, CollectionService.Restore(_context, removal));
+        Assert.Empty(_context.CollectionItems);
+    }
+
+    [Fact]
+    public void HoldingAll_ListsOnlyCollectionsWithEveryTarget()
+    {
+        var both = CollectionService.Create(_context, "Both");
+        var one = CollectionService.Create(_context, "One");
+        int seriesId = AddSeries();
+        int a = AddIssue(seriesId, "1");
+        int b = AddIssue(seriesId, "2");
+        CollectionService.AddItems(_context, both.Id, issueIds: [a, b]);
+        CollectionService.AddItems(_context, one.Id, issueIds: [a]);
+
+        Assert.Equal(new[] { both.Id }, CollectionService.HoldingAll(_context, issueIds: [a, b]));
+        Assert.Equal(2, CollectionService.HoldingAll(_context, issueIds: [a]).Count);
+        Assert.Empty(CollectionService.HoldingAll(_context, seriesIds: [seriesId]));
+        Assert.Empty(CollectionService.HoldingAll(_context));
+    }
 }

@@ -62,7 +62,7 @@ public class HomePreferencesViewModelTests : IDisposable
         var vm = Loaded();
 
         Assert.Equal(HomeSectionKey.Default, vm.Sections.Select(s => s.Key));
-        Assert.All(vm.Sections, s => Assert.True(s.IsVisible));
+        Assert.All(vm.Sections, s => Assert.Equal(!HomeSectionKey.DefaultHidden.Contains(s.Key), s.IsVisible));
         Assert.False(vm.SeasonalFlourish);
     }
 

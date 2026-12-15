@@ -1,7 +1,6 @@
 // Page copy that isn't tied to one component's markup. Feature claims come from CHANGELOG.md
 // (released versions only); keep them in step with it rather than with unreleased branches.
 import type { ImageMetadata } from 'astro';
-import booksShot from '../assets/shots/books.png';
 import libraryShot from '../assets/shots/library.png';
 import insightsTodayShot from '../assets/shots/insights-today.png';
 import insightsTrendsShot from '../assets/shots/insights-trends.png';

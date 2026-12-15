@@ -1,0 +1,155 @@
+import { AnimatePresence, MotionConfig, motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import './experience.css';
+
+type Shots = { library: string; reader: string; books: string; lists: string; detail: string };
+type Props = { logo: string; art: string; shots: Shots; downloadUrl: string; releaseVersion: string; releaseUrl: string };
+const REPO = 'https://github.com/heisehis/PaperBunkr';
+const WIKI = `${REPO}/wiki`;
+const ease = [0.22, 1, 0.36, 1] as const;
+
+function Arrow({ diagonal = false }: { diagonal?: boolean }) {
+  return <span aria-hidden="true" className="arrow-glyph">{diagonal ? '↗' : '→'}</span>;
+}
+
+function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  return <motion.div className={className} initial={{ opacity: 0, y: 48 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.17 }} transition={{ duration: 0.85, delay, ease }}>{children}</motion.div>;
+}
+
+function Heading({ first, second, accent }: { first: string; second: string; accent?: string }) {
+  return <h2 className="display-heading"><span>{first}</span><span>{second} {accent && <em>{accent}</em>}</span></h2>;
+}
+
+export default function Experience({ logo, art, shots, downloadUrl, releaseVersion, releaseUrl }: Props) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeReader, setActiveReader] = useState(0);
+  const [activeTheme, setActiveTheme] = useState(0);
+  const [lightbox, setLightbox] = useState<string | null>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 30 });
+  const { scrollYProgress: heroProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+  const heroScreenY = useTransform(heroProgress, [0, 1], [0, reduce ? 0 : 130]);
+  const ghostY = useTransform(heroProgress, [0, 1], [0, reduce ? 0 : -80]);
+  const heroFade = useTransform(heroProgress, [0, 1], [1, 0.15]);
+  const railX = useTransform(scrollYProgress, [0, 1], ['0%', '-18%']);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setLightbox(null); setMenuOpen(false); }
+      if (lightbox && event.key === 'Tab') { event.preventDefault(); closeRef.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [lightbox]);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    previousFocus.current = document.activeElement as HTMLElement;
+    closeRef.current?.focus();
+    return () => previousFocus.current?.focus();
+  }, [lightbox]);
+
+  useEffect(() => {
+    document.body.style.overflow = lightbox || menuOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [lightbox, menuOpen]);
+
+  const readers = [
+    { label: 'Comics', eyebrow: 'PAGE BY PAGE', title: 'EVERY PANEL, EXACTLY WHERE YOU WANT IT.', description: 'Spreads, continuous scroll, guided view, zoom and image adjustments. The comic reader is built for long sessions with the files you already own.', image: shots.reader, alt: 'PaperBunkr comic reader showing a comic page and reading controls', formats: 'CBZ · CBR · PDF' },
+    { label: 'Manga', eyebrow: 'READ YOUR WAY', title: 'RIGHT TO LEFT. CHAPTER TO CHAPTER.', description: 'Switch reading direction, scroll through long pages, and keep your place across manga series and reading lists.', image: shots.library, alt: 'PaperBunkr library displaying series and comic covers', formats: 'CBZ · CBR · PDF' },
+    { label: 'Books', eyebrow: 'BEYOND THE PANELS', title: 'ONE LIBRARY, MORE WAYS TO READ.', description: 'The Books section has its own reflow reader, with highlights and notes. Keep novels and comics close without forcing them into the same reading mode.', image: shots.books, alt: 'PaperBunkr Books library', formats: 'EPUB · PDF · FB2 · MOBI/AZW3' },
+  ];
+  const themes = [
+    { name: 'Newsprint', className: 'newsprint', line: 'A LITTLE INK. A LOT OF CHARACTER.', note: 'Paper warmth and printed texture.' },
+    { name: 'Arcade', className: 'arcade', line: 'TURN THE ENERGY UP.', note: 'Bright colour and playful motion.' },
+    { name: 'Blueprint', className: 'blueprint', line: 'MAKE EVERY DETAIL COUNT.', note: 'Cool structure and crisp lines.' },
+    { name: 'Kraft', className: 'kraft', line: 'BUILT TO FEEL TACTILE.', note: 'Earthy colour and quiet warmth.' },
+  ];
+
+  return <MotionConfig reducedMotion="user">
+    <motion.div className="page-progress" style={{ scaleX: progress }} aria-hidden="true" />
+    <header className="masthead">
+      <a className="brand" href="#top" aria-label="PaperBunkr, back to top"><img src={logo} alt="" width="39" height="39" /><span>PaperBunkr</span></a>
+      <nav className="desktop-links" aria-label="Main navigation"><a href="#experience">Experience</a><a href="#reader">Reader</a><a href="#library">Library</a><a href="#comicrack">ComicRack</a></nav>
+      <a className="nav-download" href={downloadUrl}><span>Download for Windows</span><Arrow diagonal /></a>
+      <button className="menu-trigger" type="button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
+    </header>
+    <AnimatePresence>
+      {menuOpen && <motion.nav id="mobile-menu" className="mobile-menu" aria-label="Mobile navigation" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: .35, ease }}>
+        {['Experience', 'Reader', 'Library', 'ComicRack'].map((name, i) => <motion.a key={name} href={`#${name === 'Experience' ? 'experience' : name.toLowerCase()}`} onClick={() => setMenuOpen(false)} initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .07 }}>{name}<Arrow diagonal /></motion.a>)}
+        <a href={downloadUrl} onClick={() => setMenuOpen(false)}>Download for Windows<Arrow diagonal /></a>
+      </motion.nav>}
+    </AnimatePresence>
+
+    <main id="main">
+      <section className="hero" id="top" ref={heroRef} style={{ backgroundImage: `url("${art}")` }} aria-labelledby="hero-title">
+        <div className="hero-vignette" />
+        <motion.div className="hero-ghost" style={{ y: ghostY, opacity: heroFade }} aria-hidden="true">BUNKR</motion.div>
+        <div className="hero-inner">
+          <div className="hero-copy">
+            <motion.p className="hero-kicker" initial={{ opacity: 0, x: -22 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .7, delay: .18, ease }}><span>01 / THE LOCAL COMIC BUNKR</span></motion.p>
+            <h1 id="hero-title" className="hero-title" aria-label="The stories you keep.">
+              {['THE', 'STORIES', 'YOU'].map((word, i) => <span className="title-line" key={word}><motion.span initial={{ y: '115%' }} animate={{ y: '0%' }} transition={{ duration: 1.05, delay: .2 + i * .12, ease }}>{word}</motion.span></span>)}
+              <span className="title-line title-final"><motion.span initial={{ y: '115%' }} animate={{ y: '0%' }} transition={{ duration: 1.05, delay: .56, ease }}>KEEP<span className="period">.</span></motion.span></span>
+            </h1>
+            <motion.p className="hero-description" initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .75, delay: 1.05, ease }}>Your comics, manga and books. One desktop library and reader for the files you already own. Install it and start reading—no server, no account.</motion.p>
+            <motion.div className="hero-cta" initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .75, delay: 1.2, ease }}><a className="round-cta" href={downloadUrl}><span className="round-icon"><Arrow /></span><span>Get PaperBunkr</span></a><a className="under-link" href="#experience">See how it works <Arrow diagonal /></a></motion.div>
+          </div>
+          <motion.div className="hero-product" style={{ y: heroScreenY }} initial={{ opacity: 0, x: 100, rotate: 7 }} animate={{ opacity: 1, x: 0, rotate: -3 }} transition={{ duration: 1.25, delay: .65, ease }}>
+            <div className="paper-panel paper-panel-back" aria-hidden="true" /><div className="paper-panel paper-panel-front" aria-hidden="true" />
+            <button className="product-window" type="button" onClick={() => setLightbox(shots.library)} aria-label="Enlarge PaperBunkr library screenshot"><div className="window-top"><span>PB / YOUR LIBRARY</span><span>— □ ×</span></div><img src={shots.library} alt="PaperBunkr library with local comic covers and browsing controls" width="1450" height="764" /></button>
+            <span className="product-index">FIG. 01 / THE LIBRARY</span>
+          </motion.div>
+        </div>
+        <div className="hero-foot"><span>FREE & OPEN SOURCE <i /> WINDOWS 10+</span><a href="#experience">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></a><span>01 / 05</span></div>
+      </section>
+
+      <section className="manifesto" id="experience" aria-labelledby="manifesto-title">
+        <div className="section-shell">
+          <p className="section-tag">THE PREMISE <span>001</span></p>
+          <Reveal><h2 id="manifesto-title" className="manifesto-title">A LIBRARY.<br />NOT A <em>SERVICE.</em></h2></Reveal>
+          <div className="manifesto-grid"><Reveal className="manifesto-lead"><p>Most collections start with a folder full of stories. They deserve more than a file picker—and they shouldn’t need a web server to feel organised.</p></Reveal><Reveal className="manifesto-side" delay={.12}><p>PaperBunkr lives on your Windows PC. Add your folders. Browse your series. Open a book. Your library and reading progress stay local.</p><a href="#library" className="editorial-link">Enter the library <Arrow diagonal /></a></Reveal></div>
+        </div>
+        <motion.div className="manifesto-rail" style={{ x: reduce ? 0 : railX }} aria-hidden="true"><span>INSTALL</span><b>✳</b><span>ORGANISE</span><b>✳</b><span>READ</span><b>✳</b><span>REPEAT</span><b>✳</b><span>INSTALL</span></motion.div>
+      </section>
+
+      <section className="reader-experience" id="reader" aria-labelledby="reader-title">
+        <div className="section-shell">
+          <p className="section-tag">THE READER <span>002</span></p>
+          <Reveal><Heading first="READ IT" second="YOUR" accent="WAY." /></Reveal>
+          <div className="reader-tabs" role="tablist" aria-label="Reading formats">{readers.map((item, i) => <button key={item.label} id={`reader-tab-${i}`} type="button" role="tab" aria-selected={activeReader === i} aria-controls="reader-panel" onClick={() => setActiveReader(i)} className={activeReader === i ? 'selected' : ''}><span>0{i + 1}</span>{item.label}{activeReader === i && <motion.i layoutId="reader-tab-line" transition={{ duration: .4, ease }} />}</button>)}</div>
+          <div className="reader-layout" id="reader-panel" role="tabpanel" aria-labelledby={`reader-tab-${activeReader}`}>
+            <div className="reader-copy"><AnimatePresence mode="wait"><motion.div key={activeReader} initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -22 }} transition={{ duration: .42, ease }}><p className="reader-eyebrow">{readers[activeReader].eyebrow}</p><h3 id="reader-title">{readers[activeReader].title}</h3><p>{readers[activeReader].description}</p><div className="format-line"><span>READS</span>{readers[activeReader].formats}</div></motion.div></AnimatePresence></div>
+            <div className="reader-screen"><AnimatePresence mode="wait"><motion.button key={activeReader} type="button" onClick={() => setLightbox(readers[activeReader].image)} aria-label={`Enlarge ${readers[activeReader].label} screenshot`} initial={{ opacity: 0, x: 80, rotate: 3 }} animate={{ opacity: 1, x: 0, rotate: 0 }} exit={{ opacity: 0, x: -60, rotate: -2 }} transition={{ duration: .6, ease }}><img src={readers[activeReader].image} alt={readers[activeReader].alt} width="1450" height="764" /></motion.button></AnimatePresence><span>CLICK TO EXPLORE <Arrow diagonal /></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="library-experience" id="library" aria-labelledby="library-title">
+        <div className="section-shell">
+          <p className="section-tag">THE COLLECTION <span>003</span></p>
+          <div className="library-head"><Reveal><h2 id="library-title" className="display-heading">A HOME FOR<br /><em>EVERY ISSUE.</em></h2></Reveal><Reveal><p>Your files become a browsable world of series, issues, collections and reading lists. Go deep with metadata, smart lists and themes when you’re ready.</p></Reveal></div>
+          <div className="library-showcase"><Reveal className="library-main"><button type="button" onClick={() => setLightbox(shots.lists)} aria-label="Enlarge PaperBunkr reading lists screenshot"><img src={shots.lists} alt="PaperBunkr Reading Lists gallery" width="1450" height="764" /></button><div><span>01 / READING LISTS</span><p>Follow your own path through a collection.</p></div></Reveal><Reveal className="library-detail" delay={.18}><button type="button" onClick={() => setLightbox(shots.detail)} aria-label="Enlarge PaperBunkr series detail screenshot"><img src={shots.detail} alt="PaperBunkr series details and issues" width="1450" height="764" /></button><div><span>02 / SERIES DETAILS</span><p>Every issue, credit and character in view.</p></div></Reveal></div>
+          <div className="library-feature-strip"><span>SMART LISTS</span><i /><span>METADATA</span><i /><span>READING HISTORY</span><i /><span>THEMES</span><i /><span>PLUGINS</span></div>
+        </div>
+      </section>
+
+      <section className="theme-experience" aria-labelledby="theme-title"><div className="section-shell">
+        <p className="section-tag">MAKE IT YOURS <span>004</span></p>
+        <Reveal><Heading first="SAME STORIES." second="YOUR" accent="STYLE." /></Reveal>
+        <p className="theme-intro">Themes can change the navigation, texture and motion—not only the accent colour. Choose the atmosphere that fits your shelf.</p>
+        <div className="theme-selector"><div className="theme-options" role="tablist" aria-label="Theme previews">{themes.map((theme, i) => <button key={theme.name} id={`theme-tab-${i}`} type="button" role="tab" aria-selected={activeTheme === i} aria-controls="theme-preview" onClick={() => setActiveTheme(i)}><span>0{i + 1}</span>{theme.name}<Arrow diagonal /></button>)}</div><div id="theme-preview" className={`theme-preview ${themes[activeTheme].className}`} role="tabpanel" aria-labelledby={`theme-tab-${activeTheme}`}><AnimatePresence mode="wait"><motion.div key={activeTheme} initial={{ opacity: 0, scale: .94, rotate: -4 }} animate={{ opacity: 1, scale: 1, rotate: -2 }} exit={{ opacity: 0, scale: 1.05, rotate: 2 }} transition={{ duration: .5, ease }}><span className="theme-micro">PAPERBUNKR / THEME STUDY</span><strong>{themes[activeTheme].line}</strong><span className="theme-note">{themes[activeTheme].note}</span><span className="theme-mark">P/B</span></motion.div></AnimatePresence></div></div>
+      </div></section>
+
+      <section className="comicrack-experience" id="comicrack" aria-labelledby="comicrack-title"><div className="section-shell comicrack-layout"><div><p className="section-tag">FROM COMICRACK <span>005</span></p><Reveal><h2 id="comicrack-title" className="display-heading">YOUR LIBRARY<br />HAS A <em>NEW HOME.</em></h2></Reveal><Reveal><p>PaperBunkr is a ground-up ComicRack successor. Import your CE library from <code>ComicDb.xml</code>—series, issues, metadata and reading progress—without touching your ComicRack installation.</p><a className="editorial-link" href={`${WIKI}/Importing-from-ComicRack-CE`}>Read the migration guide <Arrow diagonal /></a></Reveal></div><div className="comicrack-art" aria-hidden="true"><span>CR</span><motion.div initial={{ rotate: -16, x: -70 }} whileInView={{ rotate: 0, x: 0 }} viewport={{ once: true }} transition={{ duration: 1, ease }}>PB</motion.div><small>YOUR STORIES MOVE FORWARD.</small></div></div></section>
+
+      <section className="closing" id="download" aria-labelledby="closing-title"><div className="section-shell"><p className="section-tag">START READING <span>006</span></p><Reveal><h2 id="closing-title">THE NEXT<br /><em>CHAPTER</em><br />IS YOURS.</h2></Reveal><div className="closing-bottom"><div><p>Download the Windows installer, add your folders, and start reading. The app includes its own .NET runtime. The deeper tools are there when you want them.</p><span>FREE & OPEN SOURCE · WINDOWS 10+ · BETA</span></div><a className="closing-download" href={downloadUrl} aria-label="Download PaperBunkr for Windows"><Arrow diagonal /></a></div><div className="release-line"><span>VERSION {releaseVersion}</span><a href={releaseUrl}>Release notes <Arrow diagonal /></a><a href={REPO}>View on GitHub <Arrow diagonal /></a></div></div></section>
+    </main>
+    <footer className="site-footer"><div className="section-shell"><div className="footer-brand"><img src={logo} alt="" width="35" height="35" /><span>PaperBunkr</span></div><p>For the stories you keep.</p><nav aria-label="Footer"><a href={WIKI}>Guides</a><a href={`${REPO}/issues`}>Feedback</a><a href={`${REPO}/blob/master/PRIVACY.md`}>Privacy</a><a href={REPO}>GitHub</a></nav><small>Beta software. Keep backups. Screenshots may show an earlier interface.</small></div></footer>
+    <AnimatePresence>{lightbox && <motion.div className="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setLightbox(null)}><button ref={closeRef} type="button" className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Close screenshot">×</button><motion.img src={lightbox} alt="Enlarged PaperBunkr interface" onClick={(event) => event.stopPropagation()} initial={{ scale: .88, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: .9, opacity: 0 }} transition={{ duration: .35, ease }} /></motion.div>}</AnimatePresence>
+  </MotionConfig>;
+}

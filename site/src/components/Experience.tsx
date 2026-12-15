@@ -2,7 +2,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion, useScroll, use
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './experience.css';
 
-type Shots = { library: string; reader: string; books: string; lists: string; detail: string };
+type Shots = { home: string; library: string; reader: string; books: string; lists: string; detail: string };
 type Props = { logo: string; art: string; shots: Shots; downloadUrl: string; releaseVersion: string; releaseUrl: string };
 const REPO = 'https://github.com/heisehis/PaperBunkr';
 const WIKI = `${REPO}/wiki`;
@@ -20,6 +20,39 @@ function Heading({ first, second, accent }: { first: string; second: string; acc
   return <h2 className="display-heading"><span>{first}</span><span>{second} {accent && <em>{accent}</em>}</span></h2>;
 }
 
+function StorySequence({ shots }: { shots: Shots }) {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const firstOpacity = useTransform(scrollYProgress, [0, .22, .34], [1, 1, 0]);
+  const secondOpacity = useTransform(scrollYProgress, [.26, .38, .55, .66], [0, 1, 1, 0]);
+  const thirdOpacity = useTransform(scrollYProgress, [.58, .72, 1], [0, 1, 1]);
+  const firstScale = useTransform(scrollYProgress, [0, .34], [1, .76]);
+  const secondScale = useTransform(scrollYProgress, [.26, .42, .66], [1.2, 1, .76]);
+  const thirdScale = useTransform(scrollYProgress, [.58, .76], [1.2, 1]);
+  const firstRotate = useTransform(scrollYProgress, [0, .34], [-6, -18]);
+  const secondRotate = useTransform(scrollYProgress, [.26, .42, .66], [12, 3, -14]);
+  const thirdRotate = useTransform(scrollYProgress, [.58, .76], [14, -3]);
+  const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 28 });
+  const frames = [
+    { number: '01', title: 'FIND YOUR STORIES.', body: 'Point PaperBunkr at the folders you already own.', image: shots.home, alt: 'Current PaperBunkr Home screen with comic recommendations and recently read titles', style: { opacity: firstOpacity, scale: firstScale, rotate: firstRotate } },
+    { number: '02', title: 'MAKE THEM A WORLD.', body: 'Series, covers and collections come together on your desktop.', image: shots.library, alt: 'Current PaperBunkr Library with comic series and cover art', style: { opacity: secondOpacity, scale: secondScale, rotate: secondRotate } },
+    { number: '03', title: 'GET LOST IN A PAGE.', body: 'Then open a comic and let everything else disappear.', image: shots.reader, alt: 'Current PaperBunkr comic reader showing a comic page', style: { opacity: thirdOpacity, scale: thirdScale, rotate: thirdRotate } },
+  ];
+  return <section className="story-scroll" ref={ref} aria-label="From files to reading">
+    <div className="story-stage">
+      <div className="story-stage-top"><span>PAPERBUNKR / THE EXPERIENCE</span><span>SCROLL THROUGH THE STORY ↓</span></div>
+      <span className="story-watermark" aria-hidden="true">OPEN<br />A WORLD.</span>
+      <div className="story-frames">{frames.map((frame) => <motion.div className="story-frame" key={frame.number} style={reduce ? undefined : frame.style}>
+        <div className="story-image"><img src={frame.image} alt={frame.alt} width="1368" height="768" loading="lazy" /></div>
+        <div className="story-caption"><span>{frame.number} / 03</span><div><h2>{frame.title}</h2><p>{frame.body}</p></div></div>
+      </motion.div>)}</div>
+      <div className="story-stage-bottom"><span>YOUR FILES. YOUR MACHINE.</span><span>NO SERVER REQUIRED.</span></div>
+      <motion.div className="story-progress" style={{ scaleX: progress }} aria-hidden="true" />
+    </div>
+  </section>;
+}
+
 export default function Experience({ logo, art, shots, downloadUrl, releaseVersion, releaseUrl }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeReader, setActiveReader] = useState(0);
@@ -32,7 +65,7 @@ export default function Experience({ logo, art, shots, downloadUrl, releaseVersi
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 30 });
   const { scrollYProgress: heroProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
-  const heroScreenY = useTransform(heroProgress, [0, 1], [0, reduce ? 0 : 130]);
+  const heroScreenY = useTransform(heroProgress, [0, 1], [0, reduce ? 0 : 35]);
   const ghostY = useTransform(heroProgress, [0, 1], [0, reduce ? 0 : -80]);
   const heroFade = useTransform(heroProgress, [0, 1], [1, 0.15]);
   const railX = useTransform(scrollYProgress, [0, 1], ['0%', '-18%']);
@@ -59,7 +92,7 @@ export default function Experience({ logo, art, shots, downloadUrl, releaseVersi
   }, [lightbox, menuOpen]);
 
   const readers = [
-    { label: 'Comics', eyebrow: 'PAGE BY PAGE', title: 'EVERY PANEL, EXACTLY WHERE YOU WANT IT.', description: 'Spreads, continuous scroll, guided view, zoom and image adjustments. The comic reader is built for long sessions with the files you already own.', image: shots.reader, alt: 'PaperBunkr comic reader showing a comic page and reading controls', formats: 'CBZ · CBR · PDF' },
+    { label: 'Comics', eyebrow: 'PAGE BY PAGE', title: 'EVERY PANEL, EXACTLY WHERE YOU WANT IT.', description: 'Spreads, continuous scroll, guided view, zoom and image adjustments. The comic reader is built for long sessions with the files you already own.', image: shots.reader, alt: 'Current PaperBunkr comic reader showing a comic page', formats: 'CBZ · CBR · PDF' },
     { label: 'Manga', eyebrow: 'READ YOUR WAY', title: 'RIGHT TO LEFT. CHAPTER TO CHAPTER.', description: 'Switch reading direction, scroll through long pages, and keep your place across manga series and reading lists.', image: shots.library, alt: 'PaperBunkr library displaying series and comic covers', formats: 'CBZ · CBR · PDF' },
     { label: 'Books', eyebrow: 'BEYOND THE PANELS', title: 'ONE LIBRARY, MORE WAYS TO READ.', description: 'The Books section has its own reflow reader, with highlights and notes. Keep novels and comics close without forcing them into the same reading mode.', image: shots.books, alt: 'PaperBunkr Books library', formats: 'EPUB · PDF · FB2 · MOBI/AZW3' },
   ];
@@ -101,8 +134,8 @@ export default function Experience({ logo, art, shots, downloadUrl, releaseVersi
           </div>
           <motion.div className="hero-product" style={{ y: heroScreenY }} initial={{ opacity: 0, x: 100, rotate: 7 }} animate={{ opacity: 1, x: 0, rotate: -3 }} transition={{ duration: 1.25, delay: .65, ease }}>
             <div className="paper-panel paper-panel-back" aria-hidden="true" /><div className="paper-panel paper-panel-front" aria-hidden="true" />
-            <button className="product-window" type="button" onClick={() => setLightbox(shots.library)} aria-label="Enlarge PaperBunkr library screenshot"><div className="window-top"><span>PB / YOUR LIBRARY</span><span>— □ ×</span></div><img src={shots.library} alt="PaperBunkr library with local comic covers and browsing controls" width="1450" height="764" /></button>
-            <span className="product-index">FIG. 01 / THE LIBRARY</span>
+            <button className="product-window" type="button" onClick={() => setLightbox(shots.home)} aria-label="Enlarge PaperBunkr Home screenshot"><div className="window-top"><span>PB / YOUR STORIES</span><span>— □ ×</span></div><img src={shots.home} alt="Current PaperBunkr Home screen showing comic covers and reading suggestions" width="1368" height="768" /></button>
+            <span className="product-index">FIG. 01 / YOUR STORIES, TOGETHER</span>
           </motion.div>
         </div>
         <div className="hero-foot"><span>FREE & OPEN SOURCE <i /> WINDOWS 10+</span><a href="#experience">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></a><span>01 / 05</span></div>
@@ -116,6 +149,8 @@ export default function Experience({ logo, art, shots, downloadUrl, releaseVersi
         </div>
         <motion.div className="manifesto-rail" style={{ x: reduce ? 0 : railX }} aria-hidden="true"><span>INSTALL</span><b>✳</b><span>ORGANISE</span><b>✳</b><span>READ</span><b>✳</b><span>REPEAT</span><b>✳</b><span>INSTALL</span></motion.div>
       </section>
+
+      <StorySequence shots={shots} />
 
       <section className="reader-experience" id="reader" aria-labelledby="reader-title">
         <div className="section-shell">
@@ -149,7 +184,7 @@ export default function Experience({ logo, art, shots, downloadUrl, releaseVersi
 
       <section className="closing" id="download" aria-labelledby="closing-title"><div className="section-shell"><p className="section-tag">START READING <span>006</span></p><Reveal><h2 id="closing-title">THE NEXT<br /><em>CHAPTER</em><br />IS YOURS.</h2></Reveal><div className="closing-bottom"><div><p>Download the Windows installer, add your folders, and start reading. The app includes its own .NET runtime. The deeper tools are there when you want them.</p><span>FREE & OPEN SOURCE · WINDOWS 10+ · BETA</span></div><a className="closing-download" href={downloadUrl} aria-label="Download PaperBunkr for Windows"><Arrow diagonal /></a></div><div className="release-line"><span>VERSION {releaseVersion}</span><a href={releaseUrl}>Release notes <Arrow diagonal /></a><a href={REPO}>View on GitHub <Arrow diagonal /></a></div></div></section>
     </main>
-    <footer className="site-footer"><div className="section-shell"><div className="footer-brand"><img src={logo} alt="" width="35" height="35" /><span>PaperBunkr</span></div><p>For the stories you keep.</p><nav aria-label="Footer"><a href={WIKI}>Guides</a><a href={`${REPO}/issues`}>Feedback</a><a href={`${REPO}/blob/master/PRIVACY.md`}>Privacy</a><a href={REPO}>GitHub</a></nav><small>Beta software. Keep backups. Screenshots may show an earlier interface.</small></div></footer>
+    <footer className="site-footer"><div className="section-shell"><div className="footer-brand"><img src={logo} alt="" width="35" height="35" /><span>PaperBunkr</span></div><p>For the stories you keep.</p><nav aria-label="Footer"><a href={WIKI}>Guides</a><a href={`${REPO}/issues`}>Feedback</a><a href={`${REPO}/blob/master/PRIVACY.md`}>Privacy</a><a href={REPO}>GitHub</a></nav><small>Beta software. Keep backups.</small></div></footer>
     <AnimatePresence>{lightbox && <motion.div className="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setLightbox(null)}><button ref={closeRef} type="button" className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Close screenshot">×</button><motion.img src={lightbox} alt="Enlarged PaperBunkr interface" onClick={(event) => event.stopPropagation()} initial={{ scale: .88, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: .9, opacity: 0 }} transition={{ duration: .35, ease }} /></motion.div>}</AnimatePresence>
   </MotionConfig>;
 }

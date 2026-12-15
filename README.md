@@ -22,7 +22,7 @@ PaperBunkr is for people who already have comic files and want one place to orga
 It is a ground-up rewrite inspired by ComicRack Community Edition, with a path for importing a CE library. It is also for anyone starting with a folder of CBZs, CBRs or manga. PaperBunkr offers plenty of control over metadata, layouts, themes and reading; you can start with a folder and explore the deeper settings later.
 
 <p align="center">
-  <img src="docs/assets/library.png" alt="PaperBunkr library with comic covers and collection browsing" width="900">
+  <img src="docs/assets/library-current.png" alt="Current PaperBunkr library with comic covers and collection browsing" width="900">
 </p>
 
 ## What you can do
@@ -38,10 +38,10 @@ It is a ground-up rewrite inspired by ComicRack Community Edition, with a path f
 The app also has optional online metadata and manga tracking connections, a plugin system, automation, story events, continuity tools and reading insights. These are there when you want more than a basic library and reader.
 
 <p align="center">
-  <img src="docs/assets/reader-comic.png" alt="PaperBunkr comic reader showing a page and reading controls" width="900">
+  <img src="docs/assets/reader-current.png" alt="Current PaperBunkr comic reader showing a comic page" width="900">
 </p>
 
-> PaperBunkr is evolving quickly in beta. Screenshots may show an earlier interface; see the [changelog](CHANGELOG.md) for the latest released changes.
+PaperBunkr is evolving quickly in beta. See the [changelog](CHANGELOG.md) for the latest released changes.
 
 ## Get started
 

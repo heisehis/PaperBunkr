@@ -3,17 +3,18 @@ import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Experience from '../components/Experience';
 import logo from '../assets/logo.png';
-import library from '../assets/shots/library.png';
-import reader from '../assets/shots/reader-comic.png';
-import books from '../assets/shots/books.png';
-import lists from '../assets/shots/reading-lists-gallery.png';
-import detail from '../assets/shots/detail.png';
+import home from '../assets/shots/home-current.png';
+import library from '../assets/shots/library-current.png';
+import reader from '../assets/shots/reader-current.png';
+import books from '../assets/shots/books-current.png';
+import lists from '../assets/shots/lists-current.png';
+import detail from '../assets/shots/detail-current.png';
 import { getLatestRelease, RELEASES_URL } from '../lib/release';
 
 const release = await getLatestRelease();
 const downloadUrl = release.installer?.url ?? `${RELEASES_URL}/latest`;
-const [libraryShot, readerShot, booksShot, listsShot, detailShot] = await Promise.all(
-  [library, reader, books, lists, detail].map((src) => getImage({ src, format: 'webp', width: 1450 })),
+const [homeShot, libraryShot, readerShot, booksShot, listsShot, detailShot] = await Promise.all(
+  [home, library, reader, books, lists, detail].map((src) => getImage({ src, format: 'webp', width: 1368 })),
 );
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
@@ -25,7 +26,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     client:load
     logo={logo.src}
     art={`${base}noir-city.webp`}
-    shots={{ library: libraryShot.src, reader: readerShot.src, books: booksShot.src, lists: listsShot.src, detail: detailShot.src }}
+    shots={{ home: homeShot.src, library: libraryShot.src, reader: readerShot.src, books: booksShot.src, lists: listsShot.src, detail: detailShot.src }}
     downloadUrl={downloadUrl}
     releaseVersion={release.tag ? release.version : 'Beta'}
     releaseUrl={release.htmlUrl}

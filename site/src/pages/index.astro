@@ -1,28 +1,39 @@
 ---
+import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Nav from '../components/Nav.astro';
-import Hero from '../components/Hero.astro';
-import FactStrip from '../components/FactStrip.astro';
-import Features from '../components/Features.astro';
-import ComicRackBand from '../components/ComicRackBand.astro';
-import GetStarted from '../components/GetStarted.astro';
-import Footer from '../components/Footer.astro';
-import Lightbox from '../components/Lightbox.astro';
-import Reveal from '../components/Reveal.astro';
+import Experience from '../components/Experience';
+import logo from '../assets/logo.png';
+import home from '../assets/shots/home-current.png';
+import library from '../assets/shots/library-current.png';
+import reader from '../assets/shots/reader-current.png';
+import books from '../assets/shots/books-current.png';
+import lists from '../assets/shots/lists-current.png';
+import detail from '../assets/shots/detail-current.png';
+import manga from '../assets/shots/manga-detail-current.png';
+import bookDetail from '../assets/shots/book-detail-current.png';
+import listDetail from '../assets/shots/list-detail-current.png';
+import wanted from '../assets/shots/wanted-current.png';
+import continuity from '../assets/shots/continuity-current.png';
+import { getLatestRelease, RELEASES_URL } from '../lib/release';
+
+const release = await getLatestRelease();
+const downloadUrl = release.installer?.url ?? `${RELEASES_URL}/latest`;
+const [homeShot, libraryShot, readerShot, booksShot, listsShot, detailShot, mangaShot, bookDetailShot, listDetailShot, wantedShot, continuityShot] = await Promise.all(
+  [home, library, reader, books, lists, detail, manga, bookDetail, listDetail, wanted, continuity].map((src) => getImage({ src, format: 'webp', width: 1368 })),
+);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 <Base
-  title="PaperBunkr: a local-first comic, manga and book reader for Windows"
-  description="PaperBunkr is a free, open-source comic, manga and book library and reader for Windows. It reads CBZ, CBR, PDF, EPUB, FB2 and MOBI, imports ComicRack CE libraries, and keeps everything on your own machine."
+  title="PaperBunkr — The stories you keep"
+  description="A Windows desktop library and reader for local comics, manga and books. Install it, add your folders, and read without a server or account. ComicRack CE import supported."
 >
-  <Nav />
-  <main id="main">
-    <Hero />
-    <FactStrip />
-    <Features />
-    <ComicRackBand />
-    <GetStarted />
-  </main>
-  <Footer />
-  <Lightbox />
-  <Reveal />
+  <Experience
+    client:load
+    logo={logo.src}
+    art={`${base}noir-city.webp`}
+    shots={{ home: homeShot.src, library: libraryShot.src, reader: readerShot.src, books: booksShot.src, lists: listsShot.src, detail: detailShot.src, manga: mangaShot.src, bookDetail: bookDetailShot.src, listDetail: listDetailShot.src, wanted: wantedShot.src, continuity: continuityShot.src }}
+    downloadUrl={downloadUrl}
+    releaseVersion={release.tag ? release.version : 'Beta'}
+    releaseUrl={release.htmlUrl}
+  />
 </Base>

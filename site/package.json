@@ -9,10 +9,14 @@
     "preview": "astro preview"
   },
   "dependencies": {
+    "@astrojs/react": "^7.1.10",
     "@astrojs/sitemap": "^3.7.4",
     "@fontsource-variable/source-serif-4": "^5.3.0",
     "@fontsource/bebas-neue": "^5.3.0",
-    "astro": "^7.3.5"
+    "astro": "^7.3.5",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

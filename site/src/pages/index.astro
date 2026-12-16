@@ -9,12 +9,17 @@ import reader from '../assets/shots/reader-current.png';
 import books from '../assets/shots/books-current.png';
 import lists from '../assets/shots/lists-current.png';
 import detail from '../assets/shots/detail-current.png';
+import manga from '../assets/shots/manga-detail-current.png';
+import bookDetail from '../assets/shots/book-detail-current.png';
+import listDetail from '../assets/shots/list-detail-current.png';
+import wanted from '../assets/shots/wanted-current.png';
+import continuity from '../assets/shots/continuity-current.png';
 import { getLatestRelease, RELEASES_URL } from '../lib/release';
 
 const release = await getLatestRelease();
 const downloadUrl = release.installer?.url ?? `${RELEASES_URL}/latest`;
-const [homeShot, libraryShot, readerShot, booksShot, listsShot, detailShot] = await Promise.all(
-  [home, library, reader, books, lists, detail].map((src) => getImage({ src, format: 'webp', width: 1368 })),
+const [homeShot, libraryShot, readerShot, booksShot, listsShot, detailShot, mangaShot, bookDetailShot, listDetailShot, wantedShot, continuityShot] = await Promise.all(
+  [home, library, reader, books, lists, detail, manga, bookDetail, listDetail, wanted, continuity].map((src) => getImage({ src, format: 'webp', width: 1368 })),
 );
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
@@ -26,7 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     client:load
     logo={logo.src}
     art={`${base}noir-city.webp`}
-    shots={{ home: homeShot.src, library: libraryShot.src, reader: readerShot.src, books: booksShot.src, lists: listsShot.src, detail: detailShot.src }}
+    shots={{ home: homeShot.src, library: libraryShot.src, reader: readerShot.src, books: booksShot.src, lists: listsShot.src, detail: detailShot.src, manga: mangaShot.src, bookDetail: bookDetailShot.src, listDetail: listDetailShot.src, wanted: wantedShot.src, continuity: continuityShot.src }}
     downloadUrl={downloadUrl}
     releaseVersion={release.tag ? release.version : 'Beta'}
     releaseUrl={release.htmlUrl}

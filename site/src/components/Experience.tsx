@@ -2,7 +2,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion, useScroll, use
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './experience.css';
 
-type Shots = { home: string; library: string; reader: string; books: string; lists: string; detail: string };
+type Shots = { home: string; library: string; reader: string; books: string; lists: string; detail: string; manga: string; bookDetail: string; listDetail: string; wanted: string; continuity: string };
 type Props = { logo: string; art: string; shots: Shots; downloadUrl: string; releaseVersion: string; releaseUrl: string };
 const REPO = 'https://github.com/heisehis/PaperBunkr';
 const WIKI = `${REPO}/wiki`;
@@ -53,6 +53,34 @@ function StorySequence({ shots }: { shots: Shots }) {
   </section>;
 }
 
+function DeepDive({ shots, onOpen }: { shots: Shots; onOpen: (image: string) => void }) {
+  const [active, setActive] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const reduce = useReducedMotion();
+  const chapters = [
+    { label: 'A book of your own', title: 'THE NOVELS BELONG HERE TOO.', body: 'Your books get a dedicated shelf, rich details and a place to keep your reading moving.', image: shots.bookDetail, alt: 'PaperBunkr book details for Alice’s Adventures in Wonderland' },
+    { label: 'Your reading order', title: 'FOLLOW THE STORY YOU CHOOSE.', body: 'Build a reading list, then see the whole run and your next issue at a glance.', image: shots.listDetail, alt: 'PaperBunkr reading list detail showing Queen in Black reading order' },
+    { label: 'What comes next', title: 'KEEP AN EYE ON WHAT’S COMING.', body: 'Wanted brings upcoming releases and your pull list into one place.', image: shots.wanted, alt: 'PaperBunkr Wanted screen showing upcoming comic releases' },
+    { label: 'The bigger picture', title: 'A UNIVERSE HAS A SHAPE.', body: 'Follow events and series across a continuity when your collection becomes a world.', image: shots.continuity, alt: 'PaperBunkr Continuity screen showing Earth 616 events and a timeline' },
+  ];
+  const go = (step: number) => { setDirection(step); setActive((current) => (current + step + chapters.length) % chapters.length); };
+  const select = (index: number) => { setDirection(index > active ? 1 : -1); setActive(index); };
+  return <section className="deep-dive" aria-labelledby="deep-dive-title">
+    <div className="section-shell">
+      <p className="section-tag">BEYOND THE SHELF <span>004</span></p>
+      <div className="dive-heading"><Reveal><h2 id="deep-dive-title" className="display-heading">GO<br /><em>DEEPER.</em></h2></Reveal><Reveal><p>Open a series. Find a reading order. Follow what’s next. There’s room to explore as your collection grows.</p></Reveal></div>
+      <div className="dive-stage">
+        <div className="dive-image-wrap"><span className="dive-backdrop" aria-hidden="true">P/B</span><AnimatePresence mode="wait" custom={direction}>
+          <motion.button key={active} className="dive-image" type="button" aria-label={`Enlarge ${chapters[active].label} screenshot`} onClick={() => onOpen(chapters[active].image)} initial={{ opacity: 0, x: reduce ? 0 : direction * 110, rotate: reduce ? 0 : direction * 7, scale: reduce ? 1 : .9 }} animate={{ opacity: 1, x: 0, rotate: -2, scale: 1 }} exit={{ opacity: 0, x: reduce ? 0 : -direction * 90, rotate: reduce ? 0 : -direction * 5, scale: reduce ? 1 : .94 }} transition={{ duration: reduce ? 0 : .6, ease }}>
+            <img src={chapters[active].image} alt={chapters[active].alt} width="1368" height="768" loading="lazy" />
+          </motion.button></AnimatePresence></div>
+        <div className="dive-copy"><span className="dive-count">0{active + 1} <i>/</i> 0{chapters.length}</span><AnimatePresence mode="wait"><motion.div key={active} initial={{ opacity: 0, y: reduce ? 0 : 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -20 }} transition={{ duration: reduce ? 0 : .4, ease }}><span className="dive-label">{chapters[active].label}</span><h3>{chapters[active].title}</h3><p>{chapters[active].body}</p></motion.div></AnimatePresence><div className="dive-controls"><button type="button" onClick={() => go(-1)} aria-label="Previous screen">←</button><button type="button" onClick={() => go(1)} aria-label="Next screen">→</button></div></div>
+      </div>
+      <div className="dive-index" aria-label="Explore more PaperBunkr screens">{chapters.map((chapter, index) => <button type="button" key={chapter.label} className={active === index ? 'active' : ''} aria-pressed={active === index} onClick={() => select(index)}><span>0{index + 1}</span><strong>{chapter.label}</strong><Arrow diagonal /></button>)}</div>
+    </div>
+  </section>;
+}
+
 export default function Experience({ logo, art, shots, downloadUrl, releaseVersion, releaseUrl }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeReader, setActiveReader] = useState(0);
@@ -93,7 +121,7 @@ export default function Experience({ logo, art, shots, downloadUrl, releaseVersi
 
   const readers = [
     { label: 'Comics', eyebrow: 'PAGE BY PAGE', title: 'EVERY PANEL, EXACTLY WHERE YOU WANT IT.', description: 'Spreads, continuous scroll, guided view, zoom and image adjustments. The comic reader is built for long sessions with the files you already own.', image: shots.reader, alt: 'Current PaperBunkr comic reader showing a comic page', formats: 'CBZ · CBR · PDF' },
-    { label: 'Manga', eyebrow: 'READ YOUR WAY', title: 'RIGHT TO LEFT. CHAPTER TO CHAPTER.', description: 'Switch reading direction, scroll through long pages, and keep your place across manga series and reading lists.', image: shots.library, alt: 'PaperBunkr library displaying series and comic covers', formats: 'CBZ · CBR · PDF' },
+    { label: 'Manga', eyebrow: 'READ YOUR WAY', title: 'RIGHT TO LEFT. CHAPTER TO CHAPTER.', description: 'Switch reading direction, scroll through long pages, and keep your place across manga series and reading lists.', image: shots.manga, alt: 'PaperBunkr manga series details for A Modern Man Who Got Transmigrated Into the Murim World', formats: 'CBZ · CBR · PDF' },
     { label: 'Books', eyebrow: 'BEYOND THE PANELS', title: 'ONE LIBRARY, MORE WAYS TO READ.', description: 'The Books section has its own reflow reader, with highlights and notes. Keep novels and comics close without forcing them into the same reading mode.', image: shots.books, alt: 'PaperBunkr Books library', formats: 'EPUB · PDF · FB2 · MOBI/AZW3' },
   ];
   const themes = [
@@ -138,7 +166,7 @@ export default function Experience({ logo, art, shots, downloadUrl, releaseVersi
             <span className="product-index">FIG. 01 / YOUR STORIES, TOGETHER</span>
           </motion.div>
         </div>
-        <div className="hero-foot"><span>FREE & OPEN SOURCE <i /> WINDOWS 10+</span><a href="#experience">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></a><span>01 / 05</span></div>
+        <div className="hero-foot"><span>FREE & OPEN SOURCE <i /> WINDOWS 10+</span><a href="#experience">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></a><span>01 / 07</span></div>
       </section>
 
       <section className="manifesto" id="experience" aria-labelledby="manifesto-title">
@@ -173,16 +201,18 @@ export default function Experience({ logo, art, shots, downloadUrl, releaseVersi
         </div>
       </section>
 
+      <DeepDive shots={shots} onOpen={setLightbox} />
+
       <section className="theme-experience" aria-labelledby="theme-title"><div className="section-shell">
-        <p className="section-tag">MAKE IT YOURS <span>004</span></p>
+        <p className="section-tag">MAKE IT YOURS <span>005</span></p>
         <Reveal><Heading first="SAME STORIES." second="YOUR" accent="STYLE." /></Reveal>
         <p className="theme-intro">Themes can change the navigation, texture and motion—not only the accent colour. Choose the atmosphere that fits your shelf.</p>
         <div className="theme-selector"><div className="theme-options" role="tablist" aria-label="Theme previews">{themes.map((theme, i) => <button key={theme.name} id={`theme-tab-${i}`} type="button" role="tab" aria-selected={activeTheme === i} aria-controls="theme-preview" onClick={() => setActiveTheme(i)}><span>0{i + 1}</span>{theme.name}<Arrow diagonal /></button>)}</div><div id="theme-preview" className={`theme-preview ${themes[activeTheme].className}`} role="tabpanel" aria-labelledby={`theme-tab-${activeTheme}`}><AnimatePresence mode="wait"><motion.div key={activeTheme} initial={{ opacity: 0, scale: .94, rotate: -4 }} animate={{ opacity: 1, scale: 1, rotate: -2 }} exit={{ opacity: 0, scale: 1.05, rotate: 2 }} transition={{ duration: .5, ease }}><span className="theme-micro">PAPERBUNKR / THEME STUDY</span><strong>{themes[activeTheme].line}</strong><span className="theme-note">{themes[activeTheme].note}</span><span className="theme-mark">P/B</span></motion.div></AnimatePresence></div></div>
       </div></section>
 
-      <section className="comicrack-experience" id="comicrack" aria-labelledby="comicrack-title"><div className="section-shell comicrack-layout"><div><p className="section-tag">FROM COMICRACK <span>005</span></p><Reveal><h2 id="comicrack-title" className="display-heading">YOUR LIBRARY<br />HAS A <em>NEW HOME.</em></h2></Reveal><Reveal><p>PaperBunkr is a ground-up ComicRack successor. Import your CE library from <code>ComicDb.xml</code>—series, issues, metadata and reading progress—without touching your ComicRack installation.</p><a className="editorial-link" href={`${WIKI}/Importing-from-ComicRack-CE`}>Read the migration guide <Arrow diagonal /></a></Reveal></div><div className="comicrack-art" aria-hidden="true"><span>CR</span><motion.div initial={{ rotate: -16, x: -70 }} whileInView={{ rotate: 0, x: 0 }} viewport={{ once: true }} transition={{ duration: 1, ease }}>PB</motion.div><small>YOUR STORIES MOVE FORWARD.</small></div></div></section>
+      <section className="comicrack-experience" id="comicrack" aria-labelledby="comicrack-title"><div className="section-shell comicrack-layout"><div><p className="section-tag">FROM COMICRACK <span>006</span></p><Reveal><h2 id="comicrack-title" className="display-heading">YOUR LIBRARY<br />HAS A <em>NEW HOME.</em></h2></Reveal><Reveal><p>PaperBunkr is a ground-up ComicRack successor. Import your CE library from <code>ComicDb.xml</code>—series, issues, metadata and reading progress—without touching your ComicRack installation.</p><a className="editorial-link" href={`${WIKI}/Importing-from-ComicRack-CE`}>Read the migration guide <Arrow diagonal /></a></Reveal></div><div className="comicrack-art" aria-hidden="true"><span>CR</span><motion.div initial={{ rotate: -16, x: -70 }} whileInView={{ rotate: 0, x: 0 }} viewport={{ once: true }} transition={{ duration: 1, ease }}>PB</motion.div><small>YOUR STORIES MOVE FORWARD.</small></div></div></section>
 
-      <section className="closing" id="download" aria-labelledby="closing-title"><div className="section-shell"><p className="section-tag">START READING <span>006</span></p><Reveal><h2 id="closing-title">THE NEXT<br /><em>CHAPTER</em><br />IS YOURS.</h2></Reveal><div className="closing-bottom"><div><p>Download the Windows installer, add your folders, and start reading. The app includes its own .NET runtime. The deeper tools are there when you want them.</p><span>FREE & OPEN SOURCE · WINDOWS 10+ · BETA</span></div><a className="closing-download" href={downloadUrl} aria-label="Download PaperBunkr for Windows"><Arrow diagonal /></a></div><div className="release-line"><span>VERSION {releaseVersion}</span><a href={releaseUrl}>Release notes <Arrow diagonal /></a><a href={REPO}>View on GitHub <Arrow diagonal /></a></div></div></section>
+      <section className="closing" id="download" aria-labelledby="closing-title"><div className="section-shell"><p className="section-tag">START READING <span>007</span></p><Reveal><h2 id="closing-title">THE NEXT<br /><em>CHAPTER</em><br />IS YOURS.</h2></Reveal><div className="closing-bottom"><div><p>Download the Windows installer, add your folders, and start reading. The app includes its own .NET runtime. The deeper tools are there when you want them.</p><span>FREE & OPEN SOURCE · WINDOWS 10+ · BETA</span></div><a className="closing-download" href={downloadUrl} aria-label="Download PaperBunkr for Windows"><Arrow diagonal /></a></div><div className="release-line"><span>VERSION {releaseVersion}</span><a href={releaseUrl}>Release notes <Arrow diagonal /></a><a href={REPO}>View on GitHub <Arrow diagonal /></a></div></div></section>
     </main>
     <footer className="site-footer"><div className="section-shell"><div className="footer-brand"><img src={logo} alt="" width="35" height="35" /><span>PaperBunkr</span></div><p>For the stories you keep.</p><nav aria-label="Footer"><a href={WIKI}>Guides</a><a href={`${REPO}/issues`}>Feedback</a><a href={`${REPO}/blob/master/PRIVACY.md`}>Privacy</a><a href={REPO}>GitHub</a></nav><small>Beta software. Keep backups.</small></div></footer>
     <AnimatePresence>{lightbox && <motion.div className="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setLightbox(null)}><button ref={closeRef} type="button" className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Close screenshot">×</button><motion.img src={lightbox} alt="Enlarged PaperBunkr interface" onClick={(event) => event.stopPropagation()} initial={{ scale: .88, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: .9, opacity: 0 }} transition={{ duration: .35, ease }} /></motion.div>}</AnimatePresence>

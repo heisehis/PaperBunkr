@@ -1,0 +1,27 @@
+---
+import Site from '../../layouts/Site.astro';
+import { DOC_GROUPS } from '../../lib/docs';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const colors = ['#ff9d2e', '#3cc8ff', '#7ddc6f', '#c58bff', '#ff6f91'];
+---
+<Site title="PaperBunkr docs" description="Guides for installing and using PaperBunkr: importing from ComicRack CE, reading, scraping, trackers, plugins and more." section="docs">
+  <div class="shell page-top">
+    <h1 class="title">How do I <em>do that?</em></h1>
+    <p class="sub">Every guide, on this site. Start with installation, or jump to what you need.</p>
+    {DOC_GROUPS.map(({ group, docs }, i) => (
+      <section class="group">
+        <h2>{group}</h2>
+        <div class="doc-grid">
+          {docs.map((doc) => (
+            <a class="card" style={`--c:${colors[i]}`} href={`${base}docs/${doc.slug}/`}>
+              <h3>{doc.title}</h3>
+              <p>{doc.summary}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+    <div style="height:100px"></div>
+  </div>
+</Site>

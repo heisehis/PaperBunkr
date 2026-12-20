@@ -12,10 +12,12 @@ on:
     branches: [master]
     paths:
       - 'site/**'
+      - 'wiki/**'
       - '.github/workflows/site.yml'
   pull_request:
     paths:
       - 'site/**'
+      - 'wiki/**'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 

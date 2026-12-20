@@ -1,9 +1,9 @@
 ---
-import '@fontsource/bebas-neue';
-import '@fontsource-variable/source-serif-4';
-import '../styles/global.css';
+import '@fontsource/anton';
+import '@fontsource-variable/instrument-sans';
+import '../styles/site.css';
 import { getLatestRelease, RELEASES_URL } from '../lib/release';
-import { REPO_URL } from '../lib/content';
+const REPO_URL = 'https://github.com/heisehis/PaperBunkr';
 
 interface Props {
   title: string;
@@ -26,6 +26,18 @@ const structuredData = {
   description,
   url: canonical,
   image: ogImage,
+  screenshot: new URL(`${base}screenshot.png`, Astro.site).href,
+  featureList: [
+    'CBZ, CBR and PDF comic and manga reader',
+    'EPUB, PDF, FB2 and MOBI/AZW3 book reader',
+    'Smart Lists and reading lists',
+    'Guided view and right-to-left reading',
+    'ComicRack Community Edition library import',
+    'Optional metadata from ComicVine and Metron',
+    'Reading progress trackers including AniList and MyAnimeList',
+  ],
+  isAccessibleForFree: true,
+  author: { '@type': 'Person', name: 'heisehis', url: 'https://github.com/heisehis' },
   ...(release.tag ? { softwareVersion: release.version } : {}),
   license: 'https://www.gnu.org/licenses/agpl-3.0.html',
   releaseNotes: release.htmlUrl,
@@ -41,7 +53,11 @@ const structuredData = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#090a0c" />
+    <meta name="theme-color" content="#1c130d" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image:alt" content="PaperBunkr: your comics, your box. The library screen with comic covers." />
+    <meta name="twitter:image:alt" content="PaperBunkr: your comics, your box. The library screen with comic covers." />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" sizes="32x32" href={`${base}favicon-32.png`} />
     <link rel="icon" type="image/png" sizes="192x192" href={`${base}favicon-192.png`} />

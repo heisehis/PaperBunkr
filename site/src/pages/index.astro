@@ -1,39 +1,23 @@
 ---
 import { getImage } from 'astro:assets';
-import Base from '../layouts/Base.astro';
-import Experience from '../components/Experience';
-import logo from '../assets/logo.png';
-import home from '../assets/shots/home-current.png';
-import library from '../assets/shots/library-current.png';
-import reader from '../assets/shots/reader-current.png';
-import books from '../assets/shots/books-current.png';
-import lists from '../assets/shots/lists-current.png';
-import detail from '../assets/shots/detail-current.png';
-import manga from '../assets/shots/manga-detail-current.png';
-import bookDetail from '../assets/shots/book-detail-current.png';
-import listDetail from '../assets/shots/list-detail-current.png';
-import wanted from '../assets/shots/wanted-current.png';
-import continuity from '../assets/shots/continuity-current.png';
+import Site from '../layouts/Site.astro';
+import Story from '../components/Story';
+import home from '../assets/shots/home.png';
+import library from '../assets/shots/library.png';
+import detail from '../assets/shots/detail.png';
+import lists from '../assets/shots/lists.png';
+import continuity from '../assets/shots/continuity.png';
+import insights from '../assets/shots/insights.png';
+import books from '../assets/shots/books.png';
 import { getLatestRelease, RELEASES_URL } from '../lib/release';
 
 const release = await getLatestRelease();
 const downloadUrl = release.installer?.url ?? `${RELEASES_URL}/latest`;
-const [homeShot, libraryShot, readerShot, booksShot, listsShot, detailShot, mangaShot, bookDetailShot, listDetailShot, wantedShot, continuityShot] = await Promise.all(
-  [home, library, reader, books, lists, detail, manga, bookDetail, listDetail, wanted, continuity].map((src) => getImage({ src, format: 'webp', width: 1368 })),
-);
+const names = ['home', 'library', 'detail', 'lists', 'continuity', 'insights', 'books'] as const;
+const images = await Promise.all([home, library, detail, lists, continuity, insights, books].map((src) => getImage({ src, format: 'webp', width: 1600 })));
+const shots = Object.fromEntries(names.map((name, i) => [name, images[i].src])) as Record<(typeof names)[number], string>;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
-<Base
-  title="PaperBunkr — The stories you keep"
-  description="A Windows desktop library and reader for local comics, manga and books. Install it, add your folders, and read without a server or account. ComicRack CE import supported."
->
-  <Experience
-    client:load
-    logo={logo.src}
-    art={`${base}noir-city.webp`}
-    shots={{ home: homeShot.src, library: libraryShot.src, reader: readerShot.src, books: booksShot.src, lists: listsShot.src, detail: detailShot.src, manga: mangaShot.src, bookDetail: bookDetailShot.src, listDetail: listDetailShot.src, wanted: wantedShot.src, continuity: continuityShot.src }}
-    downloadUrl={downloadUrl}
-    releaseVersion={release.tag ? release.version : 'Beta'}
-    releaseUrl={release.htmlUrl}
-  />
-</Base>
+<Site title="PaperBunkr: comic, manga and book library and reader for Windows" description="Free, open-source Windows reader and library for your CBZ, CBR, PDF and EPUB comics, manga and books. No server, no account. Imports ComicRack CE.">
+  <Story client:load shots={shots} downloadUrl={downloadUrl} base={base} version={release.tag ? release.version : 'the beta'} />
+</Site>

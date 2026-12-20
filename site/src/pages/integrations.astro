@@ -1,0 +1,36 @@
+---
+import Site from '../layouts/Site.astro';
+import { logoUrl, OPEN_SOURCE, SERVICES } from '../lib/integrations';
+
+const groups = ['Comic data', 'Trackers', 'Books'] as const;
+---
+<Site title="PaperBunkr integrations and credits" description="The comic databases, reading trackers and open-source projects PaperBunkr works with and is built on." section="integrations">
+  <div class="shell page-top">
+    <h1 class="title">With thanks <em>to.</em></h1>
+    <p class="sub">PaperBunkr works because people run these services and share their data. All connections are optional, and you use your own accounts and keys.</p>
+    {groups.map((group) => (
+      <section class="group">
+        <h2>{group}</h2>
+        <div class="doc-grid">
+          {SERVICES.filter((s) => s.group === group).map((s) => (
+            <a class="card" style={`--c:${s.color}`} href={s.url}>
+              {s.soon && <span class="tag">Coming in the next release</span>}
+              <span class="logo big">{s.logo ? <img src={logoUrl(s.logo)} alt="" /> : <b>{s.mono}</b>}</span>
+              <h3>{s.name}</h3>
+              {s.open && <span class="tag open">Open source · {s.open}</span>}
+              <p>{s.does}</p>
+              <span class="credit">You need: {s.needs}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+    <section class="group">
+      <h2>Built on</h2>
+      <div class="doc-grid">
+        {OPEN_SOURCE.map((p) => <a class="card" href={p.url}>{p.logo && <span class="logo big"><img src={logoUrl(p.logo)} alt="" /></span>}<h3>{p.name}</h3><span class="tag open">{p.licence}</span><p>{p.does}</p></a>)}
+      </div>
+    </section>
+    <div style="height:100px"></div>
+  </div>
+</Site>

@@ -1,0 +1,63 @@
+---
+import Site from '../../layouts/Site.astro';
+import { DOCS, DOC_GROUPS } from '../../lib/docs';
+
+export function getStaticPaths() {
+  return DOCS.map((doc, i) => ({ params: { slug: doc.slug }, props: { doc, previous: DOCS[i - 1], next: DOCS[i + 1] } }));
+}
+
+const { doc, previous, next } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const index = Object.fromEntries(DOCS.map((d) => [d.slug, d.text]));
+---
+<Site title={`${doc.title} | PaperBunkr docs`} description={doc.summary || doc.title} section="docs">
+  <div class="shell docs">
+    <aside class="side">
+      <button type="button" class="side-toggle" aria-expanded="false">All guides and search</button>
+      <div class="side-body">
+      <input id="find" type="search" placeholder="Search the docs" aria-label="Search the docs" />
+      <nav aria-label="Docs">
+        {DOC_GROUPS.map(({ group, docs }) => (
+          <div data-group>
+            <h2>{group}</h2>
+            <ul>{docs.map((d) => <li data-slug={d.slug}><a href={`${base}docs/${d.slug}/`} aria-current={d.slug === doc.slug ? 'page' : undefined}>{d.title}</a></li>)}</ul>
+          </div>
+        ))}
+      </nav>
+      <p id="none" hidden>No guide mentions that.</p>
+      </div>
+    </aside>
+    <article class="prose">
+      <Fragment set:html={doc.html} />
+      <nav class="pager" aria-label="More guides">
+        {previous && <a href={`${base}docs/${previous.slug}/`}><small>Previous</small>{previous.title}</a>}
+        {next && <a class="next" href={`${base}docs/${next.slug}/`}><small>Next</small>{next.title}</a>}
+      </nav>
+    </article>
+    <aside class="toc">
+      <ul>{doc.headings.map((h) => <li class={`d${h.depth}`}><a href={`#${h.id}`} set:html={h.text} /></li>)}</ul>
+    </aside>
+  </div>
+  <script type="application/json" id="search-index" set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />
+  <script>
+    const index: Record<string, string> = JSON.parse(document.getElementById('search-index')!.textContent!);
+    const toggle = document.querySelector<HTMLButtonElement>('.side-toggle')!;
+    toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String(toggle.parentElement!.classList.toggle('open'))));
+    const input = document.getElementById('find') as HTMLInputElement;
+    input.addEventListener('input', () => {
+      const query = input.value.trim().toLowerCase();
+      let total = 0;
+      document.querySelectorAll<HTMLElement>('[data-group]').forEach((group) => {
+        let shown = 0;
+        group.querySelectorAll<HTMLElement>('[data-slug]').forEach((item) => {
+          const hit = !query || index[item.dataset.slug!].includes(query);
+          item.hidden = !hit;
+          if (hit) shown++;
+        });
+        group.hidden = shown === 0;
+        total += shown;
+      });
+      document.getElementById('none')!.hidden = total > 0;
+    });
+  </script>
+</Site>

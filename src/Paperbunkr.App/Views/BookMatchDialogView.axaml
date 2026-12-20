@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="560"
@@ -34,15 +35,22 @@
                     <ItemsControl ItemsSource="{Binding Candidates}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:BookMatchCandidateRow">
-                                <Button Classes="clickCard" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8"
+                                <Button Classes="clickCard" Classes.active="{Binding IsSelected}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8"
                                         Command="{Binding $parent[UserControl].((vm:BookMatchDialogViewModel)DataContext).SelectCandidateCommand}"
                                         CommandParameter="{Binding}">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <StackPanel Grid.Column="0">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <Border Grid.Column="0" Width="44" Height="66" CornerRadius="{DynamicResource PbRadiusSm}"
+                                                Background="{DynamicResource PbSurface3Brush}" ClipToBounds="True">
+                                            <Grid>
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding Title}" TextWrapping="Wrap" MaxLines="3" Margin="4" />
+                                                <Image views:RemoteThumbnailImage.SourceUrl="{Binding CoverUrl}" Stretch="UniformToFill" />
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1">
                                             <TextBlock Classes="pbTextBody" Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold" />
                                             <TextBlock Classes="pbTextMeta" Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
                                         </StackPanel>
-                                        <Border Grid.Column="1" Classes="countPill" VerticalAlignment="Top" Margin="8,0,0,0">
+                                        <Border Grid.Column="2" Classes="countPill" VerticalAlignment="Top" Margin="8,0,0,0">
                                             <TextBlock Text="{Binding ScoreText}" />
                                         </Border>
                                     </Grid>

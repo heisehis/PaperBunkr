@@ -9,10 +9,22 @@ using Paperbunkr.Data.Metadata.EventEnrichment;
 
 namespace Paperbunkr.Data.ComicVine;
 
-public sealed record ProfileFact(EntityFactKind Kind, string Value, string? Detail = null);
+public sealed record ProfileFact(EntityFactKind Kind, string Value, string? Detail = null, int? Count = null,
+    string? LanguageCode = null, bool IsOriginalLanguage = false);
 
 public sealed record EntityProfile(string? ImageUrl, string? Description, IReadOnlyList<string> Aliases, IReadOnlyList<ProfileFact>? Facts = null,
-    int? ComicVineId = null, int? FirstIssueId = null);
+    int? ComicVineId = null, int? FirstIssueId = null, EntityProfileCachePolicy? CachePolicy = null)
+{
+    public EntityProfileCachePolicy EffectiveCachePolicy => CachePolicy ?? EntityProfileCachePolicy.Persistable;
+}
+
+public sealed record EntityProfileCachePolicy(bool CanPersist = true, bool NoStore = false, bool NoCache = false,
+    string? ETag = null, DateTimeOffset? FreshUntil = null, DateTimeOffset? ExpiresAt = null)
+{
+    public static EntityProfileCachePolicy Persistable { get; } = new();
+
+    public bool ShouldPersist => CanPersist && !NoStore;
+}
 
 public sealed record CatalogItem(int IssueId, int? SeriesId, string SeriesName, int? SeriesStartYear, string Number, DateTime? CoverDate, DateTime? StoreDate, string? ImageUrl);
 
@@ -64,7 +76,9 @@ public static class EntityProfileParser
         Add(facts, EntityFactKind.Team, o["teams"]);
         if (Text(o["birth"]) is { } born) facts.Add(new ProfileFact(EntityFactKind.Born, born));
         if (Text(o["resource_url"]) is { } link) facts.Add(new ProfileFact(EntityFactKind.Link, link));
-        return new EntityProfile(image, description, Clean(aliases), facts, Number(o["cv_id"]) is > 0 and var cvId ? cvId : null);
+        var cleanedAliases = Clean(aliases);
+        AddProfileFacts(facts, description, image, cleanedAliases);
+        return new EntityProfile(image, description, cleanedAliases, facts, Number(o["cv_id"]) is > 0 and var cvId ? cvId : null);
     }
 
     public static EntityProfile? FromComicVine(JsonNode? root)
@@ -94,7 +108,9 @@ public static class EntityProfileParser
         Add(facts, EntityFactKind.Enemy, o["character_enemies"]);
         if (Text(o["birth"]) is { } born) facts.Add(new ProfileFact(EntityFactKind.Born, born));
         if (Text(o["site_detail_url"]) is { } link) facts.Add(new ProfileFact(EntityFactKind.Link, link));
-        return new EntityProfile(image, description, Clean(Split(Text(o["aliases"]))), facts, FirstIssueId: Number(o["first_appeared_in_issue"]?["id"]));
+        var aliases = Clean(Split(Text(o["aliases"])));
+        AddProfileFacts(facts, description, image, aliases);
+        return new EntityProfile(image, description, aliases, facts, FirstIssueId: Number(o["first_appeared_in_issue"]?["id"]));
     }
 
     public static ProfileFact? DebutFromComicVine(JsonNode? root)
@@ -131,8 +147,16 @@ public static class EntityProfileParser
     {
         foreach (var node in (list as JsonArray) ?? new JsonArray())
         {
-            if (node is JsonObject o && Text(o["name"]) is { } name) facts.Add(new ProfileFact(kind, name, o["id"]?.ToString()));
+            if (node is JsonObject o && Text(o["name"]) is { } name) facts.Add(new ProfileFact(kind, name));
         }
+    }
+
+    private static void AddProfileFacts(List<ProfileFact> facts, string? description, string? image,
+        IReadOnlyList<string> aliases)
+    {
+        if (description is not null) facts.Add(new ProfileFact(EntityFactKind.Description, description));
+        facts.AddRange(aliases.Select(alias => new ProfileFact(EntityFactKind.Alias, alias)));
+        if (image is not null) facts.Add(new ProfileFact(EntityFactKind.ImageUrl, image));
     }
 
     private static string? Text(JsonNode? node)

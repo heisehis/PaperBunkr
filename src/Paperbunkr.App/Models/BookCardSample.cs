@@ -20,6 +20,12 @@ public sealed partial class BookCardSample : ObservableObject, ISelectableCard, 
 
     public string? Author { get; init; }
 
+    public string? Summary { get; init; }
+
+    public string Teaser => Services.Books.SynopsisText.Clean(Summary) ?? string.Empty;
+
+    public bool HasTeaser => !string.IsNullOrWhiteSpace(Teaser);
+
     public string? SeriesName { get; init; }
 
     public int? BookSeriesId { get; init; }
@@ -137,6 +143,7 @@ public sealed partial class BookCardSample : ObservableObject, ISelectableCard, 
             BookId = book.Id,
             Title = book.Title,
             Author = book.Author,
+            Summary = book.Summary,
             SeriesName = book.BookSeries?.Name,
             BookSeriesId = book.BookSeriesId,
             Format = book.Format,

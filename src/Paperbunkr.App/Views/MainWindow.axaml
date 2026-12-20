@@ -49,18 +49,104 @@
             <Setter Property="Height" Value="44" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Margin" Value="0,0,0,2" />
-            <Setter Property="Padding" Value="12,0,0,0" />
+            <Setter Property="Padding" Value="5,0,0,0" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
-            <Setter Property="FontSize" Value="11" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.rail:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+        <Style Selector="Border.railGlyph">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="RenderTransform" Value="scale(1)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.railGlyph controls|ThemedIcon">
+            <Setter Property="IconSize" Value="22" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.rail.active Border.railGlyph">
+            <Setter Property="RenderTransform" Value="scale(1.08)" />
+        </Style>
+        <Style Selector="Button.rail:pointerover Border.railGlyph">
+            <Setter Property="RenderTransform" Value="scale(1.18)" />
+        </Style>
+        <Style Selector="Button.rail:pressed Border.railGlyph">
+            <Setter Property="RenderTransform" Value="translateY(1px)" />
+        </Style>
+        <Style Selector="Border.railIndicator">
             <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+        </Style>
+        <Style Selector="Border.railIndicator.settled">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionRevealMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.railIndicatorBar">
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Width" Value="3" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,9" />
+        </Style>
+        <Style Selector="Window.pbRailTop Border.railIndicatorBar">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Height" Value="3" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="9,0" />
+        </Style>
+        <Style Selector="Border.railDivider">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="10,5,10,7" />
+            <Setter Property="Background" Value="{DynamicResource PbBorderBrush}" />
+        </Style>
+        <Style Selector="Window.pbRailTop Border.railDivider">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Margin" Value="5,0,7,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Window.pbRailTop.tight Border.railDivider">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Window.pbDialogSheet Border.railIndicator, Window.pbDialogTitleblock Border.railIndicator">
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbTextMutedBrush}" />
+        </Style>
+        <Style Selector="Window.pbDialogNeon Border.railIndicator, Window.pbDialogTerminal Border.railIndicator">
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
+        <Style Selector="Window.pbDialogSpeech Border.railIndicator, Window.pbDialogDeco Border.railIndicator">
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
+        <Style Selector="Window.pbDialogFrosted Border.railIndicator, Window.pbDialogMarquee Border.railIndicator">
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentSoftBrush}" />
+        </Style>
+        <Style Selector="Window.pbDialogNeon Border.railIndicator, Window.pbDialogFrosted Border.railIndicator, Window.pbDialogMarquee Border.railIndicator">
+            <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
         </Style>
         <Style Selector="Border#NavRail">
             <Setter Property="DockPanel.Dock" Value="Left" />
@@ -93,7 +179,7 @@
         </Style>
         <Style Selector="Window.pbRailTop Button.rail">
             <Setter Property="Margin" Value="0,0,2,0" />
-            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Padding" Value="5,0,10,0" />
             <Setter Property="Height" Value="38" />
         </Style>
         <Style Selector="Window.pbRailTop Image.railLogo">
@@ -112,14 +198,30 @@
         <Style Selector="Border.navRail.sidebarPill Button.rail">
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusChip}" />
         </Style>
-        <Style Selector="Button.rail.active /template/ ContentPresenter">
-            <Setter Property="BorderThickness" Value="3,0,0,0" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Style Selector="Border.navRail.sidebarPill Border.railIndicator">
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusChip}" />
         </Style>
         <Style Selector="Button.rail.active">
-            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Button.rail.active /template/ ContentPresenter">
+            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+        </Style>
+        <Style Selector="Button.rail.active:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="Button.rail.pinToggle.active">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        </Style>
+        <Style Selector="Button.rail.pinToggle.active /template/ ContentPresenter">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+        </Style>
+        <Style Selector="Button.rail.pinToggle.active TextBlock.railLabel">
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="Button.rail.pinToggle.active Border.railGlyph">
+            <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
 
         <Style Selector="Button.rail fi|SymbolIcon">
@@ -139,9 +241,16 @@
             <Setter Property="Width" Value="200" />
         </Style>
         <Style Selector="TextBlock.railLabel">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Margin" Value="10,0,0,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Window.pbRailTop TextBlock.railLabel">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <Style Selector="Button.rail.active TextBlock.railLabel">
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
 
         <Style Selector="Image.railLogo">
@@ -226,6 +335,11 @@
                 IsVisible="{Binding ShowAppChrome}"
                 ToolTip.ServiceEnabled="{Binding !IsNavRailExpanded}"
                 PointerEntered="RailPointerEntered" PointerExited="RailPointerExited">
+            <Panel x:Name="RailHost">
+            <Border x:Name="RailIndicator" Classes="railIndicator" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    IsHitTestVisible="False" IsVisible="False">
+                <Border Classes="railIndicatorBar" />
+            </Border>
             <DockPanel x:Name="RailDock" LastChildFill="False" Margin="0,14,0,10">
 
                 <StackPanel x:Name="RailItems" Margin="10,0" Spacing="2">
@@ -234,67 +348,85 @@
                            RenderOptions.BitmapInterpolationMode="HighQuality"
                            AutomationProperties.AccessibilityView="Raw" />
 
-                    <Button Classes="rail" Classes.active="{Binding IsHome}"
+                    <Button x:Name="HomeRailButton" Classes="rail" Classes.active="{Binding IsHome}"
                             Command="{Binding GoHomeCommand}" ToolTip.Tip="Home"
                             AutomationProperties.AutomationId="HomeRailButton">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.home" IconVariant="{Binding IsHome, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.home" IconVariant="{Binding IsHome, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Home" IsVisible="{Binding IsNavRailExpanded}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="rail" Classes.active="{Binding IsInsights}"
+                    <Button x:Name="InsightsRailButton" Classes="rail" Classes.active="{Binding IsInsights}"
                             Command="{Binding GoInsightsCommand}" ToolTip.Tip="Insights"
                             AutomationProperties.AutomationId="InsightsRailButton">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.insights" IconVariant="{Binding IsInsights, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.insights" IconVariant="{Binding IsInsights, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Insights" IsVisible="{Binding IsNavRailExpanded}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="rail" Classes.active="{Binding IsLibrary}"
+                    <Border Classes="railDivider" />
+                    <Button x:Name="LibraryRailButton" Classes="rail" Classes.active="{Binding IsLibrary}"
                             Command="{Binding GoLibraryCommand}" ToolTip.Tip="Library"
                             AutomationProperties.AutomationId="LibraryRailButton">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.library" IconVariant="{Binding IsLibrary, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.library" IconVariant="{Binding IsLibrary, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Library" IsVisible="{Binding IsNavRailExpanded}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="rail" Classes.active="{Binding IsBooks}"
+                    <Button x:Name="BooksRailButton" Classes="rail" Classes.active="{Binding IsBooks}"
                             Command="{Binding GoBooksCommand}" ToolTip.Tip="Books"
                             AutomationProperties.AutomationId="BooksRailButton">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.books" IconVariant="{Binding IsBooks, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.books" IconVariant="{Binding IsBooks, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Books" IsVisible="{Binding IsNavRailExpanded}" />
                         </StackPanel>
                     </Button>
                     <Button x:Name="SmartListsRailButton" Classes="rail" Classes.active="{Binding IsSmart}"
                             Command="{Binding GoSmartCommand}" ToolTip.Tip="Smart Lists">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.smart" IconVariant="{Binding IsSmart, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.smart" IconVariant="{Binding IsSmart, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Smart Lists" IsVisible="{Binding IsNavRailExpanded}" />
                         </StackPanel>
                     </Button>
                     <Button x:Name="ReadingListsRailButton" Classes="rail" Classes.active="{Binding IsReading}"
                             Command="{Binding GoReadingCommand}" ToolTip.Tip="Reading Lists">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.reading" IconVariant="{Binding IsReading, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.reading" IconVariant="{Binding IsReading, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Reading Lists" IsVisible="{Binding IsNavRailExpanded}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="rail" Classes.active="{Binding IsEvents}"
+                    <Border Classes="railDivider" />
+                    <Button x:Name="EventsRailButton" Classes="rail" Classes.active="{Binding IsEvents}"
                             Command="{Binding GoEventsCommand}" ToolTip.Tip="Continuity"
                             AutomationProperties.AutomationId="EventsRailButton">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.continuity" IconVariant="{Binding IsEvents, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.continuity" IconVariant="{Binding IsEvents, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Continuity" IsVisible="{Binding IsNavRailExpanded}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="rail" Classes.active="{Binding IsWanted}"
+                    <Button x:Name="WantedRailButton" Classes="rail" Classes.active="{Binding IsWanted}"
                             Command="{Binding GoWantedCommand}" ToolTip.Tip="Wanted"
                             AutomationProperties.AutomationId="WantedRailButton"
                             AutomationProperties.Name="Wanted">
                         <StackPanel Orientation="Horizontal">
                             <Panel>
-                                <controls:ThemedIcon IconName="navigation.wanted" IconVariant="{Binding IsWanted, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                                <Border Classes="railGlyph">
+                                    <controls:ThemedIcon IconName="navigation.wanted" IconVariant="{Binding IsWanted, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                                </Border>
                                 <Border Classes="railBadge" IsVisible="{Binding HasWantedAttention}" AutomationProperties.Name="New releases" />
                             </Panel>
                             <TextBlock Classes="railLabel" Text="Wanted" IsVisible="{Binding IsNavRailExpanded}" />
@@ -303,25 +435,30 @@
                 </StackPanel>
 
                 <StackPanel x:Name="RailFooter" Margin="10,0" Spacing="2">
-                    <Button Classes="rail" Classes.active="{Binding IsPreferences}"
+                    <Button x:Name="PreferencesRailButton" Classes="rail" Classes.active="{Binding IsPreferences}"
                             Command="{Binding GoPreferencesCommand}" ToolTip.Tip="Preferences"
                             AutomationProperties.AutomationId="PreferencesRailButton">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.preferences" IconVariant="{Binding IsPreferences, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.preferences" IconVariant="{Binding IsPreferences, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Preferences" IsVisible="{Binding IsNavRailExpanded}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="rail" Classes.active="{Binding NavRailPinned}"
+                    <Button Classes="rail pinToggle" Classes.active="{Binding NavRailPinned}"
                             Command="{Binding ToggleNavRailPinCommand}"
                             controls:Hint.Tip="Pin nav rail open" controls:Hint.ActionId="App.ToggleSidebar" IsVisible="{Binding ShowRailPin}">
                         <StackPanel Orientation="Horizontal">
-                            <controls:ThemedIcon IconName="navigation.pin" IconVariant="{Binding NavRailPinned, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            <Border Classes="railGlyph">
+                                <controls:ThemedIcon IconName="navigation.pin" IconVariant="{Binding NavRailPinned, Converter={x:Static views:BoolToIconVariantConverter.Instance}}" />
+                            </Border>
                             <TextBlock Classes="railLabel" Text="Pin" IsVisible="{Binding !NavRailPinned}" />
                             <TextBlock Classes="railLabel" Text="Unpin" IsVisible="{Binding NavRailPinned}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
             </DockPanel>
+            </Panel>
         </Border>
 
         <views:StatusBar DockPanel.Dock="Bottom" IsVisible="{Binding ShowAppChrome}" />

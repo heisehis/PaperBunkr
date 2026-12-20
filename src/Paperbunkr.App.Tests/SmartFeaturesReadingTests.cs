@@ -142,6 +142,13 @@ public class SmartFeaturesReadingTests : IDisposable
         return (series.Id, series.Issues.Select(i => i.Id).ToList());
     }
 
+    private static void ShowEveryHomeSection()
+    {
+        using var context = PaperbunkrDb.CreateContext();
+        context.GetOrCreateAppSettings().HomeHiddenSections = HomeSectionKey.NoneHidden;
+        context.SaveChanges();
+    }
+
     private static void SeedPace()
     {
         using var context = PaperbunkrDb.CreateContext();
@@ -165,6 +172,7 @@ public class SmartFeaturesReadingTests : IDisposable
     {
         var (_, sagaIssues) = SeedSeries("Saga", read: 2, unread: 5, DateTime.UtcNow.AddDays(-3));
         SeedSeries("Reading now", read: 1, unread: 3, DateTime.UtcNow, inProgress: 1);
+        ShowEveryHomeSection();
         int? opened = null;
         var vm = MakeHome(id => opened = id);
 
@@ -199,6 +207,7 @@ public class SmartFeaturesReadingTests : IDisposable
         SeedPace();
         SeedSeries("Saga", read: 2, unread: 5, DateTime.UtcNow.AddDays(-3));
         SeedSeries("Reading now", read: 0, unread: 0, DateTime.UtcNow, inProgress: 1);
+        ShowEveryHomeSection();
 
         var vm = MakeHome();
 

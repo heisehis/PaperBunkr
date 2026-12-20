@@ -197,9 +197,13 @@ public partial class BookDetailScreenViewModel
         var weights = RibbonMath.Weights(Chapters.Select(c => c.LengthFraction).ToArray());
         int read = 0;
         int number = 0;
+        var flagged = new HashSet<int>();
         foreach (var (chapter, weight) in Chapters.Zip(weights))
         {
             number++;
+            var flags = flagged.Add(chapter.Index)
+                ? _allNotes.Where(n => n.IsHighlight && n.ChapterIndex == chapter.Index).Take(3).ToList()
+                : [];
             double fill = chapter.IsRead ? 1 : chapter.IsCurrent ? chapter.CurrentFraction : 0;
             if (chapter.IsRead)
             {
@@ -211,6 +215,7 @@ public partial class BookDetailScreenViewModel
             {
                 Weight = weight, Fill = fill, IsCurrent = chapter.IsCurrent, Tag = chapter,
                 Label = $"Chapter {number}, {chapter.Title}, {state}",
+                Flags = flags,
             });
         }
 

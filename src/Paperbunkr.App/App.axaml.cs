@@ -34,7 +34,14 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            _ = RunDesktopStartupAsync(desktop);
+            if (StartupMode.TryGetReaderPath(desktop.Args, out var readerPath))
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => RunQuickReaderStartup(desktop, readerPath));
+            }
+            else
+            {
+                _ = RunDesktopStartupAsync(desktop);
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -64,11 +71,14 @@ public partial class App : Application
 
     private async Task RunStartupSequenceAsync(
         IClassicDesktopStyleApplicationLifetime desktop,
-        SplashWindow splash,
+        SplashWindow? splash,
         SplashViewModel splashViewModel,
         DateTime splashShownAtUtc,
-        int TotalPhases)
+        int TotalPhases,
+        StartupHandover? handover = null)
     {
+        Paperbunkr.Data.Acquisition.ReleaseSourceStatus.Log = DiagnosticsService.LogMilestone;
+        Paperbunkr.Data.ReadingLists.Sources.VerseDbReadingListSource.Log = DiagnosticsService.LogMilestone;
         DiagnosticsService.LogMilestone("Checking database integrity...");
         splashViewModel.ReportPhase(0, TotalPhases, "Checking database…");
 
@@ -77,9 +87,14 @@ public partial class App : Application
         if (!integrityOk)
         {
             DiagnosticsService.LogMilestone($"Database integrity check failed: {integrityDetail}");
+            if (handover is not null)
+            {
+                throw new InvalidOperationException("Your library database needs repair. Close this window and start Paperbunkr to repair it.");
+            }
+
             if (!HandleDatabaseRecovery(desktop, integrityDetail))
             {
-                splash.Close();
+                splash?.Close();
                 return;
             }
         }
@@ -91,15 +106,22 @@ public partial class App : Application
         {
             await Task.Run(() =>
             {
-                PaperbunkrDb.HasAnySeries();
                 PaperbunkrDb.EnsureCreated();
+                Paperbunkr.Data.Metadata.IssueReadStateResolver.PageCounter = ArchivePageCounter.Count;
             });
         }
         catch (Exception ex)
         {
+            if (handover is not null)
+            {
+                throw;
+            }
+
             DiagnosticsService.ReportFatalStartupError("Database migration/open", ex);
             return;
         }
+
+        int? handoverIssueId = handover is null ? null : await handover.PrepareAsync();
 
         bool ceInstallDetected = File.Exists(MigrationViewModel.GetDefaultCePath());
 
@@ -109,11 +131,9 @@ public partial class App : Application
 
         try
         {
-            var inputService = new Services.Input.InputService(
-                Services.Input.InputActionCatalog.CreateWithCoreActions(),
-                new Services.Input.JsonKeymapStore(Services.Input.JsonKeymapStore.DefaultPath(), log: DiagnosticsService.LogMilestone),
-                new Services.Input.AvaloniaInputSuppressionProbe(),
-                DiagnosticsService.LogMilestone);
+            var inputService = handover is not null && Services.Input.InputServiceLocator.Current is Services.Input.InputService running
+                ? running
+                : CreateInputService();
             int imported = Services.Input.LegacyKeyBindingImporter.ImportOnce(inputService, PaperbunkrDb.CreateContext);
             if (imported > 0)
             {
@@ -175,6 +195,7 @@ public partial class App : Application
         };
         DiagnosticsService.LogMilestone($"  [t+{buildStopwatch.ElapsedMilliseconds}ms] MainWindow constructed.");
         desktop.MainWindow = mainWindow;
+        handover?.Place(mainWindow);
 
         ApplyWindowBackdrop(mainWindow, themeService.LoadTheme(themeService.GetActiveThemeKey()).WindowBackdrop);
         themeService.WindowBackdropRequested += backdrop => ApplyWindowBackdrop(mainWindow, backdrop);
@@ -187,31 +208,40 @@ public partial class App : Application
 
         var pluginScriptsWarm = Task.Run(() => Paperbunkr.Plugins.PluginEngine.WarmScripts(Paperbunkr.App.Plugins.PluginPaths.RootDirectory));
 
-        await splashViewModel.EnforceMinimumVisibleAsync(splashShownAtUtc);
-        if (Theming.Motion.MotionPolicy.AllowsContinuous())
+        if (splash is not null)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(1100));
+            await splashViewModel.EnforceMinimumVisibleAsync(splashShownAtUtc);
+            if (Theming.Motion.MotionPolicy.AllowsContinuous())
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(1100));
+            }
+
+            await splash.FadeOutAndCloseAsync();
         }
-        await splash.FadeOutAndCloseAsync();
         DiagnosticsService.LogMilestone($"  [t+{buildStopwatch.ElapsedMilliseconds}ms] splash faded + closed.");
 
         await Task.Yield();
-        if (NavigationCliArgs.TryParseFilePathArg(desktop.Args ?? Array.Empty<string>(), out var filePath) && filePath is not null)
+        if (handover is not null)
         {
-            mainViewModel.OpenFilePath(filePath);
+            if (handoverIssueId is int issueId)
+            {
+                mainViewModel.OpenIssueAtPage(issueId, handover.CurrentPage());
+            }
+            else if (!mainViewModel.OpenFromArguments(handover.Args))
+            {
+                mainViewModel.RestoreLastScreen();
+            }
+
+            handover.Finish();
         }
-        else if (NavigationCliArgs.TryParseBookFilePathArg(desktop.Args ?? Array.Empty<string>(), out var bookFilePath, out var bookFormat) && bookFilePath is not null)
-        {
-            mainViewModel.OpenBookFilePath(bookFilePath, bookFormat);
-        }
-        else if (NavigationCliArgs.TryParseOpenArg(desktop.Args ?? Array.Empty<string>(), out var deepLinkTarget) && deepLinkTarget is not null)
-        {
-            mainViewModel.OpenDeepLink(deepLinkTarget);
-        }
-        else
+        else if (!mainViewModel.OpenFromArguments(_launchArgs ?? desktop.Args ?? Array.Empty<string>()))
         {
             mainViewModel.RestoreLastScreen();
         }
+
+        _mainViewModel = mainViewModel;
+        _mainWindow = mainWindow;
+        ListenForOtherLaunches(desktop);
         DiagnosticsService.LogMilestone($"  [t+{buildStopwatch.ElapsedMilliseconds}ms] initial screen loaded.");
 
         bool welcomeOverlayOpened;
@@ -418,6 +448,7 @@ public partial class App : Application
             string? exePath = Environment.ProcessPath;
             if (exePath is not null)
             {
+                SingleInstance.Current?.Dispose();
                 System.Diagnostics.Process.Start(exePath);
             }
         }

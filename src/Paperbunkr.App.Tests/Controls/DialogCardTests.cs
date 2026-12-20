@@ -130,7 +130,7 @@ public class DialogCardTests
                 double scale = double.TryParse(Environment.GetEnvironmentVariable("PB_RENDER_SCALE"), System.Globalization.CultureInfo.InvariantCulture, out double sc) ? sc : 1;
                 var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)(760 * scale), (int)(620 * scale)), new Vector(96 * scale, 96 * scale));
                 rtb.Render(window);
-                rtb.Save(System.IO.Path.Combine(outDir, $"dialog-{theme}@{scale}.png"));
+                rtb.Save(System.IO.Path.Combine(outDir, $"dialog-{theme}@{scale}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
                 window.Close();
             });
         }

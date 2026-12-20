@@ -285,6 +285,26 @@ public partial class ThemeService
     private string? FullKeyOf(string familyKey) =>
         _catalog.TryFind(familyKey, out var document, out _) && document.HasMultipleVariants ? document.ThemeKeyFor(document.DefaultVariant) : null;
 
+    private AppSettings? _suppliedSettings;
+
+    public void ApplySettings(AppSettings settings)
+    {
+        _suppliedSettings = settings;
+        _glowTier = NormalizeGlowTier(settings.GlowTier);
+        ApplyDensityResources(settings.DensityPreset);
+        Reapply(settings);
+        ApplyFontAndMotion(settings);
+        ThemeApplied?.Invoke();
+    }
+
+    private void ApplyFontAndMotion(AppSettings settings)
+    {
+        ApplyFontResource(settings.SelectedFontFamily, Current?.Text("typography.body.family"));
+        Theming.Motion.MotionPolicy.RefreshSystemPreference();
+        ApplyMotionResources(settings.MotionPreference);
+        Theming.Motion.ThemeMotionRuntime.SetPreference(settings.MotionPreference);
+    }
+
     public void ApplyPersistedSettings()
     {
         using var context = _contextFactory();
@@ -310,10 +330,7 @@ public partial class ThemeService
             context.SaveChanges();
         }
 
-        ApplyFontResource(settings.SelectedFontFamily, Current?.Text("typography.body.family"));
-        Theming.Motion.MotionPolicy.RefreshSystemPreference();
-        ApplyMotionResources(settings.MotionPreference);
-        Theming.Motion.ThemeMotionRuntime.SetPreference(settings.MotionPreference);
+        ApplyFontAndMotion(settings);
 
         ThemeApplied?.Invoke();
     }

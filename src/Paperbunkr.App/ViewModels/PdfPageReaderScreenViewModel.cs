@@ -71,14 +71,38 @@ public partial class PdfPageReaderScreenViewModel : ViewModelBase, ITransientScr
 
     public string ProgressLabel => $"{PageNumber} / {PageCount}";
 
+    public double PageSeek
+    {
+        get => PageIndex;
+        set
+        {
+            int target = Math.Clamp((int)Math.Round(value), 0, Math.Max(0, PageCount - 1));
+            int delta = target - PageIndex;
+            if (delta != 0)
+            {
+                ChangePage(delta);
+            }
+        }
+    }
+
+    public double PageSeekMaximum => Math.Max(0, PageCount - 1);
+
+    public string ZoomLabel => $"{ZoomLevel:P0}";
+
     partial void OnPageIndexChanged(int value)
     {
         _activity.NoteInput();
         OnPropertyChanged(nameof(PageNumber));
         OnPropertyChanged(nameof(ProgressLabel));
+        OnPropertyChanged(nameof(PageSeek));
     }
 
-    partial void OnPageCountChanged(int value) => OnPropertyChanged(nameof(ProgressLabel));
+    partial void OnPageCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(ProgressLabel));
+        OnPropertyChanged(nameof(PageSeekMaximum));
+        OnPropertyChanged(nameof(ProgressFraction));
+    }
 
     private double _zoomLevel = 1.0;
 
@@ -88,10 +112,14 @@ public partial class PdfPageReaderScreenViewModel : ViewModelBase, ITransientScr
         set
         {
             double clamped = Math.Clamp(value, 1.0, 4.0);
-            if (SetProperty(ref _zoomLevel, clamped) && clamped == 1.0)
+            if (SetProperty(ref _zoomLevel, clamped))
             {
-                PanOffsetX = 0;
-                PanOffsetY = 0;
+                OnPropertyChanged(nameof(ZoomLabel));
+                if (clamped == 1.0)
+                {
+                    PanOffsetX = 0;
+                    PanOffsetY = 0;
+                }
             }
         }
     }
@@ -113,9 +141,12 @@ public partial class PdfPageReaderScreenViewModel : ViewModelBase, ITransientScr
 
     public void LoadBook(int bookId, BookPosition? startAt = null)
     {
+        ClearPageTiles();
+        IsFinishStageOpen = false;
         _ = startAt;
         EndReadingSession();
         _bookId = bookId;
+        _sessionEnded = false;
         _sessionMaxPage = 0;
         _finishedEmittedThisSession = false;
         _decoder?.Dispose();
@@ -125,6 +156,7 @@ public partial class PdfPageReaderScreenViewModel : ViewModelBase, ITransientScr
 
         using var context = PaperbunkrDb.CreateContext();
         var book = context.Books.Include(b => b.AnnotationImages).Single(b => b.Id == bookId);
+        _pdfFilePath = book.FilePath;
 
         BookTitle = book.Title;
         var appSettings = context.GetOrCreateAppSettings();
@@ -159,8 +191,9 @@ public partial class PdfPageReaderScreenViewModel : ViewModelBase, ITransientScr
 
     private void EndReadingSession()
     {
-        if (_bookId != 0)
+        if (_bookId != 0 && !_sessionEnded)
         {
+            _sessionEnded = true;
             _readingEventRecorder?.UpdateSessionPages(ReadingItemType.Novel, _bookId, _sessionMaxPage, _activity.Stop());
         }
     }
@@ -185,8 +218,18 @@ public partial class PdfPageReaderScreenViewModel : ViewModelBase, ITransientScr
     private void GoRight() => ChangePage(1);
 
     [RelayCommand]
+    private void ZoomIn() => ZoomLevel += 0.25;
+
+    [RelayCommand]
+    private void ZoomOut() => ZoomLevel -= 0.25;
+
+    [RelayCommand]
+    private void ResetZoom() => ZoomLevel = 1.0;
+
+    [RelayCommand]
     private void Close()
     {
+        ClearPageTiles();
         EndReadingSession();
         _goBack();
     }
@@ -299,9 +342,10 @@ public partial class PdfPageReaderScreenViewModel : ViewModelBase, ITransientScr
         int next = Math.Clamp(PageIndex + delta, 0, PageCount - 1);
         if (next == PageIndex)
         {
-            if (delta > 0 && PageIndex >= PageCount - 1 && PageCount > 1)
+            if (delta > 0 && PageIndex >= PageCount - 1)
             {
                 EmitFinishedIfNeeded();
+                ShowFinishStage();
             }
 
             return;

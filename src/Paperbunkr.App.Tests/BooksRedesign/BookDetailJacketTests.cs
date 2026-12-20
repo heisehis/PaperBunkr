@@ -80,6 +80,37 @@ public class BookDetailJacketTests : IDisposable
     }
 
     [Fact]
+    public void Book_TimelineCarriesAFlagForEachHighlightedChapterOnce()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"paperbunkr_jacket_flags_{Guid.NewGuid():N}.epub");
+        EpubFixture.Create(path);
+        try
+        {
+            int bookId;
+            using (var context = PaperbunkrDb.CreateContext())
+            {
+                var book = new Book { Title = "Flags", Format = BookFormat.Epub, FilePath = path, AddedTime = DateTime.UtcNow };
+                context.Books.Add(book);
+                context.SaveChanges();
+                bookId = book.Id;
+                context.BookHighlights.Add(new BookHighlight { BookId = bookId, ChapterIndex = 0, BlockId = "pb-p0", Excerpt = "a line", Color = BookHighlightColor.Blue, CreatedTime = DateTime.UtcNow });
+                context.SaveChanges();
+            }
+
+            var vm = Create();
+            vm.LoadBook(bookId);
+
+            var flags = Assert.Single(vm.RibbonSegments.SelectMany(s => s.Flags));
+            Assert.Equal(BookHighlightColor.Blue, flags.Color);
+            Assert.Same(vm.RibbonSegments[0].Flags[0], flags);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Series_HasStackRibbonAndContinueAtTheBookInProgress()
     {
         var (seriesId, books) = SeedSeries();

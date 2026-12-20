@@ -262,6 +262,6 @@ public class ReadingListsRenderTests : IDisposable
     {
         var rtb = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
         rtb.Render(window);
-        rtb.Save(path);
+        rtb.Save(path, PngBitmapEncoderOptions.Default);
     }
 }

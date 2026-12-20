@@ -8,4 +8,5 @@ public enum EntityImageSource
     Custom = 3,
     AniList = 4,
     MangaDex = 5,
+    VerseDB = 6,
 }

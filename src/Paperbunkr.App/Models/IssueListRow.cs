@@ -123,7 +123,7 @@ public sealed partial class IssueListRow : ObservableObject, ISelectableCard, IV
     public string PreviewSubtitle => string.Join(" · ", new[]
     {
         string.IsNullOrWhiteSpace(Number) ? null : $"#{Number}",
-        string.IsNullOrWhiteSpace(Title) || string.Equals(Title, SeriesName, StringComparison.OrdinalIgnoreCase) ? null : Title,
+        string.IsNullOrWhiteSpace(Title) || Title == $"#{Number}" || string.Equals(Title, SeriesName, StringComparison.OrdinalIgnoreCase) ? null : Title,
     }.Where(s => s is not null));
 
     public string PreviewDateAndPages => string.Join(" · ", new[]

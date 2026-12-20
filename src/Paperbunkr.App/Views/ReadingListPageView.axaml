@@ -3,12 +3,26 @@
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:models="using:Paperbunkr.App.Models"
+             xmlns:services="using:Paperbunkr.App.Services"
              xmlns:views="using:Paperbunkr.App.Views"
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:conv="using:Avalonia.Data.Converters"
              x:Class="Paperbunkr.App.Views.ReadingListPageView"
              x:DataType="vm:ReadingListPageViewModel"
              Focusable="True">
+    <UserControl.Resources>
+        <DrawingBrush x:Key="RlStageDots" TileMode="Tile" Stretch="None" DestinationRect="0,0,9,9" SourceRect="0,0,9,9">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H9 V9 H0 Z" />
+                    <GeometryDrawing Brush="{DynamicResource PbTextBrush}">
+                        <GeometryDrawing.Geometry><EllipseGeometry Center="3,3" RadiusX="1.2" RadiusY="1.2" /></GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsChrome.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsLongbox.axaml" />
@@ -97,6 +111,7 @@
                 <Border Grid.Row="0" x:Name="HeroRegion" Classes="rlStage">
                     <Panel>
                         <Border Classes="rlStageWash" />
+                        <Border x:Name="StageDots" Background="{StaticResource RlStageDots}" Opacity="0.09" Width="330" Margin="-9" HorizontalAlignment="Right" IsHitTestVisible="False" />
                         <Border Classes="rlStageGlow" />
                         <Border Classes="rlStageStripe" />
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="28" Margin="24,20,24,22">
@@ -126,6 +141,7 @@
                                         <controls:BrandMark Family="Service" Value="{Binding ArcSourceMarkKey}" MarkSize="15" ShowText="False"
                                                             IsVisible="{Binding HasArcSourceMark}" AutomationProperties.Name="{Binding ArcSourceName}" />
                                         <TextBlock Text="{Binding ArcSourceLabel}" Classes="pbTextMeta" VerticalAlignment="Center" />
+                                        <TextBlock Text="· following" Classes="pbTextMeta" VerticalAlignment="Center" IsVisible="{Binding FollowArc}" />
                                     </StackPanel>
                                     <Button Classes="rlLink" Content="{Binding ContinuityLinkLabel}" Command="{Binding OpenLinkedContinuityCommand}" IsVisible="{Binding IsContinuityLinked}"
                                             ToolTip.Tip="Open this continuity" Margin="0,0,10,0" />
@@ -284,6 +300,7 @@
                                             <Panel>
                                                 <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
                                                 <Border Classes="rlRunRead" IsVisible="{Binding IsRead}" />
+                                                <Rectangle Stroke="{DynamicResource PbTextFaintBrush}" StrokeThickness="1.5" StrokeDashArray="3,2" RadiusX="4" RadiusY="4" IsVisible="{Binding IsMissing}" />
                                             </Panel>
                                         </Border>
                                     </Button>
@@ -471,7 +488,7 @@
                                     <Button Classes="rlChapter" Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).ToggleChapterCommand}"
                                             CommandParameter="{Binding}" IsVisible="{Binding !IsRenaming}" ToolTip.Tip="Collapse or expand this chapter">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <fi:SymbolIcon Symbol="ChevronRight" Classes="chevronToggle" Classes.open="{Binding !IsCollapsed}" FontSize="{StaticResource PbIconSizeXs}" />
+                                            <fi:SymbolIcon Symbol="{Binding Chevron}" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding CaptionText}" Classes="pbTextOverline" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
@@ -516,7 +533,6 @@
                                                     </Border>
                                                     <TextBlock Grid.Column="4" Text="{Binding YearText}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" IsVisible="{Binding Row.IsMissing}">
-                                                        <TextBlock Text="{Binding Row.MissingLabel}" Classes="rlFaint" VerticalAlignment="Center" />
                                                         <Button Classes="secondary sm" Content="Choose" Command="{Binding Row.LinkCommand}" IsVisible="{Binding Row.NeedsChoice}" Focusable="False" />
                                                         <Button Classes="secondary sm" Content="Find &amp; link" Command="{Binding Row.LinkCommand}" IsVisible="{Binding !Row.NeedsChoice}" Focusable="False" />
                                                         <Button Classes="ghost sm" Content="Request" Command="{Binding Row.RequestCommand}" IsVisible="{Binding Row.CanRequest}" Focusable="False"
@@ -576,7 +592,7 @@
                                     <Border Classes="rlInsertLine" />
                                     <Border Classes="rlRow pathRow" Classes.read="{Binding Row.IsRead}" Classes.selected="{Binding Row.IsSelected}" DragDrop.AllowDrop="True" Padding="4,4">
                                         <StackPanel>
-                                            <Grid ColumnDefinitions="Auto,Auto,34,40,*,48,34,34">
+                                            <Grid ColumnDefinitions="Auto,Auto,34,40,*,48,Auto,34,34">
                                                 <fi:SymbolIcon Grid.Column="0" Classes="rlHandle" Symbol="ReOrderDotsVertical" FontSize="{StaticResource PbIconSizeSm}" Margin="2,0,6,0" VerticalAlignment="Center" Cursor="SizeAll"
                                                                Foreground="{DynamicResource PbTextMutedBrush}" ToolTip.Tip="Drag to reorder (or Ctrl+↑/↓)" />
                                                 <CheckBox Grid.Column="1" IsChecked="{Binding Row.IsSelected}" MinWidth="0" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center"
@@ -594,14 +610,7 @@
                                                     <TextBlock Text="{Binding Row.SeriesLine}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                                 <TextBlock Grid.Column="5" Text="{Binding YearText}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                                <Button Grid.Column="6" Classes="iconButton" Command="{Binding Row.BeginNoteCommand}" ToolTip.Tip="Note" AutomationProperties.Name="Edit note">
-                                                    <fi:SymbolIcon Symbol="Note" FontSize="{StaticResource PbIconSizeXs}" />
-                                                </Button>
-                                                <Button Grid.Column="7" Classes="iconButton" Command="{Binding Row.RemoveCommand}" ToolTip.Tip="Remove from list" AutomationProperties.Name="Remove from list">
-                                                    <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
-                                                </Button>
-                                            </Grid>
-                                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="84,4,0,2">
+                                            <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="6" Margin="0,0,8,0" VerticalAlignment="Center">
                                                 <Button Classes="secondary sm" AutomationProperties.Name="Set role">
                                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                                         <TextBlock Text="{Binding Row.SelectedRoleOptionText}" IsVisible="{Binding Row.HasRole}" />
@@ -629,6 +638,13 @@
                                                     </StackPanel>
                                                 </Border>
                                             </StackPanel>
+                                                <Button Grid.Column="7" Classes="iconButton" Command="{Binding Row.BeginNoteCommand}" ToolTip.Tip="Note" AutomationProperties.Name="Edit note">
+                                                    <fi:SymbolIcon Symbol="Note" FontSize="{StaticResource PbIconSizeXs}" />
+                                                </Button>
+                                                <Button Grid.Column="8" Classes="iconButton" Command="{Binding Row.RemoveCommand}" ToolTip.Tip="Remove from list" AutomationProperties.Name="Remove from list">
+                                                    <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                                                </Button>
+                                            </Grid>
                                             <TextBlock Text="{Binding Row.Notes}" FontSize="11" FontStyle="Italic" Margin="84,0,0,2" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
                                             <TextBox Text="{Binding Row.Notes}" PlaceholderText="Add a note…" FontSize="11" Margin="84,2,0,2" IsVisible="{Binding Row.NoteEditing}" AutomationProperties.Name="Note" />
                                         </StackPanel>
@@ -708,6 +724,9 @@
                                         </Border>
                                         <Rectangle RadiusX="4" RadiusY="4" Stroke="{DynamicResource PbTextFaintBrush}" StrokeThickness="1.5" StrokeDashArray="4,3" IsVisible="{Binding Row.IsMissing}" />
                                         <Border CornerRadius="{DynamicResource PbRadiusSm}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="3" IsVisible="{Binding IsNextUp}" />
+                                        <Border Classes="countPill" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" IsVisible="{Binding HasBadge}">
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Badge}" />
+                                        </Border>
                                         <Button Classes="primary sm rlCoverRead" VerticalAlignment="Bottom" Margin="6" Focusable="False" Command="{Binding Row.OpenCommand}" IsVisible="{Binding !Row.IsMissing}"
                                                 AutomationProperties.Name="Read">
                                             <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
@@ -716,7 +735,7 @@
                                             </StackPanel>
                                         </Button>
                                     </Panel>
-                                    <TextBlock Text="{Binding Caption}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding LongCaption}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>
                         </DataTemplate>
@@ -734,7 +753,12 @@
                     <TextBlock Grid.Column="1" Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding ListName}" VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis" />
                     <ProgressBar Grid.Column="2" Minimum="0" Maximum="{Binding TotalCount}" Value="{Binding ReadCount}" Width="140" Height="5" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="3" Classes="pbTextMeta" Text="{Binding ProgressText}" VerticalAlignment="Center" />
-                    <Button Grid.Column="5" Classes="primary sm" Command="{Binding ContinueCommand}" IsVisible="{Binding HasContinueTarget}">
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsVisible="{Binding IsEditing}">
+                        <TextBlock Classes="pbTextMeta" Text="Editing the order" VerticalAlignment="Center" />
+                        <Button Classes="secondary sm" Content="Chapter from selection" Command="{Binding AddChapterCommand}" />
+                        <Button Classes="primary sm" Content="Done" Command="{Binding EndEditCommand}" />
+                    </StackPanel>
+                    <Button Grid.Column="5" Classes="primary sm" Command="{Binding ContinueCommand}" IsVisible="{Binding ShowSlimContinue}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <fi:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbBadgeTextBrush}" />
                             <TextBlock Text="{Binding ContinueLabel}" MaxWidth="260" TextTrimming="CharacterEllipsis" />
@@ -780,7 +804,12 @@
                 <Grid RowDefinitions="Auto,Auto,*" Margin="16,16,16,12" RowSpacing="12">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                         <TextBlock Classes="pbTextHeading rlDisplay" Text="Add issues" IsVisible="{Binding !IsLinking}" />
-                        <TextBlock Classes="pbTextSection" Text="{Binding LinkingBannerText}" TextWrapping="Wrap" IsVisible="{Binding IsLinking}" />
+                        <Border IsVisible="{Binding IsLinking}" Classes="rlFormat">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Rectangle Width="32" Height="48" Stroke="{DynamicResource PbTextFaintBrush}" StrokeThickness="1" StrokeDashArray="3,2" />
+                                <TextBlock Grid.Column="1" Classes="pbTextBody" Text="{Binding LinkingBannerText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
                         <Button Grid.Column="1" Classes="iconButton" Command="{Binding CloseDrawerCommand}" ToolTip.Tip="Close" AutomationProperties.Name="Close">
                             <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeSm}" />
                         </Button>
@@ -792,7 +821,8 @@
                         </StackPanel>
                     </Border>
 
-                    <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*" RowSpacing="8" IsVisible="{Binding IsLibraryTab}">
+                    <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8" IsVisible="{Binding IsLibraryTab}">
+                        <TextBlock Grid.Row="3" Classes="pbTextCaption" Text="Drop comics or a .CBL onto the page to add them too." TextWrapping="Wrap" />
                         <TextBox Grid.Row="0" Classes="searchBox" PlaceholderText="Search your library by series or number…" Text="{Binding SearchQuery}">
                             <TextBox.InnerLeftContent>
                                 <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeSm}" Margin="8,0,2,0" />
@@ -803,7 +833,7 @@
                             <Button Classes="ghost sm" Content="Clear" Command="{Binding ClearSearchSelectionCommand}" />
                         </StackPanel>
                         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Spacing="8">
+                            <StackPanel Spacing="8" Margin="0,0,14,0">
                                 <StackPanel Spacing="4" IsVisible="{Binding HasSuggestedMatches}">
                                     <TextBlock Text="SUGGESTED" Classes="pbTextOverline" Foreground="{DynamicResource PbAccentTextBrush}" />
                                     <ItemsControl ItemsSource="{Binding SuggestedMatches}">
@@ -853,7 +883,10 @@
                     </Grid>
 
                     <Grid Grid.Row="2" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" IsVisible="{Binding IsArcTab}">
-                        <controls:SuggestBox Grid.Row="0" IsStrict="True" Suggestions="{Binding ArcSourceNames}" Text="{Binding SelectedArcSourceText}" />
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <controls:BrandMark Family="Service" Value="{Binding ArcSourceMarkKeyForSearch}" MarkSize="18" ShowText="False" VerticalAlignment="Center" />
+                            <controls:SuggestBox Grid.Column="1" IsStrict="True" Suggestions="{Binding ArcSourceNames}" Text="{Binding SelectedArcSourceText}" />
+                        </Grid>
                         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <TextBox Classes="searchBox" Text="{Binding ArcSearchQuery}" PlaceholderText="Story arc or event name…">
                                 <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SearchArcCommand}" /></TextBox.KeyBindings>
@@ -871,6 +904,7 @@
                                                 <StackPanel Grid.Column="1">
                                                     <TextBlock Text="{Binding Name}" Classes="pbTextBody" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding Summary}" Classes="rlFaint" TextWrapping="Wrap" />
+                                                    <Button IsVisible="{Binding HasSourceUrl}" Classes="linkText" Content="Data from VerseDB" Command="{x:Static services:ExternalLinks.OpenWebCommand}" CommandParameter="{Binding SourceUrl}" />
                                                 </StackPanel>
                                                 <Button Grid.Column="2" Classes="primary sm" Content="Use" VerticalAlignment="Center"
                                                         Command="{Binding $parent[views:ReadingListPageView].((vm:ReadingListPageViewModel)DataContext).UseArcCommand}" CommandParameter="{Binding}" />

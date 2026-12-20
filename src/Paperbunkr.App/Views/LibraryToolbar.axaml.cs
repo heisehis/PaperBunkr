@@ -21,7 +21,6 @@ public partial class LibraryToolbar : UserControl
             bool compact = e.NewSize.Width < CompactWidth;
             FiltersLabel.IsVisible = !compact;
             ViewLabel.IsVisible = !compact;
-            AddLabel.IsVisible = !compact;
             ScreenTitle.IsVisible = e.NewSize.Width >= SearchCollapseWidth;
             UpdateSearchCollapse();
         };
@@ -38,7 +37,10 @@ public partial class LibraryToolbar : UserControl
 
     private void UpdateSearchCollapse()
     {
-        bool collapse = Bounds.Width > 0 && Bounds.Width < SearchCollapseWidth && !SearchBox.IsFocused && string.IsNullOrEmpty(SearchBox.Text);
+        bool collapse = !SearchBox.IsFocused && string.IsNullOrEmpty(SearchBox.Text);
+        bool narrow = Bounds.Width > 0 && Bounds.Width < SearchCollapseWidth;
+        CommandLabel.IsVisible = !narrow;
+        CommandKey.IsVisible = !narrow;
         SearchCollapsedButton.IsVisible = collapse;
         LibrarySearchBoxContainer.IsVisible = !collapse;
     }
@@ -49,11 +51,16 @@ public partial class LibraryToolbar : UserControl
         LibrarySearchBoxContainer.IsVisible = true;
     }
 
-    private void OnSearchCollapsedClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        ExpandSearch();
-        SearchBox.Focus(NavigationMethod.Tab);
-    }
+    private void OnFilterViewClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (DataContext is LibraryScreenViewModel { IsMoreOpen: true } vm)
+            {
+                vm.ToggleMoreCommand.Execute(null);
+            }
+
+            FocusSearchBox();
+        });
 
     private void OnMoreCollectionsClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

@@ -1,3 +1,4 @@
+using Paperbunkr.Data.Metadata;
 using Paperbunkr.Data.ComicVine;
 using Paperbunkr.Data.Credentials;
 using Paperbunkr.Data.Entities;
@@ -15,6 +16,14 @@ public static class PullListSourceFactory
         }
 
         var apiKey = CredentialStore.Get(context, "ComicVine", CredentialKind.ApiKey);
-        return string.IsNullOrWhiteSpace(apiKey) ? null : new ComicVineClient(apiKey, priority);
+        return string.IsNullOrWhiteSpace(apiKey) ? CreateVerseDb(context) : new ComicVineClient(apiKey, priority);
     }
+
+    public static IPullListSource? CreateSecondary(PaperbunkrDbContext context) =>
+        MetronAuth.Load(context) is null && string.IsNullOrWhiteSpace(CredentialStore.Get(context, "ComicVine", CredentialKind.ApiKey))
+            ? null
+            : CreateVerseDb(context);
+
+    private static IPullListSource? CreateVerseDb(PaperbunkrDbContext context) =>
+        VerseDbClient.FromContext(context) is { } client ? new VerseDbReleaseSource(client) : null;
 }

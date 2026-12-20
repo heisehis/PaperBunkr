@@ -225,7 +225,7 @@ public class ReadingListsScreenViewTests : IDisposable
             Press(window, Key.Up);
             var above = Focused(window);
             Assert.NotNull(above);
-            Assert.False(tiles.Contains(above as Button), $"Up left the tile grid; focus is on {above?.GetType().Name}");
+            Assert.False(tiles.Contains((above as Button)!), $"Up left the tile grid; focus is on {above?.GetType().Name}");
             Assert.True(((Visual)above!).TranslatePoint(default, window)!.Value.Y < first.TranslatePoint(default, window)!.Value.Y, "focus moved up the screen");
 
             Press(window, Key.Down);
@@ -278,7 +278,7 @@ public class ReadingListsScreenViewTests : IDisposable
 
             vm.List.SetViewModeCommand.Execute(ReadingListPageViewModel.CoversMode);
             texts = VisibleTexts(window);
-            Assert.Contains("4 ▶ next", texts);
+            Assert.Contains(texts, t => t?.StartsWith("4 · ", StringComparison.Ordinal) == true);
             vm.List.SetViewModeCommand.Execute(ReadingListPageViewModel.PathMode);
 
             vm.List.BeginEditCommand.Execute(null);
@@ -524,8 +524,8 @@ public class ReadingListsScreenViewTests : IDisposable
             var chips = wall.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("filterChip") && !b.Classes.Contains("rlAddTag")).ToList();
             Assert.True(wall.HasOverflow);
             Assert.True(wall.HiddenItemCount > 0);
-            Assert.Equal(1, chips.Where(b => b.IsEffectivelyVisible)
-                .Select(b => Math.Round(b.TranslatePoint(new Point(0, 0), wall)!.Value.Y, 1)).Distinct().Count());
+            Assert.Single(chips.Where(b => b.IsEffectivelyVisible)
+                .Select(b => Math.Round(b.TranslatePoint(new Point(0, 0), wall)!.Value.Y, 1)).Distinct());
             Assert.All(chips.Where(b => !b.IsEffectivelyVisible), b => Assert.False(b.IsEffectivelyVisible));
             Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("rlAddTag") && b.IsEffectivelyVisible);
             Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => AutomationProperties.GetAutomationId(b) == "ReadingListTagWallToggle" && b.IsEffectivelyVisible);

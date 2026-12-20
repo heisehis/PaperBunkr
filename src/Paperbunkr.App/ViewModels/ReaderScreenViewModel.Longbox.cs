@@ -11,6 +11,7 @@ using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.Services.Input;
 using Paperbunkr.App.Services.Reader;
+using Paperbunkr.App.Services.Reader.Store;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
 
@@ -372,7 +373,7 @@ public partial class ReaderScreenViewModel : Paperbunkr.App.ContextMenus.IContex
 
     partial void OnNextInOrderTitleChanged(string? value) => OnPropertyChanged(nameof(HasNextInOrder));
 
-    private void RefreshNextInOrder(PaperbunkrDbContext context, int? nextIssueId)
+    private void RefreshNextInOrder(IReaderBookSession session, int? nextIssueId)
     {
         NextInOrderCover = null;
         NextInOrderTitle = null;
@@ -382,17 +383,14 @@ public partial class ReaderScreenViewModel : Paperbunkr.App.ContextMenus.IContex
             return;
         }
 
-        var next = context.Issues.Where(i => i.Id == id)
-            .Select(i => new { i.Id, i.FilePath, i.FileSize, i.Number, i.PageCount, SeriesName = i.Series!.Name })
-            .FirstOrDefault();
-        if (next is null)
+        if (session.NextInOrder(id) is not { } next)
         {
             return;
         }
 
         NextInOrderTitle = $"{next.SeriesName} #{next.Number}";
         NextInOrderDetail = next.PageCount is int pages and > 0 ? $"{pages} pages" : null;
-        NextInOrderCover = CoverImageCache.Get(next.Id, next.FilePath, next.FileSize);
+        NextInOrderCover = next.Cover;
     }
 
     [ObservableProperty]
@@ -427,12 +425,17 @@ public partial class ReaderScreenViewModel : Paperbunkr.App.ContextMenus.IContex
     {
         SeriesName = series.Name;
         IssueRating = issue.Rating is float rating ? (int)rating : 0;
-        LoadedCoverImage = CoverImageCache.Get(issue.Id, issue.FilePath, issue.FileSize);
+        LoadedCoverImage = Store.CoverFor(issue);
     }
 
     [RelayCommand]
     private void Rate(string stars)
     {
+        if (!HasLibrary)
+        {
+            return;
+        }
+
         if (_loadedIssueId is not int issueId || !int.TryParse(stars, out int value))
         {
             return;

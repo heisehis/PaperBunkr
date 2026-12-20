@@ -30,21 +30,23 @@ namespace cYo.Common.Text
 		{
 		}
 
-		int IComparer<string>.Compare(string x, string y)
+#nullable enable
+		int IComparer<string>.Compare(string? x, string? y)
 		{
-			return Compare(x, y, compareMode);
+			return Compare(x!, y!, compareMode);
 		}
 
 		public int Compare(object x, object y)
 		{
-			string text = x as string;
-			string text2 = y as string;
+			string? text = x as string;
+			string? text2 = y as string;
 			if (text != null && text2 != null)
 			{
 				return Compare(text, text2, compareMode);
 			}
 			return Comparer.Default.Compare(x, y);
 		}
+#nullable restore
 
 		public static int Compare(string s1, string s2)
 		{

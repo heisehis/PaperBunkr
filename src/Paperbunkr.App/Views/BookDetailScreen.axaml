@@ -16,6 +16,10 @@
              controls:ContextMenuHost.Provider="{Binding}">
 
     <UserControl.Styles>
+        <Style Selector="Border.bookDetailDropdown">
+            <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        </Style>
         <Style Selector="Button.listRow">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -53,6 +57,20 @@
         <Style Selector="fi|SymbolIcon.synopsisChevron.open">
             <Setter Property="RenderTransform" Value="rotate(180deg)" />
         </Style>
+        <Style Selector="Border.jacketFront">
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Panel.solidBook:pointerover Border.jacketFront">
+            <Setter Property="RenderTransform" Value="translateY(-3px) scale(1.02)" />
+        </Style>
+        <Style Selector="Window.motionReduced Panel.solidBook:pointerover Border.jacketFront">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
         <Style Selector="Border.jacketCover">
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -76,8 +94,12 @@
                         </Button>
 
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="40">
-                            <Panel Grid.Column="0" VerticalAlignment="Top">
-                                <Border Classes="jacketCover" Width="220" Height="330" Background="{Binding CoverBrush}"
+                            <Panel Grid.Column="0" Classes="solidBook" VerticalAlignment="Top" Background="Transparent">
+                                <Border Classes="foreEdge" Width="16" Height="318" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-14,0"
+                                        CornerRadius="{DynamicResource PbRadiusSm}"
+                                        Background="{Binding Source={x:Static entities:BookTheme.Sepia}, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"
+                                        BorderBrush="{DynamicResource PbCoverShadeBrush}" BorderThickness="1,0,4,0" />
+                                <Border Classes="jacketCover jacketFront" Width="220" Height="330" Background="{Binding CoverBrush}"
                                         controls:SharedElement.Key="{Binding JacketFlightKey}" controls:SharedElement.ImageSource="{Binding CoverImage}">
                                     <Panel>
                                         <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
@@ -102,11 +124,16 @@
                                     </Button>
                                 </WrapPanel>
 
-                                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,4,0,0">
+                                <StackPanel Spacing="12" Margin="0,4,0,0">
                                     <controls:StarRating Value="{Binding Rating, Mode=TwoWay}" StarSize="20" VerticalAlignment="Center"
                                                          AutomationProperties.Name="My rating" AutomationProperties.AutomationId="BookDetailRating" />
-                                    <controls:SuggestBox Width="180" Text="{Binding StatusLabel}" Suggestions="{Binding StatusOptions}" IsStrict="True"
-                                                         AutomationProperties.Name="Reading status" AutomationProperties.AutomationId="BookDetailStatus" />
+                                    <WrapPanel>
+                                        <Button Classes="segItem" Classes.on="{Binding IsUnreadStatus}" Content="Unread" Command="{Binding SetReadingStatusCommand}" CommandParameter="Unread" />
+                                        <Button Classes="segItem" Classes.on="{Binding IsWantToReadStatus}" Content="Want to read" Command="{Binding SetReadingStatusCommand}" CommandParameter="Want to read" />
+                                        <Button Classes="segItem" Classes.on="{Binding IsReadingStatus}" Content="Reading" Command="{Binding SetReadingStatusCommand}" CommandParameter="Reading" />
+                                        <Button Classes="segItem" Classes.on="{Binding IsFinishedStatus}" Content="Finished" Command="{Binding SetReadingStatusCommand}" CommandParameter="Finished" />
+                                        <Button Classes="segItem" Classes.on="{Binding IsAbandonedStatus}" Content="Abandoned" Command="{Binding SetReadingStatusCommand}" CommandParameter="Abandoned" />
+                                    </WrapPanel>
                                 </StackPanel>
 
                                 <TextBlock Classes="pbTextBody" Text="{Binding Summary}" Foreground="{DynamicResource PbTextMutedBrush}"
@@ -142,7 +169,7 @@
                                     </Button>
                                     <Popup PlacementTarget="{Binding #MoreButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
                                            IsOpen="{Binding IsMoreMenuOpen, Mode=TwoWay}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-                                        <Border Classes="dropdown" Width="240"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <Border Classes="dropdown bookDetailDropdown" Width="240"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                             <StackPanel Spacing="1">
                                                 <Button Classes="menuRow" Content="Match metadata…" Command="{Binding MenuMatchMetadataCommand}"
                                                         AutomationProperties.AutomationId="BookDetailMatchMetadata" />
@@ -165,7 +192,7 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="32" Margin="0,16,0,0">
                                     <books:ChapterRibbon Grid.Column="0" MaxWidth="520" HorizontalAlignment="Left" Width="520" VerticalAlignment="Bottom"
                                                          Segments="{Binding RibbonSegments}" Caption="{Binding RibbonCaption}"
-                                                         OpenCommand="{Binding OpenRibbonSegmentCommand}" IsVisible="{Binding HasRibbon}" />
+                                                         OpenCommand="{Binding OpenRibbonSegmentCommand}" FlagCommand="{Binding OpenNoteCommand}" IsVisible="{Binding HasRibbon}" />
                                     <StackPanel Grid.Column="1" Spacing="8" IsVisible="{Binding HasSeriesSpines}" VerticalAlignment="Bottom">
                                         <TextBlock Classes="pbTextOverline" Text="{Binding SeriesName, Converter={x:Static views:BookDetailLabels.Upper}}" />
                                         <StackPanel>
@@ -413,6 +440,19 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <Border Classes="card" Padding="16" IsVisible="{Binding ShowStats}">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="pbTextOverline" Text="MINUTES READ, LAST 30 DAYS" />
+                                <ItemsControl ItemsSource="{Binding ReadingDays}" Height="120" AutomationProperties.Name="Minutes read in the last 30 days">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:BookReadingDay">
+                                        <Border Height="{Binding Height}" Margin="2,0" VerticalAlignment="Bottom"
+                                                Background="{DynamicResource PbAccentBrush}" Opacity="{Binding Opacity}"
+                                                ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </StackPanel>
             </StackPanel>

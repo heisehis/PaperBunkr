@@ -58,11 +58,19 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
 
     public ObservableCollection<ContinuitySuggestionRowViewModel> NewContinuitySuggestions { get; } = new();
 
+    public ObservableCollection<ContinuityUniverseLinkSuggestionRowViewModel> ProviderUniverseLinkSuggestions { get; } = new();
+
+    public ObservableCollection<ContinuityUniverseAutoLinkRowViewModel> AutoLinkedUniverses { get; } = new();
+
+    public bool HasAutoLinkedUniverses => AutoLinkedUniverses.Count > 0;
+
     public bool HasNoNewStoryEventCandidates => NewStoryEventCandidates.Count == 0;
 
     public bool HasPossibleDuplicates => PossibleDuplicates.Count > 0;
 
     public bool HasNoNewContinuitySuggestions => NewContinuitySuggestions.Count == 0;
+
+    public bool HasNoProviderUniverseLinkSuggestions => ProviderUniverseLinkSuggestions.Count == 0;
 
     public string PossibleDuplicatesSummary => PossibleDuplicates.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
@@ -70,7 +78,7 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
 
     public bool HasSelectedContinuitySuggestions => SelectedContinuitySuggestionCount > 0;
 
-    public int TotalCount => NewStoryEventCandidates.Count + PossibleDuplicates.Count + NewContinuitySuggestions.Count;
+    public int TotalCount => NewStoryEventCandidates.Count + PossibleDuplicates.Count + NewContinuitySuggestions.Count + ProviderUniverseLinkSuggestions.Count;
 
     public bool IsEmpty => TotalCount == 0;
 
@@ -94,6 +102,8 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasNoNewStoryEventCandidates));
         OnPropertyChanged(nameof(HasPossibleDuplicates));
         OnPropertyChanged(nameof(HasNoNewContinuitySuggestions));
+        OnPropertyChanged(nameof(HasNoProviderUniverseLinkSuggestions));
+        OnPropertyChanged(nameof(HasAutoLinkedUniverses));
         OnPropertyChanged(nameof(PossibleDuplicatesSummary));
         OnPropertyChanged(nameof(SelectedContinuitySuggestionCount));
         OnPropertyChanged(nameof(HasSelectedContinuitySuggestions));
@@ -157,7 +167,8 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNewTab), nameof(IsDuplicatesTab), nameof(IsUniversesTab),
-        nameof(ShowNewSection), nameof(ShowDuplicatesSection), nameof(ShowUniversesSection))]
+        nameof(ShowNewSection), nameof(ShowDuplicatesSection), nameof(ShowUniversesSection),
+        nameof(ShowMetronContinuitySuggestions), nameof(ShowProviderUniverseLinkSuggestions))]
     private string _reviewTab = "new";
 
     public bool IsNewTab => ReviewTab == "new";
@@ -170,13 +181,17 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
 
     public bool ShowDuplicatesSection => IsDuplicatesTab && HasPossibleDuplicates;
 
-    public bool ShowUniversesSection => IsUniversesTab && !HasNoNewContinuitySuggestions;
+    public bool ShowUniversesSection => IsUniversesTab && (!HasNoNewContinuitySuggestions || !HasNoProviderUniverseLinkSuggestions);
+
+    public bool ShowMetronContinuitySuggestions => ShowUniversesSection && !HasNoNewContinuitySuggestions;
+
+    public bool ShowProviderUniverseLinkSuggestions => IsUniversesTab;
 
     public string NewTabLabel => $"New events {NewStoryEventCandidates.Count}";
 
     public string DuplicatesTabLabel => $"Possible duplicates {PossibleDuplicates.Count}";
 
-    public string UniversesTabLabel => $"Shared universes {NewContinuitySuggestions.Count}";
+    public string UniversesTabLabel => $"Shared universes {NewContinuitySuggestions.Count + ProviderUniverseLinkSuggestions.Count}";
 
     [RelayCommand]
     private void ShowReviewTab(string tab) => ReviewTab = tab;
@@ -193,7 +208,10 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         }
         else if (ShowUniversesSection)
         {
-            NewContinuitySuggestions[0].AcceptCommand.Execute(null);
+            if (ProviderUniverseLinkSuggestions.Count > 0)
+                ProviderUniverseLinkSuggestions[0].AcceptCommand.Execute(null);
+            else if (NewContinuitySuggestions.Count > 0)
+                NewContinuitySuggestions[0].AcceptCommand.Execute(null);
         }
     }
 
@@ -209,7 +227,10 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         }
         else if (ShowUniversesSection)
         {
-            NewContinuitySuggestions[0].DismissCommand.Execute(null);
+            if (ProviderUniverseLinkSuggestions.Count > 0)
+                ProviderUniverseLinkSuggestions[0].DismissCommand.Execute(null);
+            else if (NewContinuitySuggestions.Count > 0)
+                NewContinuitySuggestions[0].DismissCommand.Execute(null);
         }
     }
 
@@ -218,6 +239,7 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         foreach (string name in new[]
         {
             nameof(ShowNewSection), nameof(ShowDuplicatesSection), nameof(ShowUniversesSection),
+            nameof(ShowMetronContinuitySuggestions), nameof(ShowProviderUniverseLinkSuggestions),
             nameof(NewTabLabel), nameof(DuplicatesTabLabel), nameof(UniversesTabLabel),
         })
         {
@@ -430,6 +452,211 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
         RaiseCounts();
     }
 
+    public const string MetronNeededMessage = "Add your Metron API token under Preferences → Connections first.";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanLinkVerseDbToMetron))]
+    private bool _isLinkingToMetron;
+
+    public bool CanLinkVerseDbToMetron => !IsLinkingToMetron;
+
+    internal Func<IProviderBridgeSource?>? BridgeSource { get; set; }
+
+    private static IProviderBridgeSource? DefaultBridgeSource()
+    {
+        using var context = PaperbunkrDb.CreateContext();
+        return ComicProviderFactory.Create(context, ComicProvider.Metron, ComicVineRequestPriority.Low) is MetronClient metron
+            ? new MetronBridgeSource(metron)
+            : null;
+    }
+
+    [RelayCommand]
+    private async Task LinkVerseDbToMetronAsync()
+    {
+        if (IsLinkingToMetron) return;
+
+        var source = (BridgeSource ?? DefaultBridgeSource)();
+        if (source is null)
+        {
+            _notify("Metron isn't connected", MetronNeededMessage);
+            return;
+        }
+
+        IsLinkingToMetron = true;
+        using var job = _activity.StartJob(ActivityJobKind.SyncMetadata, "Linking VerseDB comics to Metron", cancellable: true);
+        try
+        {
+            var report = await Task.Run(() => ProviderBridgeBackfill.RunAsync(
+                () => PaperbunkrDb.CreateContext(),
+                source,
+                (done, total) => job.Report($"Checked {done} of {total}…"),
+                job.CancellationToken), job.CancellationToken).ConfigureAwait(true);
+            job.Succeed(report.Summary, itemsProcessed: report.Linked);
+            _notify("VerseDB comics linked", report.Summary);
+            await RefreshAutoLinkedUniversesAsync().ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            job.Fail("Cancelled. Comics already linked stay linked.");
+        }
+        catch (Exception ex)
+        {
+            string message = ex.GetBaseException().Message;
+            job.Fail(message, ex: ex);
+            _notify("Couldn't link VerseDB comics", message);
+        }
+        finally
+        {
+            IsLinkingToMetron = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CheckProviderUniverseLinksAsync()
+    {
+        try
+        {
+            var (found, autoCreated, autoLinks) = await Task.Run(() =>
+            {
+                using var context = PaperbunkrDb.CreateContext();
+                int created = ContinuityUniverseAutoLinker.Run(context).Count;
+                return (ContinuityUniverseLinkSuggestionResolver.GetSuggestions(context), created, LoadAutoLinkInfo(context));
+            });
+            ProviderUniverseLinkSuggestions.Clear();
+            StageProviderUniverseLinkSuggestions(found);
+            StageAutoLinkedUniverses(autoLinks);
+            string linked = autoCreated == 0 ? string.Empty : $" {autoCreated} universe link{(autoCreated == 1 ? " was" : "s were")} made automatically.";
+            _notify("Universe links checked", $"Found {found.Count} provider universe link suggestion{(found.Count == 1 ? "" : "s")} from matched issues.{linked}");
+        }
+        catch (Exception ex)
+        {
+            _notify("Couldn't check universe links", ex.Message);
+        }
+    }
+
+    public async Task RefreshAutoLinkedUniversesAsync()
+    {
+        try
+        {
+            var infos = await Task.Run(() =>
+            {
+                using var context = PaperbunkrDb.CreateContext();
+                return LoadAutoLinkInfo(context);
+            }).ConfigureAwait(true);
+            StageAutoLinkedUniverses(infos);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            _notify("Couldn't load automatic universe links", ex.Message);
+        }
+    }
+
+    private static IReadOnlyList<ContinuityUniverseAutoLinkInfo> LoadAutoLinkInfo(PaperbunkrDbContext context)
+    {
+        var links = ContinuityUniverseAutoLinker.List(context);
+        string NameOf(ComicProvider provider, string id) =>
+            context.IssueUniverseEvidence.AsNoTracking()
+                .Where(e => e.Provider == provider && e.ExternalUniverseId == id)
+                .Select(e => e.Name)
+                .FirstOrDefault() ?? $"Universe {id}";
+        return links.Select(link => new ContinuityUniverseAutoLinkInfo(
+            link.Id, link.ContinuityId,
+            link.MetronUniverseId, NameOf(ComicProvider.Metron, link.MetronUniverseId),
+            link.VerseDbUniverseId, NameOf(ComicProvider.VerseDB, link.VerseDbUniverseId),
+            link.IssueCount, link.NeedsReview)).ToList();
+    }
+
+    internal void StageAutoLinkedUniverses(IEnumerable<ContinuityUniverseAutoLinkInfo> infos)
+    {
+        AutoLinkedUniverses.Clear();
+        foreach (var info in infos)
+        {
+            AutoLinkedUniverses.Add(new ContinuityUniverseAutoLinkRowViewModel(info, UndoAutoLinkedUniverse, row => _openContinuity(row.Info.ContinuityId)));
+        }
+        RaiseCounts();
+    }
+
+    private void UndoAutoLinkedUniverse(ContinuityUniverseAutoLinkRowViewModel row)
+    {
+        try
+        {
+            using var context = PaperbunkrDb.CreateContext();
+            using var transaction = context.Database.BeginTransaction();
+            ContinuityUniverseAutoLinker.Undo(context, row.Info.Id);
+            transaction.Commit();
+        }
+        catch (Exception ex)
+        {
+            _notify("Couldn't undo the universe link", ex.Message);
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            AutoLinkedUniverses.Remove(row);
+            RaiseCounts();
+            _notify("Universe link undone", $"Metron #{row.Info.MetronUniverseId} and VerseDB #{row.Info.VerseDbUniverseId} are no longer linked, and the pair will not be suggested again.");
+        });
+    }
+
+    internal void StageProviderUniverseLinkSuggestions(IEnumerable<ContinuityUniverseLinkSuggestion> suggestions)
+    {
+        foreach (var suggestion in suggestions)
+        {
+            if (ProviderUniverseLinkSuggestions.Any(row =>
+                row.Suggestion.MetronUniverseId == suggestion.MetronUniverseId
+                && row.Suggestion.VerseDbUniverseId == suggestion.VerseDbUniverseId)) continue;
+            ProviderUniverseLinkSuggestions.Add(new ContinuityUniverseLinkSuggestionRowViewModel(
+                suggestion, AcceptProviderUniverseLinkSuggestion, DismissProviderUniverseLinkSuggestion));
+        }
+        RaiseCounts();
+    }
+
+    private void AcceptProviderUniverseLinkSuggestion(ContinuityUniverseLinkSuggestionRowViewModel row)
+    {
+        int continuityId;
+        try
+        {
+            using var context = PaperbunkrDb.CreateContext();
+            using var transaction = context.Database.BeginTransaction();
+            continuityId = ContinuityUniverseLinkSuggestionResolver.Accept(context, row.Suggestion);
+            transaction.Commit();
+        }
+        catch (Exception ex)
+        {
+            _notify("Couldn't link provider universes", ex.Message);
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            ProviderUniverseLinkSuggestions.Remove(row);
+            RaiseCounts();
+            _notify("Provider universes linked", $"Linked Metron #{row.Suggestion.MetronUniverseId} with VerseDB #{row.Suggestion.VerseDbUniverseId}.");
+            _openContinuity(continuityId);
+        });
+    }
+
+    private void DismissProviderUniverseLinkSuggestion(ContinuityUniverseLinkSuggestionRowViewModel row)
+    {
+        try
+        {
+            using var context = PaperbunkrDb.CreateContext();
+            ContinuityUniverseLinkSuggestionResolver.Dismiss(context, row.Suggestion.MetronUniverseId, row.Suggestion.VerseDbUniverseId);
+        }
+        catch (Exception ex)
+        {
+            _notify("Couldn't dismiss universe suggestion", ex.Message);
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            ProviderUniverseLinkSuggestions.Remove(row);
+            RaiseCounts();
+        });
+    }
+
     [RelayCommand]
     private void CancelMetronCheck() => _metronScanCancellation?.Cancel();
 
@@ -619,32 +846,51 @@ public partial class SuggestionsChecksViewModel : ViewModelBase
 
     private static int AcceptContinuitySuggestionInContext(PaperbunkrDbContext context, ContinuitySuggestion suggestion)
     {
-        Continuity? continuity = suggestion.MetronUniverseId is int metronId
-            ? context.Continuities.FirstOrDefault(c => c.MetronId == metronId.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            : null;
-        continuity ??= context.Continuities.AsEnumerable()
-            .FirstOrDefault(c => string.Equals(c.Name, suggestion.UniverseLabel, StringComparison.OrdinalIgnoreCase));
-        if (continuity is null) continuity = ContinuityResolver.GetOrCreate(context, suggestion.UniverseLabel);
         if (suggestion.MetronUniverseId is int id)
         {
             string providerId = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (!string.IsNullOrWhiteSpace(continuity.MetronId) && continuity.MetronId != providerId)
-                throw new InvalidOperationException($"A continuity named '{continuity.Name}' is already linked to a different Metron universe.");
-            continuity.MetronId ??= providerId;
+            int? linkedContinuityId = ContinuityProviderIdentity.FindContinuityId(context, ComicProvider.Metron, providerId);
+            if (linkedContinuityId is null && (context.Continuities.Any(c => c.MetronId == providerId)
+                || context.ComicMetadataExternalIds.Any(e => e.EntityKind == ComicMetadataEntityKind.Continuity
+                    && e.Provider == ComicProvider.Metron && e.ExternalId == providerId)))
+                throw new InvalidOperationException($"Metron universe #{providerId} appears on conflicting continuity records and needs review.");
+            var continuity = linkedContinuityId is int existingId
+                ? context.Continuities.Single(c => c.Id == existingId)
+                : new Continuity
+                {
+                    Name = suggestion.UniverseLabel,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                };
+            if (continuity.Id == 0)
+            {
+                context.Continuities.Add(continuity);
+                context.SaveChanges();
+            }
+            if (!ContinuityProviderIdentity.TryAttach(context, continuity, ComicProvider.Metron, providerId))
+                throw new InvalidOperationException($"Metron universe #{providerId} is already linked to a different continuity.");
             continuity.Designation ??= suggestion.MetronDesignation;
             continuity.Publisher ??= suggestion.MetronPublisher;
+            context.SaveChanges();
+            ContinuityResolver.AddSeriesToContinuity(context, suggestion.Series.Id, continuity.Id);
+            context.SaveChanges();
+            return continuity.Id;
         }
-        else
+
+        Continuity? nonMetronContinuity = context.Continuities.AsEnumerable()
+            .FirstOrDefault(c => string.Equals(c.Name, suggestion.UniverseLabel, StringComparison.OrdinalIgnoreCase));
+        nonMetronContinuity ??= ContinuityResolver.GetOrCreate(context, suggestion.UniverseLabel);
+        if (suggestion.MetronUniverseId is null)
         {
-            continuity.WikidataId ??= suggestion.WikidataQid;
-            continuity.FandomKey ??= suggestion.FandomKey;
-            continuity.Description ??= suggestion.UniverseDescription;
+            nonMetronContinuity.WikidataId ??= suggestion.WikidataQid;
+            nonMetronContinuity.FandomKey ??= suggestion.FandomKey;
+            nonMetronContinuity.Description ??= suggestion.UniverseDescription;
         }
         context.SaveChanges();
-        ContinuityResolver.AddSeriesToContinuity(context, suggestion.Series.Id, continuity.Id);
-        if (suggestion.MetronUniverseId is null) continuity.Publisher ??= ContinuityResolver.InferPublisher(context, continuity.Id);
+        ContinuityResolver.AddSeriesToContinuity(context, suggestion.Series.Id, nonMetronContinuity.Id);
+        nonMetronContinuity.Publisher ??= ContinuityResolver.InferPublisher(context, nonMetronContinuity.Id);
         context.SaveChanges();
-        return continuity.Id;
+        return nonMetronContinuity.Id;
     }
 
     private static void DismissContinuitySuggestionInContext(PaperbunkrDbContext context, ContinuitySuggestion suggestion)

@@ -52,6 +52,7 @@ public partial class BooksScreen : UserControl
 
             [InputActionIds.Refresh] = () => DataContext is BooksScreenViewModel vm && ScreenInput.Deferred(vm.LoadFromDatabase),
             [InputActionIds.BooksSelectAll] = () => DataContext is BooksScreenViewModel vm && ScreenInput.Deferred(() => vm.SelectAllVisibleCommand.Execute(null)),
+            [InputActionIds.BooksTogglePreview] = () => DataContext is BooksScreenViewModel vm && ScreenInput.Deferred(() => vm.ToggleBookPreviewCommand.Execute(null)),
             [InputActionIds.BooksEditSelection] = () => DataContext is BooksScreenViewModel { HasSelection: true } vm && ScreenInput.Deferred(() => vm.EditSelectionCommand.Execute(null)),
             [InputActionIds.BooksDeleteSelection] = () => DataContext is BooksScreenViewModel { HasSelection: true } vm && ScreenInput.Deferred(() => vm.DeleteSelectionCommand.Execute(null)),
         });
@@ -83,6 +84,7 @@ public partial class BooksScreen : UserControl
         ContentGrid.AddHandler(KeyDownEvent, OnContentKeyDownForBackspace, RoutingStrategies.Tunnel);
 
         ContentScroller.ScrollChanged += (_, _) => UpdatePinnedGroupHeader();
+        ContentScroller.SizeChanged += (_, _) => ApplyWidthClasses(Bounds.Width);
         SizeChanged += (_, e) => ApplyWidthClasses(e.NewSize.Width);
     }
 
@@ -93,7 +95,8 @@ public partial class BooksScreen : UserControl
     private void ApplyWidthClasses(double width)
     {
         Classes.Set("narrow", width < NarrowWidth);
-        Classes.Set("compact", width < CompactWidth);
+        double contentWidth = ContentScroller.Bounds.Width > 0 ? ContentScroller.Bounds.Width : width;
+        Classes.Set("compact", contentWidth < CompactWidth);
     }
 
     private const double PinnedGroupHeaderHandOff = 44;
@@ -179,7 +182,7 @@ public partial class BooksScreen : UserControl
 
     private System.Collections.Generic.IEnumerable<ItemsControl> CardLists() =>
         this.GetVisualDescendants().OfType<ItemsControl>()
-            .Where(l => l.IsEffectivelyVisible && l.ItemCount > 0 && l.Items[0] is BookCardSample && !ReferenceEquals(l, NightstandList));
+            .Where(l => l.IsEffectivelyVisible && l.ItemCount > 0 && l.Items[0] is BookCardSample && !ReferenceEquals(l, NightstandList) && !l.Classes.Contains("fan"));
 
     private ItemsControl? ActiveCardList() => CardLists().FirstOrDefault();
 

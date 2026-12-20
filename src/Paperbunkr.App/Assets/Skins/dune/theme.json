@@ -3,6 +3,11 @@
   "id": "paperbunkr.dune",
   "name": "Dune",
   "base": {
+    "icons": {
+      "navigation.library": "symbol:Layer",
+      "navigation.insights": "symbol:DataTrending",
+      "navigation.reading": "symbol:TextBulletList"
+    },
     "metrics": {
       "radius": 8,
       "radiusSm": 6,
@@ -42,6 +47,9 @@
       },
       "progress": {
         "form": "thick"
+      },
+      "splash": {
+        "effect": "dune-heat"
       }
     }
   },

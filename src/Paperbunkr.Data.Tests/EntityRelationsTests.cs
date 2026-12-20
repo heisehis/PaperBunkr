@@ -131,7 +131,7 @@ public class EntityRelationsTests : IDisposable
         var writing = EntityPageResolver.Build(_context, ComicMetadataEntityKind.Creator, byrne, role: "Writer");
 
         Assert.Equal("Alpha Flight", Assert.Single(writing.Series).Name);
-        Assert.Equal(new[] { ("Penciller", 2), ("Writer", 1) }, writing.Roles.Select(r => (r.Role, r.Count)));
+        Assert.Equal(new[] { ("Penciller", 2), ("Writer", 1) }, writing.Roles.Select(r => (r.Role!, r.Count)));
     }
 
     [Fact]

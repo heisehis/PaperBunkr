@@ -3,6 +3,11 @@
   "id": "paperbunkr.golden_age",
   "name": "Golden Age",
   "base": {
+    "icons": {
+      "navigation.insights": "symbol:DataPie",
+      "navigation.smart": "symbol:Wand",
+      "navigation.preferences": "symbol:Options"
+    },
     "metrics": {
       "radius": 3,
       "radiusSm": 3,
@@ -42,6 +47,9 @@
       },
       "progress": {
         "form": "segmented"
+      },
+      "splash": {
+        "effect": "golden-sunburst"
       }
     }
   },

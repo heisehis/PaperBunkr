@@ -5,6 +5,8 @@
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:books="using:Paperbunkr.App.Controls.Books"
              xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:entities="using:Paperbunkr.Data.Entities"
+             xmlns:views="using:Paperbunkr.App.Views"
              x:Class="Paperbunkr.App.Controls.Books.BookCoverCard"
              x:DataType="models:BookCardSample"
              VerticalAlignment="Top" HorizontalAlignment="Left">
@@ -69,12 +71,33 @@
             <Setter Property="Margin" Value="8" />
         </Style>
 
+        <Style Selector="Border.bookPage">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource PbMotionHoverFade}" Easing="{StaticResource PbMotionEase}" /></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.card:pointerover Border.bookPage">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Window.motionReduced Button.card:pointerover Border.bookPage">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
         <Style Selector="Border.ghostArt">
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource PbTextFaintBrush}" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
             <Setter Property="Margin" Value="4,8,4,4" />
             <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="Button.bookPreview, Button.bookRead">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style Selector="UserControl:pointerover Button.bookPreview, UserControl:pointerover Button.bookRead, UserControl:focus-within Button.bookRead">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
         </Style>
     </UserControl.Styles>
 
@@ -84,6 +107,14 @@
                 Command="{Binding $parent[books:BookCoverCard].ClickCommand}" CommandParameter="{Binding}"
                 AutomationProperties.AutomationId="BookCard" AutomationProperties.Name="{Binding Title}">
             <StackPanel Spacing="4">
+                <Panel>
+                <Border Classes="bookPage" IsVisible="{Binding HasTeaser}" CornerRadius="{DynamicResource PbRadiusSm}" Margin="8,12,4,8"
+                        Width="{Binding $parent[books:BookCoverCard].CoverWidth}" Height="{Binding $parent[books:BookCoverCard].CoverHeight}"
+                        Background="{Binding Source={x:Static entities:BookTheme.Sepia}, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}">
+                    <TextBlock Margin="12,12,8,12" FontSize="10" LineHeight="14" TextWrapping="Wrap" TextTrimming="WordEllipsis" MaxLines="11"
+                               FontFamily="{DynamicResource PbBookTitleFontFamily}" Text="{Binding Teaser}"
+                               Foreground="{Binding Source={x:Static entities:BookTheme.Sepia}, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" />
+                </Border>
                 <Border x:Name="Art" Classes="bookArt" Background="{Binding CoverBrush}"
                         Width="{Binding $parent[books:BookCoverCard].CoverWidth}" Height="{Binding $parent[books:BookCoverCard].CoverHeight}"
                         controls:SharedElement.Key="{Binding BookId, StringFormat='book-cover:{0}'}"
@@ -118,6 +149,7 @@
                                   Command="{Binding $parent[books:BookCoverCard].SelectCommand}" CommandParameter="{Binding}" />
                     </Grid>
                 </Border>
+                </Panel>
 
                 <StackPanel Spacing="0" Margin="4,4,4,0" IsVisible="{Binding $parent[books:BookCoverCard].ShowCaptions}"
                             Width="{Binding $parent[books:BookCoverCard].CoverWidth}" HorizontalAlignment="Left">
@@ -130,6 +162,27 @@
                 </StackPanel>
             </StackPanel>
         </Button>
+
+        <Button Classes="iconButton bookPreview" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,8,0" Focusable="False"
+                Command="{Binding $parent[books:BookCoverCard].PreviewCommand}" CommandParameter="{Binding}"
+                AutomationProperties.Name="Show book details panel" ToolTip.Tip="Show details panel">
+            <Button.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!IsGhost" />
+                <Binding Path="$parent[books:BookCoverCard].PreviewCommand" Converter="{x:Static conv:ObjectConverters.IsNotNull}" />
+            </MultiBinding></Button.IsVisible>
+            <fi:SymbolIcon Symbol="Info" />
+        </Button>
+
+        <Grid Width="{Binding $parent[books:BookCoverCard].CoverWidth}" Height="{Binding $parent[books:BookCoverCard].CoverHeight}"
+              VerticalAlignment="Top" Margin="4,8,4,4">
+            <Grid.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!IsGhost" />
+                <Binding Path="$parent[books:BookCoverCard].ReadCommand" Converter="{x:Static conv:ObjectConverters.IsNotNull}" />
+            </MultiBinding></Grid.IsVisible>
+            <Button Classes="primary sm bookRead" Content="Read" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="8"
+                    Focusable="False" Command="{Binding $parent[books:BookCoverCard].ReadCommand}" CommandParameter="{Binding}"
+                    AutomationProperties.Name="Read this book" />
+        </Grid>
 
         <Border Classes="ghostArt" IsVisible="{Binding IsGhost}" IsHitTestVisible="False" Focusable="False"
                 Width="{Binding $parent[books:BookCoverCard].CoverWidth}" Height="{Binding $parent[books:BookCoverCard].CoverHeight}"

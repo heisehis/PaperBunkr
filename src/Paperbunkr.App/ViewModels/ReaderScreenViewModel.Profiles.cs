@@ -9,6 +9,7 @@ using Paperbunkr.App.Services;
 using Paperbunkr.App.Services.Reader;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
+using Paperbunkr.App.Services.Reader.Store;
 
 namespace Paperbunkr.App.ViewModels;
 
@@ -59,6 +60,11 @@ public partial class ReaderScreenViewModel
 
     public void RefreshProfiles()
     {
+        if (!HasProfiles)
+        {
+            return;
+        }
+
         int activeId = _profile?.Row?.Id ?? ReaderProfileSelector.StandardSessionId;
         Profiles.Clear();
         Profiles.Add(new ReaderProfileRow(ReaderProfileSelector.StandardSessionId, "Standard", isBuiltIn: true, SelectProfile));
@@ -108,16 +114,13 @@ public partial class ReaderScreenViewModel
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Find(issueId);
-        var series = context.Series.Find(seriesId);
+        var (_, issue, series, profile) = Store.ReadDisplay(issueId, seriesId, _sessionProfileId);
         if (issue is null || series is null)
         {
             return;
         }
 
-        var settings = context.GetOrCreateAppSettings();
-        _profile = ReaderProfileSelector.Resolve(context, series, settings, _sessionProfileId);
+        _profile = profile;
         var effective = _profile.Effective;
 
         _autoHideChromeEnabled = ApplyVisitOverrides(effective).ReaderAutoHideChrome;
@@ -159,6 +162,11 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void NextProfile()
     {
+        if (!HasProfiles)
+        {
+            return;
+        }
+
         var rows = new List<(int Id, string Name)> { (ReaderProfileSelector.StandardSessionId, "Standard") };
         rows.AddRange(_profileService.List(WorkspaceScreen.Reader).Select(r => (r.Id, r.Name)));
         int currentId = _sessionProfileId ?? _profile?.Row?.Id ?? ReaderProfileSelector.StandardSessionId;
@@ -204,7 +212,13 @@ public partial class ReaderScreenViewModel
     }
 
     [RelayCommand]
-    private void SaveCurrentAsProfile() => PromptForName(null, SaveCurrentAsProfileNamed);
+    private void SaveCurrentAsProfile()
+    {
+        if (HasProfiles)
+        {
+            PromptForName(null, SaveCurrentAsProfileNamed);
+        }
+    }
 
     internal void SaveCurrentAsProfileNamed(string name)
     {
@@ -253,14 +267,11 @@ public partial class ReaderScreenViewModel
         }
 
         int? profileId = _profile?.Row?.Id;
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        if (context.Series.Find(seriesId) is not { } series)
+        if (!Store.UpdateSeries(seriesId, s => s.ReaderProfileId = profileId) || Store.FindSeries(seriesId) is not { } series)
         {
             return;
         }
 
-        series.ReaderProfileId = profileId;
-        context.SaveChanges();
         _seriesProfileId = profileId;
         OnPropertyChanged(nameof(HasSeriesProfile));
         ToastRequested?.Invoke(new ToastRequest(profileId is null ? $"“{series.Name}” uses your standard settings" : $"“{series.Name}” opens with {ActiveProfileName}"));
@@ -274,12 +285,7 @@ public partial class ReaderScreenViewModel
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        if (context.Series.Find(seriesId) is { } series)
-        {
-            series.ReaderProfileId = null;
-            context.SaveChanges();
-        }
+        Store.UpdateSeries(seriesId, series => series.ReaderProfileId = null);
 
         _seriesProfileId = null;
         OnPropertyChanged(nameof(HasSeriesProfile));
@@ -288,10 +294,13 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void UseProfileAsDefault()
     {
+        if (!HasProfiles)
+        {
+            return;
+        }
+
         int? profileId = _profile?.Row?.Id;
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        context.GetOrCreateAppSettings().DefaultReaderProfileId = profileId;
-        context.SaveChanges();
+        Store.UpdateSettings(settings => settings.DefaultReaderProfileId = profileId);
         ToastRequested?.Invoke(new ToastRequest(profileId is null ? "Your standard settings are the default" : $"{ActiveProfileName} is now your default profile"));
     }
 }

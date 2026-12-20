@@ -109,9 +109,10 @@ public partial class ReadingListPropertiesScreenViewModel : ViewModelBase
         ListCoverCandidates.Clear();
         var itemIssueIds = context.ReadingListItems
             .Where(ri => ri.ReadingListId == readingListId)
+            .OrderBy(ri => ri.SortOrder)
             .Select(ri => ri.IssueId)
             .ToList();
-        foreach (int issueId in itemIssueIds)
+        foreach (var (issueId, position) in itemIssueIds.Select((id, index) => (id, index + 1)))
         {
             if (CoverThumbnailService.GetEffectiveCoverPath(issueId) is null)
             {
@@ -124,11 +125,23 @@ public partial class ReadingListPropertiesScreenViewModel : ViewModelBase
                 continue;
             }
 
-            ListCoverCandidates.Add(new CoverPickerCandidate(issueId, $"{issue.Series?.Name ?? "Unknown"} #{issue.EffectiveNumber()}"));
+            ListCoverCandidates.Add(new CoverPickerCandidate(issueId, $"{issue.Series?.Name ?? "Unknown"} #{issue.EffectiveNumber()}") { Number = position });
         }
 
         OnPropertyChanged(nameof(HasListCoverCandidates));
         _removedTags.Clear();
+        if (CoverPreview is null && ListCoverCandidates.Count > 0 && CoverThumbnailService.GetEffectiveCoverPath(ListCoverCandidates[0].IssueId) is { } first)
+        {
+            try
+            {
+                CoverPreview = new Bitmap(first);
+                MarkCurrentCover(ListCoverCandidates[0].IssueId);
+            }
+            catch (Exception)
+            {
+                CoverPreview = null;
+            }
+        }
     }
 
     [RelayCommand]
@@ -166,6 +179,20 @@ public partial class ReadingListPropertiesScreenViewModel : ViewModelBase
     public bool IsTypeChronological => TypeText == nameof(ReadingListType.Chronological);
     public bool IsTypeOther => !(IsTypeUser || IsTypeCommunity || IsTypeEvent || IsTypeChronological);
 
+    public string OtherTypeText
+    {
+        get => IsTypeOther ? TypeText : string.Empty;
+        set
+        {
+            if (!string.IsNullOrEmpty(value) && Enum.IsDefined(typeof(ReadingListType), value))
+            {
+                TypeText = value;
+            }
+        }
+    }
+
+    public static string[] OtherTypeOptions { get; } = new[] { nameof(ReadingListType.Official), nameof(ReadingListType.PublicationOrder), nameof(ReadingListType.Recommended) };
+
     partial void OnTypeTextChanged(string value)
     {
         OnPropertyChanged(nameof(IsTypeUser));
@@ -173,6 +200,7 @@ public partial class ReadingListPropertiesScreenViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsTypeEvent));
         OnPropertyChanged(nameof(IsTypeChronological));
         OnPropertyChanged(nameof(IsTypeOther));
+        OnPropertyChanged(nameof(OtherTypeText));
     }
 
     private readonly HashSet<string> _removedTags = new(StringComparer.OrdinalIgnoreCase);

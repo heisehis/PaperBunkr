@@ -6,6 +6,7 @@ namespace Paperbunkr.App.ViewModels;
 
 public partial class BookReaderScreenViewModel
 {
+    public string SelectedText => _selectedText;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotesAll), nameof(IsNotesHighlights), nameof(IsNotesBookmarks), nameof(ShowNoteHighlights), nameof(ShowNoteBookmarks))]
     private BookNoteKindFilter _notesFilter = BookNoteKindFilter.All;

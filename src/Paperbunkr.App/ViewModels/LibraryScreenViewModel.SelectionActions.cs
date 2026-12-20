@@ -35,6 +35,34 @@ public partial class LibraryScreenViewModel
 
     public IReadOnlyList<LibraryBarItem> BarTrailingItems { get; private set; } = Array.Empty<LibraryBarItem>();
 
+    public IReadOnlyList<LibraryBarItem> BarPillItems { get; private set; } = Array.Empty<LibraryBarItem>();
+
+    internal IReadOnlyList<Paperbunkr.App.ContextMenus.ContextMenuEntry> BarOverflowEntries { get; private set; } =
+        Array.Empty<Paperbunkr.App.ContextMenus.ContextMenuEntry>();
+
+    private void BuildPill(IReadOnlyList<LibraryBarItem> items)
+    {
+        BarOverflowEntries = Paperbunkr.App.ContextMenus.ContextMenuEntry.Compact(items
+            .Where(i => i.IsSeparator || !i.IsPrimary)
+            .Select(i => i.Entry ?? Paperbunkr.App.ContextMenus.ContextMenuEntry.Separator)
+            .ToList()).ToList();
+        var pill = items.Where(i => !i.IsSeparator && i.IsPrimary).ToList();
+        if (BarOverflowEntries.Count > 0)
+        {
+            var more = new Paperbunkr.App.ContextMenus.ContextMenuEntry
+            {
+                Header = "More actions",
+                Icon = FluentIcons.Common.Symbol.MoreHorizontal,
+                Children = BarOverflowEntries,
+            };
+            int close = pill.FindIndex(i => i.ActionId == "clear-selection");
+            pill.Insert(close < 0 ? pill.Count : close, new LibraryBarItem(more, false, false, LibraryBarItem.MoreId));
+        }
+
+        BarPillItems = pill;
+        OnPropertyChanged(nameof(BarPillItems));
+    }
+
     public string SelectionCountLabel => HasMemberSelection
         ? $"{MemberSelectionCount} selected"
         : HasSelection
@@ -62,6 +90,7 @@ public partial class LibraryScreenViewModel
         BarTrailingItems = items.Where(i => i.IsTrailing && !i.IsSeparator).ToList();
         OnPropertyChanged(nameof(BarLeadingItems));
         OnPropertyChanged(nameof(BarTrailingItems));
+        BuildPill(items.ToList());
         OnPropertyChanged(nameof(SelectionCountLabel));
     }
 

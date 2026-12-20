@@ -53,7 +53,7 @@ public class SpineTileRenderTests
             if (Environment.GetEnvironmentVariable("PB_SPINE_PNG") is { Length: > 0 } dir)
             {
                 Directory.CreateDirectory(dir);
-                frame.Save(Path.Combine(dir, name + ".png"));
+                frame.Save(Path.Combine(dir, name + ".png"), PngBitmapEncoderOptions.Default);
             }
 
             return frame;

@@ -42,6 +42,8 @@ public partial class BookDetailScreenViewModel
 
     public ObservableCollection<BookStatTile> StatTiles { get; } = new();
 
+    public ObservableCollection<BookReadingDay> ReadingDays { get; } = new();
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowStats))]
     private bool _hasStats;
@@ -212,6 +214,21 @@ public partial class BookDetailScreenViewModel
                 .ToList();
         }
 
+        ReadingDays.Clear();
+        DateTime today = DateTime.Today;
+        var secondsByDate = events.Where(e => e.Kind == ReadingEventKind.Opened && e.ActiveSeconds > 0)
+            .GroupBy(e => e.TimestampUtc.ToLocalTime().Date)
+            .ToDictionary(group => group.Key, group => group.Sum(e => (long)(e.ActiveSeconds ?? 0)));
+        long maxSeconds = secondsByDate.Where(entry => entry.Key >= today.AddDays(-29) && entry.Key <= today)
+            .Select(entry => entry.Value).DefaultIfEmpty(0).Max();
+        for (int offset = 29; offset >= 0; offset--)
+        {
+            DateTime date = today.AddDays(-offset);
+            long seconds = secondsByDate.GetValueOrDefault(date);
+            double height = maxSeconds > 0 && seconds > 0 ? Math.Max(4, 120d * seconds / maxSeconds) : 2;
+            ReadingDays.Add(new BookReadingDay(height, seconds > 0, $"{date:MMM d}: {Math.Round(seconds / 60d):N0} minutes"));
+        }
+
         var stats = BookReadingStatsResolver.Compute(events, book.CharacterCount, BookProgress.Compute(book), book.Status == BookReadingStatus.Finished);
         _timeLeft = stats.TimeLeft;
         if (stats.HasAny)
@@ -260,4 +277,9 @@ public partial class BookDetailScreenViewModel
         int rest = minutes % 60;
         return rest == 0 ? $"{hours}h" : $"{hours}h {rest}m";
     }
+}
+
+public sealed record BookReadingDay(double Height, bool HasReading, string Label)
+{
+    public double Opacity => HasReading ? 1 : 0.2;
 }

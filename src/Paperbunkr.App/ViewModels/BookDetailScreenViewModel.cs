@@ -191,6 +191,11 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
 
     partial void OnStatusLabelChanged(string value)
     {
+        OnPropertyChanged(nameof(IsUnreadStatus));
+        OnPropertyChanged(nameof(IsWantToReadStatus));
+        OnPropertyChanged(nameof(IsReadingStatus));
+        OnPropertyChanged(nameof(IsFinishedStatus));
+        OnPropertyChanged(nameof(IsAbandonedStatus));
         if (_fillingMetadata || IsSeriesMode || !BookStatusLabels.TryParse(value, out var status))
         {
             return;
@@ -203,6 +208,21 @@ public partial class BookDetailScreenViewModel : ViewModelBase, IDetailHeaderSou
     }
 
     public IReadOnlyList<string> StatusOptions => BookStatusLabels.All;
+
+    public bool IsUnreadStatus => StatusLabel == "Unread";
+    public bool IsWantToReadStatus => StatusLabel == "Want to read";
+    public bool IsReadingStatus => StatusLabel == "Reading";
+    public bool IsFinishedStatus => StatusLabel == "Finished";
+    public bool IsAbandonedStatus => StatusLabel == "Abandoned";
+
+    [RelayCommand]
+    private void SetReadingStatus(string status)
+    {
+        if (BookStatusLabels.TryParse(status, out _))
+        {
+            StatusLabel = status;
+        }
+    }
 
     [ObservableProperty]
     private string _infoLine = string.Empty;

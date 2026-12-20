@@ -1,8 +1,8 @@
 # VerseDB Integration Design
 
 **Date:** 2026-12-16  
-**Status:** Approved design; implementation plan not yet written  
-**Scope decision:** One VerseDB integration delivered in reviewable slices: shared client and credentials, series and issue lookup, character profiles, story arcs, and reading lists.
+**Status:** Approved design and implementation plan
+**Scope decision:** One VerseDB integration delivered in reviewable slices: shared client and credentials, series and issue lookup, interactive scraping, character profiles, story arcs, and reading lists.
 
 ## Goal
 
@@ -14,7 +14,7 @@ All actions remain user initiated. Users choose candidate records and review pro
 
 - `IMetadataProvider`, `MetadataLinkResolver`, and the AniList Details-tab UI provide the existing series-level search/link pattern.
 - `CredentialStore` encrypts provider credentials in the database. Existing provider settings live under Preferences → Connections.
-- `Issue.Upc` already exists. `Issue` has no ISBN property; ISBN lookup requires adding one if Paperbunkr is to retain the identifier.
+- `Issue.Upc` and `Issue.ISBN` already exist. The editor did not expose those values; the integration adds lookup and persistence to the editor using the existing properties.
 - `IssuePropertiesScreenViewModel` is the existing issue-edit workflow. Issue data can be reviewed and applied there.
 - `ComicMetadataExternalId` links external IDs to characters, teams, creators, publishers, issues, series, and locations. Its `ComicProvider` enum currently has ComicVine and Metron only.
 - Character profiles currently store name, description, aliases, and image. `EntityFact` and `EntityFactKind` provide a structured fact store, including existing Power facts. `EntityProfileCompletion` reads linked Metron/ComicVine identities and protects manually edited values.
@@ -66,11 +66,19 @@ Add nullable series fields for `Medium`, `Format`, and `PublicationType` with an
 
 ### Issue lookup and ISBN
 
-Add an ISBN field to `Issue` and its editor, with an additive EF migration. In the issue editor, a user can look up that issue using its UPC or ISBN. UPC lookup may return no match, one match, or several matches; ISBN lookup supports collected editions. Present candidate details including series, issue number/name, variant when available, cover, date, and relevant identifiers.
+Expose the existing ISBN property in the issue editor, with no duplicate schema field or ISBN migration. A user can look up an issue using its UPC or ISBN. UPC lookup may return no match, one match, or several matches; ISBN lookup supports collected editions. Present candidate details including series, issue number/name, variant when available, cover, date, and relevant identifiers.
 
 After a candidate is selected, show a field-by-field change review. Apply only fields the user accepts. Keep fields not selected unchanged; preserve source attribution/provenance with the issue metadata according to existing metadata edit history conventions. The flow enriches the selected local issue and never creates a new issue or changes its series association.
 
 Map compatible issue properties including title, number, UPC, ISBN, dates, publisher, summary/solicitation, page count, and credits. Keep price and any other field that has no compatible local property visible in the review as reference-only; do not add unrelated issue schema solely to retain every VerseDB response field. Link the selected VerseDB issue using `ComicMetadataExternalId` and the VerseDB `ComicProvider` value. Do not force variant-specific data into the base issue record without an explicit variant model decision. The implementation plan must inventory each candidate mapping against the current `Issue` entity before coding.
+
+### Interactive scraper matching
+
+The source is selectable as the default under Preferences → Organize & Scrape → Source and persists through the existing `ScrapeSettings.DefaultProvider` setting. This default chooses the existing scraper for user-started work; it does not opt VerseDB into automatic new-file scraping or change field-level secondary-source lookup behavior.
+
+Add VerseDB as a source in the existing interactive scraper match dialog used by Metron and ComicVine. Search by the local issue's series name, rank candidate series using the available title, publisher, start-year, and issue-count facts, then load the selected series' paginated issues into the existing issue preview and confirmation flow. Use the user's stored VerseDB issue identity when available; otherwise try UPC or ISBN lookup when the local issue has those values. Barcode lookup ambiguity must be shown for user selection and never auto-applied.
+
+Apply the selected issue through existing scrape proposals and field-selection rules, respecting the review/preview setting. Persist confirmed VerseDB series and issue identities. This is interactive, user-started scraping of selected local files only; do not add background-only scraping or catalog crawling. Respect caching and rate limits, and display the linked “Data from VerseDB” credit in the match dialog. Keep Metron and ComicVine available as they are today.
 
 ### Character search and profile enrichment
 
@@ -104,9 +112,10 @@ No contact with VerseDB has been made. The current design relies on their publis
 
 1. Shared HTTP client, credential settings, error/result model, attribution component/pattern, provider enum updates, and API contract fixtures.
 2. Series search/link and issue UPC/ISBN lookup, review/apply UI, ISBN persistence, and series medium/format/publication-type persistence.
-3. Character search/link and reviewed profile completion with structured character-sheet facts.
-4. Story arc/crossover search/link and event identity/member-issue handling.
-5. Public VerseDB list source, mixed-list conversion/skips, attribution, and existing reading-list review integration.
+3. Interactive scraper provider, including series/issue search, local UPC/ISBN and stored-ID matching, explicit confirmation, proposal application, and attribution.
+4. Character search/link and reviewed profile completion with structured character-sheet facts.
+5. Story arc/crossover search/link and event identity/member-issue handling.
+6. Public VerseDB list source, mixed-list conversion/skips, attribution, and existing reading-list review integration.
 
 Slices share one API client but should be separately reviewable. Each UI slice must load the relevant Avalonia subskills before implementation and run the Paperbunkr-specific UI review checklist before calling that slice complete. New Avalonia views must add code-behind in the same change as their `.axaml` file.
 
@@ -144,4 +153,5 @@ Manual smoke checks against the live API should be opt-in and performed only wit
 - [x] User approved token entry in Connections, issue/character field review, confirmed matches, ISBN persistence, and attribution.
 - [x] User selected all public VerseDB lists; non-issue items are skipped with an explicit count, and lists with no issue entries cannot be imported.
 - [x] User approved one integrated feature delivered in reviewable slices.
-- [x] Self-review for placeholders, contradictions, scope, and repository fit. ISBN, series classifications, character-sheet facts, and VerseDB story-arc identity are explicit additive schema changes; issue reference-only fields and mixed-list handling are explicit.
+- [x] User approved adding VerseDB to the existing interactive scraper; batch/background-only VerseDB scraping is out of scope.
+- [x] Self-review for placeholders, contradictions, scope, and repository fit. Series classifications, character-fact provenance, and VerseDB story-arc/list identities are explicit additive schema changes; ISBN reuses the existing `Issue.ISBN` property. Issue reference-only fields and mixed-list handling are explicit.

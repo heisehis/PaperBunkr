@@ -8,6 +8,7 @@
              xmlns:plugins="using:Paperbunkr.Plugins"
              xmlns:entities="using:Paperbunkr.Data.Entities"
              xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:services="using:Paperbunkr.App.Services"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="920" d:DesignHeight="780"
@@ -17,7 +18,7 @@
     <UserControl.Styles>
 
         <Style Selector="TextBlock.cardCaption">
-            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMicro}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
             <Setter Property="LetterSpacing" Value="0.5" />
@@ -25,7 +26,7 @@
 
         <Style Selector="Border.pbChip TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMeta}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
 
@@ -94,16 +95,16 @@
                 </Border>
             </Popup>
 
-            <Border DockPanel.Dock="Top" IsVisible="{Binding IsInheritingFromSeries}" Margin="0,0,0,12" Padding="14,10"
+            <Border DockPanel.Dock="Top" IsVisible="{Binding IsInheritingFromSeries}" Margin="0,0,0,12" Padding="16,12"
                     Background="{DynamicResource PbAccentSoftBrush}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadius}">
                 <StackPanel Spacing="8">
-                    <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}"
+                    <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextMutedBrush}"
                                Text="This chapter takes its publisher, credits, genres and tags from its series. Change one here and it becomes an exception that a series edit will not overwrite. To change it for every chapter, use Edit Series." />
                     <ItemsControl ItemsSource="{Binding ChapterExceptions}" IsVisible="{Binding HasChapterExceptions}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ChapterExceptionRowViewModel">
                                 <Grid ColumnDefinitions="*,Auto" Margin="0,2">
-                                    <TextBlock Grid.Column="0" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PbTextBrush}">
+                                    <TextBlock Grid.Column="0" FontSize="{DynamicResource PbFontSizeBody}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PbTextBrush}">
                                         <Run Text="{Binding Label}" FontWeight="SemiBold" /><Run Text=" is this chapter's own. Series: " /><Run Text="{Binding SeriesValueText}" />
                                     </TextBlock>
                                     <Button Grid.Column="1" Classes="ghost" Content="Reset to series" Command="{Binding ResetCommand}" />
@@ -127,7 +128,7 @@
             <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,16" />
 
             <ScrollViewer>
-                <StackPanel>
+                <StackPanel Margin="0,0,16,0">
 
                     <StackPanel IsVisible="{Binding IsSummaryTab}" Margin="0,0,0,8" Spacing="20">
                         <Border>
@@ -202,6 +203,50 @@
                                                 </Button.Flyout>
                                             </Button>
                                         </Grid>
+                                    </StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
+                                        <TextBlock Classes="fieldLabel" Text="UPC" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBox Text="{Binding UpcText}" />
+                                            <Button Grid.Column="1" Classes="secondary" Content="Look up" AutomationProperties.Name="Look up UPC" Command="{Binding LookupVerseDbUpcCommand}" IsEnabled="{Binding !IsVerseDbLookupBusy}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
+                                        <TextBlock Classes="fieldLabel" Text="ISBN" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBox Text="{Binding Isbn}" />
+                                            <Button Grid.Column="1" Classes="secondary" Content="Look up" AutomationProperties.Name="Look up ISBN" Command="{Binding LookupVerseDbIsbnCommand}" IsEnabled="{Binding !IsVerseDbLookupBusy}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Classes="field" pbc:FormFlowPanel.Span="4" Spacing="8" IsVisible="{Binding VerseDbLookupStatus, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
+                                        <TextBlock Text="{Binding VerseDbLookupStatus}" TextWrapping="Wrap" />
+                                        <TextBlock>
+                                            <Button Classes="linkText" Content="Data from VerseDB" Command="{x:Static services:ExternalLinks.OpenWebCommand}" CommandParameter="https://versedb.com/" />
+                                        </TextBlock>
+                                        <ItemsControl ItemsSource="{Binding VerseDbCandidates}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:VerseDbIssueCandidate">
+                                                    <Button Classes="menuRow" HorizontalContentAlignment="Left"
+                                                            Content="{Binding Label}"
+                                                            Command="{Binding $parent[UserControl].((vm:IssuePropertiesScreenViewModel)DataContext).ReviewVerseDbCandidateCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <ItemsControl ItemsSource="{Binding VerseDbFieldReview}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:VerseDbIssueFieldReview">
+                                                    <Grid ColumnDefinitions="Auto,120,*,*" ColumnSpacing="8" Margin="0,4">
+                                                        <CheckBox IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding FieldName}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding CurrentValue}" Opacity="0.65" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding ProposedValue}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Classes="primary" Content="Apply selected fields" Command="{Binding ApplyVerseDbFieldsCommand}"
+                                                IsVisible="{Binding HasVerseDbFieldReview}" />
                                     </StackPanel>
                                     <StackPanel Classes="field" pbc:FormFlowPanel.Span="2">
                                         <TextBlock Classes="fieldLabel" Text="ALTERNATE SERIES" />
@@ -421,7 +466,7 @@
                         <Border>
                             <StackPanel>
                                 <TextBlock Classes="cardCaption" Text="NOTES" />
-                                <StackPanel Margin="0,12,0,0" Spacing="14">
+                                <StackPanel Margin="0,12,0,0" Spacing="16">
                                     <StackPanel>
                                         <TextBlock Classes="fieldLabel" Text="SUMMARY" />
                                         <TextBox Text="{Binding Summary}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />

@@ -281,9 +281,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         => Application.Current is { } app && app.TryGetResource(key, null, out var value) && value is Color color ? color : fallback;
 
     [ObservableProperty]
-    private Color _pickAccentColor = SpotlightAccentSampler.FallbackColor;
-
-    [ObservableProperty]
     private bool _playEntranceAnimation;
 
     public ObservableCollection<LongboxPickViewModel> Picks { get; } = new();
@@ -309,7 +306,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         SyncOpenPick();
         OnPropertyChanged(nameof(SelectedPick));
         OnPropertyChanged(nameof(PickPosition));
-        UpdateAccent();
     }
 
     private void SyncOpenPick()
@@ -330,13 +326,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         }
     }
 
-    private void UpdateAccent()
-    {
-        PickAccentColor = SelectedPick?.Sample.CoverImage is { } cover
-            ? SpotlightAccentSampler.Sample(cover)
-            : SpotlightAccentSampler.FallbackColor;
-    }
-
     private void RaisePicksChanged()
     {
         RefreshGroupStarts();
@@ -347,7 +336,6 @@ public partial class HomeScreenViewModel : ViewModelBase
         OnPropertyChanged(nameof(PickPosition));
         OnPropertyChanged(nameof(PicksSubline));
         OnPropertyChanged(nameof(SelectedPick));
-        UpdateAccent();
     }
 
     [RelayCommand]

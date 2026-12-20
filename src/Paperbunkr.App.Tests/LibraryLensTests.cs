@@ -258,7 +258,7 @@ public class LibraryLensTests : IDisposable
         var window = new Window { Width = 1300, Height = 400, Content = toolbar };
         window.Show();
         TestDispatcher.Drain();
-        Assert.False(toolbar.IsSearchCollapsed);
+        Assert.True(toolbar.IsSearchCollapsed);
 
         window.Width = 820;
         TestDispatcher.Drain();
@@ -306,7 +306,7 @@ public class LibraryLensTests : IDisposable
             double scale = double.TryParse(Environment.GetEnvironmentVariable("PB_RENDER_SCALE"), System.Globalization.CultureInfo.InvariantCulture, out double sc) ? sc : 1;
             var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize((int)(width * scale), (int)(140 * scale)), new Avalonia.Vector(96 * scale, 96 * scale));
             rtb.Render(window);
-            rtb.Save(Path.Combine(outDir, $"toolbar-{width}@{scale}.png"));
+            rtb.Save(Path.Combine(outDir, $"toolbar-{width}@{scale}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
             window.Close();
         });
     }

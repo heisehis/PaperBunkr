@@ -146,7 +146,7 @@ public sealed class EventMapPolishTests
             lock (asked) asked.Add(id);
             using var source = new RenderTargetBitmap(new PixelSize(200, 300));
             using var stream = new MemoryStream();
-            source.Save(stream);
+            source.Save(stream, PngBitmapEncoderOptions.Default);
             stream.Position = 0;
             return new Bitmap(stream);
         };

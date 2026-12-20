@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.ViewModels;
 using Paperbunkr.App.Views;
@@ -102,9 +103,40 @@ public class BookDetailRenderTests : IDisposable
                         RunLayout(window);
                         var rtb = new RenderTargetBitmap(new PixelSize(1310, 768));
                         rtb.Render(window);
-                        rtb.Save(Path.Combine(outDir, $"detail-{theme}-{mode}.png"));
+                        rtb.Save(Path.Combine(outDir, $"detail-{theme}-{mode}.png"), PngBitmapEncoderOptions.Default);
+                        if (mode == "book")
+                        {
+                            vm.ToggleMoreMenuCommand.Execute(null);
+                            RunLayout(window);
+                            using var menu = new RenderTargetBitmap(new PixelSize(1310, 768));
+                            menu.Render(window);
+                            menu.Save(Path.Combine(outDir, $"detail-{theme}-book-menu.png"), PngBitmapEncoderOptions.Default);
+                        }
                         window.Close();
                     }
+
+                    var editorVm = new BookPropertiesScreenViewModel(() => { });
+                    editorVm.Load(_bookId);
+                    var editorWindow = new Window
+                    {
+                        Content = new BookPropertiesOverlay { DataContext = editorVm }, Width = 1310, Height = 768,
+                        Background = (IBrush)app.FindResource("PbBgBrush")!,
+                    };
+                    editorWindow.Show();
+                    RunLayout(editorWindow);
+                    using var editor = new RenderTargetBitmap(new PixelSize(1310, 768));
+                    editor.Render(editorWindow);
+                    editor.Save(Path.Combine(outDir, $"detail-{theme}-editor.png"), PngBitmapEncoderOptions.Default);
+                    var editorTabs = editorWindow.GetVisualDescendants().OfType<TabControl>().Single();
+                    foreach (int tab in new[] { 1, 2 })
+                    {
+                        editorTabs.SelectedIndex = tab;
+                        RunLayout(editorWindow);
+                        using var editorTab = new RenderTargetBitmap(new PixelSize(1310, 768));
+                        editorTab.Render(editorWindow);
+                        editorTab.Save(Path.Combine(outDir, $"detail-{theme}-editor-tab-{tab}.png"), PngBitmapEncoderOptions.Default);
+                    }
+                    editorWindow.Close();
                 }
                 finally
                 {

@@ -23,7 +23,7 @@
         </Style>
     </UserControl.Styles>
 
-    <controls:DialogCard Title="Edit layouts" Size="Medium">
+    <controls:DialogCard Classes="longbox" Title="EDIT LAYOUTS" Size="Medium">
         <Panel Grid.Row="1" MinHeight="90">
             <StackPanel IsVisible="{Binding !HasLayouts}" Spacing="10">
                 <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}"

@@ -126,7 +126,7 @@ public class CollectionDialogRenderTests : IDisposable
                 RunLayout(window);
                 var rtb = new RenderTargetBitmap(new PixelSize(700, 1100));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, $"collection-dialog-{theme}.png"));
+                rtb.Save(Path.Combine(outDir, $"collection-dialog-{theme}.png"), PngBitmapEncoderOptions.Default);
                 window.Close();
             });
         }

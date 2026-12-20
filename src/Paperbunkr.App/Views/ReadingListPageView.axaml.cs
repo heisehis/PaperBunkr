@@ -44,6 +44,7 @@ public partial class ReadingListPageView : UserControl
     public ReadingListPageView()
     {
         InitializeComponent();
+        StageDots.AttachedToVisualTree += (_, _) => StageDrift.Start(StageDots);
         HelpShell.CloseCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() => HelpShell.IsOpen = false);
         foreach (var popup in new[] { ExportPopup, ManagePopup, MovePopup, EventPopup, MoveChapterPopup })
         {
@@ -141,7 +142,7 @@ public partial class ReadingListPageView : UserControl
     }
 
     private void UpdateSlimBar() =>
-        Controls.Reveal.SetIsOpen(SlimBar, Vm is { IsEditing: false, IsListOpen: true } && PageScroller.Offset.Y > 300);
+        Controls.Reveal.SetIsOpen(SlimBar, Vm is { IsListOpen: true } vm && PageScroller.Offset.Y > (vm.IsEditing ? 60 : 300));
 
     private void ShowRunPeek(Button? button)
     {
@@ -409,7 +410,7 @@ public partial class ReadingListPageView : UserControl
     private void OnMoreClick(object? sender, RoutedEventArgs e)
     {
         if (e.Source is Button { Classes: var classes } button && classes.Contains("rlMore") && button.DataContext is PathIssueItem item
-            && new ReadingListMemberContextMenuBuilder().Build(item.Row) is { } entries)
+            && new ReadingListMemberContextMenuBuilder(openDetails: row => Vm?.OpenRowDetailsCommand.Execute(row)).Build(item.Row) is { } entries)
         {
             Controls.ContextMenuHost.ShowMenu(button, entries);
             e.Handled = true;

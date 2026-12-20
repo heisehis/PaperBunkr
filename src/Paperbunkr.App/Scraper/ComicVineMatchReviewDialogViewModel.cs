@@ -228,10 +228,12 @@ public sealed partial class ComicVineMatchReviewDialogViewModel : ObservableObje
 
     public string? ResolvedCoverImageUrl => SelectedCandidate?.CoverCarousel.CurrentCoverUrl;
 
-    public static IReadOnlyList<string> ProviderNames { get; } = ComicProviderFactory.All.Select(ComicProviderFactory.DisplayName).ToList();
+    public static IReadOnlyList<string> ProviderNames { get; } = ComicProviderFactory.ScrapeProviders.Select(ComicProviderFactory.DisplayName).ToList();
 
     [ObservableProperty]
     private string _providerText = "ComicVine";
+
+    public bool IsVerseDbProvider => string.Equals(ProviderText, "VerseDB", StringComparison.Ordinal);
 
     public bool CanSwitchProvider => _switchProvider is not null;
 
@@ -240,6 +242,7 @@ public sealed partial class ComicVineMatchReviewDialogViewModel : ObservableObje
     partial void OnProviderTextChanged(string? oldValue, string newValue)
     {
         OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(IsVerseDbProvider));
         if (_revertingProvider || _switchProvider is null)
         {
             return;
@@ -462,11 +465,13 @@ public sealed partial class ComicVineMatchReviewDialogViewModel : ObservableObje
         BuildFacets();
         Rebuild(selectFirst: true);
         string wanted = ComicFormatHints.CleanQuery(SearchQuery ?? string.Empty);
-        SearchStatus = ranked.Count == 0
-            ? $"{ProviderText} has nothing called “{wanted}”. Try fewer words, or another source."
-            : wanted.Length > 0 && !_all.Any(c => Paperbunkr.Data.Metadata.TitleNormalizer.NamesMatch(c.Volume.Name, wanted))
-                ? $"{ProviderText} has no run called “{wanted}”. These are the closest names."
-                : null;
+        SearchStatus = !string.IsNullOrWhiteSpace(ranked.SearchHint)
+            ? ranked.SearchHint
+            : ranked.Count == 0
+                ? $"{ProviderText} has nothing called “{wanted}”. Try fewer words, or another source."
+                : wanted.Length > 0 && !_all.Any(c => Paperbunkr.Data.Metadata.TitleNormalizer.NamesMatch(c.Volume.Name, wanted))
+                    ? $"{ProviderText} has no run called “{wanted}”. These are the closest names."
+                    : null;
     }
 
     private static string ScoredAs(string bookLabel, int? year) =>

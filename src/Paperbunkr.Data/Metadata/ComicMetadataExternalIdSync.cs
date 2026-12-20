@@ -15,6 +15,9 @@ public static class ComicMetadataExternalIdSync
             return;
         }
 
+        IssueUniverseEvidenceSync.SyncFromIssueDetails(context, issueId, provider, details.Universes);
+        IssueProviderStoryArcEvidenceSync.SyncFromIssueDetails(context, issueId, provider, details.StoryArcs);
+
         var currentCharacters = CharacterResolver.ParseNames(issue.Characters);
         var currentTeams = TeamResolver.ParseNames(issue.Teams);
         var currentLocations = LocationResolver.ParseNames(issue.Locations);

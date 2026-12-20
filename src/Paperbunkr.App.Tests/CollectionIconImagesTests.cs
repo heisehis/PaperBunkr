@@ -22,7 +22,7 @@ public sealed class CollectionIconImagesTests : IDisposable
     private void WritePng(string name, int width, int height)
     {
         using var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
-        bitmap.Save(Path.Combine(_folder, name));
+        bitmap.Save(Path.Combine(_folder, name), PngBitmapEncoderOptions.Default);
     }
 
     [Fact]

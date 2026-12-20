@@ -9,6 +9,17 @@ tracked separately in that document and not repeated here.*
 Priority order below is suggested — highest-risk / release-blocking first, then polish ordered by
 user-facing impact.
 
+## Wanted "Longbox" (2026-12-19)
+
+Built, uncommitted, not yet seen on the user's screen. Spec `docs/superpowers/specs/2026-12-13-wanted-longbox-redesign-design.md`, parity list
+`...-wanted-longbox-parity.md` (mock https://claude.ai/artifact/LLLVa8MkK9K4a35xBPQd5s). One header row (tab counts, Find, status chip with a Sources popover, primary button,
+overflow menu), This week as a stage (date, cost, Mon-Sun strip, pull-list shelf) with New #1s, Order by and In your library, tiles whose actions appear on hover or focus,
+Releases with a toolbar row, format chips with counts and a Filters menu, Pull list with an All / Following / Tracked only / Paused filter, and a Queue with one primary action per row,
+a collapsed Catalog downloads card, a sort menu and cover-headed menus. Stop after is an in-screen stepper dialog; R / F / H and `[` `]` are Wanted input actions. No migration.
+Verified headless: renders at 1366x768 (default, Daylight) of every tab, every popup, the menus, the stop-after dialog and the narrow header, 28 lint tests, new `WantedLongboxTests`.
+Not verified: real cover art, hover and motion, a real key press for the new actions, the shared confirm dialogs (untrack and bulk still use them, without a cover).
+Two `WantedReleasesTests` fail on "Sept" versus "Sep" month labels (a culture difference in code this change did not touch).
+
 ## Home "Longbox" (2026-12-13)
 
 Built, uncommitted, not yet seen on the user's screen. Spec `docs/superpowers/specs/2026-12-12-home-longbox-redesign-design.md`, parity list
@@ -22,7 +33,7 @@ Not verified: real cover art, hover and motion, Quick open from Home, narrow wid
 
 ## Insights "Longbox" (2026-12-11)
 
-Built, **uncommitted, not yet seen on screen by the user**. Spec and parity list:
+Built, **uncommitted; the user opened it and said "Looks good" (2026-12-19)**. Spec and parity list:
 [design](superpowers/specs/2026-12-11-insights-longbox-redesign-design.md) ·
 [parity](superpowers/specs/2026-12-11-insights-longbox-parity.md). ScottPlot is removed; every Insights chart is now an own control.
 Verified by targeted tests and headless renders of every tab at 1296x730 in default and Daylight, filled and empty, with no cover art.
@@ -4917,3 +4928,102 @@ Not built: header/stage/art-filter/grid-density/icon-weight/caps consumers, a tr
 inline notes, tour anchoring, Tier C theme personalities.
 Failing tests not from this work: `ThemeApplyTransactionTests`/`ThemeSkinTests` (seven, expect the old default colours), `EnsureLoaded_PopulatesThemesAndFontsOnce`
 (43 vs 28 themes), `EventsCardContextMenuBuilderTests.Build_EventRow_ReturnsOpenEditDeleteEntries` (Smart fill entries), `ScreenInputTests.Home_BumpersAndCtrlPageKeys...`.
+
+## 2026-12-16 - VerseDB integration
+
+Implemented in the working tree: authenticated VerseDB connection and connection check; shared API client with caching and safe token handling;
+series search/link with reviewable metadata proposals; issue UPC/ISBN lookup and field review (reusing the existing `Issue.ISBN` field);
+reviewed character identity/profile linking and structured facts with source/manual-edit protection; story-arc linking; public list search/import
+with issue identity preserved and attribution; official VerseDB logo in Connections. Added additive migration `20261216061925_AddVerseDbIntegration`
+for series classifications, VerseDB story-arc/list identities, and entity-fact provenance. Fixed the related-page navigation ordering in the EF
+snapshot, optimized the entity-fact position normalization to use a keyed temporary table and update only changed rows, and added
+`20261216120100_AddEntityRelatedItemLookupIndex` after the relationship tables to satisfy the current model's foreign-key index. The interactive scraper now offers VerseDB beside
+ComicVine and Metron, uses stored VerseDB issue IDs and UPC/ISBN lookups, and routes ambiguous barcode results through explicit series and issue
+review; unattended jobs keep using their configured source. Its provider dialog includes VerseDB attribution, and the existing connection tile
+uses the official logo. Verified Data and App builds; EF reports no pending model changes; the optimized SQL completed on 198,948 synthetic rows
+in 5.46 seconds and left no duplicate positions. The user's database had a stale `__EFMigrationsLock` row left by the interrupted 10:50
+launch; clearing that stale row let the 11:14 launch finish, with the log reporting `Startup complete` at 11:26. Removed the ignored
+`HasAnySeries()` call from startup so `EnsureCreated()` is the single migration entry point. `git diff --check` passed. No automated tests
+were run. Live API behavior still requires a connected VerseDB
+token; commercial use requires the VerseDB Developers license described in the integration design.
+
+Follow-up correction: VerseDB was present in the interactive match dialog but omitted from Preferences → Organize & Scrape → Source.
+The working-tree fix adds its selectable default card and saved-token status, using the existing `DefaultProvider` setting. This source
+choice remains user-started; automatic new-file scraping and field-level secondary-source lookup are unchanged. The App build succeeded
+with 0 errors and 20 warnings; no tests were run for this correction.
+
+## 2026-12-16 - Local Longbox entity preview parity
+
+The working-tree entity-page correction now follows the saved local `Longbox Entity Profile Study`: compact type-specific collector cards, a character identity/physical sheet beside individual power chips, source-labelled profile facts, and bounded three-column relationship cards instead of concatenated provider lists. Character affiliations and Team rosters use one canonical stored set in Connections; overflow controls select and focus the matching existing section. Team, Creator, Publisher, and Location were reviewed in their type-specific layouts. The Publisher mark is a readable static name mark.
+
+Verification: 100 entity-page tests passed after the final typography change, including the 1366×768 and 640 px renders; 23 render cases passed after the Publisher mark correction; 6 relationship tests and 26 VerseDB profile tests passed. Default, Daylight, and Matrix captures were inspected. The full XAML lint run passed 17/19; two failures remain in unrelated Book Reader/Books/PDF views. Debug app build succeeded with 0 errors and updated `src/Paperbunkr.App/bin/Debug/net10.0/Paperbunkr.App.dll` at 23:07. See `docs/superpowers/specs/2026-12-16-local-entity-preview-parity.md` for the itemized check. No commit was made.
+
+## 2026-12-17 - Metron and VerseDB continuity identity links
+
+Implemented in the working tree: matched issues now retain source-scoped Metron/VerseDB universe evidence and provider story-arc evidence; refreshes replace stale evidence. Continuities retain separate confirmed Metron and VerseDB universe IDs. Existing canonical, uniquely assigned Metron IDs are backfilled by `20261217030716_AddProviderUniverseContinuityLinks`; ambiguous and malformed values remain in the legacy field. `20261217032428_AddProviderStoryArcEvidence` persists exact arc IDs/names. The Suggestions review section requires repeated issue evidence, displays both provider issue IDs and VerseDB arc evidence, and only adds identity/membership after acceptance; dismissal records the exact pair. Metron identity matching no longer merges by name.
+
+Verification: Data build succeeded; 17 focused Data tests plus an isolated SQLite migration test passed, including adapter mapping, repeated evidence, exact provider issue/story-arc provenance, stale evidence replacement, Metron matching, acceptance, dismissal, and safe legacy-ID backfill. App and test projects compiled; 30 focused continuity page/suggestion tests passed, including accept/dismiss and malformed/duplicate legacy-ID visibility. EF `has-pending-model-changes` reports no model drift. The migration was generated but not applied to the local library. No implementation commit was made. The separate provider log/status/reading-list audit remains deferred as scoped in the approved design.
+
+## 2026-12-19 - Provider bridge (VerseDB to Metron by barcode), Stage 1
+
+Spec: `docs/superpowers/specs/2026-12-19-provider-bridge-design.md`; plan: `2026-12-19-provider-bridge-plan.md`. Built in the working tree, not committed, not yet seen on screen. After a VerseDB scrape with a Metron connection, `ProviderIssueBridge` looks up the Metron issue by UPC (then ISBN), accepts only a single hit whose fetched details confirm the barcode (`BarcodeMatch`: 12-digit UPC prefix rule for add-on digits, ISBN-10 to 13), attaches the Metron issue id, attaches the Metron series id unless another local series owns it (reported as a conflict, nothing overwritten), and writes Metron universe and story-arc evidence for the same local issue without creating a continuity. `ContinuityUniverseAutoLinker` turns a (Metron universe, VerseDB universe) pair into a continuity link automatically at 3 or more distinct matched issues, only when neither universe pairs with any other universe and the pair is not dismissed; this deliberately relaxes the 2026-12-17 "suggest, never auto-merge" rule and every automatic link is recorded in the new `ContinuityUniverseAutoLinks` table (migration `20261219113201_AddContinuityUniverseAutoLinks`, not applied to the local library), undoable from the Shared universes tab, re-counted each run and flagged "needs review" rather than removed when evidence drops below 3. Scrape summary reports barcode links and automatic universe links.
+
+Verification: 30 focused Data tests (barcode rules, bridge outcomes, auto-link threshold, exclusivity, dismissal, undo, flag) plus the new migration test and 151 related Data tests (orchestrator, snapshot, VerseDB, external ids) passed; App built with 0 errors and no warnings in the touched files; 66 of 68 App tests in the lint, suggestions, scrape coordinator and VerseDB classes passed, the two failures being the known `XamlConsistencyLintTests` violations in BookReaderScreen, BooksScreen and PdfPageReaderScreen, which are not part of this work. Not verified: behaviour against the live Metron and VerseDB APIs (Metron's `isbn` filter is unconfirmed; a filter it ignores yields many hits and so no link), and the new list on screen. Open: Stage 2 (name-and-year series suggestions and the Provider links queue), VerseDB account sync (spec 2), pull list and Wanted merge including manga (spec 3), comments parked because VerseDB's API has no comment or review endpoints. VerseDB terms never define "non-commercial"; written confirmation that a free, ad-free, unsold app is covered is still outstanding.
+
+## 2026-12-19 - VerseDB account sync (tracker), spec 2
+
+Spec: `docs/superpowers/specs/2026-12-19-versedb-account-sync-design.md`. Built in the working tree, not committed, not seen on screen, never run against the live VerseDB API. `VerseDbAccountSync` (Data/Metadata) sends finished reads with their date (`POST read-status`, a rejected date retried undated, dates clamped to today), adds owned comics to the collection with the star rating rounded to half stars (`POST collection` with a deterministic `Idempotency-Key`, existing VerseDB copies listed first and adopted instead of duplicated, later rating changes via `PATCH` with the copy id), adds open VerseDB wanted items to the wish list, and imports read status and copy ratings on request (never un-reads, never overwrites a local rating, a dated read becomes a Finished reading event, an undated read does not, imported reads are linked so they do not echo back). Budget 120 writes per run; 429 or a low remaining-quota header ends the run, 401 stops with a reconnect message, a 403 names the missing scope and leaves the other areas running, 404/409/422 mark that issue rejected so it is not retried. New table `AccountSyncLinks` (provider-neutral) and four `AppSettings` switches, migration `AddVerseDbAccountSync` (not applied to the local library). Preferences > Connections > VerseDB has the four switches, Sync now, Import from VerseDB, a status line and the "Data from VerseDB" credit; scheduled task `versedb-sync` (hourly, off by default, priority 28, exempt from the heavy-job lane like Metron).
+
+Verification: 11 engine tests (eligibility, dates, budget resume, 403/429/401/404, rejected-date retry, rating rounding and re-push, no rating without Collection, wish list, import rules, no echo) and 5 view-model/scheduler tests passed; the full Data migration set passed except `EventSmartFillMigrationTests.MigrationUpDownIsScopedAndPreservesLegacyEvent`, which fails on `StoryEvents.IsPinned` because it queries the current model after migrating back past the Events Longbox migration (not caused by this work, not fixed); App built with 0 errors; I corrected four stale App tests (two connection tile/summary counts that predate VerseDB's tile, the scheduler exempt list and a priority collision on my task). The two known `XamlConsistencyLintTests` failures in the Book Reader, Books and PDF views remain. Not verified: any live VerseDB behaviour, the token scopes a personal token can actually be given (the creation page blocks automated access), and the new Preferences section on screen. Not built: the pull-list sync, the Wanted merge with manga (spec 3), the bridge's Stage 2 name-based series suggestions, a variant id column.
+
+## 2026-12-19 - VerseDB pull list and Wanted merge, spec 3 first slice
+
+Spec: `docs/superpowers/specs/2026-12-19-versedb-pull-list-wanted-design.md`. Built in the working tree, not committed, not seen on screen, never run against the live VerseDB API. `VerseDbComicProvider` plus `ComicProviderFactory.Create(VerseDB)` let Wanted search, track and refresh VerseDB series (manga volumes included, as VerseDB issues). `VerseDbPullListSync` keeps the VerseDB pull list and followed VerseDB series in step with Metron's rules (migration `AddVerseDbPullListSync`, setting `VerseDbSyncPullList`, link kind `PullListSeries`, Preferences switch, runs inside the hourly VerseDB sync). Pull list rows carry a provider badge ("VerseDB", "Metron", "Metron + VerseDB" when two rows resolve to the same local series).
+
+Verification: 8 pull list sync tests, 4 provider tests, 3 badge tests and the 11 account sync tests passed; 120 related Data tests (factory, pull list, Wanted, VerseDB) passed; App built with 0 errors; 238 App tests in the Wanted, lint, VerseDB, connection, Metron sync and scheduler classes ran with 4 failures, none from this work: the two known `XamlConsistencyLintTests` violations and two `WantedReleasesTests` that expect "Sep" where the machine's culture formats "Sept". Not built: VerseDB rows in the This week and Releases feed (that cache is single-provider by design and needs its own change), a per-issue source tag, the bridge's Stage 2 name suggestions, manga release-timing checks against real data, a notice when VerseDB removals unfollow series here.
+
+## 2026-12-19 - VerseDB bridge catch-up run and two layout fixes
+
+From the user's first on-screen test: VerseDB account sync works (115 collection copies and 5 reads recorded), the bridge had linked nothing retroactively (it only ran at scrape time; 126 of 176 VerseDB comics had no Metron link), "Run by hand" rows were squeezed to a narrow column, and Pull list rows showed "Metron" twice. Fixed: the buttons sit under the description (VerseDB and Metron), the Metron pull-list chip is hidden when the provider badge already names Metron, `ProviderIssueBridge` also matches by known Metron series plus issue number and applies Metron universes as a Metron scrape does, and `ProviderBridgeBackfill` runs it over the existing library from "Link VerseDB comics to Metron" on the Shared universes tab. Open: whether Metron's UPC filter matches 17-digit codes (unconfirmed until a live run), no VerseDB series came in from the VerseDB pull list (not yet established whether the user's VerseDB pull list is empty), VerseDB rows in Releases/This week, name-based suggestions. An unrelated image-decode NullReferenceException was logged at 19:56 on 2026-12-19 under 90% memory use and has not been investigated.
+
+## 2026-12-19 - VerseDB releases in Wanted, spec 3 second slice
+
+Spec: `docs/superpowers/specs/2026-12-19-versedb-releases-design.md`. Built in the working tree, not committed, not seen on screen, never run against the live VerseDB API. The weekly releases task and the per-week fetch also read VerseDB's dated issue list (`VerseDbReleaseSource`, English, up to 60 pages of 100), stored beside the Metron rows with no migration. `ReleaseMerge` collapses the same issue from both providers (same series name and number, store dates within 3 days); This week, Releases and pull-list "next" handle both, a series followed on both is wanted once, hiding hides both, and tiles are tagged "Metron", "VerseDB" or "Metron + VerseDB". A VerseDB failure keeps the Metron refresh and the old VerseDB rows.
+
+Verification: 128 related Data tests passed, including 4 new ones. App built; 133 of 135 App tests in the Wanted, weekly releases, scheduler and lint classes passed, the 2 failures being lint rules on `MainWindow.axaml` and `SelectionActionBar.axaml`, which this work does not touch. Open: the response shape of the issue list is taken from VerseDB's docs, partly from a summary of them; no VerseDB prices; a Metron-followed series does not pick up a release only VerseDB lists; after connecting, VerseDB rows appear on the next Refresh.
+
+## 2026-12-20 - VerseDB fixes from the user's run
+
+VerseDB releases confirmed working on the user's machine (the log shows 508 releases, then 178 for one week). Fixed: a dropped connection while searching VerseDB reading lists crashed with an unhandled `VerseDbApiException` (the list source now raises `ReadingListSourceException`, and GET requests retry once); "Find missing issues" and the Pull list add-series box now offer VerseDB (`ComicProviderFactory.ScrapeProviders`). Also fixed an unobserved `NullReferenceException` when a downloaded release cover would not decode (the bad cache file is deleted). App built; not yet seen on screen. 307 of 308 related Data tests and 42 of 43 App tests passed; the failures are a "Sep"/"Sept" culture expectation and a test still expecting "Metron login" where the message says "Metron API token".
+
+## 2026-12-20 - Metadata travels between copies: sidecar restore and organize warning
+
+Built, uncommitted, not seen on screen. Reported: tags gathered in one library did not show up when the files were loaded into another copy. Cause on the user's
+machine: "Write metadata changes into comic files" was off (on in backups up to 2 December, off from the 10 December one), so 1,835 of 1,856 CBZs had no
+ComicInfo.xml and 1,521 had library tags the file did not. Two gaps in the app, both fixed:
+
+- `paperbunkr.json` was written but never read. Folder scan, file import, Sync Metadata (blank fields only) and re-read from file now restore rating, final-issue
+  flag, story arc number, collection details and tag category and weight (`EmbeddedSidecarReader`, `PaperbunkrSidecar.ApplyTo`). CBZ/ZIP and image folders.
+- Organize now says when nothing was written into the files (writing off, or manual only), in its summary and in the result dialog.
+
+Verified: 3 new data tests, 210 app tests (scanner, organizer UI, bulk actions, scraper dialogs, write-back, XAML lint). Not verified: the dialog on screen, a real
+two-machine round trip. Still open: the Preferences text says CB7 and CBT can be written, but `MetadataFileWriteBackService` writes only CBZ and folders.
+
+## Quick reader (2026-12-20)
+
+Built on `claude/reader-app-split-6eddc7`. Spec and plan: `docs/superpowers/specs/2026-12-20-quick-reader-design.md` and `...-plan.md`.
+A comic archive opened while Paperbunkr is closed gets a small reader window with no library startup; a file outside the library is read, not added;
+a second launch goes to the running copy; "Open in library" / "Add to library" grow the window into the full app. The reader's data access sits
+behind `IReaderStore` (`Services/Reader/Store`).
+Verified: 696 of 698 targeted tests on the final-but-one build, then 22 of 22 quick reader tests after the last fix; a live debug build on a throwaway
+library opened a comic in 3.5 s warm and 5.3 s first run, took a second file in the same window, turned into the full app on a second launch and created no database.
+A library comic now shows its page before the library connects (in the background, about 5 s later): 3.1 s debug, 2.8 s release, was 5.9 s.
+Standby (Preferences > General > "Keep ready after closing a comic", on by default): the process stays in the tray and reopens in 0.5-2.5 s (median 0.7 s,
+precompiled build) at about 290 MB of memory. Precompiling (ReadyToRun) a local build took the cold open from 5.0 s to 2.4 s; releases stay without it.
+Already failing before this work: 15 theme tests and `GoReaderForIssue_FromHome_BackReturnsToHome_NotDetail` (Continue reading is hidden by default).
+Not verified: the two library buttons clicked by hand, full screen, gamepad, window placement after the upgrade, a restart from Preferences, and timing of an installed release build.
+Books (EPUB, PDF) still use the old path.
+
+## 0.8.7-beta release (2026-12-20)
+
+The outstanding working-tree work above was committed and released as 0.8.7-beta. Notes that say "uncommitted" and are dated up to 2026-12-20 are now released.

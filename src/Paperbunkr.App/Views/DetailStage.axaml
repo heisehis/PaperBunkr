@@ -95,7 +95,7 @@
                     </LinearGradientBrush>
                 </Border.Background>
             </Border>
-            <Border Background="{StaticResource DetailStageDots}" Opacity="0.09" Width="270" Margin="-9" HorizontalAlignment="Right" IsHitTestVisible="False" />
+            <Border Background="{StaticResource DetailStageDots}" Opacity="0.09" Width="270" Margin="-8" HorizontalAlignment="Right" IsHitTestVisible="False" />
             <Border IsHitTestVisible="False" Opacity="0.2">
                 <Border.Background>
                     <RadialGradientBrush Center="100%,100%" GradientOrigin="100%,100%" RadiusX="70%" RadiusY="120%">

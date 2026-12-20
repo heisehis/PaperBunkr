@@ -18,33 +18,36 @@ internal static class ContinuityMetronMatchResolver
 
         foreach (var universe in universes.Where(u => !string.IsNullOrWhiteSpace(u.Name)))
         {
-            Continuity? continuity = null;
-            if (universe.ExternalId is int externalId)
-            {
-                string metronId = externalId.ToString(CultureInfo.InvariantCulture);
-                continuity = context.Continuities.FirstOrDefault(item => item.MetronId == metronId)
-                    ?? context.Continuities.Where(item => item.MetronId == null).AsEnumerable()
-                        .FirstOrDefault(item => string.Equals(item.Name, universe.Name.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (continuity is null)
-                {
-                    continuity = ContinuityResolver.GetOrCreate(context, universe.Name);
-                }
+            if (universe.ExternalId is not int externalId || externalId <= 0) continue;
 
-                if (continuity.MetronId is null)
-                {
-                    continuity.MetronId = metronId;
-                    context.SaveChanges();
-                }
+            string metronId = externalId.ToString(CultureInfo.InvariantCulture);
+            int? linkedId = ContinuityProviderIdentity.FindContinuityId(context, ComicProvider.Metron, metronId);
+            Continuity continuity;
+            if (linkedId is int exactId)
+            {
+                continuity = context.Continuities.First(c => c.Id == exactId);
             }
             else
             {
-                continuity = ContinuityResolver.GetOrCreate(context, universe.Name);
+                bool hasExistingClaim = context.Continuities.Any(c => c.MetronId == metronId)
+                    || context.ComicMetadataExternalIds.Any(e => e.EntityKind == ComicMetadataEntityKind.Continuity
+                        && e.Provider == ComicProvider.Metron && e.ExternalId == metronId);
+                if (hasExistingClaim) continue;
+
+                continuity = new Continuity
+                {
+                    Name = universe.Name.Trim(),
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                };
+                context.Continuities.Add(continuity);
+                context.SaveChanges();
+                if (!ContinuityProviderIdentity.TryAttach(context, continuity, ComicProvider.Metron, metronId))
+                    continue;
             }
 
-            if (continuity is not null && (universe.ExternalId is null || continuity.MetronId == universe.ExternalId.Value.ToString(CultureInfo.InvariantCulture)))
-            {
+            if (ContinuityProviderIdentity.TryAttach(context, continuity, ComicProvider.Metron, metronId))
                 ContinuityResolver.AddSeriesToContinuity(context, seriesId, continuity.Id);
-            }
         }
     }
 

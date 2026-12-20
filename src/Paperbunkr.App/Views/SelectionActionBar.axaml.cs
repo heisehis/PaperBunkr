@@ -20,7 +20,7 @@ public partial class SelectionActionBar : UserControl
         e.Handled = true;
         if (item.HasChildren && item.ActionId is { } actionId)
         {
-            var children = vm.BuildBarMenu(actionId);
+            var children = actionId == LibraryBarItem.MoreId ? vm.BarOverflowEntries : vm.BuildBarMenu(actionId);
             if (children.Count > 0)
             {
                 ContextMenuHost.ShowMenu(button, children);

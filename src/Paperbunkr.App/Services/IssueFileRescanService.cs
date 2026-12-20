@@ -29,12 +29,18 @@ public static class IssueFileRescanService
         {
             issue.FileSize = new FileInfo(path).Length;
             var info = EmbeddedComicInfoReader.TryRead(path);
-            if (info is null)
+            var sidecar = EmbeddedSidecarReader.TryRead(path);
+            if (info is null && sidecar is null)
             {
                 return IssueRescanOutcome.NoEmbeddedInfo;
             }
 
-            CeLibraryMigrator.MapStoryFields(info, issue);
+            if (info is not null)
+            {
+                CeLibraryMigrator.MapStoryFields(info, issue);
+            }
+
+            sidecar?.ApplyTo(issue);
             return IssueRescanOutcome.Updated;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)

@@ -3,6 +3,10 @@
   "id": "paperbunkr.screentone",
   "name": "Screentone",
   "base": {
+    "icons": {
+      "navigation.smart": "symbol:Wand",
+      "navigation.reading": "symbol:TextBulletList"
+    },
     "metrics": {
       "radius": 2,
       "radiusSm": 2,
@@ -45,6 +49,9 @@
       },
       "progress": {
         "form": "thick"
+      },
+      "splash": {
+        "effect": "screentone-impact"
       }
     }
   },

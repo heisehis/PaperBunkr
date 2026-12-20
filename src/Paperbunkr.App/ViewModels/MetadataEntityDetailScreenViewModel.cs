@@ -64,6 +64,7 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     {
         _navigateBack = navigateBack; _goSeries = goDetailForSeries; _goIssue = goReaderForIssue;
         _contexts = contextFactory ?? PaperbunkrDb.CreateContext;
+        _verseDbCompletion = new EntityProfileCompletion(_contexts);
         _catalogService = catalog ?? new EntityCatalog(_contexts);
         _complete = complete ?? new EntityProfileCompletion(_contexts, priority: Paperbunkr.Data.ComicVine.ComicVineRequestPriority.High).CompleteAsync;
         _dispatch = dispatch ?? (async action => { if (Dispatcher.UIThread.CheckAccess()) action(); else await Dispatcher.UIThread.InvokeAsync(action); });
@@ -98,9 +99,25 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
     public bool HasAppearances => !IsPublisher && _page?.AppearanceCount > 0;
     public bool IsEmpty => !IsLoading && _page is not null && _page.AppearanceCount == 0 && !IsPublisher;
     public string EmptyMessage => $"No issues in your library feature {Name} yet.";
-    public bool HasDescription => !string.IsNullOrWhiteSpace(_page?.Description);
-    public string Description => _page?.Description ?? string.Empty;
-    public string AliasLabel => string.IsNullOrWhiteSpace(_page?.Aliases) ? string.Empty : $"Also known as {_page.Aliases}";
+    public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+    public string Description => !string.IsNullOrWhiteSpace(_page?.Description)
+        ? _page.Description!
+        : _facts.FirstOrDefault(fact => fact.FactKind == EntityFactKind.Description)?.Value ?? string.Empty;
+    public string AliasLabel
+    {
+        get
+        {
+            if (Kind == ComicMetadataEntityKind.Creator)
+            {
+                string roles = string.Join(" · ", _facts.Where(fact => fact.FactKind == EntityFactKind.Role).Select(fact => fact.Value));
+                return roles;
+            }
+            string aliases = !string.IsNullOrWhiteSpace(_page?.Aliases)
+                ? _page.Aliases!
+                : string.Join(", ", _facts.Where(fact => fact.FactKind == EntityFactKind.Alias).Select(fact => fact.Value));
+            return aliases.Length == 0 ? string.Empty : $"Also known as {aliases}";
+        }
+    }
     public bool HasAliases => AliasLabel.Length > 0;
     public bool HasRoles => Roles.Count > 0;
     public string Counts => _page is null ? string.Empty : Profile.CountsLine(_page);
@@ -235,6 +252,7 @@ public partial class MetadataEntityDetailScreenViewModel : ViewModelBase, IConte
         _restore = returning && _left.TryGetValue((kind, entityId), out var left) ? left : null;
         ScrollOffset = 0;
         Kind = kind; EntityId = entityId; Profile = EntityPageKinds.For(kind); IsDescriptionExpanded = false; EventsExpanded = false;
+        OnPropertyChanged(nameof(IsCharacter));
         _continuityId = continuityId; _role = null; _imprint = null; _imprints = new Dictionary<int, string>();
         UnreadOnly = false; AppearanceSort = AppearanceSort.ReadingOrder;
         SelectedTabId = Profile.TabIds[0];

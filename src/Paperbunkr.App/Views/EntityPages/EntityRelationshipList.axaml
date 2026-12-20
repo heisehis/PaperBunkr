@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels"
+             xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:epv="using:Paperbunkr.App.Views.EntityPages"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             x:Class="Paperbunkr.App.Views.EntityPages.EntityRelationshipList"
+             x:DataType="vm:MetadataEntityDetailScreenViewModel">
+    <StackPanel Spacing="8" IsVisible="{Binding HasRelationshipDisplayRows}">
+        <TextBlock Classes="pbTextSection" Text="{Binding RelationshipDisplayHeading}" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding RelationshipDisplayRows}" AutomationProperties.Name="Relationships">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <epv:EntityRelationshipGrid />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:EntityRelationshipDisplayRow">
+                    <Border Classes="card" Padding="12,8">
+                        <Grid ColumnDefinitions="28,*,Auto" ColumnSpacing="8">
+                            <Border Height="40" Background="{DynamicResource PbSurface3Brush}"
+                                    CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
+                                    VerticalAlignment="Center">
+                                <Panel>
+                                    <TextBlock Classes="pbTextCaption" Text="{Binding Initials}" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                    <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill"
+                                           IsVisible="{Binding HasImage}" />
+                                </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Classes="pbTextBody" Text="{Binding Name}" TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Classes="pbTextCaption" Text="{Binding Role}" Margin="0,0,8,4" TextWrapping="Wrap" />
+                                    <Border Classes="pbChip outline" Classes.verseDb="{Binding IsVerseDb}" Classes.metron="{Binding IsMetron}"
+                                            Classes.comicVine="{Binding IsComicVine}" Classes.local="{Binding IsLocal}" Margin="0,0,4,4">
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding DisplaySourceLabel}" TextWrapping="Wrap" />
+                                    </Border>
+                                    <Border Classes="pbChip outline" IsVisible="{Binding HasLocalProfile}" Margin="0,0,4,4">
+                                        <TextBlock Classes="pbTextCaption" Text="Local profile" />
+                                    </Border>
+                                </WrapPanel>
+                                <TextBlock Classes="pbTextCaption" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Classes="iconButton sm" Command="{Binding OpenCommand}"
+                                    IsVisible="{Binding HasLocalProfile}" VerticalAlignment="Center"
+                                    AutomationProperties.Name="{Binding Name, StringFormat='Open local profile for {0}'}"
+                                    ToolTip.Tip="{Binding Name, StringFormat='Open local profile for {0}'}">
+                                <fi:SymbolIcon Symbol="ArrowRight" FontSize="{DynamicResource PbIconSizeXs}" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Spacing="8" IsVisible="{Binding HasRelationshipDisplayPagination}">
+            <TextBlock Classes="pbTextCaption" Text="{Binding RelationshipDisplayRange}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel>
+                <Button Classes="secondary sm" Content="Previous results" Command="{Binding PreviousRelationshipDisplayPageCommand}"
+                        IsEnabled="{Binding HasPreviousRelationshipDisplayPage}" Margin="0,0,8,4" />
+                <Button Classes="secondary sm" Content="Load more" Command="{Binding LoadMoreRelationshipsCommand}"
+                        IsEnabled="{Binding HasMoreRelationshipDisplayRows}" Margin="0,0,8,4" />
+            </WrapPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

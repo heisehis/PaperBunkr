@@ -499,6 +499,12 @@ public sealed class MetronClient : IEntityProfileSource, IEntityCatalogSource, I
     public Task<IReadOnlyList<ComicIssueHit>> FindIssuesByUpcAsync(string upc, CancellationToken cancellationToken) =>
         FindIssuesAsync($"upc={Uri.EscapeDataString(upc.Trim())}", cancellationToken);
 
+    public Task<IReadOnlyList<ComicIssueHit>> FindIssuesByIsbnAsync(string isbn, CancellationToken cancellationToken) =>
+        FindIssuesAsync($"isbn={Uri.EscapeDataString(isbn.Trim())}", cancellationToken);
+
+    public Task<IReadOnlyList<ComicIssueHit>> FindIssuesBySeriesNumberAsync(int seriesId, string number, CancellationToken cancellationToken) =>
+        FindIssuesAsync($"series_id={seriesId.ToString(CultureInfo.InvariantCulture)}&number={Uri.EscapeDataString(number.Trim())}", cancellationToken);
+
     public Task<IReadOnlyList<ComicSeriesHit>> FindSeriesByComicVineIdAsync(int comicVineSeriesId, CancellationToken cancellationToken) =>
         FindSeriesAsync($"cv_id={comicVineSeriesId.ToString(CultureInfo.InvariantCulture)}", cancellationToken);
 

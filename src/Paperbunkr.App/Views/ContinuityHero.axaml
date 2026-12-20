@@ -85,6 +85,8 @@
                                     <ScrollViewer MaxHeight="320" Width="380" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Spacing="8">
                                             <TextBlock Classes="pbTextMeta" Text="{Binding StatsLine}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding ProviderUniverseIdentitySummary}" TextWrapping="Wrap" IsVisible="{Binding HasProviderUniverseIdentities}" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding ProviderUniverseIdentityWarning}" TextWrapping="Wrap" IsVisible="{Binding HasProviderUniverseIdentityWarning}" />
                                             <TextBlock Classes="pbTextBody" Text="{Binding Description}" TextWrapping="Wrap" IsVisible="{Binding HasDescription}" />
                                             <TextBlock Classes="pbTextMeta" Text="No description yet." IsVisible="{Binding !HasDescription}" />
                                             <TextBlock Classes="pbTextCaption" Text="Series continuity and on-sale dates from the Grand Comics Database™ (CC BY-SA 4.0)"

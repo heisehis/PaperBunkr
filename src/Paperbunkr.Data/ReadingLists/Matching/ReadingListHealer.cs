@@ -65,11 +65,13 @@ public static class ReadingListHealer
             .ToList();
         var comicVineIds = ids.Where(e => e.Provider == ComicProvider.ComicVine).Select(e => e.ExternalId).ToList();
         var metronIds = ids.Where(e => e.Provider == ComicProvider.Metron).Select(e => e.ExternalId).ToList();
+        var verseDbIds = ids.Where(e => e.Provider == ComicProvider.VerseDB).Select(e => e.ExternalId).ToList();
 
         var candidates = Waiting(context).Where(s =>
             (seriesKeys.Contains(s.SeriesKey) && numberKeys.Contains(s.NumberKey))
             || (s.ComicVineIssueId != null && comicVineIds.Contains(s.ComicVineIssueId))
-            || (s.MetronIssueId != null && metronIds.Contains(s.MetronIssueId)));
+            || (s.MetronIssueId != null && metronIds.Contains(s.MetronIssueId))
+            || (s.VerseDbIssueId != null && verseDbIds.Contains(s.VerseDbIssueId)));
         return Recheck(context, candidates, library);
     }
 

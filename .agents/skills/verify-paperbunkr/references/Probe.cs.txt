@@ -1,0 +1,91 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+using Microsoft.EntityFrameworkCore;
+using Paperbunkr.App.Services;
+using Paperbunkr.App.Services.Input;
+using Paperbunkr.App.ViewModels;
+using Paperbunkr.App.Views;
+using Paperbunkr.Data;
+using Paperbunkr.Data.Entities;
+using static Paperbunkr.App.Tests.FocusTestHarness;
+
+namespace Paperbunkr.App.Tests;
+
+[Collection(nameof(AvaloniaTestCollection))]
+public class ZzVerifyProbe : IDisposable
+{
+    private readonly string? _originalDb;
+    private readonly string? _originalRoot;
+    private readonly string _root;
+    private readonly CoverCacheTestRedirect _covers;
+
+    public ZzVerifyProbe()
+    {
+        _originalDb = PaperbunkrDbContext.DatabasePathOverride;
+        _originalRoot = AppDataPaths.RootOverride;
+        _root = Path.Combine(Path.GetTempPath(), $"pb_probe_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_root);
+        AppDataPaths.RootOverride = _root;
+        PaperbunkrDbContext.DatabasePathOverride = Path.Combine(_root, "paperbunkr.db");
+        _covers = new CoverCacheTestRedirect();
+        using var context = PaperbunkrDb.CreateContext();
+        context.Database.EnsureCreated();
+        var series = new Series { Name = "Probe series" };
+        context.Add(new Issue { Series = series, Number = "1", FilePath = "probe-1.cbz" });
+        context.SaveChanges();
+    }
+
+    public void Dispose()
+    {
+        PaperbunkrDbContext.DatabasePathOverride = _originalDb;
+        AppDataPaths.RootOverride = _originalRoot;
+        _covers.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+    }
+
+    [Fact]
+    public void Probe()
+    {
+        PinnedThread.Run(() =>
+        {
+            Theming.FoundationStyleTests.WithFoundation("default", () =>
+            {
+                using var styles = AppStyles();
+                using var tokens = AppResources();
+                var previous = InputServiceLocator.Current;
+                InputServiceLocator.Current = new InputService(InputActionCatalog.CreateWithCoreActions(), new MemoryKeymapStore());
+                try
+                {
+                    var vm = new MainViewModel();
+                    var window = new MainWindow { DataContext = vm, Width = 1366, Height = 768 };
+                    window.Show();
+                    vm.GoLibraryCommand.Execute(null);
+                    vm.Library.LoadFromDatabase();
+                    RunLayout(window);
+                    TestDispatcher.Drain();
+                    RunLayout(window);
+
+                    Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
+                        t => t.IsEffectivelyVisible && t.Text == "Probe series");
+                    Snap(window, "01-library.png");
+                    window.Close();
+                }
+                finally { InputServiceLocator.Current = previous; }
+            });
+            return 0;
+        });
+    }
+
+    private static void Snap(Window window, string name)
+    {
+        string? folder = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
+        if (string.IsNullOrEmpty(folder)) return;
+        Directory.CreateDirectory(folder);
+        using var bitmap = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
+        bitmap.Render(window);
+        bitmap.Save(Path.Combine(folder, name));
+    }
+}

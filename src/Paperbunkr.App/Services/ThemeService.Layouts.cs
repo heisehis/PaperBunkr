@@ -45,6 +45,11 @@ public partial class ThemeService
 
     private MotionPreferenceMode ReadMotionPreference()
     {
+        if (_suppliedSettings is { } supplied)
+        {
+            return supplied.MotionPreference;
+        }
+
         try
         {
             using var context = _contextFactory();

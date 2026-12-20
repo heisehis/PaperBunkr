@@ -44,7 +44,7 @@ public class FocusRingRenderTests
         var rtb = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
         rtb.Render(window);
         using var mem = new System.IO.MemoryStream();
-        rtb.Save(mem);
+        rtb.Save(mem, PngBitmapEncoderOptions.Default);
         using var bmp = SkiaSharp.SKBitmap.Decode(mem.ToArray());
         var point = control.TranslatePoint(new Point(dx, dy), window)!.Value;
         return bmp.GetPixel((int)Math.Round(point.X), (int)Math.Round(point.Y));

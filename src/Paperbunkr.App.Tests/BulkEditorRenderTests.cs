@@ -55,7 +55,7 @@ public class BulkEditorRenderTests : IDisposable
         Directory.CreateDirectory(folder);
         using var bitmap = new RenderTargetBitmap(new PixelSize(1366, 768));
         bitmap.Render(window);
-        bitmap.Save(Path.Combine(folder, name));
+        bitmap.Save(Path.Combine(folder, name), PngBitmapEncoderOptions.Default);
     }
 
     [Fact]

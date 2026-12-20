@@ -11,8 +11,8 @@
             <Setter Property="MinWidth" Value="36" />
             <Setter Property="Height" Value="36" />
             <Setter Property="Padding" Value="8,0" />
-            <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
@@ -31,6 +31,9 @@
         <Style Selector="Button.barAction fi|SymbolIcon.glyph">
             <Setter Property="FontSize" Value="{DynamicResource PbIconSizeMd}" />
         </Style>
+        <Style Selector="Button.barAction.destructive">
+            <Setter Property="Foreground" Value="{DynamicResource PbDangerBrush}" />
+        </Style>
         <Style Selector="Button.barAction fi|SymbolIcon.chevron">
             <Setter Property="FontSize" Value="{DynamicResource PbIconSizeXs}" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
@@ -39,17 +42,15 @@
 
     <UserControl.DataTemplates>
         <DataTemplate x:DataType="la:LibraryBarItem">
-            <Panel Margin="0,2,4,2">
-                <Border IsVisible="{Binding IsSeparator}" Width="1" Height="20" Margin="6,0"
-                        VerticalAlignment="Center" Background="{DynamicResource PbBorderBrush}" />
-                <Button IsVisible="{Binding !IsSeparator}" Classes="barAction" Classes.danger="{Binding IsDanger}"
+            <Panel>
+                <Button Classes="barAction" Classes.destructive="{Binding IsDanger}"
                         IsEnabled="{Binding IsEnabled}" ToolTip.Tip="{Binding ToolTip}"
                         AutomationProperties.Name="{Binding Label}"
                         AutomationProperties.AutomationId="{Binding AutomationId}"
                         Click="OnBarButtonClick">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <fi:SymbolIcon Classes="glyph" Symbol="{Binding Icon}" />
-                        <TextBlock Text="{Binding Label}" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center" IsVisible="{Binding ShowsLabel}" />
+                        <TextBlock Text="{Binding BarText}" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center" IsVisible="{Binding ShowsLabel}" />
                         <fi:SymbolIcon Classes="chevron" Symbol="ChevronDown" IsVisible="{Binding HasChildren}" />
                     </StackPanel>
                 </Button>
@@ -57,23 +58,16 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <DockPanel>
-        <TextBlock DockPanel.Dock="Left" Text="{Binding SelectionCountLabel}" FontSize="13" FontWeight="SemiBold"
-                   Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" Margin="0,0,14,0"
+    <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{Binding SelectionCountLabel}" FontSize="13" FontWeight="SemiBold"
+                   Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" Margin="12,0"
                    AutomationProperties.AutomationId="LibrarySelectionCount" />
-        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding BarTrailingItems}">
+        <ItemsControl ItemsSource="{Binding BarPillItems}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>
-        <ItemsControl ItemsSource="{Binding BarLeadingItems}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-        </ItemsControl>
-    </DockPanel>
+    </StackPanel>
 </UserControl>

@@ -224,6 +224,7 @@ public class LibraryFolderScanner
         var importTimer = System.Diagnostics.Stopwatch.StartNew();
         var imported = ImportFiles(context, candidateFiles, progress, ct);
         importTimer.Stop();
+        BackfillPageCounts(context, progress, ct);
         totalTimer.Stop();
         var result = imported with
         {
@@ -250,6 +251,37 @@ public class LibraryFolderScanner
             Array.Empty<int>()));
 
         return result;
+    }
+
+    private static void FillPageCount(Issue issue, string file)
+    {
+        int counted = ArchivePageCounter.Count(file);
+        if (counted > 0)
+        {
+            issue.PageCount = counted;
+        }
+    }
+
+    private static void BackfillPageCounts(PaperbunkrDbContext context, IProgress<(int Done, int Total)> progress, CancellationToken ct)
+    {
+        var uncounted = context.Issues
+            .Where(i => i.FilePath != null && (i.PageCount == null || i.PageCount <= 0))
+            .ToList()
+            .Where(i => File.Exists(i.FilePath))
+            .ToList();
+        int done = 0;
+        foreach (var issue in uncounted)
+        {
+            ct.ThrowIfCancellationRequested();
+            FillPageCount(issue, issue.FilePath!);
+            done++;
+            if (done % 50 == 0 || done == uncounted.Count)
+            {
+                context.SaveChanges();
+            }
+
+            progress.Report((done, uncounted.Count));
+        }
     }
 
     private static readonly SemaphoreSlim NewFileImports = new(1, 1);
@@ -413,6 +445,8 @@ public class LibraryFolderScanner
                     }
                 }
 
+                EmbeddedSidecarReader.TryRead(file)?.ApplyTo(issue);
+
                 if (issue.Number is null && !string.IsNullOrWhiteSpace(nameInfo.Number))
                 {
                     AddFilenameProposal(context, issue, MetadataProposalField.Number, nameInfo.Number, appSettings);
@@ -470,6 +504,7 @@ public class LibraryFolderScanner
                     embeddedMetronIds.Add((issue, metronIds));
                 }
 
+                FillPageCount(issue, file);
                 addedIssues.Add(issue);
                 issuesAdded++;
                 seriesTouched.Add(seriesName);
@@ -586,6 +621,8 @@ public class LibraryFolderScanner
                             {
                                 CeLibraryMigrator.MapStoryFields(embeddedInfo, issue, onlyIfBlank: true);
                             }
+
+                            EmbeddedSidecarReader.TryRead(issue.FilePath!)?.ApplyTo(issue, onlyIfBlank: true);
                         }
                     }
                     catch
@@ -596,9 +633,14 @@ public class LibraryFolderScanner
                 }
 
                 lastId = issues[^1].Id;
+                context.ChangeTracker.DetectChanges();
                 var modifiedIds = context.ChangeTracker.Entries<Issue>()
                     .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
-                    .Select(e => e.Entity.Id).ToList();
+                    .Select(e => e.Entity.Id)
+                    .Union(context.ChangeTracker.Entries<IssueTag>()
+                        .Where(e => e.State is Microsoft.EntityFrameworkCore.EntityState.Added or Microsoft.EntityFrameworkCore.EntityState.Modified)
+                        .Select(e => e.Entity.IssueId))
+                    .ToList();
                 issuesUpdated += modifiedIds.Count;
                 context.SaveChanges();
                 SyncEntityIndexes(context, modifiedIds);

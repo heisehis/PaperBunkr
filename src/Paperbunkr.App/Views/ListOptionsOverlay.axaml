@@ -10,7 +10,7 @@
 
     <UserControl.Styles>
         <Style Selector="TextBlock.hint">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeCaption}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
         </Style>
@@ -26,7 +26,7 @@
         </Style>
     </UserControl.Styles>
 
-    <controls:DialogCard Title="List options" Size="Medium">
+    <controls:DialogCard Classes="longbox" Title="LIST OPTIONS" Size="Medium">
         <StackPanel Spacing="14">
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="20" IsVisible="{Binding IsLibrary}">
                 <Button Classes="tab" Classes.active="{Binding IsDetailsTab}" Content="Details"
@@ -40,7 +40,7 @@
                         AutomationProperties.AutomationId="ListOptionsTab_Tiles" />
             </StackPanel>
 
-            <Panel Grid.Row="2" Margin="18,14" MinHeight="120">
+            <Panel Grid.Row="2" MinHeight="120">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,*" IsVisible="{Binding IsDetailsTab}">
                     <TextBlock Grid.ColumnSpan="2" Classes="hint" Margin="0,0,0,8"
                                Text="Columns of the Details table, shown when browsing issues. You can also drag a column header to move it, or its right edge to resize it." />
@@ -52,9 +52,9 @@
                                 <Grid ColumnDefinitions="Auto,*,Auto">
                                     <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" VerticalAlignment="Center"
                                               AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" Margin="6,0"
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Margin="6,0"
                                                Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                                    <TextBox Grid.Column="2" Text="{Binding Width}" Width="62" FontSize="12" VerticalAlignment="Center"
+                                    <TextBox Grid.Column="2" Text="{Binding Width}" Width="62" FontSize="{DynamicResource PbFontSizeMeta}" VerticalAlignment="Center"
                                              ToolTip.Tip="Column width"
                                              AutomationProperties.Name="{Binding Name, StringFormat='Width of {0}'}" />
                                 </Grid>

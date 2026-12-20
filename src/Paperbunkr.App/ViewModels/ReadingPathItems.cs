@@ -37,11 +37,14 @@ public sealed partial class ChapterHeaderItem : PathItem
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Caption))]
+    [NotifyPropertyChangedFor(nameof(Chevron))]
     private bool _isCollapsed;
 
     public string Caption => $"{(IsCollapsed ? "▸" : "▾")} {Label} · {Count} · {(IsComplete ? "all read" : $"{ReadCount} read")}";
 
     public string CaptionText => $"{Label}";
+
+    public FluentIcons.Common.Symbol Chevron => IsCollapsed ? FluentIcons.Common.Symbol.ChevronRight : FluentIcons.Common.Symbol.ChevronDown;
 
     public string CountText => IsComplete ? "all read" : $"{ReadCount} of {Count} read";
 
@@ -107,6 +110,12 @@ public sealed class CoverTileItem
     public string Caption { get; init; } = string.Empty;
 
     public bool IsNextUp => Row.IsNextUp;
+
+    public string Badge => Row.IsMissing ? "MISSING" : Row.IsRead ? "READ" : string.Empty;
+
+    public bool HasBadge => Badge.Length > 0;
+
+    public string LongCaption => $"{Row.Position} · {Row.TitleLine}";
 
     public double CoverOpacity => Row.IsRead ? 0.45 : 1;
 }

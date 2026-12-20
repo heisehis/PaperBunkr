@@ -204,8 +204,13 @@
                             <StackPanel Spacing="10" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ConnectionDialogKind.Token}}">
                                 <TextBlock Classes="fieldLabel" Text="ACCESS TOKEN OR API KEY" Margin="0,4,0,0" />
                                 <TextBox AutomationProperties.Name="Personal Access Token or API Key" Text="{Binding SecretValue}" PlaceholderText="Personal Access Token / API Key" PasswordChar="•" />
+                                <TextBlock Classes="pbTextCaption" Text="{Binding HelpText}" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 <Button Classes="primary" Content="{Binding PrimaryActionLabel}"
                                         Command="{Binding SaveCommand}" HorizontalAlignment="Left" />
+                                <Button Classes="ghost" Content="Test connection" Command="{Binding TestCommand}" IsVisible="{Binding IsVerseDB}"
+                                        AutomationProperties.AutomationId="ConnectionVerseDBTest" />
+                                <TextBlock Classes="pbTextMeta" Text="{Binding TestStatus}" IsVisible="{Binding IsVerseDB}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PbTextMutedBrush}" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
 
                     <StackPanel Spacing="10" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ConnectionDialogKind.Prowlarr}}">
@@ -411,32 +416,94 @@
                                 </pref:SettingsRow.SettingsContent>
                             </pref:SettingsRow>
                             <pref:SettingsRow Icon="ArrowUpload" Title="Run by hand"
-                                              Description="Sync now sends whatever is waiting. Send my reading history queues every issue you have finished, not just new ones. Import from Metron fills in ratings and read issues you have on Metron but not here, and never overwrites.">
-                                <pref:SettingsRow.SettingsContent>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button Classes="primary" Command="{Binding SyncNowCommand}" IsEnabled="{Binding CanRun}"
-                                                AutomationProperties.AutomationId="MetronSyncNow">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <fi:SymbolIcon Symbol="ArrowSync" FontSize="{StaticResource PbIconSizeXs}" />
-                                                <TextBlock Text="Sync now" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Classes="ghost" Command="{Binding SendReadingHistoryCommand}" IsEnabled="{Binding CanRun}"
-                                                AutomationProperties.AutomationId="MetronSendReadingHistory">
-                                            <TextBlock Text="Send my reading history" />
-                                        </Button>
-                                        <Button Classes="ghost" Command="{Binding ImportFromMetronCommand}" IsEnabled="{Binding CanRun}"
-                                                AutomationProperties.AutomationId="MetronImport">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <fi:SymbolIcon Symbol="ArrowDownload" FontSize="{StaticResource PbIconSizeXs}" />
-                                                <TextBlock Text="Import from Metron" />
-                                            </StackPanel>
-                                        </Button>
+                                              Description="Sync now sends whatever is waiting. Send my reading history queues every issue you have finished, not just new ones. Import from Metron fills in ratings and read issues you have on Metron but not here, and never overwrites." />
+                            <WrapPanel Margin="10,0,10,4">
+                                <Button Margin="0,0,8,8" Classes="primary" Command="{Binding SyncNowCommand}" IsEnabled="{Binding CanRun}"
+                                        AutomationProperties.AutomationId="MetronSyncNow">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <fi:SymbolIcon Symbol="ArrowSync" FontSize="{StaticResource PbIconSizeXs}" />
+                                        <TextBlock Text="Sync now" />
                                     </StackPanel>
-                                </pref:SettingsRow.SettingsContent>
-                            </pref:SettingsRow>
+                                </Button>
+                                <Button Margin="0,0,8,8" Classes="ghost" Command="{Binding SendReadingHistoryCommand}" IsEnabled="{Binding CanRun}"
+                                        AutomationProperties.AutomationId="MetronSendReadingHistory">
+                                    <TextBlock Text="Send my reading history" />
+                                </Button>
+                                <Button Margin="0,0,8,8" Classes="ghost" Command="{Binding ImportFromMetronCommand}" IsEnabled="{Binding CanRun}"
+                                        AutomationProperties.AutomationId="MetronImport">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <fi:SymbolIcon Symbol="ArrowDownload" FontSize="{StaticResource PbIconSizeXs}" />
+                                        <TextBlock Text="Import from Metron" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
                             <TextBlock Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" FontSize="12" Margin="10,4,10,4" TextWrapping="Wrap"
                                        Foreground="{DynamicResource PbTextBrush}" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Tag="connections.verseDbSync" IsVisible="{Binding ShowVerseDbSyncBody}">
+                            <StackPanel DataContext="{Binding VerseDbSync}" x:DataType="vm:VerseDbSyncSettingsViewModel">
+                            <pref:SettingsRow Icon="ArrowSync" Title="Sync with my VerseDB account"
+                                              Description="Sends the things switched on below to your account on versedb.com, about once an hour, using the personal token saved above. It needs a token created with the matching write permissions. Nothing is sent while this is off, and nothing is ever deleted on VerseDB.">
+                                <pref:SettingsRow.SettingsContent>
+                                    <ToggleSwitch IsChecked="{Binding IsEnabled}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                                  AutomationProperties.AutomationId="VerseDbSyncEnabled" AutomationProperties.Name="Sync with my VerseDB account" />
+                                </pref:SettingsRow.SettingsContent>
+                            </pref:SettingsRow>
+                            <pref:SettingsRow Icon="Book" Title="Reading"
+                                              Description="Each issue you have finished is marked read on VerseDB with its read date. VerseDB takes up to 150 changes an hour on a free account, so a large history is sent a little at a time, newest first."
+                                              IsEnabled="{Binding IsEnabled}">
+                                <pref:SettingsRow.SettingsContent>
+                                    <ToggleSwitch IsChecked="{Binding SyncReading}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                                  AutomationProperties.AutomationId="VerseDbSyncReading" AutomationProperties.Name="Sync reading" />
+                                </pref:SettingsRow.SettingsContent>
+                            </pref:SettingsRow>
+                            <pref:SettingsRow Icon="Library" Title="Collection and ratings"
+                                              Description="Every comic in your library that VerseDB knows is added to your collection, with your star rating rounded to the nearest half star. Copies you already have there are left alone."
+                                              IsEnabled="{Binding IsEnabled}">
+                                <pref:SettingsRow.SettingsContent>
+                                    <ToggleSwitch IsChecked="{Binding SyncCollection}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                                  AutomationProperties.AutomationId="VerseDbSyncCollection" AutomationProperties.Name="Sync the collection" />
+                                </pref:SettingsRow.SettingsContent>
+                            </pref:SettingsRow>
+                            <pref:SettingsRow Icon="Star" Title="Wish list"
+                                              Description="Issues you want from VerseDB series are added to your VerseDB wish list."
+                                              IsEnabled="{Binding IsEnabled}">
+                                <pref:SettingsRow.SettingsContent>
+                                    <ToggleSwitch IsChecked="{Binding SyncWishList}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                                  AutomationProperties.AutomationId="VerseDbSyncWishList" AutomationProperties.Name="Sync the wish list" />
+                                </pref:SettingsRow.SettingsContent>
+                            </pref:SettingsRow>
+                            <pref:SettingsRow Icon="Calendar" Title="Pull list"
+                                              Description="Series on your VerseDB pull list are followed here, and series you follow here from VerseDB are added to it. Unfollowing here removes it there; removing it on VerseDB only unfollows it here."
+                                              IsEnabled="{Binding IsEnabled}">
+                                <pref:SettingsRow.SettingsContent>
+                                    <ToggleSwitch IsChecked="{Binding SyncPullList}" OnContent="{x:Null}" OffContent="{x:Null}"
+                                                  AutomationProperties.AutomationId="VerseDbSyncPullList" AutomationProperties.Name="Sync the pull list" />
+                                </pref:SettingsRow.SettingsContent>
+                            </pref:SettingsRow>
+                            <pref:SettingsRow Icon="ArrowUpload" Title="Run by hand"
+                                              Description="Sync now sends whatever is waiting. Import from VerseDB marks issues read and fills in ratings you have on VerseDB but not here, and never un-reads or overwrites anything." />
+                            <WrapPanel Margin="10,0,10,4">
+                                <Button Margin="0,0,8,8" Classes="primary" Command="{Binding SyncNowCommand}" IsEnabled="{Binding CanRun}"
+                                        AutomationProperties.AutomationId="VerseDbSyncNow">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <fi:SymbolIcon Symbol="ArrowSync" FontSize="{StaticResource PbIconSizeXs}" />
+                                        <TextBlock Text="Sync now" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Margin="0,0,8,8" Classes="ghost" Command="{Binding ImportFromVerseDbCommand}" IsEnabled="{Binding CanRun}"
+                                        AutomationProperties.AutomationId="VerseDbImport">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <fi:SymbolIcon Symbol="ArrowDownload" FontSize="{StaticResource PbIconSizeXs}" />
+                                        <TextBlock Text="Import from VerseDB" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" FontSize="{DynamicResource PbFontSizeMeta}" Margin="12,4,12,4" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PbTextBrush}" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Classes="pbTextCaption" Margin="12,4,12,4" TextWrapping="Wrap" Text="Data from VerseDB (versedb.com)" />
                             </StackPanel>
                         </StackPanel>
 

@@ -50,7 +50,7 @@ public class RemoteCoverCacheTests : IDisposable
     {
         using var source = new WriteableBitmap(new Avalonia.PixelSize(8, 12), new Avalonia.Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
         using var stream = new MemoryStream();
-        source.Save(stream);
+        source.Save(stream, PngBitmapEncoderOptions.Default);
         return stream.ToArray();
     }
 

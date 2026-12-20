@@ -71,7 +71,7 @@ public class CollectionBannerRenderTests : IDisposable
         Directory.CreateDirectory(outDir);
         var rtb = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
         rtb.Render(window);
-        rtb.Save(Path.Combine(outDir, name));
+        rtb.Save(Path.Combine(outDir, name), PngBitmapEncoderOptions.Default);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class CollectionBannerRenderTests : IDisposable
         string png = Path.Combine(Path.GetTempPath(), $"pb_banner_cover_{Guid.NewGuid():N}.png");
         using (var bmp = new WriteableBitmap(new PixelSize(800, 1200), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque))
         {
-            bmp.Save(png);
+            bmp.Save(png, PngBitmapEncoderOptions.Default);
         }
 
         using (var context = PaperbunkrDb.CreateContext())

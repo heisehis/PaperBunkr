@@ -69,6 +69,7 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
             if (!IsAnyDrawerOpen)
             {
                 IsChromeVisible = false;
+                IsToolsExpanded = false;
             }
         };
     }
@@ -194,12 +195,26 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
                 Index = row.Index,
                 Title = row.Title,
                 Fragment = row.Fragment,
+                Number = row.Number,
+                Preview = row.Preview,
+                State = i < active ? BookChapterState.Read : i == active ? BookChapterState.Current : BookChapterState.Unread,
                 IsActive = i == active,
                 PartTitle = row.PartTitle,
             };
         }
 
         RebuildTocGroups();
+    }
+
+    private static string ChapterPreview(IBookTextSource source, int chapterIndex)
+    {
+        if (chapterIndex < 0 || chapterIndex >= source.Chapters.Count)
+        {
+            return string.Empty;
+        }
+
+        string text = source.Chapters[chapterIndex].Paragraphs.Select(p => p.Text.Trim()).FirstOrDefault(t => t.Length > 40) ?? string.Empty;
+        return text.Length > 160 ? text[..160].TrimEnd() + "…" : text;
     }
 
     public ObservableCollection<BookBookmarkSummary> Bookmarks { get; } = new();
@@ -228,6 +243,9 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
     [ObservableProperty]
     private bool _autoHideChromeToggle = true;
+
+    [ObservableProperty]
+    private bool _isToolsExpanded;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAnyDrawerOpen))]
@@ -298,20 +316,21 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
     public void LoadBook(int bookId, BookPosition? startAt = null)
     {
+        IsFinishStageOpen = false;
         if (IsFontSheetOpen && _bookId != 0)
         {
             PersistSettingsOverride();
         }
 
+        EndReadingSession();
         _source?.Dispose();
         _source = null;
         _history.Clear();
         SearchResults.Clear();
         SearchQuery = string.Empty;
 
-        EndReadingSession();
-
         _bookId = bookId;
+        _sessionEnded = false;
 
         using var context = PaperbunkrDb.CreateContext();
         _book = context.Books.Include(b => b.Bookmarks).Include(b => b.Highlights).Single(b => b.Id == bookId);
@@ -352,6 +371,9 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
                 Index = _tocEntries[i].ChapterIndex,
                 Title = _tocEntries[i].Title,
                 Fragment = _tocEntries[i].Fragment,
+                Number = i + 1,
+                Preview = ChapterPreview(_source, _tocEntries[i].ChapterIndex),
+                State = i == 0 ? BookChapterState.Current : BookChapterState.Unread,
                 IsActive = i == 0,
                 PartTitle = _tocEntries[i].PartTitle,
             });
@@ -432,6 +454,10 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         }
 
         IsChromeVisible = !IsChromeVisible;
+        if (!IsChromeVisible)
+        {
+            IsToolsExpanded = false;
+        }
         if (IsChromeVisible && AutoHideChromeToggle)
         {
             RestartAutoHideTimer();
@@ -456,6 +482,9 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         IsSearchOpen = false;
         IsHighlightPopupOpen = false;
     }
+
+    [RelayCommand]
+    private void CloseReaderPanel() => Dispatcher.UIThread.Post(CloseAllOverlays);
 
     [RelayCommand]
     private void OpenToc()
@@ -486,6 +515,9 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         RefreshSpeechAvailability();
         IsFontSheetOpen = true;
     }
+
+    [RelayCommand]
+    private void ToggleTools() => IsToolsExpanded = !IsToolsExpanded;
 
     [RelayCommand]
     private void CloseFontSheet()
@@ -728,6 +760,7 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         Dispatcher.UIThread.Post(() => IsHighlightPopupOpen = false);
         _pendingHighlightSelection = null;
         _editingHighlightId = null;
+        _selectedText = string.Empty;
     }
 
     [RelayCommand]
@@ -765,9 +798,29 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
     }
 
     [RelayCommand]
+    private void PreviousChapter()
+    {
+        int current = TableOfContents.ToList().FindIndex(chapter => chapter.IsActive);
+        if (current > 0)
+        {
+            GoToChapter(TableOfContents[current - 1]);
+        }
+    }
+
+    [RelayCommand]
+    private void NextChapter()
+    {
+        int current = TableOfContents.ToList().FindIndex(chapter => chapter.IsActive);
+        if (current >= 0 && current + 1 < TableOfContents.Count)
+        {
+            GoToChapter(TableOfContents[current + 1]);
+        }
+    }
+
+    [RelayCommand]
     private void NextPage()
     {
-        if (_source is null)
+        if (_source is null || IsFinishStageOpen)
         {
             return;
         }
@@ -784,6 +837,7 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
         {
             _history.Pop();
             PersistPosition(markFinished: true);
+            ShowFinishStage();
             return;
         }
 
@@ -1146,10 +1200,12 @@ public partial class BookReaderScreenViewModel : ViewModelBase, ITransientScreen
 
     private void EndReadingSession()
     {
-        if (_bookId == 0 || _source is null)
+        if (_bookId == 0 || _source is null || _sessionEnded)
         {
             return;
         }
+
+        _sessionEnded = true;
 
         int pages = ReadingPageMath.EstimatePagesFromChars(CharOffsetOf(_position) - _sessionStartCharOffset);
         int activeSeconds = _activity.Stop();

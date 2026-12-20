@@ -31,7 +31,7 @@ public partial class WantedScreen : UserControl
         {
             [InputActionIds.TabNext] = () => TabStrip.Step(this, 1),
             [InputActionIds.TabPrevious] = () => TabStrip.Step(this, -1),
-            [InputActionIds.FocusSearch] = () => ScreenInput.FocusTextBox(this, "WantedFindBox"),
+            [InputActionIds.FocusSearch] = FocusFind,
             [InputActionIds.WantedTabPrevious] = () => TabStrip.Step(this, -1),
             [InputActionIds.WantedTabNext] = () => TabStrip.Step(this, 1),
             [InputActionIds.WantedRequest] = () => TileAction(row => row.CanRequest, (vm, row) => vm.RequestReleaseCommand.Execute(row)),
@@ -142,5 +142,22 @@ public partial class WantedScreen : UserControl
         }
 
         return this.GetVisualDescendants().OfType<Views.WantedTabs.ReleaseTile>().FirstOrDefault(t => t.IsPointerOver)?.DataContext as ReleaseRowViewModel;
+    }
+
+    private bool FocusFind()
+    {
+        if (ScreenInput.FocusTextBox(this, "WantedFindBox"))
+        {
+            return true;
+        }
+
+        if (this.FindControl<Avalonia.Controls.Primitives.Popup>("FindPopup") is not { } popup)
+        {
+            return false;
+        }
+
+        popup.IsOpen = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("FindPopupBox")?.Focus());
+        return true;
     }
 }

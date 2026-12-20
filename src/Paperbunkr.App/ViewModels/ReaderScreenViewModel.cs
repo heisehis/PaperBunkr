@@ -19,6 +19,7 @@ using Paperbunkr.App.Services;
 using Paperbunkr.App.Services.Input;
 using Paperbunkr.App.Services.Reader;
 using Paperbunkr.App.Services.Reader.Panels;
+using Paperbunkr.App.Services.Reader.Store;
 using Paperbunkr.App.Views;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
@@ -422,12 +423,8 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
 
     public void RefreshDisplaySettings()
     {
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var appSettings = context.GetOrCreateAppSettings();
-
-        var series = _loadedSeriesId is int seriesId ? context.Series.Find(seriesId) : null;
-        var issue = _loadedIssueId is int issueId ? context.Issues.Find(issueId) : null;
-        _profile = ReaderProfileSelector.Resolve(context, series, appSettings, _sessionProfileId);
+        var (appSettings, issue, series, profile) = Store.ReadDisplay(_loadedIssueId, _loadedSeriesId, _sessionProfileId);
+        _profile = profile;
         var effective = ApplyVisitOverrides(_profile.Effective);
         NotifyProfileChanged();
 
@@ -485,13 +482,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Find(issueId);
-        if (issue is not null)
-        {
-            apply(issue, (float)(effectiveValue - globalDefault));
-            context.SaveChanges();
-        }
+        Store.UpdateIssue(issueId, issue => apply(issue, (float)(effectiveValue - globalDefault)));
     }
 
     [RelayCommand]
@@ -509,17 +500,14 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Find(issueId);
-        if (issue is not null)
+        Store.UpdateIssue(issueId, issue =>
         {
             issue.BrightnessOverride = null;
             issue.ContrastOverride = null;
             issue.SaturationOverride = null;
             issue.GammaOverride = null;
             ResetImageQuality(issue);
-            context.SaveChanges();
-        }
+        });
     }
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
@@ -532,15 +520,17 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
 
     public void LoadIssue(int issueId, int? readingListId = null, int? startPage = null, int? storyEventId = null, ReadingQueue? queue = null)
     {
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Include(i => i.Series).Include(i => i.MetadataProposals).FirstOrDefault(i => i.Id == issueId);
-        if (issue?.Series is null)
+        using var session = Store.OpenBook(issueId);
+        if (session is null)
         {
             return;
         }
 
-        Load(issue, issue.Series, context, forcedStartPage: startPage, readingListId: readingListId, storyEventId: storyEventId, queue: queue);
-        IssueOpened?.Invoke(issue);
+        Load(session, forcedStartPage: startPage, readingListId: readingListId, storyEventId: storyEventId, queue: queue);
+        if (HasLibrary)
+        {
+            IssueOpened?.Invoke(session.Issue);
+        }
     }
 
     public void EnsureIssueLoaded()
@@ -550,17 +540,17 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var series = context.Series.Include(s => s.Issues).ThenInclude(i => i.MetadataProposals).OrderBy(s => s.SortName ?? s.Name).FirstOrDefault();
-        var issue = series?.Issues.OrderByNumber().FirstOrDefault();
-        if (series is not null && issue is not null)
+        using var session = Store.OpenFirstBook();
+        if (session is not null)
         {
-            Load(issue, series, context);
+            Load(session);
         }
     }
 
-    private void Load(Issue issue, Series series, PaperbunkrDbContext context, int? forcedStartPage = null, int? readingListId = null, int? storyEventId = null, ReadingQueue? queue = null)
+    private void Load(IReaderBookSession session, int? forcedStartPage = null, int? readingListId = null, int? storyEventId = null, ReadingQueue? queue = null)
     {
+        var issue = session.Issue;
+        var series = session.Series;
         System.Diagnostics.Debug.Assert(readingListId is null || storyEventId is null, "Reader opened with both a reading list and a story event anchor; the reading list wins.");
         FlushPendingPositionSave();
 
@@ -617,8 +607,8 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         ClearSkippedPagesHint();
         CloseReportPicker();
         ClearPageReportChip();
-        RefreshContextStrip(context, issue.Id, readingListId, _activeStoryEventId, _activeQueue);
-        RefreshInfoPanel(context, issue, series);
+        RefreshContextStrip(session, readingListId, _activeStoryEventId, _activeQueue);
+        RefreshInfoPanel(session);
 
         issue.OpenCount++;
         issue.OpenedTime = DateTime.UtcNow;
@@ -630,18 +620,18 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         _finishedEmittedThisSession = false;
         _sessionSeriesId = series.Id;
         _sessionPublisher = string.IsNullOrWhiteSpace(issue.Publisher) ? series.Publisher : issue.Publisher;
-        _sessionPrimaryGenre = context.IssueTags
-            .Where(t => t.IssueId == issue.Id && t.Field == IssueTagField.Genre)
-            .Select(t => t.Value)
-            .FirstOrDefault();
-        _readingEventRecorder?.RecordOpened(ReadingItemType.Comic, issue.Id, series.Id, _sessionPublisher, _sessionPrimaryGenre);
+        _sessionPrimaryGenre = session.Tags(IssueTagField.Genre).FirstOrDefault();
+        if (HasLibrary)
+        {
+            _readingEventRecorder?.RecordOpened(ReadingItemType.Comic, issue.Id, series.Id, _sessionPublisher, _sessionPrimaryGenre);
+        }
 
         if (series.ReadingStatus is ReadingStatus.Unknown or ReadingStatus.Planned)
         {
             series.ReadingStatus = ReadingStatus.Reading;
         }
 
-        context.SaveChanges();
+        session.Save();
 
         CoverBrush = SeriesCardSample.CoverBrushFor(series.Name);
         LoadHeader(issue, series);
@@ -651,8 +641,13 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             : $"Issue #{issue.EffectiveNumber()} — {issue.Title}";
         OnPropertyChanged(nameof(SeriesName));
 
-        var appSettings = context.GetOrCreateAppSettings();
-        _profile = ReaderProfileSelector.Resolve(context, series, appSettings, _sessionProfileId);
+        if (!HasLibrary)
+        {
+            UseFileTitles(issue);
+        }
+
+        var appSettings = session.Settings;
+        _profile = session.ResolveProfile(_sessionProfileId);
         var effective = ApplyVisitOverrides(_profile.Effective);
         _seriesProfileId = series.ReaderProfileId;
         OnPropertyChanged(nameof(HasSeriesProfile));
@@ -681,7 +676,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         AutoRotate = ReaderProfileResolution.AutoRotate(_profile.SessionState, issue, series, effective);
         ApplyAdjustmentDefaults(issue, effective);
         ApplyImageQualityDefaults(issue, effective, pushIfChanged: false);
-        LoadCropOverrides(context, issue.Id);
+        LoadCropOverrides(session);
 
         RefreshDisplaySettings();
 
@@ -703,7 +698,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
                 if (issue.PageCount != pageCount)
                 {
                     issue.PageCount = pageCount;
-                    context.SaveChanges();
+                    session.Save();
                 }
             }
         }
@@ -746,17 +741,17 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
 
         Bookmarks.Clear();
         _bookmarkedPages.Clear();
-        foreach (var bookmark in context.IssueBookmarks.Where(b => b.IssueId == issue.Id).OrderBy(b => b.PageNumber))
+        foreach (var bookmark in session.Bookmarks())
         {
             Bookmarks.Add(ToBookmarkSummary(bookmark));
             _bookmarkedPages.Add(bookmark.PageNumber);
         }
 
         IsCurrentPageBookmarked = _bookmarkedPages.Contains(_currentPageIndex);
-        LoadNotes(context, issue.Id);
+        LoadNotes(session);
 
         _pageOverrides.Clear();
-        foreach (var pageOverride in context.IssuePages.Where(p => p.IssueId == issue.Id))
+        foreach (var pageOverride in session.Pages())
         {
             _pageOverrides[pageOverride.PageNumber] = pageOverride;
         }
@@ -822,22 +817,17 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var series = context.Series.FirstOrDefault(s => s.Id == seriesId);
-        if (series is null)
-        {
-            return;
-        }
-
         bool oldRenderRtl = EffectiveReadingMode == ReadingMode.RightToLeft;
         var oldPrimary = CurrentPage;
         var oldSecondary = CurrentPageSecondary;
 
-        series.ReadingMode = series.ReadingMode == ReadingMode.RightToLeft ? ReadingMode.LeftToRight : ReadingMode.RightToLeft;
-        context.SaveChanges();
+        if (!Store.UpdateSeries(seriesId, s => s.ReadingMode = s.ReadingMode == ReadingMode.RightToLeft ? ReadingMode.LeftToRight : ReadingMode.RightToLeft) || Store.FindSeries(seriesId) is not { } series)
+        {
+            return;
+        }
 
-        var issue = _loadedIssueId is int issueId ? context.Issues.Find(issueId) : null;
-        UpdateReadingModeState(issue?.ReadingModeOverride ?? series.ReadingMode, context.GetOrCreateAppSettings().ReverseRtlNavigation);
+        var issue = _loadedIssueId is int issueId ? Store.FindIssue(issueId) : null;
+        UpdateReadingModeState(issue?.ReadingModeOverride ?? series.ReadingMode, Store.ReadSettings().ReverseRtlNavigation);
 
         if (CurrentPageSecondary is not null)
         {
@@ -853,22 +843,17 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var series = context.Series.FirstOrDefault(s => s.Id == seriesId);
-        if (series is null)
-        {
-            return;
-        }
-
         bool oldRenderRtl = EffectiveReadingMode == ReadingMode.RightToLeft;
         var oldPrimary = CurrentPage;
         var oldSecondary = CurrentPageSecondary;
 
-        series.PageLayoutMode = EffectivePageLayoutMode == PageLayoutMode.Double ? PageLayoutMode.Single : PageLayoutMode.Double;
-        context.SaveChanges();
+        if (!Store.UpdateSeries(seriesId, s => s.PageLayoutMode = EffectivePageLayoutMode == PageLayoutMode.Double ? PageLayoutMode.Single : PageLayoutMode.Double) || Store.FindSeries(seriesId) is not { } series)
+        {
+            return;
+        }
 
-        var issue = _loadedIssueId is int issueId ? context.Issues.Find(issueId) : null;
-        EffectivePageLayoutMode = issue?.PageLayoutModeOverride ?? series.PageLayoutMode ?? context.GetOrCreateAppSettings().DefaultPageLayoutMode;
+        var issue = _loadedIssueId is int issueId ? Store.FindIssue(issueId) : null;
+        EffectivePageLayoutMode = issue?.PageLayoutModeOverride ?? series.PageLayoutMode ?? Store.ReadSettings().DefaultPageLayoutMode;
         RefreshCurrentPage();
 
         ReflowTransitionRequested?.Invoke(oldPrimary, oldSecondary, oldRenderRtl);
@@ -882,16 +867,9 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using (var context = PaperbunkrDb.CreateContext(includeRemote: true))
+        if (!Store.UpdateSeries(seriesId, s => s.ReadingMode = mode))
         {
-            var series = context.Series.FirstOrDefault(s => s.Id == seriesId);
-            if (series is null)
-            {
-                return;
-            }
-
-            series.ReadingMode = mode;
-            context.SaveChanges();
+            return;
         }
 
         LoadIssue(issueId);
@@ -906,47 +884,39 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Find(issueId);
-        if (issue is not null)
-        {
-            issue.PageFitModeOverride = mode;
-            context.SaveChanges();
-        }
+        Store.UpdateIssue(issueId, issue => issue.PageFitModeOverride = mode);
     }
 
     [RelayCommand]
     private void ApplyFitModeToSeries()
     {
+        if (!HasLibrary)
+        {
+            return;
+        }
+
         if (_loadedSeriesId is not int seriesId)
         {
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var series = context.Series.Find(seriesId);
-        if (series is not null)
-        {
-            series.PageFitModeOverride = FitMode;
-            context.SaveChanges();
-        }
+        Store.UpdateSeries(seriesId, series => series.PageFitModeOverride = FitMode);
     }
 
     [RelayCommand]
     private void ApplyAutoRotateToSeries()
     {
+        if (!HasLibrary)
+        {
+            return;
+        }
+
         if (_loadedSeriesId is not int seriesId)
         {
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var series = context.Series.Find(seriesId);
-        if (series is not null)
-        {
-            series.AutoRotateOverride = AutoRotate;
-            context.SaveChanges();
-        }
+        Store.UpdateSeries(seriesId, series => series.AutoRotateOverride = AutoRotate);
     }
 
     [RelayCommand]
@@ -958,13 +928,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Find(issueId);
-        if (issue is not null)
-        {
-            issue.AutoRotateOverride = AutoRotate;
-            context.SaveChanges();
-        }
+        Store.UpdateIssue(issueId, issue => issue.AutoRotateOverride = AutoRotate);
     }
 
     [RelayCommand]
@@ -972,9 +936,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     {
         PageTransitionStyle = style;
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        context.GetOrCreateAppSettings().PageTransitionStyle = style;
-        context.SaveChanges();
+        Store.UpdateSettings(settings => settings.PageTransitionStyle = style);
     }
 
     [RelayCommand]
@@ -1071,6 +1033,11 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void ToggleBookmark()
     {
+        if (!HasAnnotations)
+        {
+            return;
+        }
+
         if (_loadedIssueId is not int issueId)
         {
             return;
@@ -1084,16 +1051,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var bookmark = new IssueBookmark
-        {
-            IssueId = issueId,
-            PageNumber = _currentPageIndex,
-            Label = $"Page {_currentPageIndex + 1}",
-            CreatedTime = DateTime.UtcNow,
-        };
-        context.IssueBookmarks.Add(bookmark);
-        context.SaveChanges();
+        var bookmark = Store.AddBookmark(issueId, _currentPageIndex, $"Page {_currentPageIndex + 1}");
 
         var summary = ToBookmarkSummary(bookmark);
         int insertAt = 0;
@@ -1130,18 +1088,17 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void DeleteBookmark(IssueBookmarkSummary? bookmark)
     {
+        if (!HasAnnotations)
+        {
+            return;
+        }
+
         if (bookmark is null)
         {
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var row = context.IssueBookmarks.Find(bookmark.Id);
-        if (row is not null)
-        {
-            context.IssueBookmarks.Remove(row);
-            context.SaveChanges();
-        }
+        Store.DeleteBookmark(bookmark.Id);
 
         Bookmarks.Remove(bookmark);
         _bookmarkedPages.Remove(bookmark.PageNumber);
@@ -1190,14 +1147,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         }
 
         bookmark.Label = newLabel;
-
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var row = context.IssueBookmarks.Find(bookmark.Id);
-        if (row is not null)
-        {
-            row.Label = newLabel;
-            context.SaveChanges();
-        }
+        Store.RenameBookmark(bookmark.Id, newLabel);
     }
 
     [RelayCommand]
@@ -1222,6 +1172,11 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
 
     private void SetPageOverride(ReaderThumbnailSample? thumbnail, PageType? newType, int? newRotation, PageSpreadPosition? newSpread = null)
     {
+        if (!HasPageOverrides)
+        {
+            return;
+        }
+
         if (thumbnail is null || _loadedIssueId is not int issueId)
         {
             return;
@@ -1233,36 +1188,19 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var row = context.IssuePages.FirstOrDefault(p => p.IssueId == issueId && p.PageNumber == pageNumber);
-        PageType previousType = row?.PageType ?? PageType.Story;
-        PageType effectiveType = newType ?? row?.PageType ?? PageType.Story;
-        int effectiveRotation = newRotation ?? row?.RotationDegrees ?? 0;
-        PageSpreadPosition effectiveSpread = newSpread ?? row?.SpreadPosition ?? PageSpreadPosition.Default;
+        var existing = Store.FindPage(issueId, pageNumber);
+        PageType previousType = existing?.PageType ?? PageType.Story;
+        PageType effectiveType = newType ?? existing?.PageType ?? PageType.Story;
+        int effectiveRotation = newRotation ?? existing?.RotationDegrees ?? 0;
+        PageSpreadPosition effectiveSpread = newSpread ?? existing?.SpreadPosition ?? PageSpreadPosition.Default;
 
-        if (effectiveType == PageType.Story && effectiveRotation == 0 && effectiveSpread == PageSpreadPosition.Default)
+        if (Store.SavePage(issueId, pageNumber, effectiveType, effectiveRotation, effectiveSpread) is { } saved)
         {
-            if (row is not null)
-            {
-                context.IssuePages.Remove(row);
-                context.SaveChanges();
-            }
-
-            _pageOverrides.Remove(pageNumber);
+            _pageOverrides[pageNumber] = saved;
         }
         else
         {
-            if (row is null)
-            {
-                row = new IssuePage { IssueId = issueId, PageNumber = pageNumber };
-                context.IssuePages.Add(row);
-            }
-
-            row.PageType = effectiveType;
-            row.RotationDegrees = effectiveRotation;
-            row.SpreadPosition = effectiveSpread == PageSpreadPosition.Default ? null : effectiveSpread;
-            context.SaveChanges();
-            _pageOverrides[pageNumber] = row;
+            _pageOverrides.Remove(pageNumber);
         }
 
         RecomputeStoryEnd();
@@ -1291,17 +1229,18 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
 
         if (newType is not null && effectiveType != PageType.Cover)
         {
-            using var preferenceContext = PaperbunkrDb.CreateContext(includeRemote: true);
-            var issue = preferenceContext.Issues.Find(issueId);
-            if (issue?.PreferredCoverPageNumber == pageNumber)
+            bool wasPreferredCover = false;
+            Store.UpdateIssue(issueId, issue =>
             {
-                issue.PreferredCoverPageNumber = null;
-                preferenceContext.SaveChanges();
-                if (!string.IsNullOrWhiteSpace(issue.FilePath)
-                    && new CoverThumbnailService().TryGenerateThumbnail(issueId, issue.FilePath, issue.FileSize, force: true))
+                if (issue.PreferredCoverPageNumber == pageNumber)
                 {
-                    CoverImageCache.InvalidateMemoryOnly(issueId.ToString(CultureInfo.InvariantCulture));
+                    issue.PreferredCoverPageNumber = null;
+                    wasPreferredCover = true;
                 }
+            });
+            if (wasPreferredCover)
+            {
+                Store.RegenerateCover(issueId);
             }
         }
     }
@@ -1327,6 +1266,11 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void SetPageTypeCover(ReaderThumbnailSample? thumbnail)
     {
+        if (!HasPageOverrides)
+        {
+            return;
+        }
+
         if (thumbnail is null || _loadedIssueId is not int issueId)
         {
             return;
@@ -1342,6 +1286,11 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void SetCurrentPageAsIssueCover()
     {
+        if (!HasPageOverrides)
+        {
+            return;
+        }
+
         if (_loadedIssueId is int issueId && TryPromotePageToIssueCover(issueId, _currentPageIndex))
         {
             var thumbnail = Thumbnails.FirstOrDefault(t => t.PageNumber == _currentPageIndex + 1);
@@ -1352,14 +1301,8 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         }
     }
 
-    private static bool TryPromotePageToIssueCover(int issueId, int pageNumber)
-    {
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Find(issueId);
-        return issue is not null
-            && !string.IsNullOrWhiteSpace(issue.FilePath)
-            && new CoverThumbnailService().TrySetIssueCoverPage(issueId, issue.FilePath, pageNumber);
-    }
+    private bool TryPromotePageToIssueCover(int issueId, int pageNumber) => Store.TryPromotePageToCover(issueId, pageNumber);
+
     [RelayCommand] private void SetPageTypeAdvertisement(ReaderThumbnailSample? thumbnail) => SetPageOverride(thumbnail, PageType.Advertisement, null);
     [RelayCommand] private void SetPageTypeDeleted(ReaderThumbnailSample? thumbnail) => SetPageOverride(thumbnail, PageType.Deleted, null);
 
@@ -1715,6 +1658,11 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
 
     private void EmitFinishedIfNeeded()
     {
+        if (!HasLibrary)
+        {
+            return;
+        }
+
         if (_finishedEmittedThisSession || _loadedIssueId is not int issueId)
         {
             return;
@@ -1739,7 +1687,10 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        _readingEventRecorder?.UpdateSessionPages(ReadingItemType.Comic, issueId, _sessionMaxPage - _sessionStartPage, TakeIssueActiveSeconds());
+        if (HasLibrary)
+        {
+            _readingEventRecorder?.UpdateSessionPages(ReadingItemType.Comic, issueId, _sessionMaxPage - _sessionStartPage, TakeIssueActiveSeconds());
+        }
     }
 
     private void UpdatePageLabelAndProgress()
@@ -1812,7 +1763,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         int value = ResolveLastPageReadToWrite(issueId, index, out bool finishedAtStoryEnd);
 
         long saveStarted = System.Diagnostics.Stopwatch.GetTimestamp();
-        WritePosition(issueId, value, NextPositionSaveSequence());
+        WritePosition(Store, issueId, value, NextPositionSaveSequence());
         Services.Reader.ReaderPerfStats.Current.RecordPositionSaveMs(System.Diagnostics.Stopwatch.GetElapsedTime(saveStarted).TotalMilliseconds);
 
         if (issueId == _loadedIssueId)
@@ -1844,7 +1795,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         return reachedStoryEnd ? PageCount - 1 : pageIndex;
     }
 
-    private void WritePosition(int issueId, int value, long sequence)
+    private void WritePosition(IReaderStore store, int issueId, int value, long sequence)
     {
         lock (_positionWriteLock)
         {
@@ -1860,13 +1811,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
                 return;
             }
 
-            using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-            var issue = context.Issues.Find(issueId);
-            if (issue is not null)
-            {
-                issue.LastPageRead = value;
-                context.SaveChanges();
-            }
+            store.UpdateIssue(issueId, issue => issue.LastPageRead = value);
         }
     }
 
@@ -1882,6 +1827,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         _pendingPositionSaveIssueId = null;
         int value = ResolveLastPageReadToWrite(issueId, index, out bool finishedAtStoryEnd);
         long sequence = NextPositionSaveSequence();
+        var store = Store;
         _positionSaveInFlight = true;
 
         _ = System.Threading.Tasks.Task.Run(() =>
@@ -1889,7 +1835,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
-                WritePosition(issueId, value, sequence);
+                WritePosition(store, issueId, value, sequence);
             }
             catch
             {
@@ -2008,21 +1954,26 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
 
     private void NavigateToAdjacentIssue(bool forward, bool bypassAutoNavigateSetting = false)
     {
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        if (!bypassAutoNavigateSetting && !context.GetOrCreateAppSettings().AutoNavigateComics)
+        if (!bypassAutoNavigateSetting && !Store.ReadSettings().AutoNavigateComics)
         {
             return;
         }
 
-        if (!TryResolveAdjacentIssue(context, forward, out _, out var toIssue))
+        if (!TryResolveAdjacentIssue(forward, out _, out var toIssue))
         {
             return;
         }
 
-        Load(toIssue, toIssue.Series!, context, forcedStartPage: forward ? 0 : int.MaxValue, readingListId: _activeReadingListId, storyEventId: _activeStoryEventId, queue: _activeQueue);
+        using var session = Store.OpenBook(toIssue.Id);
+        if (session is null)
+        {
+            return;
+        }
+
+        Load(session, forcedStartPage: forward ? 0 : int.MaxValue, readingListId: _activeReadingListId, storyEventId: _activeStoryEventId, queue: _activeQueue);
     }
 
-    private bool TryResolveAdjacentIssue(PaperbunkrDbContext context, bool forward, out Issue fromIssue, out Issue toIssue)
+    private bool TryResolveAdjacentIssue(bool forward, out Issue fromIssue, out Issue toIssue)
     {
         fromIssue = null!;
         toIssue = null!;
@@ -2032,7 +1983,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return false;
         }
 
-        var step = ReadingOrderResolver.ResolveNeighbour(context, currentIssueId, _loadedSeriesId, _activeReadingListId, forward, _activeStoryEventId, _activeQueue);
+        var step = Store.ResolveNeighbour(currentIssueId, _loadedSeriesId, _activeReadingListId, forward, _activeStoryEventId, _activeQueue);
         if (step is null)
         {
             return false;
@@ -2077,15 +2028,14 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     internal Services.Reader.NextIssueStager? NextIssueStager { get; set; }
 
     public void EnableNextIssueStaging() => NextIssueStager ??= new Services.Reader.NextIssueStager(
-        (issueId, seriesId, readingListId, storyEventId, queue) => ResolveStagingTarget(issueId, seriesId, readingListId, storyEventId, queue));
+        (issueId, seriesId, readingListId, storyEventId, queue) => ResolveStagingTarget(Store, issueId, seriesId, readingListId, storyEventId, queue));
 
     internal static Services.Reader.StagingTarget? ResolveStagingTarget(int currentIssueId, int? seriesId, int? readingListId, int? storyEventId) =>
-        ResolveStagingTarget(currentIssueId, seriesId, readingListId, storyEventId, queue: null);
+        ResolveStagingTarget(LibraryReaderStore.Instance, currentIssueId, seriesId, readingListId, storyEventId, queue: null);
 
-    internal static Services.Reader.StagingTarget? ResolveStagingTarget(int currentIssueId, int? seriesId, int? readingListId, int? storyEventId, ReadingQueue? queue)
+    private static Services.Reader.StagingTarget? ResolveStagingTarget(IReaderStore store, int currentIssueId, int? seriesId, int? readingListId, int? storyEventId, ReadingQueue? queue)
     {
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var step = ReadingOrderResolver.ResolveNeighbour(context, currentIssueId, seriesId, readingListId, forward: true, storyEventId, queue);
+        var step = store.ResolveNeighbour(currentIssueId, seriesId, readingListId, forward: true, storyEventId, queue);
         if (step is null)
         {
             return null;
@@ -2142,6 +2092,11 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void ReportBadPage(ReaderThumbnailSample? thumbnail)
     {
+        if (!HasPageReports)
+        {
+            return;
+        }
+
         if (_loadedIssueId is null || PageCount <= 0)
         {
             return;
@@ -2169,8 +2124,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         int page = _reportTargetPage;
         CloseReportPicker();
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        _lastPageReportUndo = PageReportService.Upsert(context, issueId, page, reason);
+        _lastPageReportUndo = Store.ReportPage(issueId, page, reason);
 
         PageReportChipLabel = $"Reported page {page + 1}";
         HasPageReportChip = true;
@@ -2192,8 +2146,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     {
         if (_lastPageReportUndo is { } undo)
         {
-            using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-            PageReportService.Undo(context, undo);
+            Store.UndoPageReport(undo);
         }
 
         ClearPageReportChip();
@@ -2389,16 +2342,16 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     private int? _contextStripNextIssueId;
     private DispatcherTimer? _contextStripFlashTimer;
 
-    private void RefreshContextStrip(PaperbunkrDbContext context, int issueId, int? readingListId, int? storyEventId, ReadingQueue? queue = null)
+    private void RefreshContextStrip(IReaderBookSession session, int? readingListId, int? storyEventId, ReadingQueue? queue = null)
     {
-        var strip = ReadingOrderResolver.ResolveContext(context, issueId, readingListId, storyEventId, queue);
+        var strip = session.ResolveContext(readingListId, storyEventId, queue);
         _contextStripPreviousIssueId = strip?.PrevIssueId;
         _contextStripNextIssueId = strip?.NextIssueId;
         CanContextStripPrevious = strip?.PrevIssueId is not null;
         CanContextStripNext = strip?.NextIssueId is not null;
         ContextStripLabel = strip is null ? null : $"{strip.Label} \u00b7 {strip.Position} of {strip.Total}";
         HasContextStrip = strip is not null;
-        RefreshNextInOrder(context, strip?.NextIssueId);
+        RefreshNextInOrder(session, strip?.NextIssueId);
 
         _contextStripFlashTimer?.Stop();
         IsContextStripFlashing = false;
@@ -2473,21 +2426,25 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        bool autoNavigate = context.GetOrCreateAppSettings().AutoNavigateComics;
-        var current = context.Issues.Find(issueId);
-        var step = ReadingOrderResolver.ResolveNeighbour(context, issueId, _loadedSeriesId, _activeReadingListId, forward: true, _activeStoryEventId, _activeQueue);
+        bool autoNavigate = Store.ReadSettings().AutoNavigateComics;
+        var current = Store.FindIssue(issueId);
+        var step = Store.ResolveNeighbour(issueId, _loadedSeriesId, _activeReadingListId, forward: true, _activeStoryEventId, _activeQueue);
 
         EndCardFinishedLabel = $"Finished \u00b7 #{current?.EffectiveNumber() ?? "?"}";
         EndCardHasNext = step is not null;
         EndCardNextLabel = step is null ? "That's the last issue" : $"#{step.To.EffectiveNumber() ?? "?"}";
         EndCardSourceLabel = step is null ? null : $"{step.SourceLabel} \u00b7 {step.ToPosition} of {step.Total}";
-        EndCardCoverImage = step is null ? null : CoverImageCache.Get(step.To.Id, step.To.FilePath, step.To.FileSize);
-        string? nextSeries = step is null ? null : context.Series.Where(s => s.Id == step.To.SeriesId).Select(s => s.Name).FirstOrDefault();
+        EndCardCoverImage = step is null ? null : Store.CoverFor(step.To);
+        string? nextSeries = step is null ? null : Store.SeriesName(step.To.SeriesId);
         EndCardNextTitle = step is null ? "You are all caught up" : $"{nextSeries} #{step.To.EffectiveNumber() ?? "?"}";
         FinishedTitle = $"{SeriesName} #{current?.EffectiveNumber() ?? "?"}";
         FinishedDetail = $"{PageCount} {(PageCount == 1 ? "page" : "pages")}";
         IssueRating = current?.Rating is float rating ? (int)rating : 0;
+        if (!HasLibrary)
+        {
+            UseFileEndCard(current, step);
+        }
+
         PanelTab = ReaderPanelTab.None;
         EndCardMarkedRead = false;
 
@@ -2570,6 +2527,11 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void EndCardMarkRead()
     {
+        if (!HasLibrary)
+        {
+            return;
+        }
+
         if (_loadedIssueId is not int issueId)
         {
             return;
@@ -2580,13 +2542,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         lock (_positionWriteLock)
         {
             _lastWrittenPositionSequence = NextPositionSaveSequence();
-            using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-            var issue = context.Issues.Find(issueId);
-            if (issue is not null)
-            {
-                IssueReadStateResolver.MarkAsRead(issue);
-                context.SaveChanges();
-            }
+            Store.UpdateIssue(issueId, IssueReadStateResolver.MarkAsRead);
         }
 
         EmitFinishedIfNeeded();
@@ -2596,6 +2552,11 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     [RelayCommand]
     private void EndCardRate()
     {
+        if (!HasLibrary)
+        {
+            return;
+        }
+
         if (_loadedIssueId is int issueId)
         {
             ReviewPromptRequested?.Invoke(issueId);
@@ -2718,7 +2679,7 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
     {
         ChapterTransitionFromLabel = $"#{fromIssue.EffectiveNumber() ?? "?"}";
         ChapterTransitionToLabel = $"#{toIssue.EffectiveNumber() ?? "?"}";
-        ChapterTransitionCoverImage = CoverImageCache.Get(toIssue.Id, toIssue.FilePath, toIssue.FileSize);
+        ChapterTransitionCoverImage = Store.CoverFor(toIssue);
         ChapterTransitionState = ChapterTransitionState.Card;
     }
 
@@ -2751,13 +2712,12 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
         fromIssue = null!;
         toIssue = null!;
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        if (!bypassAutoNavigateSetting && !context.GetOrCreateAppSettings().AutoNavigateComics)
+        if (!bypassAutoNavigateSetting && !Store.ReadSettings().AutoNavigateComics)
         {
             return false;
         }
 
-        return TryResolveAdjacentIssue(context, forward, out fromIssue, out toIssue);
+        return TryResolveAdjacentIssue(forward, out fromIssue, out toIssue);
     }
 
     private void MaybePromptReviewOnFinish()
@@ -2769,14 +2729,16 @@ public partial class ReaderScreenViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        if (!context.GetOrCreateAppSettings().PromptReviewOnFinish)
+        if (!Store.ReadSettings().PromptReviewOnFinish)
         {
             return;
         }
 
         _reviewPromptShown = true;
-        ReviewPromptRequested?.Invoke(issueId);
+        if (HasLibrary)
+        {
+            ReviewPromptRequested?.Invoke(issueId);
+        }
     }
 
     [RelayCommand]

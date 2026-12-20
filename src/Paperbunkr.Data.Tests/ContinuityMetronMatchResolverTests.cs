@@ -74,7 +74,7 @@ public class ContinuityMetronMatchResolverTests : IDisposable
     }
 
     [Fact]
-    public void SyncFromIssueDetails_ExistingWikidataContinuity_MetronTagWinsAndAddsItsId()
+    public void SyncFromIssueDetails_DoesNotMergeSameNameWhenMetronUniverseIdIsDifferent()
     {
         using var context = new PaperbunkrDbContext(_dbOptions);
         int seriesId = SeedSeries(context, "Captain America");
@@ -84,9 +84,17 @@ public class ContinuityMetronMatchResolverTests : IDisposable
         ContinuityMetronMatchResolver.SyncFromIssueDetails(context, seriesId, ComicProvider.Metron,
             new[] { new ComicVineIdName(21, "Earth-616") });
 
-        var continuity = context.Continuities.Single();
-        Assert.Equal("Q2246088", continuity.WikidataId);
-        Assert.Equal("21", continuity.MetronId);
+        Assert.Equal(2, context.Continuities.Count());
+        int wikidataContinuityId = context.Continuities.AsEnumerable().Single(c => c.WikidataId is not null).Id;
+        Assert.Equal("Q2246088", context.Continuities.Find(wikidataContinuityId)!.WikidataId);
+        var metronContinuity = context.Continuities.Single(c => c.MetronId == "21");
+        Assert.Equal("Earth-616", metronContinuity.Name);
+        Assert.Contains(context.ComicMetadataExternalIds, link =>
+            link.EntityKind == ComicMetadataEntityKind.Continuity
+            && link.EntityId == metronContinuity.Id
+            && link.Provider == ComicProvider.Metron
+            && link.ExternalId == "21");
+        Assert.DoesNotContain(context.ContinuityMemberships, membership => membership.ContinuityId == wikidataContinuityId);
     }
 
     [Fact]

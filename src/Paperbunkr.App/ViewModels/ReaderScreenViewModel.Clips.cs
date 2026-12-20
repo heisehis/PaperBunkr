@@ -11,6 +11,7 @@ using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
+using Paperbunkr.App.Services.Reader.Store;
 
 namespace Paperbunkr.App.ViewModels;
 
@@ -26,10 +27,10 @@ public partial class ReaderScreenViewModel
 
     internal Func<string, Task<string?>> FolderPicker { get; set; } = title => new FilePickerService().PickFolderAsync(title);
 
-    private void LoadClips(PaperbunkrDbContext context, int issueId)
+    private void LoadClips(IReaderBookSession session)
     {
         _clips.Clear();
-        _clips.AddRange(context.PageClips.Where(c => c.IssueId == issueId).OrderBy(c => c.PageNumber).ThenBy(c => c.CreatedTime));
+        _clips.AddRange(session.Clips());
         IsClipMode = false;
     }
 
@@ -64,6 +65,11 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void ToggleClipMode()
     {
+        if (!HasAnnotations)
+        {
+            return;
+        }
+
         if (IsClipMode)
         {
             IsClipMode = false;
@@ -109,11 +115,7 @@ public partial class ReaderScreenViewModel
                 ImagePath = imagePath,
                 CreatedTime = DateTime.UtcNow,
             };
-            using (var context = PaperbunkrDb.CreateContext(includeRemote: true))
-            {
-                context.PageClips.Add(clip);
-                context.SaveChanges();
-            }
+            Store.AddClip(clip);
 
             _clips.Add(clip);
             RebuildNoteItems();
@@ -180,15 +182,7 @@ public partial class ReaderScreenViewModel
             return;
         }
 
-        using (var context = PaperbunkrDb.CreateContext(includeRemote: true))
-        {
-            var row = context.PageClips.FirstOrDefault(c => c.Id == item.ClipId);
-            if (row is not null)
-            {
-                context.PageClips.Remove(row);
-                context.SaveChanges();
-            }
-        }
+        Store.DeleteClip(item.ClipId);
 
         try
         {
@@ -221,15 +215,11 @@ public partial class ReaderScreenViewModel
             clean = clean[..PageClip.MaxCaptionLength];
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var row = context.PageClips.FirstOrDefault(c => c.Id == item.ClipId);
-        if (row is null || row.Caption == clean)
+        if (!Store.SetClipCaption(item.ClipId, clean))
         {
             return;
         }
 
-        row.Caption = clean;
-        context.SaveChanges();
         var cached = _clips.FirstOrDefault(c => c.Id == item.ClipId);
         if (cached is not null)
         {

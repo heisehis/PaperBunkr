@@ -116,7 +116,7 @@ public class ThemeGalleryTileRenderTests : IDisposable
                 var (window, _) = OpenSheet(service);
                 var rtb = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, $"gallery-tiles-on-{appTheme}.png"));
+                rtb.Save(Path.Combine(outDir, $"gallery-tiles-on-{appTheme}.png"), PngBitmapEncoderOptions.Default);
                 window.Close();
             });
         }

@@ -123,7 +123,7 @@ public sealed class ReadingListReviewViewModelTests : IDisposable
             {
                 Directory.CreateDirectory(output);
                 using var bitmap = new RenderTargetBitmap(new PixelSize(width, 650)); bitmap.Render(window);
-                bitmap.Save(Path.Combine(output, $"review-{theme}-{width}.png"));
+                bitmap.Save(Path.Combine(output, $"review-{theme}-{width}.png"), PngBitmapEncoderOptions.Default);
             }
             window.Close();
         });

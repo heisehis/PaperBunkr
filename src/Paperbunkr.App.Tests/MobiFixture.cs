@@ -99,7 +99,6 @@ internal static class MobiFixture
         byte[] authorBytes = Encoding.UTF8.GetBytes(author);
 
         const int mobiHeaderLength = 232;
-        int fullNameOffset = 16 + mobiHeaderLength;
         int exthStart = 16 + mobiHeaderLength;
 
         var exthRecords = new List<(int Type, byte[] Data)>

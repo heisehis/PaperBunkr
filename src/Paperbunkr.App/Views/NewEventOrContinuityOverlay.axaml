@@ -4,6 +4,7 @@
              xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:views="using:Paperbunkr.App.Views"
              xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:services="using:Paperbunkr.App.Services"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="300"
@@ -159,7 +160,7 @@
                 <StackPanel IsVisible="{Binding !IsContinuity}" Spacing="8">
                     <Grid ColumnDefinitions="180,*,Auto" ColumnSpacing="8">
                         <controls:SuggestBox IsStrict="True" Suggestions="{Binding ProviderOptions}" Text="{Binding ProviderSource, Mode=TwoWay}" AutomationProperties.Name="Event provider" />
-                        <TextBox Grid.Column="1" Text="{Binding ProviderQuery}" PlaceholderText="Search ComicVine or Metron arcs" AutomationProperties.Name="Search provider events" />
+                        <TextBox Grid.Column="1" Text="{Binding ProviderQuery}" PlaceholderText="Search ComicVine, Metron, or VerseDB story arcs" AutomationProperties.Name="Search provider events" />
                         <Button Grid.Column="2" Classes="secondary" Content="Search" Command="{Binding SearchProviderCommand}" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding ArcResults}">
@@ -178,6 +179,9 @@
                 </StackPanel>
                 <TextBlock Classes="pbTextMeta" Text="{Binding ProviderStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 <TextBlock Classes="pbTextBody slotName" Text="{Binding SelectedProviderName, StringFormat='Selected: {0}'}" IsVisible="{Binding HasSelectedProvider}" />
+                <TextBlock IsVisible="{Binding IsVerseDbArcSelected}" Classes="pbTextMeta">
+                    <Button Classes="linkText" Content="Data from VerseDB" Command="{x:Static services:ExternalLinks.OpenWebCommand}" CommandParameter="{Binding SelectedVerseDbArcUrl}" />
+                </TextBlock>
             </StackPanel>
 
             <StackPanel IsVisible="{Binding IsReviewStage}" Spacing="12">

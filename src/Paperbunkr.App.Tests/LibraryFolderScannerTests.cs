@@ -464,6 +464,29 @@ public class LibraryFolderScannerTests : IDisposable
         Assert.Equal(2019, issue.EffectiveYear());
     }
 
+    [Fact]
+    public async Task ScanAllAsync_PaperbunkrSidecar_RestoresRatingAndTagDetails()
+    {
+        var source = new Issue { Rating = 4f, BookCondition = "Fine" };
+        source.Tags.Add(new IssueTag { Field = IssueTagField.Tags, Value = "Time Travel", Category = "Theme", Weight = IssueTagWeight.Core });
+        string path = Path.Combine(_scanRoot, "Sidecar Series 001 (2020).cbz");
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using var stream = zip.CreateEntry("paperbunkr.json").Open();
+            stream.Write(Paperbunkr.Data.CeMigration.PaperbunkrSidecar.FromIssue(source).ToJsonBytes());
+        }
+        AddWatchedFolder(_scanRoot);
+
+        await CreateScanner().ScanAllAsync(new Progress<(int, int)>());
+
+        using var context = new PaperbunkrDbContext(_dbOptions);
+        var issue = Assert.Single(context.Issues.Include(i => i.Tags));
+        Assert.Equal(4f, issue.Rating);
+        Assert.Equal("Fine", issue.BookCondition);
+        var tag = Assert.Single(issue.Tags);
+        Assert.Equal(("Time Travel", "Theme", IssueTagWeight.Core), (tag.Value, tag.Category, tag.Weight));
+    }
+
     private void SetPromptPolicy()
     {
         using var context = new PaperbunkrDbContext(_dbOptions);

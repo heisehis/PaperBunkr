@@ -50,7 +50,7 @@ public static class ReadingListTagReconciler
             }
 
             var desired = ReadingListTagGenerator.Generate(
-                head.Source, head.Type, head.StoryEventName, head.ContinuityName, issueTagsByList[listId]);
+                head.Source, head.Type, head.StoryEventName, head.ContinuityName, issueTagsByList[listId].Select(t => (t.Value, (string?)t.Category)));
             var listTags = listTagsByList[listId].ToList();
             var generated = listTags.Where(tag => tag.Origin == ReadingListTagOrigin.Generated)
                 .ToDictionary(tag => tag.GeneratedKey ?? string.Empty, StringComparer.OrdinalIgnoreCase);

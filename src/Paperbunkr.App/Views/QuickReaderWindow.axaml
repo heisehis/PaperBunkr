@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Paperbunkr.App.ViewModels"
+        xmlns:views="using:Paperbunkr.App.Views"
+        xmlns:controls="using:Paperbunkr.App.Controls"
+        x:Class="Paperbunkr.App.Views.QuickReaderWindow"
+        x:DataType="vm:QuickReaderViewModel"
+        Icon="/Assets/paperbunkr.ico"
+        Title="{Binding Title}"
+        Width="1100" Height="720" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource PbBgBrush}">
+    <Grid>
+        <views:ReaderScreen x:Name="Screen" DataContext="{Binding Reader}" />
+        <Border x:Name="Upgrade" Classes="card" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
+                controls:Reveal.IsOpen="{Binding IsUpgrading}">
+            <StackPanel Spacing="12">
+                <TextBlock Classes="pbTextBody" Text="{Binding UpgradeStatus}" TextWrapping="Wrap" />
+                <ProgressBar IsIndeterminate="True" Width="240" />
+            </StackPanel>
+        </Border>
+        <Border x:Name="Toast" Classes="card" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" MaxWidth="420"
+                IsHitTestVisible="False" controls:Reveal.IsOpen="{Binding HasToast}">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="pbTextBody" Text="{Binding ToastTitle}" TextWrapping="Wrap" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding ToastMessage}" TextWrapping="Wrap"
+                           IsVisible="{Binding ToastMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

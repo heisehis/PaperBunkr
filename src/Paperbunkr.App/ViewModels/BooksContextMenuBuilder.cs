@@ -26,6 +26,7 @@ public sealed class BooksContextMenuBuilder
     {
         var entries = new List<ContextMenuEntry>
         {
+            ContextMenuEntry.Item("Show in details panel", _vm.ShowBookPreviewCommand, card, Symbol.Info),
             ContextMenuEntry.Item("Edit…", _vm.EditBookCommand, card.BookId, Symbol.Edit),
             ContextMenuEntry.Item("Match metadata…", _vm.MatchBookCommand, card.BookId, Symbol.Search),
         };

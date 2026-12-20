@@ -9,6 +9,18 @@ namespace Paperbunkr.App.Tests;
 [Collection(nameof(AvaloniaTestCollection))]
 public class BooksScreenViewModelTests : IDisposable
 {
+    [Fact]
+    public void BuiltInShelves_AreAvailableWithoutOpeningMenu_AndToggleOff()
+    {
+        var vm = CreateViewModel();
+
+        Assert.Contains(vm.BuiltInShelves, shelf => shelf.Name == "Favorites");
+        var favorite = vm.BuiltInShelves.Single(shelf => shelf.Name == "Favorites");
+        vm.SelectShelfCommand.Execute(favorite);
+        Assert.True(vm.HasActiveShelf);
+        vm.SelectShelfCommand.Execute(favorite);
+        Assert.False(vm.HasActiveShelf);
+    }
     private readonly string? _originalDbPathOverride;
     private readonly string _dbPath;
 
@@ -101,6 +113,25 @@ public class BooksScreenViewModelTests : IDisposable
 
         Assert.True(vm.HasBooks);
         Assert.Equal(2, vm.Books.Count);
+    }
+
+    [Fact]
+    public void PreviewPanel_OpensBookAndRetainsItAfterRating()
+    {
+        int id = AddBook("Preview book");
+        int opened = 0;
+        var vm = CreateViewModel(goBookDetail: bookId => opened = bookId);
+
+        vm.ShowBookPreviewCommand.Execute(vm.Books.Single());
+        vm.PreviewRating = 4;
+        vm.OpenPreviewBookCommand.Execute(null);
+
+        Assert.True(vm.IsPreviewOpen);
+        Assert.Equal(id, vm.PreviewBook?.BookId);
+        Assert.Equal(4, vm.PreviewRating);
+        Assert.Equal(id, opened);
+        using var context = PaperbunkrDb.CreateContext();
+        Assert.Equal(4, context.Books.Single(book => book.Id == id).Rating);
     }
 
     [Fact]

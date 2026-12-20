@@ -4,6 +4,7 @@
              xmlns:models="using:Paperbunkr.App.Models"
              xmlns:entities="using:Paperbunkr.Data.Entities"
              xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:reader="using:Paperbunkr.App.Views.Reader"
              xmlns:books="using:cYo.Projects.ComicRack.Engine.IO.Provider.Books"
              xmlns:dict="using:Paperbunkr.App.Services.Dictionary"
@@ -15,12 +16,126 @@
              x:Class="Paperbunkr.App.Views.BookReaderScreen"
              x:DataType="vm:BookReaderScreenViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="Button.chapterTick">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.chapterTick:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
+        <Style Selector="Button.chapterTick.read">
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        </Style>
+        <Style Selector="Button.chapterTick.active">
+            <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid x:Name="RootGrid" Background="{Binding Settings.Background}" Focusable="True" FocusAdorner="{x:Null}"
           PointerMoved="OnRootPointerMoved" KeyDown="OnRootKeyDown">
 
-        <NativeWebView x:Name="ReaderWebView"
+        <NativeWebView x:Name="ReaderWebView" Margin="0,64,0,72" IsVisible="{Binding !IsFinishStageOpen}"
                        NavigationCompleted="OnReaderNavigationCompleted" WebMessageReceived="OnReaderWebMessageReceived"
                        AutomationProperties.AutomationId="BookReaderWebView" />
+
+        <Border x:Name="ReaderTopStrip" Height="64" VerticalAlignment="Top" Background="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"
+                PointerEntered="OnChromePointerEntered" PointerExited="OnChromePointerExited">
+            <Panel Margin="16,8">
+                <TextBlock Classes="pbTextMeta bookTitle" Text="{Binding ChapterTitle}" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" FontStyle="Italic"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7" TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding !IsChromeVisible}" />
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="{Binding IsChromeVisible}">
+                    <Button Grid.Column="0" Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding CloseCommand}"
+                            ToolTip.Tip="Back" AutomationProperties.Name="Back"><fi:SymbolIcon Symbol="ArrowLeft" /></Button>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Classes="pbTextOverline" Text="{Binding BookTitle}" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="pbTextSection bookTitle" Text="{Binding ChapterTitle}" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding OpenSearchCommand}" 
+                            ToolTip.Tip="Search this book" AutomationProperties.Name="Search this book"><fi:SymbolIcon Symbol="Search" /></Button>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding ToggleBookmarkCommand}" Classes.active="{Binding IsCurrentPositionBookmarked}"
+                            ToolTip.Tip="Toggle bookmark" AutomationProperties.Name="Toggle bookmark"><fi:SymbolIcon Symbol="Bookmark" /></Button>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding OpenTocCommand}" 
+                            ToolTip.Tip="Contents" AutomationProperties.Name="Contents"><fi:SymbolIcon Symbol="TextBulletList" /></Button>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding OpenNotesCommand}" 
+                            ToolTip.Tip="Notes" AutomationProperties.Name="Notes"><fi:SymbolIcon Symbol="Note" /></Button>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding OpenFontSheetCommand}" 
+                            ToolTip.Tip="Text and theme" AutomationProperties.Name="Text and theme"><fi:SymbolIcon Symbol="TextFont" /></Button>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding ToggleSpeakCommand}" Classes.active="{Binding IsSpeaking}"
+                            ToolTip.Tip="Read aloud" AutomationProperties.Name="Read aloud"><fi:SymbolIcon Symbol="Speaker2" /></Button>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" ToolTip.Tip="More reader actions" AutomationProperties.Name="More reader actions">
+                        <fi:SymbolIcon Symbol="MoreHorizontal" />
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <StackPanel Width="232">
+                                    <Button Classes="menuRow" Content="Reading ruler" Command="{Binding ToggleRulerCommand}" Classes.active="{Binding IsRulerOn}" />
+                                    <Button Classes="menuRow" Content="Auto-scroll" Command="{Binding ToggleAutoScrollCommand}" Classes.active="{Binding IsAutoScrolling}" IsEnabled="{Binding !IsPaged}" />
+                                    <Button Classes="menuRow" Content="Export notes…" Command="{Binding ExportAnnotationsCommand}" />
+                                    <Button Classes="menuRow" Content="Mark as finished" Command="{Binding MarkFinishedCommand}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    </StackPanel>
+                </Grid>
+            </Panel>
+        </Border>
+        <Border x:Name="ReaderBottomStrip" Height="72" VerticalAlignment="Bottom" Background="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"
+                PointerEntered="OnChromePointerEntered" PointerExited="OnChromePointerExited">
+            <Panel>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            IsVisible="{Binding !IsChromeVisible}">
+                    <TextBlock Classes="pbTextMeta" Text="{Binding ClusterLeftLabel}" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Opacity="0.7" />
+                    <TextBlock Classes="pbTextMeta" Text="{Binding ClusterRightLabel}" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Opacity="0.7" />
+                </StackPanel>
+                <ProgressBar x:Name="ReaderFolioLine" Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Height="3" MinHeight="3"
+                             VerticalAlignment="Bottom" IsVisible="{Binding !IsChromeVisible}" />
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="4" Margin="16,8" IsVisible="{Binding IsChromeVisible}">
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding PreviousChapterCommand}" Grid.Column="0"
+                            ToolTip.Tip="Previous chapter" AutomationProperties.Name="Previous chapter"><fi:SymbolIcon Symbol="ChevronDoubleLeft" /></Button>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Click="OnClusterPreviousRequested" Grid.Column="1"
+                            ToolTip.Tip="Previous page" AutomationProperties.Name="Previous page"><fi:SymbolIcon Symbol="ChevronLeft" /></Button>
+                    <ItemsControl x:Name="ChapterScrubber" Grid.Column="2" ItemsSource="{Binding TableOfContents}" Margin="8,0" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:BookChapterSummary">
+                                <Button Classes="chapterTick" Classes.read="{Binding IsRead}" Classes.active="{Binding IsCurrent}"
+                                        Command="{Binding $parent[UserControl].((vm:BookReaderScreenViewModel)DataContext).GoToChapterCommand}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title, StringFormat='Go to chapter: {0}'}">
+                                    <ToolTip.Tip>
+                                        <StackPanel Width="260" Spacing="4">
+                                            <TextBlock Classes="pbTextOverline" Text="{Binding NumberLabel}" />
+                                            <TextBlock Classes="pbTextBody bookTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Preview}" TextWrapping="Wrap" MaxLines="3" TextTrimming="WordEllipsis"
+                                                       IsVisible="{Binding HasPreview}" />
+                                        </StackPanel>
+                                    </ToolTip.Tip>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Click="OnClusterNextRequested" Grid.Column="3"
+                            ToolTip.Tip="Next page" AutomationProperties.Name="Next page"><fi:SymbolIcon Symbol="ChevronRight" /></Button>
+                    <Button Classes="iconButton" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" Command="{Binding NextChapterCommand}" Grid.Column="4"
+                            ToolTip.Tip="Next chapter" AutomationProperties.Name="Next chapter"><fi:SymbolIcon Symbol="ChevronDoubleRight" /></Button>
+                    <TextBlock Grid.Column="5" Classes="pbTextMeta" Foreground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <Run Text="{Binding ClusterLeftLabel}" />
+                        <Run Text="{Binding ClusterRightLabel}" />
+                    </TextBlock>
+                </Grid>
+            </Panel>
+        </Border>
 
         <Panel x:Name="ClusterHolder" IsVisible="False">
             <reader:ReaderCluster x:Name="NavigateCluster" Part="Navigate"
@@ -50,7 +165,112 @@
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Reading position"
                    AutomationProperties.AutomationId="ReadingPositionLiveRegion" />
 
-        <views:ReaderListDrawer PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsTocOpen}" HeaderText="Chapters" OverlayReference="{Binding #RootGrid}" ScrimPressed="OnScrimPointerPressed">
+
+
+
+
+        <Panel x:Name="HighlightPopupHolder" IsVisible="False">
+            <Border x:Name="HighlightPopupCard" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
+                    BorderThickness="1" CornerRadius="{DynamicResource PbRadiusLg}" Padding="16" Margin="0,8,0,0"
+                    Focusable="True" KeyDown="OnHighlightPopupKeyDown">
+                <StackPanel Spacing="10" Width="260">
+                    <StackPanel Spacing="8" IsVisible="{Binding IsLookingUp}">
+                        <TextBlock Text="{Binding LookUpWord}" FontWeight="Bold" FontSize="15" />
+                        <TextBlock Text="{Binding LookUpStatus}" IsVisible="{Binding HasLookUpStatus}" TextWrapping="Wrap" FontSize="12"
+                                   Foreground="{DynamicResource PbTextMutedBrush}" />
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding DictionaryProgress}" IsVisible="{Binding IsDownloadingDictionary}" />
+                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding LookUpGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="dict:DictionaryPosGroup">
+                                        <StackPanel Spacing="2" Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding Pos}" FontStyle="Italic" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                            <ItemsControl ItemsSource="{Binding Senses}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="dict:DictionarySense">
+                                                        <StackPanel Margin="0,0,0,4">
+                                                            <TextBlock Text="{Binding Definition}" TextWrapping="Wrap" FontSize="13" />
+                                                            <TextBlock Text="{Binding Example}" TextWrapping="Wrap" FontSize="12" FontStyle="Italic"
+                                                                       Foreground="{DynamicResource PbTextMutedBrush}"
+                                                                       IsVisible="{Binding Example, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <Button Classes="secondary" Content="Download dictionary" Command="{Binding DownloadDictionaryCommand}"
+                                IsVisible="{Binding OfferDictionaryDownload}" />
+                        <Button Classes="secondary" Content="Look up online" Command="{Binding LookUpOnlineNowCommand}"
+                                IsVisible="{Binding OfferOnlineLookUp}" />
+                        <Button Classes="ghost" Content="Back" Command="{Binding BackFromLookUpCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <Button Classes="secondary" Content="Look up" Command="{Binding LookUpCommand}"
+                            HorizontalAlignment="Center"
+                            AutomationProperties.AutomationId="BookReaderLookUp">
+                        <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="CanLookUp" />
+                                <Binding Path="IsNotLookingUp" />
+                            </MultiBinding>
+                        </Button.IsVisible>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding IsNotLookingUp}">
+                        <Button Classes="chromeIcon" Width="32" Height="32" Padding="0"
+                                Command="{Binding PickHighlightColorCommand}" CommandParameter="{x:Static entities:BookHighlightColor.Yellow}"
+                                AutomationProperties.Name="Yellow highlight">
+                            <Border Classes="themeSwatch" Width="24" Height="24" Background="{DynamicResource PbHighlightYellowBrush}" />
+                        </Button>
+                        <Button Classes="chromeIcon" Width="32" Height="32" Padding="0"
+                                Command="{Binding PickHighlightColorCommand}" CommandParameter="{x:Static entities:BookHighlightColor.Green}"
+                                AutomationProperties.Name="Green highlight">
+                            <Border Classes="themeSwatch" Width="24" Height="24" Background="{DynamicResource PbHighlightGreenBrush}" />
+                        </Button>
+                        <Button Classes="chromeIcon" Width="32" Height="32" Padding="0"
+                                Command="{Binding PickHighlightColorCommand}" CommandParameter="{x:Static entities:BookHighlightColor.Blue}"
+                                AutomationProperties.Name="Blue highlight">
+                            <Border Classes="themeSwatch" Width="24" Height="24" Background="{DynamicResource PbHighlightBlueBrush}" />
+                        </Button>
+                        <Button Classes="chromeIcon" Width="32" Height="32" Padding="0"
+                                Command="{Binding PickHighlightColorCommand}" CommandParameter="{x:Static entities:BookHighlightColor.Pink}"
+                                AutomationProperties.Name="Pink highlight">
+                            <Border Classes="themeSwatch" Width="24" Height="24" Background="{DynamicResource PbHighlightPinkBrush}" />
+                        </Button>
+                    </StackPanel>
+                    <TextBox Text="{Binding HighlightPopupNote}" PlaceholderText="Add a note (optional)" AcceptsReturn="False" IsVisible="{Binding IsNotLookingUp}" />
+                    <Button Classes="secondary sm" Content="Copy selected text" Click="OnCopySelectedText"
+                            IsVisible="{Binding !IsEditingExistingHighlight}" />
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsNotLookingUp}">
+                        <Button Grid.Column="0" Classes="ghost sm" Content="Remove highlight" Command="{Binding DeleteHighlightFromPopupCommand}"
+                                IsVisible="{Binding IsEditingExistingHighlight}" HorizontalAlignment="Left" Foreground="{DynamicResource PbDangerBrush}" />
+                        <Button Grid.Column="1" Classes="ghost sm" Content="Cancel" Command="{Binding CancelHighlightPopupCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Panel>
+
+
+
+
+
+        <Border x:Name="ReaderPanel" Width="356" HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                IsVisible="{Binding IsAnyDrawerOpen}" Background="{DynamicResource PbChromeBrush}"
+                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1,0,0,0">
+            <Grid RowDefinitions="Auto,*">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="8">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2">
+                        <Button Classes="segItem" Classes.on="{Binding IsTocOpen}" Content="Contents" Command="{Binding OpenTocCommand}" />
+                        <Button Classes="segItem" Classes.on="{Binding IsNotesOpen}" Content="Notes" Command="{Binding OpenNotesCommand}" />
+                        <Button Classes="segItem" Classes.on="{Binding IsSearchOpen}" Content="Search" Command="{Binding OpenSearchCommand}" />
+                        <Button Classes="segItem" Classes.on="{Binding IsFontSheetOpen}" Content="Text" Command="{Binding OpenFontSheetCommand}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="iconButton sm" Command="{Binding CloseReaderPanelCommand}" AutomationProperties.Name="Close reader panel"><fi:SymbolIcon Symbol="Dismiss" /></Button>
+                </Grid>
+                <Grid Grid.Row="1">
+        <views:ReaderListDrawer IsInline="True" PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsTocOpen}" HeaderText="Chapters" OverlayReference="{Binding #ReaderPanel}" ScrimPressed="OnScrimPointerPressed">
             <views:ReaderListDrawer.DrawerContent>
                 <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="16,0,16,12"
@@ -98,8 +318,7 @@
                 </DockPanel>
             </views:ReaderListDrawer.DrawerContent>
         </views:ReaderListDrawer>
-
-        <views:ReaderListDrawer PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsNotesOpen}" HeaderText="Notes" DrawerWidth="340" OverlayReference="{Binding #RootGrid}" ScrimPressed="OnScrimPointerPressed">
+        <views:ReaderListDrawer IsInline="True" PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsNotesOpen}" HeaderText="Notes" DrawerWidth="340" OverlayReference="{Binding #ReaderPanel}" ScrimPressed="OnScrimPointerPressed">
             <views:ReaderListDrawer.DrawerContent>
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="16,0,16,12">
@@ -191,89 +410,7 @@
                 </DockPanel>
             </views:ReaderListDrawer.DrawerContent>
         </views:ReaderListDrawer>
-
-        <Panel x:Name="HighlightPopupHolder" IsVisible="False">
-            <Border x:Name="HighlightPopupCard" Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
-                    BorderThickness="1" CornerRadius="{DynamicResource PbRadiusLg}" Padding="16" Margin="0,8,0,0"
-                    Focusable="True" KeyDown="OnHighlightPopupKeyDown">
-                <StackPanel Spacing="10" Width="260">
-                    <StackPanel Spacing="8" IsVisible="{Binding IsLookingUp}">
-                        <TextBlock Text="{Binding LookUpWord}" FontWeight="Bold" FontSize="15" />
-                        <TextBlock Text="{Binding LookUpStatus}" IsVisible="{Binding HasLookUpStatus}" TextWrapping="Wrap" FontSize="12"
-                                   Foreground="{DynamicResource PbTextMutedBrush}" />
-                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding DictionaryProgress}" IsVisible="{Binding IsDownloadingDictionary}" />
-                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding LookUpGroups}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="dict:DictionaryPosGroup">
-                                        <StackPanel Spacing="2" Margin="0,0,0,8">
-                                            <TextBlock Text="{Binding Pos}" FontStyle="Italic" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                            <ItemsControl ItemsSource="{Binding Senses}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="dict:DictionarySense">
-                                                        <StackPanel Margin="0,0,0,4">
-                                                            <TextBlock Text="{Binding Definition}" TextWrapping="Wrap" FontSize="13" />
-                                                            <TextBlock Text="{Binding Example}" TextWrapping="Wrap" FontSize="12" FontStyle="Italic"
-                                                                       Foreground="{DynamicResource PbTextMutedBrush}"
-                                                                       IsVisible="{Binding Example, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                        <Button Classes="secondary" Content="Download dictionary" Command="{Binding DownloadDictionaryCommand}"
-                                IsVisible="{Binding OfferDictionaryDownload}" />
-                        <Button Classes="secondary" Content="Look up online" Command="{Binding LookUpOnlineNowCommand}"
-                                IsVisible="{Binding OfferOnlineLookUp}" />
-                        <Button Classes="ghost" Content="Back" Command="{Binding BackFromLookUpCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
-                    <Button Classes="secondary" Content="Look up" Command="{Binding LookUpCommand}"
-                            HorizontalAlignment="Center"
-                            AutomationProperties.AutomationId="BookReaderLookUp">
-                        <Button.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="CanLookUp" />
-                                <Binding Path="IsNotLookingUp" />
-                            </MultiBinding>
-                        </Button.IsVisible>
-                    </Button>
-                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding IsNotLookingUp}">
-                        <Button Classes="chromeIcon" Width="32" Height="32" Padding="0"
-                                Command="{Binding PickHighlightColorCommand}" CommandParameter="{x:Static entities:BookHighlightColor.Yellow}"
-                                AutomationProperties.Name="Yellow highlight">
-                            <Border Classes="themeSwatch" Width="24" Height="24" Background="{DynamicResource PbHighlightYellowBrush}" />
-                        </Button>
-                        <Button Classes="chromeIcon" Width="32" Height="32" Padding="0"
-                                Command="{Binding PickHighlightColorCommand}" CommandParameter="{x:Static entities:BookHighlightColor.Green}"
-                                AutomationProperties.Name="Green highlight">
-                            <Border Classes="themeSwatch" Width="24" Height="24" Background="{DynamicResource PbHighlightGreenBrush}" />
-                        </Button>
-                        <Button Classes="chromeIcon" Width="32" Height="32" Padding="0"
-                                Command="{Binding PickHighlightColorCommand}" CommandParameter="{x:Static entities:BookHighlightColor.Blue}"
-                                AutomationProperties.Name="Blue highlight">
-                            <Border Classes="themeSwatch" Width="24" Height="24" Background="{DynamicResource PbHighlightBlueBrush}" />
-                        </Button>
-                        <Button Classes="chromeIcon" Width="32" Height="32" Padding="0"
-                                Command="{Binding PickHighlightColorCommand}" CommandParameter="{x:Static entities:BookHighlightColor.Pink}"
-                                AutomationProperties.Name="Pink highlight">
-                            <Border Classes="themeSwatch" Width="24" Height="24" Background="{DynamicResource PbHighlightPinkBrush}" />
-                        </Button>
-                    </StackPanel>
-                    <TextBox Text="{Binding HighlightPopupNote}" PlaceholderText="Add a note (optional)" AcceptsReturn="False" IsVisible="{Binding IsNotLookingUp}" />
-                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsNotLookingUp}">
-                        <Button Grid.Column="0" Classes="ghost sm" Content="Remove highlight" Command="{Binding DeleteHighlightFromPopupCommand}"
-                                IsVisible="{Binding IsEditingExistingHighlight}" HorizontalAlignment="Left" Foreground="{DynamicResource PbDangerBrush}" />
-                        <Button Grid.Column="1" Classes="ghost sm" Content="Cancel" Command="{Binding CancelHighlightPopupCommand}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-        </Panel>
-
-        <views:ReaderListDrawer PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsSearchOpen}" DrawerWidth="320" OverlayReference="{Binding #RootGrid}" ScrimPressed="OnScrimPointerPressed"
+        <views:ReaderListDrawer IsInline="True" PanelBackground="{Binding Settings.Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsSearchOpen}" DrawerWidth="320" OverlayReference="{Binding #ReaderPanel}" ScrimPressed="OnScrimPointerPressed"
                                  HasSearchBox="True" SearchBoxWatermark="Search this book"
                                  SearchBoxText="{Binding SearchQuery, Mode=TwoWay}">
             <views:ReaderListDrawer.DrawerContent>
@@ -302,8 +439,7 @@
                 </DockPanel>
             </views:ReaderListDrawer.DrawerContent>
         </views:ReaderListDrawer>
-
-        <views:ReaderSettingsSheet IsOpen="{Binding IsFontSheetOpen}" HasTypographyControls="True"
+        <views:ReaderSettingsSheet IsInline="True" IsOpen="{Binding IsFontSheetOpen}" HasTypographyControls="True"
                                     Settings="{Binding Settings}"
                                     SheetBackground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"
                                     SheetForeground="{Binding Settings.Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}"
@@ -314,8 +450,30 @@
                                     HasReadingAids="True" LayoutPaged="{Binding IsPaged}" SetLayoutCommand="{Binding SetLayoutCommand}" RulerOn="{Binding IsRulerOn}" AutoScrollOn="{Binding IsAutoScrolling}" LookUpOnline="{Binding LookUpOnline}"
                                     HasSpeech="{Binding HasSpeech}" SpeakOn="{Binding IsSpeaking}" SpeechVoice="{Binding SpeechVoice}" SpeechVoices="{Binding SpeechVoices}"
                                     ThemeOptions="{x:Static views:ReaderSettingsSheet.AllThemes}"
-                                    OverlayReference="{Binding #RootGrid}"
+                                    OverlayReference="{Binding #ReaderPanel}"
                                     ScrimPressed="OnScrimPointerPressed" />
-
+                </Grid>
+            </Grid>
+        </Border>
+        <Grid IsVisible="{Binding IsFinishStageOpen}" Background="{DynamicResource PbSurface1Brush}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Width="520" MaxWidth="{Binding #RootGrid.Bounds.Width}">
+                <TextBlock Classes="pbTextOverline" Text="FINISHED" Foreground="{DynamicResource PbAccentTextBrush}" HorizontalAlignment="Center" />
+                <Border Width="140" Height="210" HorizontalAlignment="Center" CornerRadius="{DynamicResource PbRadiusSm}"
+                        Background="{Binding FinishedBook.CoverBrush}" ClipToBounds="True">
+                    <Image Source="{Binding FinishedBook.CoverImage}" Stretch="UniformToFill" />
+                </Border>
+                <TextBlock Classes="pbTextHeading bookTitle" Text="{Binding FinishedBook.Title}" TextAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding FinishedBook.Author}" HorizontalAlignment="Center" />
+                <controls:StarRating Value="{Binding FinishRating, Mode=TwoWay}" StarSize="24" HorizontalAlignment="Center" AutomationProperties.Name="Rate this book" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <Button Classes="secondary" Content="Keep reading" Command="{Binding DismissFinishStageCommand}" />
+                    <Button Classes="secondary" Content="Back to library" Command="{Binding BackFromFinishStageCommand}" />
+                    <Button Classes="primary" Content="Read next book" Command="{Binding ContinueNextBookCommand}"
+                            IsVisible="{Binding NextBook, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <TextBlock Classes="pbTextMeta" Text="{Binding NextBook.Title, StringFormat='Up next: {0}'}" HorizontalAlignment="Center"
+                           IsVisible="{Binding NextBook, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

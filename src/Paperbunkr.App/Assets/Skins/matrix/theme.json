@@ -4,6 +4,10 @@
   "name": "Matrix",
   "category": "matrix",
   "base": {
+    "icons": {
+      "navigation.insights": "symbol:DataTrending",
+      "navigation.wanted": "symbol:FolderSearch"
+    },
     "semantic": {
       "surface": {
         "canvas": "#000000",
@@ -109,6 +113,9 @@
       },
       "progress": {
         "form": "segmented"
+      },
+      "splash": {
+        "effect": "matrix-rain"
       }
     }
   },

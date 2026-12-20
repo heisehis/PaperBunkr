@@ -131,6 +131,8 @@ public partial class ReadingListPageViewModel
         }
     }
 
+    public bool ShowSlimContinue => HasContinueTarget && !IsEditing;
+
     public string StageEyebrow => TypeCaption.Length > 0 ? TypeCaption : "YOUR LIST";
 
     public string ProgressText => TotalCount == 0 ? "Empty" : $"{ReadCount} of {TotalCount} read";
@@ -449,6 +451,10 @@ public partial class ReadingListPageViewModel
             case nameof(ForecastSuffix):
                 OnPropertyChanged(nameof(ForecastText));
                 OnPropertyChanged(nameof(HasForecastText));
+                break;
+            case nameof(IsEditing):
+            case nameof(HasContinueTarget):
+                OnPropertyChanged(nameof(ShowSlimContinue));
                 break;
             case nameof(TypeCaption):
                 OnPropertyChanged(nameof(StageEyebrow));

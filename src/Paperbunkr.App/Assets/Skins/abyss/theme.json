@@ -41,6 +41,9 @@
       },
       "ambient": {
         "kind": "dots"
+      },
+      "splash": {
+        "effect": "abyss-current"
       }
     }
   },

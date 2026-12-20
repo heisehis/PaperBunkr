@@ -21,6 +21,12 @@ public partial class MetadataEntityDetailScreenView : UserControl
     private readonly AttachedInputRegistration _input;
     private MetadataEntityDetailScreenViewModel? _viewModel;
     private string? _tintedPath;
+    private EntitySectionNavigationRequestedEventArgs? _pendingSectionRoute;
+    private Control? _pendingSectionTarget;
+    private Control? _highlightedSection;
+    private DispatcherTimer? _routeHighlightTimer;
+    private int _sectionRouteLayoutPasses;
+    private long _sectionRouteGeneration;
 
     public IInputService InputService { get => _input.Service; set => _input.Service = value; }
 
@@ -56,9 +62,21 @@ public partial class MetadataEntityDetailScreenView : UserControl
             StickTabs();
         };
         BioText.LayoutUpdated += (_, _) => MeasureBio();
+        SizeChanged += (_, _) => ApplyCompactLayout();
     }
 
     private MetadataEntityDetailScreenViewModel? Model => DataContext as MetadataEntityDetailScreenViewModel;
+
+    private void ApplyCompactLayout()
+    {
+        bool compact = Bounds.Width < 760;
+        StageSide.IsVisible = !compact;
+        StickyMiniPortrait.IsVisible = !compact;
+        StickyMiniName.IsVisible = !compact;
+        StageLayout.ColumnSpacing = compact ? 12 : 20;
+        StageLayout.Margin = compact ? new Thickness(12) : new Thickness(20, 12, 20, 16);
+        DockPanel.SetDock(DebutFactGroup, compact ? Dock.Top : Dock.Left);
+    }
 
     private bool Run(Func<MetadataEntityDetailScreenViewModel, bool> can, Action<MetadataEntityDetailScreenViewModel> act)
     {
@@ -96,13 +114,16 @@ public partial class MetadataEntityDetailScreenView : UserControl
         {
             _viewModel.PropertyChanged -= OnModelChanged;
             _viewModel.ScrollRestoreRequested -= OnScrollRestore;
+            _viewModel.SectionNavigationRequested -= OnSectionNavigationRequested;
         }
 
+        CancelSectionNavigation();
         _viewModel = Model;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnModelChanged;
             _viewModel.ScrollRestoreRequested += OnScrollRestore;
+            _viewModel.SectionNavigationRequested += OnSectionNavigationRequested;
         }
         BuildUnmerge();
         Retint();
@@ -121,6 +142,95 @@ public partial class MetadataEntityDetailScreenView : UserControl
 
     private void OnScrollRestore(object? sender, double offset) =>
         Dispatcher.UIThread.Post(() => PageScroller.Offset = new Vector(0, offset), DispatcherPriority.Background);
+
+    private void OnSectionNavigationRequested(object? sender, EntitySectionNavigationRequestedEventArgs route)
+    {
+        if (sender is not MetadataEntityDetailScreenViewModel vm || !ReferenceEquals(Model, vm)) return;
+        long generation = ++_sectionRouteGeneration;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (generation != _sectionRouteGeneration || !ReferenceEquals(Model, vm)) return;
+            CancelSectionNavigation();
+            _pendingSectionRoute = route;
+            _sectionRouteLayoutPasses = 0;
+            PageScroller.LayoutUpdated += OnSectionRouteLayoutUpdated;
+            vm.SelectTab(route.TabId);
+            PageScroller.InvalidateMeasure();
+        }, DispatcherPriority.Background);
+    }
+
+    private void OnSectionRouteLayoutUpdated(object? sender, EventArgs e)
+    {
+        if (_pendingSectionRoute is not { } route)
+        {
+            PageScroller.LayoutUpdated -= OnSectionRouteLayoutUpdated;
+            return;
+        }
+
+        _sectionRouteLayoutPasses++;
+        if (_pendingSectionTarget is null)
+        {
+            var target = FindRouteTarget(route.SectionId);
+            if (target is null || !target.IsVisible)
+            {
+                if (_sectionRouteLayoutPasses >= 8) CancelSectionNavigation();
+                return;
+            }
+
+            _pendingSectionTarget = target;
+            target.BringIntoView();
+            PageScroller.InvalidateMeasure();
+            return;
+        }
+
+        PageScroller.LayoutUpdated -= OnSectionRouteLayoutUpdated;
+        _pendingSectionRoute = null;
+        var section = FindRouteTarget(route.SectionId) ?? _pendingSectionTarget;
+        _pendingSectionTarget = null;
+        if (section is null || !section.IsVisible) return;
+        section.BringIntoView();
+        section.Focus(NavigationMethod.Directional);
+        if (section.TranslatePoint(default, PageScroller) is { } position)
+            PageScroller.Offset = new Vector(0, Math.Max(0, PageScroller.Offset.Y + position.Y - StickyBar.Bounds.Height));
+        HighlightRouteSection(section);
+    }
+
+    private Control? FindRouteTarget(string sectionId) => PageScroller.GetVisualDescendants().OfType<Control>()
+        .FirstOrDefault(control => control.IsVisible && string.Equals(control.Tag as string, sectionId, StringComparison.Ordinal))
+        ?? this.FindControl<Control>(sectionId);
+
+    private void HighlightRouteSection(Control section)
+    {
+        ClearRouteHighlight();
+        _highlightedSection = section;
+        section.Classes.Set("routeFocus", true);
+        _routeHighlightTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+        _routeHighlightTimer.Tick += OnRouteHighlightTimerTick;
+        _routeHighlightTimer.Start();
+    }
+
+    private void OnRouteHighlightTimerTick(object? sender, EventArgs e) => ClearRouteHighlight();
+
+    private void ClearRouteHighlight()
+    {
+        if (_routeHighlightTimer is not null)
+        {
+            _routeHighlightTimer.Stop();
+            _routeHighlightTimer.Tick -= OnRouteHighlightTimerTick;
+            _routeHighlightTimer = null;
+        }
+        _highlightedSection?.Classes.Set("routeFocus", false);
+        _highlightedSection = null;
+    }
+
+    private void CancelSectionNavigation()
+    {
+        PageScroller.LayoutUpdated -= OnSectionRouteLayoutUpdated;
+        _pendingSectionRoute = null;
+        _pendingSectionTarget = null;
+        _sectionRouteLayoutPasses = 0;
+        ClearRouteHighlight();
+    }
 
     private void BuildUnmerge()
     {

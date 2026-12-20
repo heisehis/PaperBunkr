@@ -88,14 +88,32 @@ public partial class WelcomeTourOverlay : UserControl
             Geometry2 = new RectangleGeometry(cutout),
         };
 
+        _callout.Measure(Size.Infinity);
         double calloutWidth = Math.Max(_callout.Bounds.Width, _callout.DesiredSize.Width);
         double calloutHeight = Math.Max(_callout.Bounds.Height, _callout.DesiredSize.Height);
-        double calloutX = Math.Min(cutout.Right + 16, Math.Max(0, Bounds.Width - calloutWidth - 16));
-        bool below = cutout.Right + 16 + calloutWidth > Bounds.Width && cutout.Bottom + 12 + calloutHeight <= Bounds.Height;
-        double calloutY = below
-            ? cutout.Bottom + 12
-            : Math.Max(0, Math.Min(origin.Value.Y, Bounds.Height - calloutHeight - 16));
+        const double gap = 20;
+        bool beside = cutout.Right + gap + calloutWidth <= Bounds.Width - 16 && cutout.X < Bounds.Width / 3 && cutout.Y > 56;
+        double calloutX = beside ? cutout.Right + gap : Math.Clamp(cutout.Center.X - (calloutWidth / 2), 16, Math.Max(16, Bounds.Width - calloutWidth - 16));
+        double calloutY = beside
+            ? Math.Clamp(cutout.Center.Y - (calloutHeight / 2), 16, Math.Max(16, Bounds.Height - calloutHeight - 16))
+            : cutout.Bottom + gap;
         Canvas.SetLeft(_callout, calloutX);
         Canvas.SetTop(_callout, calloutY);
+
+        Place(Ring, cutout.X, cutout.Y);
+        Ring.Width = cutout.Width;
+        Ring.Height = cutout.Height;
+
+        double cx = Math.Clamp(cutout.Center.X, calloutX + 16, calloutX + calloutWidth - 16);
+        double cy = Math.Clamp(cutout.Center.Y, calloutY + 16, calloutY + calloutHeight - 16);
+        Arrow.Data = beside
+            ? Geometry.Parse(FormattableString.Invariant($"M{calloutX - 10},{cy} L{calloutX + 1},{cy - 10} L{calloutX + 1},{cy + 10} Z"))
+            : Geometry.Parse(FormattableString.Invariant($"M{cx},{calloutY - 10} L{cx - 10},{calloutY + 1} L{cx + 10},{calloutY + 1} Z"));
+    }
+
+    private static void Place(Control control, double x, double y)
+    {
+        Canvas.SetLeft(control, x);
+        Canvas.SetTop(control, y);
     }
 }

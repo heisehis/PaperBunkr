@@ -3,6 +3,10 @@
   "id": "paperbunkr.newsprint",
   "name": "Newsprint",
   "base": {
+    "icons": {
+      "navigation.library": "symbol:Layer",
+      "navigation.reading": "symbol:TextBulletList"
+    },
     "palette": {
       "canvas": "#F5F3EE",
       "ink": "#151515",
@@ -188,6 +192,9 @@
       },
       "progress": {
         "form": "thick"
+      },
+      "splash": {
+        "effect": "ticker"
       }
     }
   },

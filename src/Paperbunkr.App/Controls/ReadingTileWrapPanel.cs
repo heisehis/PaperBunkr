@@ -9,6 +9,14 @@ namespace Paperbunkr.App.Controls;
 
 public sealed class ReadingTileWrapPanel : Panel
 {
+    public const double HeadingHeight = 44;
+
+    public double FolderHeadingY { get; private set; } = -1;
+
+    public double ListHeadingY { get; private set; }
+
+    public event EventHandler? HeadingsChanged;
+
     private readonly record struct Placement(Control Child, Rect Bounds);
 
     protected override Size MeasureOverride(Size availableSize)
@@ -28,10 +36,16 @@ public sealed class ReadingTileWrapPanel : Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         double width = AvailableWidth(finalSize.Width);
+        double folderBefore = FolderHeadingY, listBefore = ListHeadingY;
         Place(width, out var placements);
         foreach (var placement in placements)
         {
             placement.Child.Arrange(placement.Bounds);
+        }
+
+        if (folderBefore != FolderHeadingY || listBefore != ListHeadingY)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => HeadingsChanged?.Invoke(this, EventArgs.Empty));
         }
 
         return new Size(width, finalSize.Height);
@@ -50,6 +64,7 @@ public sealed class ReadingTileWrapPanel : Panel
         placements = new List<Placement>();
         double x = 0, y = 0, rowHeight = 0;
         bool? previousFolder = null;
+        double folderY = -1, listY = -1;
         foreach (var child in Children)
         {
             if (!child.IsVisible)
@@ -66,12 +81,35 @@ public sealed class ReadingTileWrapPanel : Panel
                 rowHeight = 0;
             }
 
+            if (previousFolder != folder)
+            {
+                if (folder)
+                {
+                    folderY = y;
+                }
+                else
+                {
+                    listY = y;
+                }
+
+                y += HeadingHeight;
+            }
+
             placements.Add(new Placement(child, new Rect(x, y, cell, child.DesiredSize.Height)));
             x += cell;
             rowHeight = Math.Max(rowHeight, child.DesiredSize.Height);
             previousFolder = folder;
         }
 
-        return y + rowHeight;
+        double total = y + rowHeight;
+        if (listY < 0)
+        {
+            listY = total;
+            total += HeadingHeight;
+        }
+
+        FolderHeadingY = folderY;
+        ListHeadingY = listY;
+        return total;
     }
 }

@@ -13,7 +13,7 @@ public class OverlayShellTests
         private readonly Action _execute;
         public int ExecuteCount { get; private set; }
         public RelayCommand(Action execute) => _execute = execute;
-        public event EventHandler? CanExecuteChanged;
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object? parameter) => true;
         public void Execute(object? parameter) { ExecuteCount++; _execute(); }
     }

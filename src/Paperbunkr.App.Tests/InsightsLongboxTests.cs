@@ -350,7 +350,7 @@ public class InsightsLongboxTests : IDisposable
                     if (!string.IsNullOrEmpty(outDir))
                     {
                         Directory.CreateDirectory(outDir);
-                        window.CaptureRenderedFrame()!.Save(Path.Combine(outDir, $"insights-{name}-{suffix}.png"));
+                        window.CaptureRenderedFrame()!.Save(Path.Combine(outDir, $"insights-{name}-{suffix}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
                     }
                 }
 

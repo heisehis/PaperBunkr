@@ -194,7 +194,7 @@ public class SeriesStructureUiTests : IDisposable
                     s => s.VerticalScrollBarVisibility != Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled && s.FindAncestorOfType<TextBox>() is null);
             Assert.StartsWith("Continue · ", (string)view.FindControl<Button>("PrimaryAction")!.Content!);
             string? folder = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
-            if (folder is not null) { Directory.CreateDirectory(folder); using var bitmap = new RenderTargetBitmap(new PixelSize(width, 768)); bitmap.Render(window); bitmap.Save(Path.Combine(folder, $"entity-{theme}-{width}.png")); }
+            if (folder is not null) { Directory.CreateDirectory(folder); using var bitmap = new RenderTargetBitmap(new PixelSize(width, 768)); bitmap.Render(window); bitmap.Save(Path.Combine(folder, $"entity-{theme}-{width}.png"), PngBitmapEncoderOptions.Default); }
             window.Close();
         });
     }
@@ -217,7 +217,7 @@ public class SeriesStructureUiTests : IDisposable
                 $"; start={Paperbunkr.App.Controls.FractionPanel.GetStart(bars[0])} end={Paperbunkr.App.Controls.FractionPanel.GetEnd(bars[0])}");
 
             string? folder = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
-            if (folder is not null) { Directory.CreateDirectory(folder); using var bitmap = new RenderTargetBitmap(new PixelSize(1366, 768)); bitmap.Render(window); bitmap.Save(Path.Combine(folder, "creator-page.png")); }
+            if (folder is not null) { Directory.CreateDirectory(folder); using var bitmap = new RenderTargetBitmap(new PixelSize(1366, 768)); bitmap.Render(window); bitmap.Save(Path.Combine(folder, "creator-page.png"), PngBitmapEncoderOptions.Default); }
             window.Close();
         });
     }
@@ -243,7 +243,7 @@ public class SeriesStructureUiTests : IDisposable
             window.Show(); RunLayout(window);
             Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, creatorRuns ? "Read this run" : "Read this arc") && b.IsEffectivelyVisible);
             string? folder = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
-            void Snap(string name) { if (folder is null) return; Directory.CreateDirectory(folder); using var bitmap = new RenderTargetBitmap(new PixelSize(1366, 768)); bitmap.Render(window); bitmap.Save(Path.Combine(folder, name)); }
+            void Snap(string name) { if (folder is null) return; Directory.CreateDirectory(folder); using var bitmap = new RenderTargetBitmap(new PixelSize(1366, 768)); bitmap.Render(window); bitmap.Save(Path.Combine(folder, name), PngBitmapEncoderOptions.Default); }
             Snap($"structure-{theme}-{(creatorRuns ? "runs" : "arcs")}.png");
             tabs.GoRelatedCommand.Execute(null); RunLayout(window);
             Assert.Contains(tabs.MoreLikeThisRail, r => !string.IsNullOrEmpty(r.SubLabel));

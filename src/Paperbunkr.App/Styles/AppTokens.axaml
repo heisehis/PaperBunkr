@@ -93,6 +93,7 @@
     <SolidColorBrush x:Key="PbHighlightBlueBrush" Color="{StaticResource PbHighlightBlueColor}" />
     <SolidColorBrush x:Key="PbHighlightPinkBrush" Color="{StaticResource PbHighlightPinkColor}" />
     <Color x:Key="PbReaderScrimColor">#66000000</Color>
+    <SolidColorBrush x:Key="PbTourScrimBrush" Color="Black" Opacity="0.7" />
     <SolidColorBrush x:Key="PbReaderScrimBrush" Color="{StaticResource PbReaderScrimColor}" />
 
     <x:Double x:Key="PbCoverWashAccentMix">0</x:Double>

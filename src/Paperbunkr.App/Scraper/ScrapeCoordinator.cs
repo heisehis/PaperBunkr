@@ -33,6 +33,12 @@ public sealed class ScrapeCoordinator(
     public static Func<ComicProvider, ComicVineRequestPriority, IScrapeComicVine?> CreateDefaultComicVine(Func<PaperbunkrDbContext> createContext) => (provider, priority) =>
     {
         using var context = createContext();
+        if (provider == ComicProvider.VerseDB)
+        {
+            var verseDb = VerseDbClient.FromContext(context);
+            return verseDb is null ? null : new VerseDbScrapeAdapter(verseDb);
+        }
+
         var client = ComicProviderFactory.Create(context, provider, priority);
         return client is null ? null : new ScrapeComicVineAdapter(client, client, Paperbunkr.Data.ComicVine.Caching.ProviderCache.Shared, searchVolumesFirst: true);
     };
@@ -76,6 +82,10 @@ public sealed class ScrapeCoordinator(
         }
 
         var provider = StartingProvider(books, settings.DefaultProvider);
+        if (!isInteractive && provider == ComicProvider.VerseDB)
+        {
+            provider = settings.DefaultProvider;
+        }
         var priority = isInteractive ? ComicVineRequestPriority.High : ComicVineRequestPriority.Low;
         var comicVine = _createComicVine(provider, priority);
         if (comicVine is null)
@@ -93,6 +103,7 @@ public sealed class ScrapeCoordinator(
             getCoverPath: _getCoverPath)
         {
             SecondaryDetails = CreateSecondaryDetails(settings, priority),
+            ProviderBridge = CreateProviderBridge(provider, priority),
         };
         string? jobTitle = existingJob is null && books.Count == 1
             ? $"Scraping {await ScrapeOrchestrator.ResolveBookLabelAsync(books[0], createContext, cancellationToken).ConfigureAwait(true)}"
@@ -269,6 +280,19 @@ public sealed class ScrapeCoordinator(
         if (result.SkippedByUser > 0) parts.Add($"{result.SkippedByUser} skipped.");
         if (result.NoMatchFound > 0) parts.Add($"{result.NoMatchFound} no match found.");
         if (result.Failed > 0) parts.Add($"{result.Failed} failed.");
+        if (orchestrator.BridgeLinked > 0)
+        {
+            parts.Add($"Linked {orchestrator.BridgeLinked} VerseDB comic{(orchestrator.BridgeLinked == 1 ? string.Empty : "s")} to Metron by barcode.");
+            int autoLinked = await Task.Run(() =>
+            {
+                using var linkContext = createContext();
+                return ContinuityUniverseAutoLinker.Run(linkContext).Count;
+            }).ConfigureAwait(true);
+            if (autoLinked > 0)
+            {
+                parts.Add($"{autoLinked} universe link{(autoLinked == 1 ? string.Empty : "s")} made automatically - review them on the Continuity screen.");
+            }
+        }
         if (result.Applied > 0)
         {
             using var settingsContext = createContext();
@@ -343,6 +367,17 @@ public sealed class ScrapeCoordinator(
                 ? (r.Kind == ScrapeOutcomeKind.Applied ? r with { Reason = $"{r.Reason} (ComicVine, after Metron found nothing)" } : o)
                 : o)
             .ToList()), fallback);
+    }
+
+    private IProviderBridgeSource? CreateProviderBridge(ComicProvider provider, ComicVineRequestPriority priority)
+    {
+        if (provider != ComicProvider.VerseDB)
+        {
+            return null;
+        }
+
+        using var context = createContext();
+        return ComicProviderFactory.Create(context, ComicProvider.Metron, priority) is MetronClient metron ? new MetronBridgeSource(metron) : null;
     }
 
     private Func<ComicProvider, ComicVineIssueDetails, CancellationToken, Task<ComicVineIssueDetails?>>? CreateSecondaryDetails(ScrapeSettings settings,

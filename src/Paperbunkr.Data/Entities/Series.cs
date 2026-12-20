@@ -92,6 +92,12 @@ public class Series
 
     public string? AgeRating { get; set; }
 
+    public string? Medium { get; set; }
+
+    public string? Format { get; set; }
+
+    public string? PublicationType { get; set; }
+
     public bool EmbeddedSyncEnabled { get; set; } = true;
 
     public string? LockedFields { get; set; }

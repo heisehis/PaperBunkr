@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,9 +7,34 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.App.ViewModels;
 
+public static class EntitySectionIds
+{
+    public const string StoryFacts = "StoryFactsSection";
+    public const string ConnectionsFacts = "ConnectionsFactsSection";
+    public const string ConnectionsRelated = "ConnectionsRelatedSection";
+    public const string CareerFacts = "CareerFactsSection";
+    public const string CreatorCreatedCharacters = "CreatorCreatedCharactersSection";
+    public const string CreatorCredits = "CreatorVerseDbCreditsSection";
+    public const string Appearances = "AppearancesPanel";
+    public const string Series = "SeriesPanel";
+    public const string Events = "EventsPanel";
+    public const string Missing = "MissingPanel";
+    public const string Continuities = "ContinuitiesPanel";
+    public const string Characters = "CharactersPanel";
+    public const string Years = "YearsPanel";
+}
+
+public sealed class EntitySectionNavigationRequestedEventArgs(string tabId, string sectionId) : EventArgs
+{
+    public string TabId { get; } = tabId;
+    public string SectionId { get; } = sectionId;
+}
+
 public partial class MetadataEntityDetailScreenViewModel
 {
     private readonly Dictionary<string, EntityPageTab> _tabById = new();
+
+    public event EventHandler<EntitySectionNavigationRequestedEventArgs>? SectionNavigationRequested;
 
     [ObservableProperty] private IReadOnlyList<EntityPageTab> _tabs = System.Array.Empty<EntityPageTab>();
 
@@ -29,8 +55,9 @@ public partial class MetadataEntityDetailScreenViewModel
     {
         foreach (var tab in _tabById.Values) tab.IsSelected = tab.Id == value;
         foreach (string property in new[] { nameof(ShowOverviewTab), nameof(ShowAppearancesTab), nameof(ShowSeriesTab), nameof(ShowEventsTab), nameof(ShowCareerTab),
-            nameof(ShowContinuitiesTab), nameof(ShowCharactersTab), nameof(ShowConnectionsTab), nameof(ShowMissingTabContent), nameof(ShowYearsTab) })
+            nameof(ShowContinuitiesTab), nameof(ShowCharactersTab), nameof(ShowConnectionsTab), nameof(ShowMissingTabContent), nameof(ShowYearsTab), nameof(ShowCreatorCreditsSection) })
             OnPropertyChanged(property);
+        if (_page is not null) EnsureVerseDbRelationsForTab();
     }
 
     private static readonly EntityPageTab Absent = new("absent", string.Empty, _ => { }) { IsVisible = false };
@@ -49,7 +76,16 @@ public partial class MetadataEntityDetailScreenViewModel
 
     public void SelectTab(string id)
     {
-        if (_tabById.TryGetValue(id, out var tab) && tab.IsVisible) SelectedTabId = id;
+        if (!_tabById.TryGetValue(id, out var tab) || !tab.IsVisible) return;
+        if (SelectedTabId != id) SelectedTabId = id;
+        else if (_page is not null) EnsureVerseDbRelationsForTab();
+    }
+
+    public bool RequestSectionNavigation(string tabId, string sectionId)
+    {
+        if (string.IsNullOrWhiteSpace(tabId) || string.IsNullOrWhiteSpace(sectionId) || !_tabById.TryGetValue(tabId, out var tab) || !tab.IsVisible) return false;
+        SectionNavigationRequested?.Invoke(this, new EntitySectionNavigationRequestedEventArgs(tabId, sectionId));
+        return true;
     }
 
     private string TabLabel(string id) => id switch
@@ -87,12 +123,13 @@ public partial class MetadataEntityDetailScreenViewModel
         {
             (int? count, bool visible) = tab.Id switch
             {
-                EntityTabIds.Appearances or EntityTabIds.Credits => ((int?)(_page?.AppearanceCount ?? 0), (_page?.AppearanceCount ?? 0) > 0),
-                EntityTabIds.Series => (SeriesCards.Count, SeriesCards.Count > 0 || IsPublisher),
+                EntityTabIds.Appearances => ((int?)(_page?.AppearanceCount ?? 0), (_page?.AppearanceCount ?? 0) > 0),
+                EntityTabIds.Credits => ((int?)(_page?.AppearanceCount ?? 0), (_page?.AppearanceCount ?? 0) > 0 || IsCreator && (CreatedCharacters.Count > 0 || CanLinkVerseDb || HasVerseDbLink)),
+                EntityTabIds.Series => (SeriesCards.Count, SeriesCards.Count > 0 || IsPublisher || (Kind is ComicMetadataEntityKind.Team or ComicMetadataEntityKind.Creator) && (CanLinkVerseDb || HasVerseDbLink)),
                 EntityTabIds.Events => (Events.Count, Events.Count > 0),
                 EntityTabIds.Continuities => (Continuities.Count, Continuities.Count > 0),
-                EntityTabIds.Characters => (Related.Count, Related.Count > 0),
-                EntityTabIds.Connections => ((int?)null, Related.Count > 0),
+                EntityTabIds.Characters => (Related.Count, Related.Count > 0 || IsPublisher || IsTeamWithVerseDbRelations),
+                EntityTabIds.Connections => ((int?)null, Related.Count > 0 || HasConnectionFacts || IsCharacterOrTeamWithVerseDbRelations),
                 EntityTabIds.Missing => (IsCatalogLoading && MissingCount == 0 ? (int?)null : MissingCount, _catalogSupported || _catalog.Count > 0),
                 EntityTabIds.Years => ((int?)null, YearChart.HasColumns),
                 _ => ((int?)null, true),
@@ -103,4 +140,8 @@ public partial class MetadataEntityDetailScreenViewModel
         if (!_tabById.TryGetValue(SelectedTabId, out var shown) || !shown.IsVisible) SelectedTabId = Profile.TabIds[0];
         else OnSelectedTabIdChanged(SelectedTabId);
     }
+
+    private bool IsCharacterOrTeamWithVerseDbRelations => (Kind is ComicMetadataEntityKind.Character or ComicMetadataEntityKind.Team) && (CanLinkVerseDb || HasVerseDbLink);
+    private bool IsTeamWithVerseDbRelations => Kind == ComicMetadataEntityKind.Team && (CanLinkVerseDb || HasVerseDbLink);
+
 }

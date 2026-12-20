@@ -1126,6 +1126,21 @@ public partial class NeedsReviewViewModel : ViewModelBase
                 }
 
                 break;
+            case MetadataProposalField.Medium:
+                series.Medium = proposal.ProposedValue;
+                break;
+            case MetadataProposalField.Format:
+                series.Format = proposal.ProposedValue;
+                break;
+            case MetadataProposalField.PublicationType:
+                series.PublicationType = proposal.ProposedValue;
+                break;
+            case MetadataProposalField.Publisher:
+                series.Publisher = proposal.ProposedValue;
+                break;
+            case MetadataProposalField.Imprint:
+                series.Imprint = proposal.ProposedValue;
+                break;
         }
 
         context.SaveChanges();
@@ -1154,6 +1169,21 @@ public partial class NeedsReviewViewModel : ViewModelBase
                 series.Status = string.IsNullOrEmpty(proposal.CurrentValue)
                     ? SeriesStatus.Unknown
                     : Enum.Parse<SeriesStatus>(proposal.CurrentValue);
+                break;
+            case MetadataProposalField.Medium:
+                series.Medium = proposal.CurrentValue;
+                break;
+            case MetadataProposalField.Format:
+                series.Format = proposal.CurrentValue;
+                break;
+            case MetadataProposalField.PublicationType:
+                series.PublicationType = proposal.CurrentValue;
+                break;
+            case MetadataProposalField.Publisher:
+                series.Publisher = proposal.CurrentValue;
+                break;
+            case MetadataProposalField.Imprint:
+                series.Imprint = proposal.CurrentValue;
                 break;
         }
 

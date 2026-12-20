@@ -43,7 +43,7 @@ public sealed class EventSmartFillRenderTests : ContinuityScreenTestBase
             {
                 Directory.CreateDirectory(folder);
                 using var image = new RenderTargetBitmap(new PixelSize(width, 700), new Vector(96, 96));
-                image.Render(window); image.Save(Path.Combine(folder, $"event-smart-fill-{theme}-{width}.png"));
+                image.Render(window); image.Save(Path.Combine(folder, $"event-smart-fill-{theme}-{width}.png"), PngBitmapEncoderOptions.Default);
             }
             window.Close();
         });

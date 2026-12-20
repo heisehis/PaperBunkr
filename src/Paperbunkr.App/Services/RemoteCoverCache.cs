@@ -63,7 +63,17 @@ public static class RemoteCoverCache
             }
 
             using var stream = new MemoryStream(bytes, writable: false);
-            var bitmap = Bitmap.DecodeToWidth(stream, DecodeWidth, BitmapInterpolationMode.HighQuality);
+            Bitmap bitmap;
+            try
+            {
+                bitmap = Bitmap.DecodeToWidth(stream, DecodeWidth, BitmapInterpolationMode.HighQuality);
+            }
+            catch (NullReferenceException)
+            {
+                File.Delete(path);
+                return null;
+            }
+
             Memory.Add(url, bitmap);
             return bitmap;
         }

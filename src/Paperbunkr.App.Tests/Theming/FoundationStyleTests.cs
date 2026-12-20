@@ -155,7 +155,7 @@ public class FoundationStyleTests
 
                 var rtb = new RenderTargetBitmap(new PixelSize(420, 560));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, $"foundation-form-{theme}.png"));
+                rtb.Save(Path.Combine(outDir, $"foundation-form-{theme}.png"), PngBitmapEncoderOptions.Default);
                 window.Close();
             });
         }

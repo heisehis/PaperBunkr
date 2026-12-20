@@ -19,7 +19,7 @@ public sealed partial class WantedScreenViewModel : IContextMenuProvider, IConte
     {
         ReleaseRowViewModel release => new ContextMenuHeading(release.Cover.Image, release.Title, string.IsNullOrEmpty(release.Subtitle) ? "Release" : release.Subtitle),
         QueueIssueViewModel issue => new ContextMenuHeading(issue.Cover.Image, issue.Title, issue.StageLabel),
-        QueueGroupViewModel group => new ContextMenuHeading(group.Cover.Image, group.Name, group.Subtitle),
+        QueueGroupViewModel group => new ContextMenuHeading(group.Cover.Image, group.Name, group.Subtitle!),
         WatchedSeriesRowViewModel series => new ContextMenuHeading(series.Cover.Image, series.Name, series.IsTrackedOnly ? "Tracked only" : "Following"),
         _ => null,
     };

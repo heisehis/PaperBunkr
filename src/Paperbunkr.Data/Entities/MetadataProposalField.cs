@@ -28,5 +28,7 @@ public enum MetadataProposalField
 
     Penciller,
 
-    ReadingMode
+    ReadingMode,
+    Medium,
+    PublicationType
 }

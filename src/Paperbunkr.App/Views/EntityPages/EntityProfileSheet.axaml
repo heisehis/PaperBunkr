@@ -1,0 +1,147 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Paperbunkr.App.ViewModels" xmlns:local="using:Paperbunkr.App.Views.EntityPages"
+             x:Class="Paperbunkr.App.Views.EntityPages.EntityProfileSheet" x:Name="Root"
+             x:DataType="vm:MetadataEntityDetailScreenViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.profileSheetHeading">
+            <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+    </UserControl.Styles>
+    <UserControl.Resources>
+        <DataTemplate x:Key="Datum" x:DataType="vm:EntityProfileFactRow">
+            <StackPanel Spacing="4" Background="Transparent" ToolTip.Tip="{Binding SourceLabel, StringFormat='Source: {0}'}">
+                <TextBlock Classes="pbTextOverline" Text="{Binding DisplayLabel}" />
+                <TextBlock Classes="pbTextBody" Text="{Binding DisplayValue}" IsVisible="{Binding !HasCommand}" TextWrapping="Wrap" />
+                <Button Classes="secondary sm" Command="{Binding Command}" IsVisible="{Binding HasCommand}" HorizontalAlignment="Left"
+                        AutomationProperties.Name="{Binding Value, StringFormat='Open {0}'}">
+                    <TextBlock Text="{Binding DisplayValue}" TextTrimming="CharacterEllipsis" />
+                </Button>
+                <TextBlock Classes="pbTextCaption" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" TextWrapping="Wrap" />
+                <TextBlock Classes="pbTextCaption" Text="{Binding LanguageLabel}" IsVisible="{Binding HasLanguage}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="Chip" x:DataType="vm:EntityProfileSheetChip">
+            <Panel Margin="0,0,8,8" ToolTip.Tip="{Binding AccessibleName}">
+                <Border Classes="pbChip fact" IsVisible="{Binding !HasCommand}" AutomationProperties.Name="{Binding AccessibleName}">
+                    <TextBlock Classes="pbTextCaption" Text="{Binding Text}" TextWrapping="Wrap" />
+                </Border>
+                <Button Classes="secondary sm" Content="{Binding Text}" Command="{Binding Command}" IsVisible="{Binding HasCommand}"
+                        AutomationProperties.Name="{Binding AccessibleName}" HorizontalAlignment="Left" />
+            </Panel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel DataContext="{Binding #Root.Sheet}" x:DataType="vm:EntityProfileSheetModel" Spacing="8">
+        <Border Classes="card" IsVisible="{Binding IsPublisher}">
+            <StackPanel Spacing="12">
+                <ItemsControl ItemsSource="{Binding Publisher}" ItemTemplate="{StaticResource Datum}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:EntityProfileFactGrid MaxColumns="7" MinimumColumnWidth="144" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock Classes="pbTextCaption" Text="{Binding PublisherSource, StringFormat='Source: {0}'}" />
+            </StackPanel>
+        </Border>
+        <StackPanel Spacing="8" IsVisible="{Binding IsSheet}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Classes="pbTextTitle profileSheetHeading" Text="{Binding Heading}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="ghost sm" Content="Comic book data from VerseDB" Command="{Binding OpenVerseDbAttributionCommand}"
+                        IsVisible="{Binding HasVerseDbAttribution}" AutomationProperties.Name="Open VerseDB source information" />
+            </Grid>
+            <TextBlock Classes="pbTextCaption" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Stats}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityProfileSheetStat">
+                    <Border Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
+                            CornerRadius="{DynamicResource PbRadius}" Padding="12,8" MinWidth="168" ToolTip.Tip="{Binding SourceNote}"
+                            AutomationProperties.Name="{Binding SourceNote}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <TextBlock Classes="pbTextHeading" Text="{Binding Value}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="pbTextMeta" Text="{Binding Label}" />
+                                <TextBlock Classes="pbTextCaption" Text="{Binding Detail}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid x:Name="SheetColumns" ColumnDefinitions="*,1.2*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                <StackPanel Spacing="8">
+                    <Border Classes="card" IsVisible="{Binding HasIdentity}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Classes="pbTextSection profileSheetHeading" Text="{Binding IdentityHeading}" />
+                                <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding IdentitySource}" VerticalAlignment="Center" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Identity}" ItemTemplate="{StaticResource Datum}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:EntityProfileFactGrid /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel x:Name="RightColumn" Grid.Column="1" Spacing="8" IsVisible="{Binding HasRightColumn}">
+                    <Border Classes="card" IsVisible="{Binding HasPowerPanel}" Tag="powers">
+                        <StackPanel Spacing="12">
+                            <TextBlock Classes="pbTextSection profileSheetHeading" Text="Powers and abilities" />
+                            <WrapPanel ItemSpacing="8" LineSpacing="4" IsVisible="{Binding HasPowers}">
+                                <TextBlock Classes="pbTextOverline" Text="Powers" />
+                                <TextBlock Classes="pbTextCaption" Text="{Binding PowerSource}" />
+                            </WrapPanel>
+                            <ItemsControl ItemsSource="{Binding PowerChips}" ItemTemplate="{StaticResource Chip}" IsVisible="{Binding HasPowers}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding AbilityGroups}" IsVisible="{Binding HasAbilities}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:EntityProfileFactGrid MinimumColumnWidth="120" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EntityProfileSheetGroup">
+                                    <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                                        <StackPanel Spacing="8">
+                                            <WrapPanel ItemSpacing="4" LineSpacing="4">
+                                                <TextBlock Classes="pbTextOverline" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="pbTextCaption" Text="{Binding Source}" TextWrapping="Wrap" />
+                                            </WrapPanel>
+                                            <ItemsControl ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource Chip}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card" IsVisible="{Binding HasRoster}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Classes="pbTextSection profileSheetHeading" Text="Roster" />
+                                <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding RosterSource}" VerticalAlignment="Center" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding RosterChips}" ItemTemplate="{StaticResource Chip}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <Button Classes="secondary sm" Content="See complete roster" Command="{Binding OpenRosterCommand}"
+                                    HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card" IsVisible="{Binding HasAwards}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Classes="pbTextSection profileSheetHeading" Text="Awards" />
+                                <TextBlock Grid.Column="1" Classes="pbTextCaption" Text="{Binding AwardSource}" VerticalAlignment="Center" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding AwardChips}" ItemTemplate="{StaticResource Chip}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <Border x:Name="SourceAwareCard" Grid.Row="1" Grid.ColumnSpan="2" Classes="card" IsVisible="{Binding HasSourceAwareFacts}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="pbTextSection profileSheetHeading" Text="More facts" />
+                        <ItemsControl ItemsSource="{Binding Additional}" ItemTemplate="{StaticResource Datum}" IsVisible="{Binding HasAdditional}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:EntityProfileFactGrid /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <ContentControl Content="{Binding Biography}" ContentTemplate="{StaticResource Datum}"
+                                        IsVisible="{Binding HasBiography}" MaxWidth="720" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

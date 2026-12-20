@@ -139,6 +139,6 @@ public class PersonalityRenderTests : IDisposable
         Directory.CreateDirectory(folder);
         using var bitmap = new RenderTargetBitmap(new PixelSize(width, height));
         bitmap.Render(window);
-        bitmap.Save(Path.Combine(folder, name));
+        bitmap.Save(Path.Combine(folder, name), PngBitmapEncoderOptions.Default);
     }
 }

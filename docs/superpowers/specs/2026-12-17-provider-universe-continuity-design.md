@@ -1,6 +1,6 @@
 # Provider Universe Identity and Continuity Linking
 
-**Status:** Design for review
+**Status:** Approved and implemented in the working tree
 **Date:** 2026-12-17
 
 ## Problem

@@ -6,7 +6,7 @@
              x:DataType="vm:DetailTabsViewModel">
 
     <StackPanel Orientation="Horizontal" Spacing="20">
-        <Button Classes="tab" Classes.active="{Binding IsIssuesTab}" Command="{Binding GoIssuesCommand}" IsVisible="{Binding ShowIssuesTab}">
+        <Button Classes="tab" Classes.active="{Binding IsIssuesTab}" Command="{Binding GoIssuesCommand}" IsVisible="{Binding HasIssuesTab}">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="Issues" VerticalAlignment="Center" />
                 <TextBlock Classes="pbTextCaption" Text="{Binding Issues.Count}" VerticalAlignment="Center" />

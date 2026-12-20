@@ -386,7 +386,7 @@ public class PreferencesScreenViewModelTests : IDisposable
     {
         var vm = CreateRedesignViewModel(out _);
 
-        Assert.Equal(new[] { "ComicVine", "Metron", "Gcd" }, vm.MetadataTiles.Select(r => r.Id));
+        Assert.Equal(new[] { "ComicVine", "Metron", "VerseDB", "Gcd" }, vm.MetadataTiles.Select(r => r.Id));
         Assert.Equal(9, vm.TrackerTiles.Count);
         Assert.Equal("TrackerBehavior", vm.TrackerTiles[^1].Id);
         Assert.Equal(new[] { "Prowlarr", "qBittorrent" }, vm.DownloadTiles.Select(r => r.Id));
@@ -399,12 +399,12 @@ public class PreferencesScreenViewModelTests : IDisposable
     public void Connections_Summary_CountsAccountsOnly()
     {
         var vm = CreateRedesignViewModel(out _);
-        Assert.Equal("0 of 12 connected", vm.ConnectionSummaryText);
+        Assert.Equal("0 of 13 connected", vm.ConnectionSummaryText);
 
         vm.SourceProviderRows.Single(r => r.Id == "ComicVine").IsConnected = true;
         vm.TrackerProviderRows.First().IsConnected = true;
 
-        Assert.Equal("2 of 12 connected", vm.ConnectionSummaryText);
+        Assert.Equal("2 of 13 connected", vm.ConnectionSummaryText);
     }
 
     [Fact]
@@ -889,10 +889,11 @@ public class PreferencesScreenViewModelTests : IDisposable
 
         vm.EnsureLoaded();
 
-        Assert.Equal(2, vm.SourceProviderRows.Count);
+        Assert.Equal(3, vm.SourceProviderRows.Count);
         Assert.Equal(8, vm.TrackerProviderRows.Count);
         Assert.Contains(vm.SourceProviderRows, r => r.Id == "ComicVine");
         Assert.Contains(vm.SourceProviderRows, r => r.Id == "Metron");
+        Assert.Contains(vm.SourceProviderRows, r => r.Id == "VerseDB");
         Assert.Contains(vm.TrackerProviderRows, r => r.Id == nameof(TrackingService.AniList));
     }
 
@@ -1389,7 +1390,7 @@ public class PreferencesScreenViewModelTests : IDisposable
         int themeCountAfterFirstLoad = vm.Themes.Count;
         vm.EnsureLoaded();
 
-        Assert.Equal(28, vm.Themes.Count);
+        Assert.Equal(43, vm.Themes.Count);
         Assert.Equal(themeCountAfterFirstLoad, vm.Themes.Count);
         Assert.Contains("System Default", vm.FontFamilies);
         Assert.Equal("System Default", vm.SelectedFontFamily);
@@ -1510,11 +1511,12 @@ public class PreferencesScreenViewModelTests : IDisposable
             Assert.True(context.GetOrCreateAppSettings().ReducedMotion);
             Assert.Equal(MotionPreferenceMode.Reduced, context.GetOrCreateAppSettings().MotionPreference);
 
-            Assert.Equal(TimeSpan.FromMilliseconds(100), resources["PbMotionRevealFade"]);
+            var reducedFade = TimeSpan.FromMilliseconds(100 * Paperbunkr.App.Theming.Motion.MotionPolicy.CharacterScale(Paperbunkr.App.Theming.Motion.MotionPolicy.Character));
+            Assert.Equal(reducedFade, resources["PbMotionRevealFade"]);
             Assert.Equal(TimeSpan.Zero, resources["PbMotionRevealMove"]);
             Assert.Equal(TimeSpan.Zero, resources["PbMotionFlight"]);
-            Assert.Equal(TimeSpan.FromMilliseconds(100), resources["PbMotionFast"]);
-            Assert.Equal(TimeSpan.FromMilliseconds(100), resources["PbMotionStandard"]);
+            Assert.Equal(reducedFade, resources["PbMotionFast"]);
+            Assert.Equal(reducedFade, resources["PbMotionStandard"]);
             Assert.Equal(TimeSpan.Zero, resources["PbMotionLarge"]);
             Assert.Equal(TimeSpan.Zero, resources["PbMotionSlow"]);
 

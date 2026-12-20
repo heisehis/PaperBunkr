@@ -50,12 +50,12 @@
 
             <StackPanel Grid.Column="1" Spacing="12" IsVisible="{Binding IsEditing}">
                 <TextBlock Classes="fieldLabel" Text="CATALOG" />
-                <TextBox Text="{Binding EditName}" Watermark="Name, e.g. Home library" AutomationProperties.AutomationId="OpdsEditName" />
-                <TextBox Text="{Binding EditUrl}" Watermark="Address, e.g. http://192.168.1.5:8080/opds" AutomationProperties.AutomationId="OpdsEditUrl" />
+                <TextBox Text="{Binding EditName}" PlaceholderText="Name, e.g. Home library" AutomationProperties.AutomationId="OpdsEditName" />
+                <TextBox Text="{Binding EditUrl}" PlaceholderText="Address, e.g. http://192.168.1.5:8080/opds" AutomationProperties.AutomationId="OpdsEditUrl" />
                 <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" IsVisible="{Binding ShowHttpWarning}" Foreground="{DynamicResource PbTextMutedBrush}"
                            Text="This address is not encrypted (http). A password saved for it would be sent in the clear on your network." />
-                <TextBox Text="{Binding EditUsername}" Watermark="Username (optional)" />
-                <TextBox Text="{Binding EditPassword}" PasswordChar="•" Watermark="Password (leave empty to keep the saved one)" />
+                <TextBox Text="{Binding EditUsername}" PlaceholderText="Username (optional)" />
+                <TextBox Text="{Binding EditPassword}" PasswordChar="•" PlaceholderText="Password (leave empty to keep the saved one)" />
                 <TextBlock Classes="pbTextMeta" Text="{Binding EditMessage}" IsVisible="{Binding HasEditMessage}" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Classes="primary" Content="Save" Command="{Binding SaveCatalogCommand}" AutomationProperties.AutomationId="OpdsEditSave" />
@@ -86,7 +86,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBox Grid.Column="2" Width="220" Text="{Binding SearchText}" Watermark="Search this catalog" IsVisible="{Binding CanSearch}"
+                        <TextBox Grid.Column="2" Width="220" Text="{Binding SearchText}" PlaceholderText="Search this catalog" IsVisible="{Binding CanSearch}"
                                  AutomationProperties.AutomationId="OpdsSearch">
                             <TextBox.KeyBindings>
                                 <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />

@@ -12,7 +12,7 @@ public class ReaderChromeTests
 {
     private sealed class StubCommand : ICommand
     {
-        public event EventHandler? CanExecuteChanged;
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object? parameter) => true;
         public void Execute(object? parameter) { }
     }
@@ -21,7 +21,7 @@ public class ReaderChromeTests
     {
         private readonly Action _execute;
         public RelayStubCommand(Action execute) => _execute = execute;
-        public event EventHandler? CanExecuteChanged;
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object? parameter) => true;
         public void Execute(object? parameter) => _execute();
     }

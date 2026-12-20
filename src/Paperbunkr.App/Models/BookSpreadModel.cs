@@ -13,6 +13,8 @@ public sealed record BookSpreadModel(BookCardSample Card, BookSpreadMode Mode, s
 
     public bool HasQuote => !string.IsNullOrWhiteSpace(Quote);
 
+    public string PageText => HasQuote ? $"…{Quote}" : Card.Title;
+
     public bool HasMetaLine => !string.IsNullOrWhiteSpace(MetaLine);
 
     public string Byline

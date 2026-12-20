@@ -302,8 +302,8 @@ public class GoalsViewModelTests : IDisposable
         public System.Collections.ObjectModel.ReadOnlyObservableCollection<ActivityJob> RecentJobs { get; } = new(new());
         public System.Collections.ObjectModel.ReadOnlyObservableCollection<ActivityAlert> Alerts { get; }
         public bool PanelIsOpen { get; set; }
-        public event EventHandler? Changed;
-        public event Action<ToastRequest>? CompletionToastRequested;
+        public event EventHandler? Changed { add { } remove { } }
+        public event Action<ToastRequest>? CompletionToastRequested { add { } remove { } }
 
         public FakeActivityService()
         {

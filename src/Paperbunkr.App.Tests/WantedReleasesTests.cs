@@ -88,7 +88,7 @@ public class WantedReleasesTests : IDisposable
         vm.Refresh();
 
         Assert.Equal(new DateTime(2026, 9, 21), vm.ReleaseWeekStart);
-        Assert.Equal("Sep 21 – 27", vm.ReleaseWeekLabel);
+        Assert.Equal($"{System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(9)} 21 – 27", vm.ReleaseWeekLabel);
         Assert.Equal("This week", vm.ReleaseWeekCaption);
         Assert.True(vm.IsViewingThisWeek);
         var day = Assert.Single(vm.ReleaseDays);
@@ -305,7 +305,7 @@ public class WantedReleasesTests : IDisposable
 
         Assert.False(vm.IsCalendarOpen);
         Assert.Equal(new DateTime(2026, 9, 28), vm.ReleaseWeekStart);
-        Assert.Equal("Sep 28 – Oct 4", vm.ReleaseWeekLabel);
+        Assert.Equal($"{System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(9)} 28 – {System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(10)} 4", vm.ReleaseWeekLabel);
         Assert.Equal("Batman #1", Assert.Single(Tiles(vm)).Title);
         Assert.Empty(_fetches);
     }

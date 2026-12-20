@@ -101,7 +101,7 @@ public sealed class FakePluginEnvironment : IPluginEnvironment
         public Data.Entities.Issue? CurrentBook => null;
         public int CurrentPageIndex => 0;
         public int PageCount => 0;
-        public event Action<int>? CurrentPageIndexChanged;
+        public event Action<int>? CurrentPageIndexChanged { add { } remove { } }
         public void NextPage() { }
         public void PreviousPage() { }
         public void GoToPage(int index) { }

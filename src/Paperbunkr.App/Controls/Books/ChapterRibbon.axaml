@@ -3,6 +3,7 @@
              xmlns:models="using:Paperbunkr.App.Models"
              xmlns:books="using:Paperbunkr.App.Controls.Books"
              xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:views="using:Paperbunkr.App.Views"
              x:Class="Paperbunkr.App.Controls.Books.ChapterRibbon"
              x:Name="Root" ClipToBounds="False">
 
@@ -13,7 +14,7 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Height" Value="12" />
+            <Setter Property="Height" Value="28" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -21,6 +22,27 @@
         </Style>
         <Style Selector="Button.ribbonSegment:pointerover books|RibbonSegmentFill">
             <Setter Property="Opacity" Value="0.8" />
+        </Style>
+        <Style Selector="Button.ribbonSegment">
+            <Setter Property="RenderTransform" Value="none" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.ribbonSegment:pointerover">
+            <Setter Property="RenderTransform" Value="translateY(-3px)" />
+        </Style>
+        <Style Selector="Button.ribbonFlag">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style Selector="Button.ribbonSegment.missing">
             <Setter Property="Cursor" Value="Arrow" />
@@ -36,12 +58,26 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:RibbonSegment">
-                    <Button Classes="ribbonSegment" Classes.missing="{Binding IsGhost}"
+                    <Grid RowDefinitions="16,Auto">
+                        <ItemsControl Grid.Row="0" ItemsSource="{Binding Flags}" HorizontalAlignment="Center" ClipToBounds="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:BookNoteEntry">
+                                    <Button Classes="ribbonFlag" ToolTip.Tip="{Binding Excerpt}" AutomationProperties.Name="{Binding Excerpt, StringFormat='Highlight: {0}'}"
+                                            Command="{Binding $parent[books:ChapterRibbon].FlagCommand}" CommandParameter="{Binding}">
+                                        <Border CornerRadius="2" Width="8" Height="16"
+                                                Background="{Binding Color, Converter={x:Static views:HighlightColorConverter.Instance}}" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    <Button Grid.Row="1" Classes="ribbonSegment" Classes.missing="{Binding IsGhost}"
                             Focusable="{Binding CanOpen}" IsHitTestVisible="{Binding CanOpen}"
                             Command="{Binding $parent[books:ChapterRibbon].OpenCommand}" CommandParameter="{Binding Tag}"
                             ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}">
                         <books:RibbonSegmentFill Fill="{Binding Fill}" IsGhost="{Binding IsGhost}" />
                     </Button>
+                    </Grid>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

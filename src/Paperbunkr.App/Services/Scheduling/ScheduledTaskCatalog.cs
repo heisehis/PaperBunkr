@@ -35,6 +35,7 @@ public static class ScheduledTaskCatalog
     public const string DetectAdPages = "detect-ad-pages";
     public const string GcdMatch = "gcd-match";
     public const string MetronSync = "metron-sync";
+    public const string VerseDbSync = "versedb-sync";
     public const string WeeklyReleases = "weekly-releases";
     public const string SynopsisGenreSuggest = "synopsis-genre-suggest";
     public const string FindRelatedSeries = "find-related-series";
@@ -442,6 +443,15 @@ public static class ScheduledTaskCatalog
             UsesHeavyJobLane: false),
 
         new ScheduledTaskDescriptor(
+            VerseDbSync, "Sync with VerseDB",
+            "Sends the reads, ratings, owned comics and wanted issues switched on under Preferences → Connections to your VerseDB account, within VerseDB's hourly write limit. " +
+            "Nothing is ever deleted on VerseDB.",
+            ActivityJobKind.SyncMetadata, Priority: 28, SchedulerResourceClass.Network,
+            TimeSpan.FromHours(1), DefaultEnabled: false, ScheduleMode.Interval,
+            static (handle, ct) => Task.Run(() => VerseDbAccountSyncRunner.RunScheduledAsync(() => PaperbunkrDb.CreateContext(), handle, ct), ct),
+            UsesHeavyJobLane: false),
+
+        new ScheduledTaskDescriptor(
             WeeklyReleases, "Fetch weekly releases",
             "Fetches last week's, this week's and the next four weeks' new comics from Metron (or ComicVine when Metron is not connected) for Wanted → Releases, " +
             "and adds new issues of series you follow to the Wanted queue. Needs only your Metron login; searching for downloads is separate, under Acquisition.",
@@ -450,7 +460,8 @@ public static class ScheduledTaskCatalog
             static (handle, ct) => Task.Run(() => WeeklyReleasesTask.RunAsync(
                 PaperbunkrDb.CreateContext,
                 context => Paperbunkr.Data.Acquisition.PullListSourceFactory.Create(context, Paperbunkr.Data.ComicVine.ComicVineRequestPriority.Low),
-                handle, DateTime.UtcNow.Date, ct), ct),
+                handle, DateTime.UtcNow.Date, ct,
+                Paperbunkr.Data.Acquisition.PullListSourceFactory.CreateSecondary), ct),
             UsesHeavyJobLane: false),
 
         new ScheduledTaskDescriptor(

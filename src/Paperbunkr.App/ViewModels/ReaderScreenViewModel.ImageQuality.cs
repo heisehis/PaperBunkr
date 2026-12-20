@@ -8,6 +8,7 @@ using Paperbunkr.App.Services;
 using Paperbunkr.App.Services.Reader;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
+using Paperbunkr.App.Services.Reader.Store;
 
 namespace Paperbunkr.App.ViewModels;
 
@@ -68,13 +69,7 @@ public partial class ReaderScreenViewModel
             return;
         }
 
-        using var context = PaperbunkrDb.CreateContext(includeRemote: true);
-        var issue = context.Issues.Find(issueId);
-        if (issue is not null)
-        {
-            apply(issue);
-            context.SaveChanges();
-        }
+        Store.UpdateIssue(issueId, apply);
     }
 
     private void ApplyImageQualityDefaults(Issue? issue, AppSettings effective, bool pushIfChanged)
@@ -117,8 +112,8 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    private void LoadCropOverrides(PaperbunkrDbContext context, int issueId) =>
-        _cropOverrides = context.PageCropOverrides.Where(o => o.IssueId == issueId).ToDictionary(o => o.PageNumber, o => o.Mode);
+    private void LoadCropOverrides(IReaderBookSession session) =>
+        _cropOverrides = new Dictionary<int, PageCropMode>(session.CropOverrides());
 
     private void ClearImageQualitySession() => _autoCropSession = null;
 
@@ -167,32 +162,17 @@ public partial class ReaderScreenViewModel
 
     internal void SetPageCropMode(int pageIndex, PageCropMode mode)
     {
+        if (!HasPageOverrides)
+        {
+            return;
+        }
+
         if (_loadedIssueId is not int issueId)
         {
             return;
         }
 
-        using (var context = PaperbunkrDb.CreateContext(includeRemote: true))
-        {
-            var row = context.PageCropOverrides.FirstOrDefault(o => o.IssueId == issueId && o.PageNumber == pageIndex);
-            if (mode == PageCropMode.Auto)
-            {
-                if (row is not null)
-                {
-                    context.PageCropOverrides.Remove(row);
-                }
-            }
-            else if (row is null)
-            {
-                context.PageCropOverrides.Add(new PageCropOverride { IssueId = issueId, PageNumber = pageIndex, Mode = mode });
-            }
-            else
-            {
-                row.Mode = mode;
-            }
-
-            context.SaveChanges();
-        }
+        Store.SetCropMode(issueId, pageIndex, mode);
 
         if (mode == PageCropMode.Auto)
         {

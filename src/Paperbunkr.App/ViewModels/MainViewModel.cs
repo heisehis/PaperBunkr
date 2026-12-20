@@ -137,7 +137,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             onWantedChanged: () => { if (IsWanted) Wanted?.Refresh(); },
             onDownloadProgress: progress => { if (IsWanted) Wanted?.ApplyDownloadProgress(progress); });
         Scraper = new Scraper.ScrapeCoordinator(NativePluginModalHost, Services.PaperbunkrDb.CreateContext, Activity, issueId => MetadataWriteBack.Enqueue(issueId));
-        Organizer = new Scraper.OrganizeCoordinator(NativePluginModalHost, Services.PaperbunkrDb.CreateContext, Activity, issueId => MetadataWriteBack.Enqueue(issueId), showResult: results => Organizer!.ShowResultAsync(results));
+        Organizer = new Scraper.OrganizeCoordinator(NativePluginModalHost, Services.PaperbunkrDb.CreateContext, Activity, issueId => MetadataWriteBack.Enqueue(issueId), showResult: (results, notice) => Organizer!.ShowResultAsync(results, notice));
         Wanted = new WantedScreenViewModel(
             Services.PaperbunkrDb.CreateContext,
             Acquisition.RunNowAsync,
@@ -160,7 +160,8 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
                     return false;
                 }
 
-                await Paperbunkr.Data.Acquisition.PullListService.FetchRangeAsync(context, source, from, to, cancellationToken);
+                await Paperbunkr.Data.Acquisition.PullListService.FetchRangeAsync(context, source, from, to, cancellationToken,
+                    secondary: Paperbunkr.Data.Acquisition.PullListSourceFactory.CreateSecondary(context));
                 return true;
             },
             refreshReleases: _ => Scheduler.RunNowAsync(Services.Scheduling.ScheduledTaskCatalog.WeeklyReleases),
@@ -238,6 +239,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         BookMatch = new BookMatchDialogViewModel(CloseBookMatchOverlay, ShowToast);
         CalibreImport = new CalibreImportDialogViewModel(CloseCalibreImportOverlay, ShowToast);
         Books.GoCalibreImport = GoCalibreImport;
+        Books.CommandBoxRequested = () => OpenQuickOpenCommand.Execute(null);
         OpdsCatalogs = new OpdsCatalogsViewModel(CloseOpdsCatalogsOverlay, ShowToast);
         Books.GoCatalogs = GoOpdsCatalogs;
         Wanted.CatalogDownloads.Browse = GoOpdsCatalogs;
@@ -257,8 +259,8 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         BulkBookProperties = new BulkBookPropertiesScreenViewModel(CloseBulkBookPropertiesOverlay, ShowToast);
         BookSeriesProperties = new BookSeriesPropertiesScreenViewModel(CloseBookSeriesPropertiesOverlay, ShowToast);
         MangaSeriesEditor = new MangaSeriesEditorViewModel(CloseMangaSeriesEditorOverlayAndReload, ShowToast, id => EnqueueMetadataWriteBack(id), () => EmbeddedSync);
-        BookReader = new BookReaderScreenViewModel(NavigateBack, ReadingEvents) { ShowToast = ShowToast };
-        PdfReader = new PdfPageReaderScreenViewModel(NavigateBack, ReadingEvents);
+        BookReader = new BookReaderScreenViewModel(NavigateBack, ReadingEvents) { ShowToast = ShowToast, OpenNextBook = GoBookReaderForBook };
+        PdfReader = new PdfPageReaderScreenViewModel(NavigateBack, ReadingEvents) { OpenNextBook = GoBookReaderForBook };
         Detail = new DetailScreenViewModel(NavigateBack, GoReaderForIssue, GoIssuePropertiesForIssue, GoBulkIssuePropertiesForIssues, GoDetailForSeries, GoLibraryWithSearch, OpenQuickRateOverlay, GoLibraryWithCollection, id => EnqueueMetadataWriteBack(id), TrackerAutoSync);
         MangaDetail = new MangaDetailScreenViewModel(NavigateBack, GoReaderForIssue, GoIssuePropertiesForIssue, GoBulkIssuePropertiesForIssues, GoDetailForSeries, GoLibraryWithSearch, GoLibraryWithCollection, id => EnqueueMetadataWriteBack(id), TrackerAutoSync, GoMangaSeriesEditorForSeries);
         Detail.Tabs.OpenStoryEvent = GoStoryEvent;
@@ -370,7 +372,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         WhatsNew = new WhatsNewOverlayViewModel(CloseWhatsNewOverlay, GoAboutFromWhatsNew);
         WelcomeTour = new WelcomeTourOverlayViewModel(
             GoHomeCommand, GoInsightsCommand, GoLibraryCommand, GoBooksCommand, GoSmartCommand, GoReadingCommand, GoEventsCommand, GoPreferencesCommand,
-            CloseWelcomeTourOverlay);
+            CloseWelcomeTourOverlay, GoWantedCommand);
         ReadingListProperties = new ReadingListPropertiesScreenViewModel(CloseReadingListPropertiesOverlay);
         CollectionProperties = new CollectionPropertiesScreenViewModel(CloseCollectionPropertiesOverlay);
         NewReadingList = new NewReadingListViewModel(new FilePickerService(), OnNewReadingListCreated, CloseNewReadingListDialog, Activity);
@@ -1452,6 +1454,7 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             if (LoadScreensInBackground)
             {
                 _ = Events.RefreshStoryEventCandidatesAsync();
+                _ = Events.RefreshAutoLinkedUniversesAsync();
             }
             else
             {
@@ -2471,8 +2474,13 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
 
     private void NavigateToReaderCore(int issueId, int? readingListId, int? startPage = null, int? storyEventId = null, Services.Reader.ReadingQueue? queue = null)
     {
-        _currentReaderIssueId = issueId;
-        Detail.SetReadingIssueId(issueId);
+        SelectReaderStore(issueId);
+        _currentReaderIssueId = issueId < 0 ? null : issueId;
+        if (issueId >= 0)
+        {
+            Detail.SetReadingIssueId(issueId);
+        }
+
         if (readingListId is int listId)
         {
             Reader.LoadIssue(issueId, listId, startPage);
@@ -3077,6 +3085,13 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
             return;
         }
 
+        if (Services.Reader.QuickReaderFormats.IsComicArchive(path) && File.Exists(path))
+        {
+            _navigationHistory.ResetRoot("library");
+            OpenExternalFile(path);
+            return;
+        }
+
         try
         {
             var result = new LibraryFolderScanner()
@@ -3393,6 +3408,22 @@ public partial class MainViewModel : ViewModelBase, IContextMenuProvider
         }
         else if (IsReader && Reader.TryCloseOverlay())
         {
+        }
+        else if (IsBookReader && BookReader.IsFinishStageOpen)
+        {
+            BookReader.DismissFinishStageCommand.Execute(null);
+        }
+        else if (IsBookReader && BookReader.IsAnyDrawerOpen)
+        {
+            BookReader.CloseReaderPanelCommand.Execute(null);
+        }
+        else if (IsPdfReader && PdfReader.IsFinishStageOpen)
+        {
+            PdfReader.DismissFinishStageCommand.Execute(null);
+        }
+        else if (IsPdfReader && PdfReader.IsAllPagesOpen)
+        {
+            PdfReader.CloseAllPagesCommand.Execute(null);
         }
         else if (Preferences.IsLegalDocumentViewerOpen)
         {

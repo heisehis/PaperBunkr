@@ -13,7 +13,7 @@ using Paperbunkr.Data.Metadata.Books;
 
 namespace Paperbunkr.App.ViewModels;
 
-public sealed class BookMatchCandidateRow
+public sealed partial class BookMatchCandidateRow : ObservableObject
 {
     public BookMatchCandidateRow(BookMatchCandidate candidate)
     {
@@ -37,6 +37,11 @@ public sealed class BookMatchCandidateRow
     public string Detail { get; }
 
     public string ScoreText { get; }
+
+    public string? CoverUrl => Candidate.Record.CoverUrl;
+
+    [ObservableProperty]
+    private bool _isSelected;
 
     internal static string SourceName(BookFieldSourceKind source) => source switch
     {
@@ -110,6 +115,14 @@ public sealed partial class BookMatchDialogViewModel : ViewModelBase
     private BookMatchCandidateRow? _selectedCandidate;
 
     public bool HasSelection => SelectedCandidate is not null;
+
+    partial void OnSelectedCandidateChanged(BookMatchCandidateRow? value)
+    {
+        foreach (var candidate in Candidates)
+        {
+            candidate.IsSelected = ReferenceEquals(candidate, value);
+        }
+    }
 
     public ObservableCollection<BookMatchDiffRow> DiffRows { get; } = new();
 

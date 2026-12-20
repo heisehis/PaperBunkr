@@ -47,6 +47,8 @@
             </ItemsControl>
         </StackPanel>
 
+        <TextBlock Classes="pbTextMeta" Text="{Binding Notice}" TextWrapping="Wrap" IsVisible="{Binding HasNotice}" Foreground="{DynamicResource PbDangerBrush}" />
+
         <TextBlock Classes="pbTextMeta" Text="{Binding UndoStatus}" TextWrapping="Wrap" IsVisible="{Binding Undone}" />
 
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">

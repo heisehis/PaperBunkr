@@ -382,6 +382,63 @@ public class BookReaderScreenViewModelTests : IDisposable
         }
 
         Assert.True(ReadBook(bookId).Finished);
+        Assert.True(vm.IsFinishStageOpen);
+        Assert.Equal(bookId, vm.FinishedBook?.BookId);
+        vm.FinishRating = 4;
+        Assert.Equal(4, ReadBook(bookId).Rating);
+    }
+
+    [Fact]
+    public void ReaderToolsExpand_AndMarkFinished_ExposeApprovedActions()
+    {
+        int bookId = AddBook(firstChapterEmpty: false);
+        var vm = CreateViewModel(bookId);
+
+        vm.ToggleToolsCommand.Execute(null);
+        Assert.True(vm.IsToolsExpanded);
+        vm.MarkFinishedCommand.Execute(null);
+
+        Assert.True(ReadBook(bookId).Finished);
+        Assert.True(vm.IsFinishStageOpen);
+        Assert.False(vm.IsToolsExpanded);
+    }
+
+    [Fact]
+    public void Selection_KeepsFullTextForCopy_AndClearsOnCancel()
+    {
+        int bookId = AddBook(firstChapterEmpty: false);
+        var vm = CreateViewModel(bookId);
+        string selected = new('a', 200);
+
+        vm.OnWebViewSelectionCompleted("pb-p1", 0, selected.Length, selected, new Rect());
+        Assert.Equal(selected, vm.SelectedText);
+        vm.CancelHighlightPopupCommand.Execute(null);
+        Assert.Equal(string.Empty, vm.SelectedText);
+    }
+
+    [Fact]
+    public void ReloadAndClose_EndEachReadingSessionOnce()
+    {
+        int bookId = AddBook(firstChapterEmpty: false);
+        PaperbunkrDbContext.DatabasePathOverride = _dbPath;
+        var recorder = new CountingRecorder();
+        var vm = new BookReaderScreenViewModel(() => { }, recorder);
+
+        vm.LoadBook(bookId);
+        vm.LoadBook(bookId);
+        vm.CloseCommand.Execute(null);
+        vm.CloseCommand.Execute(null);
+
+        Assert.Equal(2, recorder.SessionUpdates);
+    }
+
+    private sealed class CountingRecorder : IReadingEventRecorder
+    {
+        public int SessionUpdates { get; private set; }
+        public event Action? ReadingEventRecorded { add { } remove { } }
+        public void RecordOpened(ReadingItemType itemType, int itemId, int? seriesId, string? publisher, string? primaryGenre) { }
+        public void RecordFinished(ReadingItemType itemType, int itemId, int? seriesId, string? publisher, string? primaryGenre, int? pagesRead) { }
+        public void UpdateSessionPages(ReadingItemType itemType, int itemId, int pagesRead) => SessionUpdates++;
     }
 
     [Fact]

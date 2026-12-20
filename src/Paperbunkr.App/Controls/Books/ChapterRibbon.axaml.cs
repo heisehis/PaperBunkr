@@ -16,7 +16,16 @@ public partial class ChapterRibbon : UserControl
     public static readonly StyledProperty<ICommand?> OpenCommandProperty =
         AvaloniaProperty.Register<ChapterRibbon, ICommand?>(nameof(OpenCommand));
 
+    public static readonly StyledProperty<ICommand?> FlagCommandProperty =
+        AvaloniaProperty.Register<ChapterRibbon, ICommand?>(nameof(FlagCommand));
+
     public ChapterRibbon() => InitializeComponent();
+
+    public ICommand? FlagCommand
+    {
+        get => GetValue(FlagCommandProperty);
+        set => SetValue(FlagCommandProperty, value);
+    }
 
     public IEnumerable? Segments
     {

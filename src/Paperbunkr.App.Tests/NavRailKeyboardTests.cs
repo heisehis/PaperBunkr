@@ -77,7 +77,7 @@ public class NavRailKeyboardTests : IDisposable
             RunLayout(window);
             var inside = window.FocusManager!.GetFocusedElement() as Visual;
             Assert.NotNull(inside);
-            Assert.False(rail.Contains(inside as Button), "Right left the rail");
+            Assert.False(rail.Contains((inside as Button)!), "Right left the rail");
 
             vm.GoInsightsCommand.Execute(null);
             RunLayout(window);
@@ -89,7 +89,7 @@ public class NavRailKeyboardTests : IDisposable
             window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
             RunLayout(window);
 
-            Assert.True(rail.Contains(window.FocusManager!.GetFocusedElement() as Button), Describe(window.FocusManager!.GetFocusedElement()));
+            Assert.True(rail.Contains((window.FocusManager!.GetFocusedElement() as Button)!), Describe(window.FocusManager!.GetFocusedElement()));
             window.Close();
         });
     }

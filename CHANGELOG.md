@@ -5,6 +5,46 @@ All notable changes to Paperbunkr are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.8.7-beta] - 2026-12-20
+
+VerseDB joins as a third comic database, comic files can open straight into a quick reader, and Books gets its redesign. Most of this has
+been checked with automated tests and headless renders but not yet on a full pass through the running app, so tell us what looks off.
+
+### VerseDB
+
+- Connect VerseDB (Preferences > Connections) and use it beside ComicVine and Metron: link series, scrape comics, look issues up by barcode or ISBN, link characters and story arcs, and import public reading lists. Every change is shown for review first.
+- Account sync: finished reads and ratings, your collection and your wishlist can be kept on VerseDB, and pulled back.
+- Wanted can track and follow VerseDB series, keeps your VerseDB pull list in step, and shows VerseDB releases in This week and Releases.
+- After a VerseDB scrape, Paperbunkr finds the matching Metron issue by its barcode and links the two.
+
+### Continuity and character sheets
+
+- A continuity keeps separate Metron and VerseDB universe identities, and suggests links from the evidence in your own issues for you to accept or dismiss.
+- Character, team, creator and publisher pages show sourced profile facts, compact collector cards and relationship lists. Overflow buttons open the full list, and facts you edited stay protected.
+
+### Quick reader
+
+- Double-clicking a comic archive (CBZ, CBR, CB7, CBT, CBW, DjVu) while Paperbunkr is closed opens a reader straight away, without the splash or loading your library.
+- A comic that is not in your library is only read, not added. "Add to library" adds it, and "Open in library" grows the window into the full app.
+- Paperbunkr now runs as one copy: opening another file or launching it again goes to the window that is already open.
+- Keep ready after closing a comic (Preferences > General, on by default) leaves Paperbunkr in the tray so the next comic opens almost at once.
+
+### Books
+
+- A redesigned Books screen with a shelf row, a View menu, saved views and a details panel (Ctrl+B).
+- The EPUB reader keeps Contents, Notes, Search and Text settings in one side panel and has a finished-book screen. The PDF reader gets a page strip, All pages and zoom.
+
+### Look and feel
+
+- Every theme has its own splash scene, and the welcome screen and tour are redesigned.
+- The nav rail has a single sliding highlight, and the Library dialogs match the rest of the app.
+
+### Fixed
+
+- Ratings, tags and other details saved beside a comic (`paperbunkr.json`) are now read back when the file is scanned or imported into another library.
+- Organize says when nothing was written into your files.
+- A dropped connection while searching VerseDB reading lists no longer crashes the app.
+
 ## [0.8.6-beta] - 2026-12-14
 
 A large redesign release: most screens have a new look. It has been checked with automated tests and headless renders but not yet on a

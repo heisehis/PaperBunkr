@@ -1,5 +1,6 @@
 using Paperbunkr.Data.Credentials;
 using Paperbunkr.Data.Entities;
+using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.Data.ReadingLists.Sources;
 
@@ -10,6 +11,7 @@ public static class ReadingListSourceRegistry
         ("ComicVine", "ComicVine", true, false),
         ("Metron", "Metron", true, false),
         ("MetronLists", "Metron reading lists", true, false),
+        ("VerseDBLists", "VerseDB public lists · Data from VerseDB", true, false),
         ("ComicBookReadingOrders", "Comic Book Reading Orders", false, true),
         ("ComicArc", "ComicArc", false, true),
         ("ReadingOrdersNet", "ReadingOrders.com", false, true),
@@ -30,6 +32,7 @@ public static class ReadingListSourceRegistry
     {
         "ComicVine" => "ComicVine",
         "Metron" or "MetronLists" => "Metron",
+        "VerseDBLists" => "VerseDB",
         _ => null,
     };
 
@@ -48,6 +51,10 @@ public static class ReadingListSourceRegistry
             case "MetronLists":
                 var listsAuth = ComicVine.MetronAuth.Load(context);
                 return listsAuth is null ? null : new MetronReadingListSource(new ComicVine.MetronClient(listsAuth));
+
+            case "VerseDBLists":
+                var verseDb = VerseDbClient.FromContext(context);
+                return verseDb is null ? null : new VerseDbReadingListSource(verseDb);
 
             case "ComicBookReadingOrders":
                 return new ComicBookReadingOrdersSource();

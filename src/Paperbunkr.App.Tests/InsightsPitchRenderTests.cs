@@ -54,7 +54,7 @@ public class InsightsPitchRenderTests : IDisposable
     private static void Save(Window window, string name)
     {
         var frame = window.CaptureRenderedFrame()!;
-        frame.Save(Path.Combine(OutDir(), $"insights-pitch-{name}.png"));
+        frame.Save(Path.Combine(OutDir(), $"insights-pitch-{name}.png"), PngBitmapEncoderOptions.Default);
     }
 
     private void Seed()

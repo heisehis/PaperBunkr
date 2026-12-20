@@ -3,6 +3,11 @@
   "id": "paperbunkr.crimson_ink",
   "name": "Crimson Ink",
   "base": {
+    "icons": {
+      "navigation.library": "symbol:Layer",
+      "navigation.smart": "symbol:Wand",
+      "navigation.wanted": "symbol:FolderSearch"
+    },
     "palette": {
       "canvas": "#121214",
       "ink": "#F2F0EE",
@@ -95,6 +100,9 @@
       "type": {
         "caps": "upper",
         "tracking": 0.5
+      },
+      "splash": {
+        "effect": "crimson-ink"
       }
     }
   },

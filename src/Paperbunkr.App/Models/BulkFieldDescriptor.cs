@@ -64,6 +64,8 @@ public static class BulkFieldRegistry
     public static readonly BulkFieldDescriptor[] All =
     {
         NumericText("Number", Main, i => i.EffectiveNumber(), (i, v) => i.Number = v),
+        Text("UPC", Main, i => i.Upc, (i, v) => i.Upc = v),
+        Text("ISBN", Main, i => i.ISBN, (i, v) => i.ISBN = v),
         Numeric("Count", Main, i => i.Count, (i, v) => i.Count = v, min: 0),
         NumericText("Volume", Main, i => i.EffectiveVolume(), (i, v) => i.Volume = v),
         Numeric("Year", Main, i => i.EffectiveYear(), (i, v) => i.Year = v, min: 0, max: 9999),

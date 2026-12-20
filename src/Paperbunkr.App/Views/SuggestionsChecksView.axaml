@@ -156,7 +156,7 @@
             </ItemsControl>
         </StackPanel>
 
-        <StackPanel Spacing="8" IsVisible="{Binding ShowUniversesSection}">
+        <StackPanel Spacing="8" IsVisible="{Binding ShowMetronContinuitySuggestions}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <TextBlock Classes="csSection" Text="Shared universes" />
@@ -187,6 +187,70 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <Button Classes="primary" Content="Accept" Command="{Binding AcceptCommand}" />
+                                    <Button Classes="ghost" Content="Dismiss" Command="{Binding DismissCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding ShowProviderUniverseLinkSuggestions}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="csSection" Text="Metron ↔ VerseDB universe links" />
+                    <Border Classes="pbChip" Padding="8,1">
+                        <TextBlock Text="{Binding ProviderUniverseLinkSuggestions.Count}" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                    </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="secondary" Content="Link VerseDB comics to Metron" Command="{Binding LinkVerseDbToMetronCommand}"
+                            IsEnabled="{Binding CanLinkVerseDbToMetron}" AutomationProperties.AutomationId="LinkVerseDbToMetron"
+                            ToolTip.Tip="Looks up every VerseDB comic that has no Metron link yet, by barcode, then by series and issue number" />
+                    <Button Classes="secondary" Content="Check matched issues" Command="{Binding CheckProviderUniverseLinksCommand}" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Classes="pbTextCaption" Text="Suggestions use universe IDs reported for the same matched local issues. Confirm a link only when the supporting issues make the two provider records look like the same continuity." TextWrapping="Wrap" />
+            <StackPanel Spacing="8" IsVisible="{Binding HasAutoLinkedUniverses}">
+                <TextBlock Classes="csSection" Text="Linked automatically" />
+                <ItemsControl ItemsSource="{Binding AutoLinkedUniverses}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ContinuityUniverseAutoLinkRowViewModel">
+                            <Border Classes="card" Padding="12,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" Text="{Binding MetronUniverseLabel}" TextWrapping="Wrap" />
+                                        <TextBlock FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" Text="{Binding VerseDbUniverseLabel}" TextWrapping="Wrap" />
+                                        <TextBlock FontSize="{DynamicResource PbFontSizeCaption}" Foreground="{DynamicResource PbTextMutedBrush}" Text="{Binding Summary}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Button Classes="secondary" Content="Open continuity" Command="{Binding OpenCommand}" />
+                                        <Button Classes="ghost" Content="Undo" Command="{Binding UndoCommand}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <TextBlock Classes="pbTextCaption" Text="No provider universe pairs found yet. Scrape matched issues with both Metron and VerseDB, then check again." IsVisible="{Binding HasNoProviderUniverseLinkSuggestions}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding ProviderUniverseLinkSuggestions}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ContinuityUniverseLinkSuggestionRowViewModel">
+                        <Border Classes="card" Padding="12,12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" Text="{Binding MetronUniverseLabel}" TextWrapping="Wrap" />
+                                    <TextBlock FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" Text="{Binding VerseDbUniverseLabel}" TextWrapping="Wrap" />
+                                    <TextBlock FontSize="{DynamicResource PbFontSizeCaption}" Foreground="{DynamicResource PbTextMutedBrush}" Text="{Binding EvidenceSummary}" />
+                                    <TextBlock FontSize="{DynamicResource PbFontSizeCaption}" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
+                                               Text="{Binding SupportingIssues}" />
+                                    <TextBlock FontSize="{DynamicResource PbFontSizeCaption}" Foreground="{DynamicResource PbTextMutedBrush}"
+                                               Text="{Binding AdditionalEvidence}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button Classes="primary" Content="Link to continuity" Command="{Binding AcceptCommand}" />
                                     <Button Classes="ghost" Content="Dismiss" Command="{Binding DismissCommand}" />
                                 </StackPanel>
                             </Grid>

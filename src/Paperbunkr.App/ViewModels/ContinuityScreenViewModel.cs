@@ -359,6 +359,8 @@ public partial class ContinuityScreenViewModel : ViewModelBase
 
     public Task RefreshStoryEventCandidatesAsync() => Suggestions.RefreshStoryEventCandidatesAsync();
 
+    public Task RefreshAutoLinkedUniversesAsync() => Suggestions.RefreshAutoLinkedUniversesAsync();
+
     public void RefreshPossibleDuplicates() => Suggestions.RefreshPossibleDuplicates();
 
     [RelayCommand]

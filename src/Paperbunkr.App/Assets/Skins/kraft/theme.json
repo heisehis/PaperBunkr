@@ -4,6 +4,10 @@
   "name": "Kraft",
   "mode": "Light",
   "base": {
+    "icons": {
+      "navigation.library": "symbol:Layer",
+      "navigation.reading": "symbol:TextBulletList"
+    },
     "palette": {
       "canvas": "#CFAE7E",
       "ink": "#2A1B0E",
@@ -96,6 +100,9 @@
       },
       "ring": {
         "style": "double"
+      },
+      "splash": {
+        "effect": "kraft-fiber"
       }
     }
   }

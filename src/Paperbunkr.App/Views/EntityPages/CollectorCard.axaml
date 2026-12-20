@@ -2,84 +2,106 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:views="using:Paperbunkr.App.Views"
-             xmlns:controls="using:Paperbunkr.App.Controls"
              xmlns:ep="using:Paperbunkr.App.ViewModels.EntityPages"
              x:Class="Paperbunkr.App.Views.EntityPages.CollectorCard"
              x:DataType="vm:MetadataEntityDetailScreenViewModel"
+             Classes="entityCollectorCard"
+             Width="122"
              ClipToBounds="False">
     <UserControl.Styles>
-        <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityPageChrome.axaml" />
+        <StyleInclude Source="avares://Paperbunkr.App/Styles/EntityCollectorCard.axaml" />
     </UserControl.Styles>
-    <Panel x:Name="Frame" Classes="cardFrame" ClipToBounds="False">
-        <Border Classes="cardFan left" IsVisible="{Binding CanFlip}">
-            <Image views:AsyncCoverImage.SourceId="{Binding FanCoverA}" Stretch="UniformToFill" />
-        </Border>
-        <Border Classes="cardFan right" IsVisible="{Binding CanFlip}">
-            <Image views:AsyncCoverImage.SourceId="{Binding FanCoverB}" Stretch="UniformToFill" />
-        </Border>
-        <Button x:Name="CardButton" Classes="collectorCard" Command="{Binding FlipCardCommand}"
-                AutomationProperties.Name="Flip card" ToolTip.Tip="Click or press F to flip">
-            <Panel x:Name="Tilt">
-                <Panel x:Name="Turner" Classes="cardTurner">
-                    <Border x:Name="Front" Classes="cardFront">
-                        <Panel>
-                            <TextBlock Classes="pbTextHeading entityMonogram" Text="{Binding Initials}" IsVisible="{Binding ShowInitials}" />
-                            <Image views:AsyncEntityImage.Path="{Binding ImagePath}" views:AsyncEntityImage.Revision="{Binding ImageRevision}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
-                            <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
-                            <TextBlock Classes="pbTextHeading entityMonogram" Text="{Binding Initials}">
-                                <TextBlock.IsVisible>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="IsPublisher" />
-                                        <Binding Path="!IsImage" ElementName="CardBrand" />
-                                        <Binding Path="!IsRaster" ElementName="CardBrand" />
-                                    </MultiBinding>
-                                </TextBlock.IsVisible>
-                            </TextBlock>
-                            <controls:BrandMark x:Name="CardBrand" Family="Publisher" Value="{Binding Name}" MarkSize="64" MaxMarkWidth="140" ShowText="False" EnsureContrast="True"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsPublisher}" />
-                            <Border x:Name="Sheen" Classes="cardSheen" IsHitTestVisible="False">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                                        <GradientStop Color="Transparent" Offset="0.3" />
-                                        <GradientStop Color="{DynamicResource PbCardSheenColor}" Offset="0.46" />
-                                        <GradientStop Color="{DynamicResource PbCardGlintColor}" Offset="0.54" />
-                                        <GradientStop Color="Transparent" Offset="0.7" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
-                            <Border Classes="cardPlate">
-                                <TextBlock Classes="cardPlateName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                            </Border>
-                        </Panel>
-                    </Border>
-                    <Border x:Name="Back" Classes="cardBack" IsVisible="False">
-                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
-                            <TextBlock Classes="cardBackTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                            <ItemsControl Grid.Row="1" ItemsSource="{Binding CardRows}" ClipToBounds="True">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="ep:CardRow">
-                                        <StackPanel Margin="0,0,0,4">
-                                            <TextBlock Classes="cardLabel" Text="{Binding Label}" />
-                                            <TextBlock Classes="cardValue" Text="{Binding Value}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <ItemsControl Grid.Row="2" ItemsSource="{Binding CardStats}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="ep:CardRow">
-                                        <StackPanel>
-                                            <TextBlock Classes="cardStat" Text="{Binding Value}" HorizontalAlignment="Center" />
-                                            <TextBlock Classes="cardLabel" Text="{Binding Label}" HorizontalAlignment="Center" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Grid>
-                    </Border>
+    <StackPanel Spacing="4" ClipToBounds="False">
+        <Panel x:Name="Frame" Classes="cardFrame" ClipToBounds="False" IsVisible="{Binding CanFlip}">
+            <Border Classes="cardFan left" IsHitTestVisible="False">
+                <Image views:AsyncCoverImage.SourceId="{Binding FanCoverA}" Stretch="UniformToFill" />
+            </Border>
+            <Border Classes="cardFan right" IsHitTestVisible="False">
+                <Image views:AsyncCoverImage.SourceId="{Binding FanCoverB}" Stretch="UniformToFill" />
+            </Border>
+            <Button x:Name="CardButton" Classes="collectorCard" Command="{Binding FlipCardCommand}"
+                    AutomationProperties.Name="Flip collector card">
+                <Panel x:Name="Tilt">
+                    <Panel x:Name="Turner" Classes="cardTurner">
+                        <Border x:Name="Front" Classes="cardFront">
+                            <Panel>
+                                <TextBlock Classes="collectorMonogram" Text="{Binding Initials}" IsVisible="{Binding ShowInitials}" />
+                                <Image views:AsyncEntityImage.Path="{Binding ImagePath}" views:AsyncEntityImage.Revision="{Binding ImageRevision}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+                                <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                                <Border x:Name="Sheen" Classes="cardSheen" IsHitTestVisible="False">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                            <GradientStop Color="Transparent" Offset="0.3" />
+                                            <GradientStop Color="{DynamicResource PbCardSheenColor}" Offset="0.46" />
+                                            <GradientStop Color="{DynamicResource PbCardGlintColor}" Offset="0.54" />
+                                            <GradientStop Color="Transparent" Offset="0.7" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Border Classes="cardPlate">
+                                    <TextBlock x:Name="PlateName" Classes="cardPlateName" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                </Border>
+                            </Panel>
+                        </Border>
+                        <Border x:Name="Back" Classes="cardBack" IsVisible="False">
+                            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="4">
+                                <TextBlock x:Name="BackTitle" Classes="cardBackTitle" TextTrimming="CharacterEllipsis" />
+                                <ItemsControl x:Name="IdentityRows" Grid.Row="1" ClipToBounds="True">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="ep:CardRow">
+                                            <TextBlock Classes="cardValue" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,0,0,4">
+                                                <TextBlock.Inlines>
+                                                    <Run Text="{Binding Label}" FontWeight="SemiBold" />
+                                                    <Run Text=" · " />
+                                                    <Run Text="{Binding Value}" />
+                                                </TextBlock.Inlines>
+                                                <ToolTip.Tip>
+                                                    <TextBlock MaxWidth="320" TextWrapping="Wrap">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding StringFormat="{}{0} · {1}">
+                                                                <Binding Path="Label" />
+                                                                <Binding Path="Value" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                </ToolTip.Tip>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border x:Name="PowerGroup" Grid.Row="2" Classes="cardPowerGroup" IsVisible="False">
+                                    <TextBlock x:Name="PowerText" Classes="cardValue" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                </Border>
+                                <TextBlock Grid.Row="3" Classes="cardValue" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="{}{0:N0} on shelf · {1:N0} read">
+                                            <Binding Path="ShelfCount" />
+                                            <Binding Path="ReadShelfCount" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                    <ToolTip.Tip>
+                                        <TextBlock>
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0:N0} on shelf · {1:N0} read">
+                                                    <Binding Path="ShelfCount" />
+                                                    <Binding Path="ReadShelfCount" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </ToolTip.Tip>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                    </Panel>
                 </Panel>
+            </Button>
+        </Panel>
+        <Border Classes="collectorPublisherMark" IsVisible="{Binding IsPublisher}" AutomationProperties.Name="{Binding Name}">
+            <Panel>
+                <TextBlock Classes="collectorPublisherName" Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center"
+                           MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
             </Panel>
-        </Button>
-    </Panel>
+        </Border>
+        <TextBlock x:Name="FlipHint" Classes="collectorHint" TextWrapping="Wrap" IsVisible="{Binding CanFlip}" />
+    </StackPanel>
 </UserControl>

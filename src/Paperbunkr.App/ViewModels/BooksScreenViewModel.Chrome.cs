@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Linq;
 using Avalonia.Threading;
@@ -66,6 +67,11 @@ public partial class BooksScreenViewModel
 
     [RelayCommand]
     private void ToggleSelectionRate() => ActiveDropdown = ActiveDropdown == "selection-rate" ? null : "selection-rate";
+
+    public Action? CommandBoxRequested { get; set; }
+
+    [RelayCommand]
+    private void OpenCommandBox() => CommandBoxRequested?.Invoke();
 
     [RelayCommand]
     private void ManageFolders()

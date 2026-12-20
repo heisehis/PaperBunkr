@@ -28,7 +28,7 @@ public abstract class CycleTestBase : IDisposable
         context.Database.EnsureCreated();
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         SqliteConnection.ClearAllPools();
         try { if (File.Exists(_dbPath)) File.Delete(_dbPath); } catch (IOException) { }

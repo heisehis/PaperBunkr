@@ -92,6 +92,10 @@ public class Issue
 
     public List<IssueTag> Tags { get; set; } = new();
 
+    public List<IssueUniverseEvidence> ProviderUniverseEvidence { get; set; } = new();
+
+    public List<IssueProviderStoryArcEvidence> ProviderStoryArcEvidence { get; set; } = new();
+
     public ReadingMode? ReadingModeOverride { get; set; }
 
     public ImageFitMode? PageFitModeOverride { get; set; }

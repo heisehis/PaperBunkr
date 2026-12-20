@@ -6,6 +6,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
+using Avalonia.Media.Transformation;
+using Avalonia.LogicalTree;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -51,6 +53,7 @@ public partial class MainWindow : Window
         SharedElementTransitionService.Shared.RegisterOverlayHost(TransitionOverlay);
 
         DataContextChanged += OnDataContextChanged;
+        HookRailIndicator();
         _railCollapseTimer.Tick += OnRailCollapseTimerTick;
 
         _taskbarBadgeTimer.Tick += (_, _) => RefreshTaskbarBadge();
@@ -353,6 +356,23 @@ public partial class MainWindow : Window
         }
     }
 
+    public void BringToFront()
+    {
+        if (!IsVisible)
+        {
+            RestoreFromTray();
+        }
+        else if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
+        bool topmost = Topmost;
+        Topmost = true;
+        Topmost = topmost;
+    }
+
     private void RestoreFromTray()
     {
         _trayIconService.IsVisible = false;
@@ -373,6 +393,45 @@ public partial class MainWindow : Window
         else
         {
             Close();
+        }
+    }
+
+    private Rect _railIndicatorRect;
+
+    private void HookRailIndicator()
+    {
+        foreach (var button in RailDock.GetLogicalDescendants().OfType<Button>().Where(b => b.Classes.Contains("rail")))
+        {
+            button.Classes.CollectionChanged += (_, _) => Dispatcher.UIThread.Post(UpdateRailIndicator, DispatcherPriority.Render);
+        }
+
+        RailDock.LayoutUpdated += (_, _) => UpdateRailIndicator();
+    }
+
+    private void UpdateRailIndicator()
+    {
+        var active = RailDock.GetLogicalDescendants().OfType<Button>()
+            .FirstOrDefault(b => b.Classes.Contains("rail") && !b.Classes.Contains("pinToggle") && b.Classes.Contains("active") && b.IsEffectivelyVisible);
+        if (active is null || active.Bounds.Width < 1 || active.TranslatePoint(default, RailHost) is not { } origin)
+        {
+            RailIndicator.IsVisible = false;
+            return;
+        }
+
+        var rect = new Rect(origin, active.Bounds.Size);
+        if (RailIndicator.IsVisible && rect == _railIndicatorRect)
+        {
+            return;
+        }
+
+        _railIndicatorRect = rect;
+        RailIndicator.Width = rect.Width;
+        RailIndicator.Height = rect.Height;
+        RailIndicator.RenderTransform = TransformOperations.Parse(FormattableString.Invariant($"translate({rect.X}px, {rect.Y}px)"));
+        RailIndicator.IsVisible = true;
+        if (!RailIndicator.Classes.Contains("settled"))
+        {
+            Dispatcher.UIThread.Post(() => RailIndicator.Classes.Add("settled"), DispatcherPriority.Background);
         }
     }
 

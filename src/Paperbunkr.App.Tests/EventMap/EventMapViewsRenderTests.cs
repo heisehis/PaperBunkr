@@ -129,6 +129,6 @@ public sealed class EventMapViewsRenderTests
     {
         using var bitmap = new RenderTargetBitmap(new PixelSize(1366, 768));
         bitmap.Render(window);
-        bitmap.Save(path);
+        bitmap.Save(path, PngBitmapEncoderOptions.Default);
     }
 }

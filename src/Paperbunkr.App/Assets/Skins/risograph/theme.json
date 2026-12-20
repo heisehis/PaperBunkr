@@ -22,6 +22,9 @@
       },
       "ring": {
         "style": "outline"
+      },
+      "splash": {
+        "effect": "risograph-register"
       }
     }
   },

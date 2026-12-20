@@ -235,6 +235,7 @@ public static class InputActions
             new(InputActionIds.ScrapeMatchAccept, ScraperGroup, "Use the selected match", InputScope.ScrapeMatch, Always, [K(Key.Enter)]),
 
             App(InputActionIds.BooksSelectAll, BooksGroup, "Select all", InputScope.Books, false, K(Key.A, Ctrl)),
+            App(InputActionIds.BooksTogglePreview, BooksGroup, "Toggle book details panel", InputScope.Books, false, K(Key.B, Ctrl)),
             App(InputActionIds.BooksEditSelection, BooksGroup, "Edit properties of the selection", InputScope.Books, false, K(Key.I, Ctrl)),
             App(InputActionIds.BooksDeleteSelection, BooksGroup, "Remove the selection", InputScope.Books, false, K(Key.Delete)),
 

@@ -320,6 +320,18 @@
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
+    <Style Selector="Button.filterChip.flat">
+        <Setter Property="MinHeight" Value="{DynamicResource PbControlHeight}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.filterChip.flat.on">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.filterChip.flat.on /template/ ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+    </Style>
+
     <Style Selector="Border.pbChip">
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="Padding" Value="10,0" />
@@ -331,6 +343,46 @@
         <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMeta}" />
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.pbChip.outline">
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="Padding" Value="5,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+    </Style>
+    <Style Selector="Border.pbChip.fact">
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="Padding" Value="7,0" />
+        <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
+    </Style>
+    <Style Selector="Border.pbChip.outline.verseDb">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.pbChip.outline.verseDb TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PbAccentBrush}" />
+    </Style>
+    <Style Selector="Border.pbChip.outline.metron">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbChartBlueBrush}" />
+    </Style>
+    <Style Selector="Border.pbChip.outline.metron TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PbChartBlueBrush}" />
+    </Style>
+    <Style Selector="Border.pbChip.outline.comicVine">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbChartTealBrush}" />
+    </Style>
+    <Style Selector="Border.pbChip.outline.comicVine TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PbChartTealBrush}" />
+    </Style>
+    <Style Selector="Border.pbChip.outline.local">
+        <Setter Property="BorderBrush" Value="{DynamicResource PbSuccessBrush}" />
+    </Style>
+    <Style Selector="Border.pbChip.outline.local TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PbSuccessBrush}" />
     </Style>
 
     <Style Selector="Border.statusBadge">

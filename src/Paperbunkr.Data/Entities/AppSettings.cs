@@ -338,6 +338,16 @@ public class AppSettings
 
     public int MetronSyncReadingEventId { get; set; }
 
+    public bool VerseDbSyncEnabled { get; set; }
+
+    public bool VerseDbSyncReading { get; set; }
+
+    public bool VerseDbSyncPullList { get; set; }
+
+    public bool VerseDbSyncCollection { get; set; }
+
+    public bool VerseDbSyncWishList { get; set; }
+
     public bool RestoreSessionOnStartup { get; set; } = true;
 
     public bool PromptReviewOnFinish { get; set; }

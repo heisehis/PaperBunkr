@@ -69,7 +69,11 @@ public sealed record ExternalMediaMetadata(
     ProviderPublicationDate? PublicationEnd = null,
     int? Popularity = null,
     IReadOnlyDictionary<string, string>? AdditionalIdentifiers = null,
-    int? RatingVoteCount = null);
+    int? RatingVoteCount = null,
+    string? Medium = null,
+    string? Format = null,
+    string? PublicationType = null,
+    string? Imprint = null);
 
 public sealed record ProviderPublicationDate(int? Year, int? Month = null, int? Day = null);
 

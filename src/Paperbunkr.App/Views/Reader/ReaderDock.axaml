@@ -48,7 +48,7 @@
                                 <Button Classes="menuRow" Content="Fit Height" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.FitHeight}" />
                                 <Button Classes="menuRow" Content="Best Fit" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.BestFit}" />
                                 <Border Height="1" Margin="0,4" Background="{DynamicResource PbBorderBrush}" />
-                                <Button Classes="menuRow" Content="Apply to series" Command="{Binding ApplyFitModeToSeriesCommand}" />
+                                <Button Classes="menuRow" Content="Apply to series" Command="{Binding ApplyFitModeToSeriesCommand}" IsVisible="{Binding HasLibrary}" />
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>

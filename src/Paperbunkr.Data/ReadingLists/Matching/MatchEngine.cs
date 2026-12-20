@@ -10,22 +10,25 @@ public static class MatchEngine
     {
         var byComicVine = library.WithProviderId(ComicProvider.ComicVine, reference.ComicVineIssueId);
         var byMetron = library.WithProviderId(ComicProvider.Metron, reference.MetronIssueId);
-        if (byComicVine.Count > 0 || byMetron.Count > 0)
+        var byVerseDb = library.WithProviderId(ComicProvider.VerseDB, reference.VerseDbIssueId);
+        if (byComicVine.Count > 0 || byMetron.Count > 0 || byVerseDb.Count > 0)
         {
-            return MatchById(reference, byComicVine, byMetron);
+            return MatchById(reference, byComicVine, byMetron, byVerseDb);
         }
 
         return MatchByMetadata(reference, library);
     }
 
-    private static MatchResult MatchById(ComicReference reference, IReadOnlyList<LibraryIssue> byComicVine, IReadOnlyList<LibraryIssue> byMetron)
+    private static MatchResult MatchById(ComicReference reference, IReadOnlyList<LibraryIssue> byComicVine, IReadOnlyList<LibraryIssue> byMetron, IReadOnlyList<LibraryIssue> byVerseDb)
     {
-        var both = byComicVine.Intersect(byMetron).ToList();
-        bool disagree = byComicVine.Count > 0 && byMetron.Count > 0 && both.Count == 0;
-        var found = both.Count > 0 ? both : byComicVine.Concat(byMetron).Distinct().ToList();
+        var supplied = new[] { byComicVine, byMetron, byVerseDb }.Where(rows => rows.Count > 0).ToList();
+        var both = supplied.Skip(1).Aggregate(supplied[0].AsEnumerable(), (common, rows) => common.Intersect(rows)).ToList();
+        bool disagree = supplied.Count > 1 && both.Count == 0;
+        var found = both.Count > 0 ? both : supplied.SelectMany(rows => rows).Distinct().ToList();
 
         var comics = Copies(found)
-            .Select(copy => new MatchCandidate(copy, [new MatchEvidence(EvidenceKind.Agrees, byComicVine.Contains(copy) ? "ComicVine id" : "Metron id")]))
+            .Select(copy => new MatchCandidate(copy, [new MatchEvidence(EvidenceKind.Agrees,
+                byComicVine.Contains(copy) ? "ComicVine id" : byMetron.Contains(copy) ? "Metron id" : "VerseDB id")]))
             .ToList();
 
         return new MatchResult(reference, disagree || comics.Count > 1 ? MatchClass.Conflict : MatchClass.Verified, comics, ById: true);

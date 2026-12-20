@@ -88,6 +88,20 @@ public class BookDetailScreenViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SetReadingStatus_UpdatesSelectionAndPersists()
+    {
+        int id = AddBook("Status test");
+        var vm = CreateViewModel();
+        vm.LoadBook(id);
+
+        vm.SetReadingStatusCommand.Execute("Reading");
+
+        Assert.True(vm.IsReadingStatus);
+        Assert.False(vm.IsUnreadStatus);
+        Assert.Equal(BookReadingStatus.Reading, GetBook(id).Status);
+    }
+
+    [Fact]
     public void LoadBook_PopulatesHeaderFields()
     {
         int id = AddBook("Dune", author: "Frank Herbert", series: "Dune Chronicles", published: new DateTime(1965, 8, 1));

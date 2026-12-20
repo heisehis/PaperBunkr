@@ -159,7 +159,7 @@ public static class EntityIndexBulk
             }
 
             existing.AddRange(context.CreatorCredits.AsNoTracking().Where(c => chunk.Contains(c.IssueId))
-                .Select(c => new Link(c.Id, c.CreatorId, c.IssueId, c.Role)).ToList());
+                .Select(c => new Link(c.Id, c.CreatorId, c.IssueId, c.Role!)).ToList());
         }
 
         desired = Alias(context, ComicMetadataEntityKind.Creator, desired);

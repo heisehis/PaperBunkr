@@ -522,10 +522,10 @@ public sealed class ScrapeOrchestratorTests : IDisposable
             CreateDbContext);
 
         var collected = offered!.Single(c => c.Volume.Id == 11).Match.Reasons.Single(r => r.Kind == ScoreReasonKind.Format);
-        var singles = offered.Single(c => c.Volume.Id == 10).Match.Reasons.Single(r => r.Kind == ScoreReasonKind.Format);
+        var singles = offered!.Single(c => c.Volume.Id == 10).Match.Reasons.Single(r => r.Kind == ScoreReasonKind.Format);
         Assert.Equal(15, collected.Points);
         Assert.Equal(-5, singles.Points);
-        Assert.Equal(offered.Single(c => c.Volume.Id == 11).Match.Reasons.Sum(r => r.Points), offered.Single(c => c.Volume.Id == 11).Score);
+        Assert.Equal(offered!.Single(c => c.Volume.Id == 11).Match.Reasons.Sum(r => r.Points), offered!.Single(c => c.Volume.Id == 11).Score);
     }
 
     [Fact]

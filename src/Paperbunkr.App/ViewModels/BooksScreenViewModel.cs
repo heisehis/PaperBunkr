@@ -470,7 +470,14 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
         var shelves = ShelfService.List();
         foreach (var shelf in shelves)
         {
-            var row = new BookShelfRow(shelf) { IsActive = _activeShelf?.Key == shelf.Key };
+            var members = ShelfService.Resolve(shelf);
+            var cards = _allCards.Where(c => !c.IsGhost && members.Contains(c.BookId)).ToList();
+            var row = new BookShelfRow(shelf)
+            {
+                IsActive = _activeShelf?.Key == shelf.Key,
+                Count = cards.Count,
+                Fan = cards.Take(3).ToList(),
+            };
             (shelf.Kind switch
             {
                 BookShelfKind.SmartList => SmartShelves,
@@ -492,7 +499,7 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
     private void SelectShelf(BookShelfRow? row)
     {
         Avalonia.Threading.Dispatcher.UIThread.Post(() => ActiveDropdown = null);
-        SetShelf(row?.Shelf);
+        SetShelf(row?.Shelf.Key == _activeShelf?.Key ? null : row?.Shelf);
     }
 
     [RelayCommand]
@@ -559,19 +566,12 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
 
     private void SaveBrowseViewSettings()
     {
-        if (_loadingBrowseViewSettings)
-        {
-            return;
-        }
-
         using var context = PaperbunkrDb.CreateContext();
         var settings = context.GetOrCreateAppSettings();
         settings.BooksActiveStatusTab = ActiveStatusTab;
         settings.BooksViewMode = ViewMode;
         context.SaveChanges();
     }
-
-    private bool _loadingBrowseViewSettings;
 
     [ObservableProperty]
     private string? _activeDropdown;
@@ -789,6 +789,11 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
             ? Paperbunkr.Data.Books.BookReadingStatsResolver.Compute(sessions, b.CharacterCount, Paperbunkr.Data.Books.BookProgress.Compute(b), finished: false).TimeLeft
             : null)));
 
+        if (PreviewBook is { } previousPreview)
+        {
+            PreviewBook = _allCards.FirstOrDefault(card => card.BookId == previousPreview.BookId);
+        }
+
         Selection.Clear();
         RaiseSelectionChanged();
 
@@ -803,6 +808,7 @@ public partial class BooksScreenViewModel : ViewModelBase, IContextMenuProvider,
             Collections.Add(new CollectionSummary { Id = collection.Id, Name = collection.Name, Count = collection.Items.Count, AccentColor = collection.AccentColor });
         }
 
+        RefreshShelves();
         RefreshSpread();
         Rebuild();
     }

@@ -5,6 +5,10 @@ namespace Paperbunkr.Data.Acquisition;
 
 public sealed record DigestRelease(PullListRelease Release, ReleaseSeriesInfo? Series, bool IsFollowed, bool IsRequested)
 {
+    public PullListRelease? Twin { get; init; }
+
+    public string? Badge { get; init; }
+
     public bool IsOnPull => IsFollowed || IsRequested;
 }
 
@@ -42,18 +46,27 @@ public static class WeeklyDigest
             .Where(r => !r.IsHidden && ((r.StoreDate >= weekStart && r.StoreDate <= weekEnd.AddDays(1)) || (r.FocDate != null && r.FocDate >= today.Date && r.FocDate <= orderEnd)))
             .ToList();
         var listProvider = PullListService.ListProvider(context);
-        var seriesInfo = context.ReleaseSeries.AsNoTracking().Where(m => m.Provider == listProvider).ToDictionary(m => m.SeriesId);
+        var seriesInfo = context.ReleaseSeries.AsNoTracking().ToDictionary(m => (m.Provider, m.SeriesId));
         var pullMembership = PullMembership.Load(context, listProvider);
 
-        DigestRelease ToDigest(PullListRelease r) => new(r, seriesInfo.GetValueOrDefault(r.SeriesId), pullMembership.IsFollowed(r), pullMembership.IsRequested(r));
+        bool mixed = context.PullListReleases.Any(r => r.Provider == ComicProvider.VerseDB);
+        var collapsed = ReleaseMerge.Collapse(releases);
 
-        var inWeek = releases.Where(r => r.StoreDate.Date >= weekStart && r.StoreDate.Date <= weekEnd)
-            .OrderBy(r => r.StoreDate).ThenBy(r => r.SeriesName, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.IssueNumber)
+        DigestRelease ToDigest(MergedRelease m) => new(m.Release, seriesInfo.GetValueOrDefault((m.Release.Provider, m.Release.SeriesId)),
+            pullMembership.IsFollowed(m.Release) || (m.Twin is not null && pullMembership.IsFollowed(m.Twin)),
+            pullMembership.IsRequested(m.Release) || (m.Twin is not null && pullMembership.IsRequested(m.Twin)))
+        {
+            Twin = m.Twin,
+            Badge = ReleaseMerge.Badge(m, mixed),
+        };
+
+        var inWeek = collapsed.Where(m => m.Release.StoreDate.Date >= weekStart && m.Release.StoreDate.Date <= weekEnd)
+            .OrderBy(m => m.Release.StoreDate).ThenBy(m => m.Release.SeriesName, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Release.IssueNumber)
             .Select(ToDigest).ToList();
 
         var pull = inWeek.Where(d => d.IsOnPull).ToList();
         var numberOnes = inWeek.Where(d => NewIssueRules.IsNewNumberOne(d.Release.IssueNumber, d.Series?.SeriesType)).ToList();
-        var orderBy = releases.Where(r => r.FocDate is DateTime foc && foc.Date >= today.Date && foc.Date <= orderEnd)
+        var orderBy = collapsed.Where(m => m.Release.FocDate is DateTime foc && foc.Date >= today.Date && foc.Date <= orderEnd)
             .Select(ToDigest).Where(d => d.IsOnPull)
             .OrderBy(d => d.Release.FocDate).ThenBy(d => d.Release.SeriesName, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.Release.IssueNumber)
             .ToList();

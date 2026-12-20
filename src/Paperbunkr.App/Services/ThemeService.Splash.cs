@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Threading;
 using Paperbunkr.App.Services.Splash;
@@ -87,15 +88,50 @@ public partial class ThemeService
     }
 
     private static SplashPalette? PaletteFor(ResolvedTheme? theme) =>
-        theme is null ? null : SplashPalette.FromTheme(LegacyThemeAdapter.FromResolved(theme)) is { } palette ? palette with { Effect = EffectFor(ThemePersonality.FromResolved(theme)) } : null;
+        theme is null ? null : SplashPalette.FromTheme(LegacyThemeAdapter.FromResolved(theme)) is { } palette
+            ? palette with { Effect = EffectFor(theme) }
+            : null;
 
-    public static string EffectFor(ThemePersonality personality) => personality.Stage switch
+    public static string EffectFor(ThemePersonality personality) => personality.SplashEffect;
+
+    public static string EffectFor(ResolvedTheme theme)
     {
-        "front-page" => "ticker",
-        "cabinet" => "arcade",
-        "drawing" => "compass",
-        "terminal" => "rain",
-        "panel" => "speed",
-        _ => "dots",
-    };
+        string? authored = theme.Text("personality.splash.effect");
+        if (authored is not (null or "dots") && PersonalityAxes.SplashEffects.Contains(authored, StringComparer.Ordinal))
+        {
+            return authored;
+        }
+
+        return EffectForFamily(theme.FamilyKey);
+    }
+
+    public static string EffectForFamily(string familyKey) =>
+        LegacySplashEffects.TryGetValue(familyKey, out string? effect) ? effect : "dots";
+
+    private static readonly System.Collections.Generic.IReadOnlyDictionary<string, string> LegacySplashEffects =
+        new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["default"] = "dots",
+            ["newsprint"] = "ticker",
+            ["arcade"] = "arcade-grid",
+            ["blueprint"] = "blueprint-draft",
+            ["matrix"] = "matrix-rain",
+            ["screentone"] = "screentone-impact",
+            ["kraft"] = "kraft-fiber",
+            ["golden_age"] = "golden-sunburst",
+            ["crimson_ink"] = "crimson-ink",
+            ["risograph"] = "risograph-register",
+            ["dune"] = "dune-heat",
+            ["reading_room"] = "reading-lamplight",
+            ["abyss"] = "abyss-current",
+            ["tokyo_midnight"] = "tokyo-neon",
+            ["sunset_boulevard"] = "sunset-marquee",
+            ["canopy"] = "canopy-leaves",
+            ["nordic_frost"] = "nordic-snow",
+            ["graphite"] = "graphite-hatch",
+            ["windows_11"] = "windows-ribbon",
+            ["daylight"] = "daylight-paper",
+            ["colorblind_safe"] = "colorblind-signal",
+            ["maximum_contrast"] = "contrast-hardline",
+        };
 }

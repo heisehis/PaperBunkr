@@ -156,7 +156,7 @@ public class ImportProcessorTests : CycleTestBase
         Directory.CreateDirectory(Library);
     }
 
-    public new void Dispose()
+    public override void Dispose()
     {
         base.Dispose();
         try { if (Directory.Exists(_root)) Directory.Delete(_root, true); } catch (IOException) { }

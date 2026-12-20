@@ -55,6 +55,12 @@
                     <ToggleSwitch IsChecked="{Binding MinimizeToTray}" OnContent="{x:Null}" OffContent="{x:Null}" />
                 </pref:SettingsRow.SettingsContent>
             </pref:SettingsRow>
+            <pref:SettingsRow Tag="row.general.keep-ready-after-closing-a-comic" Icon="Flash" Title="Keep ready after closing a comic"
+                               Description="Paperbunkr waits in the tray so the next comic opens almost at once. It uses memory while it waits.">
+                <pref:SettingsRow.SettingsContent>
+                    <ToggleSwitch IsChecked="{Binding KeepReadyInTray}" OnContent="{x:Null}" OffContent="{x:Null}" />
+                </pref:SettingsRow.SettingsContent>
+            </pref:SettingsRow>
             <pref:SettingsRow Tag="row.general.taskbar-badge" Icon="Alert" Title="Taskbar badge"
                                Description="Shows how many Activity Center alerts are waiting on the taskbar button, and dots the tray icon.">
                 <pref:SettingsRow.SettingsContent>

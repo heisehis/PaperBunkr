@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.ViewModels;
 using Paperbunkr.App.Views;
@@ -22,6 +23,7 @@ public class BooksScreenRenderTests : IDisposable
         PaperbunkrDbContext.DatabasePathOverride = _dbPath;
         using var context = PaperbunkrDb.CreateContext();
         context.Database.EnsureCreated();
+        new WorkspaceService().EnsureBuiltInsSeeded();
 
         var orchard = new BookSeries { Name = "The Orchard Cycle" };
         context.BookSeries.Add(orchard);
@@ -74,6 +76,38 @@ public class BooksScreenRenderTests : IDisposable
     }
 
     [Fact]
+    public void SwitchingToGroupedBookshelfKeepsBookSpinesVisible()
+    {
+        Theming.FoundationStyleTests.WithFoundation("default", () =>
+        {
+            using var styles = AppStyles();
+            var vm = new BooksScreenViewModel(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, () => { })
+            {
+                GroupField = BooksGroupField.Series,
+            };
+            var screen = new BooksScreen { DataContext = vm };
+            var window = new Window { Content = screen, Width = 1310, Height = 768 };
+            window.Show();
+            RunLayout(window);
+
+            vm.SetViewModeCommand.Execute(BooksViewMode.Bookshelf);
+            RunLayout(window);
+
+            var shelf = screen.FindControl<ItemsControl>("GroupedShelf")!;
+            var spines = shelf.GetVisualDescendants().OfType<SpineTile>().ToList();
+            Assert.NotEmpty(spines);
+            Assert.All(spines, spine =>
+            {
+                Assert.True(spine.IsVisible);
+                Assert.True(spine.Opacity > 0.99);
+                Assert.True(spine.Bounds.Width > 2);
+            });
+
+            window.Close();
+        });
+    }
+
+    [Fact]
     public void RenderBooksScreen()
     {
         string? outDir = Environment.GetEnvironmentVariable("PB_RENDER_OUT");
@@ -105,7 +139,29 @@ public class BooksScreenRenderTests : IDisposable
                         RunLayout(window);
                         var rtb = new RenderTargetBitmap(new PixelSize(width, 768));
                         rtb.Render(window);
-                        rtb.Save(Path.Combine(outDir, $"books-{theme}-{width}-{group}-{mode}.png"));
+                        rtb.Save(Path.Combine(outDir, $"books-{theme}-{width}-{group}-{mode}.png"), PngBitmapEncoderOptions.Default);
+                        if (width == 1310 && group == BooksGroupField.None && mode == BooksViewMode.Grid && vm.Books.FirstOrDefault() is { } first)
+                        {
+                            vm.ShowBookPreviewCommand.Execute(first);
+                            RunLayout(window);
+                            using var preview = new RenderTargetBitmap(new PixelSize(width, 768));
+                            preview.Render(window);
+                            preview.Save(Path.Combine(outDir, $"books-{theme}-preview.png"), PngBitmapEncoderOptions.Default);
+                            vm.ToggleBookPreviewCommand.Execute(null);
+                            vm.ToggleWorkspaceCommand.Execute(null);
+                            RunLayout(window);
+                            using var viewMenu = new RenderTargetBitmap(new PixelSize(width, 768));
+                            viewMenu.Render(window);
+                            viewMenu.Save(Path.Combine(outDir, $"books-{theme}-view-menu.png"), PngBitmapEncoderOptions.Default);
+                        }
+                        if (width == 1000 && group == BooksGroupField.None && mode == BooksViewMode.Grid)
+                        {
+                            vm.ToggleWorkspaceCommand.Execute(null);
+                            RunLayout(window);
+                            using var narrowMenu = new RenderTargetBitmap(new PixelSize(width, 768));
+                            narrowMenu.Render(window);
+                            narrowMenu.Save(Path.Combine(outDir, $"books-{theme}-1000-view-menu.png"), PngBitmapEncoderOptions.Default);
+                        }
                         window.Close();
                     }
                 }
